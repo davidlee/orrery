@@ -1,0 +1,325 @@
+id    = 76
+slug  = "sl-017-plan-review-commitments"
+title = "SL-017 plan review — commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Plan review (commitments) of SL-017: commitment-ledger.toml quotes and satisfaction against design.md and plan.toml. Three pi judgement rounds in one session: 11 findings, F-6 tolerated (stricter handler scope, recorded as a variance), the rest repaired and verified."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-017"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "The failed-restore report's `.bad` path is required by the design and claimed by no exit (and `report-guarded` cannot carry it)"
+detail = """
+Location: C-340 → PHASE-07/EX-1, EX-7 (and EX-5, which governs restore reports).
+Design (§ Degraded starts, The cases): "| The restore's build half signals | `settle-restore` | … | **set aside** as `.bad` | once, with the condition's type **and the `.bad` path**; the file is the evidence |" (design:1654); § Setting a file aside: "The report names the `.bad` path."
+Plan: PHASE-07/EX-1 requires only "on a handled condition calls on-restore-failed first, clears the slot, then reports through report-guarded"; EX-5 requires only the prefix and "A restore with any windows that did not come back reports their count"; EX-7 (F-12) requires only ordering. No criterion requires the path, and the design's own `report-guarded` contract ("WHAT and CONDITION's type name, never its text", design:1394-1400, quoted in C-115) plus the call `(report-guarded "restoring the saved state" condition)` leaves no argument that can carry it — so an implementer following the plan cannot satisfy the table row.
+Fix: add to PHASE-07/EX-5: "a failed restore is reported through report-guarded with the condition's type name and the `.bad` path the file will be set aside as (the path is part of WHAT, built before the call), never the condition's text"; and reconcile the `report-guarded` signature in the design at reconcile."""
+disposition = "fix-now"
+response = "Residue accepted and repaired: PHASE-06/EX-7 now tests 'a set-aside reports the .bad path once'. The one-line to two-line report (WM reports the type at failure, the saver reports the .bad path at set-aside) is a realisation variance recorded in the commitment ledger (C-340, basis RV-076 F-1) and noted for reconcile, so the design's table row is updated there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired and recorded as a realisation variance: PHASE-07/EX-5 now states that a failed restore is reported by the WM with the condition's type, and PHASE-06/EX-2 has the saver's set-aside report name the .bad path, since report-guarded (WHAT and type name only) cannot carry it. The one-report-with-type-and-path behaviour of the design table is met across the two reports."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """Intent kept: the condition type on the WM thread at failure, the `.bad` path from the layer that knows it, and the path documented in the README (PHASE-10/EX-6) still let the user find the evidence. Two residues: (a) design:1654 says one report "with the condition's type **and** the `.bad` path" — the realisation always makes two lines at two times, and prints no path line at all if the process ends before the first save (design:1728-1730 accepts that delay for the unreadable case, so acceptable if reconciled); (b) PHASE-06/EX-2 now *requires* "reporting the `.bad` path" on a **successful** set-aside, while the design only mandates the failure line ("If this fails, report it, clear the mark, and go on", design:1073) and PHASE-06/EX-7 still owes only "a failing set-aside is reported and the state still written". Fix: add to EX-7 "a set-aside reports the `.bad` path once", and record the one-line→two-line variance in the design at reconcile."""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Residue accepted and repaired: PHASE-06/EX-7 now tests 'a set-aside reports the .bad path once'. The one-line to two-line report (WM reports the type at failure, the saver reports the .bad path at set-aside) is a realisation variance recorded in the commitment ledger (C-340, basis RV-076 F-1) and noted for reconcile, so the design's table row is updated there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 2 (/home/david/.local/state/quotient/runs/run-20261207T065447938Z-121-cb67d97e7726/transcript.md)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "The quiet-adoption flag's life beyond the happy path is unclaimed by any exit"
+detail = """
+Location: C-285 → PHASE-07/EX-6, PHASE-07/EX-4; also the "step 10" clause in C-269.
+Design: "If a step before adoption fails, the flag stays set until the next adoption, which then still places windows from the gap and should be quiet; a window that opened in between is placed quietly too, and does not take the focus." (design:1479-1482); and "later sequences adopt new windows, quietly only if the install had reached step 10" (design:1391-1393).
+Plan: EX-4 says only "honours a quiet adoption, which it reads and clears"; EX-6 has "a window that opened in the gap joins the current context without taking the focus" and (for a stuck install) only "later sequences still adopt new windows". Nothing requires the flag to survive a failed pre-adoption step, nothing tests a window that opened *between* the restore and the next adoption being placed quietly, and nothing distinguishes "reached step 10" from "did not".
+Fix: add to PHASE-07/EX-6: "with the flag set and a step before adoption failing, the next adoption is still quiet: a window from the gap and a window that opened in between are both placed without taking the focus; for an install interrupted before step 10 the next adoption is ordinary.""""
+disposition = "fix-now"
+response = "Repaired in PHASE-07/EX-6: the quiet-flag cases are tested (flag left set by a failing pre-adoption step; a window from the gap and one that opened in between placed quietly without taking the focus; an install interrupted before step 10 gives an ordinary next adoption)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-07/EX-6: the quiet-flag cases are tested (flag left set by a failing pre-adoption step; a window from the gap and one that opened in between placed quietly without taking the focus; an install interrupted before step 10 gives an ordinary next adoption)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A § Degraded starts test bullet is claimed but appears in no exit criterion"
+detail = """
+Location: C-375 → PHASE-07/EX-7, PHASE-06/EX-7.
+Design (§ Degraded starts, Tests this section owes): "- *a failed restore sets the file aside* (the WM half is in § Restore)." (design:1785).
+Plan: PHASE-09/EX-6 is titled "The other session tests § Degraded starts owes pass in t/saver.lisp" but lists every bullet except this one; PHASE-07/EX-7 tests ordering (`on-restore-failed` before any snapshot) and PHASE-06/EX-7 tests set-aside with the mark set by hand — no test runs a *failed restore* against a live saver and observes `.bad` holding the old bytes and the path holding the fresh state.
+Fix: add to PHASE-09/EX-6: "a failed restore sets the file aside: with a saver on the path and the restore's build failing, after the first save `.bad` holds the old bytes and the path decodes to the fresh state (the WM half is PHASE-07/EX-6).""""
+disposition = "fix-now"
+response = "Repaired in PHASE-09/EX-6: a failed-restore set-aside test runs a restore build failure against a live saver and checks .bad holds the old bytes and the path the fresh state. PHASE-09/EN-1 now also requires PHASE-07 complete."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-09/EX-6: a failed-restore set-aside test runs a restore build failure against a live saver and checks .bad holds the old bytes and the path the fresh state. PHASE-09/EN-1 now also requires PHASE-07 complete."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PHASE-04/EX-5 restates `publish-state`'s guard without the first-publish condition"
+detail = """
+Location: C-115/C-132 → PHASE-04/EX-5.
+Design (§ The publish point, What it does): "(unless (and old (snapshot-equal old new)) (setf (wm-published-state wm) new) (dolist (subscriber …) (funcall subscriber old new)))", with "`old` is NIL on the first publish" and "`wm-published-state` is … NIL before the first".
+Plan: EX-5: "otherwise builds the snapshot and, **unless snapshot-equal to wm-published-state**, stores it and calls each subscriber (old new)…". Read literally this calls `snapshot-equal` with NIL and suppresses the first publish.
+Fix: EX-5 wording → "otherwise builds the snapshot and, when there is no previous snapshot or it is not `snapshot-equal` to the new one, stores it and calls each subscriber with `(old new)` (old NIL on the first publish), in the order added, each inside call-guarded.""""
+disposition = "fix-now"
+response = "Repaired in PHASE-04/EX-5: the guard now reads 'when there is no previous snapshot or it is not snapshot-equal', old NIL on the first publish."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-04/EX-5: the guard now reads 'when there is no previous snapshot or it is not snapshot-equal', old NIL on the first publish."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A verification row names a source file as its test file"
+detail = """
+Location: PHASE-04/VT-3.
+Plan: `{ id = "VT-3", expects = "identifier event recorded on the window", test_file = "src/river/river.lisp", keywords = ["river-window-v1-identifier", "window-identifier"] }` — the only VT row in the plan whose `test_file` is not a test.
+Design: "river sends it once … The slot is written once and never again." (C-292, verdict already `weak`).
+Fix: point VT-3 at a headless test (e.g. `t/restart-headless.lisp`, keyword `window-identifier`) or state in PHASE-04/EX-1 that the identifier is asserted in a headless sequence at announcement time."""
+disposition = "fix-now"
+route = "dedupe"
+response = "Duplicate of RV-077 F-10, already repaired: PHASE-04/VT-3 test_file is t/restore.lisp and PHASE-04/EX-1 delivers the event through the handler with deliver-window-event."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "dedupe"
+response = "Duplicate of RV-077 F-10, already repaired: PHASE-04/VT-3 test_file is t/restore.lisp and PHASE-04/EX-1 delivers the event through the handler with deliver-window-event."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "PHASE-09/EX-2 widens the handler's scope beyond the design"
+detail = """
+Location: PHASE-09/EX-2 vs C-348/design:1690-1692.
+Design: "Everything **from the open** to the decoded state runs inside one `handler-case` for `serious-condition` in `read-restart-state`"; the `lstat` is described separately as "checked from `lstat` before the open" (design:1745-1746).
+Plan: "runs everything **from the lstat** to the decoded state inside one handler-case". Stronger than the design (arguably better), but it is a restatement the design does not authorise.
+Fix: either say "from the `lstat` and the open through the decoded state" in the design too, or write EX-2 as "from the open" and note the `lstat` is its own guarded step."""
+disposition = "tolerated"
+response = "Kept by intent: PHASE-09/EX-2 runs everything from the lstat to the decoded state inside the handler, stricter than the design's 'from the open', and says so. Recorded as a realisation variance (basis RV-076 F-6); the design's intent that no file stops a start is preserved."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Kept by intent: PHASE-09/EX-2 runs everything from the lstat to the decoded state inside the handler, stricter than the design's 'from the open', and says so. Recorded as a realisation variance (basis RV-076 F-6); the design's intent that no file stops a start is preserved."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "the ledger was not re-pointed to the PHASE-11/12 split; 28 citations now dangle"
+detail = "PHASE-11 keeps only EX-1, EX-2, EX-3 and EX-8, but the ledger still cites `PHASE-11/EX-4` ×8, `EX-5` ×4, `EX-6` ×8, `EX-7` ×2, `PHASE-11/VA-1` ×3, `VH-1`, `VT-2`, `VT-3` — all no longer exist (they are PHASE-12/EX-1, EX-2, EX-3, EX-4 and PHASE-12/VA-1, VH-1, VT-2). Everything routed to those rows (kill test, timing witness, closure evidence, the manual scenario, STD-001/002, POL-001/002, layers) is now unattributed."
+disposition = "fix-now"
+response = "Repaired: the commitment ledger now cites PHASE-12/EX-1..EX-4, PHASE-12/VT-1, VT-2, VH-1 and VA-1 in place of the old PHASE-11 ids (rows C-1 to C-458 rewritten by reference, e.g. C-387, C-403, C-397, C-399, C-400, C-401, C-405, C-428, C-423)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: the commitment ledger now cites PHASE-12/EX-1..EX-4, PHASE-12/VT-1, VT-2, VH-1 and VA-1 in place of the old PHASE-11 ids (rows C-1 to C-458 rewritten by reference, e.g. C-387, C-403, C-397, C-399, C-400, C-401, C-405, C-428, C-423)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 2 (/home/david/.local/state/quotient/runs/run-20261207T065447938Z-121-cb67d97e7726/transcript.md)."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "the row for finding 3 is still unclaimed"
+detail = 'C-375 `satisfied_by = ["PHASE-07/EX-7", "PHASE-06/EX-7"]`, although the repair moved that test to PHASE-09/EX-6.'
+disposition = "fix-now"
+response = "Repaired: ledger row C-375 now names PHASE-09/EX-6 beside PHASE-07/EX-7 and PHASE-06/EX-7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: ledger row C-375 now names PHASE-09/EX-6 beside PHASE-07/EX-7 and PHASE-06/EX-7."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 2 (/home/david/.local/state/quotient/runs/run-20261207T065447938Z-121-cb67d97e7726/transcript.md)."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "the row for finding 1 is still unclaimed"
+detail = "C-340 cites `PHASE-07/EX-1` and `EX-7`; the report-content claim now lives in PHASE-07/EX-5 (and PHASE-06/EX-2), which C-340 does not name."
+disposition = "fix-now"
+response = "Repaired: ledger row C-340 now names PHASE-07/EX-5 and PHASE-06/EX-2 beside PHASE-07/EX-1 and EX-7, with a realisation variance on the report split."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: ledger row C-340 now names PHASE-07/EX-5 and PHASE-06/EX-2 beside PHASE-07/EX-1 and EX-7, with a realisation variance on the report split."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 2 (/home/david/.local/state/quotient/runs/run-20261207T065447938Z-121-cb67d97e7726/transcript.md)."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "PHASE-11's gate criterion keeps id EX-8 and the plan header cites only RV-074"
+detail = """PHASE-11's gate criterion keeps the id `EX-8` after EX-4..EX-7 moved, which is what makes (7) invisible to a reader; renumber it. The plan header still documents only the "RV-074 F-n" citation convention while the exits now also cite RV-076 F-1..F-3."""
+disposition = "tolerated"
+response = "Not renumbered: phase and criterion ids are immutable (doctrine rule), so PHASE-11 keeps EX-8 after the split. The plan header comment now explains the gap and cites RV-076 and RV-077."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Not renumbered: phase and criterion ids are immutable (doctrine rule), so PHASE-11 keeps EX-8 after the split. The plan header comment now explains the gap and cites RV-076 and RV-077."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 2 (/home/david/.local/state/quotient/runs/run-20261207T065447938Z-121-cb67d97e7726/transcript.md)."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "C-210's how omits the saver's set-aside report"
+detail = "C-210 quotes the saver's complete reporting envelope; PHASE-06/EX-2/EX-7 now also require the .bad path line on a set-aside. Fix: append to C-210's how, citing the C-340 variance."
+disposition = "fix-now"
+response = "C-210's how now adds: the saver also reports the .bad path when it sets a file aside (see the variance on C-340)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-210's how now adds: the saver also reports the .bad path when it sets a file aside (see the variance on C-340)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 3 (/home/david/.local/state/quotient/runs/run-20261207T065627662Z-125-40b38235f286/transcript.md)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -1,0 +1,597 @@
+id    = 77
+slug  = "sl-017-plan-review-sequencing"
+title = "SL-017 plan review — sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Plan review (sequencing) of SL-017 plan.toml/plan.md against design.md, commitment-ledger.toml and the tree (orrery.asd, src/, t/fixtures). Three pi judgement rounds in one session: 22 findings raised, all repaired in the plan and verified."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-017"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "PHASE-10's session-level checks are placed in the unit suite, where they cannot run"
+detail = """
+`PHASE-10/EX-7` ("start seeds the minter", "start-restored with a NIL path", "a WM that fails to start stops the saver", "release-restore-hold posts exactly one item") and `PHASE-10/VT-1` name `t/saver.lisp`, a no-compositor file in `orrery/tests` (orrery.asd:96-157). But `start` calls `connect` → `wl-display-connect` (src/session/session.lisp:128-135, :59-63), and `release-restore-hold`'s "requests a sequence" goes through `request-manage` → `send` → `wl-display-flush` (src/session/session.lisp:140-150). None of these work on a hand-built WM. PHASE-10 has no EX creating/registering a headless test file (t/restart-headless.lisp is named only at PHASE-11/EX-1), yet EX-8 demands `just integration`.
+Fix: PHASE-10/EX-7 says the checks live in a new `t/restart-headless.lisp` (created and registered in `orrery/integration` here, extended in PHASE-11), and VT-1's `test_file` is that file; keep only the "does nothing when the WM has stopped" branch in t/saver.lisp."""
+disposition = "fix-now"
+response = "Repaired in plan.toml: PHASE-10/EX-7 now places the session-level tests under headless river in a new t/restart-headless.lisp registered in orrery/integration (start connects to river; release-restore-hold requests a sequence through it). PHASE-10/VT-1 test_file is t/restart-headless.lisp; only the stopped-WM branch stays in t/saver.lisp. PHASE-11/EN-1 requires the file to be registered."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in plan.toml: PHASE-10/EX-7 now places the session-level tests under headless river in a new t/restart-headless.lisp registered in orrery/integration (start connects to river; release-restore-hold requests a sequence through it). PHASE-10/VT-1 test_file is t/restart-headless.lisp; only the stopped-WM branch stays in t/saver.lisp. PHASE-11/EN-1 requires the file to be registered."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "blocker"
+title = "no phase gives `make-test-wm` the constructor keys 04, 07 and 08 require"
+detail = """
+`PHASE-04/EX-2` ("The WM can be constructed with subscribers"), PHASE-07's objective and `EX-6` ("a WM constructed with a pending restore and no hold"), and `PHASE-08/EX-1` ("constructed held") all need keywords the fixture does not take: t/fixtures/wm.lisp:87-89 is a fixed `&key tree plan seats focus area manager xkb-bindings layer-shell workspace-manager contexts minter floating`, and every WM-level test builds through it. `wm` is a defclass (src/wm/wm.lisp:83), so initargs suffice — but no EX says the fixture forwards them, and PHASE-07/EN-1 only requires PHASE-04 "complete".
+Fix: PHASE-04/EX-2 adds one clause — `make-test-wm` gains `:subscribers :pending-restore :held-p :on-restore-failed`, forwarded to `make-instance`; 07/08 then only add behaviour. (Same for the WM-backed snapshot builder in EX-9.)"""
+disposition = "fix-now"
+response = "Repaired in PHASE-04/EX-2: make-test-wm gains :subscribers, :pending-restore, :held-p and :on-restore-failed, forwarded to make-instance, so PHASE-07 and PHASE-08 only add behaviour. PHASE-04/EX-9 (WM-backed snapshot builder) uses the same constructor."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-04/EX-2: make-test-wm gains :subscribers, :pending-restore, :held-p and :on-restore-failed, forwarded to make-instance, so PHASE-07 and PHASE-08 only add behaviour. PHASE-04/EX-9 (WM-backed snapshot builder) uses the same constructor."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = 'the "minter never issues a saved id" test cannot fail with the current fixture'
+detail = """
+`PHASE-07/EX-6` says "here the test seeds the fixture minter as start will", but `counting-minter` (t/fixtures/ids.lisp:5-9) takes no arguments and yields integers 1,2,3…, while saved ids are strings in `+id-alphabet+` (src/model/ids.lisp:13) — the design invariant (design.md:1635) is a tautology. `make-minter` already takes `:issued` (src/model/ids.lisp:23-30); `string-minter` (t/fixtures/ids.lisp:11) does not.
+Fix: give PHASE-07/EX-6 (or PHASE-06/EX-5's shared support) an EX: `string-minter` gains `&key issued` (or a new `seeded-minter`), and reuse it at PHASE-10/EX-7."""
+disposition = "fix-now"
+response = "Repaired in new PHASE-07/EX-12: string-minter (t/fixtures/ids.lisp) gains &key issued, passed to make-minter, and the minter test uses saved ids in the minter's alphabet so it fails if a saved id is issued. PHASE-10/EX-7 reuses it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in new PHASE-07/EX-12: string-minter (t/fixtures/ids.lisp) gains &key issued, passed to make-minter, and the minter test uses saved ids in the minter's alphabet so it fails if a saved id is issued. PHASE-10/EX-7 reuses it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "PHASE-05 + PHASE-09 create a cross-file cycle in the `:serial` session module, and no phase says how the zero-warning gate survives it"
+detail = """
+`PHASE-05/EX-1` makes `default-socket-path` (src/session/control.lisp:79) call `runtime-file-path`, which lives in `src/session/restart-state.lisp`; `PHASE-09/EX-1` makes that same new file answer `directory-problem`/`socket-path-problem` (src/session/control.lisp:91,107). In a `:serial t` module (orrery.asd:65-72) one direction always names a function from a file compiled later, and `just lint` counts undefined-function style warnings (scripts/lint.lisp:1-6, 18-34). The repo's own precedent is an ftype declaim with a comment (src/wm/cell.lisp:19-21).
+Fix: PHASE-05/EX-1 states the registration slot (`orrery.asd`: after `session`, before `control`) and adds the declaim for `directory-problem`/`socket-path-problem` (or PHASE-09 moves those predicates down a layer). Same clause for `src/wm/restore.lisp` in PHASE-03/EX-3 and PHASE-04/EX-5: `manage` (src/wm/wm.lisp:240-274) will call `publish-state`/`settle-restore` defined in a file registered after wm.lisp."""
+disposition = "fix-now"
+response = "Repaired in two places. PHASE-05/EX-1 puts runtime-file-path in a new src/session/runtime-files.lisp registered before control.lisp, recorded as a realisation variance on the design's file placement, so no serial-load cycle arises with control.lisp's directory-problem. PHASE-03/EX-3 adds the ftype declaim, with the repo's cell.lisp precedent, for the functions src/wm/restore.lisp defines after wm.lisp, so the zero-warning lint survives the load order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in two places. PHASE-05/EX-1 puts runtime-file-path in a new src/session/runtime-files.lisp registered before control.lisp, recorded as a realisation variance on the design's file placement, so no serial-load cycle arises with control.lisp's directory-problem. PHASE-03/EX-3 adds the ftype declaim, with the repo's cell.lisp precedent, for the functions src/wm/restore.lisp defines after wm.lisp, so the zero-warning lint survives the load order."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "no phase registers a new test file in orrery.asd, so the VTs can pass while the tests never run"
+detail = """
+Only `PHASE-01/EX-3` mentions registration, and only for the src file. t/restore.lisp (03), t/saver.lisp (05), t/handoff.lisp (06), t/restart-headless.lisp (11) are each created without a component entry (orrery.asd:96-157 unit, 159-186 integration); `just gate` stays green because unregistered files are never loaded. Related load-order trap: PHASE-03/EX-5's "exhausts the control stack" helper `recurse-forever` is defined in t/skipping.lisp:22, registered at orrery.asd:152, *after* `mailbox` (:134) — a forward reference there is an undefined-function warning under lint.
+Fix: the creating EX of each phase names its slot ("added to `orrery/tests` after `skipping`", "to `orrery/integration`"), and `recurse-forever` moves to t/fixtures/ so no test file depends on another's load order."""
+disposition = "fix-now"
+response = "Repaired: plan.toml header states that every new test file is registered in orrery.asd in the phase that creates it. Creating exits name the slot: PHASE-01/EX-10 (t/restart-state.lisp), PHASE-03/EX-8 (t/restore.lisp; recurse-forever moves from t/skipping.lisp to t/fixtures/), PHASE-05/EX-3 (t/saver.lisp), PHASE-06/EX-10 (t/handoff.lisp), PHASE-10/EX-7 (t/restart-headless.lisp in orrery/integration)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: plan.toml header states that every new test file is registered in orrery.asd in the phase that creates it. Creating exits name the slot: PHASE-01/EX-10 (t/restart-state.lisp), PHASE-03/EX-8 (t/restore.lisp; recurse-forever moves from t/skipping.lisp to t/fixtures/), PHASE-05/EX-3 (t/saver.lisp), PHASE-06/EX-10 (t/handoff.lisp), PHASE-10/EX-7 (t/restart-headless.lisp in orrery/integration)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "PHASE-06 cannot run in parallel with PHASE-05, and its entrance criteria omit 05"
+detail = """
+plan.md:33-35 calls 06 "a parallel candidate with 02-05", but `PHASE-06/EX-2` adds `write-restart-state` to `src/session/restart-state.lisp`, the file `PHASE-05/EX-1` creates (design.md:1941), and `PHASE-06/EX-7` fills `t/saver.lisp`, which PHASE-05/VT-1/VT-2 require to exist. Both also edit orrery.asd/src/packages.lisp.
+Fix: `PHASE-06/EN-1` becomes "PHASE-05 complete (the file and `t/saver.lisp` exist)". Declare 06 sequential; keep 05 as the only parallel candidate (and note the shared asd/packages edits that all parallel branches touch)."""
+disposition = "fix-now"
+response = "Repaired: PHASE-06/EN-1 now requires PHASE-01, PHASE-02 and PHASE-05 complete (src/session/restart-state.lisp and t/saver.lisp exist). plan.md now names 05 as the only parallel candidate and notes the shared asd and packages edits."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: PHASE-06/EN-1 now requires PHASE-01, PHASE-02 and PHASE-05 complete (src/session/restart-state.lisp and t/saver.lisp exist). plan.md now names 05 as the only parallel candidate and notes the shared asd and packages edits."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "PHASE-10 changes the exported API without owning the test that pins it"
+detail = """
+`start-restored` is used from PHASE-10/EX-7 and PHASE-11 tests, and `release-restore-hold` from `main`; the tests package `:use`s every layer (t/package.lisp:1-5), so both must be exported at least from `orrery.session`. If either reaches the facade, `facade-exports-public-api` (t/layers.lisp:252-262, list at :194-243) fails until the curated list is edited — and no phase mentions t/layers.lisp or the src/packages.lisp export lists (PHASE-11/VA-1 only says files are "registered").
+Fix: PHASE-10/EX gets one clause: list the packages.lisp exports and the `t/layers.lisp` `*facade-exports*` additions, so `just gate` is green at the phase boundary."""
+disposition = "fix-now"
+response = "Repaired in new PHASE-10/EX-9: start-restored, release-restore-hold, restart-store and stop-saver are exported from orrery.session in src/packages.lisp, and any facade addition is added to t/layers.lisp's curated facade-exports list in the same phase, so facade-exports-public-api stays green."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in new PHASE-10/EX-9: start-restored, release-restore-hold, restart-store and stop-saver are exported from orrery.session in src/packages.lisp, and any facade addition is added to t/layers.lisp's curated facade-exports list in the same phase, so facade-exports-public-api stays green."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "major"
+title = "PHASE-11 is too big for one pass. (sizing)"
+detail = """
+Four EX, each a full headless scenario: an arrangement restart, a second-river refusal, an empty-context keyboard test, plus the SIGKILL test which needs t/headless.lisp's launch helper to gain an env/init argument (t/headless.lisp:29-63 takes no init command today) *and* a new config home — plus a timing-witness edit and closure evidence.
+Fix: split into 11a (restart + another-river refusal + keyboard, one pass over t/restart-headless.lisp) and 11b (kill test, launch-helper change, timing witness, closure evidence). PHASE-07 (10 EX) is the other candidate if you prefer; 08's single-behaviour scope is right."""
+disposition = "fix-now"
+response = "Repaired by splitting. PHASE-11 keeps the three headless scenarios (EX-1 to EX-3, plus gate EX-8, VT-1) in t/restart-headless.lisp. New PHASE-12 holds the kill test with the launch-helper change (EX-1), the timing witness (EX-2), the closure gate (EX-3) and the by-hand scenario (EX-4), with VT-1, VT-2, VH-1 and VA-1; its EN-1 is PHASE-11 complete."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired by splitting. PHASE-11 keeps the three headless scenarios (EX-1 to EX-3, plus gate EX-8, VT-1) in t/restart-headless.lisp. New PHASE-12 holds the kill test with the launch-helper change (EX-1), the timing witness (EX-2), the closure gate (EX-3) and the by-hand scenario (EX-4), with VT-1, VT-2, VH-1 and VA-1; its EN-1 is PHASE-11 complete."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = """PHASE-06/EN-1's "PHASE-02 is not needed" is not supported by EX-7"""
+detail = """
+"a put is written after the delay and decodes to the same state" needs a comparison; the only comparator is `snapshot-equal` (PHASE-02/EX-2), and the design's rebuild comparisons go through `tree-from-saved` (PHASE-02).
+Fix: either add PHASE-02 to EN-1, or state in EX-7 that the check re-encodes the decoded state and compares text."""
+disposition = "fix-now"
+response = "Repaired: PHASE-06/EN-1 now includes PHASE-02, since 'decodes to the same state' needs snapshot-equal and the rebuild."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: PHASE-06/EN-1 now includes PHASE-02, since 'decodes to the same state' needs snapshot-equal and the rebuild."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "PHASE-04/VT-3's `test_file` is source, so nothing tests the handler"
+detail = """
+`VT-3` points at `src/river/river.lisp` with keywords `river-window-v1-identifier`, `window-identifier`; that row is satisfied by the handler's text alone. A unit test is available: `deliver-window-event` (t/fixtures/wm.lisp, used at t/zoom.lisp:215-227) drives river events through the handler, and the event exists since v4 (river-window-management-v1.xml:1085).
+Fix: move VT-3 to `t/restore.lisp` and say in EX-1 that the identifier test delivers `river-window-v1-identifier` through the handler."""
+disposition = "fix-now"
+response = "Repaired: PHASE-04/EX-1 says a test delivers river-window-v1-identifier through the handler with deliver-window-event and reads the slot; PHASE-04/VT-3 test_file is t/restore.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: PHASE-04/EX-1 says a test delivers river-window-v1-identifier through the handler with deliver-window-event and reads the slot; PHASE-04/VT-3 test_file is t/restore.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "PHASE-05/VT-1 duplicates tests that already exist"
+detail = """
+`default-socket-path` is already covered at t/control.lisp:1051-1069; VT-1 makes the keyword a mandate in `t/saver.lisp`, forcing either duplication (STD-003) or an unstated move.
+Fix: waive `default-socket-path` from VT-1, or add to EX-3 "the three `default-socket-path` tests move from t/control.lisp to t/saver.lisp"."""
+disposition = "fix-now"
+response = "Repaired in PHASE-05/EX-3: the socket-path check is the existing default-socket-path tests in t/control.lisp, left where they are; the keyword is dropped from PHASE-05/VT-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-05/EX-3: the socket-path check is the existing default-socket-path tests in t/control.lisp, left where they are; the keyword is dropped from PHASE-05/VT-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "PHASE-03's shared containment helper is pinned by an existing test the phase doesn't list"
+detail = """
+`PHASE-03/EX-1` merges `run-contained` and `drain` onto one helper; t/mailbox.lisp:30-31 asserts the report reads "failed: boom" and *not* "mailbox item". EX-7's "existing tests unchanged" list (shutdown, skipping, headless) omits mailbox.
+Fix: EX-1 adds "the shared helper keeps `run-contained`'s report text `~S failed: ~A`"."""
+disposition = "fix-now"
+response = "Repaired in PHASE-03/EX-1: the shared containment helper keeps run-contained's report text; PHASE-03/EX-7 lists the existing mailbox tests among those that stay unchanged and green."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-03/EX-1: the shared containment helper keeps run-contained's report text; PHASE-03/EX-7 lists the existing mailbox tests among those that stay unchanged and green."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "the plan's integration list is wrong"
+detail = """
+plan.md:41-43 says only 04, 07, 10 run `just integration`, but PHASE-03/EX-7 requires the shutdown/skipping/headless (integration) tests green, and PHASE-08 changes `manage` while ending at gate/perturb only.
+Fix: list 03, 04, 07, 08, 10, and add `just integration` to PHASE-08/EX-4."""
+disposition = "fix-now"
+response = "Repaired: plan.md integration list names the phases that run just integration; PHASE-03/EX-7 and PHASE-08/EX-4 now require just integration green."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: plan.md integration list names the phases that run just integration; PHASE-03/EX-7 and PHASE-08/EX-4 now require just integration green."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "nit"
+title = "two criteria that are already partly true or understated"
+detail = """
+(a) `PHASE-07/EX-4`'s "src/wm/context.lisp can make a context with a given id, ordinal and cell" already holds — `make-context (id ordinal cell)` at src/wm/context.lisp:27; what is missing is inserting one without minting, since `add-context` (src/wm/context.lisp:141-152) mints both. Say "`add-context` gains `:id`/`:ordinal`".
+(b) `PHASE-04/EX-4` maps the seat's stored history to `(context-id . window)` and drops occurrences in no context, but there is no cell→context function (`window-contexts`, src/wm/context.lisp:104, is the inverse) and design § Code impact indexes none. Name it in the context.lisp row."""
+disposition = "fix-now"
+response = "Repaired: PHASE-07/EX-4 says add-context gains :id and :ordinal (make-context already takes id, ordinal and cell). PHASE-04/EX-4 names the cell-to-context lookup used to map stored history occurrences."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: PHASE-07/EX-4 says add-context gains :id and :ordinal (make-context already takes id, ordinal and cell). PHASE-04/EX-4 names the cell-to-context lookup used to map stored history occurrences."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at re-review (pi): repair present in plan.toml as described in the finding verdict."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "major"
+title = "exports land in PHASE-10, but PHASE-05, 06 and 09's tests need the names first (contradicts the new header rule)"
+detail = """
+`PHASE-10/EX-9` exports only `start-restored, release-restore-hold, restart-store, stop-saver` and says "in the phase that adds them" only for the facade. But the tests package `:use`s `orrery.session` (t/package.lisp:1-5) and src/packages.lisp:307-327 exports none of `runtime-file-path`, `default-state-path`, `session-identity`, `start-saver`, `saver-subscriber`, `saver-set-aside`, `write-restart-state`, `report-restart-state`, `read-restart-state` — which PHASE-05/VT-1, 06/VT-2 + EX-7 and 09/VT-1/VT-2 call from `t/saver.lisp`. Unqualified, those are fresh orrery/tests symbols → undefined-function warnings → `just gate` red at PHASE-05, contradicting the header comment ("New names are exported … in the phase that adds them"; RESTART-STORE is added in 09, exported in 10).
+Fix: put the export of each name in the EX that adds it (05/EX-1, 06/EX-1..EX-4, 09/EX-1/EX-2), and leave PHASE-10/EX-9 for facade-only additions."""
+disposition = "fix-now"
+response = "Every phase's gate exit (12 of them) now requires: every name the phase adds that a test or later layer calls is exported from its layer's package in src/packages.lisp (RV-077 F-15)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: the plan header rule now states that earlier phases export their own names in the phase that adds them (05/EX-1, 06/EX-1..EX-4, 09/EX-1/EX-2 each export theirs), and PHASE-10/EX-9 is limited to start-restored, release-restore-hold and the facade list."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The export rule is prose only (header, PHASE-10/EX-9); no exit in 01/02/05/06/09 requires it, so a worker following the EX lists leaves names unexported and just gate red."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Every phase's gate exit (12 of them) now requires: every name the phase adds that a test or later layer calls is exported from its layer's package in src/packages.lisp (RV-077 F-15)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 3 (/home/david/.local/state/quotient/runs/run-20261207T065627626Z-124-dfd4f1ec7d3f/transcript.md)."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "major"
+title = "the file-order fix leaves a `saver.lisp` ↔ `restart-state.lisp` cycle unguarded"
+detail = """
+`PHASE-05/EX-1` pins restart-state.lisp "after control.lisp"; `PHASE-06/EX-2` puts `write-restart-state` (plus EX-3's `report-restart-state`) there, while `src/session/saver.lisp` needs both — so saver.lisp must load after restart-state.lisp. But `PHASE-09/EX-2`'s `read-restart-state (path session saver)` calls `saver-set-aside`, which lives in saver.lisp (PHASE-06/EX-4). Whichever order is chosen, one call is a forward reference: the same undefined-function lint failure PHASE-03/EX-3 now guards against, with no guard named for PHASE-09.
+Fix: PHASE-06/EX-4 or PHASE-09/EX-2 states saver.lisp's slot and adds a `(declaim (ftype …))` for `saver-set-aside` (or moves the set-aside mark's accessor beside the file it is read in)."""
+disposition = "fix-now"
+response = "Repaired: PHASE-09/EX-2 makes read-restart-state take a set-aside function instead of the saver, so session code has no forward reference to saver.lisp; PHASE-10/EX-3 passes saver-set-aside. PHASE-06/EX-4 states saver.lisp's load slot. Recorded as a realisation variance in the commitment ledger (basis RV-077 re-review N2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: PHASE-09/EX-2 makes read-restart-state take a set-aside function instead of the saver, so session code has no forward reference to saver.lisp; PHASE-10/EX-3 passes saver-set-aside. PHASE-06/EX-4 states saver.lisp's load slot. Recorded as a realisation variance in the commitment ledger (basis RV-077 re-review N2)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 2 (/home/david/.local/state/quotient/runs/run-20261207T065447906Z-120-754db9defa39/transcript.md)."
+
+[[finding]]
+id = "F-17"
+status = "verified"
+severity = "major"
+title = "the PHASE-11 → 11/12 split left 22 dangling `satisfied_by`/`proves` references in the commitment ledger"
+detail = """
+PHASE-11 now has EX-1, EX-2, EX-3, EX-8 only, yet `.doctrine/slice/017/commitment-ledger.toml` cites `PHASE-11/EX-4` ×8 (e.g. :2991 kill test, :6514), `EX-5` ×4 (:6313 timing witness), `EX-6` ×8 (:5846 STD-002, :5871/:5884/:5896 POL-001/closure/perturb), `EX-7` ×2 — and cites `PHASE-12` nowhere.
+Fix: remap EX-4→PHASE-12/EX-1, EX-5→PHASE-12/EX-2, EX-7→PHASE-12/EX-4, EX-6→PHASE-11/EX-8 (and renumber PHASE-11's EX-8 to EX-4 so no gap remains)."""
+disposition = "fix-now"
+response = "Repaired earlier in the same revision: the commitment ledger is remapped to PHASE-12 (old PHASE-11/EX-4, EX-5, EX-7 -> PHASE-12/EX-1, EX-2, EX-4; old EX-6 -> PHASE-12/EX-3; VT-2, VT-3, VH-1, VA-1 -> PHASE-12). PHASE-11's gate keeps the id EX-8: criterion ids are immutable, so no renumbering."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired earlier in the same revision: the commitment ledger is remapped to PHASE-12 (old PHASE-11/EX-4, EX-5, EX-7 -> PHASE-12/EX-1, EX-2, EX-4; old EX-6 -> PHASE-12/EX-3; VT-2, VT-3, VH-1, VA-1 -> PHASE-12). PHASE-11's gate keeps the id EX-8: criterion ids are immutable, so no renumbering."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 2 (/home/david/.local/state/quotient/runs/run-20261207T065447906Z-120-754db9defa39/transcript.md)."
+
+[[finding]]
+id = "F-18"
+status = "verified"
+severity = "minor"
+title = "plan.md's §09 bullet was not updated for the other reviewer's EN change"
+detail = """plan.md still reads "**09: reading at start.** Needs the path and identity (05) and the saver's set-aside mark (06)", but PHASE-09/EN-1 now also requires PHASE-07 (for the failed-restore set-aside test in EX-6). Fix: add 07 to that bullet."""
+disposition = "fix-now"
+response = "Repaired: plan.md's 09 bullet now lists PHASE-07 (failed-restore set-aside test) among what 09 needs."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: plan.md's 09 bullet now lists PHASE-07 (failed-restore set-aside test) among what 09 needs."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 2 (/home/david/.local/state/quotient/runs/run-20261207T065447906Z-120-754db9defa39/transcript.md)."
+
+[[finding]]
+id = "F-19"
+status = "verified"
+severity = "nit"
+title = "the shared-support EXs don't say whether they create a fixture file"
+detail = """PHASE-04/EX-9, 06/EX-5 and 10/EX-5 add fixtures "in t/fixtures/" without saying new file vs. extension; a new file needs a component entry in the `:serial` fixtures module (orrery.asd:96-113), which the header rule covers for test files only. Related: PHASE-10/EX-5's `with-restored-orrery` calls `start-restored` (river-only) yet would sit in the unit system's fixture directory — say it goes in the integration-side helper or that no unit test calls it."""
+disposition = "fix-now"
+response = "Repaired: the plan header's registration rule covers fixture files, and PHASE-10/EX-5 puts with-restored-orrery in t/fixtures/restart.lisp registered in orrery/integration, so no unit test depends on a river-only helper."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: the plan header's registration rule covers fixture files, and PHASE-10/EX-5 puts with-restored-orrery in t/fixtures/restart.lisp registered in orrery/integration, so no unit test depends on a river-only helper."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 2 (/home/david/.local/state/quotient/runs/run-20261207T065447906Z-120-754db9defa39/transcript.md)."
+
+[[finding]]
+id = "F-20"
+status = "verified"
+severity = "minor"
+title = "PHASE-06/EX-3 names no file for report-restart-state"
+detail = "report-restart-state is shared by saver and reader; if it lands in saver.lisp, read-restart-state (restart-state.lisp, loaded earlier) forward-references it, reopening the class F-16 closed. Fix: EX-3 names src/session/restart-state.lisp."
+disposition = "fix-now"
+response = "PHASE-06/EX-3: report-restart-state lives in src/session/restart-state.lisp (the reader uses it and loads before saver.lisp)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-3: report-restart-state lives in src/session/restart-state.lisp (the reader uses it and loads before saver.lisp)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 3 (/home/david/.local/state/quotient/runs/run-20261207T065627626Z-124-dfd4f1ec7d3f/transcript.md)."
+
+[[finding]]
+id = "F-21"
+status = "verified"
+severity = "nit"
+title = "PHASE-10/EX-7 does not give t/restart-headless.lisp's component shape"
+detail = 'It uses with-restored-orrery from fixtures/restart (integration); without :depends-on ("headless" "fixtures/restart") the test may load before the fixture. Precedent orrery.asd pointer-headless.'
+disposition = "fix-now"
+response = 'PHASE-10/EX-7 gives the entry (:file "restart-headless" :depends-on ("headless" "fixtures/restart")), as pointer-headless is.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'PHASE-10/EX-7 gives the entry (:file "restart-headless" :depends-on ("headless" "fixtures/restart")), as pointer-headless is.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 3 (/home/david/.local/state/quotient/runs/run-20261207T065627626Z-124-dfd4f1ec7d3f/transcript.md)."
+
+[[finding]]
+id = "F-22"
+status = "verified"
+severity = "nit"
+title = "Source-file slots stated only where a cycle forced it"
+detail = "PHASE-05/EX-2 src/foreign/statx.lisp and PHASE-06/EX-1 src/model/handoff.lisp name no module slot; optional uniformity with PHASE-03/EX-3."
+disposition = "fix-now"
+response = "PHASE-05/EX-2: statx.lisp registered in the foreign module; PHASE-06/EX-1: handoff.lisp in the model module after mailbox."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-2: statx.lisp registered in the foreign module; PHASE-06/EX-1: handoff.lisp in the model module after mailbox."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi round 3 (/home/david/.local/state/quotient/runs/run-20261207T065627626Z-124-dfd4f1ec7d3f/transcript.md)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

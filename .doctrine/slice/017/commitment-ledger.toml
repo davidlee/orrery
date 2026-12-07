@@ -1931,7 +1931,7 @@ quote = '''- **`snapshot-equal`** (in `src/model/`) compares two snapshots: tree
 satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-5"]
 how = "snapshot-equal"
 needs = []
-gated_by = ["PHASE-04/EN-1"]
+gated_by = ["PHASE-04/EN-1", "PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2554,7 +2554,7 @@ quote = '''(defun runtime-file-path (xdg-runtime-dir wayland-display extension) 
 satisfied_by = ["PHASE-05/EX-1"]
 how = "runtime-file-path"
 needs = []
-gated_by = ["PHASE-09/EN-1"]
+gated_by = ["PHASE-09/EN-1", "PHASE-06/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2988,7 +2988,7 @@ quote = '''While writes succeed, the file after a crash or a kill is at most `de
 plus two writes old: a change that arrives during a write waits for that
 write, the delay, and its own write. While writes fail, the file is as old
 as the last success, and the failure has been reported.'''
-satisfied_by = ["PHASE-06/EX-4", "PHASE-11/EX-4"]
+satisfied_by = ["PHASE-06/EX-4", "PHASE-12/EX-1"]
 how = "delay bound; 5 s kill test"
 needs = []
 gated_by = []
@@ -3123,7 +3123,7 @@ again, through one function, `report-restart-state`, shared with the reader.
 The saver keeps running; the WM thread never learns of it. The codec's notes
 (a param it could not write) are reported when the set of notes changes.'''
 satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4"]
-how = "failure reporting once and on recovery"
+how = "failure reporting once and on recovery; the saver also reports the .bad path when it sets a file aside (see the variance on C-340)"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3949,7 +3949,7 @@ quote = '''(defun settle-restore (wm)
 satisfied_by = ["PHASE-07/EX-1"]
 how = "settle-restore"
 needs = []
-gated_by = ["PHASE-08/EN-1"]
+gated_by = ["PHASE-08/EN-1", "PHASE-09/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -4284,11 +4284,11 @@ quote = '''If a step before adoption fails, the flag
     from the gap and should be quiet; a window that opened in between is
     placed quietly too, and does not take the focus.'''
 satisfied_by = ["PHASE-07/EX-6", "PHASE-07/EX-4"]
-how = "later sequences still adopt after an interrupted install; coordinator treats the flag case as covered"
+how = "PHASE-07/EX-6 now tests the quiet-flag cases: flag left set by a failing pre-adoption step; window from the gap and window opened in between placed quietly; install interrupted before step 10"
 needs = []
 gated_by = []
 verdict = "proportionate"
-note = "Flag left set after a failed step before adoption is only indirectly covered by PHASE-07/EX-6"
+note = ""
 
 [[commitment]]
 id = "C-286"
@@ -4526,7 +4526,7 @@ kind = "explicit"
 source = { section = "sec-restore", heading = "Invariants" }
 quote = '''- Every container id and context id in the WM after a restore came from the
   file or from the seeded minter; none appears twice.'''
-satisfied_by = ["PHASE-07/EX-6", "PHASE-10/EX-7"]
+satisfied_by = ["PHASE-07/EX-6", "PHASE-10/EX-7", "PHASE-07/EX-12"]
 how = "minter never issues saved id"
 needs = []
 gated_by = []
@@ -4939,7 +4939,7 @@ id = "C-333"
 kind = "explicit"
 source = { section = "sec-restore", heading = "Tests this section owes" }
 quote = '''- *the minter never issues a saved id*.'''
-satisfied_by = ["PHASE-07/EX-6", "PHASE-10/EX-7"]
+satisfied_by = ["PHASE-07/EX-6", "PHASE-10/EX-7", "PHASE-07/EX-12"]
 how = "minter never issues a saved id"
 needs = []
 gated_by = []
@@ -5027,10 +5027,10 @@ id = "C-340"
 kind = "explicit"
 source = { section = "sec-degraded", heading = "The cases" }
 quote = '''| The restore's build half signals | `settle-restore` | fresh, with the contexts made at construction | **set aside** as `.bad` | once, with the condition's type and the `.bad` path; the file is the evidence |'''
-satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-7"]
-how = "build failure sets the mark first"
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-7", "PHASE-07/EX-5", "PHASE-06/EX-2", "PHASE-06/EX-7"]
+how = "WM reports the failure type (PHASE-07/EX-5); the saver set-aside report names the .bad path (PHASE-06/EX-2); build failure marks first (PHASE-07/EX-1, EX-7)"
 needs = []
-gated_by = []
+gated_by = ["PHASE-09/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -5241,7 +5241,7 @@ id = "C-355"
 kind = "explicit"
 source = { section = "sec-degraded", heading = "Setting a file aside" }
 quote = '''- The report names the `.bad` path.'''
-satisfied_by = ["PHASE-09/EX-2", "PHASE-09/EX-6"]
+satisfied_by = ["PHASE-09/EX-2", "PHASE-09/EX-6", "PHASE-06/EX-2"]
 how = "report names .bad"
 needs = []
 gated_by = []
@@ -5514,7 +5514,7 @@ id = "C-375"
 kind = "explicit"
 source = { section = "sec-degraded", heading = "Tests this section owes" }
 quote = '''- *a failed restore sets the file aside* (the WM half is in § Restore).'''
-satisfied_by = ["PHASE-07/EX-7", "PHASE-06/EX-7"]
+satisfied_by = ["PHASE-07/EX-7", "PHASE-06/EX-7", "PHASE-09/EX-6"]
 how = "failed restore marks; saver set aside test"
 needs = []
 gated_by = []
@@ -5541,7 +5541,7 @@ id = "C-377"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Where each kind of behaviour is tested" }
 quote = '''| pure, model | codec round trip, every malformed shape, the restricted reader, rule and window resolution, `snapshot-equal`, the header check | `t/restart-state.lisp` |'''
-satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-4"]
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-4", "PHASE-01/EX-10"]
 how = "codec tests in t/restart-state.lisp"
 needs = []
 gated_by = []
@@ -5553,7 +5553,7 @@ id = "C-378"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Where each kind of behaviour is tested" }
 quote = '''| pure, model | the handoff | `t/handoff.lisp` |'''
-satisfied_by = ["PHASE-06/EX-6"]
+satisfied_by = ["PHASE-06/EX-6", "PHASE-06/EX-10"]
 how = "handoff tests in t/handoff.lisp"
 needs = []
 gated_by = []
@@ -5577,7 +5577,7 @@ id = "C-380"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Where each kind of behaviour is tested" }
 quote = '''| WM without river | `state-snapshot`, `publish-state`, subscribers, the hold, `settle-restore`, `build-restore`, `install-restore`, adoption after a restore | `t/restore.lisp` |'''
-satisfied_by = ["PHASE-04/EX-6", "PHASE-07/EX-6", "PHASE-08/EX-3"]
+satisfied_by = ["PHASE-04/EX-6", "PHASE-07/EX-6", "PHASE-08/EX-3", "PHASE-03/EX-8"]
 how = "WM-without-river tests in t/restore.lisp"
 needs = []
 gated_by = []
@@ -5601,7 +5601,7 @@ id = "C-382"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Where each kind of behaviour is tested" }
 quote = '''| integration, headless river | one restart, end to end; focus taken from a hidden window; a second river refuses the first one's file | `t/restart-headless.lisp` |'''
-satisfied_by = ["PHASE-11/EX-1", "PHASE-11/EX-2", "PHASE-11/EX-3"]
+satisfied_by = ["PHASE-11/EX-1", "PHASE-11/EX-2", "PHASE-11/EX-3", "PHASE-10/EX-7"]
 how = "headless tests"
 needs = []
 gated_by = []
@@ -5613,7 +5613,7 @@ id = "C-383"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Where each kind of behaviour is tested" }
 quote = '''| integration, a separate orrery process | recent state within a deadline at the production delay; recovery after a kill | `t/session-script.lisp` |'''
-satisfied_by = ["PHASE-11/EX-4"]
+satisfied_by = ["PHASE-12/EX-1"]
 how = "process test"
 needs = []
 gated_by = []
@@ -5716,7 +5716,7 @@ shipped, with the production delay.
 4. Kill the orrery process with `SIGKILL`. Nothing is written at exit.
 5. In the test image, call `start-restored` on the same path and release
    the hold. Check that the current context has the new name.'''
-satisfied_by = ["PHASE-11/EX-4"]
+satisfied_by = ["PHASE-12/EX-1"]
 how = "kill recovers state"
 needs = []
 gated_by = []
@@ -5803,7 +5803,7 @@ kind = "explicit"
 source = { section = "sec-verification", heading = "Shared support" }
 quote = '''- a **session config home** (`t/fixtures/config-homes/`) whose init file
   writes orrery's pid, for the kill test.'''
-satisfied_by = ["PHASE-11/EX-4"]
+satisfied_by = ["PHASE-12/EX-1"]
 how = "session config home"
 needs = []
 gated_by = []
@@ -5843,7 +5843,7 @@ kind = "explicit"
 source = { section = "sec-verification", heading = "Rules the tests follow" }
 quote = '''- **STD-002.** Tests state behaviour: "the arrangement after a restore
   equals the one saved", never the text of the file.'''
-satisfied_by = ["PHASE-11/EX-6"]
+satisfied_by = ["PHASE-12/EX-3"]
 how = "exit states tests state behaviour, never file text (STD-002)"
 needs = []
 gated_by = []
@@ -5868,7 +5868,7 @@ id = "C-399"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Rules the tests follow" }
 quote = '''- **POL-001.** The new files compile with zero warnings.'''
-satisfied_by = ["PHASE-01/EX-9", "PHASE-11/EX-6"]
+satisfied_by = ["PHASE-01/EX-9", "PHASE-12/EX-3", "PHASE-11/EX-8"]
 how = "zero warnings by the gate"
 needs = []
 gated_by = []
@@ -5881,7 +5881,7 @@ kind = "explicit"
 source = { section = "sec-verification", heading = "Evidence for closure" }
 quote = '''- every test listed in the sections above, passing: `just gate` and
   `just integration` green;'''
-satisfied_by = ["PHASE-11/EX-6"]
+satisfied_by = ["PHASE-12/EX-3"]
 how = "all tests green"
 needs = []
 gated_by = []
@@ -5893,7 +5893,7 @@ id = "C-401"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Evidence for closure" }
 quote = '''- `just perturb` green;'''
-satisfied_by = ["PHASE-11/EX-6"]
+satisfied_by = ["PHASE-12/EX-3", "PHASE-11/EX-8"]
 how = "perturb green"
 needs = []
 gated_by = []
@@ -5905,7 +5905,7 @@ id = "C-402"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Evidence for closure" }
 quote = '''- a zero-warning build;'''
-satisfied_by = ["PHASE-11/EX-6"]
+satisfied_by = ["PHASE-12/EX-3"]
 how = "zero-warning build"
 needs = []
 gated_by = []
@@ -5922,7 +5922,7 @@ quote = '''- the existing context-switch timing witness (`t/context-headless.lis
   `render_finish`. It is a lower bound and does not verify REQ-023 end to
   end, which DEC-107 assigns to IMP-050. Here it shows only that orrery's
   share stays within that bound with a publish and a put in every sequence;'''
-satisfied_by = ["PHASE-11/EX-5"]
+satisfied_by = ["PHASE-12/EX-2"]
 how = "timing witness with saver"
 needs = []
 gated_by = []
@@ -5934,7 +5934,7 @@ id = "C-404"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Evidence for closure" }
 quote = '''- the layers check (`scripts/layers.lisp`) passing with the new files;'''
-satisfied_by = ["PHASE-11/EX-6"]
+satisfied_by = ["PHASE-12/EX-3"]
 how = "layers check"
 needs = []
 gated_by = []
@@ -5947,8 +5947,8 @@ kind = "explicit"
 source = { section = "sec-verification", heading = "Evidence for closure" }
 quote = '''- by hand, once: in the daily session, `(orrery:stop)` and observe the
   arrangement return (REQ-039's own scenario).'''
-satisfied_by = ["PHASE-11/EX-7"]
-how = "REQ-039 scenario by hand, proved by PHASE-11/VH-1"
+satisfied_by = ["PHASE-12/EX-4"]
+how = "REQ-039 scenario by hand, proved by PHASE-12/VH-1"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -6165,8 +6165,8 @@ id = "C-423"
 kind = "explicit"
 source = { section = "sec-impact", heading = "Code impact" }
 quote = '''| `src/packages.lisp`, `orrery.asd` | the new files and names |'''
-satisfied_by = ["PHASE-01/EX-3", "PHASE-11/VA-1"]
-how = "every new file registered in orrery.asd and src/packages.lisp (PHASE-11/VA-1)"
+satisfied_by = ["PHASE-01/EX-3", "PHASE-12/VA-1", "PHASE-10/EX-9", "PHASE-03/EX-8", "PHASE-06/EX-10"]
+how = "every new file registered in orrery.asd and src/packages.lisp (PHASE-12/VA-1)"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -6201,7 +6201,7 @@ id = "C-426"
 kind = "explicit"
 source = { section = "sec-impact", heading = "Code impact" }
 quote = '''| `t/session-script.lisp`, `t/fixtures/config-homes/` | the kill test, and a session config home whose init file writes orrery's pid |'''
-satisfied_by = ["PHASE-11/EX-4"]
+satisfied_by = ["PHASE-12/EX-1"]
 how = "session-script and config home"
 needs = []
 gated_by = []
@@ -6213,7 +6213,7 @@ id = "C-427"
 kind = "explicit"
 source = { section = "sec-impact", heading = "Code impact" }
 quote = '''| `t/context-headless.lisp` | the timing witness starts orrery through `start-restored`, so a saver is subscribed while it measures |'''
-satisfied_by = ["PHASE-11/EX-5"]
+satisfied_by = ["PHASE-12/EX-2"]
 how = "context-headless"
 needs = []
 gated_by = []
@@ -6226,8 +6226,8 @@ kind = "implicit"
 source = { section = "sec-impact", heading = "Code impact" }
 quote = '''Nothing in `src/commands/` changes. No command, query or key binding is
 added.'''
-satisfied_by = ["PHASE-11/VA-1"]
-how = "nothing under src/commands changed (PHASE-11/VA-1)"
+satisfied_by = ["PHASE-12/VA-1"]
+how = "nothing under src/commands changed (PHASE-12/VA-1)"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -6298,7 +6298,7 @@ id = "C-434"
 kind = "explicit"
 source = { section = "sec-impact", heading = "How the binding rules are met" }
 quote = '''| REQ-039 | § The restart state (criteria 1 to 3), § Restore (criterion 4), § Degraded starts (5), § The file and the saver (6, 7); criterion 6 is shown by the kill test (§ Verification) |'''
-satisfied_by = ["PHASE-11/EX-1", "PHASE-11/EX-2", "PHASE-11/EX-3", "PHASE-11/EX-4"]
+satisfied_by = ["PHASE-11/EX-1", "PHASE-11/EX-2", "PHASE-11/EX-3", "PHASE-12/EX-1"]
 how = "REQ-039 coverage through integration"
 needs = []
 gated_by = []
@@ -6310,7 +6310,7 @@ id = "C-435"
 kind = "explicit"
 source = { section = "sec-impact", heading = "How the binding rules are met" }
 quote = '''| REQ-023: key paths under 50 ms | a publish is one pass over contexts, windows and history (plus one iterative membership walk per window still marked new), and one slot write; encoding and I/O are on the saver thread. The evidence is orrery's share only (§ Verification); the end-to-end check stays with IMP-050 (DEC-107) |'''
-satisfied_by = ["PHASE-04/EX-4", "PHASE-11/EX-5"]
+satisfied_by = ["PHASE-04/EX-4", "PHASE-12/EX-2"]
 how = "cheap publish; timing witness"
 needs = []
 gated_by = []
@@ -6334,7 +6334,7 @@ id = "C-437"
 kind = "explicit"
 source = { section = "sec-impact", heading = "How the binding rules are met" }
 quote = '''| POL-001, POL-002, STD-001 to STD-003 | § Verification |'''
-satisfied_by = ["PHASE-11/EX-6"]
+satisfied_by = ["PHASE-12/EX-3"]
 how = "gate, perturb, layers"
 needs = []
 gated_by = []
@@ -6511,7 +6511,7 @@ source = { review = "RV-074", finding = "F-5" }
 quote = '''Observation accepted: the in-image test proves that state reaches disk while orrery runs, not how soon at the production delay, and not recovery from an unclean exit.
 Control. The incorrect candidates the checks must reject: a saver that ignores its production delay (writes after 8 s, or only at stop), and a writer that truncates and rewrites the path in place. Repaired in design.md (sec-verification, sec-saver): a process test under headless river (t/session-script.lisp), where river's init command runs scripts/session so the orrery under test is main as shipped with the production delay; an edit through the control socket must reach a decodable file within 5 s; the process is then killed with SIGKILL and a new orrery on the same path restores the edit. The saver tests gain an atomic-replacement check: after a write the path has a new inode, and a descriptor opened on the old file still reads the old bytes whole. The pre-stop equality check stays, described as what it shows.
 Host phase constraint: the kill test needs the saver, main's composition and the control socket in place; the replacement test belongs with write-restart-state.'''
-satisfied_by = ["PHASE-06/EX-8", "PHASE-11/EX-4"]
+satisfied_by = ["PHASE-06/EX-8", "PHASE-12/EX-1"]
 how = "F-5 replacement half and kill half"
 needs = []
 gated_by = []
@@ -6696,7 +6696,7 @@ proves = ["PHASE-06/EX-2"]
 
 [[proof]]
 criterion = "PHASE-07/VT-1"
-proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-5", "PHASE-07/EX-6"]
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-5", "PHASE-07/EX-6", "PHASE-07/EX-12"]
 
 [[proof]]
 criterion = "PHASE-07/VT-2"
@@ -6739,21 +6739,57 @@ criterion = "PHASE-11/VT-1"
 proves = ["PHASE-11/EX-1", "PHASE-11/EX-2", "PHASE-11/EX-3"]
 
 [[proof]]
-criterion = "PHASE-11/VT-2"
-proves = ["PHASE-11/EX-4", "PHASE-10/EX-4"]
+criterion = "PHASE-12/VT-1"
+proves = ["PHASE-12/EX-1", "PHASE-10/EX-4"]
 
 [[proof]]
-criterion = "PHASE-11/VT-3"
-proves = ["PHASE-11/EX-5"]
+criterion = "PHASE-12/VT-2"
+proves = ["PHASE-12/EX-2"]
 
 [[proof]]
-criterion = "PHASE-11/VH-1"
-proves = ["PHASE-11/EX-7"]
+criterion = "PHASE-12/VH-1"
+proves = ["PHASE-12/EX-4"]
 
 [[proof]]
 criterion = "PHASE-04/VA-3"
 proves = ["PHASE-04/EX-4"]
 
 [[proof]]
-criterion = "PHASE-11/VA-1"
-proves = ["PHASE-11/EX-6"]
+criterion = "PHASE-12/VA-1"
+proves = ["PHASE-12/EX-3"]
+
+[[variance]]
+commitment = "C-418"
+class = "realisation"
+change = "runtime-file-path lives in a new src/session/runtime-files.lisp registered before control.lisp, not in src/session/restart-state.lisp, to avoid a serial-load cycle with control.lisp (PHASE-05/EX-1)"
+basis = "RV-077 F-4"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-340"
+class = "realisation"
+change = "the failed-restore report is split: the WM reports the condition type through report-guarded (PHASE-07/EX-5); the saver names the .bad path in its set-aside report (PHASE-06/EX-2); report-guarded cannot carry the path"
+basis = "RV-076 F-1"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-348"
+class = "realisation"
+change = "the read-restart-state handler spans the lstat through the decoded state, stricter than the design from the open; intent that no file stops a start is kept (PHASE-09/EX-2)"
+basis = "RV-076 F-6"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-243"
+class = "realisation"
+change = "read-restart-state takes a set-aside function instead of the saver, so session code has no forward reference to saver.lisp; main passes saver-set-aside (PHASE-09/EX-2, PHASE-10/EX-3)"
+basis = "RV-077 F-16"
+phase = "plan"
+retires = false
+successor = ""

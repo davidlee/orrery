@@ -16,12 +16,13 @@ only the last phase needs a real river restart.
 ```
  model (pure)          WM thread               session             integration
  ────────────          ─────────               ───────             ───────────
- 01 codec text ──┐
- 02 codec rebuild┼──► 04 identifier+publish ─► 07 apply restore ─► 08 hold ─┐
- 03 drain ───────┘         ▲                                                 │
-       └───────────────────┘                                                 ▼
- 05 paths+identity ─────────────────────────────► 09 read at start ─► 10 compose ─► 11 restart, kill
- 06 handoff+saver (needs 01) ───────────────────►─┘
+ 01 codec text ─► 02 codec rebuild ─┐
+ 03 drain ──────────────────────────┴► 04 identifier+publish ─► 07 apply restore ─► 08 hold ─┐
+                                                                                             ▼
+ 05 paths+identity ─► 06 handoff+saver (needs 01, 02) ─► 09 read at start ───────────► 10 compose
+                                                                                             │
+                                       11 restart under headless river ◄─────────────────────┘
+                                       12 kill, timing witness, closure ◄─ 11
 ```
 
 ## Sequencing & Rationale
@@ -40,25 +41,37 @@ only the last phase needs a real river restart.
   that `restore-unsettled-p` reads, so its "nothing published while
   unsettled" test can hold the WM by hand; 07 and 08 give the slots
   behaviour.
-- **05: paths and identity.** Independent; a parallel candidate with 01-04.
-  It holds the one C binding (`statx`).
-- **06: handoff and saver.** Needs only the codec text (01). A parallel
-  candidate with 02-05.
+- **05: paths and identity.** Independent of 01-04, and the one parallel
+  candidate (it shares only the `orrery.asd` and `src/packages.lisp` edits).
+  It holds the one C binding (`statx`). `runtime-file-path` goes in its own
+  file, `src/session/runtime-files.lisp`, loaded before `control.lisp`: the
+  design puts it in `restart-state.lisp`, which needs `control.lisp`'s
+  `directory-problem` and so loads after it. That is a realisation variance,
+  recorded in the commitment ledger.
+- **06: handoff and saver.** Needs the codec (01, 02) and 05's file
+  `src/session/restart-state.lisp` and `t/saver.lisp`. Sequential.
 - **07, 08: restore, then hold.** 07 applies a restore given at
   construction with no hold (the bare-start path DEC-195 describes), which
   isolates build/install/failure semantics; 08 adds the hold and the
   release item on top. Split because 07 is the largest WM change.
-- **09: reading at start.** Needs the path and identity (05) and the
-  saver's set-aside mark (06). Owns RV-074 F-1 and F-11.
+- **09: reading at start.** Needs the path and identity (05), the
+  saver's set-aside mark (06), and the restore (07) for its failed-restore
+  set-aside test. `read-restart-state` takes a set-aside function rather
+  than the saver, which loads after it. Owns RV-074 F-1 and F-11.
 - **10: composition.** `start`'s new arguments, minter seeding,
-  `release-restore-hold`, `start-restored`, `main`, and the README.
-- **11: integration and closure evidence.** The three headless-river tests,
-  the kill test as a separate process at the production delay, and the
-  timing witness with a saver subscribed.
+  `release-restore-hold`, `start-restored`, `main`, exports, and the README.
+  Its session tests need river (`start` connects), so it creates
+  `t/restart-headless.lisp` in the integration suite.
+- **11: a real restart.** The three headless-river scenarios.
+- **12: a kill and closure.** The kill test as a separate process at the
+  production delay (its launch helper gains an `XDG_RUNTIME_DIR` argument),
+  the timing witness with a saver subscribed, and the closure evidence.
+  Split from 11 so each stays one pass.
 
 Every phase ends with `just gate` and `just perturb` green. Phases that
-change `manage`, adoption or `main` (04, 07, 10) also run
-`just integration`.
+change `manage`, adoption, `main` or run under river (03, 04, 07, 08, 10,
+11, 12) also run `just integration`. Each phase registers the test files it
+creates and exports the names it adds.
 
 ### SL-016
 
@@ -73,13 +86,18 @@ transcribed, citing the finding, into the exit criterion of the earliest
 phase its placement constraint allows. F-5, F-10 and F-14 have two halves
 and are split across two phases each.
 
+### Plan review
+
+RV-076 (commitments) and RV-077 (sequencing) reviewed this plan; their
+findings and dispositions are on those ledgers.
+
 ### Residual probes from design (notes § Open)
 
 - (a) a nonlocal throw from a state subscriber: PHASE-04/VA-1 probes and
   records it; `/consult` if it can do worse than skip the publish.
 - (b) the drain's bound rests on "no mailbox item posts": PHASE-03/EX-6 and
   PHASE-10/VA-1 check it with grep evidence.
-- (c) the kill test's launch helper needs `XDG_RUNTIME_DIR`: PHASE-11/EX-4.
+- (c) the kill test's launch helper needs `XDG_RUNTIME_DIR`: PHASE-12/EX-1.
 
 ## Notes
 
