@@ -12,11 +12,11 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/model/builtin-rules.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/rule.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/geometry.lisp"
@@ -24,7 +24,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/model/plan.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/neighbour.lisp"
@@ -44,7 +44,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/wm/cell.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/paint.lisp"
@@ -52,15 +52,79 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/commands/commands.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/camera.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/resize.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/camera.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/rules.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/neighbour.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/properties.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drag-session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/drags.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"
