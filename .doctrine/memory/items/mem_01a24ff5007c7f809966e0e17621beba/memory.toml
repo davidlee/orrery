@@ -1,0 +1,46 @@
+memory_uid = "mem_01a24ff5007c7f809966e0e17621beba"
+memory_key = "mem.fact.sbcl.condition-wait-timeout-drops-mutex"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "SBCL condition-wait with :timeout returns NIL without the mutex"
+summary = "On timeout, sb-thread:condition-wait returns NIL without reacquiring the mutex; with-mutex around it then releases a mutex it does not hold"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = ["src/model/handoff.lisp"]
+globs = []
+commands = []
+tags = ["sbcl", "threads"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "6860f7daacff12cc82c298ed5bda53bef80dada1"
+ref_name = ""
+checkout_state_id = "fe67aef6c16b3e9b026e10918a581d9c5ac9eaeb6ef23edbd076c00e6e623964"
+base_commit = "111b0943eb563f5e51e567a45f17dc57358d8a78"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "slice"
+ref = "SL-017"
+

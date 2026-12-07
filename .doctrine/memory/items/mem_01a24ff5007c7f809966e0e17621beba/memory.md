@@ -1,0 +1,3 @@
+On a timeout, `sb-thread:condition-wait` returns NIL **without** holding the mutex (SBCL 2.6.9, observed in SL-017 PHASE-06). Wrapping it in `with-mutex` is therefore unsafe: the macro's cleanup releases a mutex the thread no longer holds.
+
+How to apply: check condition-wait's return value; on NIL, do not touch the mutex's protected state and do not release it. Pattern in this repo: `await-handoff` (src/model/handoff.lisp). A pi worker spent its whole request ceiling on this; brief workers with it when a phase adds a timed wait.
