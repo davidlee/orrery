@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 207
+slug = "rule-params-key"
+title = "A rule's params entry is keyed by its symbol name as a keyword"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-206 keys each rule's params entry by a keyword; SL-017's codec drops non-keyword keys. The key is never typed by the user (tree-set-param resolves the current rule's entry); it appears in saved state and test literals."
+choice = "The entry key is the rule symbol's name interned in the keyword package: orrery.model::master-stack → :master-stack. One function maps rule to key, beside rule-params."
+alternatives = ["Package-qualified keyword (:|ORRERY.MODEL:MASTER-STACK|): collision-free, noisy in saved files and literals", "A :params-key rule trait defaulting to the name keyword: more mechanism than any need"]
+rationale = "Readable and one line. A collision needs two same-named rules from different packages on one container; the likely case (a user's copy of a built-in under the same name) shares params with the same meaning, which is benign. If an unrelated collision ever matters, a :params-key trait can be added without changing this default."
+consequences = ["Same-named rules from different packages share an entry on a container that uses both", "Renaming a rule orphans its entries"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-019"

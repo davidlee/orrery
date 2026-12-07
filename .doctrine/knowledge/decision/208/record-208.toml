@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 208
+slug = "adjust-left-max-target"
+title = "adjust-left-max acts on the nearest master-stack at or above the selection's container"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-073: container-level commands act on the selection's container. With a container in master-stack's master slot (SL-019 objective 4), the focused window's container is that inner container, so a strict DEC-073 target would set :left-max where it has no effect."
+choice = "adjust-left-max (delta ±1) climbs from the selection's container (DEC-073 resolver) to the first container, inclusive, whose rule is master-stack, and acts there; none: no change. The edit is pure L1: from the visible left count v and stack count n, v' = clamp(v + delta, 0, n); v' = n with n > 0 stores :all, else the integer v'. n = 0: no change. Bound in shape-mode: period (+1, master rightwards), comma (−1). Tests bind their own keys (STD-001)."
+alternatives = ["Strict DEC-073: act only on the selection's container; no-op unless it is a master-stack (needs select-parent from inside a nested master)"]
+rationale = "Works from anywhere inside the layout; the climb-until-an-owner-answers pattern already governs edge resize (DEC-028). Stepping from the visible count means a stale large cap never needs several presses."
+consequences = ["A narrow departure from DEC-073 for this command, recorded here", "shape-mode gains two bindings (DEC-011 note at reconcile)"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-019"

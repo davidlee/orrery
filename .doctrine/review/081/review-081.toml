@@ -22,7 +22,7 @@ ref   = "SL-019"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Generated rule params would be wrapped twice and silently fall back to defaults"
 detail = "The design keeps the tree-literal input as a rule-entry plist and has the literal reader wrap it under the rule key (.doctrine/slice/019/design.md:280–285). The properties section separately tells random-params to emit nested params (:901–906). In current t/properties.lisp:52–75, random-params supplies exactly the plist consumed by tree-of, including for the edge and handler geometry generators (:218–228 and :1312–1325). Following both directions for a centred case stores (:master-stack (:master-stack (:ratio 2/5 :left-max 1))). The entry shape accepts that value, but GETF reads the defaults 1/2 and 0. A small SBCL replay confirmed both fallbacks. Coverage can pass while generated master-stack cases never centre or hop. Keep generated literals at the entry-plist level and assert the property generator reaches a centred case and a hop. Update the literal printer as well: t/tree-literal.lisp:33–46 currently prints container-params directly and t/tree.lisp:14–20 pins the existing inverse."
@@ -51,9 +51,14 @@ Sweep of the class (producers and printers of literals, and places that called l
 Separable control arm, folded into the design rather than raised as a sibling: each property generating master-stack trees counts trials that place a centred layout, and the step property its hops, and fails when either count is zero. The incorrect candidate it rejects is the double-wrapped generator from this finding.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a pi judgement thread standing in for the raiser (Codex unavailable): the only wrapping instruction left is the literal reader; random-params writes the flat plist; both impact rows corrected; tree-form printing the current rule's entry matches existing multi-entry expectations in t/tree.lisp; centred and hop counts implementable on the existing answers-count precedent. A stale-text sweep thread found no surviving old claim."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Nested centred columns can round two pixels apart"
 detail = "The design promises that the plan's rounded side widths differ by at most one pixel (.doctrine/slice/019/design.md:419–424, :438). A share-h parent at x=0 with width 405 and weights (1 4 1) gives its middle child x=67.5 and width 270. A centred master-stack there with ratio 168/270 has exact widths (51 168 51). Plan evaluation passes the exact tile to a rule without a reserve (src/model/plan.lisp:340–362), then rounds leaf edges with Common Lisp halves-to-even (src/model/plan.lisp:256–263, src/model/geometry.lisp:69–77). An SBCL probe using the repo's split-weighted and round-rect returned (50 168 52). The rounded tiles still partition the area. State the supported bound for fractional origins and exercise a nested half-tie, or specify a rounding change if the one-pixel bound is required."
@@ -78,9 +83,14 @@ Repair in this slice: the column-model invariant now states that each published 
 A one-pixel bound needs half-up rounding in round-rect (floor of x plus one half makes each width the floor or ceiling of its exact width). That changes the plan's shared rounding for every layout, so it is captured as IMP-100 rather than pulled into this slice.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi (Codex unavailable): SBCL round on the stated edges reproduces 26 50 25 and 50 168 52; rounding error at most one half per edge gives the two-pixel bound; IMP-100 now named in the design."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The carried-forward resize property misses shrinkage at and below the floor"
 detail = "The proposed floor property requires every side that ends under *minimum-share* to have held or grown (.doctrine/slice/019/design.md:397–405, :899–920). The design gives the existing oracle new inputs, while its predicate below-floor-p reports only old > minimum and new < minimum (t/properties.lisp:1117–1120, :1151–1165). At m=1/20 and r=9/10, an unclamped master expansion of +1/40 in ratio takes both sides from 1/20 to 3/80. At r=19/20 it takes each already-undersized side from 1/40 to 1/80. An SBCL replay showed the old predicate accepts both. A high ratio can be inherited when the user centres a side layout. Fail when new < min(old, minimum) and exercise an attempted shrink from both boundary states."
@@ -102,6 +112,11 @@ response = """
 Confirmed: below-floor-p flags only a share that was above the floor and ends below it, so a shrink from exactly the floor, or from under it, passes. The gap predates this slice but the design carries the property forward, so it is repaired here.
 Verification now states the predicate change: a share fails when it ends below both the floor and its old value. The impact table names it for t/properties.lisp. The handler test for the floor now also asserts that a move which would shrink a side column already at, or already under, the floor leaves it as it was, which exercises both boundary states the finding names.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by pi (Codex unavailable): with the clamp in The column model, a side exactly at the floor (r 9/10) and one under it (r 19/20) cannot shrink, and the new predicate new below min(old, floor) does not fire; weight trades cannot false-fail since a side at or below the floor gives nothing."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

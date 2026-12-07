@@ -413,7 +413,9 @@ r' = clamp(r ± c·delta,  min(r, m),  max(r, 1 − c·m))
 The `min` and `max` keep today's rule that a side already under the floor may
 grow but never shrink. With `c = 1` this is exactly today's `move-divider`.
 When `r' = r` the handler answers the container itself. `move-stack-edge`
-becomes a trade within the child's own column and is otherwise unchanged.
+becomes a trade within the child's own column and is otherwise unchanged:
+`trade-edge` runs over that column's windows alone, so the floor is a share
+of the column's height, which is the height the window is published at.
 
 ### Invariants
 
@@ -434,7 +436,7 @@ becomes a trade within the child's own column and is otherwise unchanged.
   Nested at origin 67½, exact widths 51, 168, 51 publish as 50, 168, 52.
   The rounded rects still tile the area; that is the plan's existing
   guarantee, not this rule's. A one-pixel bound needs a different rounding
-  in the plan, which is outside this slice (backlog).
+  in the plan, which is outside this slice (IMP-100).
 
 ### Tests this section owes
 
@@ -851,9 +853,10 @@ reads the shipped keymap or the default `*new-window-policy*`.
 | `t/fixtures/rules.lisp` | a helper that builds a master-stack from its three columns, so tests state columns and not child lists with a cap |
 
 The fixture is the one new shared helper (STD-003: one helper per idea). It
-takes a left list, a master and a right list and answers the container with
-the `:left-max` that shows them, which lets the handler tests read as the
-tables in this design do.
+takes a left list, a master and a right list and answers the tree literal of
+the master-stack with the `:left-max` that shows them, its params the flat
+plist of a literal (§ Rule-owned params), so it composes with `tree-of` and
+`handler-answer` and the handler tests read as the tables in this design do.
 
 ### Governance applied
 
@@ -918,8 +921,11 @@ literal reader wraps (§ Rule-owned params). Each property that generates
 master-stack trees counts its trials that place a centred layout, and the
 step property its hops, and fails when either count is zero. The oracles
 `sharing-weights` and `divider-shares` there read the columns: weights are
-shared within a column, and there is one share per column that holds a
-window.
+shared within a column, so `sharing-weights` answers one weight list per
+side column that holds a window (the master is in none of them; share-h and
+share-v answer their single list), and `changed-container-defect` applies
+`below-floor-p` to the shares of each list in turn. `divider-shares` answers
+one share per column that holds a window, master included.
 
 The existing property "handlers agree with geometry"
 (`step-geometry-defects`) reads the second element of every step answer as

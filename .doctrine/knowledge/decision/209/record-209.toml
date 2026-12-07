@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 209
+slug = "rule-mirror-trait"
+title = "A rule may own its mirror: a mirror trait; master-stack's swaps its columns and keeps the master"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-161: mirror reverses a container's children. On master-stack this makes the last stack window master, which DEC-161 itself flags, leaving master position to IMP-080. SL-019 gives master-stack left/right columns via :left-max."
+choice = "rule-traits gains a mirror slot: a function name taking (container) and answering a container; nil means the default, container-mirrored (reverse children, DEC-161). The mirror command dispatches through the trait. master-stack-mirror turns stack L ++ R into R ++ L, each column keeping its order; :left-max becomes :all when L was empty, 0 when R was empty, else the old right count; weights travel; a lone master is unchanged."
+alternatives = ["Keep DEC-161 for master-stack: mirror promotes the last stack window"]
+rationale = "A visual flip should not promote a window; one trait slot, and every other rule keeps DEC-161's behaviour."
+consequences = ["ADR-004 §2 and CPT-003's trait list gain mirror (revision at reconcile)", "DEC-161 amended for master-stack"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-019"
