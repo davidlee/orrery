@@ -118,6 +118,16 @@ Preflight:
 - EX-9 host gate (fresh `nix develop`): `just test` 7134 / 0; `just lint` 0 warnings (twice, and after the last test); `just perturb` exit 0, 19 rows pass. VA-1 (sub-orchestrator read): no control.lisp name, no package above orrery.model, types hold only saved facts; encoder and decoder share `param-entry-p`/`restart-datum-p`.
 - `doctrine slice verify-vt 17`: PHASE-01 VT-1..VT-3 PASS (VT-2/VT-3 needed a test calling `encode-restart-state`/`decode-restart-state` directly: added the header-then-body-on-one-stream test). record-delta `--commit 4d56f05d --force`.
 
+### PHASE-02 (C1, 2026-12-07) — completed, code 0d5649e9
+
+- Flipped in_progress before any test. Sheet and spec by the sub-orchestrator (`.doctrine/state/slice/017/p02-spec.md`, clarifications D15-D18); ledger quotes copied (27 rows; not stale).
+- Tests (Sonnet `capsule-worker`; reason: contract tests from criteria, the round-trip invariant and RV-074 F-14, with two negative controls depending on them): the round trip over every built-in rule with ids, params, weights and marks; rule fallback (missing package, missing symbol, saved nil); dropped and `:gone` leaves; no normalise; F-14 flat and nested against `tree-remove-windows`; `snapshot-equal` equal under a fresh copy and unequal per field. Fixtures: resolvers, `rebuild-context`, detailed tree forms, snapshot editors, `fresh-copy`. Red: 16 failures, all undefined `tree-from-saved`/`floating-from-saved`/`snapshot-equal`. Fixed by the sub-orchestrator: the vacuous unequal helper.
+- Code (pi `implement`, ~$0.04, 37 requests). Refactor (sub-orchestrator): `pairwise-equal-p`.
+- Review (pi `judgement`, ~$0.02): dispositions in the Autonomy log.
+- Negative controls (`just test`, each restored byte-identical): (D) encoder omitting the `:gone` leaf → 5 failed (both F-14 tests, both PHASE-01 `:gone` tests); (E) `snapshot-equal` comparing focus with `eq` → 2 failed, `snapshots-that-differ-only-in-identity-are-equal`.
+- EX-6 host gate (fresh `nix develop`): `just test` 7259 / 0; `just lint` 0 warnings (twice); `just perturb` exit 0, 19 rows pass.
+- `doctrine slice verify-vt 17`: PHASE-01 VT-1..3 and PHASE-02 VT-1..2 PASS. record-delta `--commit 0d5649e9 --force`.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated). `/audit` reads it.
@@ -129,3 +139,7 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-01 · review (pi judgement) fixed: `encode-rule` wrote a bogus note for a nil (default) rule; header test gains "session not plain data"; a header-then-body-on-one-stream test (D1) · decided
 - PHASE-01 · review rejected: "a base string never prints as #A" — probed: `(format nil …)` is a SIMPLE-BASE-STRING and prints `#A((4) BASE-CHAR . "ctxa")` under readable printing, so the encoder binds `*print-readably*` nil · decided
 - PHASE-01 · review accepted unfixed: a live context policy outside `new-window-policy`, a zero-size box or a non-minted id makes every decode-before-write refuse (design § The codec, Encoding gives inconsistent state to the saver's check; only an init file's `setf` can set a bad policy); quote/backquote/comma test is defence in depth (the `#` cases carry probes); `attribute-record-p` reaches control.lisp's `encode-reply` through the pre-existing `within-record-bounds-p`, which the design names (VA-1 caveat); no trailing-data check after the body (design silent); `tree-identifiers`/`saved-tree-ids` two walks, `nconc` accumulation (nits) · decided
+- PHASE-02 · clarifications `p02-spec.md` D15-D18: the default rule comes through `resolve-rule` called with (nil nil) (the model cannot read `*rules*`); a saved nil rule falls back and is noted; dropped leaves set the flag without a note; `snapshot-equal` compares strings case-sensitively · keep scope and signatures · decided
+- PHASE-02 · Sonnet's `is-snapshots-unequal` built its own base snapshot (new trees), so every "unequal" case passed vacuously; changed to take the caller's base · test defect, fixed before code · decided
+- PHASE-02 · review (pi judgement) fixed: the rule-fallback test now asserts the note names both the container and the rule (was `or`); `rule-from-saved`'s two note branches merged into one format. Refactor (sub-orchestrator): `pairwise-equal-p` replaces three length-and-every helpers in `snapshot-equal` · decided
+- PHASE-02 · review accepted unfixed: test windows are symbols, so `eq` vs `equal` on a window is not distinguished (real windows are structs, where `equal` is `eq`); one-funcall leaf-resolution overlap between `child-from-saved` and `floating-from-saved`; `resolved-default-rule` kept as the named D15 concept; `saved-tree-form`/`comparison-snapshot` local to t/restart-state.lisp (one user); repeated rebuild call shape in tests (nits) · decided
