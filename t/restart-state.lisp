@@ -735,3 +735,291 @@ text names ran, even with *READ-EVAL* true outside the codec."
     (is (alexandria:set-equal expected ids :test #'string=)
         "ids ~S, expected ~S" ids expected)
     (is (= (length expected) (length ids)) "an id appears twice in ~S" ids)))
+
+;;; Rebuilding trees from a saved state (PHASE-02)
+
+(defun saved-tree-form (&rest children)
+  "A saved master-stack container with the given saved CHILDREN."
+  (saved-tree-literal :children children))
+
+(test a-snapshot-rebuilds-from-its-saved-state-to-an-equal-one
+  ;; EX-3/EX-4: decode of encode, rebuilt through a one-to-one window mapping,
+  ;; gives back every context, tree, floating list, fact and focus entry
+  (let ((*rules* '(master-stack share-h share-v overlay tabbed))
+        (snapshot (varied-snapshot)))
+    (multiple-value-bind (saved notes) (round-trip snapshot)
+      (is (null notes) "notes: ~S" notes)
+      (is (equal (mapcar #'context-scalars (snapshot-contexts snapshot))
+                 (mapcar #'context-scalars (saved-state-contexts saved)))
+          "the context scalars differ")
+      (loop for live in (snapshot-contexts snapshot)
+            for saved-context in (saved-state-contexts saved)
+            do (multiple-value-bind (tree floating changed-p rebuild-notes)
+                   (rebuild-context saved-context (snapshot-window-alist snapshot))
+                 (is (tree-equal-p (live-context-tree live) tree)
+                     "context ~A: the trees differ in value" (live-context-id live))
+                 (is (equal (detailed-tree-form (live-context-tree live))
+                            (detailed-tree-form tree))
+                     "context ~A: ids, rules, params, weights or marks differ"
+                     (live-context-id live))
+                 (is (equal (mapcar #'detailed-child-form
+                                    (live-context-floating live))
+                            (mapcar #'detailed-child-form floating))
+                     "context ~A: the floating lists differ" (live-context-id live))
+                 (is-false changed-p "context ~A: the rebuild reports a change"
+                           (live-context-id live))
+                 (is (null rebuild-notes) "notes: ~S" rebuild-notes)))
+      (is (equal (window-facts-forms (mapcar #'cdr (snapshot-windows snapshot)))
+                 (window-facts-forms (saved-state-windows saved)))
+          "the window facts differ")
+      (is (equal (loop for (context-id . window) in (snapshot-focus snapshot)
+                       collect (cons context-id
+                                     (window-facts-identifier
+                                      (cdr (assoc window (snapshot-windows snapshot))))))
+                 (saved-state-focus saved))
+          "the focus differs"))))
+
+(test a-rule-that-resolves-to-nothing-falls-back-to-the-default-and-is-noted
+  (let ((*rules* '(overlay))
+        (windows '(("a" . a) ("b" . b))))
+    (flet ((rebuilt (rule)
+             (tree-from-saved (saved-tree-literal :id "p7w4n8d" :rule rule
+                                                  :children '((1 () "a") (1 () "b")))
+                              #'resolve-saved-rule (window-resolver windows))))
+      (loop for (description rule) in '(("a missing package" ("NO-SUCH-PACKAGE" "SHARE-H"))
+                                        ("a missing symbol" ("ORRERY.MODEL" "NO-SUCH-RULE")))
+            do (multiple-value-bind (tree notes changed-p) (rebuilt rule)
+                 (is (eq 'overlay (container-rule tree)) "~A: not the default" description)
+                 (is-tree '(overlay () a b) tree)
+                 (is (equal "p7w4n8d" (container-id tree)))
+                 (is-true changed-p "~A: no change reported" description)
+                 (is (note-mentions-p "p7w4n8d" notes)
+                     "~A: notes ~S do not name the container" description notes)
+                 (is (note-mentions-p (second rule) notes)
+                     "~A: notes ~S do not name the rule" description notes)))
+      (multiple-value-bind (tree notes changed-p) (rebuilt nil)
+        (is (eq 'overlay (container-rule tree)) "a nil rule: not the default")
+        (is-tree '(overlay () a b) tree)
+        (is-true changed-p "a nil rule: no change reported")
+        (is (not (null notes)) "a nil rule: not noted")))))
+
+(test a-rule-that-resolves-is-kept-without-a-note
+  ;; the control for the fallback: the default is not what a resolved rule gets
+  (let ((*rules* '(overlay)))
+    (multiple-value-bind (tree notes changed-p)
+        (tree-from-saved (saved-tree-form '(1 () "a"))
+                         #'resolve-saved-rule (window-resolver '(("a" . a))))
+      (is (eq 'master-stack (container-rule tree)))
+      (is (null notes))
+      (is-false changed-p))))
+
+(test a-leaf-that-resolves-to-no-window-is-dropped-and-the-rest-stands
+  (let ((windows '(("a" . a) ("b" . b))))
+    (multiple-value-bind (tree notes changed-p)
+        (tree-from-saved (saved-tree-form '(1 () "a") '(1 () "unknown") '(1 () "b"))
+                         #'resolve-saved-rule (window-resolver windows))
+      (is-tree '(master-stack () a b) tree)
+      (is-true changed-p)
+      (is (null notes) "a closed window is normal, not noted: ~S" notes))))
+
+(test a-gone-leaf-is-dropped-and-the-rest-stands
+  (multiple-value-bind (tree notes changed-p)
+      (tree-from-saved (saved-tree-form '(1 () "a") '(1 () :gone)
+                                        `(2 () ,(saved-tree-literal
+                                                 :id "h5t2v6c"
+                                                 :children '((1 () :gone) (1 () "b")))))
+                       #'resolve-saved-rule (window-resolver '(("a" . a) ("b" . b))))
+    (is-tree '(master-stack () a ((master-stack () b) 2)) tree)
+    (is-true changed-p)
+    (is (null notes))))
+
+(test a-tree-whose-leaves-all-resolve-reports-no-change
+  (multiple-value-bind (tree notes changed-p)
+      (tree-from-saved (saved-tree-form '(1 () "a") '(2 (:maximized :on) "b"))
+                       #'resolve-saved-rule (window-resolver '(("a" . a) ("b" . b))))
+    (is (equal '(master-stack () a (b 2)) (tree-form tree)))
+    (is (equal '(:maximized :on) (child-marks (second (container-children tree)))))
+    (is (null notes))
+    (is-false changed-p)))
+
+(test a-floating-entry-with-no-window-is-dropped-and-the-rest-stands
+  (let ((resolve-window (window-resolver '(("f" . f) ("g" . g)))))
+    (multiple-value-bind (children changed-p)
+        (floating-from-saved '((1 () "f") (2 () "unknown") (3/2 (:maximized :on) "g"))
+                             resolve-window)
+      (is (equal '((f 1 ()) (g 3/2 (:maximized :on)))
+                 (loop for child in children
+                       collect (list (child-item child) (child-weight child)
+                                     (child-marks child)))))
+      (is-true changed-p))
+    (multiple-value-bind (children changed-p)
+        (floating-from-saved '((1 () "f")) resolve-window)
+      (is (equal '(f) (mapcar #'child-item children)))
+      (is-false changed-p "nothing was dropped"))))
+
+(test rebuilding-does-not-normalise
+  ;; a one-child transparent container stays: normalising is the caller's, and
+  ;; only when the rebuild reports a change
+  (multiple-value-bind (tree notes changed-p)
+      (tree-from-saved
+       (saved-tree-form '(1 () "a")
+                        `(1 () ,(saved-tree-literal
+                                 :id "h5t2v6c" :rule '("ORRERY.MODEL" "SHARE-H")
+                                 :children '((1 () "b")))))
+       #'resolve-saved-rule (window-resolver '(("a" . a) ("b" . b))))
+    (is-tree '(master-stack () a (share-h () b)) tree)
+    (is (null notes))
+    (is-false changed-p)))
+
+(defun closed-leaf-rebuild (form)
+  "FORM, a tree-of literal with a window g that has no facts, encoded, decoded
+and rebuilt: (values original rebuilt changed-p saved-tree). The original is
+the snapshot's tree."
+  (let ((snapshot (snapshot-of :contexts (list (list :tree form))
+                               :without-facts '(g))))
+    (multiple-value-bind (saved notes problem) (round-trip snapshot)
+      (declare (ignore notes))
+      (is (not (null saved)) "the text did not decode: ~A" problem)
+      (multiple-value-bind (tree rebuild-notes changed-p)
+          (tree-from-saved (saved-tree-of saved) #'resolve-saved-rule
+                           (window-resolver (snapshot-window-alist snapshot)))
+        (declare (ignore rebuild-notes))
+        (values (live-context-tree (first (snapshot-contexts snapshot)))
+                tree changed-p (saved-tree-of saved))))))
+
+(test a-closed-leaf-in-a-container-leaves-what-tree-remove-windows-leaves
+  ;; RV-074 F-14. The encoder keeps the share-h container whole, with :gone in
+  ;; the closed window's place, so the rebuild drops a leaf and reports it, and
+  ;; the caller normalises. An encoder that omitted the closed leaf and wrote
+  ;; the one-child container unnormalised fails here twice: the saved container
+  ;; would hold one child, not two with :gone, and the rebuild would drop
+  ;; nothing, so changed-p would be false and the caller would not normalise.
+  ;; (The root never collapses, so the tree check alone cannot tell; the
+  ;; nested test below shows the collapse.)
+  (let ((*rules* '(master-stack share-h)))
+    (multiple-value-bind (original rebuilt changed-p saved-tree)
+        (closed-leaf-rebuild '(share-h (:ratio 3/5) a g))
+      (is (equal '((1 () "a") (1 () :gone)) (fifth saved-tree))
+          "the container was not written whole: ~S" (fifth saved-tree))
+      (is-true changed-p)
+      (let ((expected (tree-remove-windows original (list 'g)))
+            (actual (normalise rebuilt)))
+        (is (tree-equal-p expected actual) "the normalised rebuild differs")
+        (is (equal '(share-h (:ratio 3/5) a) (tree-form actual)))
+        (is (equal (container-id original) (container-id actual)))))))
+
+(test a-closed-leaf-that-leaves-a-nested-container-with-one-child-collapses
+  ;; the same, where normalising has something to collapse: the nested share-h
+  ;; is left with one child, and only the rebuild's change flag tells the
+  ;; caller to normalise
+  (let ((*rules* '(master-stack share-h)))
+    (multiple-value-bind (original rebuilt changed-p)
+        (closed-leaf-rebuild '(master-stack () x (share-h (:ratio 3/5) a g)))
+      (is-true changed-p)
+      (let ((expected (tree-remove-windows original (list 'g)))
+            (actual (normalise rebuilt)))
+        (is (tree-equal-p expected actual))
+        (is (equal '(master-stack () x a) (tree-form actual)))))))
+
+;;; Comparing snapshots (PHASE-02)
+
+(defun comparison-snapshot ()
+  "A snapshot with two contexts, a floating window and attributes: every part
+snapshot-equal compares has something to compare."
+  (snapshot-of
+   :contexts '((:name "mail" :policy :last :tree (share-h () a b) :floating (f))
+               (:tree (tabbed () a)))
+   :windows '((a :attributes (("role" . "scratch")))
+              (f :box (1/4 1/4 1/2 1/2)))
+   :focus '((0 . a) (1 . a))))
+
+(defun is-snapshots-unequal (base description changed)
+  "Check that CHANGED, an edit of BASE, is not equal to BASE, either way round.
+CHANGED must be made from BASE itself: a second snapshot-of would hold new
+trees, unequal for that reason alone."
+  (is-false (snapshot-equal base changed) "~A: equal" description)
+  (is-false (snapshot-equal changed base) "~A: equal the other way" description))
+
+(test snapshots-that-differ-only-in-identity-are-equal
+  ;; rejects: comparing strings or facts with EQ, or rebuilding a list making
+  ;; two snapshots unequal
+  (let ((base (comparison-snapshot)))
+    (is-true (snapshot-equal base base))
+    (is-true (snapshot-equal base (fresh-copy base)))
+    (is-true (snapshot-equal (fresh-copy base) base))))
+
+(test snapshots-differing-in-a-context-scalar-are-unequal
+  (let ((base (comparison-snapshot)))
+    (is-snapshots-unequal base "id" (with-first-context base :id "other"))
+    (is-snapshots-unequal base "id case" (with-first-context base :id "CTXA"))
+    (is-snapshots-unequal base "ordinal" (with-first-context base :ordinal 7))
+    (is-snapshots-unequal base "name" (with-first-context base :name "chat"))
+    (is-snapshots-unequal base "name case" (with-first-context base :name "Mail"))
+    (is-snapshots-unequal base "no name" (with-first-context base :name nil))
+    (is-snapshots-unequal base "policy" (with-first-context base :policy :after-focused))
+    (is-snapshots-unequal base "visited-p" (with-first-context base :visited-p nil))))
+
+(test snapshots-differing-in-a-tree-or-floating-list-by-identity-are-unequal
+  ;; trees and floating lists compare with EQ: value equality is not enough,
+  ;; since sharing is how the saver knows nothing changed
+  (let* ((base (comparison-snapshot))
+         (context (first (snapshot-contexts base)))
+         (tree (live-context-tree context)))
+    (let ((copy (container (container-rule tree) :id (container-id tree)
+                           :params (container-params tree)
+                           :children (container-children tree))))
+      (is (tree-equal-p tree copy) "the copy is not the same value")
+      (is-snapshots-unequal base "a tree equal in value" (with-first-context base :tree copy)))
+    (is-snapshots-unequal base "a floating list equal in value"
+                          (with-first-context
+                              base :floating (copy-list (live-context-floating context))))))
+
+(test snapshots-differing-in-a-window-fact-are-unequal
+  (let ((base (comparison-snapshot)))
+    (is-snapshots-unequal base "identifier" (with-first-window-facts base :identifier "x"))
+    (is-snapshots-unequal base "identifier case"
+                          (with-first-window-facts base :identifier "A"))
+    (is-snapshots-unequal base "id" (with-first-window-facts base :id "x"))
+    (is-snapshots-unequal base "box" (with-first-window-facts base :box (rect 0 0 1 1)))
+    (is-snapshots-unequal base "attributes"
+                          (with-first-window-facts base :attributes '(("role" . "other"))))
+    (is-snapshots-unequal base "attribute value case"
+                          (with-first-window-facts base :attributes '(("role" . "Scratch"))))
+    (is-snapshots-unequal base "fullscreen request"
+                          (with-first-window-facts base :fullscreen-requested-p t))
+    (is-snapshots-unequal base "maximize request"
+                          (with-first-window-facts base :maximize-requested-p t))))
+
+(test snapshots-differing-in-the-windows-they-hold-are-unequal
+  (let* ((base (comparison-snapshot))
+         (windows (snapshot-windows base)))
+    (is-snapshots-unequal base "a window fewer" (snapshot-with base :windows (rest windows)))
+    (is-snapshots-unequal base "a window more"
+                          (snapshot-with base :windows
+                                         (cons (cons 'extra (cdr (first windows)))
+                                               windows)))
+    (is-snapshots-unequal base "another window with the same facts"
+                          (snapshot-with base :windows
+                                         (cons (cons 'other (cdr (first windows)))
+                                               (rest windows))))
+    (is-snapshots-unequal base "the windows in another order"
+                          (snapshot-with base :windows (reverse windows)))))
+
+(test snapshots-differing-in-contexts-or-focus-are-unequal
+  (let* ((base (comparison-snapshot))
+         (focus (snapshot-focus base)))
+    (is-snapshots-unequal base "a context fewer"
+                          (snapshot-with base :contexts (rest (snapshot-contexts base))))
+    (is-snapshots-unequal base "the contexts in another order"
+                          (snapshot-with base :contexts
+                                         (reverse (snapshot-contexts base))))
+    (is-snapshots-unequal base "the focus in another order"
+                          (snapshot-with base :focus (reverse focus)))
+    (is-snapshots-unequal base "a different window in focus"
+                          (snapshot-with base :focus (cons (cons (car (first focus)) 'b)
+                                                           (rest focus))))
+    (is-snapshots-unequal base "a different context in focus"
+                          (snapshot-with base :focus (cons (cons "other" (cdr (first focus)))
+                                                           (rest focus))))
+    (is-snapshots-unequal base "a focus entry fewer"
+                          (snapshot-with base :focus (rest focus)))))

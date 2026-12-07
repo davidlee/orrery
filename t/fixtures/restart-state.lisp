@@ -236,3 +236,163 @@ notes problem) when the text does not decode."
       (if saved
           (values saved notes)
           (values nil notes problem)))))
+
+;;; Rebuilding a saved state
+
+(defun resolve-saved-rule (package-name symbol-name)
+  "The rule a saved rule names, as the WM resolves it: the symbol, or nil when
+there is none. With no names, the default rule, the first of *RULES*."
+  (if (null package-name)
+      (first *rules*)
+      (let ((package (find-package package-name)))
+        (and package (find-symbol symbol-name package)))))
+
+(defun window-resolver (alist)
+  "A resolver from an identifier to a window: the function of ALIST, whose
+entries are (identifier . window). An identifier it lacks answers nil."
+  (lambda (identifier)
+    (cdr (assoc identifier alist :test #'string=))))
+
+(defun snapshot-window-alist (snapshot)
+  "The (identifier . window) entries of SNAPSHOT: a one-to-one mapping."
+  (loop for (window . facts) in (snapshot-windows snapshot)
+        collect (cons (window-facts-identifier facts) window)))
+
+(defun rebuild-context (saved-context windows)
+  "SAVED-CONTEXT's tree and floating list rebuilt, WINDOWS an (identifier .
+window) alist: (values tree floating changed-p notes), CHANGED-P true when
+either rebuild dropped or replaced something."
+  (let ((resolve-window (window-resolver windows)))
+    (multiple-value-bind (tree notes tree-changed-p)
+        (tree-from-saved (saved-context-tree saved-context)
+                         #'resolve-saved-rule resolve-window)
+      (multiple-value-bind (floating floating-changed-p)
+          (floating-from-saved (saved-context-floating saved-context)
+                               resolve-window)
+        (values tree floating (or tree-changed-p floating-changed-p) notes)))))
+
+(defun detailed-child-form (child)
+  "CHILD as (weight marks item-form)."
+  (list (child-weight child) (child-marks child)
+        (detailed-tree-form (child-item child))))
+
+(defun detailed-tree-form (item)
+  "ITEM as data that keeps everything TREE-EQUAL-P ignores: a container is
+\(id rule params child-forms), a window is itself."
+  (if (container-p item)
+      (list (container-id item) (container-rule item) (container-params item)
+            (mapcar #'detailed-child-form (container-children item)))
+      item))
+
+(defun context-scalars (context)
+  "The facts of CONTEXT, live or saved, that a snapshot and its saved state
+share, as a list."
+  (list (context-facts-id context) (context-facts-ordinal context)
+        (context-facts-name context) (context-facts-policy context)
+        (context-facts-visited-p context)))
+
+(defun window-facts-forms (facts-list)
+  "FACTS-LIST as window literals, in identifier order."
+  (sort (mapcar #'window-facts-form facts-list) #'string<
+        :key (lambda (form) (getf form :identifier))))
+
+(defun varied-snapshot ()
+  "A snapshot with every shape the codec keeps: all five built-in rules,
+nesting, ratio and float params, ratio weights, marks on tiles and on a float,
+a named context and two unnamed, a policy and visited-p both ways, window facts
+of each kind, and focus in more than one context."
+  (snapshot-of
+   :contexts
+   (list (list :name "mail" :policy :last
+               :tree '(master-stack (:ratio 3/5 :scale 0.25d0)
+                       (a 2/3) ((share-v () b (c 1/2)) 3) d)
+               :floating '((f 3/2 (:fullscreen :off))))
+         (list :visited-p nil
+               :tree (container 'overlay :params '(:flag t :none nil)
+                                :children (list (child 'e 1 '(:maximized :on))
+                                                (child (container
+                                                        'tabbed
+                                                        :children (list (child 'g)
+                                                                        (child 'h 2/3)))
+                                                       1/2))))
+         (list :policy :after-focused :tree '(share-h () a)))
+   :windows '((a :attributes (("role" . "scratch")))
+              (e :fullscreen-requested-p t :maximize-requested-p t)
+              (f :box (1/4 1/4 1/2 1/2) :attributes (("tags" "x" "y"))))
+   :focus '((0 . d) (0 . f) (2 . a))))
+
+;;; Changing a snapshot
+
+(defun context-with (context &rest overrides)
+  "A new live-context like CONTEXT with OVERRIDES (:id :ordinal :name :policy
+:visited-p :tree :floating)."
+  (destructuring-bind (&key (id (live-context-id context))
+                         (ordinal (live-context-ordinal context))
+                         (name (live-context-name context))
+                         (policy (live-context-policy context))
+                         (visited-p (live-context-visited-p context))
+                         (tree (live-context-tree context))
+                         (floating (live-context-floating context)))
+      overrides
+    (make-live-context :id id :ordinal ordinal :name name :policy policy
+                       :visited-p visited-p :tree tree :floating floating)))
+
+(defun facts-with (facts &rest overrides)
+  "New window-facts like FACTS with OVERRIDES (:identifier :id :box
+:attributes :fullscreen-requested-p :maximize-requested-p)."
+  (destructuring-bind (&key (identifier (window-facts-identifier facts))
+                         (id (window-facts-id facts))
+                         (box (window-facts-box facts))
+                         (attributes (window-facts-attributes facts))
+                         (fullscreen-requested-p
+                          (window-facts-fullscreen-requested-p facts))
+                         (maximize-requested-p
+                          (window-facts-maximize-requested-p facts)))
+      overrides
+    (make-window-facts :identifier identifier :id id :box box
+                       :attributes attributes
+                       :fullscreen-requested-p fullscreen-requested-p
+                       :maximize-requested-p maximize-requested-p)))
+
+(defun snapshot-with (snapshot &key (contexts (snapshot-contexts snapshot))
+                                 (windows (snapshot-windows snapshot))
+                                 (focus (snapshot-focus snapshot)))
+  "A new snapshot like SNAPSHOT with the given parts replaced."
+  (make-snapshot :contexts contexts :windows windows :focus focus))
+
+(defun with-first-context (snapshot &rest overrides)
+  "SNAPSHOT with its first context changed by OVERRIDES (see CONTEXT-WITH)."
+  (snapshot-with snapshot
+                 :contexts (cons (apply #'context-with
+                                        (first (snapshot-contexts snapshot))
+                                        overrides)
+                                 (rest (snapshot-contexts snapshot)))))
+
+(defun with-first-window-facts (snapshot &rest overrides)
+  "SNAPSHOT with the facts of its first window changed by OVERRIDES (see
+FACTS-WITH)."
+  (destructuring-bind ((window . facts) &rest more) (snapshot-windows snapshot)
+    (snapshot-with snapshot
+                   :windows (cons (cons window (apply #'facts-with facts overrides))
+                                  more))))
+
+(defun fresh-copy (snapshot)
+  "A snapshot equal to SNAPSHOT in everything but identity: new lists, new
+strings, new rects and new attribute records; the same trees, floating lists
+and windows."
+  (snapshot-with
+   snapshot
+   :contexts (loop for context in (snapshot-contexts snapshot)
+                   collect (context-with context
+                                         :id (copy-seq (live-context-id context))))
+   :windows (loop for (window . facts) in (snapshot-windows snapshot)
+                  collect (cons window
+                                (facts-with
+                                 facts
+                                 :identifier (copy-seq (window-facts-identifier facts))
+                                 :id (copy-seq (window-facts-id facts))
+                                 :box (let ((box (window-facts-box facts)))
+                                        (and box (apply #'rect (rect-form box))))
+                                 :attributes (copy-tree (window-facts-attributes facts)))))
+   :focus (loop for (context-id . window) in (snapshot-focus snapshot)
+                collect (cons (copy-seq context-id) window))))

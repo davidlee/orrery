@@ -700,3 +700,165 @@ trait."
                stream)
         (terpri stream)))
     notes))
+
+;;; Rebuilding a saved state's trees, at restore, through the caller's
+;;; resolvers: a saved rule and a saved identifier mean something only once the
+;;; init file has loaded and river's windows are known.
+
+(defun resolved-default-rule (resolve-rule)
+  "The default rule RESOLVE-RULE answers with no names: the first of *RULES*,
+as the WM passes it."
+  (funcall resolve-rule nil nil))
+
+(defun rule-from-saved (saved-rule container-id resolve-rule)
+  "The rule CONTAINER-ID's SAVED-RULE names, resolved by RESOLVE-RULE:
+\(values rule note changed-p). SAVED-RULE is (package-name symbol-name), or nil
+for a rule the encoder could not name. A rule that does not resolve, and a nil
+one, take the default rule; each adds a note naming the container and reports a
+change."
+  (let ((rule (and saved-rule
+                   (funcall resolve-rule (first saved-rule)
+                            (second saved-rule)))))
+    (if rule
+        (values rule nil nil)
+        (let ((default (resolved-default-rule resolve-rule)))
+          (values default
+                  (format nil "the container ~A ~:[was saved without a named ~
+rule~;names the rule ~:*~{~A:~A~}, which does not resolve~]; it takes the ~
+default rule ~A"
+                          container-id saved-rule (param-name default))
+                  t)))))
+
+(defun child-from-saved (saved-child resolve-rule resolve-window)
+  "The child SAVED-CHILD, (weight marks item), describes:
+\(values child notes changed-p). CHILD is nil when the item is a window that
+resolves to nothing, or :gone: a closed window is dropped, and dropping it
+reports a change but is not noted."
+  (destructuring-bind (weight marks item) saved-child
+    (cond ((eq item :gone)
+           (values nil nil t))
+          ((stringp item)
+           (let ((window (funcall resolve-window item)))
+             (if window
+                 (values (child window weight marks) nil nil)
+                 (values nil nil t))))
+          (t (multiple-value-bind (container notes changed-p)
+                 (tree-from-saved item resolve-rule resolve-window)
+               (values (child container weight marks) notes changed-p))))))
+
+(defun tree-from-saved (saved-tree resolve-rule resolve-window)
+  "SAVED-TREE, a saved container form, rebuilt: (values container notes
+changed-p). RESOLVE-RULE is a function of (package-name symbol-name) answering
+a rule, and of (nil nil) the default; RESOLVE-WINDOW a function of an
+identifier answering a window or nil. Containers keep their saved ids, params
+and child weights, marks and order; leaves that resolve to no window and
+:gone leaves are dropped, and a container whose rule does not resolve takes the
+default rule. Each drop and fallback sets CHANGED-P, and every fallback adds a
+note. It never normalises and reads no rule trait: the caller normalises, once,
+when CHANGED-P."
+  (destructuring-bind (id saved-rule params saved-children) (rest saved-tree)
+    (multiple-value-bind (rule rule-note rule-changed-p)
+        (rule-from-saved saved-rule id resolve-rule)
+      (let ((children '())
+            (notes (if rule-note (list rule-note) '()))
+            (changed-p rule-changed-p))
+        (dolist (saved-child saved-children)
+          (multiple-value-bind (child child-notes child-changed-p)
+              (child-from-saved saved-child resolve-rule resolve-window)
+            (when child
+              (push child children))
+            (setf notes (nconc notes child-notes)
+                  changed-p (or changed-p child-changed-p))))
+        (values (container rule :id id :params params
+                           :children (nreverse children))
+                notes
+                changed-p)))))
+
+(defun floating-from-saved (saved-entries resolve-window)
+  "The floating list SAVED-ENTRIES, ((weight marks identifier) ...), describes:
+\(values children changed-p). Each entry whose identifier RESOLVE-WINDOW answers
+nothing for is dropped and sets CHANGED-P; the rest keep their weight and
+marks, in saved order."
+  (let ((children '())
+        (changed-p nil))
+    (dolist (entry saved-entries)
+      (destructuring-bind (weight marks identifier) entry
+        (let ((window (funcall resolve-window identifier)))
+          (if window
+              (push (child window weight marks) children)
+              (setf changed-p t)))))
+    (values (nreverse children) changed-p)))
+
+;;; Comparing snapshots: the publish point's check for a sequence that changed
+;;; nothing saved. Trees, floating lists and windows compare with EQ, since
+;;; sharing is how the saver knows nothing changed; facts compare by value.
+
+(defun pairwise-equal-p (test left right)
+  "True when lists LEFT and RIGHT have the same length and TEST holds for each
+pair of elements in the same position."
+  (and (= (length left) (length right))
+       (every test left right)))
+
+(defun box-equal-p (left right)
+  "True when boxes LEFT and RIGHT, rects or nil, hold the same numbers: a rect
+compares by slot, EQUAL on a structure being EQ."
+  (or (eq left right)
+      (and left right
+           (eql (rect-x left) (rect-x right))
+           (eql (rect-y left) (rect-y right))
+           (eql (rect-width left) (rect-width right))
+           (eql (rect-height left) (rect-height right)))))
+
+(defun context-facts-equal-p (left right)
+  "True when contexts LEFT and RIGHT, live or saved, share every fact by value:
+id, ordinal, name, policy and visited-p, strings compared case-sensitively."
+  (and (equal (context-facts-id left) (context-facts-id right))
+       (eql (context-facts-ordinal left) (context-facts-ordinal right))
+       (equal (context-facts-name left) (context-facts-name right))
+       (eq (context-facts-policy left) (context-facts-policy right))
+       (eql (context-facts-visited-p left) (context-facts-visited-p right))))
+
+(defun live-context-equal-p (left right)
+  "True when live-contexts LEFT and RIGHT have the same facts, and the same tree
+and floating list by EQ."
+  (and (context-facts-equal-p left right)
+       (eq (live-context-tree left) (live-context-tree right))
+       (eq (live-context-floating left) (live-context-floating right))))
+
+(defun window-facts-equal-p (left right)
+  "True when window-facts LEFT and RIGHT agree on every fact by value: the
+identifier and id as strings, the box by rect value, the attributes by EQUAL
+and both request flags."
+  (and (equal (window-facts-identifier left) (window-facts-identifier right))
+       (equal (window-facts-id left) (window-facts-id right))
+       (box-equal-p (window-facts-box left) (window-facts-box right))
+       (equal (window-facts-attributes left) (window-facts-attributes right))
+       (eql (window-facts-fullscreen-requested-p left)
+            (window-facts-fullscreen-requested-p right))
+       (eql (window-facts-maximize-requested-p left)
+            (window-facts-maximize-requested-p right))))
+
+(defun window-entry-equal-p (one other)
+  "True when window entries ONE and OTHER, (window . window-facts), hold the
+same window by EQ with equal facts."
+  (and (eq (car one) (car other))
+       (window-facts-equal-p (cdr one) (cdr other))))
+
+(defun focus-entry-equal-p (one other)
+  "True when focus entries ONE and OTHER, (context-id . window), name the same
+context by value and the same window by EQ. The focus list itself is new in
+every snapshot, so it is compared entry by entry, never with EQ."
+  (and (equal (car one) (car other))
+       (eq (cdr one) (cdr other))))
+
+(defun snapshot-equal (left right)
+  "True when snapshots LEFT and RIGHT hold the same state: the same contexts in
+the same order, each with its facts by value and its tree and floating list by
+EQ; the same windows in the same order, each by EQ with facts by value; the
+same focus entries in the same order. Strings compare case-sensitively."
+  (and (pairwise-equal-p #'live-context-equal-p
+                        (snapshot-contexts left) (snapshot-contexts right))
+       (pairwise-equal-p #'window-entry-equal-p
+                        (snapshot-windows left) (snapshot-windows right))
+       (pairwise-equal-p #'focus-entry-equal-p
+                        (snapshot-focus left) (snapshot-focus right))))
