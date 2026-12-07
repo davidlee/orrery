@@ -5366,3 +5366,21 @@ basis = "seat preflight premise sweep (Sonnet), 2026-12-07: every design § Code
 phase = "PHASE-02"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-116"
+class = "realisation"
+change = "focus-other-layer is bound to Super+Alt+v, not Super+Shift+v (src/commands/commands.lisp *root-keymap*; README.md root key block). PHASE-06/EX-5 and VA-1 name the old key; reconcile amends them, design § Focus and DEC-181's wording."
+basis = "user, 2026-12-07: 'Super+Shift+V -> Super+Alt+V' (multi-modifier Shift chords are hard on the author's keyboard)"
+phase = "PHASE-06"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-134"
+class = "realisation"
+change = "focus-other-layer is bound to Super+Alt+v, not Super+Shift+v (src/commands/commands.lisp *root-keymap*; README.md root key block). PHASE-06/EX-5 and VA-1 name the old key; reconcile amends them, design § Focus and DEC-181's wording."
+basis = "user, 2026-12-07: 'Super+Shift+V -> Super+Alt+V' (multi-modifier Shift chords are hard on the author's keyboard)"
+phase = "PHASE-06"
+retires = false
+successor = ""

@@ -506,3 +506,4 @@ Preflight:
 - PHASE-08 | headless shadow test also tiles the window again (Opus F-2) | design § The shadow's headless list; the riskier protocol path | decided
 - PHASE-08 | gate run in a temporary jj workspace at the phase commit; commit excluded a foreign `#:pick-command` export hunk in src/packages.lisp | another writer's in-flight edits broke perturb in the shared tree and are not this phase's | decided
 - PHASE-08 | VA-1: `start-drag`'s float check and the layer routing in src/wm/context.lisp flagged as decisions in src/wm/ | design places each there; for audit, not changed | deferred
+- post-run | focus-other-layer rebound Super+Shift+v → Super+Alt+v (keymap, README); PHASE-06/EX-5, VA-1, design § Focus and DEC-181 still name the old key → reconcile; ledger variances on C-116, C-134 | user ruling 2026-12-07 | decided
