@@ -58,7 +58,7 @@ quote = '''every window in it leaves the
 current context and joins the adjacent one, and the container arrives there
 as one child with its rule, params, inner weights and id.'''
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
-how = "move-container-to-context moves every window; tests show one child with id kept"
+how = "move-container-to-context moves every window; tests show one child with rule and params, id kept (EX-5)"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -242,7 +242,7 @@ how = "satisfied by entry criteria, not exit criteria: PHASE-02 is gated on SL-0
 needs = []
 gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-01/EN-2"]
 verdict = "proportionate"
-note = "Entry-criterion commitment: no exit criterion satisfies it. The design says plan after SL-017 lands; the plan gates only PHASE-02 (variance)."
+note = "Entry-criterion commitment: no exit criterion satisfies it. Only PHASE-02 waits on an SL-017 phase for content (PHASE-07); the slices serialise on shared files (src/packages.lisp, README.md, t/context-headless.lisp) through each phase's jj st entry check (RV-080 F-2)."
 
 # ------------------------------------------------------------ sec-model
 
@@ -492,7 +492,7 @@ source = { section = "sec-model", heading = "Invariants" }
 quote = '''- No container id appears twice in a WM once the command returns (DEC-085).
   The container and the containers inside it leave the source tree in the
   same command, and `stamp-ids` keeps the ids they carry.'''
-satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-6"]
+satisfied_by = ["PHASE-02/EX-5", "PHASE-05/EX-1"]
 how = "tests: same id in destination, no id in both trees; late fault asserts it again"
 needs = []
 gated_by = []
@@ -668,10 +668,10 @@ quote = '''- no container id in two trees (DEC-085; the restart codec of SL-017 
   such a snapshot, and the saver would keep its last good file)
 - no window of the container in neither tree
 - no history entry for a window its cell does not hold (DEC-095)'''
-satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-6"]
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-1"]
 how = "apply steps ordered so each state is valid; late-fault test asserts the three conditions"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -686,7 +686,7 @@ writes with nothing between them.
 satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-4"]
 how = "EX-4: prepare computes first, no rollback; EX-1: store-edited-trees is two slot writes"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -701,7 +701,7 @@ CELL's minter. Stores nothing."
 satisfied_by = ["PHASE-02/EX-1"]
 how = "edited-tree defined as a function of the cell's tree, stamped, stored nowhere"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -714,7 +714,7 @@ quote = '''(defun edit-tree (cell function)
 satisfied_by = ["PHASE-02/EX-1"]
 how = "edit-tree restated over edited-tree"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -731,7 +731,7 @@ signal comes between them."
 satisfied_by = ["PHASE-02/EX-1"]
 how = "store-edited-trees: two slot writes, nothing between"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -744,7 +744,7 @@ only writers of the tree, and both store only stamped trees.'''
 satisfied_by = ["PHASE-02/EX-1"]
 how = "file header rule restated"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -763,7 +763,7 @@ WINDOWS, which are about to leave its tiles."
 satisfied_by = ["PHASE-02/EX-2"]
 how = "expect-departure drops stale plan, clears hint when its target is among WINDOWS"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -775,7 +775,7 @@ quote = '''`cell-remove-windows` calls it and is otherwise unchanged.'''
 satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-7"]
 how = "cell-remove-windows calls expect-departure and is otherwise unchanged; existing tests stay green"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -790,7 +790,7 @@ one pass, so a seat's focus falls to a window that stays."
 satisfied_by = ["PHASE-02/EX-3"]
 how = "forget-cell-windows drops every seat's occurrences in one pass"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -802,7 +802,7 @@ quote = '''`detach-from-context` is otherwise unchanged.'''
 satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
 how = "detach-from-context uses forget-cell-windows and is otherwise unchanged; existing tests green"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -817,7 +817,7 @@ window in it to DESTINATION. Returns the windows that arrived there."
 satisfied_by = ["PHASE-02/EX-4"]
 how = "move-container-to-context (wm seat container destination source) returns the arrived windows"
 needs = ["C-027", "C-019"]
-gated_by = ["PHASE-02/EN-1"]
+gated_by = ["PHASE-02/EN-1", "PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -830,7 +830,7 @@ destination occurrences (DEC-216, which narrows DEC-213's "each seat").'''
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
 how = "remember-window for the commanding seat only; test: second seat gains no destination occurrence"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -842,7 +842,7 @@ quote = '''**Checks.** Every check runs before anything is written.'''
 satisfied_by = ["PHASE-02/EX-4"]
 how = "checks run before anything is written ('nothing changed')"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -854,7 +854,7 @@ quote = '''1. `destination` and `source` are contexts of `wm`.'''
 satisfied_by = ["PHASE-02/EX-4"]
 how = "both contexts of WM"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -868,7 +868,7 @@ quote = '''2. Nothing, returning nil, when `destination` is `source`, or when
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
 how = "nil for destination = source, root, or a container not in the source tree; test"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -882,7 +882,7 @@ quote = '''3. Refuse, changing nothing, when a window of the container is not
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
 how = "refused with nothing changed when a window is not attachable; test"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -898,7 +898,7 @@ quote = '''4. Read:
 satisfied_by = ["PHASE-02/EX-4"]
 how = "windows, overlap by cell-holds-window-p, arriving in tree order, ordered by recent-first over the commanding seat's source history"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = "Design writes cell-holds-p; tree function is cell-holds-window-p (variance)."
 
@@ -916,7 +916,7 @@ quote = '''5. Compute the two trees with `edited-tree`:
 satisfied_by = ["PHASE-02/EX-4"]
 how = "both trees by edited-tree; destination by tree-insert at entry-position, which takes the hint; unchanged (hint not taken) when nothing arrives"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -928,7 +928,7 @@ quote = '''6. `(forget-cell-windows wm source-cell windows)`.'''
 satisfied_by = ["PHASE-02/EX-4"]
 how = "step 1 of apply: forget-cell-windows over every seat"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -940,7 +940,7 @@ quote = '''7. `(expect-departure source-cell windows)`.'''
 satisfied_by = ["PHASE-02/EX-4"]
 how = "step 2 of apply: expect-departure"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -953,7 +953,7 @@ quote = '''8. `(store-edited-trees destination-cell destination-tree source-cell
 satisfied_by = ["PHASE-02/EX-4"]
 how = "step 3 of apply: store-edited-trees"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -963,10 +963,10 @@ kind = "explicit"
 source = { section = "sec-move", heading = "In `src/wm/context.lisp`" }
 quote = '''9. When there is a seat, `remember-window` each of `ordered`, in order, in
    the destination cell (DEC-213, DEC-216).'''
-satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6"]
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-05/EX-1"]
 how = "remember-window of ordered for the commanding seat; tests: history gains arrivals; late fault shows arrival order"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -975,10 +975,10 @@ id = "C-069"
 kind = "explicit"
 source = { section = "sec-move", heading = "In `src/wm/context.lisp`" }
 quote = '''10. `tidy-contexts`, then return `arriving`.'''
-satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6"]
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-05/EX-1"]
 how = "tidy-contexts last; trailing-context test; late fault in the tidy"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -987,10 +987,10 @@ id = "C-070"
 kind = "explicit"
 source = { section = "sec-move", heading = "In `src/wm/context.lisp`" }
 quote = '''**Apply.** Each step leaves a valid state.'''
-satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-6"]
+satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-1"]
 how = "apply steps in the design's order; late-fault test checks validity"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1002,7 +1002,7 @@ quote = '''**Prepare.** Nothing here writes a tree or a history.'''
 satisfied_by = ["PHASE-02/EX-4"]
 how = "prepare computes both trees by edited-tree; nothing written"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1011,10 +1011,10 @@ id = "C-072"
 kind = "explicit"
 source = { section = "sec-move", heading = "What an unwind leaves" }
 quote = '''| checks, or prepare | nothing changed, except that the destination's hint may have been taken and an id may have been minted and not used |'''
-satisfied_by = ["PHASE-02/EX-6"]
+satisfied_by = ["PHASE-05/EX-1"]
 how = "early-fault test: both trees and every seat's history as before"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1026,7 +1026,7 @@ quote = '''| step 6 or 7 | the move has not happened; seats have lost focus hist
 satisfied_by = ["PHASE-02/EX-4"]
 how = "apply order puts forget-cell-windows and expect-departure first"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "weak"
 note = "The design itself says steps 6 and 7 have no test seam; validity rests on this table and on the apply order in EX-4 (PHASE-02/VA-1)."
 
@@ -1038,7 +1038,7 @@ quote = '''| step 9 | the move has happened; some arrivals have no history entry
 satisfied_by = ["PHASE-02/EX-4"]
 how = "apply order puts remember-window after the tree stores"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1047,10 +1047,10 @@ id = "C-075"
 kind = "explicit"
 source = { section = "sec-move", heading = "What an unwind leaves" }
 quote = '''| step 10 | the move has happened; the context sequence is not tidied until the next command that tidies it |'''
-satisfied_by = ["PHASE-02/EX-6"]
+satisfied_by = ["PHASE-05/EX-1"]
 how = "late-fault test: the container is in the destination, source without it"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1063,7 +1063,7 @@ touches this state (ADR-002), so nothing else runs between them.'''
 satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-4"]
 how = "store-edited-trees is two slot writes with no signalling call between"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1076,7 +1076,7 @@ quote = '''The two paths share the arrival rule
 satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-4"]
 how = "both paths use entry-position and forget-cell-windows"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1088,7 +1088,7 @@ quote = '''| no overlap | the container arrives whole | — |'''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "test: container arrives as one child, source keeps the rest"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1100,7 +1100,7 @@ quote = '''| some overlap | overlapping windows keep their place, marks, layer a
 satisfied_by = ["PHASE-02/EX-5"]
 how = "tests: tiled overlap keeps marks and history place; floating stays; all leave the source"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1112,7 +1112,7 @@ quote = '''| all overlap | nothing is inserted and the hint is not taken; the wi
 satisfied_by = ["PHASE-02/EX-5"]
 how = "test: all overlap leaves destination tree and hint unchanged, source loses the windows"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1124,7 +1124,7 @@ quote = '''| destination has a `:beside` hint on its anchor | the container is p
 satisfied_by = ["PHASE-02/EX-5"]
 how = "test: the destination's hint places the container and is taken"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1136,7 +1136,7 @@ quote = '''| destination is the trailing context | the tidy in step 10 appends a
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
 how = "tidy-contexts last (EX-4); test: moving into the trailing context adds a trailing context"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1148,7 +1148,7 @@ quote = '''| source emptied, user stays | the source is current, so it remains |
 satisfied_by = ["PHASE-02/EX-4"]
 how = "tidy-contexts keeps the current source; no test asserts a source emptied while the user stays"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "weak"
 note = "existing DEC-099 tidy behaviour; the design promises no new test"
 
@@ -1172,7 +1172,7 @@ quote = '''| another seat focused a moved window | its source occurrences are fo
 satisfied_by = ["PHASE-02/EX-5"]
 how = "test: second seat gains no destination occurrence; source occurrences forgotten"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1184,7 +1184,7 @@ quote = '''| the source's hint targeted a moved window | cleared by `expect-depa
 satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-5"]
 how = "expect-departure clears it; test: source hint on a moved window cleared"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1197,7 +1197,7 @@ quote = '''- **No seat.** `entry-position` already works without one (no anchor,
 satisfied_by = ["PHASE-02/EX-4"]
 how = "EX-4: with no seat entry-position decides by policy alone; history writes skipped"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1224,7 +1224,7 @@ quote = '''- **Marks.** A mark belongs to an occurrence (DEC-153). Arriving wind
 satisfied_by = ["PHASE-02/EX-5"]
 how = "tests: arriving windows carry source marks; tiled overlap keeps its own marks"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1238,7 +1238,7 @@ destination cell did not mint itself. The wording becomes "the WM's minter".'''
 satisfied_by = ["PHASE-02/EX-1"]
 how = "cell docstring says each id came from the WM's minter"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1253,7 +1253,7 @@ new-window policy itself; none reads `*new-window-policy*` (STD-001).'''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "test setup: make-test-wm with structured trees; own policy, STD-001"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1266,7 +1266,7 @@ quote = '''- the container arrives in the destination as one child and the sourc
 satisfied_by = ["PHASE-02/EX-5"]
 how = "arrival as one child; source keeps the rest"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1279,7 +1279,7 @@ quote = '''- the container has the same id in the destination, and no id is in b
 satisfied_by = ["PHASE-02/EX-5"]
 how = "same id; no id in both trees"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1292,7 +1292,7 @@ quote = '''- a window the destination already tiles stays in place with its own 
 satisfied_by = ["PHASE-02/EX-5"]
 how = "tiled overlap stays with marks and history place"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1304,7 +1304,7 @@ quote = '''- a window the destination floats stays floating'''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "floating overlap stays floating"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1317,7 +1317,7 @@ quote = '''- when the destination holds every window, its tree and hint are unch
 satisfied_by = ["PHASE-02/EX-5"]
 how = "all overlap: tree and hint unchanged"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1329,7 +1329,7 @@ quote = '''- the destination's hint places the container and is taken'''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "hint places the container and is taken"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1341,7 +1341,7 @@ quote = '''- arriving windows carry their source marks'''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "arriving windows carry source marks"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1354,7 +1354,7 @@ quote = '''- the commanding seat's history gains the arriving windows at the bac
 satisfied_by = ["PHASE-02/EX-5"]
 how = "history gains arrivals at the back in source order, then never-focused in tree order"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1367,7 +1367,7 @@ quote = '''- a second seat gains no destination occurrence, and its focus in the
 satisfied_by = ["PHASE-02/EX-5"]
 how = "second seat: no destination occurrence; source focus falls to a stayer"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1379,7 +1379,7 @@ quote = '''- the source's hint on a moved window is cleared'''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "source hint cleared"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1391,7 +1391,7 @@ quote = '''- moving into the trailing context adds a new trailing context'''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "moving into the trailing context adds a trailing context"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1404,7 +1404,7 @@ quote = '''- a container holding a window that is not attachable is refused and 
 satisfied_by = ["PHASE-02/EX-5"]
 how = "unattachable window refuses; nothing changes"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1417,7 +1417,7 @@ quote = '''- the root, a container of another tree, and `destination` = `source`
 satisfied_by = ["PHASE-02/EX-5"]
 how = "root, container of another tree, destination = source: nothing changes"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1428,10 +1428,10 @@ source = { section = "sec-move", heading = "Tests this section owes" }
 quote = '''- an early fault: the WM's minter signals while the destination tree is
   prepared (a `:beside` hint whose grouping needs a new id). Both trees and
   every seat's history are as before'''
-satisfied_by = ["PHASE-02/EX-6"]
+satisfied_by = ["PHASE-05/EX-1"]
 how = "early fault via a :beside hint whose grouping needs a new id"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1446,10 +1446,10 @@ quote = '''- a late fault: the minter signals in the final tidy (the destination
   arrivals were recorded before the tidy), every history entry names a
   window its cell holds, no id is in two trees, and the restart codec
   encodes and decodes the state'''
-satisfied_by = ["PHASE-02/EX-6"]
+satisfied_by = ["PHASE-05/EX-1"]
 how = "late fault in the final tidy; exact arrival history; codec round trip"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1460,10 +1460,10 @@ source = { section = "sec-move", heading = "Tests this section owes" }
 quote = '''- both faults come from a minter the test passes to `make-test-wm`; no hook
   is added to shipped code. Steps 6 and 7 have no such seam: that an unwind
   there leaves a valid state rests on the table above, not on a test'''
-satisfied_by = ["PHASE-02/EX-6"]
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
 how = "faults come from a minter passed to make-test-wm; no hook in shipped code"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = "The design's note that steps 6 and 7 have no test seam is not restated by the exit criterion."
 
@@ -1476,7 +1476,7 @@ quote = '''- `detach-from-context` and `cell-remove-windows` behave as before (e
 satisfied_by = ["PHASE-02/EX-7"]
 how = "existing detach-from-context and cell-remove-windows tests stay green unchanged"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -1593,12 +1593,12 @@ id = "C-117"
 kind = "explicit"
 source = { section = "sec-commands", heading = "Subject" }
 quote = '''| no focus | none: nothing is called |'''
-satisfied_by = ["PHASE-03/EX-1"]
-how = "EX-1: calls only when there is a focus; with no focus nothing is called"
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-6"]
+how = "EX-1: with no focus nothing is called; EX-6: the existing test commands-on-the-focused-window-do-nothing-silently-without-a-focus stays green"
 needs = []
 gated_by = []
 verdict = "proportionate"
-note = "No test for the no-focus case; EX-1 states it."
+note = ""
 
 [[commitment]]
 id = "C-118"
@@ -2079,12 +2079,12 @@ id = "C-153"
 kind = "explicit"
 source = { section = "sec-impact", heading = "Code impact" }
 quote = '''| `src/packages.lisp` | exports for the new names (`remove-window` is not exported) |'''
-satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-02/EX-4", "PHASE-03/EX-2"]
-how = "each phase exports the names it adds (remove-item in PHASE-01 EX-1; PHASE-02 EX-4; PHASE-03 EX-2)"
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-02/EX-4", "PHASE-03/EX-2"]
+how = "each phase exports the names it adds; remove-item stays internal, as remove-window is"
 needs = []
 gated_by = []
 verdict = "proportionate"
-note = "Exports are stated 'where a test or PHASE-03 calls them', not for every new name."
+note = "Exports are stated 'where a test or PHASE-03 calls them', not for every new name; remove-item is not exported (RV-079 F-4)."
 
 [[commitment]]
 id = "C-154"
@@ -2140,8 +2140,8 @@ kind = "implicit"
 source = { section = "sec-impact", heading = "Code impact" }
 quote = '''No new shipped default and no keymap change: the existing keys gain the
 behaviour. So POL-002's perturbation run needs no new row.'''
-satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-7"]
-how = "no keymap or default change; only calls change; perturb green"
+satisfied_by = ["PHASE-03/EX-8"]
+how = "EX-8 states it; PHASE-03/VA-1 checks it in the phase diff"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2176,7 +2176,7 @@ id = "C-161"
 kind = "explicit"
 source = { section = "sec-impact", heading = "Governance applied" }
 quote = '''| POL-001, STD-001 to STD-003 | zero warnings; tests supply their own keymap and state behaviour; shared helpers in `t/fixtures/` |'''
-satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-8", "PHASE-03/EX-7", "PHASE-04/EX-2"]
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-8", "PHASE-03/EX-7", "PHASE-04/EX-2", "PHASE-05/EX-3"]
 how = "each phase ends with just gate (zero warnings); tests supply their own keymap and state behaviour"
 needs = []
 gated_by = []
@@ -2258,7 +2258,7 @@ quote = '''- `just test`
 - `just perturb` (POL-002)
 
 Run them in a fresh `nix develop`.'''
-satisfied_by = ["PHASE-04/EX-2", "PHASE-01/EX-6", "PHASE-02/EX-8", "PHASE-03/EX-7"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-01/EX-6", "PHASE-02/EX-8", "PHASE-03/EX-7", "PHASE-05/EX-3"]
 how = "just gate (test + lint), integration and perturb in fresh nix develop at slice end"
 needs = []
 gated_by = []
@@ -2291,6 +2291,21 @@ gated_by = []
 verdict = "proportionate"
 note = ""
 
+# ------------------------------------------------------------ sec-move
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-move", heading = "What an unwind leaves" }
+quote = '''The windows are never orphaned, so the no-context warning of
+`detach-from-context` has no counterpart here.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "test: a successful move leaves no command warning"
+needs = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
+verdict = "proportionate"
+note = ""
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-5"]
@@ -2305,15 +2320,19 @@ proves = ["PHASE-01/EX-4", "PHASE-01/EX-5"]
 
 [[proof]]
 criterion = "PHASE-01/VA-1"
-proves = ["PHASE-01/EX-1", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
 
 [[proof]]
 criterion = "PHASE-02/VT-1"
 proves = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-5"]
 
 [[proof]]
-criterion = "PHASE-02/VT-2"
-proves = ["PHASE-02/EX-6"]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-2"]
 
 [[proof]]
 criterion = "PHASE-02/VA-1"
@@ -2329,15 +2348,13 @@ proves = ["PHASE-03/EX-1", "PHASE-03/EX-5"]
 
 [[proof]]
 criterion = "PHASE-03/VA-1"
-proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-4"]
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-03/EX-6", "PHASE-03/EX-8"]
 
 [[proof]]
 criterion = "PHASE-04/VT-1"
 proves = ["PHASE-04/EX-1"]
 
-[[proof]]
-criterion = "PHASE-04/VH-1"
-proves = ["PHASE-04/EX-1"]
+# PHASE-04/VH-1 (optional live check) is supporting evidence only: it has no [[proof]] row (RV-079 F-7).
 
 # Variances (append-only).
 
@@ -2364,6 +2381,15 @@ commitment = "C-016"
 class = "realisation"
 change = "the design says to plan on the tree as it stands after SL-017 lands; the plan instead gates only PHASE-02 on SL-017 PHASE-07 (PHASE-02/EN-2)"
 basis = "planning: SL-017 plan.toml maps its pending phases' files; only PHASE-07 edits src/wm/cell.lisp and src/wm/context.lisp"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-016"
+class = "realisation"
+change = "only PHASE-02 waits on an SL-017 phase for content; the slices serialise on shared files (src/packages.lisp, README.md, t/context-headless.lisp) through each phase's jj st entry check"
+basis = "RV-080 F-2"
 phase = "plan"
 retires = false
 successor = ""

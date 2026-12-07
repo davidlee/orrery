@@ -20,8 +20,10 @@ pure or WM-without-river tests. Only the last phase needs river.
     arrived-selection       expect-departure,             outline-arrived
                             forget-cell-windows,
                             move-container-to-context
-                              ▲
-        SL-017 PHASE-07 ──────┘  (edits cell.lisp and context.lisp)
+                              ▲          │
+        SL-017 PHASE-07 ──────┘          ▼
+        (edits cell.lisp,         05 fault tests ─► 03
+         context.lisp)            (signalling minter)
 ```
 
 ## Sequencing & Rationale
@@ -32,12 +34,17 @@ pure or WM-without-river tests. Only the last phase needs river.
   touches the tree's callers. These are pure functions with tree-literal
   tests, so the phase is small and needs nothing from SL-017.
 - **02: the move.** The whole of the design's hard part: the step order that
-  keeps every intermediate state valid, and the two fault tests that check
-  it. It is the only phase that edits `src/wm/cell.lisp` and
+  keeps every intermediate state valid, with the behaviour tests. It is the
+  only phase that edits `src/wm/cell.lisp` and
   `src/wm/context.lisp`, which SL-017's PHASE-07 (applying a restore) also
   edits. So it waits for that phase, not for the whole of SL-017, and
-  re-reads the functions it relies on before starting. Its late-fault test
-  uses SL-017's restart codec, which already exists.
+  re-reads the functions it relies on before starting.
+- **05: the fault tests.** Split from 02 so the move and its behaviour tests
+  end green before the unwind tests start (RV-080 F-3). They need a
+  signalling minter that mints ids in the codec's alphabet, because the late
+  fault checks the state round-trips through SL-017's restart codec, which
+  already exists. Its id is 05 because phase ids are never renumbered; it
+  runs before 03.
 - **03: the commands.** Thin wiring over 02, plus the outline after carry
   and the refused-move guard. Separate from 02 so each phase's tests read
   one layer: 02 calls the WM function directly, 03 runs the commands.
@@ -45,8 +52,13 @@ pure or WM-without-river tests. Only the last phase needs river.
   hides and shows the right windows. Kept apart because it needs the
   integration harness and runs the full gate set.
 
-01 and the SL-017 wait are independent, so 01 can run while SL-017 is still
-executing. 03 needs 02. Nothing here is parallel within the slice.
+Only 02 waits on an SL-017 phase for its content. The two slices still
+serialise on shared files: every phase edits `src/packages.lisp`, as every
+SL-017 phase does; 03 edits `README.md` (SL-017 PHASE-10 does too); 04 edits
+`t/context-headless.lisp` (SL-017 PHASE-12 does too). Each phase's entry
+criteria check that no other session holds uncommitted edits to its files,
+and 04 re-reads the headless harness as it then stands. 03 needs 02 and 05.
+Nothing here is parallel within the slice.
 
 ## Notes
 
