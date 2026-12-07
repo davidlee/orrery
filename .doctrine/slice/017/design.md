@@ -1272,9 +1272,10 @@ covers init forms and control-socket commands alike: the socket starts
 before the init file loads, and a command that runs while held is
 acknowledged, then discarded when a saved state applies, without a report.
 A context the init file makes or names is discarded the same way. The
-window runs until the release has run: the init file's load time, and the
-moment until the next sequence after it. The README's init-file section says
-so.
+window runs until the release has run and the saved state has applied: the
+init file's load time, then until a drain reaches the release. That is
+normally the next sequence, but a fault can delay it (§ The publish point).
+The README's init-file section says so, with the release as the boundary.
 
 **A stop ends the wait.** Once a stop has been requested (`wm-stopping` is
 not NIL), `settle-restore` and `release-restore` do nothing. The restore

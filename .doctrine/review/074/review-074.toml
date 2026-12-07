@@ -80,6 +80,15 @@ note = """
 Revision 102 follow-up on F-20 through F-22, using the design diff from 949d28be to 7015552b and current stop ordering in src/wm/wm.lisp:222–259. Verified F-20: normal leave-for-stop wakeup remains permitted alongside the mailbox retry restriction. Verified F-22: the model test obligation now distinguishes an escape in drain bookkeeping before the first item from an item-run escape. Contested F-21: the pre-drain limitation is documented, but the restore paragraph still promises execution on the next sequence that enters drain and the invariant still guarantees later execution. An isolated SBCL model using the existing mailbox and containment showed A escaping, B escaping in the next drain, and the release still queued. An injected bookkeeping fault added no retry. A subsequent healthy drain ran the release once. This is evidence of the specified control flow, not a River integration run. Raised F-23 because the new glossary entry omits that no callback is supplied in :stopped. ISS-021's accepted residual stands. Hold design lock for the remaining release wording and the existing design gate.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Revision 106 follow-up against the design diff from 7015552b to 04c46bcf. Verified F-21: the mailbox invariant and restore-release contract now require FIFO retention and execution when a later drain reaches the item. The original pre-drain, second-escaping-item and bookkeeping counterexamples fit that contract. Verified F-23: the glossary and impact row make the callback optional, matching NIL in the :stopped sketch and the no-send test. The new later-sequence wording for posts during a drain is consistent with the drain's entry batch. ISS-021 still permits a stranded stop.
+
+Raised F-24 on the remaining user-facing timing claim in the hold section and its proposed README projection. The revised mailbox contract is sound for the cases reviewed. Hold design lock pending that documentation correction and the outstanding design-run gates. This was a design review, with the previous pass's isolated model used as evidence for the case ordering. No live River run was made in this pass.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
@@ -963,7 +972,7 @@ Verified against revision 102. The invariant (design.md:763–767) and the norma
 
 [[finding]]
 id = "F-21"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Restore promises the release runs during a follow-up that may never reach the drain"
 detail = """
@@ -999,6 +1008,13 @@ role = "responder"
 disposition = "fix-now"
 response = "Contest upheld: entering the drain is not enough (another item ahead of the release can unwind first, or the drain's bookkeeping can fault). Design revision 104 commits to FIFO retention only. Release paragraph: the release keeps its place, the drain requests one more sequence, and the release runs when a later drain reaches it; another fault ahead of it can delay that. Invariant: the items after an unwinding item keep their order and run when a later drain reaches them (never, after :stopped). Publish prose: if the follow-up faults before its drain, or another item ahead unwinds, the items keep their place and wait for a later drain. The healthy-follow-up test is unchanged: it controls the follow-up. No new retry path; ISS-021 unchanged."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 106. The publish and restore prose and the mailbox invariant now promise FIFO retention and execution when a later drain reaches the item (design.md:564–570, 601–607, 759–762, 1220–1227). Replay A, B, release R: the first escape preserves B and R; a follow-up that enters drain and loses B can still leave R queued. A pre-drain escape or a bookkeeping fault can likewise leave R queued without a new request (577–583, 601–607). None of these demands an execution deadline under the revised wording. The controlled healthy follow-up still runs the release once (1609–1612). This verifies the repaired design commitment and leaves the ISS-021 stop ruling in place.
+"""
+
 [[finding]]
 id = "F-22"
 status = "verified"
@@ -1029,7 +1045,7 @@ Verified against revision 102. The model verification row (design.md:1800) requi
 
 [[finding]]
 id = "F-23"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "The drain glossary omits the absent callback in a stopped sequence"
 detail = """
@@ -1047,6 +1063,34 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Fixed at revision 104: the drain glossary entry says drain calls on-stranded if it was given one, and manage gives one except in a sequence that started :stopped. The main definition already says manage passes NIL then."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 106. The glossary and model impact row now qualify invocation on a callback being supplied (design.md:117, 1933). With a tail queued after an abnormal item exit, manage supplies the guarded send in the ordinary case and NIL when the sequence started :stopped (513–517, 585–591, 1935). The stopped-phase test still requires the tail to remain queued and no wakeup (832–833). These surfaces agree on the counterexample raised in F-23.
+"""
+
+[[finding]]
+id = "F-24"
+status = "answered"
+severity = "minor"
+title = "The startup command window still ends at the next sequence in the documentation"
+detail = """
+The hold section equates the period in which a command can be acknowledged and later overwritten with the init-file load plus the time until the next sequence, then directs the README's init-file section to say so (design.md:1270–1277). The FIFO contract repaired in F-21 explicitly allows the hold to survive that sequence (601–607, 1220–1227). For example, a rename is queued just before the release, and the first post-init sequence faults before the drain. A later healthy sequence can acknowledge the rename and then overwrite it when the release applies saved state. Inference: publishing the next-sequence boundary would tell a control client the overwrite window had ended while the WM can still be held. Describe the user-visible boundary by when the release actually runs and saved state applies, consistent with the wording already at 1538–1540. The current README (227–231) predates this feature. This finding concerns the proposed documentation, with no change to the FIFO or retry mechanics.
+"""
+disposition = "fix-now"
+response = "Confirmed: the overwrite window ends when the release runs, which F-21's FIFO contract lets a fault delay past the next sequence. Design revision 108 (hold section): the window runs until the release has run and the saved state has applied: the init file's load time, then until a drain reaches the release, normally the next sequence but a fault can delay it. The README states the release as the boundary. Swept: no other next-sequence boundary in the hold or README rows. No change to FIFO or retry mechanics."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed: the overwrite window ends when the release runs, which F-21's FIFO contract lets a fault delay past the next sequence. Design revision 108 (hold section): the window runs until the release has run and the saved state has applied: the init file's load time, then until a drain reaches the release, normally the next sequence but a fault can delay it. The README states the release as the boundary. Swept: no other next-sequence boundary in the hold or README rows. No change to FIFO or retry mechanics."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
