@@ -241,27 +241,30 @@ hint on it applies while a float has the focus."
                    (recent-tile (seat-focus-history seat cell) (cell-tree cell))
                    (take-hint cell)))
 
-(defun window-arrived (wm seat window context)
-  "Give SEAT the focus on WINDOW in CONTEXT's cell when CONTEXT is current, else
-remember WINDOW last there; then TIDY-CONTEXTS. With no SEAT, only the tidy."
+(defun window-arrived (wm seat window context &key (focus t))
+  "Give SEAT the focus on WINDOW in CONTEXT's cell when FOCUS and CONTEXT is
+current, else remember WINDOW last there; then TIDY-CONTEXTS. With no SEAT,
+only the tidy."
   (when seat
     (let ((cell (context-cell context)))
-      (if (eq context (current-context wm))
+      (if (and focus (eq context (current-context wm)))
           (setf (seat-focus seat cell) window)
           (remember-window seat cell window))))
   (tidy-contexts wm))
 
-(defun place-in-context (wm seat window context)
-  "Put WINDOW in CONTEXT's cell at ENTRY-POSITION, then WINDOW-ARRIVED. NIL when
-the cell already holds WINDOW: nothing changes and the hint stays. The caller
-has checked eligibility (ATTACH-TO-CONTEXT) or is adoption, which places a
-window no cell holds; true when it placed the window."
+(defun place-in-context (wm seat window context &key (focus t))
+  "Put WINDOW in CONTEXT's cell at ENTRY-POSITION, then WINDOW-ARRIVED, which
+takes the focus only when FOCUS is true: a quiet adoption places a window
+without disturbing the restored focus. NIL when the cell already holds WINDOW:
+nothing changes and the hint stays. The caller has checked eligibility
+\(ATTACH-TO-CONTEXT) or is adoption, which places a window no cell holds; true
+when it placed the window."
   (check-context-member wm context)
   (let ((cell (context-cell context)))
     (unless (cell-holds-window-p cell window)
       (let ((tree-position (entry-position context cell seat)))
         (edit-tree cell (lambda (tree) (tree-insert tree window tree-position)))
-        (window-arrived wm seat window context)
+        (window-arrived wm seat window context :focus focus)
         t))))
 
 (defun toggle-floating-in-context (wm seat window context)

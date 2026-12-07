@@ -67,12 +67,13 @@ nothing is focused).")
                  (:constructor make-cell
                      (&key (minter (error "A cell needs a minter."))
                            ((:tree tree-argument) (container (first *rules*)))
+                           (floating '())
                            (plan (make-plan))
                       &aux (tree (stamp-ids tree-argument minter)))))
   "A tree whose every container carries an id from MINTER, its floating list
-\(CHILD in floated order), the plan last evaluated from them and an insertion
-hint. Read it with CELL-TREE and CELL-PLAN (the tests also read CELL-HINT); the
-writers are named in the header.
+\(CHILD in floated order, empty unless the cell is made with one), the plan last
+evaluated from them and an insertion hint. Read it with CELL-TREE and
+CELL-PLAN (the tests also read CELL-HINT); the writers are named in the header.
 
 A tree enters a cell at two points only: as the tree it is made with, and as
 the result of an EDIT-TREE function. At both it must meet two conditions:

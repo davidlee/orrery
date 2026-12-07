@@ -824,3 +824,776 @@ of the failure and the keyword arguments for MANAGE-RECORDED that cause it."
     (publish-state wm)
     (is (= 1 (call-count calls)) "an unchanged state was published again")
     (is (eq (wm-published-state wm) (last-published calls)))))
+
+;;;; Applying a restore (SL-017 PHASE-07): the build makes everything as new
+;;;; values, the install writes them into the WM, and the settle runs both at
+;;;; the start of a sequence. Windows are the ones river announced (not yet
+;;;; adopted, with an identifier), a saved state is made from literals, and
+;;;; every check reads WM state, recorded requests, published snapshots or the
+;;;; report on stderr.
+
+(defun identifier-named (name)
+  "The identifier river gave the window called NAME, a string."
+  (format nil "river-~A" name))
+
+(defun saved-id-named (name)
+  "The orrery id a saved state holds for the window called NAME: a valid minted
+id, unlike the one the window was announced with."
+  (format nil "~A22" name))
+
+(defun window-literal-named (name &rest overrides)
+  "The window literal of the window called NAME (see WINDOW-LITERAL), OVERRIDES
+applied."
+  (apply #'window-literal :identifier (identifier-named name)
+                          :id (saved-id-named name)
+                          overrides))
+
+(defun entries-named (&rest items)
+  "Saved children or floating entries, one per item at weight 1 without marks:
+an item is a window's name or a saved container."
+  (mapcar (lambda (item)
+            (list 1 '() (if (stringp item) (identifier-named item) item)))
+          items))
+
+(defun container-literal (id items &key (rule '("ORRERY.MODEL" "SHARE-H")) params)
+  "A saved container ID of RULE, a saved rule, holding ITEMS (see
+ENTRIES-NAMED)."
+  (saved-tree-literal :id id :rule rule :params params
+                      :children (apply #'entries-named items)))
+
+(defun focus-literal (&rest pairs)
+  "A saved focus: each of PAIRS, (context-id . window name), as the file holds
+it, (context-id . identifier)."
+  (loop for (context-id . name) in pairs
+        collect (cons context-id (identifier-named name))))
+
+(defun saved-state-named (contexts names &key focus)
+  "A saved state of the context literals CONTEXTS, the windows NAMES, each a name
+or (name . WINDOW-LITERAL-NAMED's overrides), and FOCUS, a list of pairs as for
+FOCUS-LITERAL."
+  (saved-state-of :contexts contexts
+                  :windows (mapcar (lambda (name)
+                                     (apply #'window-literal-named
+                                            (alexandria:ensure-list name)))
+                                   names)
+                  :focus (apply #'focus-literal focus)))
+
+(defun one-context-state (&rest names)
+  "A saved state of one context, cxa, whose tree holds the windows NAMES in a
+share-h and whose focus is the first of them."
+  (saved-state-named
+   (list (context-literal :id "cxa" :ordinal 1
+                          :tree (container-literal "ka2" names)))
+   names :focus (mapcar (lambda (name) (cons "cxa" name)) names)))
+
+(defun restoring-wm (saved names &key (minter (alphabet-minter)) subscribers
+                                   on-restore-failed (seats (list (make-seat :seat)))
+                                   (identified-p t))
+  "A WM that waits to apply SAVED, with the windows NAMES announced by river, not
+yet adopted, each with its identifier (none when IDENTIFIED-P is NIL, a river
+below protocol 4) and an id from MINTER: (values WM WINDOWS CALLS), CALLS as for
+PUBLISH-RECORDER, whose subscriber follows SUBSCRIBERS. The ids of the WM's own
+contexts come from MINTER first."
+  (multiple-value-bind (recorder calls) (publish-recorder)
+    (let* ((wm (make-test-wm :minter minter :seats seats :pending-restore saved
+                             :subscribers (append subscribers (list recorder))
+                             :on-restore-failed on-restore-failed))
+           (windows (mapcar (lambda (name)
+                              (identified-window (funcall minter) :adopted-p nil
+                                                 :identifier (and identified-p
+                                                                  (identifier-named name))))
+                            names)))
+      (apply #'register-windows wm windows)
+      (values wm windows calls))))
+
+(defmacro with-restore ((wm windows calls &rest restoring-keys) saved &body body)
+  "Run BODY under the configuration a manage sequence reads, with WM, the WM
+RESTORING-WM makes for SAVED and RESTORING-KEYS, its windows bound to the
+symbols of WINDOWS, which name them (a symbol A names the window \"a\", whose
+identifier is the one SNAPSHOT-WINDOW gives \"a\"), and CALLS as RESTORING-WM
+returns it."
+  (let ((all (gensym "WINDOWS")))
+    `(with-manage-config
+       (multiple-value-bind (,wm ,all ,calls)
+           (restoring-wm ,saved ',(mapcar (lambda (symbol) (string-downcase (symbol-name symbol)))
+                                          windows)
+                         ,@restoring-keys)
+         (declare (ignorable ,wm ,calls))
+         (destructuring-bind ,windows ,all
+           (declare (ignorable ,@windows))
+           ,@body)))))
+
+(defun settled (wm &key signals)
+  "One SETTLE-RESTORE of WM with river's requests recorded (SIGNALS as for
+REQUESTS-SENT): (values REQUESTS REPORT), REPORT what it wrote on stderr."
+  (let* ((error-output (make-string-output-stream))
+         (sent (let ((*error-output* error-output))
+                 (requests-sent *manage-requests* (lambda () (settle-restore wm))
+                                :signals signals))))
+    (values sent (get-output-stream-string error-output))))
+
+(defun report-lines (report)
+  "The lines of REPORT, a string, that are not empty."
+  (with-input-from-string (stream report)
+    (loop for line = (read-line stream nil)
+          while line
+          unless (string= "" line)
+            collect line)))
+
+(defun restart-lines (report)
+  "The lines of REPORT without the prefix every line of a restore's report
+carries."
+  (let ((prefix "orrery: restart state: ")
+        (lines (report-lines report)))
+    (is (every (lambda (line) (eql 0 (search prefix line))) lines)
+        "a line lacks the restart-state prefix: ~S" report)
+    (mapcar (lambda (line) (subseq line (min (length prefix) (length line)))) lines)))
+
+(defun restored-contexts (wm)
+  "What a restore rebuilds of each context of WM, in its most recently used
+order: (id ordinal name policy visited-p)."
+  (mapcar (lambda (context)
+            (list (context-id context) (orrery.wm::context-ordinal context)
+                  (context-name context) (context-new-window-policy context)
+                  (orrery.wm::context-visited-p context)))
+          (orrery.wm::wm-contexts wm)))
+
+(defun named-by-identifier (windows form)
+  "FORM with each of WINDOWS written as its river identifier."
+  (sublis (mapcar (lambda (window) (cons window (window-identifier window))) windows)
+          form))
+
+(defun cell-forms (wm windows)
+  "The cell of each context of WM, in its most recently used order, as data: (tree
+floating), the tree as DETAILED-TREE-FORM gives it, the floating list as
+FLOATING-LIST-FORM, each of WINDOWS written as its river identifier."
+  (mapcar (lambda (cell)
+            (named-by-identifier windows
+                                 (list (detailed-tree-form (cell-tree cell))
+                                       (floating-list-form (cell-floating cell)))))
+          (context-cells wm)))
+
+(defun focus-pairs (wm)
+  "The primary seat's stored history as (context-id . identifier), most recent
+first."
+  (mapcar (lambda (occurrence)
+            (cons (context-id (cell-context wm (occurrence-cell occurrence)))
+                  (window-identifier (occurrence-window occurrence))))
+          (seat-stored-history (first (wm-seats wm)))))
+
+(defun erroring-function (what)
+  "A function of any arguments that signals an error saying WHAT failed."
+  (lambda (&rest arguments)
+    (declare (ignore arguments))
+    (error "orrery test: ~A failed." what)))
+
+(defun throwing-function (tag)
+  "A function of any arguments that throws to TAG."
+  (lambda (&rest arguments)
+    (declare (ignore arguments))
+    (throw tag nil)))
+
+;;; What a restore rebuilds
+
+(test a-restore-rebuilds-the-contexts
+  (let ((saved (saved-state-named
+                (list (context-literal :id "cxa" :ordinal 2 :name "work"
+                                       :policy :after-focused :visited t
+                                       :tree (container-literal "ka2" '()))
+                      (context-literal :id "cxb" :ordinal 1 :name "mail"
+                                       :tree (container-literal "kb2" '()))
+                      (context-literal :id "cxc" :ordinal 3 :visited nil
+                                       :tree (container-literal "kc2" '())))
+                '())))
+    (with-restore (wm () calls) saved
+      (settled wm)
+      (is (equal '(("cxa" 2 "work" :after-focused t)
+                   ("cxb" 1 "mail" nil t)
+                   ("cxc" 3 nil nil nil))
+                  (restored-contexts wm))
+          "the contexts, their order or what they hold are not the saved ones")
+      (is (equal '("cxb" "cxa" "cxc") (context-ids wm))
+          "the sequence does not follow the saved ordinals")
+      (is (equal "cxa" (context-id (current-context wm))))
+      (is (null (wm-pending-restore wm))))))
+
+(test matched-windows-return-to-their-leaves-and-floats-in-every-context
+  (let ((saved (saved-state-named
+                (list (context-literal
+                       :id "cxa" :ordinal 1
+                       :tree (container-literal
+                              "ka2" (list "a" (container-literal
+                                               "kb2" '("b" "c")
+                                               :rule '("ORRERY.MODEL" "SHARE-V"))))
+                       :floating (entries-named "d"))
+                      (context-literal :id "cxb" :ordinal 2
+                                       :tree (container-literal "kc2" '("a" "d"))))
+                (list "a" "b" "c" (list "d" :box '(1/4 1/4 1/2 1/2))))))
+    (with-restore (wm (a b c d) calls) saved
+      (settled wm)
+      (is (equal '((("ka2" share-h ()
+                     ((1 () "river-a")
+                      (1 () ("kb2" share-v ()
+                             ((1 () "river-b") (1 () "river-c"))))))
+                    (("river-d")))
+                   (("kc2" share-h () ((1 () "river-a") (1 () "river-d")))
+                    ()))
+                 (cell-forms wm (list a b c d)))))))
+
+(test a-matched-window-takes-back-its-id-box-attributes-and-zoom-requests
+  (let ((saved (saved-state-named
+                (list (context-literal
+                       :id "cxa" :ordinal 1
+                       :tree (container-literal "ka2" '("a" "b"))))
+                (list (list "a" :box '(1/4 1/4 1/2 1/2)
+                             :attributes '(("role" . "scratch"))
+                             :fullscreen-requested t)
+                      (list "b" :maximize-requested t)))))
+    (with-restore (wm (a b) calls) saved
+      (let ((announced (list (window-id a) (window-id b))))
+        (is (notany (lambda (id) (member id (list (saved-id-named "a") (saved-id-named "b"))
+                                          :test #'equal))
+                    announced)
+            "the announced ids are the saved ones: the test proves nothing"))
+      (settled wm)
+      (is (equal (saved-id-named "a") (window-id a)))
+      (is (equal (saved-id-named "b") (window-id b)))
+      (is (equalp (apply #'rect '(1/4 1/4 1/2 1/2)) (orrery.wm::window-floating-box a)))
+      (is (null (orrery.wm::window-floating-box b)))
+      (is (equal '(("role" . "scratch")) (window-attributes a)))
+      (is (null (window-attributes b)))
+      (is (window-fullscreen-requested-p a))
+      (is (not (window-maximize-requested-p a)))
+      (is (window-maximize-requested-p b))
+      (is (not (window-fullscreen-requested-p b))))))
+
+(test build-restore-writes-nothing-and-install-restore-writes-what-it-built
+  (with-restore (wm (a b) calls)
+      (saved-state-named
+       (list (context-literal :id "cxa" :ordinal 1
+                              :tree (container-literal "ka2" '("a" "b"))))
+       (list (list "a" :box '(1/4 1/4 1/2 1/2) :attributes '(("role" . "scratch"))
+                       :fullscreen-requested t :maximize-requested t)
+             "b")
+       :focus '(("cxa" . "b") ("cxa" . "a")))
+    (let* ((seat (first (wm-seats wm)))
+           (history (seat-stored-history seat))
+           (sent (orrery.wm::seat-sent-focus seat))
+           (contexts (orrery.wm::wm-contexts wm))
+           (announced (list (window-id a) (window-id b)))
+           (built (build-restore wm (wm-pending-restore wm))))
+      (is (not (null built)) "the build returned nothing")
+      (is (eq contexts (orrery.wm::wm-contexts wm)) "the build wrote the WM's contexts")
+      (is (equal announced (list (window-id a) (window-id b))) "the build wrote a window's id")
+      (is (every #'orrery.wm::window-new-p (list a b)) "the build cleared a new mark")
+      (is (typep (wm-pending-restore wm) 'saved-state) "the build cleared the slot")
+      (is (null (orrery.wm::window-floating-box a)) "the build wrote a box")
+      (is (null (window-attributes a)) "the build wrote attributes")
+      (is (not (or (window-fullscreen-requested-p a) (window-maximize-requested-p a)))
+          "the build wrote a zoom request")
+      (is (eq history (seat-stored-history seat)) "the build wrote the seat's history")
+      (is (eq sent (orrery.wm::seat-sent-focus seat)) "the build wrote the sent focus")
+      (is (not (wm-quiet-adoption-p wm)) "the build asked for a quiet adoption")
+      (requests-sent *manage-requests* (lambda () (install-restore wm built)))
+      (is (equal '("cxa") (context-ids wm)))
+      (is (equal (list (saved-id-named "a") (saved-id-named "b"))
+                 (list (window-id a) (window-id b))))
+      (is (notany #'orrery.wm::window-new-p (list a b)))
+      (is (equal '(("role" . "scratch")) (window-attributes a)))
+      (is (equal '(("cxa" . "river-b") ("cxa" . "river-a")) (focus-pairs wm)))
+      (is (wm-quiet-adoption-p wm)))))
+
+;;; The gap between the save and the restore
+
+(test a-window-that-closed-in-the-gap-leaves-no-gap
+  (let ((saved (saved-state-named
+                (list (context-literal
+                       :id "cxa" :ordinal 1
+                       :tree (container-literal
+                              "ka2" (list "a"
+                                          (container-literal "kb2" '("b")
+                                                             :rule '("ORRERY.MODEL" "SHARE-V"))
+                                          (container-literal "kc2" '("c" "d")
+                                                             :rule '("ORRERY.MODEL" "SHARE-V")))))
+                      (context-literal :id "cxb" :ordinal 2
+                                       :tree (container-literal "kd2" '("e")))
+                      (context-literal :id "cxc" :ordinal 3 :name "keep"
+                                       :tree (container-literal "ke2" '("f"))))
+                '("a" "b" "c" "d" "e" "f"))))
+    (with-restore (wm (a c) calls) saved
+      (manage-recorded wm)
+      (is (equal '("cxa" "cxc")
+                 (remove-if-not (lambda (id) (member id '("cxa" "cxb" "cxc") :test #'equal))
+                                (context-ids wm)))
+          "the emptied unnamed context stays, or the named one went")
+      (is (equal "keep" (context-name (context-by-id wm "cxc"))))
+      (is (equal '((("ka2" share-h () ((1 () "river-a") (1 () "river-c"))) ())
+                   (("ke2" share-h () ()) ()))
+                 (subseq (cell-forms wm (list a c)) 0 2))
+          "a closed window's leaf, its emptied container or its one-child container remains"))))
+
+(test a-window-that-opened-in-the-gap-joins-the-current-context-without-the-focus
+  (with-restore (wm (a g) calls) (one-context-state "a")
+    (manage-recorded wm)
+    (let ((cell (current-cell wm)))
+      (is (equal (list a g) (tree-windows (cell-tree cell)))
+          "the window from the gap is not placed by the context's policy")
+      (is (eq a (primary-focus wm)) "the window from the gap took the focus")
+      (is (equal (list a g) (seat-focus-history (first (wm-seats wm)) cell))
+          "the window from the gap is not remembered last")
+      (is (not (orrery.wm::window-new-p g))))))
+
+(test the-first-window-from-the-gap-takes-the-focus-when-the-current-cell-has-none
+  (with-restore (wm (g h) calls)
+      (saved-state-named
+       (list (context-literal :id "cxa" :ordinal 1 :tree (container-literal "ka2" '())))
+       '())
+    (manage-recorded wm)
+    (is (equal (list g h) (seat-focus-history (first (wm-seats wm)) (current-cell wm))))
+    (is (eq g (primary-focus wm)))))
+
+(test a-quiet-adoption-survives-a-step-before-it-that-fails
+  (with-restore (wm (a g) calls) (one-context-state "a")
+    (let ((later (identified-window (funcall (wm-minter wm)) :adopted-p nil
+                                                             :identifier "river-later")))
+      (manage-recorded wm :around (replacing-step 'orrery.wm::reap-closed-windows
+                                                  (erroring-function "the reap")))
+      (is (null (wm-pending-restore wm)) "the restore did not settle")
+      (is (wm-quiet-adoption-p wm) "the flag is not kept for the next adoption")
+      (is (orrery.wm::window-new-p g) "the adoption was reached")
+      (register-windows wm a g later)
+      (manage-recorded wm)
+      (let ((cell (current-cell wm)))
+        (is (and (cell-holds-window-p cell g) (cell-holds-window-p cell later))
+            "a window was not placed")
+        (is (eq a (primary-focus wm)) "a window placed after the failed sequence took the focus")
+        (is (equal (list a g later) (seat-focus-history (first (wm-seats wm)) cell))))
+      (is (not (wm-quiet-adoption-p wm)) "the flag outlived the adoption"))))
+
+(test a-quiet-adoption-survives-a-placement-that-fails
+  (with-restore (wm (a g) calls) (one-context-state "a")
+    (let ((original (fdefinition 'place-in-context)))
+      (manage-recorded wm :around (replacing-step
+                                   'place-in-context
+                                   (lambda (&rest arguments)
+                                     (if (eq g (third arguments))
+                                         (error "orrery test: the placement failed.")
+                                         (apply original arguments))))))
+    (is (null (wm-pending-restore wm)) "the restore did not settle")
+    (is (orrery.wm::window-new-p g) "the placement did not fail")
+    (manage-recorded wm)
+    (let ((cell (current-cell wm)))
+      (is (cell-holds-window-p cell g) "the window was not placed")
+      (is (eq a (primary-focus wm)) "the window placed after the failed adoption took the focus"))
+    (is (not (wm-quiet-adoption-p wm)) "the flag outlived the adoption")))
+
+;;; Focus
+
+(test a-focus-entry-naming-an-absent-context-or-window-is-dropped
+  (let ((saved (saved-state-named
+                (list (context-literal :id "cxa" :ordinal 1
+                                       :tree (container-literal "ka2" '("a" "b")))
+                      (context-literal :id "cxb" :ordinal 2
+                                       :tree (container-literal "kb2" '("c"))))
+                '("a" "b" "c" "h")
+                :focus '(("cxa" . "a") ("nowhere" . "a") ("cxa" . "h")
+                         ("cxa" . "c") ("cxb" . "c") ("cxa" . "b")))))
+    (with-restore (wm (a b c) calls) saved
+      (settled wm)
+      (is (equal '(("cxa" . "river-a") ("cxb" . "river-c") ("cxa" . "river-b"))
+                 (focus-pairs wm))
+          "an absent context or window, or a window its cell does not hold, is kept"))))
+
+(test focus-is-as-before-in-the-current-and-a-hidden-context
+  (let ((saved (saved-state-named
+                (list (context-literal
+                       :id "cxa" :ordinal 1
+                       :tree (container-literal "ka2" '("a" "b" "c")
+                                                :rule '("ORRERY.MODEL" "TABBED")))
+                      (context-literal
+                       :id "cxb" :ordinal 2
+                       :tree (container-literal "kb2" '("d" "e" "f")
+                                                :rule '("ORRERY.MODEL" "TABBED"))))
+                '("a" "b" "c" "d" "e" "f")
+                :focus '(("cxa" . "b") ("cxb" . "e") ("cxa" . "a") ("cxb" . "d")))))
+    (with-restore (wm (a b c d e f) calls) saved
+      (manage-recorded wm)
+      (let ((seat (first (wm-seats wm))))
+        (is (equal (list b a) (seat-focus-history seat (context-cell (context-by-id wm "cxa")))))
+        (is (equal (list e d) (seat-focus-history seat (context-cell (context-by-id wm "cxb")))))
+        (is (eq b (primary-focus wm)))
+        (is (eq b (orrery.wm::seat-sent-focus seat)) "the current focus was not sent")))))
+
+(test a-restore-into-an-empty-current-context-requests-clear-focus
+  (let ((saved (saved-state-named
+                (list (context-literal :id "cxa" :ordinal 1
+                                       :tree (container-literal "ka2" '()))
+                      (context-literal :id "cxb" :ordinal 2
+                                       :tree (container-literal "kb2" '("a"))))
+                '("a") :focus '(("cxb" . "a")))))
+    (with-restore (wm (a) calls) saved
+      (let ((sent (manage-recorded wm)))
+        (is (= 1 (length (calls-named :clear-focus sent))) "~S" (kinds sent))
+        (is (null (calls-named :focus sent)))))))
+
+(test a-saved-orphan-stays-an-orphan-with-its-id
+  (let ((saved (saved-state-named
+                (list (context-literal :id "cxa" :ordinal 1
+                                       :tree (container-literal "ka2" '("a"))))
+                '("a" "e"))))
+    (with-restore (wm (a e) calls) saved
+      (manage-recorded wm)
+      (is (equal (saved-id-named "e") (window-id e)))
+      (is (not (orrery.wm::window-new-p e)))
+      (is (null (window-contexts wm e)) "the orphan was placed")
+      (is (member e (orrery.wm::orphans wm))))))
+
+(test with-no-live-seat-a-restore-installs-no-history
+  (with-restore (wm (a b) calls :seats '()) (one-context-state "a" "b")
+    (manage-recorded wm)
+    (is (null (wm-pending-restore wm)))
+    (let ((snapshot (last-published calls)))
+      (is (member "cxa" (mapcar #'live-context-id (snapshot-contexts snapshot))
+                  :test #'equal)
+          "the contexts did not return")
+      (is (equal (list a b) (mapcar #'car (snapshot-windows snapshot))))
+      (is (null (snapshot-focus snapshot)))))
+  (let ((removed (make-seat :removed)))
+    (orrery.wm::mark-seat-removed removed)
+    (with-restore (wm (a b) calls :seats (list removed)) (one-context-state "a" "b")
+      (settled wm)
+      (is (context-by-id wm "cxa") "the restore did not apply")
+      (is (null (seat-stored-history removed)) "a removed seat took the history")
+      (is (null (orrery.wm::seat-sent-focus removed)) "a removed seat's sent focus was written"))))
+
+;;; Rules
+
+(defun unresolvable-rules ()
+  "Saved rules that name no rule: one that names no package, no symbol, a symbol
+that names no function, a macro, a special operator, and none at all."
+  '(("NO-SUCH-PACKAGE" "SHARE-H")
+    ("ORRERY.MODEL" "NO-SUCH-RULE")
+    ("ORRERY.MODEL" "+ID-ALPHABET+")
+    ("COMMON-LISP" "WHEN")
+    ("COMMON-LISP" "IF")
+    nil))
+
+(test an-unresolved-rule-falls-back-to-the-default-rule-and-is-reported
+  (dolist (rule (unresolvable-rules))
+    (let ((saved (saved-state-named
+                  (list (context-literal :id "cxa" :ordinal 1
+                                         :tree (container-literal "ka2" '("a" "b")
+                                                                  :rule rule)))
+                  '("a" "b"))))
+      (with-restore (wm (a b) calls) saved
+        (let ((*rules* '(share-v share-h)))
+          (multiple-value-bind (sent report) (settled wm)
+            (declare (ignore sent))
+            (let ((tree (cell-tree (current-cell wm)))
+                  (lines (restart-lines report)))
+              (is (eq 'share-v (container-rule tree))
+                  "~S: the container did not take the first of *RULES*" rule)
+              (is (equal "ka2" (container-id tree)))
+              (is (equal (list a b) (tree-windows tree))
+                  "~S: membership or order changed" rule)
+              (is (= 1 (length lines)) "~S: ~S" rule report)
+              (is (search "ka2" (first lines))
+                  "~S: the note does not name the container" rule))))))))
+
+;;; Below protocol 4, and windows that did not come back
+
+(test below-v4-named-contexts-return-and-windows-join-as-new
+  (let ((saved (saved-state-named
+                (list (context-literal :id "cxa" :ordinal 1 :name "work" :policy :last
+                                       :tree (container-literal "ka2" '("a")))
+                      (context-literal :id "cxb" :ordinal 3 :name "mail"
+                                       :tree (container-literal "kb2" '("b")))
+                      (context-literal :id "cxc" :ordinal 2
+                                       :tree (container-literal "kc2" '("c"))))
+                '("a" "b" "c"))))
+    (with-restore (wm (g h) calls :identified-p nil) saved
+      (multiple-value-bind (sent report) (manage-reported wm)
+        (declare (ignore sent))
+        (is (equal '("cxa" "cxb") (remove-if-not (lambda (id)
+                                                   (member id '("cxa" "cxb" "cxc") :test #'equal))
+                                                 (context-ids wm)))
+            "the named contexts did not return, or the emptied unnamed one stayed")
+        (is (equal '("work" "mail")
+                   (list (context-name (context-by-id wm "cxa"))
+                         (context-name (context-by-id wm "cxb")))))
+        (is (eq :last (context-new-window-policy (context-by-id wm "cxa"))))
+        (let ((cell (current-cell wm)))
+          (is (and (cell-holds-window-p cell g) (cell-holds-window-p cell h))
+              "a window did not join the current context")
+          (is (eq g (primary-focus wm))))
+        (is (notany #'orrery.wm::window-new-p (list g h)))
+        (is (notany (lambda (window)
+                      (member (window-id window)
+                              (list (saved-id-named "a") (saved-id-named "b")
+                                    (saved-id-named "c"))
+                              :test #'equal))
+                    (list g h)))
+        (let ((lines (restart-lines report)))
+          (is (= 1 (length lines)) "the report is not one line: ~S" report)
+          (is (search "3 saved windows did not come back" (first lines))
+              "the line does not count the windows: ~S" report))))))
+
+(test saved-windows-that-did-not-come-back-are-reported-once-with-their-count
+  (with-restore (wm (a) calls) (one-context-state "a" "b" "c")
+    (let ((lines (restart-lines (nth-value 1 (settled wm)))))
+      (is (= 1 (length lines)) "~S" lines)
+      (is (search "2 saved windows did not come back" (first lines)) "~S" lines))))
+
+(test nothing-is-reported-when-every-saved-window-came-back
+  (with-restore (wm (a b) calls) (one-context-state "a" "b")
+    (is (null (report-lines (nth-value 1 (settled wm)))))
+    (is (context-by-id wm "cxa") "the restore did not apply")))
+
+;;; A restore that cannot be built, and one that cannot be installed
+
+(test a-failing-restore-leaves-the-constructed-contexts-and-the-sequence-adopts-normally
+  (let ((marks 0))
+    (with-restore (wm (a) calls :on-restore-failed (lambda () (incf marks)))
+        (one-context-state "a")
+      (let ((constructed (context-id (current-context wm))))
+        (multiple-value-bind (sent report)
+            (manage-reported wm :around (replacing-step 'orrery.wm::build-restore
+                                                        (erroring-function "the build")))
+          (declare (ignore sent))
+          (is (= 1 marks) "on-restore-failed was not called exactly once")
+          (is (null (wm-pending-restore wm)))
+          (is (equal constructed (context-id (current-context wm))))
+          (is (null (context-by-id wm "cxa")) "a saved context was installed")
+          (is (cell-holds-window-p (current-cell wm) a))
+          (is (eq a (primary-focus wm)) "the window was not adopted with the focus")
+          (let ((lines (restart-lines report)))
+            (is (= 1 (length lines)) "~S" report)
+            (is (search "restoring the saved state" (first lines)))
+            (is (search "SIMPLE-ERROR" (first lines)))
+            (is (not (search "the build" report)) "the condition's text was written")))))))
+
+(test on-restore-failed-is-called-before-any-subscriber-sees-a-snapshot
+  (let ((events '())
+        (holder (list nil)))
+    (with-restore (wm (a) calls
+                      :on-restore-failed (lambda ()
+                                           (push (list :mark (not (null (restore-unsettled-p (first holder)))))
+                                                 events))
+                      :subscribers (list (lambda (old new)
+                                           (declare (ignore old new))
+                                           (push (list :publish) events))))
+        (one-context-state "a")
+      (setf (first holder) wm)
+      (manage-reported wm :around (around-all #'signalling-warnings
+                                              (replacing-step 'orrery.wm::build-restore
+                                                              (erroring-function "the build"))))
+      (let ((events (reverse events)))
+        (is (= 1 (count :mark events :key #'first)) "~S" events)
+        (is (equal '(:mark t) (first events))
+            "the restore was settled when on-restore-failed was called: ~S" events)
+        (is (find :publish events :key #'first) "nothing was published")
+        (is (< (position :mark events :key #'first)
+               (position :publish events :key #'first)))))))
+
+(test a-greeting-that-fails-under-a-signalling-warning-handler-is-not-a-failed-restore
+  (let ((marks '()))
+    (with-restore (wm (a b) calls :on-restore-failed (lambda () (push :mark marks)))
+        (one-context-state "a" "b")
+      (multiple-value-bind (sent report)
+          (manage-reported wm :around #'signalling-warnings :signals '(:set-tiled))
+        (is (null (calls-named :error sent)) "the failure left MANAGE: ~S" sent)
+        (is (null marks) "on-restore-failed was called")
+        (is (null (wm-pending-restore wm)))
+        (is (context-by-id wm "cxa") "the arrangement was not installed")
+        (is (= 1 (call-count calls)))
+        (is (member "cxa" (mapcar #'live-context-id (snapshot-contexts (last-published calls)))
+                    :test #'equal))
+        (let ((lines (restart-lines report)))
+          (is (some (lambda (line) (search "greeting a restored window" line)) lines)
+              "~S" report)
+          (is (some (lambda (line) (search "SIMPLE-ERROR" line)) lines)))))))
+
+(test a-greeting-that-fails-leaves-the-arrangement-installed-and-places-no-matched-window
+  (with-restore (wm (a b) calls) (one-context-state "a" "b")
+    (let ((placed '()))
+      (manage-recorded wm :signals '(:set-tiled)
+                          :around (replacing-step 'place-in-context
+                                                  (lambda (wm seat window context &rest keys)
+                                                    (declare (ignore wm seat context keys))
+                                                    (push window placed))))
+      (is (null placed) "a matched window was placed")
+      (is (equal (list a b) (tree-windows (cell-tree (context-cell (context-by-id wm "cxa"))))))
+      (is (notany #'orrery.wm::window-new-p (list a b))))))
+
+(defun interruptions ()
+  "How a restore can fail to return, as an alist of a description and an AROUND
+for MANAGE-RECORDED: its build throws, its install throws after it wrote the
+contexts, and its install signals an error there."
+  (list (cons "a build that throws"
+              (replacing-step 'orrery.wm::build-restore (throwing-function :interrupted)))
+        (cons "an install that throws"
+              (replacing-step 'orrery.wm::replace-stored-history
+                              (throwing-function :interrupted)))
+        (cons "an install that fails"
+              (replacing-step 'orrery.wm::replace-stored-history
+                              (erroring-function "the install")))))
+
+(defun counting-builds ()
+  "An AROUND for MANAGE-RECORDED that counts the calls of BUILD-RESTORE, and a
+function that returns the count: (values AROUND COUNT)."
+  (let ((original (fdefinition 'orrery.wm::build-restore))
+        (count 0))
+    (values (replacing-step 'orrery.wm::build-restore
+                            (lambda (&rest arguments)
+                              (incf count)
+                              (apply original arguments)))
+            (lambda () count))))
+
+(test a-restore-that-does-not-return-is-not-retried-or-published
+  (loop for (description . interruption) in (interruptions)
+        do (let ((marks '()))
+             (with-restore (wm (a b) calls :on-restore-failed (lambda () (push :mark marks)))
+                 (one-context-state "a" "b")
+               (catch :interrupted
+                 (manage-recorded wm :around interruption))
+               (is (eq :applying (wm-pending-restore wm))
+                   "~A: the slot does not say the restore was interrupted" description)
+               (let ((late (identified-window (funcall (wm-minter wm)) :adopted-p nil
+                                                                        :identifier "river-late")))
+                 (register-windows wm a b late)
+                 (multiple-value-bind (around builds) (counting-builds)
+                   (manage-recorded wm :around around)
+                   (is (zerop (funcall builds)) "~A: the build ran again" description)
+                   (is (eq :applying (wm-pending-restore wm)))
+                   (is (null marks) "~A: on-restore-failed was called" description)
+                   (is (null (funcall calls)) "~A: a state was published" description)
+                   (is (not (wm-quiet-adoption-p wm))
+                       "~A: the next adoption is quiet" description)
+                   (is (cell-holds-window-p (current-cell wm) late)
+                       "~A: a new window was not adopted" description)
+                   (is (eq late (primary-focus wm))
+                       "~A: the adoption was not ordinary" description)))))))
+
+;;; The ids a restore leaves
+
+(defun every-id (wm)
+  "Every id in WM: its contexts', its cells' containers' and its windows'."
+  (append (mapcar #'context-id (orrery.wm::wm-contexts wm))
+          (loop for cell in (context-cells wm)
+                for tree = (cell-tree cell)
+                collect (container-id tree)
+                append (loop for child in (tree-children tree)
+                             when (container-p (child-item child))
+                               collect (container-id (child-item child))))
+          (mapcar #'window-id (wm-windows wm))))
+
+(test the-minter-never-issues-a-saved-id
+  (let* ((saved (saved-state-of
+                 :contexts (list (context-literal
+                                  :id "id1" :ordinal 1
+                                  :tree (container-literal
+                                         "id2" (list "a" (container-literal "id3" '("b" "c")))))
+                                 (context-literal :id "id4" :ordinal 2
+                                                  :tree (container-literal "id5" '("a" "c"))))
+                 :windows (list (window-literal :identifier (identifier-named "a") :id "id6")
+                                (window-literal :identifier (identifier-named "b") :id "id7")
+                                (window-literal :identifier (identifier-named "c") :id "id8"))
+                 :focus '()))
+         (saved-ids (saved-state-ids saved)))
+    (is (= 8 (length saved-ids)))
+    (with-restore (wm (a b c g) calls :minter (string-minter :issued saved-ids)) saved
+      (manage-recorded wm)
+      (let ((ids (every-id wm)))
+        (is (subsetp saved-ids ids :test #'equal) "a saved id is not in the WM")
+        (is (> (length ids) (length saved-ids)) "nothing new was minted: the test proves nothing")
+        (is (= (length ids) (length (remove-duplicates ids :test #'equal)))
+            "an id appears twice: ~S" ids)))))
+
+;;; A tree comes back as it was saved
+
+(test a-whole-tree-comes-back-exactly-and-one-that-lost-a-window-is-normalised
+  (let* ((saved (saved-state-named
+                 (list (context-literal
+                        :id "cxa" :ordinal 1
+                        :tree (container-literal
+                               "ka2" (list "b" (container-literal "kb2" '("a")
+                                                                  :params '(:note 1)))
+                               :rule '("ORRERY.MODEL" "SHARE-V"))))
+                 '("a" "b")))
+         (whole nil)
+         (without-a nil))
+    (with-restore (wm (a b) calls) saved
+      (settled wm)
+      (setf whole (first (first (cell-forms wm (list a b))))
+            without-a (named-by-identifier
+                       (list a b)
+                       (detailed-tree-form (tree-remove-windows (cell-tree (current-cell wm))
+                                                                (list a)))))
+      (is (equal '("ka2" share-v ()
+                   ((1 () "river-b") (1 () ("kb2" share-h (:note 1) ((1 () "river-a"))))))
+                 whole)
+          "the one-child container lost its id, rule or param")
+      (is (not (equal whole without-a)) "removing the window changed nothing"))
+    (with-restore (wm (b) calls) saved
+      (settled wm)
+      (is (equal without-a (first (first (cell-forms wm (list b)))))
+          "the tree is not what removing the window would leave"))))
+
+(test a-close-in-the-leaving-sequence-restores-as-reaping-would
+  (with-manage-config
+    (multiple-value-bind (recorder live-calls) (publish-recorder)
+      (let* ((mint (alphabet-minter))
+             (live-a (snapshot-window mint "a"))
+             (live-b (snapshot-window mint "b"))
+             (live-c (snapshot-window mint "c"))
+             (live (make-test-wm :minter mint
+                                 :tree (list 'share-h nil live-a (list 'share-v nil live-b live-c))
+                                 :focus (list live-a live-b live-c)
+                                 :subscribers (list recorder)))
+             (windows (list live-a live-b live-c)))
+        (register-windows live live-a live-b live-c)
+        (setf (orrery.wm::window-closed-p live-c) t
+              (wm-stopping live) :leaving)
+        (manage-recorded live)
+        (let ((snapshot (last-published live-calls))
+              (unreaped (named-by-identifier windows (detailed-tree-form (cell-tree (current-cell live))))))
+          (is (member live-c (tree-windows (cell-tree (current-cell live))))
+              "the leaving sequence reaped")
+          (requests-sent *manage-requests* (lambda () (orrery.wm::reap-closed-windows live)))
+          (let ((reaped (named-by-identifier windows (detailed-tree-form (cell-tree (current-cell live)))))
+                (saved (round-trip snapshot)))
+            (is (not (equal unreaped reaped)) "the reap changed nothing")
+            (is (not (null saved)) "the snapshot did not round-trip")
+            (with-restore (wm (a b) calls) saved
+              (settled wm)
+              (is (equal reaped (first (first (cell-forms wm (list a b)))))
+                  "the restored tree is not the live tree after the reap"))))))))
+
+(test a-window-saved-while-still-marked-new-comes-back-where-it-was
+  (with-saved-wm (live live-a live-b live-calls)
+    (let ((placed (identified-window (funcall (wm-minter live)) :adopted-p nil
+                                                                :identifier "river-new"))
+          (home (context-id (current-context live))))
+      (register-windows live live-a live-b placed)
+      (manage-recorded live :signals '(:set-tiled))
+      (switch-to-context live (find-context live "other"))
+      (manage-recorded live :signals '(:set-tiled))
+      (is (orrery.wm::window-new-p placed) "the adoption did not fail")
+      (let ((saved (round-trip (last-published live-calls))))
+        (is (not (null saved)) "the snapshot did not round-trip")
+        (with-restore (wm (a b new) calls) saved
+          (let ((announced (window-id new))
+                (greeted '()))
+            (let ((original (fdefinition 'greet-window)))
+              (manage-recorded wm :around (replacing-step 'greet-window
+                                                          (lambda (window)
+                                                            (push window greeted)
+                                                            (funcall original window)))))
+            (is (equal (window-id placed) (window-id new)))
+            (is (not (equal announced (window-id new))))
+            (is (= 1 (count new greeted)) "the window was not greeted exactly once")
+            (is (not (orrery.wm::window-new-p new)))
+            (is (equal (list home) (mapcar #'context-id (window-contexts wm new)))
+                "the window is not in the context it was saved in")
+            (is (= 1 (count new (tree-windows
+                                 (cell-tree (context-cell (context-by-id wm home)))))))))))))

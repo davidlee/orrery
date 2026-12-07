@@ -49,6 +49,15 @@ ORRERY minted."
 :FULLSCREEN or :FULLSCREEN-LOST. It records no output, so a second output
 \(IMP-004) must make the output part of what was informed.")
 
+(defun restore-window-id (window id)
+  "Give WINDOW ID, the orrery id a saved state holds for it: the id slot's one
+writer, which INSTALL-RESTORE alone calls, on a window no one has seen adopted.
+It asserts that, since a window someone saw adopted keeps the id it was shown
+with."
+  (unless (window-new-p window)
+    (error "orrery: a window already adopted cannot be given a saved id."))
+  (setf (slot-value window 'id) id))
+
 (defvar *client-maximize* nil
   "Whether client maximise requests are honoured; NIL, the shipped value, drops
 them. Clients that restore a saved maximised state ask for it when they map,
@@ -167,6 +176,12 @@ into a cell and nothing is published, until RELEASE-RESTORE clears it (design
                       :documentation "A function of no arguments, or NIL: called
 when a pending restore fails to build, before SETTLE-RESTORE clears the slot,
 so the saver learns of the failure before any publish (DEC-202).")
+   (quiet-adoption-p :initform nil :accessor wm-quiet-adoption-p
+                     :documentation "True while a restore asks that this
+sequence's adoption be quiet: the windows that opened while no orrery ran are
+placed without taking the restored focus (design § Applying a restore, step
+10). Only INSTALL-RESTORE sets it, and only ADOPT-NEW-WINDOWS reads and clears
+it.")
    (published-state :initform nil :accessor wm-published-state
                     :documentation "The snapshot last handed to the state
 subscribers, or NIL before the first publish. Only PUBLISH-STATE writes it.")
@@ -242,6 +257,7 @@ send is not repeated."
 ;; declaring them here keeps the calls below free of undefined-function warnings.
 (declaim (ftype (function (t t) t) call-guarded))
 (declaim (ftype (function (t) t) publish-state))
+(declaim (ftype (function (t) t) settle-restore))
 
 ;;; A stop takes two manage sequences (design § Stopping). An eat request lives
 ;;; on river's seat, and river makes every seat inert at stop, dropping requests
@@ -273,8 +289,9 @@ whatever fails. Then mark WM :LEAVING and request the sequence that stops."
   (send-manage-dirty wm))
 
 (defun manage (wm)
-  "One manage sequence: the ended drag slots cleared, the mailbox drained one
-message at a time, then what the stop phase the sequence started in asks for.
+  "One manage sequence: the ended drag slots cleared, the restore owed applied,
+the mailbox drained one message at a time, then what the stop phase the
+sequence started in asks for.
 :LEAVING sends stop and nothing else; :STOPPED sends nothing; otherwise the
 ordinary steps run, after LEAVE-FOR-STOP when a mailbox message has marked WM
 :REQUESTED, so no failing step can hold up the cancel. A message that unwinds
@@ -282,11 +299,14 @@ the drain asks for one more sequence for those it left queued, unless the stop
 had already happened. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
 premises an earlier step broke ends in this sequence. A request to end the
 session goes after them all, so nothing orrery sends follows it (see
-REQUEST-EXIT). However the sequence ends, it publishes the state it leaves to
-WM's state subscribers (see PUBLISH-STATE)."
+REQUEST-EXIT). SETTLE-RESTORE runs before the drain, so every message this
+sequence runs, and every step that follows, sees the restored state. However
+the sequence ends, it publishes the state it leaves to WM's state subscribers
+\(see PUBLISH-STATE)."
   (unwind-protect
       (let ((phase (wm-stopping wm)))    ; as it was before this sequence
         (clear-ended-drags wm)
+        (settle-restore wm)
         (drain (wm-mailbox wm)
                :on-stranded (unless (eq phase :stopped)
                               (lambda ()
@@ -394,31 +414,43 @@ proxies and drop it from the WM's list."
         (river-window-v1-destroy (window-proxy window)))
       (setf (wm-windows wm) (remove-if #'window-closed-p (wm-windows wm))))))
 
+(defun greet-window (window)
+  "Send WINDOW the three requests a window gets when it enters the WM: an
+adopted window at adoption, and a window a restore matched, which is already
+where the saved state put it."
+  ;; Tiled windows fill the size proposed, rather than snapping to
+  ;; their own increments (a terminal's cell grid, say).
+  (river-window-v1-set-tiled (window-proxy window) '(:top :bottom :left :right))
+  ;; No client title bars (DEC-046); decoration_hint is not read.
+  (river-window-v1-use-ssd (window-proxy window))
+  ;; The zooms the client may ask for (DEC-156). Window menu and minimise
+  ;; are ignored, so neither is advertised. A change to *CLIENT-MAXIMIZE*
+  ;; affects the windows adopted afterwards.
+  (river-window-v1-set-capabilities
+   (window-proxy window)
+   (if *client-maximize* '(:fullscreen :maximize) '(:fullscreen))))
+
 (defun adopt-new-windows (wm)
-  "Adopt each window river announced since the last manage sequence: place it in
-the current context unless a cell already holds it, tile it, ask for no
-client-side decorations, and tell it which zoom requests orrery honours; then
-clear its new mark, last. A placement that signals leaves the window marked new
-and in no cell, so the next sequence resumes the adoption and gives it one
-context."
-  (dolist (window (wm-windows wm))
-    (when (window-new-p window)
-      ;; A resumed adoption after a failed placement must not place it twice,
-      ;; even when the current context moved in between.
-      (unless (window-contexts wm window)
-        (place-in-context wm (primary-seat wm) window (current-context wm)))
-      ;; Tiled windows fill the size proposed, rather than snapping to
-      ;; their own increments (a terminal's cell grid, say).
-      (river-window-v1-set-tiled (window-proxy window) '(:top :bottom :left :right))
-      ;; No client title bars (DEC-046); decoration_hint is not read.
-      (river-window-v1-use-ssd (window-proxy window))
-      ;; The zooms the client may ask for (DEC-156). Window menu and minimise
-      ;; are ignored, so neither is advertised. A change to *CLIENT-MAXIMIZE*
-      ;; affects the windows adopted afterwards.
-      (river-window-v1-set-capabilities
-       (window-proxy window)
-       (if *client-maximize* '(:fullscreen :maximize) '(:fullscreen)))
-      (setf (window-new-p window) nil))))
+  "Adopt each window river announced and did not close since the last manage
+sequence: place it in the current context unless a cell already holds it, then
+greet it, then clear its new mark, last. A placement that signals leaves the
+window marked new and in no cell, so the next sequence resumes the adoption and
+gives it one context. Reads QUIET-ADOPTION-P once, at its start: a quiet
+adoption places windows without taking the focus (design § Applying a restore,
+step 10). The flag is cleared once the loop returns, so a failure before or
+during an adoption leaves the next adoption quiet."
+  (let ((quiet (wm-quiet-adoption-p wm)))
+    (dolist (window (wm-windows wm))
+      (when (and (window-new-p window)
+                 (not (window-closed-p window)))
+        ;; A resumed adoption after a failed placement must not place it twice,
+        ;; even when the current context moved in between.
+        (unless (window-contexts wm window)
+          (place-in-context wm (primary-seat wm) window (current-context wm)
+                            :focus (not quiet)))
+        (greet-window window)
+        (setf (window-new-p window) nil)))
+    (setf (wm-quiet-adoption-p wm) nil)))
 
 ;;; Client state: what a client asked for, and what it was told.
 

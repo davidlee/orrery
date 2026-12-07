@@ -14,13 +14,199 @@ values are returned."
       (report-guarded what condition)
       nil)))
 
-(defun report-guarded (what condition)
-  "Say on stderr that WHAT failed, naming CONDITION's type. The report, or a
-stream that fails, is silent: a report must not be the fault it reports."
+(defun say-guarded (control &rest arguments)
+  "Say one line on stderr, prefixed orrery: and a space: CONTROL's text
+formatted with ARGUMENTS as FORMAT's ~? takes them. The report, or a stream
+that fails, is silent: a report must not be the fault it reports."
   (handler-case
       (let ((*print-pretty* nil))     ; no pprint dispatch: no user code
-        (format *error-output* "~&orrery: ~A failed: ~S~%" what (type-of condition)))
+        (format *error-output* "~&orrery: ~?~%" control arguments))
     (serious-condition () nil)))
+
+(defun report-guarded (what condition)
+  "Say on stderr that WHAT failed, naming CONDITION's type, never the
+condition's text, which is arbitrary code's and may signal, recurse or be a lie
+about what happened. The report, or a stream that fails, is silent."
+  (say-guarded "~A failed: ~S" what (type-of condition)))
+
+;;; Restore: a saved state applied at the start of a manage sequence.
+;;; BUILD-RESTORE makes everything as new values and writes nothing but the
+;;; minter, so a build that fails installs nothing; INSTALL-RESTORE writes what
+;;; it built; SETTLE-RESTORE runs the two in order. See design § Applying a
+;;; restore.
+
+(defun resolve-rule (package-name symbol-name)
+  "The rule PACKAGE-NAME and SYMBOL-NAME, strings as a saved state holds them,
+names, or NIL; with (NIL NIL), the default rule, the first of *RULES*, as a new
+cell's root takes it. A symbol is accepted only when it names a function: found,
+fbound, and neither a macro nor a special operator, since a name that no longer
+names one would fail in every arrange."
+  (cond ((and (null package-name) (null symbol-name))
+         (first *rules*))
+        ((and package-name symbol-name)
+         (let* ((package (find-package package-name))
+                (symbol (and package (find-symbol symbol-name package))))
+           (when (and symbol
+                      (fboundp symbol)
+                      (not (macro-function symbol))
+                      (not (special-operator-p symbol)))
+             symbol)))))
+
+(defstruct (built-restore (:constructor make-built-restore (contexts matched focus)))
+  "What BUILD-RESTORE made, for INSTALL-RESTORE to write: the CONTEXTS to
+install in saved order, the MATCHED windows as ((window . window-facts) ...) in
+saved order, and the FOCUS as occurrences, most recent first."
+  (contexts nil :read-only t)
+  (matched nil :read-only t)
+  (focus nil :read-only t))
+
+(defun restore-index (wm)
+  "A table from the identifier river gave each of WM's windows to the window:
+the windows still marked new, not closed, and with an identifier, which are the
+ones a saved state can match."
+  (let ((index (make-hash-table :test #'equal)))
+    (dolist (window (wm-windows wm) index)
+      (when (and (window-new-p window)
+                 (not (window-closed-p window))
+                 (window-identifier window))
+        (setf (gethash (window-identifier window) index) window)))))
+
+(defun matched-windows (facts index)
+  "The saved window FACTS a window in INDEX answers to, as
+\((window . facts) ...), in saved order: the rest closed while no orrery ran."
+  (loop for one in facts
+        for window = (gethash (window-facts-identifier one) index)
+        when window
+          collect (cons window one)))
+
+(defun report-unmatched-windows (count)
+  "Say that COUNT of the saved windows did not come back, as one line; nothing
+when every one did. Below protocol 4 this is the restore's one report."
+  (when (plusp count)
+    (say-guarded "restart state: ~D saved window~:P did not come back" count)))
+
+(defun build-saved-context (wm saved-context resolve-window)
+  "The new context SAVED-CONTEXT describes: a new cell of WM's minter holding
+its saved tree and floating list, and its saved id, ordinal, name, policy and
+visited-p. The tree is normalised only when its rebuild dropped a window or a
+rule fell back, and each of the rebuild's notes is reported."
+  (multiple-value-bind (tree notes changed-p)
+      (tree-from-saved (saved-context-tree saved-context)
+                       #'resolve-rule resolve-window)
+    (dolist (note notes)
+      (say-guarded "restart state: ~A" note))
+    (let ((cell (make-cell :minter (wm-minter wm)
+                           :tree (if changed-p (normalise tree) tree)
+                           :floating (floating-from-saved
+                                      (saved-context-floating saved-context)
+                                      resolve-window))))
+      (let ((context (make-context (saved-context-id saved-context)
+                                   (saved-context-ordinal saved-context)
+                                   cell)))
+        (setf (context-name context) (saved-context-name saved-context)
+              (context-new-window-policy context)
+              (saved-context-policy saved-context)
+              (context-visited-p context)
+              (saved-context-visited-p saved-context))
+        context))))
+
+(defun built-focus (saved contexts resolve-window)
+  "SAVED's focus, ((context-id . identifier) ...), as occurrences in the
+contexts CONTEXTS, in saved order. An entry naming a context that was not
+built, a window that did not match, or a window that context's cell does not
+hold is dropped."
+  (loop for (context-id . identifier) in (saved-state-focus saved)
+        for context = (find context-id contexts :key #'context-id :test #'equal)
+        for cell = (and context (context-cell context))
+        for window = (funcall resolve-window identifier)
+        when (and cell window (cell-holds-window-p cell window))
+          collect (occurrence cell window)))
+
+(defun build-restore (wm saved)
+  "Build what SAVED, a saved state, asks of WM, as a built-restore: its contexts
+and their cells, the windows it matched by identifier, and its focus as
+occurrences. Never NIL: it signals instead, and writes nothing but the minter,
+so a build that fails installs nothing. Says as it builds which rules fell back,
+and once how many saved windows did not come back."
+  (let* ((index (restore-index wm))
+         (resolve-window (lambda (identifier) (gethash identifier index)))
+         (facts (saved-state-windows saved))
+         (matched (matched-windows facts index)))
+    (report-unmatched-windows (- (length facts) (length matched)))
+    (let ((contexts (loop for saved-context in (saved-state-contexts saved)
+                          collect (build-saved-context wm saved-context
+                                                       resolve-window))))
+      (make-built-restore contexts matched
+                          (built-focus saved contexts resolve-window)))))
+
+(defun install-restore (wm built)
+  "Write BUILT, a built-restore, into WM, in the design's steps 5 to 10 (design
+§ Applying a restore): window facts, contexts, the primary seat's history and
+every live seat's sent focus, the matched windows' new marks, their greeting,
+and a quiet adoption. A matched window is never placed. Not wrapped in a
+handler: anything that leaves it unreturned leaves the restore :APPLYING for
+the rest of the process."
+  (let ((matched (built-restore-matched built)))
+    ;; 5. each matched window takes back its id, box, attributes and the two
+    ;; client zoom requests.
+    (loop for (window . facts) in matched
+          do (restore-window-id window (window-facts-id facts))
+             (setf (window-floating-box window) (window-facts-box facts)
+                   (window-attributes window) (window-facts-attributes facts)
+                   (window-fullscreen-requested-p window)
+                   (window-facts-fullscreen-requested-p facts)
+                   (window-maximize-requested-p window)
+                   (window-facts-maximize-requested-p facts)))
+    ;; 6. the built contexts replace the constructed ones, which hold nothing:
+    ;; nothing has been adopted.
+    (setf (wm-contexts wm) (built-restore-contexts built))
+    ;; 7. the primary seat's history is the mapped focus; with no live seat the
+    ;; mapped focus is discarded. Every live seat's sent focus then names no
+    ;; window and is not NIL, so SEND-FOCUS states the restored focus, or
+    ;; clears it when there is none.
+    (let ((primary (primary-seat wm)))
+      (when primary
+        (replace-stored-history primary (built-restore-focus built))))
+    (dolist (seat (live-seats wm))
+      (setf (seat-sent-focus seat) :restored))
+    ;; 8. a matched window is no longer new: no later step may place it.
+    (dolist (entry matched)
+      (setf (window-new-p (car entry)) nil))
+    ;; 9. greet each matched window: the arrangement is installed already, so
+    ;; a greeting that fails is contained and reported.
+    (dolist (entry matched)
+      (call-guarded "restart state: greeting a restored window"
+                    (lambda () (greet-window (car entry)))))
+    ;; 10. the windows still marked new opened while no orrery ran: place them
+    ;; without taking the restored focus.
+    (setf (wm-quiet-adoption-p wm) t)))
+
+(defun settle-restore (wm)
+  "Apply the restore WM is owed, when it owes one and may: the slot holds a
+saved state, the hold is off, and WM is not stopping. Runs BUILD-RESTORE, whose
+serious condition calls WM's on-restore-failed and is reported, and then
+INSTALL-RESTORE. The slot says :APPLYING from before the build until the outcome
+is committed, so an interrupted restore is never retried and nothing is
+published in the meantime (see RESTORE-UNSETTLED-P)."
+  (let ((saved (wm-pending-restore wm)))
+    ;; NIL: nothing to apply. :APPLYING: interrupted earlier; never again.
+    (when (and (typep saved 'saved-state)
+               (not (wm-held-p wm))
+               (not (wm-stopping wm)))
+      (setf (wm-pending-restore wm) :applying)
+      (handler-case (build-restore wm saved)
+        (serious-condition (condition)
+          ;; the saver sets its mark first: it learns of the failure before
+          ;; any publish can happen
+          (let ((mark (wm-on-restore-failed wm)))
+            (when mark (funcall mark)))
+          (setf (wm-pending-restore wm) nil)
+          ;; then the report, after the slot is clear
+          (report-guarded "restart state: restoring the saved state" condition))
+        (:no-error (built)
+          ;; runs after the handler is gone: the install is outside it
+          (install-restore wm built)
+          (setf (wm-pending-restore wm) nil))))))
 
 ;;; The publish point: MANAGE's cleanup hands the state subscribers what the
 ;;; sequence left, when that differs from what they were given last. The whole

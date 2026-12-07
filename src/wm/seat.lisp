@@ -19,7 +19,8 @@
   (eating-p nil)                              ; whether the last eat request was ensure
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
   (layer-seat nil)                            ; river_layer_shell_seat_v1, or NIL
-  (sent-focus nil)                            ; the window last sent focus_window, or NIL
+  (sent-focus nil)                            ; the window last sent focus_window, NIL,
+                                              ; or :RESTORED after a restore (sends at once)
   (sent-cursor-theme nil)                     ; the theme last sent set_xcursor_theme, or NIL
   (bindings (make-hash-table :test 'equalp))  ; designator -> binding object
   (%focus-history '() :type list)             ; occurrences; read with SEAT-HISTORY
@@ -110,6 +111,13 @@ WINDOW."
   (setf (seat-%focus-history seat)
         (history-append (seat-%focus-history seat) (occurrence cell window)))
   window)
+
+(defun replace-stored-history (seat occurrences)
+  "Make OCCURRENCES, most recent first, the whole of SEAT's stored focus
+history, replacing what it held: the one writer a restore maps a saved focus
+through, since the history of the process a restore follows is not this one's.
+Returns OCCURRENCES."
+  (setf (seat-%focus-history seat) occurrences))
 
 (defun forget-occurrences (wm predicate)
   "Drop the occurrences PREDICATE accepts from every seat in WM, removed seats

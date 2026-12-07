@@ -232,6 +232,7 @@ mailbox and gate locks."))
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-cell
    #:wm-locked-p #:wm-finished-p #:wm-thread
    #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed
+   #:wm-quiet-adoption-p
    #:wm-published-state #:wm-state-subscribers
    #:wm-display
    #:wm-display-name #:wm-manager #:wm-mailbox #:wm-gate #:wm-seats #:wm-outputs
@@ -294,6 +295,8 @@ mailbox and gate locks."))
    #:exit-session-supported-p #:exit-session-unsupported-text
    ;; the manage sequence's own request, and its guards
    #:send-manage-dirty #:call-guarded #:report-guarded
+   ;; the restore: what a saved state asks of the WM
+   #:settle-restore #:build-restore #:install-restore #:greet-window
    ;; the publish point: what a sequence hands its subscribers
    #:restore-unsettled-p #:add-state-subscriber #:remove-state-subscriber
    #:state-snapshot #:publish-state

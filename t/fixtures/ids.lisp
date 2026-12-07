@@ -8,11 +8,14 @@ nothing about collision handling."
   (let ((count 0))
     (lambda () (incf count))))
 
-(defun string-minter ()
+(defun string-minter (&key issued)
   "A minter built with MAKE-MINTER whose ids are strings, as in production, each
-a fresh string: \"id1\", \"id2\", …"
+a fresh string: \"id1\", \"id2\", … ISSUED, ids it must not return, is passed to
+MAKE-MINTER: seed it with ids of this shape and an unseeded minter would issue
+them."
   (let ((count 0))
-    (make-minter :generate (lambda () (format nil "id~D" (incf count))))))
+    (make-minter :generate (lambda () (format nil "id~D" (incf count)))
+                 :issued issued)))
 
 (defun alphabet-minter ()
   "A minter whose ids are valid minted ids (three symbols of +ID-ALPHABET+),
