@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a25124-7ce0-7c51-b0cd-4e6902a51b29"
+recorded_at = "2026-12-07T15:34:35.488334829Z"
+kind = "friction"
+summary = "SL-019 perturb flake recurs: session-script DELETE-FILE-ERROR now on s.sock, not only state.tmp"
+detail = "PHASE-05 C5: keymap-shape-mode perturb run failed SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE with DELETE-FILE-ERROR on a vanished oc-*/s.sock; rerun green. Third flake of this family in SL-019 (PHASE-01, PHASE-03, PHASE-05); ISS-023 names only state.tmp."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
