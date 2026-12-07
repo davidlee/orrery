@@ -34,6 +34,17 @@ Kept per `quotient help leash`. Tune later briefs from these.
   river): it guesses where it has not measured. Ask for read/inferred
   marks, as here, and check the inferred ones.
 
+- **Adversarial design review, two lenses (SL-020 RV-087, 2026-12-08).**
+  Two parallel `judgement` runs, `requests: 50`: code fidelity (verify
+  every code claim; check 'unchanged' consumers) and soundness (edge
+  cases, governance, vacuous tests). 19 and 38 requests, 160 s and 265 s,
+  about $0.15 in all. 20 findings; 13 survived verification. Rejected ones
+  were arithmetic slips (missed that bounds rounded inward already
+  satisfy the property) and a claim inferred from one call path (switcher
+  preview). Neither lens found the main design flaw (margin rule scrolls
+  a strip that fits); the soundness run saw half of it. Do the domain
+  arithmetic yourself.
+
 ## Traps
 
 - **pi's sandbox has the project's dev tools on PATH** (sbcl from the
