@@ -1239,6 +1239,43 @@ result literal, or :UNCHANGED for the very tree it was given."
       (is (equal (policy-position policy focused)
                  (policy-position policy focused nil))))))
 
+;;; :first-in-focused (SL-019 PHASE-05)
+
+(defun master-after-insert (form focused)
+  "The master of the master-stack literal FORM after a window x is inserted
+under :first-in-focused with FOCUSED focused."
+  (let ((tree (tree-insert (tree-of form) 'x (policy-position :first-in-focused focused))))
+    (second (columns-of (tree-form tree)))))
+
+(test first-in-focused-makes-the-newcomer-the-master
+  (dolist (focused '(m l1 l2 r1))
+    (is (eq 'x (master-after-insert (columns '(l1 l2) 'm '(r1)) focused))
+        "focus on ~A" focused))
+  (is (eq 'x (master-after-insert (columns '() 'm '(s1 s2)) 's2))
+      "a stack window of the default layout"))
+
+(test first-in-focused-in-a-nested-container-goes-first-in-the-inner-one
+  (is-tree '(share-h () a (share-v () x b c) d)
+           (tree-insert (tree-of '(share-h () a (share-v () b c) d)) 'x
+                        (policy-position :first-in-focused 'c))))
+
+(test first-in-focused-with-no-anchor-falls-back-to-first
+  (is (eq :first (policy-position :first-in-focused nil)))
+  (is-tree '(outer () x)
+           (tree-insert (tree-of '(outer ())) 'x (policy-position :first-in-focused nil)))
+  (is-tree '(outer () x a b)
+           (tree-insert (tree-of '(outer () a b)) 'x (policy-position :first-in-focused nil))))
+
+(test first-in-focused-gives-way-to-a-hint-on-the-anchor
+  (let ((position (policy-position :first-in-focused 'b (hint 'b :right))))
+    (is (equal '(:beside b :right) position))
+    (is-tree '(share-h () a b x c)
+             (tree-insert (tree-of '(share-h () a b c)) 'x position))))
+
+(test first-in-an-absent-window-goes-last
+  (is-tree '(outer () a (inner () b) x)
+           (tree-insert (tree-of '(outer () a (inner () b))) 'x '(:first-in absent))))
+
 ;;; ids: the helpers
 
 (test id-form-shows-each-container-as-its-id-and-its-children

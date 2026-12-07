@@ -61,8 +61,9 @@ setting NIL again does not restore its default.")
 
 (defvar *new-window-policy* :after-focused
   "Where a new window enters the tree: :first or :last in the root container,
-or :after-focused, after the focused window in its container (:last when
-nothing is focused).")
+:after-focused, after the focused window in its container (:last when nothing
+is focused), or :first-in-focused, first in the container holding the focused
+window (the master, in a master-stack; :first when nothing is focused).")
 
 (defstruct (cell (:conc-name cell-%)
                  (:predicate nil)

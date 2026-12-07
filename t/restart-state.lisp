@@ -267,6 +267,15 @@ OVERRIDES: only the window checks can fail it."
             :focus '(("ctxa" . "d") ("ctxa" . "f") ("ctxc" . "a")))
            (saved-state-form saved))))))
 
+(test the-first-in-focused-policy-survives-a-restart
+  (let ((snapshot (snapshot-of
+                   :contexts '((:tree (share-h () a b) :policy :first-in-focused)))))
+    (multiple-value-bind (saved notes) (round-trip snapshot)
+      (is (null notes) "notes: ~S" notes)
+      (is (eq :first-in-focused
+              (saved-context-policy (first (saved-state-contexts saved))))
+          "the saved policy"))))
+
 (test window-facts-round-trip
   ;; both request flags true and false, a box, a list-valued attribute, and a
   ;; window no cell holds

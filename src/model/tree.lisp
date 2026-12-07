@@ -416,19 +416,21 @@ focused before a float that has the focus."
 (deftype new-window-policy ()
   "A context's new-window policy: where a new window goes. The one place that
 lists the policies, beside POLICY-POSITION, which applies them."
-  '(member :first :last :after-focused))
+  '(member :first :last :after-focused :first-in-focused))
 
 (defun policy-position (policy focused &optional hint)
   "The tree position POLICY gives a new window when FOCUSED, the anchor tile
 or NIL, is the most recent tile in focus: :first and :last as they are,
-:after-focused as (:after FOCUSED), or :last when there is no anchor. HINT, nil
-or a hint, wins when its target is FOCUSED: (:beside TARGET SIDE). A hint on
-any other window lapses."
+:after-focused as (:after FOCUSED), :first-in-focused as (:first-in FOCUSED),
+or :last and :first respectively when there is no anchor. HINT, nil or a hint,
+wins when its target is FOCUSED: (:beside TARGET SIDE). A hint on any other
+window lapses."
   (if (and focused hint (eq (hint-target hint) focused))
       (list :beside focused (hint-side hint))
       (ecase policy
         ((:first :last) policy)
-        (:after-focused (if focused (list :after focused) :last)))))
+        (:after-focused (if focused (list :after focused) :last))
+        (:first-in-focused (if focused (list :first-in focused) :first)))))
 
 (defun recent-tile (history tree)
   "The first window of HISTORY, most recent first, that TREE holds; nil when
@@ -500,10 +502,11 @@ TARGET-CHILD in a new container of SIDE-RULE (see GROUP-CHILDREN)."
 (defun tree-insert (tree item tree-position)
   "TREE with ITEM, a TREE-WINDOW: a window or a container, added with weight 1
 at TREE-POSITION: :first or :last in the root, or (:before other) or (:after
-other) in the container holding OTHER (:last if OTHER is absent); or (:beside
-target side), where the beside handler of the target's container gives a
-container position, or nil, and then ITEM and the target are grouped on SIDE
-(see GROUP-CHILDREN). Unchanged when ITEM is already in TREE."
+other) in the container holding OTHER (:last if OTHER is absent); (:first-in
+other), first in the container holding OTHER (:last if OTHER is absent); or
+(:beside target side), where the beside handler of the target's container
+gives a container position, or nil, and then ITEM and the target are grouped
+on SIDE (see GROUP-CHILDREN). Unchanged when ITEM is already in TREE."
   (check-type item tree-window)
   (let ((resolved (resolve-position tree tree-position))
         (new (child item)))
@@ -515,10 +518,11 @@ container position, or nil, and then ITEM and the target are grouped on SIDE
            (destructuring-bind (kind other &optional side) resolved
              (edit-holder tree other
                           (lambda (container other-child)
-                            (if (eq kind :beside)
-                                (insert-beside container new other-child side)
-                                (insert-at container new
-                                           (list kind other-child))))))))))
+                            (case kind
+                              (:first-in (insert-at container new :first))
+                              (:beside (insert-beside container new other-child side))
+                              (t (insert-at container new
+                                            (list kind other-child)))))))))))
 
 (defun remove-item (tree item)
   "TREE without ITEM, a window or a container, not normalised; TREE itself when
