@@ -75,6 +75,27 @@ pipeline belongs in `~/.config/orrery/init.lisp`, bound at root — `Super+x` is
 the M-x analogue and costs one modifier, unlike the two-mod chords RFC-002
 counts as dead on a home-row-mod board.
 
+## What shipped (2026-12-07)
+
+`pick-command`, bound to `Super+x`, at the user's direction — the pipeline tried
+in a shell first, once it worked. It leaves the mode and spawns exactly the
+pipeline above, with one exclusion: `exit-session`, because a mis-click ending
+the session is a defect rather than a missing refinement. Argument-taking
+commands are offered and answer with the server's argument error, which reaches
+the session's stderr, not the screen.
+
+Left open by that decision, in the order worth doing them:
+
+- **Stage two** — prompt for the parameters the chosen command is missing. The
+  `--json` the pipeline already fetches carries each one's `name`, `type` and
+  `optional`, so nothing new is needed to build the prompt; IMP-096's external
+  prompt is the precedent for asking at all.
+- **A list that excludes the rest of the footguns** — `pick-command` itself (a
+  picker over a picker), and whatever else earns an `:interactive`-style flag on
+  the table entry rather than a name in a jq expression.
+- The exclusion is a name in a shell string today, which is the shape a flag
+  would replace.
+
 ## Open questions
 
 - An argument-taking command offered from the palette fails with the server's
