@@ -1,0 +1,279 @@
+# Implementation plan for SL-017 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-017"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Sections cited as "§ X" are sections of design.md. "The tests § X owes" means
+# the bullets under that section's "Tests this section owes" heading; each
+# phase names the bullets it owns. "RV-074 F-n" is a routed finding of the
+# design review; its criterion is transcribed into the exit that cites it.
+# Every phase ends with: just gate green (tests + lint, zero warnings, POL-001)
+# and just perturb green (POL-002), run in a fresh `nix develop -c`.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Codec: record grammar, types and text"
+objective = "Land the pure restart-state codec's text half in orrery.model: the shared domain predicates and bounds, the snapshot and saved-state types, the restricted reader, encode, the header, decode with every check, and saved-state-ids; plus attribute-record-p and the new-window-policy type. No WM or session code changes."
+entrance_criteria = [
+  { id = "EN-1", text = "Design locked (run revision 114); plan approved; just gate green on the parent commit." },
+  { id = "EN-2", text = "SL-016's cell and window shape is committed (SL-016 at reconcile or later per `doctrine show SL-016`): a cell has a floating list of child entries and a window has floating-box. If SL-016 is still executing, check that src/wm/cell.lisp's floating slot and src/wm/wm.lisp's floating-box slot are committed before starting." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/attributes.lisp has attribute-record-p (an alist record as the window holds it: keys pass attribute-key-p and are distinct; values a string or a non-empty list of strings within the existing length bounds; the whole passes within-record-bounds-p); attribute-value-p is restated over the same string and list checks and accepts and refuses exactly what it does today." },
+  { id = "EX-2", text = "src/model/tree.lisp defines the type new-window-policy = (member :first :last :after-focused) beside policy-position." },
+  { id = "EX-3", text = "New src/model/restart-state.lisp (registered in orrery.asd and src/packages.lisp) defines +restart-state-format+ (1), +restart-state-max-bytes+ (16 MiB), +restart-state-max-depth+ (64), the read-only structs context-facts, window-facts, snapshot, live-context (:include context-facts), saved-state and saved-context (:include context-facts) as § The restart state, Three shapes gives them, and the shared domain predicates restart-datum-p and param-entry-p. It imports nothing above the model and opens no file; it shares no code with src/model/control.lisp." },
+  { id = "EX-4", text = "encode-restart-state (snapshot session stream) writes the header and body under with-standard-io-syntax with *package* bound to KEYWORD and returns its notes. It is total: a window with no facts is left out of facts, floats and focus, and its tree leaf is written as :gone (not pruned, not normalised); a param entry failing param-entry-p is left out and noted with its key; a rule with no home package is written as nil and noted; a rule is written as (package-name symbol-name). It reads no rule trait." },
+  { id = "EX-5", text = "read-restart-header and decode-restart-state read with *package* KEYWORD, *read-eval* nil and a restricted readtable in which #, quote, backquote and comma signal a reader error. decode-restart-state returns a saved-state or (values nil problem) and makes every check § The codec, Decoding lists (atoms, contexts, trees with the depth bound, membership, windows, ids in the minter's alphabet and unique, focus). One problem makes the whole file a problem; the decoder never repairs. Encoder filter and decoder checks call the same predicates." },
+  { id = "EX-6", text = "saved-state-ids answers every context, container and window id in a saved state." },
+  { id = "EX-7", text = "Shared support: a saved-state builder (a saved state from a short literal, defaults for what a test does not care about) and a literal snapshot builder in t/fixtures/, one helper per idea (STD-003). The WM-backed snapshot builder comes in PHASE-04." },
+  { id = "EX-8", text = "The tests § The restart state owes that need no rebuild pass in t/restart-state.lisp: window facts round-trip through encode and decode (box, attributes with a list value, both request flags true and false); a window without facts is left out of facts, floats and focus with its leaf written :gone (once without an identifier, once closed-not-reaped); each out-of-domain param case (function value, infinite float, non-keyword symbol value, non-keyword key with a ratio value) is left out, noted, and the text decodes; a rule with no package is written nil and noted; attribute records (accepts a list value; refuses a bad key, a duplicate key, an empty list, an over-long string and a record over the bounds; attribute-value-p unchanged); each malformed shape is a problem, one case per check plus a truncated file; the reader refuses #S(...), #1= and #. with a problem and runs nothing; a tree one level past the depth bound is a problem and one at the bound decodes; the ids of a saved state; encoding reads no rule traits (RV-074 F-15: changing a rule's transparency after the snapshot is taken does not change the text it encodes to). The § Degraded starts pure bullet 'each unreadable shape gives a problem, never a signal' is covered here." },
+  { id = "EX-9", text = "just gate green (zero warnings, POL-001); just perturb green (POL-002); scripts/layers.lisp passes with the new file." },
+]
+verification = [
+  { id = "VT-1", expects = "attribute-record-p accepts and refuses per EX-1; attribute-value-p behaviour unchanged", test_file = "t/restart-state.lisp", keywords = ["attribute-record-p", "attribute-value-p"], waived = false },
+  { id = "VT-2", expects = "encode: :gone leaves, out-of-domain params noted, nil rule noted, no trait read (RV-074 F-15)", test_file = "t/restart-state.lisp", keywords = ["encode-restart-state", ":gone", "transparen"], waived = false },
+  { id = "VT-3", expects = "decode: every malformed shape a problem, truncated file, # forms refused, depth bound, ids", test_file = "t/restart-state.lisp", keywords = ["decode-restart-state", "read-restart-header", "+restart-state-max-depth+", "saved-state-ids"], waived = false },
+  { id = "VA-1", expects = "restart-state.lisp shares no code with control.lisp; encoder and decoder use the same domain predicates (one domain, two users); no package above orrery.model is referenced; the types hold no derived or transient fact (plan, geometry, chrome, title, app id, size, modes, selection, informed-zoom, sent-focus)" },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Codec: rebuilding trees and comparing snapshots"
+objective = "Complete the codec's pure half: tree-from-saved and floating-from-saved with caller-supplied resolvers, normalising only when something dropped or fell back, and snapshot-equal; prove the round-trip invariant."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete: the types, encode and decode exist." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "tree-from-saved (saved-tree resolve-rule resolve-window) answers the container tree with its saved container ids, the notes, and true when it dropped a leaf (an unresolved identifier or :gone) or a container fell back to the default rule (the caller supplies the default through resolve-rule returning nil). It does not normalise; normalising is the caller's, once, only when that flag is true. floating-from-saved (saved-entries resolve-window) likewise drops unresolved entries." },
+  { id = "EX-2", text = "snapshot-equal compares trees and floating lists with eq, and context scalars, window facts and the focus list by value." },
+  { id = "EX-3", text = "Round-trip invariant (§ The restart state, Invariants): for a snapshot whose every cell-held window is open with an identifier, every param plain and every rule packaged, decode of encode rebuilt with a one-to-one window mapping gives equal contexts, trees (ids, rules, params, weights, marks, order), floating lists, window facts and focus." },
+  { id = "EX-4", text = "The remaining tests § The restart state owes pass in t/restart-state.lisp: a snapshot round-trips (nested containers, every built-in rule, ratio and float params, ratio weights, marks on tiles and floats, named contexts and two unnamed ones, a per-context policy, visited-p both ways); an unknown rule falls back and is noted, membership and order kept; a leaf with an unknown identifier is dropped and the rest stands; a leaf without facts is written :gone (RV-074 F-14, F-15: a two-child share-h container with a param, one child a window without facts, is written whole with :gone in its place; decoded and rebuilt and normalised it is the tree tree-remove-windows would leave, and the rebuild reports that it dropped a leaf; the check must reject an encoder that omits the closed leaf and writes the rest unnormalised). Tests bind *rules* (STD-001)." },
+  { id = "EX-5", text = "snapshot-equal: equal when only an unchanged focus order is rebuilt as a new list; unequal for each changed context scalar, window fact, focus order, and a non-eq tree." },
+  { id = "EX-6", text = "just gate green; just perturb green." },
+]
+verification = [
+  { id = "VT-1", expects = "round trip of every tree shape and context field; :gone rebuild equals tree-remove-windows (RV-074 F-14)", test_file = "t/restart-state.lisp", keywords = ["tree-from-saved", "floating-from-saved", "tree-remove-windows", "share-h"], waived = false },
+  { id = "VT-2", expects = "snapshot-equal by eq for trees, by value for scalars, facts and focus", test_file = "t/restart-state.lisp", keywords = ["snapshot-equal"], waived = false },
+]
+
+[[phase]]
+id        = "PHASE-03"
+name      = "The mailbox drain, wired into manage"
+objective = "Replace take-all plus run-contained in manage with drain: one item at a time, an unwinding item loses only itself, and on-stranded asks for one more sequence through a new send-manage-dirty, never in a sequence that started :stopped. Independent of PHASE-01/02."
+entrance_criteria = [
+  { id = "EN-1", text = "Plan approved; just gate green on the parent commit." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "src/model/mailbox.lisp has drain (mailbox &key on-stranded): it runs the items present when it starts, oldest first, one at a time; each leaves the mailbox as it starts; an item that unwinds is gone and the items after it stay queued ahead of anything posted since; items posted during the drain wait for a later drain. It calls on-stranded once, as it unwinds, when an item's run (the item and its containment, the containment's report included) leaves abnormally and the mailbox is not empty; never when none remain; never for a fault in its own bookkeeping outside any item's run. drain and run-contained share one containment helper; take-all stays for tests." },
+  { id = "EX-2", text = "src/wm/wm.lisp has send-manage-dirty, which sends manage_dirty directly as manage steps send (distinct from the session's request-manage); leave-for-stop uses it." },
+  { id = "EX-3", text = "manage captures the phase at entry and drains with drain, passing on-stranded = a function calling send-manage-dirty inside call-guarded, or NIL when the sequence started :stopped. The drain runs before the branches that send exit_session and river's stop. (call-guarded and report-guarded land here in src/wm/restore.lisp, per § The publish point, What it does: report-guarded writes WHAT and the condition's type name with format on *error-output*, guarded, never warn, never the condition's text.)" },
+  { id = "EX-4", text = "The § Verification mailbox row passes in t/mailbox.lisp: oldest first, one at a time; an unwinding item loses only itself and the rest stay queued in order; an item posted during the drain waits; on-stranded once when an item's run leaves abnormally with items queued, including through the containment's report; not when none remain; a fault in the drain's bookkeeping before the first item starts calls no on-stranded and leaves the queue as it was." },
+  { id = "EX-5", text = "The drain-in-manage tests § The publish point owes pass in t/restore.lisp (new, on a WM without river): an item after one that unwinds still runs (three items, the second exhausts the control stack and unwinds manage as skip-event would; the first ran; the third runs in the next sequence before an item posted after the unwind; the second does not run again; manage_dirty sent once); no request after the stop is sent (same unwind in a sequence that started :stopped sends nothing, items stay queued); an unwind that leaves nothing queued requests nothing; a fault before the drain requests nothing (several sequences, item still queued); no retry after a drain that returned (exit_session sequence sends nothing after it; a normal drain sends no manage_dirty unless leave-for-stop runs); a report that escapes still requests (outer warning handler that signals; an item errors with two queued; one manage_dirty)." },
+  { id = "EX-6", text = "No mailbox item posts to the mailbox (the drain's bound): every post is in an event handler or on another thread. Recorded in notes with the grep evidence." },
+  { id = "EX-7", text = "just gate green; just perturb green; the existing shutdown, skipping and headless binding tests unchanged and green." },
+]
+verification = [
+  { id = "VT-1", expects = "drain semantics, pure", test_file = "t/mailbox.lisp", keywords = ["drain", "on-stranded"], waived = false },
+  { id = "VT-2", expects = "drain wired into manage: unwinding item, stopped phase, nothing queued, pre-drain fault, escaping report", test_file = "t/restore.lisp", keywords = ["drain", "manage", "send-manage-dirty", ":stopped"], waived = false },
+  { id = "VA-1", expects = "grep every `post` call: none inside a mailbox item (notes § Open (b)); report-guarded never uses warn and never prints the condition" },
+]
+
+[[phase]]
+id        = "PHASE-04"
+name      = "The window identifier and the publish point"
+objective = "Record river's identifier on each window, build immutable snapshots of the restart state on the WM thread, and publish them to subscribers at the exit of every manage sequence, however it ends, never while a restore is unsettled."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete (snapshot types, snapshot-equal) and PHASE-03 complete (drain, call-guarded, report-guarded in manage)." },
+  { id = "EN-2", text = "SL-016's floating list and window floating-box are committed (as PHASE-01/EN-2)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The window struct has an identifier slot, written once by the new river-window-v1-identifier handler in src/river/river.lisp. identified-window (t/fixtures/wm.lisp) gains a way to give the river identifier (today its argument is the orrery id)." },
+  { id = "EX-2", text = "WM slots pending-restore and held-p (both NIL by default here; PHASE-07/08 set them), published-state and state-subscribers. restore-unsettled-p is true when held-p is true or pending-restore is not NIL. add-state-subscriber and remove-state-subscriber run on the WM thread; a subscriber added after a publish is called once at once with (nil last); the WM can be constructed with subscribers." },
+  { id = "EX-3", text = "src/wm/cell.lisp has cell-holds-window-p, an iterative walk (explicit list of containers to visit, no recursion) of a cell's tree and floating list." },
+  { id = "EX-4", text = "state-snapshot builds a snapshot: one live-context per context in wm-contexts order with the cell's tree and floating list by reference; window-facts for each window in wm-windows that is not closed, has an identifier, and is adopted or (still marked new) held by some cell per cell-holds-window-p, in one pass, each copying the window's identifier, id, box, attributes and both request flags so no reader of the snapshot reads a window slot; the primary seat's stored history mapped to (context-id . window), dropping occurrences whose cell belongs to no context; empty focus with no live seat. It walks no tree recursively." },
+  { id = "EX-5", text = "publish-state runs in the cleanup of an unwind-protect around the whole of manage, exactly once per sequence, in every stop phase, whether or not a step failed; inside call-guarded; does nothing while restore-unsettled-p; otherwise builds the snapshot and, unless snapshot-equal to wm-published-state, stores it and calls each subscriber (old new) in the order added, each inside call-guarded. It signals nothing, runs no warning handler, and its control-stack use is bounded by a constant. render never publishes." },
+  { id = "EX-6", text = "The publish tests § The publish point owes pass in t/restore.lisp: a change is published once; no change, no publish (including a focus act that leaves the order as it was); each saved fact triggers a publish (rename, policy change, context switch, a window's box, an attribute write, a client zoom request, a focus change); a late subscriber gets the last snapshot; a failing subscriber is contained and subscribers run in order; nothing is published while a restore is unsettled (set held-p) and the first publish after carries the state; an edit in the stop's last sequence is published, and a :leaving or :stopped sequence that ran no edit publishes nothing; an edit in a failing sequence is published and the condition reaching the caller is the step's; a snapshot that fails to build is contained (one line naming the type, nothing published); the step's condition survives a failing publish (non-error serious condition from a subscriber under a signalling warning handler); a publish after stack exhaustion (subscriber sees the rename, stack exhaustion leaves manage, a second such sequence also returns, test fails on any escaping serious-condition); an occurrence in a cell of no context is dropped from the focus; a snapshot does not change when the WM does; an outer warning handler cannot break the publish. Plan additions: a WM constructed with subscribers calls them from the first publish; a removed subscriber is not called again; a render with no manage sequence publishes nothing." },
+  { id = "EX-7", text = "RV-074 F-6: the cleanup survives a deep report: after a step exhausted the stack, a subscriber signals a condition whose :report recurses without bound, and another with a 400,000-level list among its arguments; the image survives, each report names the condition's type, and the step's condition leaves manage." },
+  { id = "EX-8", text = "RV-074 F-10 (publish half): a window placed by an adoption that then failed is saved, for each failure point after the tree write (the greeting, and window-arrived inside place-in-context): the window is in context A, still marked new; switch to B; the published snapshot has the window's facts and its leaf in A. A placement that fails before the tree write leaves the window in no cell and it is left out." },
+  { id = "EX-9", text = "Shared support: the WM-backed snapshot builder in t/fixtures/ (STD-003)." },
+  { id = "EX-10", text = "just gate green; just perturb green; just integration green (manage's shape changed under river)." },
+]
+verification = [
+  { id = "VT-1", expects = "publish once, no change no publish, each saved fact, late subscriber, ordering, containment, unsettled, stop phases, failing sequence, deep report (RV-074 F-6)", test_file = "t/restore.lisp", keywords = ["publish-state", "add-state-subscriber", "state-snapshot", "restore-unsettled-p", ":leaving"], waived = false },
+  { id = "VT-2", expects = "partially adopted window saved in its context (RV-074 F-10)", test_file = "t/restore.lisp", keywords = ["place-in-context", "cell-holds-window-p"], waived = false },
+  { id = "VT-3", expects = "identifier event recorded on the window", test_file = "src/river/river.lisp", keywords = ["river-window-v1-identifier", "window-identifier"], waived = false },
+  { id = "VA-1", expects = "notes § Open (a): probe what a nonlocal throw from a subscriber does to the sequence (it is outside the subscriber contract); record the finding in notes; if it can leave WM state inconsistent beyond skipping later subscribers and the publish, /consult before closing the phase" },
+  { id = "VA-3", expects = "snapshot records are read-only and hold no mutable struct except windows as eq keys; nothing off the WM thread (saver, encoder) reads a window slot" },
+  { id = "VA-2", expects = "nothing in the cleanup path recurses over data (state-snapshot, snapshot-equal's comparisons, cell-holds-window-p, report-guarded)" },
+]
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Runtime paths and session identity"
+objective = "Give the naming rule for runtime files one home, add the state path, and read river's socket identity with one statx(2) call that follows links. Independent of PHASE-01..04."
+entrance_criteria = [
+  { id = "EN-1", text = "Plan approved; just gate green on the parent commit." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "New src/session/restart-state.lisp has runtime-file-path (xdg-runtime-dir wayland-display extension) answering \"DIR/orrery-DISPLAY.EXTENSION\" or NIL when either variable is unset or empty, and default-state-path. default-socket-path calls runtime-file-path and its results do not change for any input. There is no environment override for the state path." },
+  { id = "EX-2", text = "New src/foreign/statx.lisp binds statx(2) following links (no AT_SYMLINK_NOFOLLOW), giving file type, device, inode and change time with nanoseconds from one call. session-identity (xdg-runtime-dir wayland-display) answers (device inode seconds nanoseconds) of the socket DIR/DISPLAY names, or NIL when the call fails or the file is not a socket." },
+  { id = "EX-3", text = "Pure path tests: the state path for each combination of the two variables, including a display name with a slash; the socket path unchanged by the shared helper." },
+  { id = "EX-4", text = "RV-074 F-2: in a temporary directory with real Unix listeners, a listener replaced behind a stable link changes the identity (bind a listener at a target, link DISPLAY to it, take the identity; close and unlink, bind a new one at the target; the identity differs), and the same steps read without following give equal identities (the incorrect candidate the test rejects); a regular file, a directory and a dangling link have no identity." },
+  { id = "EX-5", text = "just gate green; just perturb green; scripts/layers.lisp passes (statx in foreign, the rest in session)." },
+]
+verification = [
+  { id = "VT-1", expects = "paths for every variable combination; socket path unchanged", test_file = "t/saver.lisp", keywords = ["runtime-file-path", "default-state-path", "default-socket-path"], waived = false },
+  { id = "VT-2", expects = "identity follows links; replaced listener changes it; non-sockets have none (RV-074 F-2)", test_file = "t/saver.lisp", keywords = ["session-identity"], waived = false },
+]
+
+[[phase]]
+id        = "PHASE-06"
+name      = "The handoff, the file write and the saver"
+objective = "Pass the newest snapshot from the WM thread to a saver thread through a one-slot handoff; write the file atomically with mkstemp, fsync and rename, only when its text decodes; coalesce, retry, set aside, and write what is left at stop."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 complete (encode, header, decode, bounds). PHASE-02 is not needed: the saver handles snapshots built from literals." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "New src/model/handoff.lisp: make-handoff, handoff-put (replaces an unread value, wakes the taker), handoff-take (the value or NIL, empties the slot), handoff-wait (:full, :closed or :timeout), handoff-wait-closed, handoff-close (wakes every waiter; puts still store). Each operation holds the mutex for a slot read or write only. The handoff carries only immutable values (snapshots)." },
+  { id = "EX-2", text = "write-restart-state (snapshot session path) encodes header and body to a string; checks it is within the size bound and reads back through the same restricted reader, read-restart-header and decode-restart-state, inside handler-case for serious-condition, else writes nothing and reports; makes PATH.tmp.XXXXXX with mkstemp (mode 0600); writes UTF-8, fsync, close; if marked to set aside, unlinks PATH.bad, hard-links PATH.bad to PATH, clears the mark (a failure here is reported, the mark cleared, saving goes on); renames the temporary file to PATH; unlinks it on any failure. It never opens PATH for writing." },
+  { id = "EX-3", text = "report-restart-state writes one line on *error-output* beginning \"orrery: restart state: \"; shared by saver and reader." },
+  { id = "EX-4", text = "New src/session/saver.lisp: start-saver (&key path session (delay 1)), saver-subscriber (one handoff-put of new), saver-set-aside (a boolean mark), stop-saver (&key (timeout 2)) which closes the handoff, joins for at most timeout and reports if not ended. The loop is § The saver's state machine: Idle waits with no timeout; Coalescing waits delay or until closed; Writing keeps the snapshot unwritten until a write of it or a newer one succeeds, and after a failure waits delay and retries with the newest; Final writes the newest snapshot it has (slot or unwritten) once and ends. The mark is read after taking the snapshot. Any serious-condition in a write is caught; failures reported once when they start and once on recovery; the codec's notes reported when their set changes. delay is an argument, never a global." },
+  { id = "EX-5", text = "Shared support: with-state-path (per-test path in a fresh temporary directory) and with-saver (a saver on that path with a short delay, stopped on exit) in t/fixtures/." },
+  { id = "EX-6", text = "The handoff tests § The file and the saver owes pass in t/handoff.lisp: put then take returns the value and empties the slot; a second put replaces the first; wait returns :full after a put from another thread, :closed after close, :timeout otherwise. Plan additions beyond the design's bullets: handoff-wait-closed answers true when closed in time and false on timeout; a put after close still stores (the saver's Final state reads it)." },
+  { id = "EX-7", text = "The saver tests § The file and the saver owes pass in t/saver.lisp: a put is written after the delay and decodes to the same state; a burst is one write of the last state; stop writes at once what is left, and with an empty slot writes nothing; notes reported when their set changes; file and temporary file mode 0600; a failing write is reported once and once on recovery (directory removed then restored); set aside leaves the old bytes at .bad and the new state at the path, and a failing set-aside is reported and the state still written; a failed write is retried with no further put; stop writes an unwritten snapshot; a snapshot whose text does not decode (a tree one past the depth bound) is not written, the old file stays, one report, and a later good snapshot is written and reported as recovery. Plan addition: the size-bound check is the same predicate the reader uses (one domain); a text over the bound is refused like an undecodable one (tested by calling the check on an over-bound string, not by building a 16 MiB snapshot)." },
+  { id = "EX-8", text = "RV-074 F-5 (replacement half): a write replaces the file: after a write PATH has a new inode, and a descriptor opened on the old file before the write still reads the old bytes whole. A writer that truncates and rewrites PATH in place fails both checks." },
+  { id = "EX-9", text = "just gate green; just perturb green (no new global); scripts/layers.lisp passes." },
+]
+verification = [
+  { id = "VT-1", expects = "handoff put/take/replace/wait/close", test_file = "t/handoff.lisp", keywords = ["handoff-put", "handoff-take", "handoff-wait", "handoff-close"], waived = false },
+  { id = "VT-2", expects = "saver loop: delay, burst, stop, notes, retry, set aside, refusal of an undecodable text", test_file = "t/saver.lisp", keywords = ["with-saver", "stop-saver", "saver-set-aside", ".bad"], waived = false },
+  { id = "VT-3", expects = "atomic replacement: new inode, old descriptor reads old bytes (RV-074 F-5)", test_file = "t/saver.lisp", keywords = ["write-restart-state", "inode"], waived = false },
+  { id = "VA-1", expects = "by reading write-restart-state: PATH is never absent between steps (set-aside adds a name with link, removes none; the rename is the only replacement); the file's bytes are only ever written to the mkstemp descriptor, so mode 0600 holds from the moment its bytes exist" },
+]
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Applying a restore"
+objective = "Turn a pending saved state into contexts, cells, window facts and focus on the WM thread: settle-restore with a handled build and an unhandled install, no second attempt, matched windows greeted not placed, windows new since the gap adopted quietly. Exercised by a WM constructed with a pending restore and no hold (DEC-195's bare-start path)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete (tree-from-saved, floating-from-saved) and PHASE-04 complete (identifier slot, pending-restore, publish-state, snapshot builder)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "WM slots on-restore-failed and quiet-adoption-p. settle-restore applies only a saved-state when not held and not stopping: sets the slot :applying; runs build-restore under handler-case for serious-condition; on a handled condition calls on-restore-failed first, clears the slot, then reports through report-guarded; in :no-error calls install-restore outside the handler, then clears the slot. :applying is never applied again; an interrupted build or install leaves it for the rest of the process. manage calls settle-restore after clear-ended-drags and before the drain." },
+  { id = "EX-2", text = "build-restore (no install writes; only the minter advances): index new, open, identified windows by identifier; match saved facts; per saved context in saved order, tree-from-saved and floating-from-saved with resolve-window over the index and resolve-rule (find-package then find-symbol, accepted only when fbound and neither a macro nor a special operator; unresolved takes the first of *rules* and is reported with the container's id), normalise only when something dropped or fell back, a new cell from the minter, a new context with the saved id, ordinal, name, policy and visited-p; focus mapped to (cell . window) when the context exists, the window matched and that cell holds it, order kept. It returns the built values or signals." },
+  { id = "EX-3", text = "install-restore: (5) each matched window takes back its saved id through restore-window-id (its only writer, only on not-yet-adopted windows), box, attributes and both zoom requests; (6) wm-contexts becomes the built list; (7) the primary seat's stored history becomes the mapped focus (discarded with no live seat), and every live seat's sent-focus is set to a non-NIL value equal to no window; (8) each matched window's new mark cleared; (9) each matched window greeted through greet-window, factored out of adopt-new-windows (which now calls it), a failing send contained and reported; (10) sets wm-quiet-adoption-p." },
+  { id = "EX-4", text = "adopt-new-windows skips closed windows and honours a quiet adoption, which it reads and clears: place-in-context gains :focus, so a quiet adoption places by the context's policy with the seat's focus as anchor and remembers the window last in the seat's history instead of focusing it; when the current cell has no history the first such window becomes the focus. src/wm/context.lisp can make a context with a given id, ordinal and cell; src/wm/cell.lisp can make a cell with a given floating list." },
+  { id = "EX-5", text = "Every report from the restore goes through report-guarded with the prefix \"orrery: restart state: \", never warn. A restore with any windows that did not come back reports their count; a clean restore with every window back reports nothing." },
+  { id = "EX-6", text = "The restore tests § Restore owes that need no hold pass in t/restore.lisp, with windows from identified-window and states from the saved-state builder: a restore rebuilds contexts (ids, ordinals, names, policies, visited-p, MRU order, current context); matched windows return to their leaves and floats in every context, container ids saved; a matched window takes back its id, box, attributes and zoom requests; a window that closed in the gap leaves no gap (leaf gone, emptied container removed, emptied unnamed context tidied, named one stays); a window that opened in the gap joins the current context without taking the focus, and when the current cell has no history the first such window takes it; a focus entry naming an absent context or window is dropped; a saved orphan stays an orphan with its id; focus is as before (focused window and a tabbed container's active child, in the current and a hidden context); a restore into an empty current context requests clear_focus; an unknown or unbound rule falls back, reported, membership and order kept (binds *rules*, STD-001); below v4 named contexts return and windows join as new; a failing restore leaves the constructed contexts, calls on-restore-failed once, and the sequence adopts normally; a greeting that fails under a signalling warning handler is not a failed restore (arrangement installed, no on-restore-failed, no mark); a build that does not return (a throw) leaves :applying, no on-restore-failed, later sequences publish nothing; an install that does not return (a nonlocal exit, and an error after the first install write) leaves :applying, no on-restore-failed, nothing published, nothing built again, and later sequences still adopt new windows; with no live seat no history is installed and the first snapshot's focus is empty; a greeting that fails leaves the arrangement installed and places no matched window; the minter never issues a saved id (seeding is PHASE-10's; here the test seeds the fixture minter as start will)." },
+  { id = "EX-7", text = "RV-074 F-12: with the build failing and a signalling warning handler in force, on-restore-failed has been called before any subscriber sees a snapshot." },
+  { id = "EX-8", text = "RV-074 F-13: a one-child share-h container with a param, its window present, keeps its id, rule and param across the restore (no normalise); with that window closed, the tree is normalised as remove-windows would. The check must reject an unconditional normalise." },
+  { id = "EX-9", text = "RV-074 F-14 (restore half): a window closes and the :leaving sequence publishes before any reap; every other leaf is present at the restart, and the restored tree equals the live tree after reap-closed-windows." },
+  { id = "EX-10", text = "RV-074 F-10 (restore half): a window saved in A while still marked new is restored into A with its id, greeted, and not adopted again." },
+  { id = "EX-11", text = "just gate green; just perturb green; just integration green (adopt-new-windows and greet-window changed under river)." },
+]
+verification = [
+  { id = "VT-1", expects = "restore rebuilds contexts, trees, floats, facts, focus; gap windows; orphans; fallbacks; below v4", test_file = "t/restore.lisp", keywords = ["settle-restore", "build-restore", "install-restore", "identified-window", "saved-state"], waived = false },
+  { id = "VT-2", expects = "failure and interruption semantics: handled build, unhandled install, :applying, on-restore-failed ordering (RV-074 F-12)", test_file = "t/restore.lisp", keywords = [":applying", "on-restore-failed"], waived = false },
+  { id = "VT-3", expects = "whole tree unnormalised; closed leaf normalised; leaving-sequence close; partial adoption restored (RV-074 F-13, F-14, F-10)", test_file = "t/restore.lisp", keywords = ["reap-closed-windows", "share-h", "greet-window"], waived = false },
+  { id = "VA-1", expects = "restore-window-id has exactly one caller (install-restore); no warn in src/wm/restore.lisp" },
+]
+
+[[phase]]
+id        = "PHASE-08"
+name      = "The hold and its release"
+objective = "Let main hold the WM from construction until the init file has loaded: no adoption and no publish while held; release-restore as a mailbox item that clears the hold and applies the restore in that sequence; a stop ends the wait."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07 complete (settle-restore and adoption after a restore)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The WM can be constructed held (held-p true). While held, manage runs as usual, the mailbox included, but adopt-new-windows is not called and nothing is published." },
+  { id = "EX-2", text = "release-restore (the mailbox item main posts) does nothing once wm-stopping is not NIL; otherwise clears held-p and calls settle-restore, so items queued before it see the old state, items after and the sequence's ordinary steps see the restored one. settle-restore does nothing while held or stopping." },
+  { id = "EX-3", text = "The hold tests § Restore owes pass in t/restore.lisp: while held a sequence adopts nothing, and after release the restore applies in the releasing sequence and adoption follows; a window that opened and closed during the hold is never placed; a release after a stop was requested applies nothing and publishes nothing; a release with no pending restore just starts adoption; a rule defined after the WM starts and before the release resolves; a command run while held is replaced by the restore (a rename through call-in-wm before the release returns success, and after the release the saved name stands; a context the init file makes while held is discarded by the restore); a release behind an item that unwinds still applies (an item exhausts the stack, then the release; the item unwinds manage; the next sequence runs the release once, the restore applies and adoption follows)." },
+  { id = "EX-4", text = "just gate green; just perturb green." },
+]
+verification = [
+  { id = "VT-1", expects = "hold blocks adoption and publish; release applies once; stop ends the wait; held edits replaced; release survives an unwinding item", test_file = "t/restore.lisp", keywords = ["release-restore", "held-p", "wm-stopping"], waived = false },
+]
+
+[[phase]]
+id        = "PHASE-09"
+name      = "Reading the file at start: the degraded cases"
+objective = "Resolve the store from the environment and read the file before the WM starts: every bad case is reported once and becomes a fresh start, and an unreadable file is marked for setting aside. Nothing escapes."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-05 complete (paths, session-identity) and PHASE-06 complete (saver-set-aside, write-restart-state, report-restart-state)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "restart-store resolves the path and session identity from XDG_RUNTIME_DIR and WAYLAND_DISPLAY as two values. It answers NIL, reporting once with the reason, when either variable is unset or empty, the runtime directory is missing or fails directory-problem (owner, mode 0700), the display names no socket (a display that is a path ends here), or WAYLAND_SOCKET is present in the environment whatever its value." },
+  { id = "EX-2", text = "read-restart-state (path session saver) runs everything from the lstat to the decoded state inside one handler-case for serious-condition. In order (§ Degraded starts, Order of the checks): no file → report, NIL; not a regular file or over the size bound (lstat, before opening) → unreadable; header unreadable → unreadable; another format → report both numbers, NIL; another session → report, NIL; body fails to decode → unreadable. An unreadable file is reported with the reason and marked with saver-set-aside, and the report names the .bad path. A file of another format or session is never decoded. It returns a saved state or NIL and never signals." },
+  { id = "EX-3", text = "Pure: a header of another format, and of another session, is refused before the body is read; the malformed body after it is not reported." },
+  { id = "EX-4", text = "RV-074 F-1: a file with a valid header and a body nested deeply enough to exhaust the control stack within the size bound: read-restart-state returns without signalling, the file is reported, set aside at the first save, and a second read finds the new valid file. The test catches and fails on any escaping serious-condition." },
+  { id = "EX-5", text = "RV-074 F-11: with a valid socket at DIR/DISPLAY and a file whose header matches it, WAYLAND_SOCKET present gives no store, one report line, and the file neither read nor replaced; run once with a descriptor number and once with the empty value." },
+  { id = "EX-6", text = "The other session tests § Degraded starts owes pass in t/saver.lisp: no path (either variable unset: nothing read or written, one line); no file (fresh, one line); an unreadable file is set aside (after the first save .bad holds the old bytes and the path a valid file); a file over the size bound is unreadable and not opened; a path that is not a regular file (a FIFO) is reported and does not block; a display that names no socket; a file of another format or session is replaced and no .bad appears; a runtime directory that fails the ownership check, and a display name that is a path (no store, one line with the reason); one .bad is kept (a second set-aside replaces the first, each report names the .bad path); an unreadable file stays under its own name until the first save, so a second read before any save reports it again." },
+  { id = "EX-7", text = "just gate green; just perturb green." },
+]
+verification = [
+  { id = "VT-1", expects = "restart-store's no-store cases incl. WAYLAND_SOCKET present (RV-074 F-11)", test_file = "t/saver.lisp", keywords = ["restart-store", "WAYLAND_SOCKET", "directory-problem"], waived = false },
+  { id = "VT-2", expects = "read-restart-state outcomes, deep nesting returns (RV-074 F-1), set aside, one .bad", test_file = "t/saver.lisp", keywords = ["read-restart-state", "storage-condition", "serious-condition"], waived = false },
+  { id = "VT-3", expects = "header of another format or session refused before the body", test_file = "t/restart-state.lisp", keywords = ["read-restart-header", ":session", ":format"], waived = false },
+]
+
+[[phase]]
+id        = "PHASE-10"
+name      = "Composition: start, the release and main"
+objective = "Compose the parts as main runs them: start takes the restore, the hold, the subscribers and on-restore-failed and seeds the minter; release-restore-hold posts the release; start-restored is the whole composition; main releases after the init file and stops the saver; the README tells the user."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-08 complete (hold and release on the WM) and PHASE-09 complete (restart-store, read-restart-state)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "start gains :restore, :hold, :subscribers and :on-restore-failed, passes them to the WM, and seeds the minter with saved-state-ids before anything is minted. start reads no file." },
+  { id = "EX-2", text = "release-restore-hold posts one release-restore item to the WM's mailbox and requests a manage sequence; not through call-in-wm; does nothing if the WM has stopped. It is the only new post, from the main thread, not from a mailbox item." },
+  { id = "EX-3", text = "start-restored (path session &key display (delay 1)) starts the saver for PATH, reads the file, and starts the WM held with what was read, the saver subscribed and on-restore-failed = saver-set-aside; with a NIL path a held WM and no saver; if the WM fails to start it stops the saver, then signals. Answers (values wm saver)." },
+  { id = "EX-4", text = "main calls start-restored on restart-store, loads the init file, calls release-restore-hold, joins the WM thread, and in its existing unwind-protect calls stop-saver before stopping the control socket. A bare start neither restores nor saves (DEC-203)." },
+  { id = "EX-5", text = "Shared support: with-restored-orrery (start-restored and its stop) in t/fixtures/." },
+  { id = "EX-6", text = "README.md: the restart paragraph no longer says the layout is lost; the init-file section says its WM-state changes, and control-socket commands run before the release, are replaced by a restore with the release as the boundary, and that the init file must return; the state file's path, the .bad file, and how to start fresh (delete the file, restart)." },
+  { id = "EX-7", text = "Session-level tests: start seeds the minter (no id minted after a start with a saved state equals a saved id); start-restored with a NIL path gives a held WM and no saver; a WM that fails to start stops the saver; start-restored subscribes the saver (a change after the release reaches the file); release-restore-hold posts exactly one item and requests a sequence, and does nothing when the WM has stopped." },
+  { id = "EX-8", text = "just gate green; just perturb green; just integration green (main's order changed; existing session tests under river still pass)." },
+]
+verification = [
+  { id = "VT-1", expects = "start-restored composition and minter seeding", test_file = "t/saver.lisp", keywords = ["start-restored", "saved-state-ids", "release-restore-hold"], waived = false },
+  { id = "VA-1", expects = "notes § Open (b): no mailbox item posts to the mailbox after this phase (grep every post); README text matches § Restore, The hold and § Degraded starts, Getting out of a bad state" },
+]
+
+[[phase]]
+id        = "PHASE-11"
+name      = "Integration: a real restart, a kill, and the evidence for closure"
+objective = "Prove under a real headless river what nothing else can: the arrangement survives a restart, a second river refuses the first one's file, a restart into an empty context takes the keyboard from a hidden window, and a killed orrery's recent state comes back. Gather the closure evidence."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-10 complete: start-restored and main composed; with-restored-orrery exists." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "t/restart-headless.lisp, following keymap-survives-restart: the arrangement survives a restart, per § Verification, The integration test steps 1-7 (start-restored on a temporary path with a short delay, release; windows, two named contexts, a moved window, a rule and a param, a float, a chosen focus; record a codec-passed snapshot plus context names in order and the focused identifier read from the WM; before any stop, wait for the file and check it decodes to the record; stop orrery and saver; start-restored again on the path, release; recordings equal)." },
+  { id = "EX-2", text = "A file from another river is refused: a file written under one headless river with restart-store's identity of its socket; end that river, start a second; the file is valid for the first identity, and under the second start-restored reports another session and starts fresh. This verifies the design's assumption that a new river's socket differs." },
+  { id = "EX-3", text = "A restart into an empty context takes the keyboard from the hidden window, per § Verification steps 1-5 with spawn-recording-window: a second typed line never reaches the recording window's file." },
+  { id = "EX-4", text = "RV-074 F-5 (kill half), in t/session-script.lisp following session-script-exits-when-river-dies: river's init command runs scripts/session with XDG_RUNTIME_DIR set to the test's directory (the launch helper gains that argument, notes § Open (c)) and a session config home in t/fixtures/config-homes/ whose init file writes orrery's pid; rename the current context through the control socket; the state file decodes with the new name within 5 s of the edit at the production delay; SIGKILL orrery; start-restored in the test image on the same path, release; the current context has the new name. The check must reject a saver that ignores its delay or writes only at stop." },
+  { id = "EX-5", text = "The context-switch timing witness (t/context-headless.lisp) starts orrery through start-restored, so a saver is subscribed while it measures, and stays inside its existing bound (orrery's share only; REQ-023 end to end stays with IMP-050, DEC-107)." },
+  { id = "EX-6", text = "just gate, just integration and just perturb green in a fresh nix develop; zero-warning build; scripts/layers.lisp passes with every new file; the slice's tests state behaviour, never the file's text (STD-002), and read no shipped default (STD-001)." },
+  { id = "EX-7", text = "REQ-039's own scenario shown by hand, once, in the daily session: (orrery:stop), restart, and the arrangement returns." },
+]
+verification = [
+  { id = "VT-1", expects = "arrangement survives a restart; another river's file refused; empty-context restart takes the keyboard", test_file = "t/restart-headless.lisp", keywords = ["start-restored", "with-restored-orrery", "spawn-recording-window", "restart-store"], waived = false },
+  { id = "VT-2", expects = "kill recovers recent state within 5 s at the production delay (RV-074 F-5)", test_file = "t/session-script.lisp", keywords = ["XDG_RUNTIME_DIR", "SIGKILL", "start-restored"], waived = false },
+  { id = "VT-3", expects = "timing witness runs with a saver subscribed", test_file = "t/context-headless.lisp", keywords = ["start-restored"], waived = false },
+  { id = "VH-1", expects = "by hand, once, in the daily session: (orrery:stop), restart, and the arrangement returns (REQ-039's scenario)" },
+  { id = "VA-1", expects = "nothing under src/commands/ changed and no command, query or key binding added; every new file registered in orrery.asd and src/packages.lisp; tests read as behaviour (STD-002)" },
+]
