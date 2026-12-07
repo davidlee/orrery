@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 205
+slug = "step-answer-replace"
+title = "A step handler may answer (:replace C): the rebuilt parent, for a move that changes order and the rule's own params"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-019's master-stack hop moves a stack child to the other column's same end and changes :left-max. Step answers today name a sibling ((:swap S), (:before S), (:after S)) or are nil (DEC-024, REQ-035); take-step reads (second answer) as a sibling child (src/model/direction.lisp:111). No sibling-naming answer can carry a param change."
+choice = "A step handler may answer (:replace C), C the rebuilt parent container. tree-move dispatches on the tag: (:replace C) replants C, then normalises as for any move; every other answer goes to take-step unchanged. C must hold exactly the parent's children, each once, in any order (an unordered check, same-set-p; same-members-p compares in order and would refuse a hop, which reorders), else it is an error. The moving child keeps its weight."
+alternatives = ["Answer with a bare rebuilt container, as move-edge does (collides with DEC-028's eq-container = cannot move, and gives REQ-035 two meanings for one shape)", "Positions extended with params, e.g. (:after S :params P) (a hop to a list end has no natural sibling; every position consumer must learn params)"]
+rationale = "Keeps the keyword-then-argument answer form; cannot be confused with DEC-028's move-edge convention; general for any rule whose move changes both order and its own params; the members guard stops a handler losing or duplicating a window."
+consequences = ["REQ-035 / SPEC-002 FR-002's step-answer table gains (:replace C) (revision at reconcile)", "DEC-024's answer vocabulary is extended, not replaced", "tree-move gains one dispatch branch"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-019"

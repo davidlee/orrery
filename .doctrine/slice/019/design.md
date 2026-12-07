@@ -488,10 +488,9 @@ flowchart TD
 ```
 
 The guard compares the two child lists as sets of the same objects, each
-present once: a hop reorders, so an ordered comparison would refuse every
-hop. DEC-205 names `same-members-p` for this guard, which compares in order;
-the guard needs a new list helper, `same-set-p`, beside it in
-`src/model/lists.lisp`. DEC-205's wording is corrected at reconcile.
+present once: a hop reorders, so an ordered comparison (`same-members-p`)
+would refuse every hop. It is a new list helper, `same-set-p`, beside
+`same-members-p` in `src/model/lists.lisp` (DEC-205).
 
 `(:replace C)` is valid only as a step answer. `take-step`, beside and entry
 never see it.
@@ -772,7 +771,6 @@ tables in this design do.
 ### For reconcile (not decided here)
 
 - REQ-035 and SPEC-002's step-answer table: `(:replace C)`.
-- DEC-205: the guard is `same-set-p`, not `same-members-p`.
 - DEC-024 note: the answer vocabulary is extended; "no new params for
   master-stack" is superseded.
 - DEC-028 note: the same-container answer is move-edge's only.
