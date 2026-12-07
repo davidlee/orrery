@@ -192,7 +192,7 @@ reference in a higher layer's file, and files directly under src/, are not."
         "src/ should have no upward layer references, got ~S" violations)))
 
 (defparameter *facade-exports*
-  '(start stop refresh call-in-wm spawn *wm* main
+  '(start stop refresh call-in-wm spawn *wm* main not-running no-answer
     start-control-socket stop-control-socket
     recent-errors skipped-error-condition skipped-error-backtrace skipped-error-time
     defcommand defquery refuse

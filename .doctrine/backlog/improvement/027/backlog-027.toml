@@ -5,10 +5,10 @@ id = 27
 slug = "export-not-running-and-no-answer-from-the-facade"
 title = "Export not-running and no-answer from the facade"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-04"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = ["area:control", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

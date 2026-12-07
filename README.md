@@ -181,6 +181,11 @@ Run `just nested`, then in a SLY REPL started from this directory:
 (orrery:refresh)
 
 (orrery:call-in-wm (lambda () (orrery:wm-windows orrery:*wm*)))  ; inspect state
+;; call-in-wm signals orrery:not-running when orrery is not running, and
+;; orrery:no-answer when the WM thread does not take the call in time.
+(handler-case (orrery:call-in-wm (lambda () (orrery:wm-windows orrery:*wm*)))
+  ((or orrery:not-running orrery:no-answer) (condition)
+    (format t "~A~%" condition)))
 (orrery:stop)
 ```
 

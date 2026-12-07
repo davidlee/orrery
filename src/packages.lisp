@@ -306,6 +306,7 @@ mailbox and gate locks."))
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    #:start #:stop #:refresh #:call-in-wm #:spawn #:spawn-environment #:main
+   #:not-running #:no-answer
    #:bind #:unbind #:defkeymap
    ;; the command table
    #:*command-table* #:defcommand #:defquery #:define-parameter-type
@@ -321,7 +322,7 @@ mailbox and gate locks."))
    #:*skip-wm-errors* #:recent-errors #:*error-log* #:make-error-log
    #:skipped-error-condition #:skipped-error-backtrace #:skipped-error-time
    ;; test hooks: used only by the tests
-   #:not-running #:no-answer #:call-unwound #:update-keymap #:skipping-debugger-hook
+   #:call-unwound #:update-keymap #:skipping-debugger-hook
    #:call-with-wm-errors-skipped #:load-init-file
    #:with-definition-lock #:*definition-stage-hook*
    #:slynk-port #:start-slynk)
@@ -394,6 +395,7 @@ mailbox and gate locks."))
   (:export
    ;; session
    #:start #:stop #:refresh #:call-in-wm #:spawn #:*wm* #:main
+   #:not-running #:no-answer
    #:start-control-socket #:stop-control-socket
    #:recent-errors #:skipped-error-condition #:skipped-error-backtrace
    #:skipped-error-time
