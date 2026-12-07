@@ -69,6 +69,11 @@
          (entry (rule-params tree)))
     (is (eq tree (container-with-rule-params tree entry)))))
 
+(test container-with-rule-params-answers-the-container-for-an-equal-entry
+  (let* ((tree (container 'master-stack :params '(:master-stack (:ratio 1/3))))
+         (entry (copy-list (rule-params tree))))
+    (is (eq tree (container-with-rule-params tree entry)))))
+
 (test container-with-rule-params-sets-the-current-rules-entry-and-keeps-the-others
   (let* ((tree (container 'master-stack
                           :params '(:master-stack (:ratio 1/3) :tabbed (:bar-height 20))))

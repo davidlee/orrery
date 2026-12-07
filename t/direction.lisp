@@ -691,3 +691,34 @@ first child twice and the second lost."
     (is (eq (container-rule tree) (container-rule moved)))
     (is (equal '(:ratio 1/3) (getf (container-params moved) other)))
     (is (eql 3 (getf (rule-params moved) :left-max)))))
+
+(defun truncated-step (container child side &rest inputs)
+  "A step handler that answers a (:replace …) of every child and no entry."
+  (declare (ignore child side inputs))
+  (list :replace (reverse (container-children container))))
+
+(defun nil-entry-step (container child side &rest inputs)
+  "A step handler that answers a (:replace …) with an explicit nil entry."
+  (declare (ignore child side inputs))
+  (list :replace (reverse (container-children container)) nil))
+
+(defun unchanged-step (container child side &rest inputs)
+  "A step handler that answers a (:replace …) of the parent's own children, in
+their order, and a fresh copy of its rule's params entry: an edit that changes
+nothing."
+  (declare (ignore child side inputs))
+  (list :replace (copy-list (container-children container))
+        (copy-list (rule-params container))))
+
+(test tree-move-replace-answer-without-an-entry-is-an-error
+  (with-rules ((truncated :step 'truncated-step))
+    (signals error (tree-move (tree-of `(,truncated () a b c)) 'b :right))))
+
+(test tree-move-replace-answer-with-an-explicit-nil-entry-is-accepted
+  (with-rules ((clearing :step 'nil-entry-step))
+    (is (equal `(,clearing () c b a)
+               (move-outcome `(,clearing () a b c) 'b :right)))))
+
+(test tree-move-a-replace-answer-that-changes-nothing-returns-its-input
+  (with-rules ((plain :step 'unchanged-step))
+    (is (eq :unchanged (move-outcome `(,plain (:ratio 2/3) a b c) 'b :right)))))

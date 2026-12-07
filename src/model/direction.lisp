@@ -74,10 +74,9 @@ empty)."
 (defun master-step (left right side inputs)
   "The master's step towards SIDE: a swap with the ENTRY-PREDECESSOR under
 INPUTS of the column SIDE faces; nil for an empty column or a side along the
-stack, as ENTRY-PREDECESSOR of no children is nil."
-  (swap-with (apply #'entry-predecessor
-                    (case side (:left left) (:right right))
-                    inputs)))
+stack."
+  (swap-with (let ((column (case side (:left left) (:right right))))
+               (and column (apply #'entry-predecessor column inputs)))))
 
 (defun at-end (column child side)
   "COLUMN with CHILD at the end SIDE names: the first for :top, the last for
@@ -177,13 +176,13 @@ that container's entry answer towards SIDE."
 (defun replaced-parent (parent answer)
   "PARENT with the (:replace CHILDREN ENTRY) ANSWER applied: its children in
 their new order and its rule's params entry ENTRY. An error when CHILDREN is
-not PARENT's children, each once: the handler has a bug."
-  (let ((children (second answer)))
+not PARENT's children, each once, and when ENTRY is missing: the handler has a
+bug."
+  (destructuring-bind (children entry) (rest answer)
     (unless (same-set-p children (container-children parent))
       (error "the step handler of ~S lost or duplicated a child"
              (container-rule parent)))
-    (container-with-rule-params (replace-children parent children)
-                                (third answer))))
+    (container-with-rule-params (replace-children parent children) entry)))
 
 (defun step-result (parent child answer side inputs)
   "PARENT after CHILD takes the step ANSWER: a (:replace CHILDREN ENTRY)

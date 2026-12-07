@@ -331,9 +331,9 @@ has none."
 
 (defun container-with-rule-params (container entry)
   "CONTAINER with ENTRY as its current rule's params entry, the other entries
-kept; CONTAINER itself when ENTRY is the entry it has (EQ)."
+kept; CONTAINER itself when ENTRY equals the entry it has."
   (let ((key (current-rule-params-key container)))
-    (if (eq entry (getf (container-params container) key))
+    (if (equal entry (getf (container-params container) key))
         container
         (rebuild-container container
                            :params (params-with (container-params container)
