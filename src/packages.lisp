@@ -68,6 +68,7 @@ caller-owned memory, and shared memory."))
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
    #:tree-to-end #:tree-sibling
    #:floated #:unfloated #:floating-windows #:floating-entry
+   #:window-layer #:layer-windows #:other-layer-window
    #:occurrence-marks #:with-occurrence-marks #:without-windows
    #:container-rotated #:container-mirrored #:container-equalised
    #:tree-group
@@ -88,7 +89,7 @@ caller-owned memory, and shared memory."))
    #:requested-zoom #:marked-p #:occurrence-zoom
    ;; evaluator and plan
    #:evaluate #:plan-placement #:arrange-operations #:render-operations
-   #:border-box
+   #:border-box #:plan-layer
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-current-p
@@ -204,7 +205,8 @@ mailbox and gate locks."))
    #:release-buffer #:destroy-all-chrome
    ;; the cell: one tree, its floating list and its latest plan
    #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
-   #:cell-windows #:floating-input #:floating-box #:edit-floating
+   #:cell-windows #:cell-floating #:floating-input #:floating-box
+   #:edit-floating
    #:float-window #:unfloat-window #:add-floating #:edit-marks
    ;; contexts: the WM's most recently used list, its sequence, and its names
    #:context #:context-id #:context-name #:context-cell #:context-policy
@@ -347,8 +349,9 @@ mailbox and gate locks."))
    #:*switcher-keymap* #:*passthrough-keymap*
    #:split-mode #:group-mode #:resize-mode #:shape-mode
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
-   ;; the toggles
+   ;; the toggles, and focus across the layers
    #:toggle-fullscreen #:toggle-maximized #:toggle-floating
+   #:focus-other-layer
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child

@@ -659,6 +659,30 @@ itself when WINDOW is absent or the marks are unchanged."
   "WINDOW's entry in FLOATING, a child, or NIL when it does not float."
   (find window floating :key #'child-item :test #'eq))
 
+(defun window-layer (floating window)
+  "WINDOW's layer: :floating when FLOATING, a floating list, holds an entry for
+it, and :tiled otherwise."
+  (if (floating-entry floating window) :floating :tiled))
+
+(defun layer-windows (tree floating layer)
+  "The windows of LAYER, :tiled or :floating: TREE's in tree order, FLOATING's
+in stored order, never in stacking order."
+  (ecase layer
+    (:tiled (tree-windows tree))
+    (:floating (floating-windows floating))))
+
+(defun other-layer-window (tree floating history window)
+  "The window across the layer boundary from WINDOW: the first window of HISTORY,
+most recent first, in the layer WINDOW is not in, else the first window of that
+layer's order. Nil without WINDOW, or when that layer is empty."
+  (when window
+    (let ((windows (layer-windows tree floating
+                                  (ecase (window-layer floating window)
+                                    (:tiled :floating)
+                                    (:floating :tiled)))))
+      (or (find-if (lambda (other) (member other windows :test #'eq)) history)
+          (first windows)))))
+
 (defun floated (tree floating window)
   "WINDOW's child moved from TREE to the end of FLOATING at weight 1, keeping
 its marks: (values tree* floating*). Both unchanged when WINDOW is not in

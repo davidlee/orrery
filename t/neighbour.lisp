@@ -85,3 +85,101 @@ under a and into b's columns, d under b.")
         (below '(below 200 200 100 100)))
     (is (eq 'above (neighbour-in (list me above below) 'me :right)))
     (is (eq 'below (neighbour-in (list below me above) 'me :right)))))
+
+;;; Layers (SL-016 PHASE-06): a window's layer is the collection that holds it,
+;;; and directional focus stays inside it. The plans are evaluated from a tree
+;;; and floats under the zero style, in *TILE* (10 20 120 60), so a float's
+;;; fractions give its rect: x = 10 + 120 fx, y = 20 + 60 fy.
+
+(defun floated-plan (form floats)
+  "The plan of the tree literal FORM in *TILE* under the zero style, with
+FLOATS, (WINDOW BOX) each, floating over it."
+  (evaluated-plan form :style (test-style)
+                       :floating (mapcar (lambda (spec) (append spec '(()))) floats)))
+
+(defparameter *tiles-under-a-float*
+  '((a c) ((f (11/20 1/4 1/10 1/2)) (g (17/20 1/4 1/10 1/2))))
+  "The tree windows and floats of a plan whose float f lies between its tiles a
+\(10 to 70) and c (70 to 130), nearer a than c is, and whose float g lies past f.")
+
+(defun tiles-under-a-float-plan ()
+  "The plan of *TILES-UNDER-A-FLOAT*."
+  (destructuring-bind (tiles floats) *tiles-under-a-float*
+    (floated-plan (list* 'share-h nil tiles) floats)))
+
+(test plan-neighbour-from-a-tile-ignores-a-float-lying-between-two-tiles
+  (let ((plan (tiles-under-a-float-plan)))
+    (is (equal '(76 35 12 30) (window-form plan 'f)) "fixture: f is in front of c")
+    (is (eq 'c (plan-neighbour plan 'a :right)))
+    (is (eq 'a (plan-neighbour plan 'c :left)))))
+
+(test plan-neighbour-from-a-float-ignores-the-tiles-beneath-it
+  (let ((plan (tiles-under-a-float-plan)))
+    (is (null (plan-neighbour plan 'f :left)) "a lies beneath and to its left")
+    (is (null (plan-neighbour plan 'g :right)))
+    (is (eq 'g (plan-neighbour plan 'f :right)) "a float is still found")
+    (is (eq 'f (plan-neighbour plan 'g :left)))))
+
+(test plan-neighbour-among-overlapping-floats-answers-the-nearest-centre
+  ;; f1 spans 10 to 30; f2, 50 to 80, and f3, 60 to 110, overlap each other and
+  ;; lie strictly past f1; f2's centre is the nearer
+  (let ((floats '((f3 (5/12 1/4 5/12 1/2)) (f1 (0 1/4 1/6 1/2)) (f2 (1/3 1/4 1/4 1/2)))))
+    (let ((plan (floated-plan '(share-h ()) floats)))
+      (is (equal '(60 35 50 30) (window-form plan 'f3)) "fixture: f3's rect")
+      (is (equal '(50 35 30 30) (window-form plan 'f2)) "fixture: f2's rect")
+      (is (eq 'f2 (plan-neighbour plan 'f1 :right)))
+      (is (eq 'f1 (plan-neighbour plan 'f2 :left))))))
+
+(test window-layer-names-the-collection-that-holds-the-window
+  (let ((floating (floating-list-of '((f) (g)))))
+    (is (eq :floating (window-layer floating 'f)))
+    (is (eq :floating (window-layer floating 'g)))
+    (is (eq :tiled (window-layer floating 'a)))
+    (is (eq :tiled (window-layer '() 'f)))))
+
+(test plan-layer-answers-per-collection
+  (let ((plan (tiles-under-a-float-plan)))
+    (is (eq :tiled (plan-layer plan 'a)))
+    (is (eq :tiled (plan-layer plan 'c)))
+    (is (eq :floating (plan-layer plan 'f)))
+    (is (eq :floating (plan-layer plan 'g)))
+    (is (eq :tiled (plan-layer plan 'absent)))))
+
+(test the-layer-order-of-floats-is-the-stored-order-whatever-the-stacking
+  (let* ((tree (tree-of '(share-h () a b c)))
+         (floating (floating-list-of '((g) (f) (h))))
+         (plan (evaluated-plan '(share-h () a b c) :style (test-style)
+                               :history '(f g h)
+                               :floating (list (list 'g *float-box* '())
+                                               (list 'f *float-box* '())
+                                               (list 'h *float-box* '())))))
+    (is (equal '(g f h) (layer-windows (tree-of '(share-h ())) floating :floating)))
+    (is (equal '(g f h) (layer-windows tree floating :floating)))
+    (is (equal '(a b c) (layer-windows tree floating :tiled)))
+    (is (not (equal '(g f h)
+                    (remove-if-not (lambda (window) (member window '(f g h)))
+                                   (mapcar #'car (plan-windows plan)))))
+        "fixture: the plan stacks the floats in another order")))
+
+(defun other-layer-after (history window &key (tiles '(a b c)) (floats '(f g)))
+  "OTHER-LAYER-WINDOW for WINDOW and HISTORY, most recent first, over a tree
+with the windows TILES and a floating list of FLOATS."
+  (other-layer-window (tree-of (list* 'share-h nil tiles)) (floating-list-of (mapcar #'list floats))
+                      history window))
+
+(test other-layer-window-is-the-most-recent-window-of-the-other-layer
+  (is (eq 'g (other-layer-after '(a b g f) 'a)))
+  (is (eq 'c (other-layer-after '(g c b a f) 'g)))
+  (is (eq 'f (other-layer-after '(a f g) 'a))))
+
+(test other-layer-window-with-none-in-the-history-is-the-first-of-the-layers-order
+  (is (eq 'f (other-layer-after '(a b) 'a)))
+  (is (eq 'a (other-layer-after '(f g) 'f)))
+  (is (eq 'c (other-layer-after '(g) 'g :tiles '(c b a))) "the tree's order, not the name's"))
+
+(test other-layer-window-is-nil-for-an-empty-other-layer-and-for-no-window
+  (is (null (other-layer-after '(a b) 'a :floats '())))
+  (is (null (other-layer-after '(f g) 'f :tiles '())))
+  (is (null (other-layer-after '(a g) nil)))
+  (is (null (other-layer-after '() nil)))
+  (is (null (other-layer-after '() nil :floats '()))))

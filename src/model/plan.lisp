@@ -449,6 +449,11 @@ a float's tile cannot be sent. An empty FLOATING changes no entry."
   "The placement of WINDOW in PLAN, or nil."
   (cdr (assoc window (plan-windows plan) :test #'eq)))
 
+(defun plan-layer (plan window)
+  "WINDOW's layer in PLAN: :floating when the children of PLAN's floating input
+hold it, and :tiled otherwise."
+  (window-layer (mapcar #'car (plan-floating plan)) window))
+
 (defun plan-container-entry (plan container)
   "The container entry of CONTAINER in PLAN, or nil."
   (find container (plan-containers plan) :key #'container-entry-container :test #'eq))

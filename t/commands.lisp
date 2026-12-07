@@ -1174,7 +1174,7 @@ return the requests the next SEND-FOCUS sends."
              (focus-sent-after (named-form :flat-row) '(b) '(focus-left focus-right)
                                :area *plan-area*))))
 
-(test focus-in-tree-order-landing-on-the-focused-window-still-sends
+(test focus-in-layer-order-landing-on-the-focused-window-still-sends
   (is (equal '((:focus :seat b))
              (focus-sent-after '(share-h () a b c) '(b) '(focus-next focus-previous)))))
 
@@ -1646,3 +1646,256 @@ a hint on it and the seat's selection survive."
         (run-command wm #'toggle-floating)
         (is (eq tree (cell-tree (current-cell wm))))
         (is (null (floating-form (current-cell wm))))))))
+
+;;; Layers (SL-016 PHASE-06): the tiles and the floats are two layers. Focus
+;;; keeps to the focused window's layer, FOCUS-OTHER-LAYER crosses, and the
+;;; tree-edit commands do nothing while a float has the focus. Windows are named
+;;; by keyword; LAYERED-WM tiles :a :b :c and floats :f :g :h unless told
+;;; otherwise.
+
+(defun layered-wm (focus &key (tiles '(:a :b :c)) (floats '(:f :g :h)))
+  "A FLOATABLE-WM of the windows named TILES, tiled, and FLOATS, floating in that
+stored order. The primary seat focuses the names in FOCUS, the most recent
+last."
+  (let ((by-name (apply #'windows-by-name (append tiles floats))))
+    (flet ((named (list)
+             (mapcar (lambda (name) (cdr (assoc name by-name))) list)))
+      (floatable-wm (named tiles) :floating (apply #'floats-in-box (named floats))
+                                  :focus (named focus)))))
+
+(defun focused-name (wm)
+  "The name of the window the primary seat of WM focuses, or NIL."
+  (let ((window (primary-focus wm)))
+    (and window (window-proxy window))))
+
+(defun history-names (wm)
+  "The names the primary seat of WM has focused in its current cell, most recent
+first."
+  (mapcar #'window-proxy (seat-focus-history (wm-seat wm) (current-cell wm))))
+
+(defun focus-trail (wm command times)
+  "The name focused after each of TIMES runs of COMMAND on WM."
+  (loop repeat times
+        collect (progn (run-command wm command)
+                       (focused-name wm))))
+
+(defun preview-candidate (wm)
+  "Start the switcher on the primary seat of WM, previewing its previous window;
+return WM."
+  (let ((seat (wm-seat wm)))
+    (enter-mode seat '*test-release-keymap*
+                (start-switch (history-in (seat-history seat) (current-cell wm))))
+    wm))
+
+;;; focus-next and focus-previous keep to the layer
+
+(test focus-previous-among-floats-visits-each-in-stored-order-not-stacking-order
+  ;; the floats are stored f g h and stacked h g f, f on top: stepping back in
+  ;; the stacking order would bounce between g and f
+  (let ((wm (layered-wm '(:h :g :f))))
+    (is (eq :f (focused-name wm)) "fixture: f is focused")
+    (is (equal '(:h :g :f) (focus-trail wm #'focus-previous 3)))))
+
+(test focus-next-among-floats-visits-each-in-stored-order
+  (let ((wm (layered-wm '(:h :g :f))))
+    (is (equal '(:g :h :f) (focus-trail wm #'focus-next 3)))))
+
+(test focus-next-among-tiles-skips-the-floats
+  (let ((wm (layered-wm '(:f :c :a))))
+    (is (equal '(:b :c :a) (focus-trail wm #'focus-next 3)))
+    (is (equal '(:c :b :a) (focus-trail wm #'focus-previous 3)))))
+
+;;; focus-other-layer
+
+(test focus-other-layer-goes-to-the-most-recent-window-of-the-other-layer-and-back
+  ;; history, most recent first: b g a f c
+  (let ((wm (layered-wm '(:c :f :a :g :b))))
+    (run-command wm #'focus-other-layer)
+    (is (eq :g (focused-name wm)) "tile to float: g, not f")
+    (run-command wm #'focus-other-layer)
+    (is (eq :b (focused-name wm)) "and back")
+    (run-command wm #'focus-other-layer)
+    (is (eq :g (focused-name wm)))))
+
+(test focus-other-layer-takes-the-first-of-the-layer-when-the-history-has-none
+  (let ((wm (layered-wm '(:a) :tiles '(:a :b))))
+    (is (equal '(:a) (history-names wm)) "fixture: no float in the history")
+    (run-command wm #'focus-other-layer)
+    (is (eq :f (focused-name wm)))))
+
+(test focus-other-layer-with-the-other-layer-empty-does-nothing
+  (dolist (wm (list (layered-wm '(:b :a) :floats '())
+                    (layered-wm '(:g :f) :tiles '())))
+    (let ((before (history-names wm)))
+      (run-command wm #'focus-other-layer)
+      (is (equal before (history-names wm))))))
+
+(test focus-other-layer-with-nothing-focused-does-nothing
+  (let ((wm (layered-wm '())))
+    (is (null (command-warnings wm #'focus-other-layer)))
+    (is (null (focused-name wm)))
+    (is (null (history-names wm)))))
+
+(test focus-other-layer-reaches-an-unsendable-float-while-the-plan-is-empty
+  ;; the float's box is ten million times the area wide: its tile overflows 32
+  ;; bits, and the cell's plan is empty while it floats
+  (let ((*style* (bare-float-style)))
+    (destructuring-bind (a w) (adopted-windows :a :w)
+      (let ((wm (floatable-wm (list a) :floating (list (list w '(0 0 10000000 1) '()))
+                                       :focus (list w a))))
+        (is-true (warnings-from (lambda () (fresh-plan wm))) "fixture: the float is unsendable")
+        (is (eq a (primary-focus wm)) "fixture: the tile is focused")
+        (is (null (command-warnings wm #'focus-other-layer)))
+        (is (eq w (primary-focus wm)))))))
+
+(test focus-last-from-a-float-returns-to-the-tile-focused-before-it
+  (let ((wm (layered-wm '(:b :a :f))))
+    (run-command wm #'focus-last)
+    (is (eq :a (focused-name wm)))
+    (run-command wm #'focus-last)
+    (is (eq :f (focused-name wm)))))
+
+;;; The tree-edit commands do nothing while a float has the focus. One test per
+;;; helper, each through a command of its family; the selection made while a
+;;; tile was focused is still there afterwards.
+
+(defun is-inert-with-a-float-focused (command &rest arguments)
+  "Check that COMMAND, called with ARGUMENTS, leaves the cell's tree, its floating list, the seat's
+selection and focus history and the insertion hint as they were, with a float
+focused after a selection made on a tile."
+  (let ((*style* (bare-float-style))
+        (wm (layered-wm '(:a))))
+    (select-up wm 1)
+    (let* ((cell (current-cell wm))
+           (seat (wm-seat wm))
+           (tree (cell-tree cell))
+           (floating (floating-form cell))
+           (selection (seat-selection seat)))
+      (is-true selection "fixture: a selection is made")
+      (take-focus seat cell (window-in wm :f))
+      (is-true (run-command wm #'orrery.commands::float-focused-p)
+               "fixture: a float has the focus")
+      (let ((history (history-names wm)))
+        (apply #'run-command wm command arguments)
+        (is (eq tree (cell-tree cell)) "the tree changed")
+        (is (equal floating (floating-form cell)) "the floating list changed")
+        (is (eq selection (seat-selection seat)) "the selection changed")
+        (is (equal history (history-names wm)) "the focus moved")
+        (is (null (hint-data (cell-hint cell))) "a hint was set")))))
+
+(test grouping-does-nothing-while-a-float-has-the-focus
+  (is-inert-with-a-float-focused #'group-left))
+
+(test an-edit-around-the-focused-window-does-nothing-while-a-float-has-the-focus
+  ;; the edit ignores the window, so only the helper's refusal keeps the tree
+  (is-inert-with-a-float-focused #'orrery.commands::edit-focused-window
+                                 (lambda (tree window)
+                                   (declare (ignore window))
+                                   (container-mirrored tree))))
+
+(test an-edit-through-the-selection-does-nothing-while-a-float-has-the-focus
+  (is-inert-with-a-float-focused #'swap-next))
+
+(test selecting-the-parent-does-nothing-while-a-float-has-the-focus
+  (is-inert-with-a-float-focused #'select-parent))
+
+(test a-selection-change-does-nothing-while-a-float-has-the-focus
+  ;; the change ignores the focus, so only the helper's refusal keeps the selection
+  (is-inert-with-a-float-focused #'orrery.commands::change-selection
+                                 (constantly nil)))
+
+(test stepping-to-a-sibling-does-nothing-while-a-float-has-the-focus
+  (is-inert-with-a-float-focused #'focus-next-sibling))
+
+(test splitting-sets-no-hint-while-a-float-has-the-focus
+  (is-inert-with-a-float-focused #'split-right))
+
+(test cycle-root-rule-still-changes-the-root-while-a-float-has-the-focus
+  (let ((*rules* *cycle-rules*)
+        (wm (layered-wm '(:a :f))))
+    (is (eq :f (focused-name wm)) "fixture: a float is focused")
+    (run-command wm #'cycle-root-rule)
+    (is (eq 'share-v (first (cell-form wm))))))
+
+;;; swap-last trades two tiles only
+
+(defun is-swap-last-inert (focus)
+  "Check that swap-last changes neither the tree nor the focus history of a
+layered WM whose seat has focused FOCUS, the most recent last."
+  (let* ((wm (layered-wm focus))
+         (cell (current-cell wm))
+         (tree (cell-tree cell))
+         (history (history-names wm)))
+    (run-command wm #'swap-last)
+    (is (eq tree (cell-tree cell)) "the tree changed")
+    (is (equal history (history-names wm)) "the focus history changed")))
+
+(test swap-last-does-nothing-with-a-float-as-the-focused-window
+  (is-swap-last-inert '(:a :f)))
+
+(test swap-last-does-nothing-with-a-float-as-the-previous-window
+  (is-swap-last-inert '(:f :a)))
+
+;;; The switcher previews a float
+
+(test a-sibling-step-while-the-switcher-previews-a-float-leaves-the-switch-pending
+  (let* ((wm (preview-candidate (layered-wm '(:f :a))))
+         (seat (wm-seat wm)))
+    (is (eq :f (focused-name wm)) "fixture: the float is previewed")
+    (run-command wm #'focus-next-sibling)
+    (is-true (seat-switch seat) "the switch was discarded")
+    (is (eq :f (focused-name wm)))))
+
+(test focus-other-layer-while-the-switcher-previews-a-float-leaves-the-preview-in-place
+  ;; stored history g f a; the preview is f, so the tile a is the other layer's
+  ;; most recent window
+  (flet ((previewing ()
+           (let ((wm (preview-candidate (layered-wm '(:a :f :g)))))
+             (is (eq :f (focused-name wm)) "fixture: the float is previewed")
+             (run-command wm #'focus-other-layer)
+             wm)))
+    (let ((wm (previewing)))
+      (is-true (seat-switch (wm-seat wm)) "the preview ended")
+      (is (eq :f (focused-name wm)) "the preview is still the focus")
+      (leave-mode (wm-seat wm) :commit t)
+      (is (equal '(:f :a) (subseq (history-names wm) 0 2))
+          "committed: the float, with the tile next"))
+    (let ((wm (previewing)))
+      (leave-mode (wm-seat wm))
+      (is (eq :a (focused-name wm)) "cancelled: the tile"))))
+
+;;; Losing and gaining windows
+
+(defun reap-window (wm name)
+  "Reap the window NAME of WM's current cell as river's close would. Marks it
+closed by hand: REPORT-CLOSED-THROUGH-RIVER needs a protocol proxy, and these
+windows are named by keyword."
+  (setf (window-closed-p (window-in wm name)) t)
+  (reap-sent wm))
+
+(test closing-the-focused-float-focuses-the-next-window-of-the-history
+  (let ((wm (layered-wm '(:g :a :f))))
+    (reap-window wm :f)
+    (is (eq :a (focused-name wm)) "a tile next"))
+  (let ((wm (layered-wm '(:a :g :f))))
+    (reap-window wm :f)
+    (is (eq :g (focused-name wm)) "a float next")))
+
+(test a-window-adopted-while-the-switcher-previews-a-float-leaves-the-float-focused
+  ;; stored history a f b; the preview is f. The new tile n is raised in the
+  ;; stored history, and the candidate stays in front of it
+  (flet ((adopting ()
+           (let ((wm (preview-candidate (layered-wm '(:b :f :a))))
+                 (new (first (adopted-windows :n))))
+             (is (eq :f (focused-name wm)) "fixture: the float is previewed")
+             (is-true (run-command wm #'place-in-context wm (wm-seat wm) new
+                                   (current-context wm)))
+             (is (eq :f (focused-name wm)) "during the preview")
+             wm)))
+    (let ((wm (adopting)))
+      (leave-mode (wm-seat wm) :commit t)
+      (is (equal '(:f :n) (subseq (history-names wm) 0 2))
+          "committed: the float, with the new tile next"))
+    (let ((wm (adopting)))
+      (leave-mode (wm-seat wm))
+      (is (eq :n (focused-name wm)) "cancelled: the new tile"))))

@@ -109,6 +109,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Shift+w          cycle-root-rule: the same, for the root container
 ;;   v                toggle-floating: float the focused window, lifted in
 ;;                    place from its tile, or tile it again
+;;   Shift+v          focus-other-layer: focus the most recent window of the
+;;                    other layer (tiles or floats)
 ;;   i                select-parent: select the container of the selection
 ;;                    (or of the focused window); its outline shows it
 ;;   Shift+i          select-child: select one level back down, towards
@@ -120,7 +122,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Escape           passthrough: every key reaches the window until
 ;;                    Super+Escape
 ;;   n / p            focus-next / focus-previous: the next / previous window
-;;                    in tree order, wrapping (reaches a hidden tab)
+;;                    in its layer's order, wrapping (reaches a hidden tab)
 ;;   Shift+n / Shift+p  swap-next / swap-previous: exchange the selected item
 ;;                    with its next / previous sibling; at the end of its
 ;;                    container, it goes to the other end
@@ -627,7 +629,7 @@ code of its own.
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |
 | `src/session/session.lisp` | connect, the WM thread, `start`/`stop`/`refresh`/`call-in-wm`/`spawn` |
 | `src/session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
-| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `swap-*`, `promote`, `demote`, `rotate-*`, `mirror`, `equalise`, `focus-next-sibling`/`-previous-sibling`, `cycle-rule`, `cycle-root-rule`, `select-parent`, `select-child`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, the context commands (`switch-context`, `last-context`, `attach-orphans`, ...), `*entry-policy*`, the default keymap and its modes |
+| `src/commands/commands.lisp` | `spawn-terminal`, `close-window`, `focus`/`move`/`split`/`group` and their `-left`/`-right`/`-up`/`-down` commands, `focus-last`/`-next`/`-previous`, `focus-other-layer`, `swap-*`, `promote`, `demote`, `rotate-*`, `mirror`, `equalise`, `focus-next-sibling`/`-previous-sibling`, `cycle-rule`, `cycle-root-rule`, `select-parent`, `select-child`, `set-rule`, `set-style`, `move-edge`, `grow-*`/`shrink-*`, the context commands (`switch-context`, `last-context`, `attach-orphans`, ...), `*entry-policy*`, the default keymap and its modes |
 | `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |
 
 <!-- BEGIN:readme-index -->

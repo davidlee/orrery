@@ -46,16 +46,20 @@ centre is nearest FROM's; nil when there are none."
     (car best)))
 
 (defun plan-neighbour (plan window side)
-  "The visible window nearest WINDOW towards SIDE in PLAN, or nil. WINDOW's own
-rect is read even when it is hidden; with no entry the answer is nil. Of the
-other visible entries, those strictly past WINDOW's far edge form the pool, or
-all those whose centre is past WINDOW's when none is (the diagonal fallback).
-The nearest centre wins, a tie going to the earlier entry; no wrap."
+  "The visible window nearest WINDOW towards SIDE in PLAN, or nil. Only windows
+of WINDOW's own layer (see PLAN-LAYER) are candidates, so a tile ignores the
+floats over it and a float ignores the tiles beneath it. WINDOW's own rect is
+read even when it is hidden; with no entry the answer is nil. Of the other
+visible entries, those strictly past WINDOW's far edge form the pool, or all
+those whose centre is past WINDOW's when none is (the diagonal fallback). The
+nearest centre wins, a tie going to the earlier entry; no wrap."
   (let ((me (plan-placement plan window)))
     (when me
       (let* ((from (placement-rect me))
+             (layer (plan-layer plan window))
              (beyond (loop for (other . placed) in (plan-windows plan)
                            when (and (not (eq other window))
+                                     (eq layer (plan-layer plan other))
                                      (placement-visible-p placed)
                                      (beyond-p (placement-rect placed) from side))
                              collect (cons other (placement-rect placed))))
