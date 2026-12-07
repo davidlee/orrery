@@ -188,6 +188,12 @@ its tile or its box."
 tile or its box."
   (toggle-zoom :maximized))
 
+(defcommand toggle-floating ()
+  "Float the focused window, or tile it again."
+  (let ((window (focused-window)))
+    (when window
+      (toggle-floating-in-context *wm* (current-seat) window (current-context)))))
+
 (defun change-selection (function)
   "Store in the current seat the selection FUNCTION returns from the seat's
 selection, the current cell's tree, the seat's focus and its stored history.
@@ -818,6 +824,7 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+Ctrl+Shift+q" close-context)
   ("Super+f" toggle-fullscreen)
   ("Super+m" toggle-maximized)
+  ("Super+v" toggle-floating)
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
   ("Super+i" select-parent)

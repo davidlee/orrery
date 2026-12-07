@@ -95,6 +95,11 @@ width, and likewise for y, width and height. Exact: no rounding."
         (* (rect-width fraction-rect) (rect-width onto))
         (* (rect-height fraction-rect) (rect-height onto))))
 
+(defun rect-moved (rect dx dy)
+  "RECT moved by DX and DY: its origin shifted, its size unchanged."
+  (rect (+ (rect-x rect) dx) (+ (rect-y rect) dy)
+        (rect-width rect) (rect-height rect)))
+
 (defun rect-fraction (rect of)
   "RECT as fractions of the rect OF: the exact inverse of SCALE-RECT. Every
 slot divides by OF's width or height."

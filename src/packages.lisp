@@ -33,7 +33,7 @@ caller-owned memory, and shared memory."))
   (:export
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
-   #:inset-rect #:scale-rect #:rect-fraction #:clamp-offset
+   #:inset-rect #:scale-rect #:rect-moved #:rect-fraction #:clamp-offset
    ;; style
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
    #:ring-reserved-p
@@ -92,7 +92,8 @@ caller-owned memory, and shared memory."))
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-current-p
-   #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:floating-tile
+   #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
+   #:lifted-box #:floating-tile
    #:show-floating #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
    #:active-occurrence
@@ -211,7 +212,8 @@ mailbox and gate locks."))
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id
    #:window-contexts #:window-cells #:attachable-p #:orphans #:attach-to-context
-   #:detach-from-context #:move-to-context #:last-visited-context
+   #:detach-from-context #:move-to-context #:toggle-floating-in-context
+   #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts
    #:remove-context
    ;; the style evaluations read
@@ -346,7 +348,7 @@ mailbox and gate locks."))
    #:split-mode #:group-mode #:resize-mode #:shape-mode
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; the toggles
-   #:toggle-fullscreen #:toggle-maximized
+   #:toggle-fullscreen #:toggle-maximized #:toggle-floating
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child

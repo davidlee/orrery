@@ -417,11 +417,12 @@ context included."
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send
 ;;; the operations the plan implies. The appliers make no decisions.
 
-(defun plan-inputs (wm)
-  "What a plan is evaluated from: (values area focus-history style), the style
-being *STYLE*'s current value. The only place they are chosen."
+(defun plan-inputs (wm &optional (cell (current-cell wm)))
+  "What a plan of CELL, WM's current cell by default, is evaluated from: (values
+area focus-history style), the style being *STYLE*'s current value. The only
+place they are chosen."
   (values (wm-area wm)
-          (seat-focus-history (primary-seat wm) (current-cell wm))
+          (seat-focus-history (primary-seat wm) cell)
           *style*))
 
 (defun wm-zoom-inputs (wm)
@@ -432,12 +433,12 @@ output is laid out."
     (when output
       (make-zoom-inputs #'window-zoom-requested-p (output-rect output)))))
 
-(defun fresh-plan (&optional (wm *wm*))
-  "The plan of the current cell's tree as it is now, evaluated without storing.
-On the WM thread only: CURRENT-CELL's guard runs before PLAN-INPUTS reads any
-WM state."
-  (let ((cell (current-cell wm)))
-    (multiple-value-call #'evaluate-cell cell (plan-inputs wm))))
+(defun fresh-plan (&optional (wm *wm*) (cell (current-cell wm)))
+  "The rule plan of CELL's tree and floating list as it is now, evaluated without
+storing; CELL is the current cell unless one is given, as the toggle reads its
+context's cell. On the WM thread only: without CELL, CURRENT-CELL's guard runs
+before PLAN-INPUTS reads any WM state; a caller passing CELL is already on it."
+  (multiple-value-call #'evaluate-cell cell (plan-inputs wm cell)))
 
 (defun arrange (wm)
   "Replan the current cell in WM's area, showing the zoom its active window's

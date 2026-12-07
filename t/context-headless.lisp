@@ -227,3 +227,85 @@ and the measurement fails."
   (is (plusp (length (timing-problems '(10.0) "no render matched" 50))))
   (is (plusp (length (timing-problems '() nil 50))))
   (is (plusp (length (timing-problems (loop repeat 30 collect 60.0) nil 50)))))
+
+;;; toggle-floating on a real compositor (SL-016 PHASE-05, REQ-016 criteria 1
+;;; and 4). The tests call the command on the WM thread, bind no key and install
+;;; their own tree; the style is theirs, so no default is read. The padding
+;;; change is a live set-style: the suite cannot resize an output.
+
+(defun window-standing (window)
+  "What the WM thread has of WINDOW now: a list (:SHOWN placed-visibly :FOCUSED
+primary-seat-focus :FLOATING in-the-floating-list :CONTEXT the-current-context),
+each a boolean but the context."
+  (in-wm (let* ((cell (current-cell))
+                (placement (plan-placement (cell-plan cell) window)))
+           (list :shown (and placement (placement-visible-p placement) t)
+                 :focused (eq window (seat-focus (current-seat) cell))
+                 :floating (and (find window (floating-form cell) :key #'car) t)
+                 :context (current-context)))))
+
+(test toggling-a-window-floating-and-back-keeps-it-shown-and-focused-in-its-context
+  (with-session (nil (bare-float-style))
+    (with-observer
+      (let ((a (tile-two-windows))
+            (context (in-wm (current-context))))
+        (is (equal (list :shown t :focused t :floating nil :context context)
+                   (window-standing a))
+            "fixture")
+        (in-wm-settled (toggle-floating))
+        (await-plan-sizes)
+        (is (equal (list :shown t :focused t :floating t :context context)
+                   (window-standing a))
+            "floated")
+        (in-wm-settled (toggle-floating))
+        (await-plan-sizes)
+        (is (equal (list :shown t :focused t :floating nil :context context)
+                   (window-standing a))
+            "tiled again")))))
+
+(test a-floats-box-survives-a-set-style-of-the-padding-and-a-second-toggle
+  (with-session (nil (bare-float-style))
+    (with-observer
+      (let ((a (tile-two-windows)))
+        (in-wm-settled (toggle-floating))
+        (await-plan-sizes)
+        (let ((box (in-wm (floating-box (current-cell) a)))
+              (before (shown-rect a))
+              (count (observed-manage-count)))
+          (set-style :padding '(20 30 40 50))
+          (is-true (await-manage-quiet count) "the WM never went quiet")
+          (await-plan-sizes)
+          (is (equalp box (in-wm (floating-box (current-cell) a))) "the box was changed")
+          (is (equal (in-wm (rect-form (floating-tile box (wm-area *wm*) *style*)))
+                     (shown-rect a))
+              "the float is not the box placed in the new padded area")
+          (is (not (equal before (shown-rect a))) "fixture: the padding moved nothing")
+          (in-wm-settled (toggle-floating))
+          (in-wm-settled (toggle-floating))
+          (is (equalp box (in-wm (floating-box (current-cell) a)))
+              "floating it again made a new box"))))))
+
+(test a-float-hanging-over-the-left-edge-is-shown-with-its-margin-inside
+  (with-session (nil (bare-float-style))
+    (with-observer
+      (with-request-observer (rwm:river-window-v1 rwm:river-node-v1)
+        (let* ((a (tile-two-windows))
+               (proxy (in-wm (window-proxy a)))
+               (node (in-wm (orrery.wm::window-node a)))
+               (start (length (observed-requests))))
+          (in-wm-settled (setf (floating-box (current-cell) a) (rect -1/4 1/4 1/2 1/2))
+                         (float-window (current-cell) a))
+          (await-plan-sizes)
+          (destructuring-bind (x y width height) (shown-rect a)
+            (declare (ignore height))
+            (is (minusp x) "fixture: the float does not hang over the left edge")
+            (is (>= (+ x width) 32) "less than the margin is inside the area")
+            (let ((requests (nthcdr start (observed-requests))))
+              (is-true (find-if (lambda (entry)
+                                  (and (eq 'rwm:river-window-v1-show (first entry))
+                                       (eq proxy (second entry))))
+                                requests)
+                       "the window was not shown")
+              (is-true (member (list 'rwm:river-node-v1-set-position node x y) requests
+                               :test #'equal)
+                       "the window was not placed at (~D ~D)" x y))))))))

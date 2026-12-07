@@ -264,6 +264,33 @@ window no cell holds; true when it placed the window."
         (window-arrived wm seat window context)
         t))))
 
+(defun toggle-floating-in-context (wm seat window context)
+  "Float WINDOW in CONTEXT's cell, lifted in place from its rule plan when it has
+no box yet, or tile it again at ENTRY-POSITION's place for SEAT. The box stays on
+the window, and with it the marks, the focus and the context; SEAT's selection is
+cleared whenever the cell changed. Nothing when the cell holds WINDOW in neither
+layer, or when no box can be made for it, which the rule plan decides. True when
+it changed the cell."
+  (check-context-member wm context)
+  (let ((cell (context-cell context)))
+    (flet ((changed ()
+             (when seat
+               (setf (seat-selection seat) nil))
+             t))
+      (cond ((floating-entry (cell-floating cell) window)
+             (unfloat-window cell window (entry-position context cell seat))
+             (changed))
+            ((tree-child (cell-tree cell) window)
+             (when (or (floating-box cell window)
+                       (setf (floating-box cell window)
+                             (let ((plan (fresh-plan wm cell)))
+                               (lifted-box (plan-placement plan window)
+                                           (plan-area plan)
+                                           (plan-style plan)))))
+               (float-window cell window)
+               (clear-hint cell (list window))
+               (changed)))))))
+
 (defun attach-to-context (wm seat window context)
   "Place WINDOW in CONTEXT; refuse and change nothing when it is not
 attachable. Otherwise what PLACE-IN-CONTEXT returns."

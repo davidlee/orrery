@@ -76,6 +76,11 @@ differs from one placed without any of them."
               :padding '(4 6 8 10) :inner-gap 8
               :rings '((2 #xff0000ff #x00ff00ff))))
 
+(defun bare-float-style ()
+  "A style whose only non-zero values are the float's: an offset of (16 16) and a
+margin of 32. No padding, gap or ring, so a tile and its placement are one rect."
+  (test-style :float-offset '(16 16) :float-margin 32))
+
 (defun worked-float-style (&rest keys)
   "The style of the floating worked example: padding 4 on every side, inner gap
 8, one reserved ring of 3 (so a tile is inset by 7 on every side) and a

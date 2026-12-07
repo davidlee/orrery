@@ -14,10 +14,6 @@
   "A WM as CONTEXTS-WM builds it, with one laid-out output whose proxy is :OUT."
   (wm-with-output (apply #'contexts-wm home-windows other-contexts) :out))
 
-(defun shown-plan (wm)
-  "The plan WM's current cell stores: what is on screen."
-  (cell-plan (current-cell wm)))
-
 (defun fullscreen-start (window output)
   "The calls that tell WINDOW's client it is fullscreen on OUTPUT."
   (let ((proxy (window-proxy window)))
@@ -812,3 +808,53 @@ one laid-out output whose proxy is :OUT."
       (run-command wm #'orrery.wm::client-requests wm a :fullscreen nil)
       (is (equal '(nil nil) (marks-in-cells wm a :fullscreen)))
       (is (equal '(:on :on) (marks-in-cells wm a :maximized))))))
+
+;;; One window, floated and zoomed (SL-016 PHASE-05, design § Zoom). Under the
+;;; bare float style the padded area is the whole 800 by 600 output, and the
+;;; window's first box lifts its tile by (16 16).
+
+(defun shown-window-form (wm window)
+  "WINDOW's placement in the plan WM arranges for its current cell, as (x y
+width height)."
+  (arranged wm)
+  (window-form (shown-plan wm) window))
+
+(test a-lone-window-floated-zoomed-and-tiled-again-is-shown-right-at-every-step
+  (let ((*style* (bare-float-style)))
+    (destructuring-bind (w) (adopted-windows :w)
+      (let* ((wm (floatable-wm (list w) :focus (list w)))
+             (cell (current-cell wm))
+             (whole '(0 0 800 600)))
+        (is (equal whole (shown-window-form wm w)) "1: one tile")
+        (run-command wm #'toggle-floating)
+        (is (null (tree-windows (cell-tree cell))) "2: the tree is empty")
+        (is (equal (list (list w)) (floating-form cell)))
+        (is (equal '(16 16 800 600) (shown-window-form wm w)) "2: at its lifted box")
+        (is (null (plan-containers (shown-plan wm))) "2: no container entry")
+        (run-command wm #'toggle-maximized)
+        (is (equal whole (shown-window-form wm w)) "3: maximised, as at step 1")
+        (is (null (plan-containers (shown-plan wm))) "3: no container entry")
+        (run-command wm #'toggle-maximized)
+        (is (equal '(16 16 800 600) (shown-window-form wm w)) "4: back at its box")
+        (run-command wm #'toggle-floating)
+        (is (equal (list w) (tree-windows (cell-tree cell))) "5: the only tile")
+        (is (null (floating-form cell)))
+        (is (equal whole (shown-window-form wm w)) "5: as at step 1")))))
+
+(test an-unsendable-float-is-tiled-by-focusing-it-and-toggling
+  ;; the box is 10 million times the area wide: its tile overflows 32 bits, and
+  ;; the cell's plan is empty while it floats
+  (let ((*style* (bare-float-style)))
+    (destructuring-bind (w) (adopted-windows :w)
+      (let* ((wm (floatable-wm '() :floating (list (list w '(0 0 10000000 1) '()))))
+             (plan nil))
+        (is-true (warnings-from (lambda () (setf plan (fresh-plan wm))))
+                 "fixture: the float is unsendable")
+        (is (null (plan-windows plan)) "fixture: the plan is empty")
+        (is (null (primary-focus wm)) "fixture: no focus in the cell")
+        (is (null (command-warnings wm #'focus-window w)))
+        (run-command wm #'toggle-floating)
+        (is (equal (list w) (tree-windows (cell-tree (current-cell wm)))))
+        (is (null (floating-form (current-cell wm))))
+        (is-true (placement-visible-p (plan-placement (fresh-plan wm) w))
+                 "the cell has a plan again")))))

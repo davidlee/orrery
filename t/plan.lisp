@@ -2255,3 +2255,77 @@ list of fractions, in AREA with STYLE."
                                                        :style style)
                          'f))
         "the same box in an ordinary area is sendable")))
+
+;;; lifted-box and leaf-outset (SL-016 PHASE-05). The first box of a window
+;;; that floats is its tile, moved by the float offset, as fractions of the
+;;; padded area; placing it again gives the moved tile back.
+
+(defun lifted-box-in-worked-area (placement-form offset)
+  "The box LIFTED-BOX gives the visible placement PLACEMENT-FORM, (x y width
+height), in *WORKED-AREA* under the worked float style with float offset OFFSET,
+or NIL."
+  (lifted-box (placement (apply #'rect placement-form)) *worked-area*
+              (worked-float-style :float-offset offset)))
+
+;;; Rows: the float offset, a placement, and the tile it comes back as, by hand:
+;;; the placement grown by the inset of 7, moved by the offset. The area is
+;;; (0 30 1920 1050), its padded area (4 34 1912 1042) and its far edges x 1916,
+;;; y 1076; the float margin of 32 is kept by every row, so the clamp inside
+;;; FLOATING-TILE moves none of them: the comparisons are before the clamp.
+(defparameter *lifted-tile-rows*
+  '(("an interior tile"       (16 16)  (111 141 200 150) (120 150 214 164))
+    ("a negative offset"      (24 -12) (111 141 200 150) (128 122 214 164))
+    ("the design example"     (16 16)  (11 41 942 1028)  (20 50 956 1042))
+    ("a tile at the right edge" (16 16) (967 41 942 1028) (976 50 956 1042))
+    ("a tile at the bottom edge" (16 16) (207 783 286 286) (216 792 300 300))
+    ("a tile at the bottom right corner" (16 16) (967 783 942 286) (976 792 956 300)))
+  "Rows (NAME OFFSET PLACEMENT TILE) of the round trip.")
+
+(test lifted-box-placed-again-gives-the-tile-moved-by-the-float-offset
+  (loop for (name offset placement-form tile-form) in *lifted-tile-rows*
+        for style = (worked-float-style :float-offset offset)
+        for box = (lifted-box-in-worked-area placement-form offset)
+        do (is-true box "~A: no box" name)
+           (when box
+             (is (equal tile-form (rect-form (floating-tile box *worked-area* style)))
+                 "~A" name))))
+
+(test lifted-box-of-the-design-example-is-the-worked-fractions
+  (is (equal '(2/239 8/521 1/2 1)
+             (rect-form (lifted-box-in-worked-area '(11 41 942 1028) '(16 16))))))
+
+(test lifted-box-is-nil-without-a-visible-placement-with-area-to-lift
+  (let ((style (worked-float-style)))
+    (is (null (lifted-box nil *worked-area* style)) "no placement")
+    (is (null (lifted-box (placement (rect 11 41 942 1028) nil) *worked-area* style))
+        "a hidden placement")
+    (is (null (lifted-box (placement (rect 11 41 0 1028)) *worked-area* style))
+        "no width")
+    (is (null (lifted-box (placement (rect 11 41 942 0)) *worked-area* style))
+        "no height")
+    (is (null (lifted-box (placement (rect 11 41 942 1028)) nil style))
+        "no area")))
+
+(test lifted-box-is-nil-when-the-padded-area-has-no-width-or-no-height
+  ;; a custom rule can place a window visibly there: the box would divide by 0
+  (let ((visible (placement (rect 11 41 20 20)))
+        (area (rect 0 0 20 20)))
+    (is (null (lifted-box visible area (worked-float-style :padding '(0 10 0 10))))
+        "no width")
+    (is (null (lifted-box visible area (worked-float-style :padding '(10 0 10 0))))
+        "no height")))
+
+(test leaf-outset-undoes-the-leaf-steps-inset-for-odd-and-even-gaps-and-a-ring
+  ;; gap 5 splits 2 before and 3 after, gap 8 splits 4 and 4; the ring adds 3
+  ;; each side. By hand: tile (10 20 100 80) gives (15 25 89 69) under the odd
+  ;; gap (insets 5 top left, 6 right bottom) and (17 27 86 66) under the even one.
+  (dolist (row '((5 (15 25 89 69)) (8 (17 27 86 66)) (0 (13 23 94 74))))
+    (destructuring-bind (gap placement-form) row
+      (let ((style (test-style :inner-gap gap :rings '((3 0 0)))))
+        (is (equal placement-form
+                   (rect-form (placement-rect
+                               (leaf-placement (rect 10 20 100 80) t style))))
+            "fixture: gap ~D" gap)
+        (is (equal '(10 20 100 80)
+                   (rect-form (leaf-outset (apply #'rect placement-form) style)))
+            "gap ~D" gap)))))

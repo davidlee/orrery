@@ -174,6 +174,23 @@ PROXY; return WM."
   "A WM that MINTER serves, with the default context and cell: none is passed."
   (make-instance 'wm :minter minter))
 
+(defun shown-plan (wm)
+  "The plan WM's current cell stores: what is on screen."
+  (cell-plan (current-cell wm)))
+
+(defun floatable-wm (tiles &key focus floating (policy :after-focused))
+  "A WM whose current cell tiles TILES, windows, in a SHARE-H and floats FLOATING,
+a list of (WINDOW BOX [MARKS]) as for MAKE-TEST-WM; the primary seat focuses
+FOCUS, windows, the most recent last. One laid-out output, :OUT, 800 by 600.
+The context places a window entering its tree by POLICY. Every window is
+registered with the WM."
+  (let ((wm (wm-with-output
+             (make-test-wm :tree (list* 'share-h nil tiles) :focus focus
+                           :floating floating)
+             :out 800 600)))
+    (setf (context-new-window-policy (current-context wm)) policy)
+    (apply #'register-windows wm (append tiles (mapcar #'first floating)))))
+
 (defun primary-focus (wm)
   "The window the primary seat of WM has in focus in its current cell, or NIL."
   (seat-focus (first (wm-seats wm)) (current-cell wm)))

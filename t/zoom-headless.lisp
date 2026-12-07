@@ -84,3 +84,34 @@ one: the window then sits at the size it had before."
           (is-true (await-observed-sizes (list (cons proxy tiled)))
                    "the window never went back to ~S" tiled)
           (is (equal tiled (in-wm (list (window-width window) (window-height window))))))))))
+
+(test a-float-made-fullscreen-and-back-returns-to-its-box
+  "toggle-floating lifts the window to a box; fullscreen takes it to the whole
+output; ending the fullscreen puts it back at the same position and size."
+  (with-session (nil (bare-float-style))
+    (with-observer
+      (with-request-observer (rwm:river-window-v1 rwm:river-window-manager-v1)
+        (let* ((window (tile-two-windows))
+               (proxy (in-wm (window-proxy window)))
+               (output (in-wm (orrery.wm::output-rect (orrery.wm::laid-out-output *wm*))))
+               (whole (list (rect-width output) (rect-height output))))
+          (in-wm-settled (toggle-floating))
+          (await-plan-sizes)
+          (let* ((box (shown-rect window))
+                 (box-size (cddr box)))
+            (is (not (equal whole box-size)) "fixture: the box is the whole output")
+            (is-true (toggled-sequence 'rwm:river-window-v1-fullscreen proxy
+                                       #'toggle-fullscreen)
+                     "no manage sequence sent fullscreen")
+            (is-true (await-observed-sizes (list (cons proxy whole)))
+                     "the window never reported the output's size ~S" whole)
+            (is-true (toggled-sequence 'rwm:river-window-v1-exit-fullscreen proxy
+                                       #'toggle-fullscreen)
+                     "no manage sequence sent exit_fullscreen")
+            (is-true (await-observed-sizes (list (cons proxy box-size)))
+                     "the window never went back to ~S" box-size)
+            (is (equal box (shown-rect window)))
+            ;; the entry keeps the :fullscreen :off mark the toggle left
+            (is (equal (list window)
+                       (in-wm (mapcar #'first (floating-form (current-cell)))))
+                "the window no longer floats")))))))

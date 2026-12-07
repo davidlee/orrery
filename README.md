@@ -107,6 +107,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   w                cycle-rule: the rule of the selection's container, through
 ;;                    orrery:*rules*
 ;;   Shift+w          cycle-root-rule: the same, for the root container
+;;   v                toggle-floating: float the focused window, lifted in
+;;                    place from its tile, or tile it again
 ;;   i                select-parent: select the container of the selection
 ;;                    (or of the focused window); its outline shows it
 ;;   Shift+i          select-child: select one level back down, towards

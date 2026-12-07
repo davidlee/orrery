@@ -261,6 +261,13 @@ hidden placement keeps the inset rect."
                                     (leaf-insets style))))
     (placement inset (and visible-p (has-area-p inset)))))
 
+(defun leaf-outset (rect style)
+  "RECT grown by the four amounts of LEAF-INSETS: the tile a placement RECT was
+made from, the inverse of the inset inside LEAF-PLACEMENT. Whole pixels for an
+integer placement."
+  (multiple-value-bind (top right bottom left) (leaf-insets style)
+    (inset-rect rect (- top) (- right) (- bottom) (- left))))
+
 (defun border-box (window-rect style)
   "WINDOW-RECT grown by STYLE's reserved ring width on every side. A window
 without area has no border box; callers decide what that means."
@@ -383,6 +390,24 @@ invalid-placements when a rule's or a reserve's result cannot be used."
                      (unsendable-float-window condition))))
   (:documentation "A float's tile is outside river's signed 32-bit range."))
 
+(defun lifted-box (placement area style)
+  "The first box of a window floating with PLACEMENT in AREA under STYLE: the
+placement's tile, LEAF-OUTSET of its rect, moved by STYLE's float offset and
+written as fractions of the padded area. NIL when no box can be made: no
+placement, one not visible or without area, or a padded area without width or
+height, which no fraction could be taken of. The box is stored as computed, so
+a tile at the area's edge overhangs, as the placement clamp expects."
+  (let ((padded (and area (padded-area area style))))
+    (when (and placement
+               (placement-visible-p placement)
+               (has-area-p (placement-rect placement))
+               padded
+               (has-area-p padded))
+      (destructuring-bind (dx dy) (style-float-offset style)
+        (rect-fraction (rect-moved (leaf-outset (placement-rect placement) style)
+                                   dx dy)
+                       padded)))))
+
 (defun floating-tile (box area style)
   "The tile of BOX, a rect of fractions, in AREA with STYLE: BOX scaled onto the
 padded area, rounded, inset by LEAF-INSETS to its placement, then moved so the
@@ -392,8 +417,7 @@ AREA; the clamp only moves. BOX is not modified."
          (placement (multiple-value-call #'inset-rect tile (leaf-insets style))))
     (multiple-value-bind (dx dy)
         (clamp-offset placement area (style-float-margin style))
-      (rect (+ (rect-x tile) dx) (+ (rect-y tile) dy)
-            (rect-width tile) (rect-height tile)))))
+      (rect-moved tile dx dy))))
 
 (defun show-floating (plan floating)
   "PLAN with one window entry per floating entry of FLOATING, ((child . box)

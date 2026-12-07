@@ -173,6 +173,12 @@ in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
   "The current cell's stored plan, read on the WM thread."
   (in-wm (cell-plan (current-cell))))
 
+(defun shown-rect (window)
+  "The rect WINDOW has in the current cell's stored plan, as (x y width height),
+or NIL when the plan does not place it. Read on the WM thread."
+  (let ((placement (plan-placement (current-plan) window)))
+    (and placement (rect-form (placement-rect placement)))))
+
 (defun tree-window-count ()
   "How many windows the current cell's tree holds."
   (length (tree-windows (current-tree))))
@@ -444,6 +450,18 @@ then none for a while."
   "Run BODY on the WM thread as IN-WM does; return once the WM is quiet. See
 CALL-IN-WM-SETTLED."
   `(call-in-wm-settled (lambda () ,@body)))
+
+(defun tile-two-windows ()
+  "Spawn two foot windows, tile them as (share-h () a b), focus the first and
+wait for both to report their planned sizes; return (values a b), the windows.
+Needs an observer (IN-WM-SETTLED)."
+  (spawn-windows 2)
+  (await-plan-sizes)
+  (let ((leaves (named-windows '(a b))))
+    (in-wm-settled (install-tree '(share-h () a b) leaves)
+                   (setf (seat-focus (current-seat) (current-cell)) (leaf 'a leaves)))
+    (await-plan-sizes)
+    (values (leaf 'a leaves) (leaf 'b leaves))))
 
 ;;; A passive observer of the requests orrery sends, for tests that check what
 ;;; orrery asked river for and in what order (EX-6). The generated request

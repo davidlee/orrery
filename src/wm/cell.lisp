@@ -11,8 +11,8 @@
 ;;; EDIT-FLOATING is the only writer of the floating list; its users are
 ;;; FLOAT-WINDOW, UNFLOAT-WINDOW, ADD-FLOATING, CELL-REMOVE-WINDOWS and
 ;;; EDIT-MARKS on a float. REPLAN and CELL-REMOVE-WINDOWS are the only writers
-;;; of the plan. SET-HINT, TAKE-HINT and CELL-REMOVE-WINDOWS are the only
-;;; writers of the insertion hint. Everything else reads CELL-TREE, the
+;;; of the plan. SET-HINT, TAKE-HINT, CLEAR-HINT and CELL-REMOVE-WINDOWS are the
+;;; only writers of the insertion hint. Everything else reads CELL-TREE, the
 ;;; floating list through FLOATING-INPUT, and CELL-PLAN; only the tests read
 ;;; CELL-HINT.
 
@@ -185,6 +185,13 @@ return it."
   "Return CELL's insertion hint, or NIL, and clear it: a hint is used once."
   (shiftf (cell-%hint cell) nil))
 
+(defun clear-hint (cell windows)
+  "Clear CELL's insertion hint when its target is among WINDOWS: a hint names a
+tile, and WINDOWS have left the tiles."
+  (let ((hint (cell-%hint cell)))
+    (when (and hint (member (hint-target hint) windows))
+      (setf (cell-%hint cell) nil))))
+
 (defun evaluate-cell (cell area history style)
   "The rule plan of CELL's tree and floating list in AREA with STYLE, where
 HISTORY is the focus history, most recent first: the tiles, then the floats
@@ -227,9 +234,7 @@ escapes evaluation leaves it empty."
 WINDOWS, and remove WINDOWS from its tree and floating list, writing each only
 when it changed. Windows the cell does not hold are ignored."
   (setf (cell-%plan cell) (make-plan))
-  (let ((hint (cell-%hint cell)))
-    (when (and hint (member (hint-target hint) windows))
-      (setf (cell-%hint cell) nil)))
+  (clear-hint cell windows)
   (multiple-value-bind (tree floating)
       (without-windows (cell-tree cell) (cell-%floating cell) windows)
     (store-collections cell tree floating)))

@@ -1452,3 +1452,197 @@ doc cannot drift from them. Each anchor stays inside one line of the docstring."
         (is (eq window found) "the move replaced the window object")
         (is (eq id (window-id found)) "the move replaced the window's id")
         (is (equal before (window-attributes found)) "the move lost the record")))))
+
+;;; toggle-floating (SL-016 PHASE-05): the focused window floats, lifted in
+;;; place, or is tiled again. Each test states its style, the policy of the
+;;; WM (FLOATABLE-WM) and what it reads; the windows are real, since a symbol
+;;; cannot hold a box. Four tiles in 800 by 600 under the bare float style
+;;; are 200 wide: b's tile (200 0 200 600) lifts to (216 16 200 600), the box
+;;; (27/100 2/75 1/4 1).
+
+(defun toggle-floating-wm (&key (focus-names '(a b)) (policy :after-focused))
+  "(values wm a b c d): FLOATABLE-WM over four tiles a, b, c, d, the primary seat
+focusing the windows named in FOCUS-NAMES, the last most recent, the context's
+policy POLICY."
+  (destructuring-bind (a b c d) (adopted-windows :a :b :c :d)
+    (values (floatable-wm (list a b c d)
+                          :focus (mapcar (lambda (name)
+                                           (ecase name (a a) (b b) (c c) (d d)))
+                                         focus-names)
+                          :policy policy)
+            a b c d)))
+
+(test toggling-a-focused-tile-floats-it-in-its-context-and-toggling-again-tiles-it
+  (let ((*style* (bare-float-style)))
+    (multiple-value-bind (wm a b c d) (toggle-floating-wm)
+      (let ((context (current-context wm))
+            (cell (current-cell wm)))
+        (run-command wm #'toggle-floating)
+        (is (equal (list 'share-h nil a c d) (cell-form wm)) "its tile is freed")
+        (is (equal (list (list b)) (floating-form cell)))
+        (is (eq b (primary-focus wm)))
+        (is (eq context (current-context wm)))
+        (is (equal '((0 0 267 600) (267 0 266 600) (533 0 267 600))
+                   (mapcar (lambda (window) (window-form (fresh-plan wm) window))
+                           (list a c d)))
+            "the others share the freed room")
+        (is (equal '(216 16 200 600) (window-form (fresh-plan wm) b)))
+        (run-command wm #'toggle-floating)
+        (is (equal (list 'share-h nil a b c d) (cell-form wm)) "after the tile it follows")
+        (is (null (floating-form cell)))
+        (is (eq b (primary-focus wm)))
+        (is (eq context (current-context wm)))))))
+
+(test floating-a-tile-stores-its-lifted-box-its-tile-moved-by-the-float-offset
+  (let ((*style* (bare-float-style)))
+    (multiple-value-bind (wm a b) (toggle-floating-wm)
+      (declare (ignore a))
+      (run-command wm #'toggle-floating)
+      (is (equal '(27/100 2/75 1/4 1) (rect-form (floating-box (current-cell wm) b)))))))
+
+(test a-window-floated-tiled-and-floated-again-has-the-box-it-had-the-first-time
+  ;; policy :last tiles b elsewhere, so a box made afresh would differ
+  (let ((*style* (bare-float-style)))
+    (multiple-value-bind (wm a b c d) (toggle-floating-wm :policy :last)
+      (let ((cell (current-cell wm)))
+        (run-command wm #'toggle-floating)
+        (let ((box (floating-box cell b)))
+          (run-command wm #'toggle-floating)
+          (is (equal (list 'share-h nil a c d b) (cell-form wm)) "fixture: b moved")
+          (run-command wm #'toggle-floating)
+          (is (equalp box (floating-box cell b))))))))
+
+(test floating-a-maximised-tile-leaves-it-maximised-and-ending-the-zoom-shows-its-lifted-box
+  (let ((*style* (bare-float-style)))
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (floatable-wm (list a b) :focus (list a)))
+             (cell (current-cell wm)))
+        (mark-in-cell cell a :maximized :on)
+        (run-command wm #'toggle-floating)
+        (is (equal (list (list* a '(:maximized :on))) (floating-form cell)))
+        (arranged wm)
+        (is (eq :maximized (plan-zoom-of (shown-plan wm) a)))
+        (run-command wm #'toggle-maximized)
+        (arranged wm)
+        (is (null (plan-zoom-of (shown-plan wm) a)))
+        (is (equal '(16 16 400 600) (window-form (shown-plan wm) a)))))))
+
+(test unfloating-lands-after-the-tile-focused-earlier-under-after-focused
+  (let ((*style* (bare-float-style)))
+    (destructuring-bind (a c f) (adopted-windows :a :c :f)
+      (let ((wm (floatable-wm (list a c) :floating (floats-in-box f) :focus (list a f)
+                                         :policy :after-focused)))
+        (run-command wm #'toggle-floating)
+        (is (equal (list 'share-h nil a f c) (cell-form wm)))
+        (is (null (floating-form (current-cell wm))))))))
+
+(test unfloating-lands-beside-the-tile-focused-earlier-under-a-split-hint-on-it
+  (let ((*style* (bare-float-style)))
+    (destructuring-bind (a c f) (adopted-windows :a :c :f)
+      (let ((wm (floatable-wm (list a c) :floating (floats-in-box f) :focus (list a f)
+                                         :policy :after-focused)))
+        (set-hint (current-cell wm) a :bottom)
+        (run-command wm #'toggle-floating)
+        (is (equal (list 'share-h nil (list 'share-v nil a f) c) (cell-form wm)))))))
+
+(test unfloating-into-an-empty-tree-makes-the-window-the-only-tile
+  (let ((*style* (bare-float-style)))
+    (destructuring-bind (f) (adopted-windows :f)
+      (let* ((wm (floatable-wm '() :floating (floats-in-box f) :focus (list f)))
+             (cell (current-cell wm)))
+        (run-command wm #'toggle-floating)
+        (is (equal (list f) (tree-windows (cell-tree cell))))
+        (is (null (floating-form cell)))
+        (is (equalp (apply #'rect *float-box*) (floating-box cell f)) "the box stays")
+        (is (eq f (primary-focus wm)))))))
+
+(defun no-room-style ()
+  "The bare float style with padding that leaves no width: no tile has room."
+  (test-style :padding '(0 400 0 400) :float-offset '(16 16) :float-margin 32))
+
+(defun is-toggle-refused (wm window)
+  "Check that toggling WINDOW, focused in WM's current cell and tiled there,
+changes nothing: it is no float, has no box, the tree is the same object, and
+a hint on it and the seat's selection survive."
+  (let* ((cell (current-cell wm))
+         (seat (wm-seat wm))
+         (tree (progn (select-up wm 1) (cell-tree cell)))
+         (selection (seat-selection seat)))
+    (set-hint cell window :bottom)
+    (run-command wm #'toggle-floating)
+    (is (eq tree (cell-tree cell)) "the tree changed")
+    (is (null (floating-form cell)) "the window floats")
+    (is (null (floating-box cell window)) "the window was given a box")
+    (is (eq window (primary-focus wm)))
+    (is (equal (list window :bottom) (hint-data (cell-hint cell))) "the hint was cleared")
+    (is (eq selection (seat-selection seat)) "the selection was cleared")))
+
+(test toggling-a-window-with-no-visible-placement-changes-nothing
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let ((*style* (bare-float-style)))
+      (is-toggle-refused (register-windows (make-test-wm :tree (list 'share-h nil a b)
+                                                         :focus (list b))
+                                           a b)
+                         b)) ; no output, so no area
+    (let ((*style* (no-room-style)))
+      (is-toggle-refused (floatable-wm (list a b) :focus (list b)) b))))
+
+(test toggling-a-fullscreen-window-whose-tile-has-no-room-changes-nothing
+  (let ((*style* (no-room-style)))
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let ((wm (floatable-wm (list a b) :focus (list b))))
+        (mark-in-cell (current-cell wm) b :fullscreen :on)
+        (is-toggle-refused wm b)
+        (is (equal '(:on) (marks-in-cells wm b :fullscreen)) "no longer fullscreen")))))
+
+(test floating-the-hints-target-clears-the-hint-and-a-hint-on-another-window-stays
+  (let ((*style* (bare-float-style)))
+    (multiple-value-bind (wm a b) (toggle-floating-wm)
+      (declare (ignore a))
+      (set-hint (current-cell wm) b :bottom)
+      (run-command wm #'toggle-floating)
+      (is (null (hint-data (cell-hint (current-cell wm))))))
+    (multiple-value-bind (wm a b) (toggle-floating-wm)
+      (declare (ignore b))
+      (set-hint (current-cell wm) a :bottom)
+      (run-command wm #'toggle-floating)
+      (is (equal (list a :bottom) (hint-data (cell-hint (current-cell wm))))))))
+
+(test toggling-clears-the-seats-selection-both-ways
+  (let ((*style* (bare-float-style)))
+    (multiple-value-bind (wm a b) (toggle-floating-wm)
+      (declare (ignore a))
+      (select-up wm 1)
+      (is-true (seat-selection (wm-seat wm)) "fixture: nothing is selected")
+      (run-command wm #'toggle-floating)
+      (is (eq b (primary-focus wm)) "fixture: b floated")
+      (is (null (seat-selection (wm-seat wm))) "tile to float"))
+    (destructuring-bind (a c f) (adopted-windows :a :c :f)
+      (let* ((wm (floatable-wm (list a c) :floating (floats-in-box f) :focus (list a)))
+             (seat (wm-seat wm)))
+        (select-up wm 1)
+        (is-true (seat-selection seat) "fixture: nothing is selected")
+        (setf (seat-focus seat (current-cell wm)) f)
+        (run-command wm #'toggle-floating)
+        (is (equal (list 'share-h nil a f c) (cell-form wm)) "fixture: f tiled")
+        (is (null (seat-selection seat)) "float to tile")))))
+
+(test toggle-floating-in-context-answers-whether-it-changed-the-cell
+  (let ((*style* (bare-float-style)))
+    (multiple-value-bind (wm a b) (toggle-floating-wm)
+      (declare (ignore a))
+      (let ((seat (wm-seat wm))
+            (context (current-context wm))
+            (stranger (first (adopted-windows :stranger))))
+        (is-true (run-command wm #'toggle-floating-in-context wm seat b context))
+        (is-false (run-command wm #'toggle-floating-in-context wm seat stranger context)
+                  "a window the cell does not hold")
+        (is (equal (list (list b)) (floating-form (current-cell wm))))))))
+
+(test toggle-floating-with-no-focused-window-changes-nothing
+  (let ((*style* (bare-float-style)))
+    (multiple-value-bind (wm) (toggle-floating-wm :focus-names '())
+      (let ((tree (cell-tree (current-cell wm))))
+        (run-command wm #'toggle-floating)
+        (is (eq tree (cell-tree (current-cell wm))))
+        (is (null (floating-form (current-cell wm))))))))
