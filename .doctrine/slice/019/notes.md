@@ -119,6 +119,24 @@ current.
 - Gate (fresh `nix develop`, workspace): 9206/9206, lint 0; perturb 19/19, exit 0. Unit 5.5 s (CHR-027, advisory).
 - Commit be8586a9. Flipped completed, then `record-delta 19 PHASE-04 --commit be8586a9 --force`. verify-vt: PHASE-04 VT-1..VT-5 PASS.
 
+### Runs, PHASE-05 (C5)
+
+- Ledger staleness: 26 governing rows, quotes verbatim (rev 68). Fresh. Pi copy: workspace `.doctrine/state/slice/019/phase-05-ledger-rows.txt`.
+- Sonnet (capsule-worker; reason: contract rows transcribed from the design incl. the codec round trip, each test setting its own policy): 6 rows in t/tree.lisp and t/restart-state.lisp. Red: 9214 checks, 4 failing, all for intended reasons (`policy-position`'s `ecase` on `:first-in-focused`; the decoder rejecting the policy). Green before code: `first-in-an-absent-window-goes-last` (guard: `resolve-position` unchanged) and `first-in-focused-gives-way-to-a-hint-on-the-anchor` (the hint branch returns before the `ecase`).
+- pi implement, code: 11 req, $0.011; first pass green, lint 0. C5 turned `tree-insert`'s kind `cond` into a `case`.
+- Control (shown red, restored): `policy-position` ignores the hint → `first-in-focused-gives-way-to-a-hint-on-the-anchor` red (2 checks), with the existing hint tests (27 checks suite-wide).
+- Gate (fresh `nix develop`, workspace): 9220/9220, lint 0. Perturb first run: keymap-shape-mode FAIL — `SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE`, `DELETE-FILE-ERROR` on a vanished `…/s.sock` (ISS-023's family; the socket, not `state.tmp`; integration 82.6 s, over budget). Log kept at the C5 scratchpad (`p05-perturb-shape-mode-flake.log`). Rerun 19/19, exit 0.
+- Commit 67ae6b31. Flipped completed, then `record-delta 19 PHASE-05 --commit 67ae6b31 --force`. verify-vt: PHASE-05 VT-1, VT-2 PASS (PHASE-04 VT-1..5 still PASS).
+
+### Slice evidence (PHASE-05 EX-4, VA-1)
+
+- REQ-009 criterion 1, position: t/rules.lisp `the-right-column-fills-first`, `all-puts-the-master-on-the-right`, `centred-widths-are-the-ratio-for-the-master-and-equal-sides` (PHASE-02 placement rows).
+- REQ-009 criterion 2, adjustable width for three columns: t/rules.lisp `a-centred-masters-edge-moves-both-dividers`, `a-centred-column-windows-inner-edge-moves-both-dividers`, `a-centred-move-keeps-the-cap-and-the-columns` (PHASE-02 edge rows).
+- REQ-009 criterion 3, newcomer becomes master: t/tree.lisp `first-in-focused-makes-the-newcomer-the-master` (this phase).
+- IMP-023's failure is a passing test: t/tree.lisp `a-rule-sees-only-its-own-params`.
+- The `:ratio` round trip through `cycle-rule` stands with `:left-max` beside it: t/commands.lisp `params-survive-a-trip-round-the-rules` (`(:ratio 1/3 :left-max 2)` survives a full cycle).
+- `jj diff --stat -r 86241921..@-` (workspace, @- = 67ae6b31; the slice's seven code commits 86833ec5..67ae6b31): 30 files, +2274/−477. Nothing under src/river/ or src/session/; under src/wm/ only src/wm/cell.lisp, whose diff is the `*new-window-policy*` docstring alone. Everything else is src/model/, src/commands/commands.lisp, src/packages.lisp, README.md and t/ (ADR-003). No `t/*-headless.lisp` file touched, so no headless case added and no integration run needed. PASS.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -139,6 +157,7 @@ current.
 - PHASE-04 · `selection-in-tree` answers SELECTION itself when it already stands against TREE · design row "no master-stack above: tree and selection are the same objects" through the command; every caller only reads the selection · decided
 - PHASE-04 · new command parameter type `delta` (an integer) for `adjust-left-max`; shape-mode binds it with lambdas, as `defkeymap` documents · no integer parameter type existed · decided
 - PHASE-04 · `mirror-defect` (local-steps property) also checks that mirroring twice restores the columns; `columns-of` moved to t/fixtures/rules.lisp · the sketch's control (mirror twice not identity → property red) had nothing in EX-7's property to trip · decided
+- PHASE-05 · perturb flake (keymap-shape-mode, `DELETE-FILE-ERROR` on a vanished `s.sock` in `SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE`) rerun once per the standing fact; rerun green · ISS-023's family (session-script race), unrelated to the change · decided; seat may widen ISS-023 to the socket case
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
