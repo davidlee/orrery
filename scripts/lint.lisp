@@ -1,6 +1,6 @@
 ;;;; Compile orrery and its tests from scratch; exit non-zero on any compiler
-;;;; warning, style warnings included, in orrery's own files. Vendored code is
-;;;; compiled too but not counted, nor are load-time redefinition notices.
+;;;; warning, style warnings included, in orrery's own files. Dependencies are
+;;;; built first and not counted, nor are load-time redefinition notices.
 ;;;; Undefined names are reported once, after the whole compilation, with no
 ;;;; file to blame: they count, wherever they come from.
 ;;;; Layer violations (an upward package reference or qualified name) count
@@ -21,13 +21,28 @@ vendored code, which is not counted."
           ((search "/vendor/" (namestring file)) nil)
           (t file))))
 
+(defparameter *own-systems*
+  '("orrery" "orrery/layers" "orrery/tests" "orrery/integration")
+  "The systems compiled from scratch and counted.")
+
+;; Build their other dependencies first, outside the count. On a cold fasl
+;; cache vendored code compiles here, so an undefined name it leaves, reported
+;; at the end of the compilation unit with no file to blame, cannot count
+;; (ISS-008).
+(apply #'asdf:load-systems
+       (set-difference (mapcan (lambda (name)
+                                 (copy-list (asdf:system-depends-on
+                                             (asdf:find-system name))))
+                               *own-systems*)
+                       *own-systems*
+                       :test #'equal))
+
 (handler-bind ((warning (lambda (c)
                           (let ((source (warning-source)))
                             (when (and source
                                        (not (typep c 'sb-kernel:redefinition-warning)))
                               (push (format nil "~A: ~A" source c) *warnings*))))))
-  (asdf:compile-system "orrery/integration"
-                       :force '("orrery" "orrery/tests" "orrery/integration")))
+  (asdf:compile-system "orrery/integration" :force *own-systems*))
 
 ;; The layer checker is loaded only after compiling, so this script reads fine
 ;; even though package orrery/layers does not exist when it is read.
