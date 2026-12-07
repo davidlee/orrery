@@ -97,7 +97,7 @@ after the further contexts and the sequence rules, so FOCUS may name those
 windows. CONTEXTS describes the further
 contexts, most recently used first after the first: a list of plists, one per
 context, whose keys are all optional, :TREE, :PLAN and :FOCUS as above for that
-context's cell and :NAME its name. The sequence rules apply, so a further context
+context's cell, :FLOATING as above for the cell's floats, and :NAME its name. The sequence rules apply, so a further context
 that is blank, unnamed and not last is collected, and a trailing blank one is
 added. MANAGER and XKB-BINDINGS are the global proxies, by default keyword
 stand-ins that the request recorders ignore; LAYER-SHELL the
@@ -115,8 +115,8 @@ plan from that, never from the literal."
                               (when plan
                                 (list :plan (if (plan-p plan) plan (plan-from-literal plan)))))))
              (add-further-context (wm spec)
-               (destructuring-bind (&key tree plan focus name) spec
-                 (let* ((cell (new-cell tree plan))
+               (destructuring-bind (&key tree plan focus name floating) spec
+                 (let* ((cell (add-floats (new-cell tree plan) floating))
                         (context (add-context wm cell)))
                    (focus-in-order (first (wm-seats wm)) cell focus)
                    (when name

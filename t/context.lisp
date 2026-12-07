@@ -1278,3 +1278,194 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (run-command wm #'orrery.wm::client-requests wm a :maximized t)
       (is-marks '(:fullscreen :on) (cdr (first (floating-form (current-cell wm)))))
       (is-marks '() (window-marks (cell-tree (current-cell wm)) a)))))
+
+;;; Where a window enters the tree (SL-016 PHASE-09). A new or attached window
+;;; goes after the most recent tile, whether a tile or a float has the focus now.
+;;; Each test sets the context's own policy: none reads the default.
+
+(defun entry-position-in-current (wm policy)
+  "The position the current context of WM, its policy set to POLICY, gives a window
+entering its cell for the primary seat; the cell's hint is taken."
+  (let ((context (current-context wm)))
+    (setf (context-new-window-policy context) policy)
+    (entry-position context (context-cell context) (current-seat wm))))
+
+(defun wm-focused-on-a-float (&key (focus '(b a f)))
+  "A WM whose current cell tiles a and b and floats f, the primary seat's focus
+history FOCUS, the most recent last, and the windows f, a and b it holds."
+  (destructuring-bind (a b f) (adopted-windows :a :b :f)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a b) :floating (floats-in-box f)
+                            :focus (mapcar (lambda (name) (ecase name (a a) (b b) (f f)))
+                                           focus))))
+      (values (register-windows wm a b f) a b f))))
+
+(test entry-position-after-focused-follows-a-focused-tile
+  (multiple-value-bind (wm a) (wm-focused-on-a-float :focus '(b a))
+    (is (equal (list :after a) (entry-position-in-current wm :after-focused)))))
+
+(test entry-position-after-focused-follows-the-tile-focused-before-a-float
+  (multiple-value-bind (wm a) (wm-focused-on-a-float)
+    (is (equal (list :after a) (entry-position-in-current wm :after-focused)))))
+
+(test entry-position-after-focused-is-last-when-a-float-is-focused-and-no-tile-ever-was
+  (let ((wm (wm-focused-on-a-float :focus '(f))))
+    (is (eq :last (entry-position-in-current wm :after-focused)))))
+
+(test entry-position-without-a-seat-has-no-anchor-and-is-last
+  (let* ((wm (wm-focused-on-a-float))
+         (context (current-context wm)))
+    (setf (context-new-window-policy context) :after-focused)
+    (is (eq :last (entry-position context (context-cell context) nil)))))
+
+(test entry-position-with-a-hint-on-the-focused-tile-splits-beside-it
+  (multiple-value-bind (wm a) (wm-focused-on-a-float :focus '(b a))
+    (set-hint (current-cell wm) a :bottom)
+    (is (equal (list :beside a :bottom) (entry-position-in-current wm :after-focused)))
+    (is (null (cell-hint (current-cell wm))) "the hint was not taken")))
+
+(test entry-position-with-a-hint-on-the-tile-focused-before-a-float-splits-beside-it
+  (multiple-value-bind (wm a) (wm-focused-on-a-float)
+    (set-hint (current-cell wm) a :bottom)
+    (is (equal (list :beside a :bottom) (entry-position-in-current wm :after-focused)))
+    (is (null (cell-hint (current-cell wm))) "the hint was not taken")))
+
+(test entry-position-lapses-and-takes-a-hint-when-a-float-is-focused-and-no-tile-ever-was
+  (multiple-value-bind (wm a) (wm-focused-on-a-float :focus '(f))
+    (set-hint (current-cell wm) a :bottom)
+    (is (eq :last (entry-position-in-current wm :after-focused)))
+    (is (null (cell-hint (current-cell wm))) "the lapsed hint stayed")))
+
+(test a-window-adopted-while-a-float-has-the-focus-lands-after-the-most-recent-tile-and-takes-the-focus
+  (multiple-value-bind (wm a b f) (wm-focused-on-a-float)
+    (let* ((w (first (adopted-windows :w)))
+           (seat (current-seat wm))
+           (cell (current-cell wm)))
+      (setf (context-new-window-policy (current-context wm)) :after-focused)
+      (is (eq f (primary-focus wm)) "fixture: the float has the focus")
+      (is (eq a (recent-tile (seat-focus-history seat cell) (cell-tree cell)))
+          "fixture: the most recent tile is a")
+      (is (place-in-context wm seat w (current-context wm)))
+      (is (equal (list 'share-h nil a w b) (cell-form wm)) "the window is not in the tree after a")
+      (is (equal (list f) (mapcar #'car (floating-form cell))) "the floating list changed")
+      (is (eq w (primary-focus wm))))))
+
+;;; The arrival tail both ways in share.
+
+(test a-window-arriving-in-the-current-context-takes-the-focus-there
+  (multiple-value-bind (wm a b) (wm-focused-on-a-float :focus '(a))
+    (declare (ignore a))
+    (window-arrived wm (current-seat wm) b (current-context wm))
+    (is (eq b (primary-focus wm)))))
+
+(test a-window-arriving-in-another-context-is-remembered-last-there
+  (destructuring-bind (a y) (adopted-windows :a :y)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)
+                             :contexts '((:tree (share-h () x) :focus (x)))))
+           (seat (current-seat wm))
+           (cell (second (context-cells wm))))
+      (register-windows wm a y)
+      (window-arrived wm seat y (find-context wm 2))
+      (is (equal (list 'x y) (seat-focus-history seat cell)))
+      (is (eq 'x (seat-focus seat cell)) "the focus there changed")
+      (is (eq a (primary-focus wm))))))
+
+(test a-window-arriving-in-the-trailing-context-makes-a-new-trailing-one
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a)))
+           (trailing (trailing-context wm))
+           (before (length (context-sequence wm))))
+      (edit-tree (context-cell trailing) (lambda (tree) (tree-insert tree a :last)))
+      (window-arrived wm (current-seat wm) a trailing)
+      (is (= (1+ before) (length (context-sequence wm))))
+      (is (context-blank-p (trailing-context wm)))
+      (is (not (eq trailing (trailing-context wm)))))))
+
+;;; Context moves carry the whole occurrence, its layer included.
+
+(test moving-a-float-to-a-context-that-does-not-hold-it-floats-it-there-with-its-box-and-marks
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a f)
+                             :floating (floats-in-box (list f :maximized :on))
+                             :contexts '((:tree (share-h () x) :focus (x)))))
+           (source (current-cell wm))
+           (cell (second (context-cells wm)))
+           (seat (current-seat wm)))
+      (register-windows wm a f)
+      (is (null (warnings-from (lambda ()
+                                 (move-to-context wm seat f (find-context wm 2)
+                                                  (current-context wm))))))
+      (is (equal (list f) (mapcar #'car (floating-form cell))) "it did not float there")
+      (is-marks '(:maximized :on) (cdr (first (floating-form cell))))
+      (is (equalp (apply #'rect *float-box*) (floating-box cell f)))
+      (is (equal '(share-h () x) (cell-tree-form cell)) "it entered the tree")
+      (is (null (floating-form source)) "it still floats in the source")
+      (is (equal (list a) (tree-windows (cell-tree source))))
+      (is (equal (list (find-context wm 2)) (window-contexts wm f)))
+      (is (equal (list 'x f) (seat-focus-history seat cell))
+          "it is remembered last there, as an attached tile is"))))
+
+(test moving-a-float-to-the-current-context-floats-it-there-and-focuses-it
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)
+                             :contexts (list (list :tree '(share-h () x) :focus '(x)
+                                                   :floating (floats-in-box
+                                                              (list f :fullscreen :on))))))
+           (other (find-context wm 2))
+           (cell (current-cell wm)))
+      (register-windows wm a f)
+      (move-to-context wm (current-seat wm) f (current-context wm) other)
+      (is (equal (list f) (mapcar #'car (floating-form cell))))
+      (is-marks '(:fullscreen :on) (cdr (first (floating-form cell))))
+      (is (equal (list 'share-h nil a) (cell-form wm)))
+      (is (eq f (primary-focus wm)))
+      (is (null (floating-form (context-cell other)))))))
+
+(test moving-a-float-to-a-context-that-holds-it-as-a-tile-leaves-the-tile-its-own-marks
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a f)
+                             :floating (floats-in-box (list f :fullscreen :on))
+                             :contexts (list (list :tree (list 'share-h nil f 'x) :focus '(x)))))
+           (cell (second (context-cells wm))))
+      (register-windows wm a f)
+      (mark-in-cell cell f :maximized :on)
+      (move-to-context wm (current-seat wm) f (find-context wm 2) (current-context wm))
+      (is (equal (list 'share-h nil f 'x) (cell-tree-form cell)) "it stopped being a tile")
+      (is (null (floating-form cell)))
+      (is (null (floating-form (current-cell wm))) "it is still in the source")
+      (is (equal '(nil) (marks-in-cells wm f :fullscreen)) "the source's marks travelled")
+      (is (equal '(:on) (marks-in-cells wm f :maximized))))))
+
+(test attaching-a-window-that-floats-in-another-context-puts-it-in-the-tree-unmarked
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)
+                             :contexts (list (list :tree '(share-h () x) :focus '(x)
+                                                   :floating (floats-in-box
+                                                              (list f :maximized :on))))))
+           (other (find-context wm 2)))
+      (register-windows wm a f)
+      (setf (context-new-window-policy (current-context wm)) :last)
+      (is (attach-to-context wm (current-seat wm) f (current-context wm)))
+      (is (equal (list 'share-h nil a f) (cell-form wm)) "it did not enter the tree")
+      (is (null (floating-form (current-cell wm))))
+      (is (equal '(nil :on) (marks-in-cells wm f :maximized))
+          "the new occurrence is marked, or the float elsewhere lost its marks")
+      (is (equal (list f) (mapcar #'car (floating-form (context-cell other))))
+          "the float elsewhere changed"))))
+
+(test a-move-of-a-float-whose-arrival-signals-leaves-the-window-in-the-source-only
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a f)
+                             :floating (floats-in-box f)
+                             :contexts '((:tree (share-h () x) :focus (x)))))
+           (seat (current-seat wm))
+           (source (current-cell wm))
+           (cell (second (context-cells wm))))
+      (register-windows wm a f)
+      ;; the box a float needs is gone, so entering a floating list signals
+      (setf (floating-box source f) nil)
+      (signals error (add-floating cell (child f 1)))
+      (signals error (move-to-context wm seat f (find-context wm 2) (current-context wm)))
+      (is (equal (list f) (mapcar #'car (floating-form source))))
+      (is (equal '(share-h () x) (cell-tree-form cell)))
+      (is (null (floating-form cell)))
+      (is (not (member f (seat-focus-history seat cell)))))))

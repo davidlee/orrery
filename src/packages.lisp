@@ -63,7 +63,7 @@ caller-owned memory, and shared memory."))
    #:child #:child-item #:child-weight #:child-marks #:tree-child
    #:zoom #:zoom-mark #:marks #:with-mark #:tree-set-marks #:toggled-marks
    #:tree-windows #:tree-container-of #:find-container #:stamp-ids
-   #:policy-position
+   #:policy-position #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
    #:tree-to-end #:tree-sibling
@@ -254,7 +254,7 @@ mailbox and gate locks."))
    #:exit-session-supported-p #:exit-session-unsupported-text
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:place-in-context
-   #:add-context
+   #:entry-position #:window-arrived #:add-context
    #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position

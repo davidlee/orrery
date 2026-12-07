@@ -167,6 +167,11 @@ whichever collection holds it. Nothing when CELL does not hold WINDOW."
                              window function)
     (store-collections cell tree floating)))
 
+(defun cell-floating (cell)
+  "CELL's floating list: its children, in stored order. Shared with the cell,
+never to be modified."
+  (cell-%floating cell))
+
 (defun cell-hint (cell)
   "The insertion hint of CELL (see HINT), or NIL."
   (cell-%hint cell))

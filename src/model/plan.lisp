@@ -212,9 +212,8 @@ CHILDREN is empty."
 otherwise the most recent window of HISTORY inside ITEM, else ITEM's first
 window. Nil for an empty container."
   (if (container-p item)
-      (let ((windows (tree-windows item)))
-        (or (find-if (lambda (window) (member window windows)) history)
-            (first windows)))
+      (or (recent-tile history item)
+          (first (tree-windows item)))
       item))
 
 (defun active-leaf (container plan)

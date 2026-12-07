@@ -184,7 +184,7 @@ send no request on those strips' surfaces or roles after it."
   (position-if (lambda (bracket) (member entry bracket :test #'eq))
                (render-brackets entries)))
 
-(defun entry-position (entry entries)
+(defun entry-index (entry entries)
   "The position of ENTRY in ENTRIES (compared with EQ)."
   (position entry entries :test #'eq))
 
@@ -216,7 +216,7 @@ null attach. A record with no null attach or no destroy fails."
                         destroyed attached)
                 problems))))
     (when (and destroy role-destroy
-               (> (entry-position role-destroy entries) (entry-position destroy entries)))
+               (> (entry-index role-destroy entries) (entry-index destroy entries)))
       (push "the wl_surface was destroyed before its role" problems))
     (nreverse problems)))
 
@@ -239,12 +239,12 @@ window's last river_window_v1.destroy, each role before its surface."
                                     role surface role-destroy destroy)
                             problems))
                      (t
-                      (when (> (entry-position role-destroy entries)
-                               (entry-position destroy entries))
+                      (when (> (entry-index role-destroy entries)
+                               (entry-index destroy entries))
                         (push (format nil "strip ~S: surface destroyed before its role" surface)
                               problems))
-                      (when (and reap (> (entry-position destroy entries)
-                                         (entry-position reap entries)))
+                      (when (and reap (> (entry-index destroy entries)
+                                         (entry-index reap entries)))
                         (push (format nil "strip ~S: destroyed after the window" surface)
                               problems))))))
     (nreverse problems)))
@@ -342,13 +342,13 @@ AFTER."
             do (if (/= 1 (length sent))
                    (problem "~S on ~S was sent ~D times, not once" request proxy (length sent))
                    (let* ((entry (first sent))
-                          (position (entry-position entry entries))
+                          (position (entry-index entry entries))
                           (bracket (bracket-index entry entries)))
                      (when (and in (not (eql in bracket)))
                        (problem "~S on ~S is in render bracket ~S, not ~S" request proxy bracket in))
-                     (when (and by (not (and close (< position (entry-position close entries)))))
+                     (when (and by (not (and close (< position (entry-index close entries)))))
                        (problem "~S on ~S comes after render bracket ~S" request proxy by))
-                     (when (and previous (< position (entry-position previous entries)))
+                     (when (and previous (< position (entry-index previous entries)))
                        (problem "~S on ~S comes before ~S" request proxy previous))
                      (setf previous entry)))))
     (values (nreverse problems) previous)))
@@ -823,7 +823,7 @@ bracket (the last render raised the bar, then the strips)."
         (let ((strip (first (last (place-tops node)))))
           (cond ((null strip) (push (format nil "~S got no place_top" node) problems))
                 ((null bar))
-                ((not (and (< (entry-position bar entries) (entry-position strip entries))
+                ((not (and (< (entry-index bar entries) (entry-index strip entries))
                            (eql (bracket-index bar entries) (bracket-index strip entries))))
                  (push (format nil "the place_top of ~S does not follow the bar's in its render"
                                node)

@@ -75,3 +75,20 @@
       (is (equal '((x a) (x b))
                  (windows-of-occurrences
                   (history-drop history (lambda (o) (equal o victim)))))))))
+
+;;; The most recent tile: the anchor a new window enters after.
+
+(test recent-tile-answers-the-first-history-window-in-the-tree
+  (let ((tree (tree-of '(share-h () a b c))))
+    (is (eq 'b (recent-tile '(b c a) tree)))
+    (is (eq 'c (recent-tile '(c a) tree)))))
+
+(test recent-tile-skips-a-float-ahead-of-the-tile
+  (let ((tree (tree-of '(share-h () a b))))
+    (is (eq 'a (recent-tile '(float-1 float-2 a b) tree))
+        "a window the tree does not hold, a float, was the anchor")))
+
+(test recent-tile-is-nil-for-a-history-with-no-tile-and-for-an-empty-one
+  (let ((tree (tree-of '(share-h () a b))))
+    (is (null (recent-tile '(float-1 float-2) tree)))
+    (is (null (recent-tile '() tree)))))

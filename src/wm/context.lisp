@@ -232,25 +232,36 @@ otherwise refuse and return NIL, so the caller changes nothing."
          (refuse "orrery: ~A is not an adopted, open window of this WM." window)
          nil)))
 
+(defun entry-position (context cell seat)
+  "The tree position for a window entering CELL for SEAT: CONTEXT's policy, the
+most recent tile SEAT focused there, and CELL's hint, which is taken. The
+anchor is that tile, the focused one or the one focused before a float, so a
+hint on it applies while a float has the focus."
+  (policy-position (context-policy context)
+                   (recent-tile (seat-focus-history seat cell) (cell-tree cell))
+                   (take-hint cell)))
+
+(defun window-arrived (wm seat window context)
+  "Give SEAT the focus on WINDOW in CONTEXT's cell when CONTEXT is current, else
+remember WINDOW last there; then TIDY-CONTEXTS. With no SEAT, only the tidy."
+  (when seat
+    (let ((cell (context-cell context)))
+      (if (eq context (current-context wm))
+          (setf (seat-focus seat cell) window)
+          (remember-window seat cell window))))
+  (tidy-contexts wm))
+
 (defun place-in-context (wm seat window context)
-  "Put WINDOW in CONTEXT's cell: where CONTEXT's policy, SEAT's focus in that
-cell and the cell's insertion hint put it. Then, with a seat, give SEAT the
-focus when CONTEXT is current, else remember WINDOW last there. The hint is
-taken, used or not. NIL when the cell already holds WINDOW: nothing changes and
-the hint stays. The caller has checked eligibility (ATTACH-TO-CONTEXT) or is
-adoption, which places a window no cell holds; true when it placed the window."
+  "Put WINDOW in CONTEXT's cell at ENTRY-POSITION, then WINDOW-ARRIVED. NIL when
+the cell already holds WINDOW: nothing changes and the hint stays. The caller
+has checked eligibility (ATTACH-TO-CONTEXT) or is adoption, which places a
+window no cell holds; true when it placed the window."
   (check-context-member wm context)
   (let ((cell (context-cell context)))
     (unless (cell-holds-p cell window)
-      (let ((tree-position (policy-position (context-policy context)
-                                           (seat-focus seat cell)
-                                           (take-hint cell))))
+      (let ((tree-position (entry-position context cell seat)))
         (edit-tree cell (lambda (tree) (tree-insert tree window tree-position)))
-        (when seat
-          (if (eq context (current-context wm))
-              (setf (seat-focus seat cell) window)
-              (remember-window seat cell window)))
-        (tidy-contexts wm)
+        (window-arrived wm seat window context)
         t))))
 
 (defun attach-to-context (wm seat window context)
@@ -280,14 +291,15 @@ window the cell does not hold changes nothing."
       (tidy-contexts wm))))
 
 (defun move-to-context (wm seat window destination source)
-  "Move WINDOW from SOURCE to DESTINATION: attach it to DESTINATION, then
-detach it from SOURCE; when DESTINATION already holds it, only detach. The
-marks of WINDOW's occurrence in SOURCE travel to the new occurrence; one
-DESTINATION already holds keeps its own. Every check runs before either cell
-changes: the same context twice, an unattachable window and one SOURCE does not
-hold all change nothing, the last two with a refusal. The move decides from the
-checks, not from what the attach returns, and a policy that signals on the way
-in leaves WINDOW in SOURCE alone: no detach follows a failed attach."
+  "Move WINDOW from SOURCE to DESTINATION carrying its whole occurrence: its
+marks and whether it floats. When DESTINATION already holds WINDOW, only detach
+from SOURCE; that occurrence keeps its own layer and marks. A floating
+occurrence enters DESTINATION's floating list with the source's marks, a tile
+enters its tree through ENTRY-POSITION and takes the source's marks; either
+leaves SOURCE only after the arrival returns. Every check runs before either
+cell changes: the same context twice, an unattachable window and one SOURCE
+does not hold all change nothing, the last two with a refusal. A failed arrival
+leaves WINDOW in SOURCE alone."
   (check-context-member wm destination)
   (check-context-member wm source)
   ;; DEC-104: attaching to and detaching from one context would remove WINDOW.
@@ -300,13 +312,18 @@ in leaves WINDOW in SOURCE alone: no detach follows a failed attach."
          (detach-from-context wm window source))
         (t
          ;; DEC-153: the new occurrence carries the source's marks; the
-         ;; attach leaves it unmarked.
-         (let ((marks (child-marks (tree-child (cell-tree (context-cell source))
-                                               window))))
-           (attach-to-context wm seat window destination)
-           (edit-tree (context-cell destination)
-                      (lambda (tree)
-                        (tree-set-marks tree window (constantly marks))))
+         ;; arrival leaves it unmarked.
+         (let* ((source-cell (context-cell source))
+                (destination-cell (context-cell destination))
+                (float (floating-entry (cell-floating source-cell) window))
+                (marks (child-marks (or float (tree-child (cell-tree source-cell)
+                                                          window)))))
+           (cond (float
+                  (add-floating destination-cell (fresh-child float))
+                  (window-arrived wm seat window destination))
+                 (t
+                  (attach-to-context wm seat window destination)
+                  (edit-marks destination-cell window (constantly marks))))
            (detach-from-context wm window source)))))
 
 (defun remove-context (wm context)

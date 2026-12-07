@@ -344,20 +344,27 @@ child."
 
 (defstruct (hint (:constructor hint (target side)))
   "An insertion hint (DEC-025): the next new window goes on SIDE of TARGET if
-TARGET still has the focus when it arrives."
+TARGET is still the anchor when it arrives: the focused tile, or the tile
+focused before a float that has the focus."
   (target nil :read-only t)
   (side nil :read-only t))
 
 (defun policy-position (policy focused &optional hint)
-  "The tree position POLICY gives a new window when FOCUSED, a window
-or NIL, is in focus: :first and :last as they are, :after-focused as (:after
-FOCUSED), or :last when nothing is focused. HINT, nil or a hint, wins when its
-target is FOCUSED: (:beside TARGET SIDE). A hint on any other window lapses."
+  "The tree position POLICY gives a new window when FOCUSED, the anchor tile
+or NIL, is the most recent tile in focus: :first and :last as they are,
+:after-focused as (:after FOCUSED), or :last when there is no anchor. HINT, nil
+or a hint, wins when its target is FOCUSED: (:beside TARGET SIDE). A hint on
+any other window lapses."
   (if (and focused hint (eq (hint-target hint) focused))
       (list :beside focused (hint-side hint))
       (ecase policy
         ((:first :last) policy)
         (:after-focused (if focused (list :after focused) :last)))))
+
+(defun recent-tile (history tree)
+  "The first window of HISTORY, most recent first, that TREE holds; nil when
+TREE holds none of them. A float is not in the tree, so it is skipped."
+  (find-if (lambda (window) (tree-child tree window)) history))
 
 (defun fresh-child (child)
   "CHILD's item and marks at weight 1: CHILD itself when its weight is already
