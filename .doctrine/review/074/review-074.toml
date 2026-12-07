@@ -761,11 +761,11 @@ An isolated SBCL model of the design's guard with one escaping item in a :leavin
 disposition = "fix-now"
 route = "review"
 response = """
-Confirmed. The guard required a nonempty mailbox, so an unwind from the last or only item in a :leaving sequence skipped the stop and requested nothing.
+Confirmed. The promise that a :leaving sequence recovers after an unwind failed when the unwinding item was the last one queued. Two pi verification threads then showed the promise could not be kept cheaply. A :requested sequence strands the stop the same way, because leave-for-stop sends its wakeup last. A :leaving clause that ignores the queue spins when a fault recurs before the stop, and bounding it needs a new WM slot.
 
-Repair, design revision 90. The cleanup step is renamed request-manage-after-unwind, since it no longer depends only on the queue. After an unwind (returned is NIL), it requests a sequence when work is owed: either the mailbox is not empty and the sequence did not start :stopped, or the sequence started :leaving, whatever is queued. It does not request unconditionally after an unwind, because a fault that recurs in every sequence would then spin the WM. With nothing owed, it requests nothing, as today. A sequence that returned normally still never requests, so nothing follows exit_session or river's stop.
+The user chose to withdraw the promise rather than extend the rule (option A). Design revision 92: after an unwind, request-manage-after-unwind requests a sequence only when items are still queued and the sequence did not start :stopped. That is all F-16 needs. A new paragraph in the publish point section, "Not covered: a stop stranded by an unwind", states that a stop stranded this way waits for river's next sequence, as it does today. That behaviour predates SL-017 and is tracked as ISS-021, with the constraints a fix must meet. The :leaving test is removed. A test requires that an unwind leaving nothing queued requests nothing. The invariant now states the :stopped exception.
 
-Tests in the publish point section: the :leaving test now unwinds from the only queued item, so the mailbox is empty after it, and requires the next sequence to send the stop. A new test requires that an unwind with nothing owed sends no manage_dirty. The invariants are restated to match.
+Also folded in from the pi pass: a test for an interrupted build; the publish sketch's ordinary-steps annotation now matches the restore sketch; the flowchart label reads built without signalling; the protocol guarantee is marked as read from the protocol text; and a send that itself unwinds is named as the one exception to "nothing follows exit_session".
 """
 
 [[finding.turn]]
@@ -783,6 +783,20 @@ Confirmed. The guard required a nonempty mailbox, so an unwind from the last or 
 Repair, design revision 90. The cleanup step is renamed request-manage-after-unwind, since it no longer depends only on the queue. After an unwind (returned is NIL), it requests a sequence when work is owed: either the mailbox is not empty and the sequence did not start :stopped, or the sequence started :leaving, whatever is queued. It does not request unconditionally after an unwind, because a fault that recurs in every sequence would then spin the WM. With nothing owed, it requests nothing, as today. A sequence that returned normally still never requests, so nothing follows exit_session or river's stop.
 
 Tests in the publish point section: the :leaving test now unwinds from the only queued item, so the mailbox is empty after it, and requires the next sequence to send the stop. A new test requires that an unwind with nothing owed sends no manage_dirty. The invariants are restated to match.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "User chose option A: withdraw the stop-recovery promise instead of extending the wakeup rule"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. The promise that a :leaving sequence recovers after an unwind failed when the unwinding item was the last one queued. Two pi verification threads then showed the promise could not be kept cheaply. A :requested sequence strands the stop the same way, because leave-for-stop sends its wakeup last. A :leaving clause that ignores the queue spins when a fault recurs before the stop, and bounding it needs a new WM slot.
+
+The user chose to withdraw the promise rather than extend the rule (option A). Design revision 92: after an unwind, request-manage-after-unwind requests a sequence only when items are still queued and the sequence did not start :stopped. That is all F-16 needs. A new paragraph in the publish point section, "Not covered: a stop stranded by an unwind", states that a stop stranded this way waits for river's next sequence, as it does today. That behaviour predates SL-017 and is tracked as ISS-021, with the constraints a fix must meet. The :leaving test is removed. A test requires that an unwind leaving nothing queued requests nothing. The invariant now states the :stopped exception.
+
+Also folded in from the pi pass: a test for an interrupted build; the publish sketch's ordinary-steps annotation now matches the restore sketch; the flowchart label reads built without signalling; the protocol guarantee is marked as read from the protocol text; and a send that itself unwinds is named as the one exception to "nothing follows exit_session".
 """
 
 [[finding]]

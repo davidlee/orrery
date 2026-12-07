@@ -515,7 +515,7 @@ subscribers exists. After this slice:
            (case phase
              (:leaving ...)           ; unchanged
              (:stopped)               ; unchanged
-             (t ... the ordinary steps ...))   ; unchanged
+             (t ... the ordinary steps ...))   ; adoption only when not held, § Restore
            (setf returned t))         ; new
       (publish-state wm)              ; new: every sequence, however it ends
       (request-manage-after-unwind wm phase returned))))  ; new, below
@@ -569,26 +569,33 @@ replaces the pair:
 Items posted while the drain runs wait for the next sequence, as they do
 today. Every post is followed by a sequence: `call-in-wm` and `main`'s
 release ask for one, and river follows each event whose handler posts with
-a `manage_start` (for a key binding, `river-xkb-bindings-v1.xml:153`). Only
-an unwind can leave work owed with no sequence to come: queued items, or
-river's stop. `request-manage-after-unwind`, the last step of the cleanup,
-sends `manage_dirty` when the sequence did not return normally (`returned`,
-set by the last form of `manage`'s body, is NIL) and work is owed:
+a `manage_start` (for a key binding, `river-xkb-bindings-v1.xml:153`). That
+is read from the protocol text; the headless binding tests already rely on
+it. Only an unwind can leave items queued with no sequence to come.
+`request-manage-after-unwind`, the last step of the cleanup, sends
+`manage_dirty` when all three hold:
 
-- the mailbox is not empty, and `phase`, the stop phase the sequence started
-  in, is not `:stopped` (a sequence that starts `:stopped` follows the one
-  that sent river's stop); or
-- `phase` is `:leaving`: the stop was due in this sequence and the unwind
-  skipped it, whether or not anything is queued.
+- the sequence did not return normally: `returned`, set by the last form of
+  `manage`'s body, is NIL;
+- `phase`, the stop phase the sequence started in, is not `:stopped`: a
+  sequence that starts `:stopped` follows the one that sent river's stop;
+- the mailbox is not empty.
 
-An unwind with nothing owed requests nothing, so a fault that recurs in
-every sequence does not spin the WM; such a sequence waits for river's next
-one, as today.
+An unwind that leaves nothing queued requests nothing, so a fault that
+recurs in every sequence does not spin the WM.
+
+**Not covered: a stop stranded by an unwind.** If a `:requested` or
+`:leaving` sequence unwinds before it sends its wakeup or river's stop, the
+stop waits for river's next sequence, as it does today. The cleanup's
+request covers queued items only. Recovering the stop needs its own shape
+(ISS-021).
 
 river then starts another sequence once this one ends (protocol,
 `manage_dirty`), as `leave-for-stop` already relies on. A sequence that
 returned normally never requests, so nothing follows `exit_session` or
-river's stop: each is the last thing its branch sends. It runs inside
+river's stop: each is the last thing its branch sends. (A send that itself
+unwinds is the one exception: the cleanup may then request after it, and
+river ignores or refuses the request; nothing depends on it.) It runs inside
 `call-guarded`, like the publish. `main`'s release relies on it (§ Restore).
 
 ### What it does
@@ -735,10 +742,11 @@ later slice that adds such a fact adds it to the snapshot and to
   (reported).
 - No publish while a restore is unsettled.
 - A mailbox item is lost only when it unwinds itself. The items after it
-  keep their order and run in a later sequence.
-- The cleanup requests a sequence only after an unwind, and only when work
-  is owed: queued items (never in a sequence that started `:stopped`), or
-  river's stop in a `:leaving` sequence.
+  keep their order and run in a later sequence, unless the sequence started
+  `:stopped`: river's stop has been sent, nothing is requested, and they
+  never run.
+- The cleanup requests a sequence only after an unwind that left items
+  queued, and never in a sequence that started `:stopped`.
 - `publish-state` never signals, runs no warning handler, and its
   control-stack use is bounded by a constant.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
@@ -805,10 +813,7 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   the cleanup sent `manage_dirty` once.
 - *no request after the stop is sent*: the same unwind in a sequence that
   started `:stopped` leaves the items queued and sends nothing.
-- *a `:leaving` sequence that unwinds before its stop requests another*,
-  with the unwinding item the only one queued, so the mailbox is empty
-  after it: the next sequence starts `:leaving` and sends the stop.
-- *an unwind with nothing owed requests nothing*: a running sequence whose
+- *an unwind that leaves nothing queued requests nothing*: a sequence whose
   only item unwinds sends no `manage_dirty`.
 - *no request after a sequence that returned*: a sequence that sends
   `exit_session` while an item is posted from another thread sends nothing
@@ -1371,7 +1376,7 @@ flowchart TB
   A["index river's windows by identifier"] --> B["match saved window facts"]
   B --> C["per saved context: build tree and floating list; drop unmatched; normalise if anything was dropped or fell back; make cell and context"]
   C --> D["map saved focus to occurrences; drop what no cell holds"]
-  D --> E{"built without error?"}
+  D --> E{"built without signalling?"}
   E -- no --> F["call on-restore-failed; clear the slot; report; leave the WM as constructed, minter advanced"]
   E -- yes --> G["install: window facts, contexts, primary seat's history"]
   G --> H["greet matched windows"]
@@ -1567,6 +1572,9 @@ On a WM without river (`t/fixtures/wm.lisp`), with windows made by
 - *a greeting that fails under a signalling warning handler is not a failed
   restore*: the arrangement stays installed, `on-restore-failed` is not
   called, and no `.bad` mark is set.
+- *a build that does not return is not retried and not published*: a throw
+  out of `build-restore` leaves the slot `:applying`; `on-restore-failed` is
+  not called, no `.bad` mark is set, and later sequences publish nothing.
 - *an install that does not return is not retried and not published*: for
   each of a nonlocal exit and an `error` signalled after the first install
   write, the slot holds `:applying`, `on-restore-failed` is not called,
