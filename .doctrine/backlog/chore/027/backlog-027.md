@@ -1,0 +1,9 @@
+# CHR-027: Unit suite at its 5 s budget after SL-017's saver and restore tests
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+The unit suite's wall time (`*suite-budgets*` in t/package.lisp, IMP-087: 5 s, reported not failed) went from ~4.0 s to 4.9 s during SL-017: the saver tests in t/saver.lisp take ~3.5 s (real delays, condition waits with deadlines), plus PHASE-07's restore tests. PHASE-09 adds more saver tests, so the suite will likely report "over".
+
+Options: shorten saver delays further (tens of ms already); move the slowest timing cases to a separate slow suite; or raise the unit budget with a reason. `scripts/time-tests.lisp` finds the tests that pushed a run over. Source: SL-017 C4/C5 hand-backs (notes § Implementation run).
