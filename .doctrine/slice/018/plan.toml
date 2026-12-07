@@ -97,7 +97,7 @@ exit_criteria = [
   { id = "EX-3", text = "just gate green (zero warnings, POL-001); just perturb green (POL-002); each in a fresh nix develop." },
 ]
 verification = [
-  { id = "VT-1", expects = "early and late faults from a signalling minter; the late fault asserts the exact arrival history and a codec round trip", test_file = "t/context.lisp", keywords = ["move-container-to-context", ":minter", "recent-first", "encode-restart-state", "decode-restart-state", "signalling-minter", "alphabet-minter"], waived = false },
+  { id = "VT-1", expects = "early and late faults from a signalling minter; the late fault asserts the exact arrival history and a codec round trip", test_file = "t/context.lisp", keywords = ["move-container", ":minter", "signalling-minter", "alphabet-minter", "round-trip", "seat-history-names", "stale-history-entries"], waived = false },
   { id = "VA-1", expects = "signalling-minter is defined in t/fixtures/ids.lisp and wraps a minter (alphabet-minter in the fault tests); nothing in src/ gains a hook" },
 ]
 

@@ -229,3 +229,7 @@ Preflight:
   stale-history-entries (drop encode-/decode-restart-state, recent-first,
   move-container-to-context: reached via fixtures, or matched only by
   PHASE-02 text).
+- PHASE-05 · decided (seat) · VT-1 keywords set to what the fault tests call:
+  move-container, :minter, signalling-minter, alphabet-minter, round-trip
+  (the codec round trip, encode then decode), seat-history-names,
+  stale-history-entries. PASS re-checked in the fork.
