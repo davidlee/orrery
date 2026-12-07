@@ -12,11 +12,11 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/wm/context.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/tree.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/selection.lisp"
@@ -24,19 +24,47 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/commands/commands.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/context.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/tree.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/*headless*.lisp"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/focus-history.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "README.md"
+intent = "design-target"
+
+[[selector]]
+selector = "t/focus-history.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/context-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/wm.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "fulfils"

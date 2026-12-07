@@ -33,8 +33,9 @@ id exists twice.
 
 - The cross-context move verbs act on the outlined container when there is
   one, else the focused window, by the same resolver as DEC-158:
-  `move-window` (default arguments), `move-to-next/previous-context`,
-  `carry-to-next/previous-context`.
+  `move-to-next/previous-context` and `carry-to-next/previous-context`.
+  `move-window` stays window-only (DEC-212); the attach commands stay on the
+  focused window (DEC-215).
 - The outlined container is cut from the source tree and grafted into the
   destination tree, structure kept.
 - Each window in it leaves the source context and joins the destination
