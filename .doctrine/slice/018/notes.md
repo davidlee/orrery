@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · audit RV-086: 9 findings, F-8 (VH-1) awaits the user; reconcile next · f4157744
+fresh-as-of: 2026-12-08 · audit RV-086 done (9 findings terminal, concluded); status reconcile · f4157744
 
 ### Produced
 - Design locked rev 47; RV-078 concluded. Plan PHASE-01, 02, 05, 03, 04; ledger 169 rows; RV-079, RV-080 concluded
@@ -24,7 +24,6 @@ fresh-as-of: 2026-12-08 · audit RV-086: 9 findings, F-8 (VH-1) awaits the user;
 - audit gates: another session's uncommitted red tests break gates in the main copy; run them on the committed line in a detached scratch worktree (§ Audit)
 
 ### Open
-- RV-086 F-8: PHASE-04/VH-1, the user's live try
 - /reconcile SL-018 from RV-086 § Reconciliation Brief (F-1..F-4)
 - CHR-027 / CHR-028 suite budgets; ISS-023 perturb flake
 - bookmarks sl-018, sl-018-b and worktrees .worktrees/sl-018, -b: remove only after main/stable pass ecd0d3bb
@@ -376,5 +375,6 @@ Preflight:
   new-window-policy FAIL on a session-script test, then the row passed alone
   twice (F-9, ISS-023). `doctrine slice verify-vt 18`: 8 / 8 PASS.
 - Dispositions: F-1..F-4 design-wrong (brief); F-5, F-6 tolerated (the
-  zero-red controls); F-7, F-9 follow-up (CHR-027/028, ISS-023); F-8 awaits
-  the user's VH-1.
+  zero-red controls); F-7, F-9 follow-up (CHR-027/028, ISS-023); F-8
+  aligned: VH-1 met by the user ("works good. VH met") after the live
+  runsheet. RV-086 concluded; slice status started → audit → reconcile.

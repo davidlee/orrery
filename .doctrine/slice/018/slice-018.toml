@@ -1,7 +1,7 @@
 id = 18
 slug = "move-container-to-context"
 title = "Move a container, with every window in it, to another context"
-status = "started"
+status = "reconcile"
 created = "2026-12-07"
 updated = "2026-12-07"
 tags = []

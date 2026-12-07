@@ -10,6 +10,14 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-018 on the line (d3ba3e30..ecd0d3bb, checked at f4157744): every design body compared with the code; slice conformance (14 conformant, 2 undeclared test paths, 0 undelivered); commitment-ledger variances C-016, C-063, C-123; carried items RV-084 F-2, the two zero-red negative controls, PHASE-04 VH-1 (met by the user), the design's for-reconcile list, CHR-027/028. Gates on the committed line: just gate 8235/0, lint 0; just integration 1036/0; doctrine check gate exit 0; verify-vt 8/8; just perturb green on rerun (ISS-023). Brief: F-1..F-3 per-slice, F-4 REV.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-018"
@@ -237,16 +245,32 @@ role = "raiser"
 
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-04 VH-1 (the user's live try: select-parent, then carry-to-next-context) not yet recorded"
 detail = """
 Expected: every verification criterion met before close.
 Observed: PHASE-04 VH-1 is a human criterion: the user outlines a container in the live session and carries it to the next context. The headless case (`an-outlined-container-moves-to-the-next-context-and-keeps-its-arrangement`, t/context-headless.lisp) covers hide/show and arrangement under river, but VH-1 is open in the notes.
 """
+disposition = "aligned"
+response = """
+VH-1 met by the user, 2026-12-08: they ran the live runsheet (select-parent on a nested container, then carry-to-next-context, Super+Shift+Next) and replied "works good. VH met".
+"""
 
 [[finding.turn]]
 act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+VH-1 met by the user, 2026-12-08: they ran the live runsheet (select-parent on a nested container, then carry-to-next-context, Super+Shift+Next) and replied "works good. VH met".
+"""
+
+[[finding.turn]]
+act = "verify"
 role = "raiser"
 
 [[finding]]
