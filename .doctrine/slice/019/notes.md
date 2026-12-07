@@ -122,6 +122,8 @@ current.
 - PHASE-06 · `hop-defect` also checks the master and every other window's column (beyond EX-4's letter) · pi judgement: a stale-cap or master-promoting `:replace` passed the result check · decided
 - PHASE-06 · `column-top` answers nil on both sides of an empty container (design defines entry's `:first` there, not `column-top`'s) · nothing to be at the top of; the handlers answer the empty case first · decided
 - PHASE-06 · `chrome-fills-do-not-overlap` failure at 1000 trials, predates this slice · out of scope · deferred to ISS-024
+- seat · PHASE-06's seed change accepted: it selects a seed, lowers no bound, and the guard it dodges is ISS-024's pre-existing fault; the user reviews it at landing · decided
+- seat · RV-090 fix check (pi judgement, read-only, on bfa196f4): F-3 and F-4 FIXED with tests that go red without the fix; F-2 FIXED in code (`master-step` guards the empty column) but no test can fail without it, since scanning an empty column also answers nil (an efficiency fix, no behaviour change). The raiser's verify of F-2 (and a re-check of C3's own F-3/F-4 verifies) is left for the user at landing · escalated (non-blocking)
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
