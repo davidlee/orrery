@@ -1,0 +1,42 @@
+memory_uid = "mem_01a250016f6a7010a6116bb1e41d0272"
+memory_key = "mem.pattern.doctrine.route-severe-findings-before-verify"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Route severe design-review findings when disposing them"
+summary = "The design-run lock refuses while any blocker/major finding on the pass RV lacks a route; route at dispose time or pay reopen-dispose-verify per finding"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["doctrine", "review"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "12a119ebf2b3f6d0996754688b44ece21a749bb6"
+ref_name = ""
+checkout_state_id = "f023a1496919095df6ed0b16598333c39a7f91019296b57e3e8d999d184ebebc"
+base_commit = "6fb5df37319fae84827508fb9ac9df97a3ca34b7"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+

@@ -1,0 +1,5 @@
+The design-run lock (`reviewing → locked`, gate `review-disposition-attested`) refuses while any disposed `blocker` or `major` finding on the run's pass RV has no `route` (review | demonstrate | probe | control | dedupe | refresh). The rule is provisional and easy to miss: RV-078 (SL-018) reached the lock with 10 verified severe findings and no routes.
+
+Retrofitting a verified finding costs three turns each: `review reopen` (raiser) → `review dispose --route <r>` with the original disposition and response (responder; pipe the response from the ledger TOML to keep it byte-identical) → `review verify` (raiser). Every reopen clears the pass's concluded marker, so `review conclude` again before the lock. An already recorded `review-disposed: conducted` act stands.
+
+How to apply: pass `--route` on every `review dispose` of a blocker/major finding on a design-review ledger. Guidance: `lib:design-prompts/reviewing.md` § Routing a severe finding. On a `contested` → re-dispose path use `review contest`, not `reopen` (reopen needs `verified`).
