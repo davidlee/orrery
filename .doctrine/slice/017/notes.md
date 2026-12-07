@@ -6,29 +6,28 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · reviewing (design run rev 80) · 05e380e4
+fresh-as-of: 2026-12-07 · reviewing (design run rev 92) · c1d794be
 
 ### Produced
-- design.md — eight sections; revised through design-run rev 80 by RV-074 responder rounds 1-4 and two pi verification rounds (commits 045e21f4..05e380e4)
-- DEC-201, DEC-202, DEC-203 — settled from the inquiry-map review (inq-10 to inq-12); amendment notes appended to DEC-193, DEC-195, DEC-196, DEC-197, DEC-199, DEC-200
-- DEC-204 (inq-13) — user decision: publish-state at the exit of every manage sequence; amends DEC-196 (note appended)
-- RV-074 — Codex formal pass plus four verify rounds: F-1..F-15 disposed (F-3, F-4, F-7, F-8, F-9 verified; rest answered on instrument routes); F-16, F-17 open
-- slice-017.md scope reconciled with DEC-201..DEC-204 (run step review.scope not yet discharged)
-- 23 design-target selectors recorded
+- design.md — eight sections; revised to design-run rev 92. Revs 81-92: the F-16/F-17 repair in the simpler shape the user chose (mailbox `drain` plus `request-manage-after-unwind`; `build-restore` handled, `install-restore` in `:no-error`), three pi rounds, and Codex's rev-88 pass (commits 6e5b7868..c1d794be)
+- DEC-201..DEC-204 — settled earlier; amendment notes appended to DEC-193, DEC-195, DEC-196, DEC-197, DEC-199, DEC-200
+- RV-074 — Codex verified F-16 and F-17 at rev 88 and raised F-18 (major) and F-19 (minor); both answered at rev 92 (F-18: the user chose option A, withdrawing the stop-recovery promise)
+- ISS-021 — minted: an unwind in a stop sequence strands river's stop (predates this slice), with the constraints a fix must meet; related ISS-020
+- slice-017.md scope reconciled with DEC-201..DEC-204; it does not yet name the mailbox change (`src/model/mailbox.lisp`, `drain`)
 - no code changed; no gate run needed
-- `.doctrine` for SL-017 committed separately from code (see jj log); the working copy also holds another session's SL-016 source edits, left alone
+- `.doctrine` for SL-017 committed separately from code; the working copy holds another session's SL-016 source edits and observation records, left alone
 
 ### Learned
-- the SBCL reader and `sb-posix` facts found while drafting are stated in design.md § The restart state and § The file and the saver
-- Codex companion runs can exit status 1 mid-turn with nothing recorded; resume recovers (memory: codex-exits-mid-turn)
+- design-apply-section-body-trailing-newline (memory) — a section body sent with its trailing blank line materialises with a doubled blank line
+- Codex companion runs can exit status 1 mid-turn; resume recovers (memory: codex-exits-mid-turn)
 
 ### Open
-- RV-074 F-16, F-17 — open, await responder; both on the restore seam (release item lost to an earlier mailbox item's unwind; a caught serious condition after install clearing :applying)
-- RV-074 review_pass stale — design changed after Codex's conclude; a fresh conclude is needed before a `conducted` disposition
-- pi-found repairs (revs 76-80) are not on the ledger; Codex's rev-80 pass checked them
+- RV-074 review_pass stale — the design changed after Codex's rev-88 conclude. A fresh Codex verify of F-18, F-19 and the rev-89..92 changes is needed, then a conclude, before a `conducted` disposition
+- pi-found repairs (revs 84-92) are not on the ledger; list them in the Codex brief
+- run step review.scope — not discharged; the scope must also absorb the mailbox `drain` change
+- DEC-195, DEC-200 — the design now refines how the release reaches the WM (a single post; survives an earlier item's unwind through `drain`); note owed at reconcile with the other refinements in design.md § Code impact and governance
 - DEC-196 — design refines it (focus compared by value; late-subscriber call); needs the user's view at section review
-- DEC-194, DEC-195, DEC-197, DEC-198, DEC-199, DEC-200, DEC-202 — refinements listed in design.md § Code impact and governance, "Refinements of the decisions"; notes on the records are owed at reconcile
-- held control-socket edits replaced by the restore — documented limit; user not yet asked whether to refuse them instead
+- held control-socket edits replaced by the restore — documented limit; the user has not yet been asked whether to refuse them instead
 - section review (adversarial then human), review disposition, design acceptance — none started
 - SL-016 — implementation in progress in another session; the codec's cell shape rests on its locked design
 
