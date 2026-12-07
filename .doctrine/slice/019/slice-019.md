@@ -54,22 +54,25 @@ From the IMP-080 sketch (each settled with the user unless marked):
 5. **Lone master** fills the area, as today.
 6. **New window becomes master (criterion 3).** A new `*new-window-policy*`
    value, `:first-in-focused`: first in the container holding the focus.
-7. **`adjust-left-max` command** (agent default, unopposed): ±1 from the
-   *visible* left count; reaching every stack child stores `:all`; floor 0.
-   Bound in the default keymap.
+7. **`adjust-left-max` command**: ±1 from the *visible* left count;
+   reaching every stack child stores `:all`; floor 0. Acts on the nearest
+   master-stack at or above the selection's container (DEC-208). Bound in
+   `shape-mode`: `period` +1, `comma` −1.
 8. **Mirror.** A per-rule `:mirror` trait; the default reverses children
    (DEC-161 as is). master-stack's swaps the columns: the master stays
    master, each column keeps its order, k becomes the old right count.
-9. **Rule-owned params (IMP-023).** Settle rule-owned keys or per-rule saved
-   params, so params survive rule switches without unrelated rules reading
-   each other's keys; keep the `:ratio` round-trip test.
+9. **Rule-owned params (IMP-023).** One params entry per rule, keyed by the
+   rule's name as a keyword; a rule sees only its own (DEC-206, DEC-207).
+   Keep the `:ratio` round-trip test.
+10. **Beside over columns.** Beside the master answers the top of the column
+   on that side, else the newcomer becomes master; inserting into a full
+   column overflows, `:left-max` unchanged (design inq-5).
 
-New decisions expected at design:
-
-- Step handlers may answer with a rebuilt container (extends DEC-024's
-  handler vocabulary; move-edge handlers already do).
-- The `:mirror` trait (changes DEC-161's behaviour for master-stack).
-- The IMP-023 param scheme.
+Decisions recorded in design: DEC-205 (step answer `(:replace C)`),
+DEC-206 (rule-owned params), DEC-207 (entry key), DEC-208
+(`adjust-left-max` target), DEC-209 (mirror trait). Revisions of DEC-024,
+REQ-035/SPEC-002, DEC-028, DEC-161, ADR-004, CPT-002/003, DEC-017, DEC-011
+and DEC-073 follow at reconcile.
 
 ## Non-Goals
 
@@ -86,13 +89,12 @@ New decisions expected at design:
 
 ## Risks, assumptions, open questions
 
-- **IMP-023 scheme and persistence.** SL-017 (restart survival, in design)
-  serialises trees, params included. A change to how params are stored must
-  be agreed with SL-017's design, or sequenced against it.
-- **Handler vocabulary.** A container answer from a step handler must pass
-  through the climb machinery (DEC-024, `climb-answer`) without confusing
-  "cannot move" (eq container) with "moved". Assumed workable, as move-edge
-  already does it.
+- **SL-017 (locked, planning).** Its codec accepts keyword-keyed,
+  plain-data params, so DEC-206's nested entries need no format change. Its
+  saved new-window-policy type must admit `:first-in-focused`: CHR-024,
+  done by whichever slice lands second.
+- **Handler vocabulary.** Settled by DEC-205: a tagged `(:replace C)`,
+  guarded by `same-members-p`, distinct from DEC-028's move-edge convention.
 - **Entry overflow** is the user's pick "for now"; it may change.
 - **`:all` vs integer k**: `adjust-left-max` must normalise between them
   without a stale large k needing several presses.

@@ -12,23 +12,23 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/model/builtin-rules.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/direction.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/resize.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/rule.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/tree.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/geometry.lisp"
@@ -36,27 +36,27 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/commands/commands.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/cell.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/rules.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/direction.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/tree.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/geometry.lisp"
@@ -64,7 +64,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "t/commands.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/cell.lisp"
@@ -73,6 +73,38 @@ intent = "scope-relevant"
 [[selector]]
 selector = "t/fixtures/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/lists.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/selection.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/properties.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/selection.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/rules.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "fulfils"
