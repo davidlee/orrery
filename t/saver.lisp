@@ -432,12 +432,6 @@ function, a function that answers the count)."
               (funcall action))
             (lambda () calls))))
 
-(defun put-text (path text)
-  "Make PATH hold TEXT, written as UTF-8."
-  (with-open-file (stream path :direction :output :if-exists :supersede
-                               :external-format :utf-8)
-    (write-string text stream)))
-
 (defun bad-path-of (path)
   "Where the saver keeps the file it sets aside from PATH."
   (concatenate 'string path ".bad"))

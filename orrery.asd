@@ -188,6 +188,8 @@
                (:file "control-headless" :depends-on ("headless"))
                (:file "fixtures/pointer" :depends-on ("headless"))
                (:file "pointer-headless" :depends-on ("headless" "fixtures/pointer"))
+               (:file "fixtures/restart" :depends-on ("headless"))
+               (:file "restart-headless" :depends-on ("headless" "fixtures/restart"))
                (:file "bindings" :depends-on ("headless" "fixtures/pointer"))
                (:file "drag-headless" :depends-on ("headless" "fixtures/pointer"))
                (:file "zoom-headless" :depends-on ("headless")))

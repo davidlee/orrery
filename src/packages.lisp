@@ -366,6 +366,8 @@ mailbox and gate locks."))
    ;; the session's files in the runtime directory, its identity, and the store
    #:runtime-file-path #:default-state-path #:restart-store #:read-restart-state
    #:session-identity
+   ;; the whole start: restore what was saved, and the release that applies it
+   #:start-restored #:release-restore-hold
    ;; the restart state's file, the report about it, and the saver
    #:write-restart-state #:report-restart-state #:restart-text-problem
    #:restart-text-refused #:start-saver #:stop-saver #:saver-subscriber

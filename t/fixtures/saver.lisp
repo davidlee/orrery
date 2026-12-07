@@ -87,6 +87,12 @@ compares its answer with SNAPSHOT-STATE-FORM's."
     (serious-condition (condition)
       (values nil (princ-to-string (type-of condition))))))
 
+(defun file-context-names (path)
+  "The name of each context the file at PATH decodes to, in file order; NIL when
+the file does not read."
+  (mapcar (lambda (context) (getf context :name))
+          (getf (file-state-form path) :contexts)))
+
 (defun snapshot-state-form (snapshot)
   "What the file for SNAPSHOT decodes to, as a body literal."
   (saved-state-form (round-trip snapshot)))
@@ -180,3 +186,9 @@ stop it earlier."
   (publish saver snapshot)
   (is-true (await-file-state path snapshot)
            "the saver never wrote the published state to ~A" path))
+
+(defun put-text (path text)
+  "Make PATH hold TEXT, written as UTF-8."
+  (with-open-file (stream path :direction :output :if-exists :supersede
+                               :external-format :utf-8)
+    (write-string text stream)))

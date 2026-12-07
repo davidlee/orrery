@@ -58,10 +58,11 @@ destroyed on the client side only."
       (wl-shm (release-from 2 #'wl-shm-release))
       (t (wayland-destroy proxy)))))
 
-(defun connect (display-name)
+(defun connect (display-name &rest wm-initargs)
   "Connect to DISPLAY-NAME and bind window management, layer shell when river
-offers it, and what chrome needs. Return a WM. If a global cannot be bound,
-release those bound, and the connection."
+offers it, and what chrome needs. Pass WM-INITARGS to the WM, which is what
+START gives its restore, hold, subscribers, and failed-restore call. Return a
+WM. If a global cannot be bound, release those bound, and the connection."
   (let ((display (wl-display-connect display-name))
         (bound '())
         (connected nil))
@@ -72,25 +73,26 @@ release those bound, and the connection."
                     (let ((proxy (apply #'bind-global registry arguments)))
                       (when proxy (push proxy bound))
                       proxy)))
-             (prog1 (make-instance 'wm
-                                   :display display
-                                   :display-name display-name
-                                   :manager (bind "river_window_manager_v1"
-                                                  'river-window-manager-v1)
-                                   :xkb-bindings (bind "river_xkb_bindings_v1"
-                                                       'river-xkb-bindings-v1)
-                                   ;; Optional: without it river closes
-                                   ;; layer surfaces, and orrery still runs.
-                                   :layer-shell (bind "river_layer_shell_v1"
-                                                      'river-layer-shell-v1
-                                                      :if-absent nil)
-                                   ;; Optional: without it bars show no
-                                   ;; contexts (river before 0.6).
-                                   :workspace-manager (bind "river_workspace_manager_v1"
-                                                            'river-workspace-manager-v1
-                                                            :if-absent nil)
-                                   :compositor (bind "wl_compositor" 'wl-compositor)
-                                   :shm (bind "wl_shm" 'wl-shm))
+             (prog1 (apply #'make-instance 'wm
+                           :display display
+                           :display-name display-name
+                           :manager (bind "river_window_manager_v1"
+                                          'river-window-manager-v1)
+                           :xkb-bindings (bind "river_xkb_bindings_v1"
+                                               'river-xkb-bindings-v1)
+                           ;; Optional: without it river closes layer
+                           ;; surfaces, and orrery still runs.
+                           :layer-shell (bind "river_layer_shell_v1"
+                                              'river-layer-shell-v1
+                                              :if-absent nil)
+                           ;; Optional: without it bars show no contexts
+                           ;; (river before 0.6).
+                           :workspace-manager (bind "river_workspace_manager_v1"
+                                                    'river-workspace-manager-v1
+                                                    :if-absent nil)
+                           :compositor (bind "wl_compositor" 'wl-compositor)
+                           :shm (bind "wl_shm" 'wl-shm)
+                           wm-initargs)
                (setf connected t))))
       (unless connected
         (mapc #'release-global bound)
@@ -126,11 +128,24 @@ in event handlers are skipped when *SKIP-WM-ERRORS*."
          (wl-display-disconnect (wm-display wm))
          (sb-ext:compare-and-swap (symbol-value '*wm*) wm nil))))))
 
-(defun start (&key (display (uiop:getenv "WAYLAND_DISPLAY")))
-  "Manage the river session on Wayland DISPLAY from a new thread."
+(defun start (&key (display (uiop:getenv "WAYLAND_DISPLAY"))
+                restore hold subscribers on-restore-failed)
+  "Manage the river session on Wayland DISPLAY from a new thread. RESTORE, a
+saved state, is applied once the hold is released; HOLD keeps the WM held
+until RELEASE-RESTORE-HOLD, so no window is adopted meanwhile. SUBSCRIBERS are
+the state subscribers to start with, and ON-RESTORE-FAILED is called when the
+restore fails. The minter is seeded with the saved state's ids, so no id made
+now can collide with a restored one. No file is read here, and no saver
+starts."
   (when *wm*
     (error "orrery is already running on ~A." (wm-display-name *wm*)))
-  (let ((wm (connect display)))
+  (let ((wm (connect display
+                     :pending-restore restore
+                     :held-p hold
+                     :subscribers subscribers
+                     :on-restore-failed on-restore-failed
+                     :minter (make-minter :issued (and restore
+                                                       (saved-state-ids restore))))))
     (setf *wm* wm
           (wm-thread wm) (sb-thread:make-thread #'run :name "orrery" :arguments (list wm)))
     wm))
@@ -149,6 +164,17 @@ if the WM has stopped dispatching."
 (defun request-manage (wm)
   (unless (send wm (lambda () (river-window-manager-v1-manage-dirty (wm-manager wm))))
     (error 'not-running)))
+
+(defun release-restore-hold (wm)
+  "Release WM's restore hold: post one item that releases it, and request the
+manage sequence that runs it, so windows are adopted and the saved state is
+applied. Posted rather than sent through CALL-IN-WM, whose caller may abandon
+the call: the release must never be dropped. When WM has stopped, post and
+send nothing, and signal nothing. Answers NIL."
+  (when (gate-open-p (wm-gate wm))
+    (post (wm-mailbox wm) (lambda () (release-restore wm)))
+    (send wm (lambda () (send-manage-dirty wm))))
+  nil)
 
 (defun refresh ()
   "Ask for one more manage sequence: every tree is evaluated into a plan and

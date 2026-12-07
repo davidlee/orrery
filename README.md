@@ -221,8 +221,9 @@ river -c 'while true; do /path/to/orrery/scripts/session; sleep 1; done'
 
 The loop matters. If orrery exits, river keeps running with no window
 manager, so no key works. The loop starts a new orrery, which takes over the
-open windows; their layout is lost. So `(orrery:stop)` from the REPL restarts
-orrery in a fresh image, which is what a struct layout change needs.
+open windows and restores their arrangement (contexts, trees and focus) from
+the state file, rather than losing it. So `(orrery:stop)` from the REPL
+restarts orrery in a fresh image, which is what a struct layout change needs.
 
 To attach Emacs, set `ORRERY_SLYNK_PORT` in river's environment, say to
 4008. orrery then starts slynk on localhost at that port before anything
@@ -237,6 +238,20 @@ After it starts, orrery loads `~/.config/orrery/init.lisp` (under
 is already loaded: don't load it again there, since reloading it in a
 running session can stall river. If the init file fails, orrery reports the
 error in river's log and runs on without the rest of it.
+
+Until the init file has returned, orrery holds the restore: no window is
+adopted. If a saved state applies, it replaces any WM state changed before the
+release, whether by the init file or by a control-socket command. Those
+commands are acknowledged and then discarded. The release comes just after the
+init file returns, so the init file must return: one that waits forever means
+no window is ever adopted. Changes made after the release stand.
+
+orrery saves the arrangement to
+`$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state`. If orrery cannot read that
+file, or the restore fails, it starts fresh and, at its next save, renames the
+file to `.bad` beside it. If a restore succeeds but misbehaves, start fresh by
+hand: delete the state file and restart orrery. A bare `(orrery:start)` from
+the REPL neither restores nor saves.
 
 The WM thread never waits in the debugger: river would stall until it
 returned, and so would the Emacs you would debug from. An error in a bound
