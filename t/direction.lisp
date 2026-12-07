@@ -448,3 +448,11 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
   ;; the old root's child container collapses, the old root itself does not
   (let ((tree (stamped '(share-h () a (share-v () b c)))))
     (is-ids '(nil (1 a b) c) (tree-move tree 'c :bottom))))
+
+;;; run-h: columns swap along the strip (DEC-018)
+
+(test directional-move-on-a-run-h-root-swaps-columns-along-the-strip
+  (let ((form '(run-h (:width 1/3) a b c)))
+    (is (equal '(run-h (:width 1/3) a c b) (move-outcome form 'b :right)))
+    (is (equal '(run-h (:width 1/3) b a c) (move-outcome form 'b :left)))
+    (is (eq :unchanged (move-outcome form 'c :right)))))

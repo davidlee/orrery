@@ -96,6 +96,12 @@ the window above or below. Every other edge, and a lone child, are nil."
           ((eq edge :left) (move-divider container :left delta))
           (t (move-stack-edge container child edge delta)))))
 
+(defun run-move-edge (container child edge delta)
+  "The edge-move handler of run-h: CONTAINER itself, since a run's columns all
+have one width and no edge of theirs moves (DEC-028)."
+  (declare (ignore child edge delta))
+  container)
+
 ;;; The edit
 
 (defun climb-move-edge (lineage edge delta)

@@ -17,12 +17,14 @@ one place, with PLACEMENT, that names a placement's slots for a copy."
 (defstruct rule-traits
   "What a rule symbol declares about itself.
 AXIS is :horizontal, :vertical or nil. TRANSPARENT-P: a container of this rule
-with one child collapses into that child. MOVE-EDGE, STEP, BESIDE and ENTRY
-name the handlers answering the four direction questions, or are nil for the
-default. RESERVE names the function (params rect style) -> (values reserve
-content) that cuts a reserve from the container's rect, or is nil for none."
+with one child collapses into that child. ROOT-ONLY-P: the commands never apply
+the rule below a cell's root. MOVE-EDGE, STEP, BESIDE and ENTRY name the
+handlers answering the four direction questions, or are nil for the default.
+RESERVE names the function (params rect style) -> (values reserve content) that
+cuts a reserve from the container's rect, or is nil for none."
   (axis nil :read-only t)
   (transparent-p nil :read-only t)
+  (root-only-p nil :read-only t)
   (move-edge nil :read-only t)
   (step nil :read-only t)
   (beside nil :read-only t)
@@ -40,6 +42,10 @@ content) that cuts a reserve from the container's rect, or is nil for none."
 (defun rule-axis (rule)
   "The axis trait of the symbol RULE: :horizontal, :vertical or nil."
   (rule-traits-axis (rule-traits rule)))
+
+(defun rule-root-only-p (rule)
+  "True when the symbol RULE may be applied only at a cell's root."
+  (rule-traits-root-only-p (rule-traits rule)))
 
 (defun rule-reserve (rule)
   "The name of the reserve function of the symbol RULE, or nil for none."

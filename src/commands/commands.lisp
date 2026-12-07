@@ -42,9 +42,19 @@ plan."
         (edit-tree (current-cell)
                    (lambda (tree) (apply function tree window arguments)))))))
 
-(defun next-rule (rule)
-  "The rule after RULE in *RULES*, wrapping; the first when RULE is not listed."
-  (cycle-after *rules* rule))
+(defun root-only-refused-p (rule root-p)
+  "True, after a warning, when RULE is root-only and the container it is aimed
+at is not a cell's root (ROOT-P false)."
+  (when (and (rule-root-only-p rule) (not root-p))
+    (warn "orrery: ~(~A~) is allowed only at a cell's root; nothing changed."
+          rule)
+    t))
+
+(defun next-rule (rule root-p)
+  "The rule after RULE among *RULES*, wrapping; the first when RULE is not
+listed. Below the root (ROOT-P false), root-only rules are not offered."
+  (cycle-after (if root-p *rules* (remove-if #'rule-root-only-p *rules*))
+               rule))
 
 (defun focus-in-layer-order (direction)
   "Focus the window DIRECTION (:next or :previous) of the focused one in its
@@ -323,28 +333,39 @@ voids the selection. Otherwise apply it through the current seat's selection."
       (edit-tree (current-cell) (lambda (tree) (edit-container tree target fn)))
       (edit-selected-container fn)))
 
+(defun edit-command-container-knowing-root (fn target target-p)
+  "As EDIT-COMMAND-CONTAINER, FN taking the container and whether it is the
+current cell's root: the tree that cell held before the edit, read once."
+  (let ((root (cell-tree (current-cell))))
+    (edit-command-container (lambda (container)
+                              (funcall fn container (eq container root)))
+                            target target-p)))
+
 (defun set-rule (rule &optional (target nil target-p))
   "Set the rule of a container to RULE, so the container takes the layout RULE
 supplies: with TARGET, that of the container TARGET names (:root, or the
 container holding a window); by default the container the current seat's
 selection stands for: without one, the container holding the focused window,
-or the root without a focus. Nothing changes when TARGET is a window not in
-the tree."
+or the root without a focus. A root-only rule is refused, with a warning,
+below the root. Nothing changes when TARGET is a window not in the tree."
   (check-type rule symbol)
-  (edit-command-container (lambda (container)
-                            (container-with-rule container rule))
-                          target target-p))
+  (edit-command-container-knowing-root
+   (lambda (container root-p)
+     (if (root-only-refused-p rule root-p)
+         container
+         (container-with-rule container rule)))
+   target target-p))
 
 (defun cycle-rule (&optional (target nil target-p))
   "Set the rule of a container, as for SET-RULE, to the one after its rule in
 *RULES*: with TARGET the container TARGET names, by default the container the
-current seat's selection stands for. Nothing changes when TARGET is a window
-not in the tree."
-  (edit-command-container (lambda (container)
-                            (container-with-rule container
-                                                 (next-rule
-                                                  (container-rule container))))
-                          target target-p))
+current seat's selection stands for. Below the root, root-only rules are
+skipped. Nothing changes when TARGET is a window not in the tree."
+  (edit-command-container-knowing-root
+   (lambda (container root-p)
+     (container-with-rule container
+                          (next-rule (container-rule container) root-p)))
+   target target-p))
 
 (defcommand rotate-next ()
   "Rotate the children of the container the current seat's selection stands
@@ -454,13 +475,15 @@ arrives. Nothing while a float has the focus."
 (defun group (side &optional (rule (side-rule side)))
   "Put the focused window and its neighbour on SIDE in the fresh plan into a new
 container of RULE, in the order they lie on SIDE. RULE defaults to share-h for
-:left and :right, share-v for :top and :bottom. Nothing changes without a
-neighbour."
+:left and :right, share-v for :top and :bottom; a root-only rule is refused,
+with a warning, since the new container is never the root. Nothing changes
+without a neighbour."
   (let ((partner (focused-neighbour side)))
     (when partner
-      (edit-focused-window
-       (lambda (tree window)
-         (tree-group tree window (side-ordered side partner window) rule))))))
+      (unless (root-only-refused-p rule nil)
+        (edit-focused-window
+         (lambda (tree window)
+           (tree-group tree window (side-ordered side partner window) rule)))))))
 
 ;;; Commands of no arguments, one per direction, so a key can bind them.
 

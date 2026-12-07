@@ -182,6 +182,85 @@ test that cycles a rule supplies the order it steps through.")
     (dolist (command (list (lambda () (set-rule 'overlay)) #'cycle-rule))
       (is-command-noop '(master-stack () a (share-v () b c)) 'elsewhere command))))
 
+;;; run-h is root-only: refused below the root, never offered there
+
+(defparameter *row-with-a-column* '(share-h (:width 1/3) a (share-v () b c))
+  "A root, and below it a column holding b and c.")
+
+(defun refusal-after (form focus command &key area)
+  "Run COMMAND on a WM built from FORM and FOCUS, as for FORM-AFTER. Return the
+literal of the tree afterwards, and the text of each warning it signalled."
+  (let (after)
+    (let ((warnings (warnings-from
+                     (lambda ()
+                       (setf after (form-after form focus command :area area))))))
+      (values after warnings))))
+
+(defun is-refused (form focus command &key area)
+  "Check that COMMAND, run on FORM with FOCUS, warns once, naming run-h, and
+leaves the cell's tree the very same object."
+  (let ((warnings (warnings-from
+                   (lambda () (is-command-noop form focus command :area area)))))
+    (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+    (is (every (lambda (text) (search "run-h" text)) warnings)
+        "the warning does not name run-h: ~S" warnings)))
+
+(test set-rule-run-h-below-the-root-warns-and-changes-nothing
+  ;; the focus's container is the column, then a named window's, never the root
+  (is-refused *row-with-a-column* 'c (lambda () (set-rule 'run-h)))
+  (is-refused *row-with-a-column* 'a (lambda () (set-rule 'run-h 'b)))
+  (is-refused *row-with-a-column* nil (lambda () (set-rule 'run-h 'c))))
+
+(test set-rule-run-h-at-the-root-sets-it
+  (multiple-value-bind (after warnings)
+      (refusal-after *row-with-a-column* 'c (lambda () (set-rule 'run-h :root)))
+    (is (equal '(run-h (:width 1/3) a (share-v () b c)) after))
+    (is (null warnings)))
+  ;; without an explicit target, the focused window's container is the root
+  (is (equal '(run-h (:width 1/3) a b)
+             (form-after '(share-h (:width 1/3) a b) 'a
+                         (lambda () (set-rule 'run-h))))))
+
+(test group-with-run-h-warns-and-changes-nothing
+  (is-refused '(share-h (:width 1/3) a b c) 'b
+              (lambda () (group :right 'run-h)) :area *plan-area*))
+
+(test group-with-run-h-stays-silent-without-a-partner
+  (multiple-value-bind (after warnings)
+      (refusal-after '(share-h (:width 1/3) a b c) 'a
+                     (lambda () (group :left 'run-h)) :area *plan-area*)
+    (is (equal '(share-h (:width 1/3) a b c) after))
+    (is (null warnings))))
+
+(test cycle-rule-from-a-run-h-root-goes-to-the-first-rule
+  (let ((*rules* *cycle-rules*))
+    (is (equal '(master-stack (:width 1/3) a b)
+               (form-after '(run-h (:width 1/3) a b) 'a #'cycle-rule)))
+    (is (equal '(master-stack (:width 1/3) a b)
+               (form-after '(run-h (:width 1/3) a b) nil
+                           (lambda () (cycle-rule :root)))))))
+
+(defparameter *rules-with-a-strip* '(share-h run-h share-v)
+  "A *RULES* with a root-only rule in the middle.")
+
+(test cycle-rule-below-the-root-steps-past-a-root-only-rule-and-keeps-cycling
+  (let ((*rules* *rules-with-a-strip*))
+    (is (equal '(share-h (:width 1/3) a (share-v () b c))
+               (form-after '(share-h (:width 1/3) a (share-h () b c)) 'b
+                           #'cycle-rule)))
+    ;; and from the last rule it wraps to the first
+    (is (equal '(share-h (:width 1/3) a (share-h () b c))
+               (form-after '(share-h (:width 1/3) a (share-v () b c)) 'b
+                           #'cycle-rule)))))
+
+(test cycle-rule-at-the-root-offers-a-root-only-rule
+  (let ((*rules* *rules-with-a-strip*))
+    (is (equal '(run-h (:width 1/3) a (share-v () b c))
+               (form-after *row-with-a-column* 'c (lambda () (cycle-rule :root)))))
+    (is (equal '(share-v (:width 1/3) a (share-v () b c))
+               (form-after '(run-h (:width 1/3) a (share-v () b c)) 'c
+                           (lambda () (cycle-rule :root)))))))
+
 ;;; move-edge, grow-*, shrink-*
 
 (defparameter *three-across* '(share-h () (a 2) (b 1) (c 3))

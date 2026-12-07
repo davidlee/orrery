@@ -191,6 +191,14 @@ CHILD-FORMS (tree-literal child forms). ACTIVE indexes the active child."
     (is-false (rule-traits-transparent-p traits))
     (is (null (rule-traits-move-edge traits)))))
 
+;; run-h's traits: the run-h-rule suite below shows what each does
+(test run-h-traits-are-horizontal-root-only-opaque-with-their-own-move
+  (let ((traits (rule-traits 'run-h)))
+    (is (eq :horizontal (rule-traits-axis traits)))
+    (is-true (rule-traits-root-only-p traits))
+    (is-false (rule-traits-transparent-p traits))
+    (is (eq 'run-move-edge (rule-traits-move-edge traits)))))
+
 ;;; tabbed and the reserve trait
 
 (defun tab-reserve-forms (rect &key (params '()) (style (test-style)))
@@ -802,3 +810,55 @@ divider ratio is RATIO."
   ;; three deep: d's right edge belongs to no container below the root
   (is (equal '(share-h () ((share-v () b (share-h () c d)) 6/5) (e 4/5))
              (move-edge-form '(share-h () (share-v () b (share-h () c d)) e) 'd :right 1/10))))
+
+;;;; The run-h rule: a strip of equal-width columns. See design § The run-h rule.
+;;;; Every test passes the :width it relies on, never the shipped default.
+
+(def-suite* run-h-rule :in :unit)
+
+(defparameter *strip-rect* (rect 100 50 900 300)
+  "The rect the run-h tests lay out: 900 wide, so a :width of 1/3 is a column of 300.")
+
+(defparameter *strip-params* '(:width 1/3)
+  "A strip three columns to the rect, given explicitly by every run-h test.")
+
+(defun column-forms (count)
+  "The placement forms, in *STRIP-RECT*, of COUNT columns one third of its width
+wide and as high as it is, left to right from its left edge."
+  (loop for i below count
+        collect (list (+ 100 (* i 300)) 50 300 300)))
+
+(test run-h-gives-every-child-an-equal-column-of-the-rects-full-height
+  (is (equal (column-forms 3)
+             (rule-placements 'run-h '(a b c) :params *strip-params* :rect *strip-rect*)))
+  (is (equal '((100 50 450 300) (550 50 450 300))
+             (rule-placements 'run-h '(a b) :params '(:width 1/2) :rect *strip-rect*))))
+
+(test run-h-ignores-weights
+  (is (equal (column-forms 3)
+             (rule-placements 'run-h '((a 5) b (c 1/3))
+                              :params *strip-params* :rect *strip-rect*))))
+
+(test run-h-places-the-columns-past-the-rects-right-edge
+  ;; five columns of 300 in a rect 900 wide: the last two start at 1000 and 1300
+  (is (equal (column-forms 5)
+             (rule-placements 'run-h '(a b c d e)
+                              :params *strip-params* :rect *strip-rect*))))
+
+(test evaluation-accepts-the-columns-of-a-run-h-past-the-edge
+  (is-plan '((a 100 50 300 300) (b 400 50 300 300) (c 700 50 300 300)
+             (d 1000 50 300 300) (e 1300 50 300 300))
+           (evaluated-plan `(run-h ,*strip-params* a b c d e) :area *strip-rect*)))
+
+(test growing-or-shrinking-a-column-of-a-run-h-changes-nothing
+  (dolist (edge '(:left :right))
+    (dolist (delta '(1/10 -1/10))
+      (is-edge-move-noop `(run-h ,*strip-params* a b c) 'b edge delta)
+      (is-edge-move-noop `(run-h ,*strip-params* a b c) 'a edge delta)
+      (is-edge-move-noop `(run-h ,*strip-params* a b c) 'c edge delta))))
+
+(test a-share-v-in-a-column-of-a-run-h-still-trades-its-own-vertical-edges
+  (with-minimum-share
+    (is (equal `(run-h ,*strip-params* a (share-v () (b 6/5) (c 4/5)) d)
+               (move-edge-form `(run-h ,*strip-params* a (share-v () b c) d)
+                               'b :bottom 1/10)))))

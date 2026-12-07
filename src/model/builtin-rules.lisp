@@ -59,6 +59,32 @@ a lone child gets all of RECT."
                                  (rect-height rect)))
                 (share :vertical stack stack-rect))))))
 
+;;; run-h
+
+(defun run-width (params)
+  "The width of a run's column as a fraction of the viewport, :width in
+PARAMS; 1/2 when unset."
+  (getf params :width 1/2))
+
+(defun run-margin (params)
+  "How far inside the viewport's edge, in pixels, the camera lands a run's
+tile it moves, :margin in PARAMS; 32 when unset. Read by the camera step, not
+by the rule."
+  (getf params :margin 32))
+
+(defun run-h (children params rect active)
+  "Place CHILDREN left to right from RECT's left edge, each RUN-WIDTH of RECT's
+width wide and RECT's full height; weights are ignored. The strip may run past
+RECT's right edge; the camera (SHOW-CAMERA) shows the part around the focus.
+Allowed only at a cell's root (root-only-p). New windows join its end when the
+context's new-window policy is :last."
+  (declare (ignore active))
+  (let ((width (* (rect-width rect) (run-width params))))
+    (loop for child in children
+          for i from 0
+          collect (placement (rect (+ (rect-x rect) (* i width)) (rect-y rect)
+                                   width (rect-height rect))))))
+
 ;;; overlay
 
 (defun overlay (children params rect active)
@@ -96,4 +122,7 @@ bar height, and at most as high as RECT."
       (rule-traits 'overlay)
       (make-rule-traits)
       (rule-traits 'tabbed)
-      (make-rule-traits :reserve 'tab-reserve))
+      (make-rule-traits :reserve 'tab-reserve)
+      (rule-traits 'run-h)
+      (make-rule-traits :axis :horizontal :root-only-p t
+                        :move-edge 'run-move-edge))

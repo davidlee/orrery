@@ -50,11 +50,13 @@ caller-owned memory, shared memory, and statx."))
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-reserve
-   #:rule-axis #:rule-handler #:rule-reserve
+   #:rule-traits-root-only-p
+   #:rule-axis #:rule-handler #:rule-reserve #:rule-root-only-p
    ;; sides
    #:axis-step #:side-rule #:side-ordered
    ;; direction handlers, by name
    #:default-move-edge #:default-step #:default-beside #:default-entry
+   #:run-move-edge
    ;; lists
    #:neighbour #:cycle-after #:mru-raise #:tidy-sequence
    ;; ids
@@ -82,7 +84,7 @@ caller-owned memory, shared memory, and statx."))
    #:selected-item #:selection-of #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
-   #:master-and-stack
+   #:master-and-stack #:run-h #:run-width #:run-margin
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; direction
@@ -465,7 +467,7 @@ mailbox and gate locks."))
    #:*switcher-keymap* #:*passthrough-keymap*
    #:split-mode #:group-mode #:resize-mode #:shape-mode
    ;; rules
-   #:share-h #:share-v #:master-stack #:overlay #:tabbed #:placement
+   #:share-h #:run-h #:share-v #:master-stack #:overlay #:tabbed #:placement
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
@@ -534,6 +536,20 @@ the protocol would regenerate bindings the running WM holds proxies for.
 Reloading orrery resets the root keymap to its defaults and drops any
 bindings made from the REPL.
 
+A run of equal-width columns: (set-rule 'run-h :root) makes the cell's root a
+strip, each column :width of the viewport wide and the full height, laid left
+to right from the root's left edge and running on past it. :width (1/2 when
+unset) and :margin (32 when unset, the pixels the camera keeps inside the
+viewport's edge) are params of the root:
+
+  (set-rule 'run-h :root)
+  (edit-tree (current-cell)
+             (lambda (tree) (tree-set-param tree :root :width 1/3)))
+
+With the context's new-window policy :last, a new window joins the strip's
+end. run-h is allowed only at a cell's root: set-rule and group refuse it,
+with a warning, anywhere else, and cycle-rule never offers it there.
+
 Start a fresh Lisp image once, after this split lands: an image that loaded
 the old single orrery package holds symbols such as orrery::start that
 conflict with the layer packages' symbols of the same names when the new
@@ -556,4 +572,7 @@ structs container, window and cell, so a running image cannot be reloaded
 across it.
 
 Start a fresh Lisp image once more after SL-015 lands: it adds a slot to the
-struct window, so a running image cannot be reloaded across it."))
+struct window, so a running image cannot be reloaded across it.
+
+Start a fresh Lisp image once more after SL-020 lands: it adds a slot to the
+struct rule-traits, so a running image cannot be reloaded across it."))

@@ -311,6 +311,15 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
              (place-into '(master-stack () a b) :seat-focus 'a :policy :last
                                                 :windows '(x)))))
 
+;;; place-in-context and a run-h strip
+
+(test place-in-context-with-policy-last-makes-a-run-h-roots-new-window-its-last-column
+  (multiple-value-bind (form focus)
+      (place-into '(run-h (:width 1/3) a b c) :seat-focus 'a :policy :last
+                                              :windows '(x y))
+    (is (equal '(run-h (:width 1/3) a b c x y) form))
+    (is (eq 'y focus))))
+
 ;;; place-in-context and the hint
 
 (test place-in-context-uses-a-hint-on-the-focused-window-once
