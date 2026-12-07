@@ -1,0 +1,51 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 217
+slug = "scrolling-is-a-root-rule-over-a-cell-owned-camera-not-a-nestable-container-rule"
+title = "Scrolling is a root rule over a cell-owned camera, not a nestable container rule"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "ADR-004 lists run as a container rule offset by a camera; CPT-001 gives the camera to the cell. river-window-management-v1 has no clip request, so a window is only ever cut off by the output edge: a nested scrolling container would draw its off-screen children over its siblings."
+choice = "Option (b): run is a rule allowed only at a cell's root. The canvas takes the extent the root rule produces (unbounded along run's axis). The cell owns the camera, an offset per axis, applied after evaluation."
+alternatives = ["(a) the canvas extent per axis is a cell property and any root rule lays out into it: every rule would need a meaning for an unbounded axis", "run as an ordinary nestable container rule: needs clipping river does not offer"]
+rationale = "Only the output edge clips. Keeping run a rule keeps ADR-004's vocabulary, keeps the root rule lossless to change, and leaves room for scrolling to turn up elsewhere later; the camera sits where CPT-001 already put it."
+consequences = ["ADR-004's run row is amended at the slice that builds it: root-only", "Neighbour lookup works in canvas space so off-screen columns stay reachable; IMP-052's off-screen filter becomes a render/camera concern", "Nesting run and column stacking are deferred"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "where scrolling lives"
+target = "ADR-004"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "where scrolling lives"
+target = "CPT-001"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "where scrolling lives"
+target = "REQ-013"
+
+[[relation]]
+label = "shapes"
+target = "IMP-101"
