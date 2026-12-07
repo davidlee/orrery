@@ -148,6 +148,44 @@ Preflight:
   made detached, then `sl-018-b` fast-forwarded to them (`git branch -f`,
   ancestor-checked). record-delta `--start 00eff0a1 --end 3a750067`.
 
+### PHASE-05 (sub-orchestrator C3, 2026-12-07) — completed, code 8631a667 on branch `sl-018-b`
+
+- EN-2: `jj st` in the main copy shows no edits to t/context.lisp or
+  t/fixtures/ids.lisp. Fork HEAD was detached at the `sl-018-b` tip
+  (3a750067); committed detached, then fast-forwarded the branch
+  (ancestor-checked), as in PHASE-02.
+- Tests (Sonnet `capsule-worker`; reason: criteria transcription where a
+  fault must fire for the right reason): `signalling-minter`, condition
+  `minter-fault`, `minter-fault-call-of` in t/fixtures/ids.lisp;
+  `container-move-wm :minter`, `seat-histories`, `stale-history-entries` in
+  t/fixtures/wm.lisp; two tests in t/context.lisp. Both fault on call 11
+  (build draws 10, probed): early = the `:beside` grouping's `stamp-ids` in
+  prepare; late = `add-context`'s context id in the tidy. Green at once, as
+  expected. Seat-side: helpers moved to fixtures (STD-003), renamed.
+- Negative controls (src/wm/context.lisp, each restored, `git diff --quiet
+  -- src/`): (A) remember before forget/stores → 0 failed; (B) destination
+  stored after remember → 0 failed (A and B reorder steps 6-9, which no
+  fault can interrupt; design § What an unwind leaves: no seam there, VA-1
+  forbids a hook); (C) tidy before remember → 1 failed (late test); (D) a
+  write (`forget-cell-windows`) before the destination tree is prepared → 1
+  failed (early test). C and D re-run by the sub-orchestrator on the final
+  tests.
+- Review (pi `judgement`, 30 requests, ~$0.05): call 11 confirmed by
+  instrumentation for both. F1 (medium) early fault's provenance only
+  counted → fixed: the same move without the hint must mint nothing. F2
+  redundant destination assertion and tautological `saved` check → removed.
+  "Source focus order differs from tree order" is in the fixture
+  (`(:b :d :c :g)` vs tree order b c d g), not asserted (a literal-vs-literal
+  check would be a tautology). Accepted.
+- Gate (fork, fresh `nix develop`): `just gate` 7984 / 0, lint 0, unit 4.8 s
+  of its 5 s budget (close); `just perturb` exit 0, 19 pass.
+- verify-vt (fork): PHASE-05 VT-1 FAIL, `encode-restart-state` absent — the
+  tests reach the codec through the `round-trip` fixture; and
+  `move-container-to-context` / `recent-first` match only PHASE-02's header
+  comment and test name. Keyword fix proposed to the seat; no keyword added
+  to a comment.
+- record-delta `--commit 8631a667 --force`.
+
 ## Autonomy log
 
 - PHASE-01 · decided · control B changed from "reitem keeps marks for
@@ -176,3 +214,18 @@ Preflight:
 - PHASE-02 · flagged for reconcile · RV-084 F-2 (major, tolerated): a move
   into the current context gives a seat with no focus there its first focus;
   design says "the focus is left alone". Unreachable from the commands.
+- PHASE-05 · Sonnet · tests: reason, criteria transcription with
+  right-reason faults (exact minter call).
+- PHASE-05 · decided · committed on the detached fork HEAD (at the branch
+  tip) and fast-forwarded `sl-018-b`, per PHASE-02 precedent.
+- PHASE-05 · decided · moved `minter-fault-call-of` and `seat-histories`
+  (was `two-seat-histories`) from t/context.lisp into fixtures (STD-003).
+- PHASE-05 · decided · RV-less pi review F1 fixed (no-hint twin proves the
+  grouping mints); F2 redundant/tautological checks removed.
+- PHASE-05 · decided · controls A and B (reorders within steps 6-9) turn no
+  test red; accepted per design (no seam, no hook allowed), not reshaped.
+- PHASE-05 · proposed (seat) · VT-1 keywords → move-container, :minter,
+  signalling-minter, alphabet-minter, round-trip, seat-history-names,
+  stale-history-entries (drop encode-/decode-restart-state, recent-first,
+  move-container-to-context: reached via fixtures, or matched only by
+  PHASE-02 text).
