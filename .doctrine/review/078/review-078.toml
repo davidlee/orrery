@@ -22,6 +22,11 @@ act = "conclude"
 role = "raiser"
 note = "Independent adversarial pass on SL-018 design revision 39 against the current tree, selection, switch, context and focus code, DEC-085 and DEC-210 through DEC-216, the prior RV-078 responses, and SL-017's publish and restart-file contracts. Replayed the resolver with a pending switch before and after it returned to the outlined anchor in SBCL. Injected STORAGE-CONDITION between the proposed destination write and source cut and exercised the actual manage cleanup and restart codec. Compared partial- and full-overlap carry against the proposed test cases. F-3, F-20 and F-21 await the responder. No SL-018 implementation or River behavior was exercised."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Revision 43 verification at a980073f. Re-read the state invariants, cell writers, steps 1–10, unwind table, and fault tests against the actual manage, context, seat, tree, and restart-codec functions. SBCL design harness replayed prep and tidy minter faults, plus injected unwinds in the focus/plan/arrival steps. Rechecked no duplicate ID, no orphan window, and valid focus occurrences on the published snapshots; verified F-3. A late-fault negative control that ran tidy before writing arrival history still passed the draft assertions with empty destination history; raised F-22. These are design-level checks before implementation and River integration."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-018"
 
@@ -73,7 +78,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Ids stand in two trees between insert and leave; failure path unstated"
 detail = "pi (decisions brief): invariant says ids leave 'in the same operation' but the insert precedes leave-cell; what happens if a later step signals is not stated; a failed insert has already taken the hint."
@@ -115,6 +120,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Contest accepted: the rollback could undo the graft after the source cut, losing the pane, and edit-tree re-stamps. The user chose (2026-12-07) to order the steps so that every intermediate state is valid, with no rollback (design revision 43, § The move between cells). Prepare computes both stamped trees with a new edited-tree and stores neither. Apply: forget the source occurrences; drop the source plan and hint; store both trees by two slot writes (store-edited-trees) with nothing between; remember the arrivals; tidy. A table states what an unwind at each step leaves: never a duplicate id, never a window in neither tree, never a history entry for a window its cell lacks. leave-cell is dropped. Tests: an early fault (the minter signals while the destination tree is prepared) and a late fault (the minter signals in the final tidy), each from a minter passed to make-test-wm, asserting trees, pane, history consistency and a codec round trip. Not tested, stated: an unwind in the forget and plan steps has no seam without a hook. Not addressed here, by the user's choice: atomicity of every command, including the existing detach-from-context gap, is IMP-099."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at the design level for revision 43, a980073f. Replayed the original failures in an SBCL harness using the proposed step order and paired store, existing tree/history functions and minter, actual manage publication, and the restart codec. A perpendicular destination hint forced a mint during prepare; the injected fault left both trees and both seat histories EQ to their originals. Injected unwinds during the source history drop, before plan invalidation, and after the first arrival record kept all memberships and published history references valid. A minter fault adding the replacement trailing context left the original pane (same stamped object, rule, params, and weights) in the destination, removed it from the source, and preserved existing/final histories. Each snapshot decoded, with globally unique container IDs and no orphans. The old late-fault replay orphaned the pane and the old pre-history fault left a stale source focus. Both prepared trees now pass to one nonallocating store for the checked cells, with history removals before and additions after it. IMP-099 owns broader command atomicity. This is evidence on the draft mechanism, before production implementation."
 
 [[finding]]
 id = "F-4"
@@ -531,6 +541,17 @@ response = "Accepted. The carry tests now require both fixtures: partial overlap
 act = "verify"
 role = "raiser"
 note = "Verified at the design level on revision 41. The command tests now distinguish partial overlap from a whole outlined container whose destination already holds every window (design.md:539–544). With both pane windows also in the destination and its prior focus on the other window, an SBCL harness using the source cut, history removal and actual FOCUS-IN-CONTEXT exercised both guards. The source-membership guard switched and focused the original window while preserving the destination tree and hint. Gating on the nonempty arrival list left the user in the source and failed the switch assertion despite both source memberships being removed. This was a design probe, before implementation of the command."
+
+[[finding]]
+id = "F-22"
+status = "open"
+severity = "minor"
+title = "Late-fault test can pass when tidying interrupts arrival history"
+detail = "Revision 43 orders all commanding-seat arrivals before TIDY-CONTEXTS and says a step-10 fault leaves the move complete (design.md:318–322,346–351). The new late-fault test asserts that every recorded history entry is valid but does not assert that the moved windows' destination entries exist (430–434). An SBCL negative control moved TIDY-CONTEXTS before REMEMBER-WINDOW and reproduced the minter fault while adding the new trailing context. The pane still arrived intact, the source lost it, IDs and all recorded histories were valid, and the published state decoded. The commanding seat had zero destination occurrences instead of two; switching there would have no MRU focus. The ordinary success test cannot distinguish this reorder when the mint succeeds. In the late-fault fixture assert the commanding seat's exact destination arrival history and source departure, with source focus order deliberately different from tree order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
