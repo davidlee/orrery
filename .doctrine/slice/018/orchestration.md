@@ -10,7 +10,7 @@ This sketch reuses its standing facts and states what differs.
 ```
 seat (super-orchestrator)                                   fork: .worktrees/sl-018 (git worktree, own branch)
   ├── preflight  fork · quotient probe in the fork · baseline · slice started
-  ├── C1  PHASE-01      pure model: rename, recent-first, arrived-selection   S tests, pi code, sub-orch review
+  ├── C1  PHASE-01      pure model (seat drives directly, /pi-orchestrate)   S tests, pi code, own review
   │        ── land C1 (seat + user) ──
   │        ── GATE: SL-017 PHASE-07 completed ──
   ├── C2  PHASE-02      the move between cells                               S tests, pi code, O review
@@ -135,9 +135,12 @@ real risk is tests that pass without proving anything (above).
 - **Review: the sub-orchestrator's own read** of VA-1 plus the three
   negative controls. No Opus: nothing here needs judgement a control can't
   settle.
-- **Sub-orchestrator: Opus**, as always — but for this phase alone a
-  sub-orchestrator is optional. With the user present, the seat could drive
-  C1 directly via `/pi-orchestrate` and spend the saved layer on C2.
+- **No sub-orchestrator for C1 (decided, user deferred to the seat,
+  2026-12-07).** The run halts after PHASE-01 anyway (PHASE-02 waits on
+  SL-017 PHASE-07), so C1 is a standalone session: the agent drives it
+  directly via `/worktree` → `/phase-plan` → `/execute`, layered with
+  `/pi-orchestrate` (Sonnet tests, pi code, own review). C2..C4 run later
+  under `/super-orchestrator` with sub-orchestrators as sketched.
 
 ## Consult points and parking
 
