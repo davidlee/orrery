@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 195
+slug = "restore-at-first-manage"
+title = "Restore is decoded at start and applied at the start of the first manage, before the mailbox; matched windows take back their saved ids"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Leaves need window objects, which exist only once river announces them; river announces every surviving window (with identifier) and every seat before manage_start of the first sequence after bind. announce-window mints an orrery id before the identifier arrives; adopt-new-windows places only windows no cell holds; window-by-id reaches only adopted windows."
+choice = "At start: read (L4), decode (L1), seed the minter with every id read, make the WM with the decoded state as pending-restore. At the start of the first manage, before the mailbox: index new, unclosed windows by identifier; a matched window takes back its saved orrery id, box and attributes (one restore-only writer of the id slot, before adoption); rebuild contexts in saved MRU order with id, ordinal, name, policy, visited-p; build cells from saved trees with leaves bound to windows, prune unmatched leaves and floats with the existing removal, normalise keeping container ids; set the primary seat's history from the saved one, mapped and filtered; clear pending-restore. Then the ordinary steps: adoption places unmatched windows as new; tidy drops unnamed contexts left empty."
+alternatives = ["Apply at WM construction: no window objects exist yet", "Apply after the mailbox: init or REPL work queued before the first manage would be overwritten by the restored contexts", "Keep the announce-time id and drop the saved one: orrery ids held by control-socket clients would change across a restart", "Restore every seat keyed by wl_seat name: needs binding wl_seat and an unverified stability assumption (A2) for a rare case"]
+rationale = "The first manage is the earliest point where every surviving window is known, so pending-until-first-manage is the end-of-announcement marker without a counter; running before the mailbox lets everything else see restored state; reusing cell-remove-windows and stamp-ids avoids a second pruning path."
+consequences = ["The window id slot gains one writer, used only by restore and only before adoption", "A second seat starts with an empty history after a restart (IMP-075 scope)", "DEC-193 narrows: only the primary seat's history is persisted", "Seat re-announcement to a newly bound WM is an inference from WindowManager.zig:335-343, confirmed in Seat.zig while drafting"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

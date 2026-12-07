@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 198
+slug = "restart-state-location-and-session"
+title = "The restart state lives at $XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state and is tied to the river session by the Wayland socket file's identity"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A file must be restored from only within the river session that wrote it (SL-017 Q7); matching identifiers alone fails for sessions with only named empty contexts. The control socket sits at $XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock with tests passing their own path. river creates its Wayland socket with addSocketAuto at each start."
+choice = "Path $XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state; no environment override; the saver and the reader take a path argument (tests pass their own). Either variable unset: no save, no restore, reported once, orrery runs normally. The header records the Wayland socket file's (device, inode, ctime with nanoseconds); at start a mismatch with the socket's current stat means another river session. File mode 0600, set on the temporary file before writing."
+alternatives = ["river PID and start time: needs SO_PEERCRED on the Wayland fd, and PIDs are reused", "Match identifiers only: a session with only named empty contexts has nothing to match", "An ORRERY_STATE override variable: a setting nobody needs, and an STD-001 row"]
+rationale = "The socket file is recreated per river start, so its identity names the session for free; inode plus nanosecond ctime is robust to tmpfs inode reuse; the location mirrors the control socket."
+consequences = ["Relies on libwayland unlinking and re-binding the socket per start (from memory, not read); the restart integration test under a fresh headless river exercises it", "Nested sessions on different displays keep separate files"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 193
+slug = "restart-state-contents"
+title = "The restart state holds contexts, cells, per-window facts and seat histories; nothing derived or transient"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-039 asks that contexts, layouts, membership and focus survive an orrery restart under one river session. The WM holds much more state than that, some of it derived (plans, chrome), some re-sent by river (title, app id, sizes), some transient (modes, selection, hint)."
+choice = "Persist: per context its id, ordinal, name, new-window policy, visited-p, and its place in the MRU order; per cell its tree (container id, rule symbol, params; children with weight and marks; leaves name windows by river identifier) and SL-016 floating list; per window its river identifier, orrery id, floating box and (once SL-015 lands) attributes; the primary seat's focus history of (context id . identifier) (narrowed 2026-12-07 by DEC-195; other seats start empty). The minter is seeded with every id read back (DEC-085, IMP-059); its issued set is not persisted. Persist nothing derived, nothing river re-sends, and no mode, keymap, switch, selection or lifecycle flag."
+alternatives = ["Persist the minter's whole issued set: no reissue of a closed window's id but the file grows with every id the session ever issued; rejected 2026-12-07 (user) since ids are random 7-symbol nanoids and reissue odds are about 1 in 3 million per mint at 10k past ids", "Drop visited-p: last-visited-context would behave differently after a restart", "Drop seat histories: shape restored but focus and active children and float stacking lost (fails REQ-039 criterion 3)"]
+rationale = "Covers every REQ-039 criterion with state ADR-004 already calls printable data; keeps orrery ids stable for control-socket clients across a restart (DEC-092). Every persisted list is bounded by live state (open windows and contexts), so the file does not grow with session age."
+consequences = ["Each per-window fact added later (SL-015 attributes or IMP-084) is one more field of the window record", "Only the primary seat's history is kept; no seat key is needed (DEC-195)", "An id issued to a window closed before the restart may in principle be reissued after it; accepted as negligible"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 200
+slug = "restore-held-until-init"
+title = "main holds the restore until the init file has loaded; while held, manage adopts no new windows"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "main runs start (WM thread), the control socket, then load-init-file; river's first manage arrives at once, so DEC-195's restore would run before the init file defines user rules, and DEC-194's find-symbol would silently drop them to the default rule on every restart. The user's init file is in package orrery and itself calls orrery:start when *wm* is unset, so it cannot load before start."
+choice = "main starts the WM with the restore held. While held, manage sequences run as usual (mailbox included) but adopt no new windows. After load-init-file, main releases the hold through call-in-wm; restore applies first in that sequence, then adoption. start without main (tests, REPL) applies at the first manage, as DEC-195 says. Init forms that change WM state (call-in-wm, commands) run before restore and are replaced by it; documented in the README's init-file section."
+alternatives = ["Intern rule names at decode and refresh after the init file: a warning and empty plan until init loads, and a rule removed by an upgrade warns on every arrange instead of falling back", "Hold the mailbox too: init's call-in-wm would wait on a release that comes only after init finishes, deadlocking until timeout"]
+rationale = "Rule lookup happens after user definitions exist, so DEC-194's fallback stays correct for truly missing rules; windows stay as river left them for the init file's load time, the same unmanaged state as the restart gap itself; the cost is one flag and one condition on adoption."
+consequences = ["DEC-195 reads: restore applies at the start of the first manage after the hold is released (the first manage when there is no hold)", "Windows opened by spawned services during the hold are adopted after restore, as new windows (unknown identifiers)", "Init forms that change contexts or trees are overwritten by restore"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

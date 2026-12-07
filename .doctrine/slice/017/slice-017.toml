@@ -16,7 +16,7 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/river/river.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/model/**"
@@ -29,6 +29,94 @@ intent = "scope-relevant"
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/handoff.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/saver.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/main.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+
+[[selector]]
+selector = "README.md"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/handoff.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/saver.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restart-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/**"
+intent = "design-target"
+
+[[selector]]
+selector = "src/foreign/statx.lisp"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"

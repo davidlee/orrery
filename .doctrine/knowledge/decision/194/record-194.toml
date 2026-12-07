@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 194
+slug = "restart-state-codec"
+title = "The restart state is a versioned s-expression file, encoded and decoded by a pure L1 codec separate from the control socket's JSON"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-193 fixes what the restart state holds. Trees carry rule symbols (possibly in a user package), keyword params with rational values, rational weights, keyword marks and window objects at leaves. The control socket already encodes a public, lossy JSON view (src/model/control.lisp). The tree shape is still moving (SL-016, SL-015)."
+choice = "Encode as s-expressions of lists, strings, integers, ratios and keywords only, printed under with-standard-io-syntax and read with *read-eval* nil and *package* bound to KEYWORD. Write a rule symbol as one qualified string PACKAGE::NAME resolved with find-symbol; an unresolvable rule falls back to the default rule and is reported, keeping shape and membership. The codec is pure L1 (a new file in src/model/): encode takes WM-free values and a window-to-identifier function; decode returns the same shapes with identifier strings at leaves; an L2 adapter in src/wm/ gathers state and binds identifiers. No encoder is shared with the control socket. A header carries :format N; a mismatch discards the file, reports, and starts fresh; migration is written only when a real format change warrants it, as a pure N to N+1 function."
+alternatives = ["JSON via jzon: readable by external tools but turns rational weights and params into floats or strings, and invites coupling to the public view", "Share encoders with control.lisp: ties the socket's compatibility promise to the internal tree shape", "Read rule symbols with the plain reader: a package missing after an upgrade makes the whole file unreadable", "Migrate on every format change from the start: code for a case that costs one fresh start per format-changing upgrade"]
+rationale = "ADR-004 already calls the tree printable data, and ratios round-trip exactly; ADR-003 keeps the codec free of windows, cells and files; a per-river-session file makes discard-on-mismatch cheap."
+consequences = ["The file is private: no compatibility promise to external readers", "A rule renamed or removed between versions degrades one container to the default rule, reported, rather than losing the file", "Every format change bumps :format and costs one fresh start until a migration is written"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

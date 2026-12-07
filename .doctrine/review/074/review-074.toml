@@ -1,0 +1,156 @@
+id    = 74
+slug  = "design-review-of-sl-017"
+title = "design review of SL-017"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Codex concluded the formal design pass on SL-017 revision 64. Examined all eight sections against REQ-039, ADR-002 through ADR-005, POL-001 and POL-002, STD-001 through STD-003, and DEC-193 through DEC-203. Replayed the informal-round repairs against current orrery and river source, and ran isolated SBCL reader and Unix socket identity probes. The nine findings record the remaining design defects and coverage gaps. Evidence is at design level with isolated reproductions."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-017"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "blocker"
+title = "Malformed state can keep the session in a restart loop"
+detail = """
+REQ-039 requires a bad file to be reported and a fresh WM to start. The reader accepts unbounded nesting and main catches stream and reader errors only (.doctrine/slice/017/design.md:308–328). Reading and decoding happen before start (.doctrine/slice/017/design.md:840–852).
+
+Reproduction on the installed SBCL with the session launcher's noninteractive flags: read a body comprising 200,000 nested lists under with-standard-io-syntax, KEYWORD, *read-eval* nil and the specified restricted readtable. An outer serious-condition handler observed CONTROL-STACK-EXHAUSTED escaping the inner reader-error and stream-error clauses. This is separate from the dispatch macros already excluded. src/session/session.lisp:205–213 explicitly handles the same condition for WM calls.
+
+Inference: a matching header and that body can abort startup before the file is marked or the WM runs. The documented restart loop then tries the same file indefinitely (README.md:201–212). Establish a resource bound and failure containment that classify this as malformed and still reach a fresh start. Include this negative case in the degraded-start check."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "A stable display symlink can admit state from a different river"
+detail = """
+REQ-039 and DEC-198 require the saved identity to describe the compositor the client connects to. The design takes a no-follow statx identity at DIR/DISPLAY and compares it to the header (.doctrine/slice/017/design.md:592–612). It gives no socket-type check or rule for a symlink. The connection passes the display name through to libwayland (src/session/session.lisp:59–64, vendor/cl-wayland-client/protocol.lisp:9–17).
+
+Reproduction in /tmp: bind a Unix listener at a pathname and connect via a stable sibling symlink. Close and unlink the listener, bind a second listener at the target, then connect again via the alias. The connections received distinct markers from the two listeners. Device, inode and nanosecond ctime from lstat of the alias were unchanged. A single statx call with no-follow semantics observes the same alias inode.
+
+Inference: all four values compare equal across complete compositor replacements, even with no race between stat and connect. The saved named contexts from river A can be applied under river B even when none of the window identifiers match. The direct-socket test at design.md:1312–1317 cannot distinguish this case. Define whether an alias disables persistence or is identified via the actual socket, and test that contract."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "Clean shutdown can acknowledge an edit that the restart loses"
+detail = """
+The design calls the requested sequence the last sequence that can change state and promises its snapshot is final (.doctrine/slice/017/design.md:440–443, 738–742). It separately acknowledges that the leaving sequence still executes queued edits after the final publish (design.md:1100–1104, 1448–1450). Current manage drains the mailbox before branching on the captured stop phase (src/wm/wm.lisp:249–261). The control server runs registered commands through call-in-wm and returns the outcome (src/session/control.lisp:32–54), and rename-context mutates saved state (src/commands/commands.lisp:541–546, src/wm/context.lisp:198–210).
+
+Inference: enqueue a rename after the requested sequence publishes and before the leaving sequence drains its mailbox. The client can receive success during a clean shutdown, yet the next process loads the old name. This is an acknowledged mutation under REQ-039. The protocol round trip defines the exposure and carries no milliseconds bound. Preserve the mutation or refuse it before acknowledging success while retaining DEC-196's stop protocol ordering. Exercise the two-phase mailbox schedule in the shutdown test."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "A valid custom rule parameter can make the next save unreadable"
+detail = """
+The encoder drops a parameter entry based on its value, while the decoder requires keyword plist keys and rejects other symbols (.doctrine/slice/017/design.md:316–336). The round-trip invariant applies to plain-data values and packaged rules (design.md:379–387). The existing container constructor accepts a params plist, and tree-set-param stores the supplied key without a keyword check (src/model/tree.lisp:10–25, 615–626, src/model/lists.lisp:50–56).
+
+Concrete counterexample: a packaged user rule reads a private CL-USER::GAP key set to 3/5. SBCL reads that key as the intended ordinary symbol with the stated reader bindings. The ratio passes the proposed value filter, while the resulting key fails the proposed decoder.
+
+Inference: the saver can successfully replace the last restoreable file with text its own decoder refuses, resetting the whole arrangement on restart. Define the supported key and value domain at the encoding boundary, including how an out-of-domain entry is reported, and check a user rule with a finite value and non-keyword key. The existing function-valued parameter case does not exercise this seam (design.md:396–407)."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "major"
+title = "The pre-stop file check does not establish bounded crash recovery"
+detail = """
+The revised integration test waits for a matching on-disk snapshot while the WM is running. That is a useful witness for periodic saving. It deliberately uses a short delay and then stops both orrery and the saver cleanly (.doctrine/slice/017/design.md:1292–1310). The closure scenario likewise uses orrery:stop (design.md:1349–1359). Neither specifies an elapsed ceiling for a previously unsaved edit under the production cadence or observes recovery after an unclean process exit, as REQ-039 requires.
+
+Negative control: a saver that waits eight seconds with the production delay but follows the short test delay can satisfy the proposed equality checks. Likewise a writer that corrupts the previous file during an interrupted write can pass the clean test. Exercise a separate orrery process under the same live river, observe a recent edit with a bounded deadline, terminate without the stop drain, and verify the recovered state. A controlled interruption around the write boundary should distinguish atomic replacement from an in-place writer. The pre-stop equality test should stay as its own check."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "major"
+title = "A skipped manage sequence can strand an acknowledged edit without a save"
+detail = """
+The draft claims one publish point sees every WM state change, but places it after all ordinary manage steps and send-focus (.doctrine/slice/017/design.md:414–443). In current code, mailbox items run before reconciliation, arrange and focus (src/wm/wm.lisp:249–272). call-in-wm already signals completion of the item before those steps (src/session/session.lisp:205–219). The test helper inject-keymap-failure deliberately makes every later manage fail before arrange (t/headless.lisp:894–903). The river handler can skip the failed event and still sends manage_finish (src/river/river.lisp:6–12, 23–26, src/session/skipping.lisp:40–56).
+
+Inference: establish a good save, inject that failure, then rename a context via the mailbox. The caller receives success, while repeated skipped manage sequences never reach publish or give the saver the rename. A later crash recovers arbitrarily old state even with a healthy filesystem. This is an independent ordinary-sequence case from the stop-only branch. State the capture or rejection policy when a manage fails after mutating the arrangement, and exercise it with the existing fault injection."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "The timing witness measures only orrery’s context-switch contribution"
+detail = """
+The binding-rules table claims REQ-023 is met, and the closure item describes the context-switch witness as still inside REQ-023's bound (.doctrine/slice/017/design.md:1392–1403, 1349–1357). The existing timing line explicitly calls it a lower bound that does not verify REQ-023 (t/context-headless.lisp:156–162). It starts at receipt of river's pressed event and ends at orrery's render_finish request (t/headless.lisp:586–592, 673–681). DEC-107 assigns end-to-end context and focus timing to IMP-050.
+
+Keep the saver-enabled regression measurement and its negative controls, and describe the evidence as the narrower context-switch interval. Also make the existing timing test or fixture change visible in code impact, so the new run actually enables persistence."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "The saved attribute validator has no matching existing checker"
+detail = """
+The decoder delegates saved attributes to the attribute record's own check (.doctrine/slice/017/design.md:340–343), and the code-impact table names no new validation in src/model/attributes.lisp (design.md:1369–1387). The record uses an alist with strings or lists of strings, while the wire-domain value predicate accepts strings and JSON arrays (src/model/attributes.lisp:23–31, 69–79, 103–111). The only record-level check computes byte and key-count bounds by encoding the map (src/model/attributes.lisp:116–118). It does not validate the grammar or key uniqueness.
+
+Inference: reusing the wire check can reject a valid list-valued attribute, and reusing only the bounds check can admit malformed keys or duplicate names. Identify the shared record-domain validator or the adaptation seam, and exercise both the valid saved list value and bounded but invalid entries."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = "The focus check stops at a protocol request rather than delivered input"
+detail = """
+The real restart integration compares orrery's stored focus and expressly leaves actual clear_focus delivery unverified (.doctrine/slice/017/design.md:1298–1321). The WM-only row claims an empty restored context clears focus at river (design.md:1135–1137). Those checks can pass when local state and the outbound request are correct but a previously focused client still receives key events. River retains keyboard focus across WM teardown (river/Seat.zig:1016–1037) and applies focus requests during its manage finish with separate lock and layer-focus conditions (river/Seat.zig:1116–1152).
+
+Add a real client-side focus witness for the empty-context restart case or narrow the coverage claim. t/headless.lisp:987–1035 already provides recording-window helpers that can witness keyboard delivery independently of the stored history."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

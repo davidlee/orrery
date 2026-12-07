@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 197
+slug = "saver-thread-handoff"
+title = "A saver thread takes the latest snapshot from a one-slot handoff, waits 1 s to coalesce, and writes atomically; stop writes what is left"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-039: saving never delays window management, and after a crash the state is at most a few seconds old. DEC-196 publishes immutable snapshots on the WM thread. ADR-002/REQ-027 share only the mailbox and gate; SPEC-001 § Concerns already notes REQ-027 omits existing coordination objects. The control server is the precedent for a session-layer thread started after the WM and stopped after it."
+choice = "A saver in src/session/ owns a thread, started after the WM and stopped after the WM thread ends; at start it registers the persistence subscriber. The subscriber puts the snapshot into a one-slot handoff (src/model/, mutex + condition variable) that replaces any unread snapshot; the WM thread never waits on the saver. The saver wakes on a put, waits a fixed delay (1 s, a keyword argument of the saver, not a global), takes the latest, encodes (L1) and writes a temporary file in the same directory, fsyncs and renames it over the old one. Stopping the saver writes any unwritten snapshot at once and joins. Write errors are reported once on the transition to failing and once on recovery; the saver keeps running and the WM never sees them."
+alternatives = ["Write on the WM thread: encoding and I/O on the manage path, against REQ-039 and REQ-023", "Write only at stop: a crash or kill loses everything", "Queue every snapshot: stale intermediate writes; the newest is all that matters", "Make the delay a global setting: adds an STD-001 perturbation row for no user need"]
+rationale = "The WM thread does only a reference store; a burst coalesces to one write; the rename keeps the file old-or-new under a kill; the stop path's :requested sequence already publishes the final state."
+consequences = ["REQ-027 and SPEC-001 § Concerns are revised at reconcile to name the shared objects: mailbox, gate, reply coordination, and the publish handoff, which carries only immutable values", "State after a crash is at most about 1 s plus one write old", "Tests pass a short delay to the saver"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

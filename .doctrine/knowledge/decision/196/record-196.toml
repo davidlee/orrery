@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 196
+slug = "state-publish-point"
+title = "One publish point at the end of each manage hands subscribers the old and new immutable state snapshot, only when it changed"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Persistence (SL-017) and the state feed (IMP-008, REQ-026) both need to learn that WM state changed. All state changes happen in manage sequences (ADR-002). Trees, floating lists and focus histories are immutable shared values (ADR-004); contexts, cells, seats and windows are mutable structs. No subscriber mechanism exists in src/. DEC-173 (proposed) named the attribute-write funnel as the feed's seam."
+choice = "publish-state runs once at the end of manage's ordinary steps, after send-focus; never in stop phases or render. It takes a state-snapshot holding exactly DEC-193's contents: per context its scalar fields plus the cell's tree and floating list by reference; per window its facts copied (identifier, id, box, attributes); the primary seat's history mapped to (context id . window). Leaves stay window objects, read off-thread only through the read-only window-id. It publishes only when the snapshot differs from the last (trees and histories by eq, scalars and window facts by equal). Subscribers are functions of (old new) registered with add-state-subscriber / remove-state-subscriber, called on the WM thread, each contained so one failure stops neither the others nor the WM; a subscriber must return at once and do no I/O."
+alternatives = ["Publish from each writer (DEC-173 style funnels): every writer must be found and the one missed is a silent bug", "Publish a change hint without a snapshot: subscribers would read live mutable state, off-thread reads break REQ-027", "Publish every manage unconditionally: most sequences (pointer motion, titles) change nothing persisted"]
+rationale = "One settled point after every state-changing step covers every writer by construction; a snapshot of immutable values is cheap (O(contexts + windows), no tree walk) and safe to read off the WM thread; old and new together let IMP-008 derive events later without a vocabulary now."
+consequences = ["IMP-008 subscribes to publish-state and diffs old against new; it builds no seam of its own", "DEC-173's single-writer rule stands, but its 'the feed broadcasts from it' consequence is superseded; to be noted at reconcile", "A future state fact that must reach persistence or the feed must be part of the snapshot"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

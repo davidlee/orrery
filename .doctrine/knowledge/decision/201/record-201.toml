@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 201
+slug = "restart-state-client-zoom"
+title = "A window's client zoom requests are part of the restart state; what orrery told the client is not"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-193 lists the per-window facts persisted and excludes what river re-sends. A client's fullscreen and maximise requests are neither: river sends each once and clears it (river/Window.zig:503-520), and does not re-send it to a new WM. When the WM's window object dies river resets what the WM asked for the window, fullscreen included (Window.zig:599-609). orrery keeps the requests only on the window struct (fullscreen-requested-p, maximize-requested-p)."
+choice = "The window record of the restart state also holds the two client zoom requests, fullscreen and maximise, as booleans. A matched window takes them back with its id, box and attributes (DEC-195). informed-zoom is not persisted: it starts empty, which matches river's reset state, and the ordinary arrange step sends what the plan then needs."
+alternatives = ["Do not persist; accept the loss: a client-fullscreened window comes back unzoomed and REQ-039 'every window is where it was' needs a stated exception", "Persist fullscreen only: splits two facts the code reads through one accessor (window-zoom-requested-p)"]
+rationale = "Meets REQ-039 as written; the window record already takes one field per fact (DEC-193); restoring the request restores what the old orrery showed."
+consequences = ["DEC-193's per-window facts gain the two request flags", "A client that left fullscreen during the gap is put back into it after the restart", "That river configures the client as not fullscreen during the gap is an inference, not read"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

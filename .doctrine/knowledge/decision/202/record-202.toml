@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 202
+slug = "no-publish-before-restore"
+title = "Nothing is published while a restore is pending; an unreadable file or one whose restore failed is renamed aside"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-196 publishes at the end of every manage when the state differs from the last published; the first always differs. Before the restore applies (DEC-195), and for the whole of DEC-200's hold, that state is the blank one made at construction, and the saver (DEC-197) writes it 1 s later. An init file that loads for longer, followed by a crash or kill, would leave a blank file. The same first write replaces a bad file that DEC-199 leaves in place as evidence."
+choice = "publish-state does nothing while a restore is pending, so no subscriber sees pre-restore state and the saved file is untouched until the restore has applied or failed. The restore step clears the pending state whether it succeeds or fails. With no file there is nothing pending, and publishing starts at the first manage. A file that is unreadable or malformed, or a well-formed one whose restore step failed, is renamed to the state path plus .bad before the saver can replace it; one .bad file is kept and a later one replaces it; the report names it. A file from another river session or with another :format is not kept: the next write replaces it."
+alternatives = ["The saver ignores snapshots until told the restore is over: a second cross-thread signal, and the state feed (IMP-008) would still see blank contexts then restored ones", "Register the persistence subscriber only after the restore: moves registration onto the WM thread's restore step, same feed problem", "Keep DEC-199's behaviour and drop the evidence rationale: a codec bug must be reproduced to be studied", "Rename aside in every bad case: most .bad files would be valid files for another session or version"]
+rationale = "Pre-restore state is not real state (DEC-200: the restore replaces it), so one condition on the WM thread covers every subscriber with no new signal. The cases kept are the ones where orrery is at fault and the file content is the evidence; the file is small, 0600, and in a directory cleared at logout."
+consequences = ["DEC-196: no publish while a restore is pending", "DEC-199: 'a bad file is left for the next write' holds only for the other-session and :format cases", "The restore outcome must reach the session layer so a failed restore's file can be renamed", "IMP-008's subscribers see no state until the restore is over", "The README names the .bad file"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

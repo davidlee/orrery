@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 203
+slug = "main-owns-restart-state"
+title = "main owns the restart state: it reads the file, hands the decoded state to start, and runs the saver; bare start neither restores nor saves"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "orrery has two entries. main is the daily session under river's restart loop (README.md:207): it starts the WM, the control socket and the init file, joins the WM thread and exits; a stop in that session ends the process and the loop runs main again. start/stop serve the SLY REPL against a nested river and every integration test (with-orrery), and start only the WM thread. DEC-195 and DEC-200 have start restore; DEC-197 follows the control socket, which only main starts. A start that restored without saving would restore a stale file."
+choice = "main reads and decodes the restart state and passes it to start as a keyword argument; start hands it to the WM as the pending restore and never reads a file itself. main starts the saver after the WM and stops it, with the final write, once the WM thread has ended, in the same unwind-protect as the control socket, so a SIGTERM and river ending the thread are covered. Bare start (REPL, tests) restores nothing and saves nothing unless its caller passes a decoded state."
+alternatives = ["start and stop own both for every caller: every with-orrery test would touch $XDG_RUNTIME_DIR unless it opted out, and under bare start nothing joins the WM thread to make the saver's final write", "main owns it and start also takes an opt-in state path: two code paths start a saver, and the opt-in path has the same final-write problem"]
+rationale = "Every restart of the daily session passes through main, which already has the join and the unwind-protect the saver needs; tests stay independent of the environment and compose the same pieces main does."
+consequences = ["DEC-195 and DEC-200: 'start without main applies at the first manage' means a start that was handed a decoded state", "DEC-197: 'started after the WM and stopped after the WM thread ends' is done by main", "A REPL stop/start against a nested river loses its layout, as today; a non-exiting composition of main's steps can be added later without changing this decision", "The integration test composes read, start with the state, and the saver on its own path"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

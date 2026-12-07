@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 199
+slug = "restart-state-degradation"
+title = "Every bad restart-state case is reported once and becomes a fresh or partial start; restore commits all at once; a bad file is left for the next write"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-039: a missing, unreadable, incompatible or earlier-session state is reported and orrery starts fresh; startup never fails because of it. REQ-021 and load-init-file set the precedent: report via call-reporting-failure on *error-output*, continue."
+choice = "Path unresolvable (XDG_RUNTIME_DIR or WAYLAND_DISPLAY unset): no save, no restore, reported once. Missing file: fresh start, reported. Unreadable (I/O, reader, malformed structure): the L4 read runs inside handler-case; the L1 decoder validates shape and returns a state or a problem, never signalling past the reader; fresh start, reported with the reason. :format mismatch and other-session identity: fresh start, reported. River below v4 (no identifier on new windows): contexts, names and order restored, every leaf pruned, windows join as new, reported once. Unresolvable rule: that container takes the default rule, reported. The restore step runs contained: it builds new contexts and window facts as values and installs them in one step, so a failure leaves construction-time contexts, reported. A bad file is not deleted; the saver's first write replaces it."
+alternatives = ["Fail startup on a corrupt file: against REQ-039", "Delete a bad file at once: loses the evidence before anyone looks"]
+rationale = "One report path shared with the init file; validation in pure L1 keeps every bad shape testable; all-at-once install makes a failing restore equivalent to no restore."
+consequences = ["Each degraded case is a pure unit test over the decoder or the header check", "A partial restore (below v4) still keeps named contexts"]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

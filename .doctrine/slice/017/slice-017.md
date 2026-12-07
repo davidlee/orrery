@@ -37,25 +37,25 @@ not restored from.
 In scope:
 
 1. A window carries river's `identifier`.
-2. A persisted form of the WM's contexts: id, ordinal, name, new-window
-   policy, MRU order, and each context's cell tree (containers with rules and
-   params; leaves naming windows by identifier). It covers whatever SL-016
-   (floating) has added to the cell by then.
-3. Writing that form atomically, in a place scoped to the river session
-   (likely `$XDG_RUNTIME_DIR`, beside the control socket of QUE-002). Cadence
-   is a design decision.
-4. Restoring at startup: build contexts and trees before the first manage
-   sequence; place each announced window by its identifier; prune leaves still
-   unmatched once river's initial announcements are over; seed the minter with
-   every id read.
-5. A publish point: one place in the WM loop, after state settles, that tells
-   in-process subscribers the state changed. Persistence is its first
-   subscriber; the state feed (IMP-008) subscribes later, so the mechanism must
-   leave room for the feed to learn *what* changed (decided 2026-12-07:
-   persistence first, one publish point for both).
+2. A persisted form of the WM's state (DEC-193): per context its id, ordinal,
+   name, new-window policy, `visited-p` and MRU place; each cell's tree and
+   SL-016 floating list (leaves naming windows by identifier); per window its
+   identifier, orrery id, floating box and (once SL-015 lands) attributes;
+   the primary seat's focus history. Encoded by a pure, versioned
+   s-expression codec (DEC-194).
+3. A saver thread that writes that form atomically to
+   `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state`, about 1 s after a
+   change, and at stop (DEC-197, DEC-198).
+4. Restoring at startup: decode and seed the minter at start; apply at the
+   first manage after `main` releases its hold once the init file has loaded
+   (DEC-195, DEC-200); place each announced window by its identifier; prune
+   unmatched leaves.
+5. A publish point at the end of each manage that hands subscribers the old
+   and new immutable snapshot when it changed (DEC-196). Persistence is its
+   first subscriber; the state feed (IMP-008) subscribes later.
 6. Graceful degradation: a missing, unreadable or incompatible file, or one
-   from another river session, means a fresh start, reported, never a failed
-   startup.
+   from another river session (by the Wayland socket's identity), means a
+   fresh start, reported, never a failed startup (DEC-199).
 
 ## Non-Goals
 
@@ -74,40 +74,35 @@ In scope:
 
 ### Affected surface
 
-- `src/wm/wm.lisp`: window struct gains the identifier; WM construction takes
-  the restored state.
+- `src/wm/wm.lisp`: window struct gains the identifier; `manage` gains the
+  restore step, the hold on adoption and `publish-state`.
 - `src/river/river.lisp`: handle the `identifier` event.
 - `src/wm/context.lisp`, `src/wm/cell.lisp`: building contexts and cells from
   restored state.
-- `src/model/`: the codec, as pure functions over trees and contexts
-  (ADR-003), perhaps shared with `control.lisp`.
-- `src/session/`: reading at start, writing during the run and at stop.
-- `t/`: unit tests for the codec and the matching; one integration test for
-  an orrery restart under a running river.
+- `src/model/`: the codec and the one-slot handoff, pure (ADR-003); not
+  shared with `control.lisp` (DEC-194).
+- `src/session/`: the saver thread; reading at start; `main` holds and
+  releases the restore around the init file (DEC-200).
+- `README.md`: drop "their layout is lost"; note init forms that change WM
+  state run before restore.
+- `t/`: see design § Verification.
 
 ### Risks, assumptions, open questions
 
-- **Q1 Codec sharing.** Leaning (2026-12-07): no. The socket queries and
-  the feed are a lossy public view under a compatibility promise; the
-  persisted form is lossless and private. Sharing would tie the socket's
-  promises to the internal tree shape. At most, small field encoders are
-  shared. To be settled in design.
-- **Q8 Publish point.** Where in the WM loop does state count as settled
-  (end of a manage or render sequence)? How do subscribers register? What
-  must it carry so IMP-008 can derive events later? Read IMP-008 in design.
-- **Q2 Write cadence.** Every change (debounced), or only at stop? Stop-only
-  loses everything on a crash, which is one of the main cases.
-- **Q3 Thread.** ADR-002 makes the WM thread the owner of state. Encode on the
-  WM thread and write elsewhere, or write on the WM thread?
+- **Q1 Codec sharing.** Settled: not shared (DEC-194).
+- **Q8 Publish point.** Settled: DEC-196.
+- **Q2 Write cadence.** Settled: about 1 s after a change, and at stop
+  (DEC-197).
+- **Q3 Thread.** Settled: a saver thread; the WM thread only hands off an
+  immutable snapshot (DEC-197). REQ-027 and SPEC-001 § Concerns to be revised
+  at reconcile to name the handoff as a shared object.
 - **Q4 End of initial announcement.** Answered by research (river source):
   every surviving window is announced, with its identifier, in the first manage
   sequence after bind. See `research/research.md` § Cross-thread findings 1.
-- **Q7 Session identity.** How does orrery tell that a file came from this
-  river session? Matching identifiers alone is not enough: a session with only
-  named empty contexts has no window to match. Candidates: river's PID and
-  start time, or a token in the runtime directory.
-- **Q5 Format versioning.** The tree shape is still moving. Version the file
-  and discard on mismatch, or migrate?
+- **Q7 Session identity.** Settled: the Wayland socket file's identity
+  (DEC-198).
+- **Q5 Format versioning.** Settled: discard on mismatch; migrate only when
+  a format change warrants it (DEC-194).
 - **Q6 Spec coverage.** Resolved 2026-12-07 by REV-020: REQ-039 (PRD-001
   FR-023) is the requirement this slice implements; PRD-001 OQ-3 is answered
   in part.
@@ -132,4 +127,7 @@ In scope:
 
 - IDE-014: surviving a whole-session restart; with IMP-033 and IDE-012 for
   where its orphans go.
-- PRD-001 revision for OQ-3 (Q6).
+- At reconcile: REQ-027 / SPEC-001 § Concerns name the publish handoff as a
+  shared object (DEC-197); DEC-173's feed-seam consequence superseded by
+  DEC-196; DEC-085 and DEC-090 notes (ids cross a process boundary; the file
+  holds the id format too).
