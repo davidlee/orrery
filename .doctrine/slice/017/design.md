@@ -335,8 +335,15 @@ them, so the two cannot drift apart.
 **Encoding** runs on the saver thread. It is total, and it says what it
 leaves out:
 
-- A window with no facts (river gave it no identifier) has no key. Its
-  leaves, its floating entries and its focus entries are left out.
+- A window with no facts has no key: river gave it no identifier, or it
+  has closed and not yet been reaped (a `:leaving` or failed sequence
+  publishes before `reap-closed-windows` would run). Its leaves, its
+  floating entries and its focus entries are left out. **A tree that loses a
+  leaf this way is written as `tree-remove-windows` leaves it**, normalised
+  once, the same function reaping uses (`src/model/tree.lisp:466`). The
+  file then holds the tree the live WM would have had after reaping, and the
+  restore's rule (normalise only when the restore itself dropped something)
+  stays correct for the leaves it never saw.
 - A param entry that fails `param-entry-p` (a function value, an infinite
   float, a symbol value that is not a keyword, or a key that is not a
   keyword, such as a user rule's `cl-user::gap`) is left out, and noted with
@@ -461,6 +468,10 @@ fixture builder and a snapshot builder (`t/fixtures/`):
   a truncated file.
 - *the reader refuses `#` forms*: `#S(...)`, `#1=`, `#.` each give a problem
   and run nothing.
+- *a tree that loses a leaf at encoding is written normalised*: a
+  two-child `share-h` container with a param, one child a window without
+  facts, is written as `tree-remove-windows` would leave it (the container
+  collapsed, the other leaf kept).
 - *a tree one level deeper than the bound is a problem*; one at the bound
   decodes.
 - *the ids of a saved state* include every context, container and window id.
@@ -542,29 +553,43 @@ the exit request still holds.
                            (lambda () (funcall subscriber old new))))))))))
 
 (defun call-guarded (what function)
-  "Call FUNCTION. A serious condition it signals is reported as a warning naming
-WHAT, and the report is itself guarded: nothing escapes."
+  "Call FUNCTION. A serious condition it signals is reported on *ERROR-OUTPUT*,
+naming WHAT, by FORMAT with printing bounded; the report is itself guarded:
+nothing escapes."
   ...)
 ```
 
 **`publish-state` signals nothing, whatever fails inside it.** It runs in a
 cleanup, often while another condition is unwinding the sequence, and a
-signal from it would replace that condition. `run-contained` is not enough
-here: it catches `error` only, and its `warn` can itself signal (a warning
-handler that signals, an error stream that fails). So the whole publish, the
-snapshot, the comparison and each subscriber, runs inside `call-guarded`,
-which catches `serious-condition` and wraps its own report the way
-`skipping-debugger-hook` does (`src/session/skipping.lisp:48`). A failure
-before the slot is written publishes nothing in that sequence; a failing
-subscriber stops neither the others nor the sequence.
+signal from it would replace that condition. So the whole publish, the
+snapshot, the comparison and each subscriber, runs inside `call-guarded`.
+`run-contained` would not do: it catches `error` only, and it reports with
+`warn`.
 
-**Its stack use is shallow and bounded.** A step that exhausts the control
-stack is unwound to `manage`'s frame before the cleanup runs, and SBCL's
-guard page is not re-armed until then. A second deep recursion in the cleanup
-would be fatal. `publish-state` has none: it makes one pass over the
-contexts, windows and history, compares trees with `eq`, and calls
-subscribers that must return at once (§ Subscribing). A subscriber that
-recurses deeply breaks that contract.
+**The report does not use `warn`.** `warn` runs the warning handlers bound
+outside `manage`, and a handler runs with the handler bindings of the place
+it was bound, not those of the guard. An outer handler that signals would
+escape every guard, replace the step's condition, and stop the subscribers
+that follow. So `call-guarded` writes its one line to `*error-output*` with
+`format`, as `skipping-debugger-hook` does (`src/session/skipping.lisp:48`),
+inside `handler-case` for `serious-condition`. No handler runs during the
+report. A failure before the slot is written publishes nothing in that
+sequence; a failing subscriber stops neither the others nor the sequence.
+
+**Its control-stack use is bounded by a constant.** A step that exhausts the
+control stack is unwound to `manage`'s frame before the cleanup runs, and
+SBCL's guard page is not re-armed until then: a second deep recursion in the
+cleanup would be fatal. So nothing in the cleanup recurses over data:
+
+- `publish-state` makes one pass over the contexts, windows and history and
+  compares trees with `eq`;
+- the membership lookup for a window still marked new (below) walks the
+  tree with an explicit list of containers to visit, not by recursion;
+- the report binds `*print-level*` and `*print-length*` to small values, so
+  printing a condition whose arguments hold a deep or long structure stops
+  early;
+- subscribers must return at once (§ Subscribing). A subscriber that
+  recurses deeply breaks that contract.
 
 - **`restore-unsettled-p`** is true while the WM holds a pending restore or
   `main`'s hold is on (§ Restore). Nothing is published then: the state before
@@ -580,7 +605,9 @@ recurses deeply breaks that contract.
     (`adopt-new-windows` resumes such an adoption without placing again).
     Left out, its leaves would be dropped and the restart would adopt it
     anew into whatever context is current. Only a window still marked new
-    pays for the membership lookup;
+    pays for the membership lookup, `cell-holds-window-p`, an iterative walk
+    of each cell's tree and floating list (`window-contexts` reaches the
+    recursive `tree-windows`, which the cleanup must not call);
   - the primary seat's stored history, each occurrence's cell replaced by its
     context's id. With no live seat the focus is empty. An occurrence whose
     cell belongs to no context (one a failed step left behind) is dropped,
@@ -644,7 +671,8 @@ later slice that adds such a fact adds it to the snapshot and to
   with, unless a restore is unsettled or the snapshot could not be built
   (warned).
 - No publish while a restore is unsettled.
-- `publish-state` never signals, and recurses over nothing.
+- `publish-state` never signals, runs no warning handler, and its
+  control-stack use is bounded by a constant.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
   first. Only `publish-state` writes it.
 - A subscriber's failure never reaches `manage`.
@@ -686,10 +714,20 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   condition that leaves `manage` is the stack exhaustion, and a second
   sequence that does the same also returns (the image survives both). The
   test catches and fails on any escaping `serious-condition` itself.
-- *a window placed by an adoption that then failed is saved*: make the
-  greeting fail after placement, so the window is in context A and still
-  marked new; switch to B; the published snapshot has the window's facts
-  and its leaf in A.
+- *a window placed by an adoption that then failed is saved*, for each
+  point of failure after the tree write: the greeting, and
+  `window-arrived` inside `place-in-context` (`src/wm/context.lisp:254`).
+  The window is in context A and still marked new; switch to B; the
+  published snapshot has the window's facts and its leaf in A. A placement
+  that fails before the tree write leaves the window in no cell, and it is
+  correctly left out.
+- *the cleanup survives a deep report*: a step exhausts the control stack,
+  then a subscriber signals with a 400,000-level list among the condition's
+  arguments. The image survives, and the step's condition leaves `manage`.
+- *an outer warning handler cannot break the publish*: with a `warning`
+  handler that signals bound outside `manage`, a step fails, the first
+  subscriber signals, and the second subscriber still runs; the condition
+  that leaves `manage` is the step's.
 - *an occurrence in a cell of no context is dropped from the focus*.
 - *a snapshot does not change when the WM does*: after a later edit, the old
   snapshot still holds the old tree.
@@ -758,8 +796,10 @@ identity names the session.
 - **An inherited connection has no identity.** When `WAYLAND_SOCKET` is set,
   libwayland ignores the display name and uses the descriptor it names, which
   may lead to another compositor than `DIR/DISPLAY` does. orrery cannot tell
-  which, so `restart-store` gives no store when `WAYLAND_SOCKET` is set and
-  not empty. river starts its init command with `WAYLAND_DISPLAY` only
+  which, so `restart-store` gives no store whenever `WAYLAND_SOCKET` is
+  present in the environment, whatever its value. Present and empty is not
+  the same as unset: libwayland then fails to connect at all, so a store
+  would read and prepare a file for a connection that never happens. river starts its init command with `WAYLAND_DISPLAY` only
   (`river/main.zig:172`), so the session as shipped is not affected.
 - With no identity there is no usable store: `restart-store` reports why and
   runs without the feature, as for a missing path (§ Degraded starts).
@@ -1360,6 +1400,10 @@ On a WM without river (`t/fixtures/wm.lisp`), with windows made by
 - *a whole tree comes back exactly*: a one-child `share-h` container with a
   param, its window still present, keeps its id, rule and param. With that
   window closed, the tree is normalised as `remove-windows` would.
+- *a close in the stop's last sequence restores as reaping would*: a window
+  closes, and the `:leaving` sequence publishes before any reap; every other
+  leaf is still present at the restart. The restored tree equals the live
+  tree after `reap-closed-windows`.
 - *a window whose adoption failed after placement comes back where it was*:
   saved in A while still marked new, restored into A with its id, greeted,
   and not adopted again.
@@ -1385,7 +1429,7 @@ DEC-199, DEC-202.
 
 | case | found by | orrery starts | the file | reported |
 |---|---|---|---|---|
-| No usable store: a variable unset, a runtime directory that is missing or fails the ownership check, a display that names no socket, or an inherited connection (`WAYLAND_SOCKET` set) | `restart-store` | as today: no restore, no saving | none | once, with the reason |
+| No usable store: a variable unset, a runtime directory that is missing or fails the ownership check, a display that names no socket, or an inherited connection (`WAYLAND_SOCKET` present) | `restart-store` | as today: no restore, no saving | none | once, with the reason |
 | No file | `read-restart-state` | fresh | written by the first save | once |
 | Unreadable: not a regular file, over the size bound, an I/O error, a reader error, any other `serious-condition` while reading or decoding (nesting deep enough to exhaust the stack), a malformed header or body | `read-restart-state` | fresh | **set aside** as `.bad` | once, with the reason |
 | Another format | the header | fresh | replaced by the first save | once, with both numbers |
@@ -1465,7 +1509,9 @@ Session code reports through one function, in the manner of
 
 Code on the WM thread (`settle-restore`, `apply-restore`) is below the
 session layer and cannot call it (ADR-003). It uses `warn` with the same
-prefix, as the WM's other steps do.
+prefix, as the WM's other steps do, except where a report must not run
+handlers or replace a condition: a failed restore is reported through
+`call-guarded`'s writer, after the saver's mark is set (§ Restore).
 
 Each case is reported once per start. Nothing is reported on a start that
 restores cleanly, except the count of windows that did not come back, when
@@ -1506,8 +1552,9 @@ Session, in a temporary directory:
 - *a display that names no socket*: no store, one line, nothing read or
   written.
 - *an inherited connection*: with a valid socket at `DIR/DISPLAY` and a file
-  whose header matches it, `WAYLAND_SOCKET` set gives no store, one line,
-  and the file is neither read nor replaced.
+  whose header matches it, `WAYLAND_SOCKET` present gives no store, one
+  line, and the file is neither read nor replaced. Run once with a
+  descriptor number and once with the empty value.
 - *a file of another format or session is replaced*, and no `.bad` appears.
 - *a failed restore sets the file aside* (the WM half is in § Restore).
 
@@ -1661,7 +1708,7 @@ table is the index.
 | `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, adopts only when not held, and calls `publish-state` in the cleanup of an `unwind-protect` around the whole sequence; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
 | `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `apply-restore` |
 | `src/wm/context.lisp` | `place-in-context` gains `:focus`, so a quiet adoption keeps the anchor and remembers the window; a way to make a context with a given id, ordinal and cell |
-| `src/wm/cell.lisp` | a cell can be made with a given floating list |
+| `src/wm/cell.lisp` | a cell can be made with a given floating list; `cell-holds-window-p`, an iterative membership test for the publish cleanup |
 | `src/river/river.lisp` | the `identifier` event handler |
 | `src/session/restart-state.lisp` (new) | `runtime-file-path`, `default-state-path`, `session-identity`, `restart-store`, `read-restart-state`, `write-restart-state`, `report-restart-state` |
 | `src/session/saver.lisp` (new) | `start-saver`, `saver-subscriber`, `saver-set-aside`, `stop-saver`, the loop |
@@ -1709,7 +1756,7 @@ Drafting changed these details. Each keeps its decision's intent.
 | DEC-197 | writes a temporary file, renames it | the temporary file is made by `mkstemp`; a failed write is retried; a text is written only if it decodes |
 | DEC-199 | every bad case becomes a fresh start | a file over the size bound, and any `serious-condition` while reading, are unreadable files |
 | DEC-197, DEC-203 | a SIGTERM is covered by the final write | the saver writes the newest snapshot it has when `main` unwinds; later publishes are lost |
-| DEC-198 | the socket file's identity | read by one `statx` call that follows links; only a socket has an identity, an inherited connection (`WAYLAND_SOCKET`) has none, and without one there is no store |
+| DEC-198 | the socket file's identity | read by one `statx` call that follows links; only a socket has an identity, an inherited connection (`WAYLAND_SOCKET` present, any value) has none, and without one there is no store |
 | DEC-202 | with no file, publishing starts at the first manage | `main` always holds, so publishing starts at the release |
 | DEC-200 | the restore applies on release | not once a stop has been requested; the file is then left as it was |
 | DEC-202 | a kept file is renamed to `.bad` | it is hard-linked to `.bad`, so the path is never absent |

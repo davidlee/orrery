@@ -29,6 +29,11 @@ note = """
 Raiser follow-up on all nine responses against SL-017 design.md at design-run revision 68, REQ-039, DEC-196, DEC-202 and DEC-204. Examined the current WM manage, stop, adoption and cell paths; session mailbox, skipping, and Wayland connection; attribute and tree models; headless and process fixtures; and River's manage, focus, and window lifecycle sources. Ran isolated SBCL 2.6.9 probes for deep restricted reads, shallow cleanup after stack exhaustion, fatal second exhaustion during cleanup, replacement of the original condition during diagnostic failure, failed restore reporting, partial adoption, and tree normalisation. F-13's first probe used the fixture's integer id 2. Repeated with make-minter and valid seven-character string ids: nested container "root234" with (:GAP 3/5) was present in the stored tree and absent after normalisation, with the same window membership. Also checked real Unix listeners behind a stable link and libwayland's inherited-descriptor selection with a socketpair. Checked shared parameter and attribute domains, unnamed-context handling, both size and depth gates, and test witnesses. F-3, F-4 and F-7 through F-9 verified at design level; F-1, F-2 and F-5 answered pending instruments; F-6 contested; F-10 through F-13 raised. No end-to-end restart or planned instrument was run.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Raiser replay of revision 70, materialised, against the full RV-074 responses and the revised snapshot, cleanup, session-identity and restore sections. Examined current mailbox, placement, greeting, membership, cell, tree and Wayland event/connection paths. Isolated SBCL 2.6.9 replays covered nested call-guarded with an outer warning handler, a shallow cleanup after two control-stack exhaustions, fatal recursive condition formatting during a second fault, restore mark/clear/publish ordering under diagnostic failure, post-store placement failure with membership retained, and exact restore versus save-time omission with the current tree helpers. Tested installed libwayland-client with a named Unix listener and unset, empty and descriptor-valued WAYLAND_SOCKET. Contested F-6, F-10 and F-11. F-12 stays answered: the ordering replay observed mark, clear, then publication despite a diagnostic failure; the full planned restore probe is pending. F-13 stays answered: the exact-tree control distinguishes unconditional normalisation, and the separate encode-time omission case is F-14. This is design-level review with isolated runtime witnesses, without an end-to-end restart or execution of the planned instruments."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
@@ -216,9 +221,9 @@ Inference: establish a good save, inject that failure, then rename a context via
 disposition = "fix-now"
 route = "probe"
 response = """
-Contest accepted on both arms; evidence checked: run-contained catches ERROR only and warns from its handler (src/model/mailbox.lisp:20-27), while skipping-debugger-hook guards its own report against any serious condition (src/session/skipping.lisp:45-56). Repaired in design.md sec-publish (revision 70): the whole of publish-state (snapshot, comparison, and each subscriber) runs inside call-guarded, which catches serious-condition and guards its own report the way skipping-debugger-hook does; run-contained is no longer used there. On the second arm: the design now states that publish-state's stack use is shallow and bounded (one pass over contexts, windows and history; trees compared by eq; subscribers must return at once), so it runs safely in a cleanup after the step's stack exhaustion has unwound to manage's frame, which matches your shallow-cleanup control; a subscriber that recurses deeply breaks its stated contract. The invariant reads: publish-state never signals, and recurses over nothing.
-Probe, extended. Must hold against a step after the mailbox that fails once or every sequence; a non-error serious condition from a subscriber; a warning handler or error stream that signals during the report; and a step that exhausts the control stack, twice in a row. Need not hold against a subscriber that itself recurses deeply (outside its contract), a fault inside the mailbox item, or the WM thread being killed.
-Criteria added to sec-publish tests: the step's condition survives a failing publish (subscriber signals a non-error serious condition under a signalling warning handler); a publish after stack exhaustion delivers the rename, the stack exhaustion is what leaves manage, and a second identical sequence also returns. Host phase constraint: the phase that adds publish-state to manage.
+Contest accepted on both arms; the handler-binding point is correct (a handler runs with the bindings in force where it was established, so the inner guards do not cover an outer WARNING handler's own error), and window-contexts does reach the recursive tree-windows (src/wm/context.lisp:98-108, src/wm/cell.lisp:128-132). Repaired in design.md sec-publish (revision 74): call-guarded no longer uses warn. It writes its one line to error output with format, as skipping-debugger-hook does, inside handler-case for serious-condition, so no warning handler runs during the report. Nothing in the cleanup recurses over data: one pass over contexts, windows and history; trees compared by eq; the membership lookup for a window still marked new is a new iterative walk, cell-holds-window-p (sec-impact names it); the report binds print-level and print-length small, so printing a condition that holds a deep or long structure stops early; subscribers must return at once. The invariant now reads: publish-state never signals, runs no warning handler, and its control-stack use is bounded by a constant. The failed-restore report in sec-restore and sec-degraded uses the same writer.
+Probe. Adds to the earlier adversaries: a warning handler that signals, bound outside manage; a condition whose arguments hold a 400,000-level list, reported after a step exhausted the stack. Need not hold against a subscriber that recurses deeply, outside its stated contract.
+Criteria added: an outer warning handler cannot break the publish (the second subscriber still runs and the step's condition leaves manage); the cleanup survives a deep report after stack exhaustion. Host phase constraint: the phase that adds publish-state to manage.
 """
 
 [[finding.turn]]
@@ -255,6 +260,25 @@ response = """
 Contest accepted on both arms; evidence checked: run-contained catches ERROR only and warns from its handler (src/model/mailbox.lisp:20-27), while skipping-debugger-hook guards its own report against any serious condition (src/session/skipping.lisp:45-56). Repaired in design.md sec-publish (revision 70): the whole of publish-state (snapshot, comparison, and each subscriber) runs inside call-guarded, which catches serious-condition and guards its own report the way skipping-debugger-hook does; run-contained is no longer used there. On the second arm: the design now states that publish-state's stack use is shallow and bounded (one pass over contexts, windows and history; trees compared by eq; subscribers must return at once), so it runs safely in a cleanup after the step's stack exhaustion has unwound to manage's frame, which matches your shallow-cleanup control; a subscriber that recurses deeply breaks its stated contract. The invariant reads: publish-state never signals, and recurses over nothing.
 Probe, extended. Must hold against a step after the mailbox that fails once or every sequence; a non-error serious condition from a subscriber; a warning handler or error stream that signals during the report; and a step that exhausts the control stack, twice in a row. Need not hold against a subscriber that itself recurses deeply (outside its contract), a fault inside the mailbox item, or the WM thread being killed.
 Criteria added to sec-publish tests: the step's condition survives a failing publish (subscriber signals a non-error serious condition under a signalling warning handler); a publish after stack exhaustion delivers the rename, the stack exhaustion is what leaves manage, and a second identical sequence also returns. Host phase constraint: the phase that adds publish-state to manage.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Revision 70 fixes an ordinary report failure with no outer warning handler, and a shallow mock publish delivered the rename after two consecutive stack exhaustions. It still fails the response's explicit warning-handler adversary. design.md:530–559 specifies nested call-guarded around publication and each subscriber, and specifies a guarded warning for a serious condition. I replayed that structure on SBCL 2.6.9 with scripts/session's noninteractive flags: each guard was (handler-case (funcall thunk) (serious-condition (c) (handler-case (warn "~A" c) (serious-condition () nil)))). An inner subscriber used (signal 'subscriber-fault), where SUBSCRIBER-FAULT is a non-error subclass of SERIOUS-CONDITION. A WARNING handler bound outside manage signalled a distinct error. The outer observer saw that reporting error, not the original manage error, and the following subscriber never ran. Control with a muffling handler saw the original error and the following subscriber ran. This differs from the source precedent at src/session/skipping.lisp:45–56, which writes with FORMAT and does not dispatch WARNING handlers. Inference: when the outer dynamic handler runs, the inner guard handlers do not protect against its own error. Use the stated adversary against the real report path and require both original-condition identity and subsequent delivery.
+
+The shallow-stack premise at design.md:561–567 and 647 also omits its own formatter and the new membership lookup. An SBCL replay with a shallow subscriber signalling TYPE-ERROR on a prebuilt 400,000-level list, while a step was already unwinding from stack exhaustion, died in OUTPUT-OBJECT/PRINT-OBJECT before either guard could catch a condition. The subscriber did not recurse. Also the described membership lookup (576–583), if implemented through current window-contexts/cell-holds-p (src/wm/context.lisp:98–108), reaches recursive tree-windows (src/wm/cell.lisp:128–132, src/model/tree.lisp:219–224), despite design.md:594–595 saying no tree walk. Inference: specify and test bounded work for the entire cleanup, including diagnostics and the placed-but-new path, not only the happy-path passes and subscriber body."""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Contest accepted on both arms; the handler-binding point is correct (a handler runs with the bindings in force where it was established, so the inner guards do not cover an outer WARNING handler's own error), and window-contexts does reach the recursive tree-windows (src/wm/context.lisp:98-108, src/wm/cell.lisp:128-132). Repaired in design.md sec-publish (revision 74): call-guarded no longer uses warn. It writes its one line to error output with format, as skipping-debugger-hook does, inside handler-case for serious-condition, so no warning handler runs during the report. Nothing in the cleanup recurses over data: one pass over contexts, windows and history; trees compared by eq; the membership lookup for a window still marked new is a new iterative walk, cell-holds-window-p (sec-impact names it); the report binds print-level and print-length small, so printing a condition that holds a deep or long structure stops early; subscribers must return at once. The invariant now reads: publish-state never signals, runs no warning handler, and its control-stack use is bounded by a constant. The failed-restore report in sec-restore and sec-degraded uses the same writer.
+Probe. Adds to the earlier adversaries: a warning handler that signals, bound outside manage; a condition whose arguments hold a 400,000-level list, reported after a step exhausted the stack. Need not hold against a subscriber that recurses deeply, outside its stated contract.
+Criteria added: an outer warning handler cannot break the publish (the second subscriber still runs and the step's condition leaves manage); the cleanup survives a deep report after stack exhaustion. Host phase constraint: the phase that adds publish-state to manage.
 """
 
 [[finding]]
@@ -364,9 +388,9 @@ Inference: with a real surviving identified window and a repeatable greeting fai
 disposition = "fix-now"
 route = "probe"
 response = """
-Accepted, verified: adopt-new-windows places the window, then greets it, and clears the new mark last, deliberately resuming a failed adoption without placing again (src/wm/wm.lisp:353-377), while state-snapshot took facts only for adopted windows. Repaired in design.md sec-publish (revision 70): state-snapshot takes facts for every window that is not closed, has an identifier, and is adopted or already in a cell; only a window still marked new pays for the membership lookup. Such a window is then matched at restore, returns to its leaf in A with its id, is greeted (the restore greets every matched window), and has its mark cleared, so the interrupted adoption completes. The existing resume-adoption behaviour is unchanged.
-Probe. Must hold against an adoption that places a window and then fails before clearing the new mark, followed by a context switch and a publish (acknowledged, or at the leaving boundary). Need not hold against a placement that itself fails, which leaves the window in no cell and is correctly a newcomer.
-Criteria: sec-publish test, a window placed by an adoption that then failed is saved with its facts and its leaf in A after a switch to B; sec-restore test, it is restored into A with its id, greeted, and not adopted again. Host phase constraint: the phases that build state-snapshot and apply-restore.
+Contest accepted: place-in-context stores the edited tree before calling window-arrived (src/wm/context.lisp:254-265), so a failure there is also an interrupted placement. The membership predicate already covers it; the response's exemption was wrong. Repaired in design.md sec-publish (revision 74): the test now runs for each point of failure after the tree write (the greeting, and window-arrived inside place-in-context), and only a placement that fails before the tree write is exempt, correctly, as the window is then in no cell. The lookup is now the iterative cell-holds-window-p (see F-6).
+Probe. Must hold against any failure after the placement's tree write and before the new mark is cleared, followed by a context switch and a publish. Need not hold against a failure before the tree write.
+Criteria: sec-publish, the window's facts and its leaf in A are published after a switch to B, for each failure point; sec-restore, it is restored into A with its id, greeted, and not adopted again. Host phase constraint: the phases that build state-snapshot and apply-restore.
 """
 
 [[finding.turn]]
@@ -384,6 +408,22 @@ Probe. Must hold against an adoption that places a window and then fails before 
 Criteria: sec-publish test, a window placed by an adoption that then failed is saved with its facts and its leaf in A after a switch to B; sec-restore test, it is restored into A with its id, greeted, and not adopted again. Host phase constraint: the phases that build state-snapshot and apply-restore.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The revised eligibility predicate in design.md:573–587 covers the original failed-greeting schedule, and 1363–1365 requires restoring the saved id and placement. The probe response incorrectly exempts placement failure as leaving the window in no cell. src/wm/context.lisp:254–265 stores the edited tree before calling window-arrived; window-arrived still has focus and tidy work (244–252). I ran current adopt-new-windows (src/wm/wm.lisp:353–377) on a fixture and temporarily made window-arrived signal at entry. Observed a placement error, WINDOW-NEW-P=T, membership in A=T, current=B after switching, and the candidate passed the proposed membership eligibility check. No greeting ran. Inference: failure inside placement after its tree write is as much an interrupted placement as failed greeting. Keep the proposed actual-membership predicate, but amend the adversary and candidate test (design.md:689–692) to include failure after the placement write and before place-in-context returns. Exempt only a failure before membership is stored."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Contest accepted: place-in-context stores the edited tree before calling window-arrived (src/wm/context.lisp:254-265), so a failure there is also an interrupted placement. The membership predicate already covers it; the response's exemption was wrong. Repaired in design.md sec-publish (revision 74): the test now runs for each point of failure after the tree write (the greeting, and window-arrived inside place-in-context), and only a placement that fails before the tree write is exempt, correctly, as the window is then in no cell. The lookup is now the iterative cell-holds-window-p (see F-6).
+Probe. Must hold against any failure after the placement's tree write and before the new mark is cleared, followed by a context switch and a publish. Need not hold against a failure before the tree write.
+Criteria: sec-publish, the window's facts and its leaf in A are published after a switch to B, for each failure point; sec-restore, it is restored into A with its id, greeted, and not adopted again. Host phase constraint: the phases that build state-snapshot and apply-restore.
+"""
+
 [[finding]]
 id = "F-11"
 status = "answered"
@@ -396,8 +436,8 @@ Inference: with a valid socket for river A at DIR/DISPLAY and a passed descripto
 disposition = "fix-now"
 route = "control"
 response = """
-Accepted on your reproduction; not re-run here. Checked that river starts its init command with WAYLAND_DISPLAY only (river/main.zig:172), so the shipped session is unaffected by the repair. Repaired in design.md sec-saver and sec-degraded (revision 70): an inherited connection has no identity; restart-store gives no store when WAYLAND_SOCKET is set and not empty, reports why, and orrery runs without the feature. Binding identity to the inherited descriptor was rejected: orrery cannot name the compositor behind it, and the case does not arise in the session as shipped. DEC-198's refinement row records it.
-Control. The incorrect candidate the check must reject: a restart-store that enables the store from DIR/DISPLAY while WAYLAND_SOCKET is set. Criterion (sec-degraded tests): with a valid socket at DIR/DISPLAY and a file whose header matches it, WAYLAND_SOCKET set gives no store, one report line, and the file is neither read nor replaced. Host phase constraint: the phase that builds restart-store.
+Contest accepted on your libwayland observation (not re-run here): present and empty is not unset. Repaired in design.md sec-saver, sec-degraded and sec-impact (revision 74): restart-store gives no store whenever WAYLAND_SOCKET is present in the environment, whatever its value; the prose says why (with the empty value libwayland fails to connect, so a store would read and prepare a file for a connection that never happens). The table rows and the DEC-198 refinement row use the presence rule.
+Control. The incorrect candidates the check must reject: a store enabled while WAYLAND_SOCKET holds a descriptor number, and one enabled while it is present and empty. Criterion: with a valid socket at DIR/DISPLAY and a matching file, each value gives no store, one report line, and the file neither read nor replaced. Host phase constraint: the phase that builds restart-store.
 """
 
 [[finding.turn]]
@@ -412,6 +452,21 @@ route = "control"
 response = """
 Accepted on your reproduction; not re-run here. Checked that river starts its init command with WAYLAND_DISPLAY only (river/main.zig:172), so the shipped session is unaffected by the repair. Repaired in design.md sec-saver and sec-degraded (revision 70): an inherited connection has no identity; restart-store gives no store when WAYLAND_SOCKET is set and not empty, reports why, and orrery runs without the feature. Binding identity to the inherited descriptor was rejected: orrery cannot name the compositor behind it, and the case does not arise in the session as shipped. DEC-198's refinement row records it.
 Control. The incorrect candidate the check must reject: a restart-store that enables the store from DIR/DISPLAY while WAYLAND_SOCKET is set. Criterion (sec-degraded tests): with a valid socket at DIR/DISPLAY and a file whose header matches it, WAYLAND_SOCKET set gives no store, one report line, and the file is neither read nor replaced. Host phase constraint: the phase that builds restart-store.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """The nonempty case in design.md:758–765 blocks the original inherited-descriptor schedule. The transport rule and control disagree at the empty value: the prose enables the store for WAYLAND_SOCKET="" while design.md:1388 and 1508–1510 use presence as the negative control. With installed libwayland-client 1.26.0, a real named AF_UNIX listener, and a socketpair endpoint supplied as fd 0, the unset variable made wl_display_connect use the named listener; "0" connected to the inherited fd; the present empty value returned NULL without connecting to the valid named listener. Inference: empty is not equivalent to unset for transport selection. Under the prose rule the store can read/prepare a file for a connection libwayland will never attempt (design.md:1033–1048). Use one presence rule, or explicitly reconcile empty-case handling with the actual connection path and make the route's control cover both values."""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Contest accepted on your libwayland observation (not re-run here): present and empty is not unset. Repaired in design.md sec-saver, sec-degraded and sec-impact (revision 74): restart-store gives no store whenever WAYLAND_SOCKET is present in the environment, whatever its value; the prose says why (with the empty value libwayland fails to connect, so a store would read and prepare a file for a connection that never happens). The table rows and the DEC-198 refinement row use the presence rule.
+Control. The incorrect candidates the check must reject: a store enabled while WAYLAND_SOCKET holds a descriptor number, and one enabled while it is present and empty. Criterion: with a valid socket at DIR/DISPLAY and a matching file, each value gives no store, one report line, and the file neither read nor replaced. Host phase constraint: the phase that builds restart-store.
 """
 
 [[finding]]
@@ -478,6 +533,36 @@ route = "control"
 response = """
 Accepted, verified: cell storage stamps without normalising (src/wm/cell.lisp, make-cell and edit-tree), not every edit normalises (src/model/tree.lisp remove-window and src/model/direction.lisp moves are documented as not normalised), and normalise collapses a one-child transparent container (src/model/tree.lisp collapsible-p). Repaired in design.md sec-state and sec-restore (revision 70): tree-from-saved also returns whether it dropped a leaf or fell back on a rule, and the restore normalises only then. A tree that comes back whole is installed exactly as saved. A tree that lost a leaf or a rule is normalised once, as remove-windows normalises when windows close in a live session. Invariant added; DEC-194 refinement row updated.
 Control. The incorrect candidate the check must reject: unconditional normalise at restore. Criterion (sec-restore tests): a one-child share-h container with a param, its window present, keeps its id, rule and param across the restore; with that window closed, the tree is normalised as remove-windows would. Host phase constraint: the phase that builds apply-restore.
+"""
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "major"
+title = "A leaf omitted at save time bypasses restore normalisation"
+detail = """
+Revision 70 only normalises when tree-from-saved drops a leaf or a rule falls back (design.md:404–415, 1205–1213, 1319–1320). That flag loses a distinct case: a closed window still in a captured tree is excluded from snapshot facts (design.md:515–521, 573–583), and encoding omits leaves without facts (335–339). src/river/river.lisp:54–58 marks closure on receipt, while current :leaving branches before reaping (src/wm/wm.lisp:249–263, 332–343). Thus the ordinary close/reap path need never remove that leaf from the live tree before the final publish.
+
+SBCL replay with current production tree operations: a two-child transparent SHARE-H pane "pane234" with (:GAP 3/5) lost the closed leaf via remove-window, modelling the encoder's omission. The result retained "pane234" and its remaining leaf "live234"; every remaining leaf matched. The same removal through tree-remove-windows removed "pane234" and retained "live234", as current reaping does (src/model/tree.lisp:454–468, 707–719, 724–755). The proposed schema permits a unary container (design.md:361–375). Inference: the file decodes, no restore-time drop or fallback is recorded, and the new WM installs the half-pruned layout where live reaping would collapse the pane. This is the opposite path from F-13's intact-tree case. Preserve the save-time omission in the cleanup decision or complete the equivalent cleanup when encoding removes the leaf. Exercise a close before the final :leaving publish, with all surviving leaves still present at restart."""
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted, verified: river marks a window closed on receipt (src/river/river.lisp:54-58), the leaving branch runs no reap (src/wm/wm.lisp:249-263), the snapshot takes no facts for a closed window, and remove-window does not normalise while tree-remove-windows does (src/model/tree.lisp:454-468). This is the complement of F-13: the restore cannot normalise for a leaf it never saw. Repaired in design.md sec-state (revision 74): a tree that loses a leaf at encoding (a window with no facts: no identifier, or closed and not yet reaped) is written as tree-remove-windows leaves it, normalised once, the same function reaping uses. The file then holds the tree the live WM would have had after reaping, and the restore's rule (normalise only when it drops something itself) stays correct.
+Control. The incorrect candidate the check must reject: an encoder that omits the closed leaf and writes the rest of the tree unnormalised. Criteria: sec-state, a two-child share-h container with a param, one child without facts, is written collapsed with the other leaf kept; sec-restore, a window closes and the leaving sequence publishes before any reap, every other leaf survives to the restart, and the restored tree equals the live tree after reap-closed-windows. Host phase constraint: the phases that build encode-restart-state and apply-restore.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted, verified: river marks a window closed on receipt (src/river/river.lisp:54-58), the leaving branch runs no reap (src/wm/wm.lisp:249-263), the snapshot takes no facts for a closed window, and remove-window does not normalise while tree-remove-windows does (src/model/tree.lisp:454-468). This is the complement of F-13: the restore cannot normalise for a leaf it never saw. Repaired in design.md sec-state (revision 74): a tree that loses a leaf at encoding (a window with no facts: no identifier, or closed and not yet reaped) is written as tree-remove-windows leaves it, normalised once, the same function reaping uses. The file then holds the tree the live WM would have had after reaping, and the restore's rule (normalise only when it drops something itself) stays correct.
+Control. The incorrect candidate the check must reject: an encoder that omits the closed leaf and writes the rest of the tree unnormalised. Criteria: sec-state, a two-child share-h container with a param, one child without facts, is written collapsed with the other leaf kept; sec-restore, a window closes and the leaving sequence publishes before any reap, every other leaf survives to the restart, and the restored tree equals the live tree after reap-closed-windows. Host phase constraint: the phases that build encode-restart-state and apply-restore.
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
