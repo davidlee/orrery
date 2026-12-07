@@ -232,3 +232,12 @@ logs its reason.
   integration 903 / 0, style-independence pass, perturb all rows pass.
   Super+v and Super+Shift+v free. Slice ready → started. Details: notes
   § Implementation run.
+- **C1 PHASE-01 (2026-12-07): completed.** Code c5e7f33c, doctrine
+  91f159fa. Gate: test 6139 / 0, lint 0, integration 903 / 0, style pass,
+  perturb pass; VT-1..3 pass. No pixel moved: 16-row committed regression
+  table plus a 192-case scratch differential, byte-identical. F-9 control:
+  10 failures. Sonnet wrote tests (contract transcription); no Opus. pi
+  ~$0.16. Deferred IMP-097 (float style readers not on the `orrery` facade).
+  Lesson for briefs: pi `implement` ran out its 900 s clock starting the
+  host-only `style-independence`; every pi brief says "never run integration,
+  style-independence or perturb".
