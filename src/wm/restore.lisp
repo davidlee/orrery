@@ -208,6 +208,15 @@ published in the meantime (see RESTORE-UNSETTLED-P)."
           (install-restore wm built)
           (setf (wm-pending-restore wm) nil))))))
 
+(defun release-restore (wm)
+  "The mailbox item main posts once the init file has loaded: clear the hold
+and apply the restore WM owes. Does nothing once a stop was requested. The
+items queued before it ran against the old state; those after it, and this
+sequence's later steps, see the restored one."
+  (unless (wm-stopping wm)
+    (setf (wm-held-p wm) nil)
+    (settle-restore wm)))
+
 ;;; The publish point: MANAGE's cleanup hands the state subscribers what the
 ;;; sequence left, when that differs from what they were given last. The whole
 ;;; publish runs guarded, since a condition from a cleanup would replace the one

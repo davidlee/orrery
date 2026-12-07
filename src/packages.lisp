@@ -296,7 +296,8 @@ mailbox and gate locks."))
    ;; the manage sequence's own request, and its guards
    #:send-manage-dirty #:call-guarded #:report-guarded
    ;; the restore: what a saved state asks of the WM
-   #:settle-restore #:build-restore #:install-restore #:greet-window
+   #:settle-restore #:release-restore #:build-restore #:install-restore
+   #:greet-window
    ;; the publish point: what a sequence hands its subscribers
    #:restore-unsettled-p #:add-state-subscriber #:remove-state-subscriber
    #:state-snapshot #:publish-state

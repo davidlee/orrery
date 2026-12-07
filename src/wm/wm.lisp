@@ -294,7 +294,8 @@ the mailbox drained one message at a time, then what the stop phase the
 sequence started in asks for.
 :LEAVING sends stop and nothing else; :STOPPED sends nothing; otherwise the
 ordinary steps run, after LEAVE-FOR-STOP when a mailbox message has marked WM
-:REQUESTED, so no failing step can hold up the cancel. A message that unwinds
+:REQUESTED, so no failing step can hold up the cancel. No window is adopted
+while the WM is held (see RELEASE-RESTORE). A message that unwinds
 the drain asks for one more sequence for those it left queued, unless the stop
 had already happened. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
 premises an earlier step broke ends in this sequence. A request to end the
@@ -321,7 +322,8 @@ the sequence ends, it publishes the state it leaves to WM's state subscribers
            (when (eq (wm-stopping wm) :requested)
              (leave-for-stop wm))
            (reap-closed-windows wm)
-           (adopt-new-windows wm)
+           (unless (wm-held-p wm)
+             (adopt-new-windows wm))
            (tidy-contexts wm)
            (reconcile-bindings wm)
            (reconcile-xkb-seats wm)

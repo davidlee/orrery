@@ -887,9 +887,9 @@ share-h and whose focus is the first of them."
    names :focus (mapcar (lambda (name) (cons "cxa" name)) names)))
 
 (defun restoring-wm (saved names &key (minter (alphabet-minter)) subscribers
-                                   on-restore-failed (seats (list (make-seat :seat)))
+                                   on-restore-failed held-p (seats (list (make-seat :seat)))
                                    (identified-p t))
-  "A WM that waits to apply SAVED, with the windows NAMES announced by river, not
+  "A WM that waits to apply SAVED, held when HELD-P, with the windows NAMES announced by river, not
 yet adopted, each with its identifier (none when IDENTIFIED-P is NIL, a river
 below protocol 4) and an id from MINTER: (values WM WINDOWS CALLS), CALLS as for
 PUBLISH-RECORDER, whose subscriber follows SUBSCRIBERS. The ids of the WM's own
@@ -897,7 +897,7 @@ contexts come from MINTER first."
   (multiple-value-bind (recorder calls) (publish-recorder)
     (let* ((wm (make-test-wm :minter minter :seats seats :pending-restore saved
                              :subscribers (append subscribers (list recorder))
-                             :on-restore-failed on-restore-failed))
+                             :on-restore-failed on-restore-failed :held-p held-p))
            (windows (mapcar (lambda (name)
                               (identified-window (funcall minter) :adopted-p nil
                                                  :identifier (and identified-p
@@ -1597,3 +1597,245 @@ function that returns the count: (values AROUND COUNT)."
                 "the window is not in the context it was saved in")
             (is (= 1 (count new (tree-windows
                                  (cell-tree (context-cell (context-by-id wm home)))))))))))))
+
+;;; The hold (SL-017 PHASE-08): main holds the WM from construction until the
+;;; init file has loaded. A mailbox item calls RELEASE-RESTORE, as main posts it.
+
+(defun releasing-item (wm)
+  "The mailbox item main posts to release WM's hold."
+  (lambda () (orrery.wm::release-restore wm)))
+
+(defun published-identifiers (calls)
+  "The river identifiers of the windows the last snapshot the recorder behind
+CALLS saw holds, sorted; NIL when it saw none."
+  (let ((snapshot (last-published calls)))
+    (and snapshot
+         (sort (mapcar #'car (snapshot-window-alist snapshot)) #'string<))))
+
+(defun in-some-cell-p (wm window)
+  "True when some cell of a context of WM holds WINDOW."
+  (some (lambda (cell) (cell-holds-window-p cell window)) (context-cells wm)))
+
+(defun called-in-wm-during-manage (wm function)
+  "What CALL-IN-WM gives a caller on another thread that runs FUNCTION on WM,
+through one MANAGE of WM on this thread, river's requests stubbed; :HUNG when
+the caller is not answered, the condition it gets when it signals."
+  (let ((asked (sb-thread:make-semaphore)))
+    ;; make-test-wm gives no display; SEND reads the slot before it flushes
+    (setf (slot-value wm 'orrery.wm::display) :display)
+    (call-with-definitions
+     (list (cons 'rwm:river-window-manager-v1-manage-dirty
+                 (lambda (&rest arguments)
+                   (declare (ignore arguments))
+                   (sb-thread:signal-semaphore asked)))
+           (cons 'wl:wl-display-flush (lambda (&rest arguments) (declare (ignore arguments)))))
+     (lambda ()
+       (let ((caller (sb-thread:make-thread
+                      (lambda ()
+                        (let ((*wm* wm))
+                          (handler-case (call-in-wm function :timeout 10)
+                            (serious-condition (condition) condition))))
+                      :name "orrery test caller")))
+         (is-true (sb-thread:wait-on-semaphore asked :timeout 10)
+                  "the caller never asked for a sequence")
+         (manage-recorded wm)
+         (sb-thread:join-thread caller :timeout 10 :default :hung))))))
+
+(test a-wm-made-held-reports-the-hold-and-an-unsettled-restore
+  (let ((held (make-test-wm :held-p t))
+        (free (make-test-wm)))
+    (is (wm-held-p held))
+    (is (restore-unsettled-p held))
+    (is (not (wm-held-p free)) "a WM made without the hold is held")
+    (is (not (restore-unsettled-p free)))))
+
+(test a-held-wm-runs-the-mailbox-but-adopts-and-publishes-nothing
+  (with-restore (wm (a g) calls :held-p t) (one-context-state "a")
+    (let ((saved (wm-pending-restore wm))
+          (ran nil))
+      (post-all wm (lambda () (setf ran t)))
+      (manage-recorded wm)
+      (is-true ran "the mailbox did not run while held")
+      (is (every #'orrery.wm::window-new-p (list a g)) "a window was adopted while held")
+      (is (notany (lambda (window) (in-some-cell-p wm window)) (list a g)) "a window was placed while held")
+      (is (zerop (call-count calls)) "a held WM published")
+      (is (wm-held-p wm))
+      (is (and (typep saved 'saved-state) (eq saved (wm-pending-restore wm)))
+          "the restore applied while held"))))
+
+(test after-the-release-the-restore-applies-and-adoption-follows-in-that-sequence
+  (with-restore (wm (a b g) calls :held-p t) (one-context-state "a" "b")
+    (let ((saved (wm-pending-restore wm)))
+      (manage-recorded wm)
+      (is (zerop (call-count calls)))
+      (is (wm-held-p wm))
+      (is (and (typep saved 'saved-state) (eq saved (wm-pending-restore wm)))
+          "the restore applied before the release"))
+    (post-all wm (releasing-item wm))
+    (manage-recorded wm)
+    (let ((cell (current-cell wm)))
+      (is (equal "cxa" (context-id (current-context wm))) "the restore did not apply")
+      (is (equal "ka2" (container-id (cell-tree cell))))
+      (is (equal (saved-id-named "a") (window-id a)))
+      (is (equal (saved-id-named "b") (window-id b)))
+      (is (and (cell-holds-window-p cell a) (cell-holds-window-p cell b))
+          "a matched window did not return to its leaf")
+      (is (cell-holds-window-p cell g) "a window the state does not hold was not adopted"))
+    (is (notany #'orrery.wm::window-new-p (list a b g)) "a window is still new")
+    (is (not (wm-held-p wm)))
+    (is (null (wm-pending-restore wm)))
+    (is (= 1 (call-count calls)) "the releasing sequence did not publish exactly once")
+    (is (equal '("river-a" "river-b" "river-g") (published-identifiers calls))
+        "the publish does not carry the restored state")))
+
+(test items-queued-before-the-release-see-the-old-state-and-those-after-it-the-restored
+  (with-restore (wm () calls :held-p t) (one-context-state)
+    (let* ((seen '())
+           (looking (lambda () (push (context-id (current-context wm)) seen)))
+           (constructed (context-id (current-context wm))))
+      (is (not (equal "cxa" constructed)) "the WM was made with the saved context: the test proves nothing")
+      (post-all wm looking (releasing-item wm) looking)
+      (manage-recorded wm)
+      (is (equal (list constructed "cxa") (reverse seen))
+          "the items did not see the old state then the restored one"))))
+
+(test a-window-that-opened-and-closed-during-the-hold-is-never-placed
+  (with-restore (wm (a g c) calls :held-p t) (one-context-state "a")
+    (manage-recorded wm)
+    (is (member c (wm-windows wm)) "the window was not announced: the test proves nothing")
+    (is-false (in-some-cell-p wm c))
+    (setf (orrery.wm::window-closed-p c) t)
+    (post-all wm (releasing-item wm))
+    (manage-recorded wm)
+    (is-false (in-some-cell-p wm c) "the closed window was placed")
+    (is (cell-holds-window-p (current-cell wm) g) "the release did not adopt: the test proves nothing")
+    (is (equal '("river-a" "river-g") (published-identifiers calls))
+        "the closed window is in the snapshot, or the open ones are not")))
+
+(test a-release-after-a-stop-was-requested-applies-nothing-and-publishes-nothing
+  (with-restore (wm (a g) calls :held-p t) (one-context-state "a")
+    (let ((saved (wm-pending-restore wm)))
+      (end-session wm)
+      (post-all wm (releasing-item wm))
+      (manage-recorded wm)
+      (is (wm-held-p wm) "the release cleared the hold of a stopping WM")
+      (is (and (typep saved 'saved-state) (eq saved (wm-pending-restore wm)))
+          "the restore applied, or was dropped, after a stop")
+      (is (notany (lambda (window) (in-some-cell-p wm window)) (list a g)) "a window was placed after a stop")
+      (is (zerop (call-count calls)) "a stopping WM published"))))
+
+(test a-release-with-no-pending-restore-just-starts-adoption
+  (with-restore (wm (a g) calls :held-p t) nil
+    (manage-recorded wm)
+    (is (every #'orrery.wm::window-new-p (list a g)) "a window was adopted while held")
+    (is (zerop (call-count calls)))
+    (post-all wm (releasing-item wm))
+    (manage-recorded wm)
+    (is (notany #'orrery.wm::window-new-p (list a g)) "the release did not start adoption")
+    (is (and (cell-holds-window-p (current-cell wm) a) (cell-holds-window-p (current-cell wm) g)))
+    (is (= 1 (call-count calls)) "the releasing sequence did not publish exactly once")
+    (is (equal '("river-a" "river-g") (published-identifiers calls)))))
+
+(defun rule-defined-late (&rest arguments)
+  "The rule the init file defines in the test below, once it has loaded; unbound
+otherwise."
+  (apply #'share-h arguments))
+
+(test a-rule-defined-after-the-wm-starts-and-before-the-release-resolves
+  (let ((saved (saved-state-named
+                (list (context-literal
+                       :id "cxa" :ordinal 1
+                       :tree (container-literal
+                              "ka2" '("a")
+                              :rule (list (package-name (symbol-package 'rule-defined-late))
+                                          (symbol-name 'rule-defined-late)))))
+                '("a")))
+        (definition (fdefinition 'rule-defined-late)))
+    (fmakunbound 'rule-defined-late)
+    (unwind-protect
+         (with-restore (wm (a) calls :held-p t) saved
+           (manage-recorded wm)
+           (is (not (fboundp 'rule-defined-late)))
+           (setf (fdefinition 'rule-defined-late) definition) ; the init file loads
+           (post-all wm (releasing-item wm))
+           (multiple-value-bind (sent report) (manage-reported wm)
+             (declare (ignore sent))
+             (is (equal "cxa" (context-id (current-context wm))) "the restore did not apply")
+             (is (eq 'rule-defined-late (container-rule (cell-tree (current-cell wm))))
+                 "the container did not take the rule the init file defined")
+             (is (null (report-lines report)) "a fallback was reported: ~S" report)))
+      (setf (fdefinition 'rule-defined-late) definition))))
+
+(test a-command-run-while-held-succeeds-and-is-replaced-by-the-restore
+  (let ((saved (saved-state-named
+                (list (context-literal :id "cxa" :ordinal 1 :name "saved-name"
+                                       :tree (container-literal "ka2" '("a"))))
+                '("a"))))
+    (with-restore (wm (a) calls :held-p t) saved
+      (is (eq :renamed (called-in-wm-during-manage
+                        wm (lambda ()
+                             (name-context wm (current-context wm) "held-name")
+                             :renamed))))
+      (is (equal "held-name" (context-name (current-context wm))) "the command did not run")
+      (post-all wm (releasing-item wm))
+      (manage-recorded wm)
+      (is (equal "cxa" (context-id (current-context wm))) "the restore did not apply")
+      (is (equal "saved-name" (context-name (current-context wm)))
+          "the held command's name outlived the restore"))))
+
+(test a-context-made-while-held-is-discarded-by-the-restore
+  (with-restore (wm (a) calls :held-p t) (one-context-state "a")
+    (post-all wm (lambda () (name-context wm (add-context wm) "init-made")))
+    (manage-recorded wm)
+    (let ((made (find-context wm "init-made")))
+      (is-true made "the context was not made: the test proves nothing")
+      (post-all wm (releasing-item wm))
+      (manage-recorded wm)
+      (is (equal "cxa" (context-id (current-context wm))) "the restore did not apply")
+      ;; the sequence rules then add a trailing blank context, a new one
+      (is (not (member (context-id made) (context-ids wm) :test #'equal))
+          "the restore left the held context")
+      (is (null (find-context wm "init-made"))))))
+
+(test a-release-whose-build-fails-ends-the-hold-and-adopts
+  (let ((marks 0))
+    (with-restore (wm (a g) calls :held-p t :on-restore-failed (lambda () (incf marks)))
+        (one-context-state "a")
+      (let ((constructed (context-id (current-context wm))))
+        (post-all wm (releasing-item wm))
+        (manage-recorded wm :around (replacing-step 'orrery.wm::build-restore
+                                                    (erroring-function "the build")))
+        (is (not (wm-held-p wm)) "a failed build left the hold on")
+        (is (null (wm-pending-restore wm)))
+        (is (= 1 marks) "on-restore-failed was not called once")
+        (is (equal constructed (context-id (current-context wm)))
+            "the constructed context was not kept")
+        (is (every (lambda (window) (cell-holds-window-p (current-cell wm) window)) (list a g))
+            "the sequence did not adopt")
+        (is (= 1 (call-count calls)) "the releasing sequence did not publish once")))))
+
+(test a-release-behind-an-item-that-unwinds-still-applies
+  (with-restore (wm (a b g) calls :held-p t) (one-context-state "a" "b")
+    (multiple-value-bind (around builds) (counting-builds)
+      (let ((saved (wm-pending-restore wm))
+            (ran '())
+            (releases 0))
+        (post-all wm (exhausting-item (lambda (name) (push name ran)) :exhausting)
+                  (let ((release (releasing-item wm)))
+                    (lambda () (incf releases) (funcall release))))
+        (multiple-value-bind (sent unwound-p) (manage-recorded wm :around around)
+          (declare (ignore sent))
+          (is-true unwound-p "the first sequence did not unwind")
+          (is (equal '(:exhausting) ran))
+          (is (wm-held-p wm) "the release ran behind an item that unwound")
+          (is (and (typep saved 'saved-state) (eq saved (wm-pending-restore wm))))
+          (is (zerop (funcall builds)))
+          (is (zerop (call-count calls))))
+        (manage-recorded wm :around around)
+        (is (= 1 releases) "the release did not run exactly once")
+        (is (not (wm-held-p wm)))
+        (is (= 1 (funcall builds)) "the restore did not apply exactly once")
+        (is (equal "cxa" (context-id (current-context wm))))
+        (is (every (lambda (window) (cell-holds-window-p (current-cell wm) window)) (list a b g))
+            "adoption did not follow the restore")
+        (is (= 1 (call-count calls)))))))
