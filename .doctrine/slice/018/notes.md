@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · reconciled (RV-086 § Reconciliation Outcome, REV-022 done); /close next
+fresh-as-of: 2026-12-08 · done (closed; IMP-077 resolved)
 
 ### Produced
 - Design locked rev 47; RV-078 concluded. Plan PHASE-01, 02, 05, 03, 04; ledger 169 rows; RV-079, RV-080 concluded
@@ -24,7 +24,6 @@ fresh-as-of: 2026-12-08 · reconciled (RV-086 § Reconciliation Outcome, REV-022
 - audit gates: another session's uncommitted red tests break gates in the main copy; run them on the committed line in a detached scratch worktree (§ Audit)
 
 ### Open
-- /close SL-018
 - CHR-027 / CHR-028 suite budgets; ISS-023 perturb flake
 - bookmarks sl-018, sl-018-b and worktrees .worktrees/sl-018, -b: remove only after main/stable pass ecd0d3bb
 
@@ -378,3 +377,16 @@ Preflight:
   zero-red controls); F-7, F-9 follow-up (CHR-027/028, ISS-023); F-8
   aligned: VH-1 met by the user ("works good. VH met") after the live
   runsheet. RV-086 concluded; slice status started → audit → reconcile.
+
+## Close (seat, 2026-12-08)
+
+- Rollup 5/5; RV-086 done · await=none; REV-022 done. `doctrine check gate`
+  on the committed tip (detached scratch worktree, fresh `nix develop`):
+  8249 checks / 0 failed, lint 0.
+- Harvest: nothing new; the audit's two lessons were already memories
+  (gate in a separate tree while another session is mid-edit; `just
+  perturb` is the POL-002 gate).
+- SL-018 → done; IMP-077 resolved (fixed).
+- Still open: bookmarks `sl-018`, `sl-018-b` and worktrees
+  `.worktrees/sl-018`, `-b` until main/stable pass ecd0d3bb; CHR-027,
+  CHR-028, ISS-023.
