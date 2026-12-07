@@ -6,12 +6,12 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · reviewing (design run rev 92) · c1d794be
+fresh-as-of: 2026-12-07 · reviewing (design run rev 98)
 
 ### Produced
-- design.md — eight sections; revised to design-run rev 92. Revs 81-92: the F-16/F-17 repair in the simpler shape the user chose (mailbox `drain` plus `request-manage-after-unwind`; `build-restore` handled, `install-restore` in `:no-error`), three pi rounds, and Codex's rev-88 pass (commits 6e5b7868..c1d794be)
+- design.md — eight sections; revised to design-run rev 98. Revs 81-92: the F-16/F-17 repair in the simpler shape the user chose (mailbox `drain`; `build-restore` handled, `install-restore` in `:no-error`), three pi rounds, and Codex's rev-88 pass (commits 6e5b7868..c1d794be). Revs 93-98: the drain owns the wakeup (`on-stranded` on an item's abnormal exit, bounded by progress; `send-manage-dirty`), replacing `request-manage-after-unwind`, after Codex's rev-92 contest of F-18; two pi rounds (seam adversary)
 - DEC-201..DEC-204 — settled earlier; amendment notes appended to DEC-193, DEC-195, DEC-196, DEC-197, DEC-199, DEC-200
-- RV-074 — Codex verified F-16 and F-17 at rev 88 and raised F-18 (major) and F-19 (minor); both answered at rev 92 (F-18: the user chose option A, withdrawing the stop-recovery promise)
+- RV-074 — Codex verified F-16 and F-17 at rev 88 and raised F-18 (major) and F-19 (minor); both answered at rev 92 (F-18: the user chose option A, withdrawing the stop-recovery promise). Codex's rev-92 final verify: F-19 verified; F-18 contested (pre-drain fault spins the queue-only wakeup), answered at rev 98 with the drain-owned wakeup the user chose
 - ISS-021 — minted: an unwind in a stop sequence strands river's stop (predates this slice), with the constraints a fix must meet; related ISS-020
 - slice-017.md scope reconciled with DEC-201..DEC-204; it does not yet name the mailbox change (`src/model/mailbox.lisp`, `drain`)
 - no code changed; no gate run needed

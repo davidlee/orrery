@@ -57,6 +57,11 @@ Final raiser verification of SL-017 design revision 88. Read SL-017, ADR-002/003
 Verified F-16 and F-17 on their original failures. Raised F-18 for a :leaving unwind with no remaining mailbox item, which can leave an unsent stop without a wakeup. Raised F-19 for the interrupted-restore reporting and save guarantees in the new table. Checked that the clean shutdown publication remedy in F-3 still holds under its clean-return premise. Left other findings unchanged, including the overlapping instrument-routed F-6 and F-12, whose verification belongs after their phase criteria are materialised.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Final raiser verification of SL-017 design revision 92 (c1d794be). Reviewed the revision 88–92 delta including revision 90, both manage sketches, the publish and restore invariants and tests, the interrupted-restore table, and the code-impact and spec-reconcile projections. Cross-checked the current mailbox, manage/stop, River event cleanup and debugger hook, the local River protocol and ISS-021. The isolated SBCL replay covered the last-item stop escape, the queued one-shot release after a preceding item escapes, the :stopped guard, and the recurring pre-drain escape with and without queued work. F-19 is verified. The stop-only recovery withdrawal in F-18 is acceptable, and the original F-16 case remains covered. F-18 is contested because the guard can repeatedly request sequences with the same queued work and no drain progress. No additional finding was opened. The prior probe/control routes remain for phase verification. Recommend holding lock pending adjudication of F-18."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
@@ -761,11 +766,22 @@ An isolated SBCL model of the design's guard with one escaping item in a :leavin
 disposition = "fix-now"
 route = "review"
 response = """
-Confirmed. The promise that a :leaving sequence recovers after an unwind failed when the unwinding item was the last one queued. Two pi verification threads then showed the promise could not be kept cheaply. A :requested sequence strands the stop the same way, because leave-for-stop sends its wakeup last. A :leaving clause that ignores the queue spins when a fault recurs before the stop, and bounding it needs a new WM slot.
+Contest upheld. Checked against design.md rev 92 (506-522, 575-585) and src/wm/wm.lisp:240-274: clear-ended-drags and settle-restore run before the drain, and the queue-only guard re-requests on every sequence while a pre-drain fault recurs with an item queued. The rev 92 claim that a recurring fault cannot spin the WM was false.
 
-The user chose to withdraw the promise rather than extend the rule (option A). Design revision 92: after an unwind, request-manage-after-unwind requests a sequence only when items are still queued and the sequence did not start :stopped. That is all F-16 needs. A new paragraph in the publish point section, "Not covered: a stop stranded by an unwind", states that a stop stranded this way waits for river's next sequence, as it does today. That behaviour predates SL-017 and is tracked as ISS-021, with the constraints a fix must meet. The :leaving test is removed. A test requires that an unwind leaving nothing queued requests nothing. The invariant now states the :stopped exception.
+This was the third rule on the same seam, so the user was asked for a simpler shape and chose to move the wakeup into the drain. Design revision 94:
 
-Also folded in from the pi pass: a test for an interrupted build; the publish sketch's ordinary-steps annotation now matches the restore sketch; the flowchart label reads built without signalling; the protocol guarantee is marked as read from the protocol text; and a send that itself unwinds is named as the one exception to "nothing follows exit_session".
+- `drain` takes an `on-stranded` function and calls it once, as it unwinds, when one of its items unwinds and the mailbox is not empty. `drain` stays in the model layer.
+- `manage` passes a function that calls `request-manage` (the manage_dirty send, which `leave-for-stop` now also uses) inside `call-guarded`, or NIL when the sequence started :stopped. `returned` and `request-manage-after-unwind` are gone; the cleanup holds only `publish-state`.
+- Requests are bounded by progress: each follows an item that has left the mailbox. A fault before the drain requests nothing; queued items wait for river's next sequence, as today.
+- The drain runs before the branches that send exit_session and river's stop, so nothing follows either, and the earlier "a send that itself unwinds" exception is no longer needed.
+- The F-16 case still holds: an item that unwinds with the release queued behind it triggers one request, and the next sequence runs the release.
+- Tests: new "a fault before the drain requests nothing" (an item queued, a pre-drain step unwinds in several sequences, no manage_dirty, the item still queued); the unwind test now attributes the single request to the drain; the model-level drain row gains on-stranded called once with items remaining and not with none. Invariant restated. The stranded-stop ruling (ISS-021) is unchanged.
+
+Pi verification (two rounds) refined this to design revision 98:
+- The trigger is an item's run (the item and its containment) leaving abnormally with items queued. This also covers a contained error whose `warn` report an outer handler escapes. A fault in the drain's own bookkeeping requests nothing. New test: "a report that escapes still requests".
+- The bound states its premise: no mailbox item posts to the mailbox (every `post` is in an event handler or on another thread).
+- The WM-layer send is named `send-manage-dirty`, distinct from the session's gated `request-manage`.
+- The test "no request after a drain that returned" replaces the one that named the removed `returned` flag.
 """
 
 [[finding.turn]]
@@ -799,9 +815,62 @@ The user chose to withdraw the promise rather than extend the rule (option A). D
 Also folded in from the pi pass: a test for an interrupted build; the publish sketch's ordinary-steps annotation now matches the restore sketch; the flowchart label reads built without signalling; the protocol guarantee is marked as read from the protocol text; and a send that itself unwinds is named as the one exception to "nothing follows exit_session".
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Revision 92 removes the stop-only wakeup promise from the guard, sketches, invariant and tests (design.md:506–522, 575–599, 744–749, 809–820, 1266–1286). The explicit residual agrees with ISS-021 and the existing stop order in src/wm/wm.lisp:222–259. With no queued work, withdrawing that promise is acceptable. The original F-16 case also still works: the faulting item is removed, the queued release forces one request, and the next healthy manage runs it once (design.md:563–567, 1195–1200, 1584–1587).
+
+The replacement rule still permits a self-sustaining manage loop. Both sketches run clear-ended-drags before drain (design.md:512–514, 1272–1274, src/wm/drag.lisp:160–165). If that step repeatedly escapes through skip-event with one queued release, the drain never consumes it. The cleanup sees returned=NIL, a non-:stopped phase and the same nonempty queue every time (design.md:575–585), requests manage_dirty before the outer manage_finish (src/river/river.lisp:6–12, 23–26), and River schedules a new manage_start (river-window-management-v1.xml:199–205). This holds in the running phase with no stop in progress and no new posts. ISS-021 already names clear-ended-drags as an unwind site. The test at design.md:816–817 only covers an item that leaves an empty queue.
+
+An isolated SBCL replay using the current mailbox representation and the proposed drain/cleanup ordering confirmed the distinction. A single preceding item escape produced one request and one release. A fault injected before the drain on every iteration, with one release queued, produced four consecutive requests and zero releases, and left the fifth sequence requested. The empty-queue control sent none. Inference: on River, the queue-only guard can generate retries indefinitely without making progress. Address or explicitly adjudicate the new mailbox retry loop while preserving recovery after an earlier item escapes. The ruling on the stranded-stop residual can stand."""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest upheld. Checked against design.md rev 92 (506-522, 575-585) and src/wm/wm.lisp:240-274: clear-ended-drags and settle-restore run before the drain, and the queue-only guard re-requests on every sequence while a pre-drain fault recurs with an item queued. The rev 92 claim that a recurring fault cannot spin the WM was false.
+
+This was the third rule on the same seam, so the user was asked for a simpler shape and chose to move the wakeup into the drain. Design revision 94:
+
+- `drain` takes an `on-stranded` function and calls it once, as it unwinds, when one of its items unwinds and the mailbox is not empty. `drain` stays in the model layer.
+- `manage` passes a function that calls `request-manage` (the manage_dirty send, which `leave-for-stop` now also uses) inside `call-guarded`, or NIL when the sequence started :stopped. `returned` and `request-manage-after-unwind` are gone; the cleanup holds only `publish-state`.
+- Requests are bounded by progress: each follows an item that has left the mailbox. A fault before the drain requests nothing; queued items wait for river's next sequence, as today.
+- The drain runs before the branches that send exit_session and river's stop, so nothing follows either, and the earlier "a send that itself unwinds" exception is no longer needed.
+- The F-16 case still holds: an item that unwinds with the release queued behind it triggers one request, and the next sequence runs the release.
+- Tests: new "a fault before the drain requests nothing" (an item queued, a pre-drain step unwinds in several sequences, no manage_dirty, the item still queued); the unwind test now attributes the single request to the drain; the model-level drain row gains on-stranded called once with items remaining and not with none. Invariant restated. The stranded-stop ruling (ISS-021) is unchanged.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Pi verification refined the drain-owned wakeup; design at revision 98"
+disposition = "fix-now"
+route = "review"
+response = """
+Contest upheld. Checked against design.md rev 92 (506-522, 575-585) and src/wm/wm.lisp:240-274: clear-ended-drags and settle-restore run before the drain, and the queue-only guard re-requests on every sequence while a pre-drain fault recurs with an item queued. The rev 92 claim that a recurring fault cannot spin the WM was false.
+
+This was the third rule on the same seam, so the user was asked for a simpler shape and chose to move the wakeup into the drain. Design revision 94:
+
+- `drain` takes an `on-stranded` function and calls it once, as it unwinds, when one of its items unwinds and the mailbox is not empty. `drain` stays in the model layer.
+- `manage` passes a function that calls `request-manage` (the manage_dirty send, which `leave-for-stop` now also uses) inside `call-guarded`, or NIL when the sequence started :stopped. `returned` and `request-manage-after-unwind` are gone; the cleanup holds only `publish-state`.
+- Requests are bounded by progress: each follows an item that has left the mailbox. A fault before the drain requests nothing; queued items wait for river's next sequence, as today.
+- The drain runs before the branches that send exit_session and river's stop, so nothing follows either, and the earlier "a send that itself unwinds" exception is no longer needed.
+- The F-16 case still holds: an item that unwinds with the release queued behind it triggers one request, and the next sequence runs the release.
+- Tests: new "a fault before the drain requests nothing" (an item queued, a pre-drain step unwinds in several sequences, no manage_dirty, the item still queued); the unwind test now attributes the single request to the drain; the model-level drain row gains on-stranded called once with items remaining and not with none. Invariant restated. The stranded-stop ruling (ISS-021) is unchanged.
+
+Pi verification (two rounds) refined this to design revision 98:
+- The trigger is an item's run (the item and its containment) leaving abnormally with items queued. This also covers a contained error whose `warn` report an outer handler escapes. A fault in the drain's own bookkeeping requests nothing. New test: "a report that escapes still requests".
+- The bound states its premise: no mailbox item posts to the mailbox (every `post` is in an event handler or on another thread).
+- The WM-layer send is named `send-manage-dirty`, distinct from the session's gated `request-manage`.
+- The test "no request after a drain that returned" replaces the one that named the removed `returned` flag.
+"""
+
 [[finding]]
 id = "F-19"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The interrupted-restore table gives the wrong reporting and save guarantees"
 detail = """
@@ -831,6 +900,11 @@ Confirmed. The reporting depends on how control leaves the sequence, not on wher
 
 Repair, design revision 90. The interrupted-restore row now reports by how control left: an error inside the release item gets the drain's warning, a condition that reaches the event's debugger hook gets the skipped-event line, and a throw gets no line. orrery adds none. The paragraph after the table now excludes the interrupted restore from "then saves": nothing is saved for the rest of the process, and the next restart reads the file that was there.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at SL-017 revision 92. The interrupted row (design.md:1629) distinguishes a release-item ERROR eligible for drain's warning, a condition that reaches the event debugger hook, and a bare THROW, which triggers neither diagnostic. Those boundaries agree with design.md:563–565, 1325–1337, 1704–1714 and src/model/mailbox.lisp:20–27, src/river/river.lisp:6–12, 23–26, and src/session/skipping.lisp:40–56 (the skipped-event diagnostic is best effort). The following paragraph (design.md:1634–1639) explicitly excludes interruption from saving, consistent with :applying suppressing every later publish (1360–1372)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

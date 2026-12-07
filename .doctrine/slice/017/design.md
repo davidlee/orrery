@@ -505,20 +505,21 @@ subscribers exists. After this slice:
 
 ```lisp
 (defun manage (wm)
-  (let ((phase (wm-stopping wm))
-        (returned nil))               ; new
+  (let ((phase (wm-stopping wm)))
     (unwind-protect                   ; new
          (progn
            (clear-ended-drags wm)
            (settle-restore wm)        ; new, § Restore
-           (drain (wm-mailbox wm))    ; new, below
+           (drain (wm-mailbox wm)     ; new, below
+                  :on-stranded (unless (eq phase :stopped)
+                                 (lambda ()
+                                   (call-guarded "the drain's request"
+                                     (lambda () (send-manage-dirty wm))))))
            (case phase
              (:leaving ...)           ; unchanged
              (:stopped)               ; unchanged
-             (t ... the ordinary steps ...))   ; adoption only when not held, § Restore
-           (setf returned t))         ; new
-      (publish-state wm)              ; new: every sequence, however it ends
-      (request-manage-after-unwind wm phase returned))))  ; new, below
+             (t ... the ordinary steps ...)))  ; adoption only when not held, § Restore
+      (publish-state wm))))           ; new: every sequence, however it ends
 ```
 
 **Why at the exit of every sequence.** A control command is acknowledged
@@ -571,32 +572,42 @@ today. Every post is followed by a sequence: `call-in-wm` and `main`'s
 release ask for one, and river follows each event whose handler posts with
 a `manage_start` (for a key binding, `river-xkb-bindings-v1.xml:153`). That
 is read from the protocol text; the headless binding tests already rely on
-it. Only an unwind can leave items queued with no sequence to come.
-`request-manage-after-unwind`, the last step of the cleanup, sends
-`manage_dirty` when all three hold:
+it. Only a drain that leaves abnormally can leave items queued with no
+sequence to come. So `drain` takes an `on-stranded` function and calls it
+once, as it unwinds, when control leaves an item's run abnormally and the
+mailbox is not empty. An item's run is the item and its containment, so
+this covers an item that unwinds, and also an item's contained error whose
+report escapes: the report uses `warn`, and an outer warning handler can
+signal past it. A fault in the drain's own bookkeeping, outside any item,
+requests nothing. `drain` stays in the model layer and
+knows nothing of river.
 
-- the sequence did not return normally: `returned`, set by the last form of
-  `manage`'s body, is NIL;
-- `phase`, the stop phase the sequence started in, is not `:stopped`: a
-  sequence that starts `:stopped` follows the one that sent river's stop;
-- the mailbox is not empty.
+`manage` passes a function that calls `send-manage-dirty` inside
+`call-guarded`. It runs while a condition unwinds the sequence, as the
+publish does, and it is one constant-depth send. `send-manage-dirty` sends
+`manage_dirty` directly, as every manage step sends, and `leave-for-stop`
+uses it too. It is not the session layer's `request-manage`, which other
+threads call through the gate. `manage` passes NIL when the sequence
+started `:stopped`: such a sequence follows the one that sent river's stop.
+river then starts another sequence once this one ends (protocol,
+`manage_dirty`), as `leave-for-stop` already relies on. `main`'s release
+relies on it (§ Restore).
 
-An unwind that leaves nothing queued requests nothing, so a fault that
-recurs in every sequence does not spin the WM.
+The request is bounded by progress. It follows only an item's run, and
+that item has already left the mailbox, so a run of
+requests is no longer than the queue it drains. That rests on one premise:
+no mailbox item posts to the mailbox. None does today: every `post` is in
+an event handler or on another thread (`src/river/river.lisp`,
+`src/session/session.lisp`). A fault that recurs in every sequence before
+the drain (in `clear-ended-drags`, say) requests nothing, so it does not
+spin the WM; the queued items wait for river's next sequence, as they do
+today. The drain runs before the branches that send `exit_session` and
+river's stop, so nothing orrery sends follows either of them.
 
 **Not covered: a stop stranded by an unwind.** If a `:requested` or
 `:leaving` sequence unwinds before it sends its wakeup or river's stop, the
-stop waits for river's next sequence, as it does today. The cleanup's
-request covers queued items only. Recovering the stop needs its own shape
-(ISS-021).
-
-river then starts another sequence once this one ends (protocol,
-`manage_dirty`), as `leave-for-stop` already relies on. A sequence that
-returned normally never requests, so nothing follows `exit_session` or
-river's stop: each is the last thing its branch sends. (A send that itself
-unwinds is the one exception: the cleanup may then request after it, and
-river ignores or refuses the request; nothing depends on it.) It runs inside
-`call-guarded`, like the publish. `main`'s release relies on it (§ Restore).
+stop waits for river's next sequence, as it does today. The drain's request
+covers queued items only. Recovering the stop needs its own shape (ISS-021).
 
 ### What it does
 
@@ -745,8 +756,10 @@ later slice that adds such a fact adds it to the snapshot and to
   keep their order and run in a later sequence, unless the sequence started
   `:stopped`: river's stop has been sent, nothing is requested, and they
   never run.
-- The cleanup requests a sequence only after an unwind that left items
-  queued, and never in a sequence that started `:stopped`.
+- A sequence requests another only from the drain, when an item's run
+  left abnormally and items remain queued, and never when it started `:stopped`.
+  Each request follows an item that left the mailbox, and no item posts to
+  the mailbox, so a recurring fault cannot spin the WM.
 - `publish-state` never signals, runs no warning handler, and its
   control-stack use is bounded by a constant.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
@@ -810,14 +823,20 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   exhausts the control stack, and the test lets it unwind `manage` as
   `skip-event` would. The first ran; the third runs in the next sequence,
   before an item posted after the unwind; the second does not run again;
-  the cleanup sent `manage_dirty` once.
+  the drain sent `manage_dirty` once.
 - *no request after the stop is sent*: the same unwind in a sequence that
   started `:stopped` leaves the items queued and sends nothing.
 - *an unwind that leaves nothing queued requests nothing*: a sequence whose
   only item unwinds sends no `manage_dirty`.
-- *no request after a sequence that returned*: a sequence that sends
+- *a fault before the drain requests nothing*: with an item queued, a step
+  before the drain unwinds in each of several sequences; none sends
+  `manage_dirty`, and the item is still queued.
+- *no request after a drain that returned*: a sequence that sends
   `exit_session` while an item is posted from another thread sends nothing
-  after it; nor does any sequence that returned normally.
+  after it; nor does any sequence whose drain returned normally.
+- *a report that escapes still requests*: with an outer `warning` handler
+  that signals, an item signals an `error` and two items stay queued; the
+  drain sends `manage_dirty` once.
 - *an occurrence in a cell of no context is dropped from the focus*.
 - *a snapshot does not change when the WM does*: after a later edit, the old
   snapshot still holds the old tree.
@@ -1197,7 +1216,7 @@ calls the same function `main` does, with its own path. Inside it:
   abandon the call after a timeout; the release must never be dropped. If the
   WM has already stopped, it does nothing. It is posted once: if an earlier
   item in the same drain unwinds, the release stays in the mailbox and runs
-  in the next sequence, which the cleanup requests (§ The publish point).
+  in the next sequence, which the drain requests (§ The publish point).
 
 ### The hold
 
@@ -1265,13 +1284,13 @@ the init file must return.
 
 ```lisp
 (defun manage (wm)
-  (let ((phase (wm-stopping wm))
-        (returned nil))
+  (let ((phase (wm-stopping wm)))
     (unwind-protect                            ; § The publish point
          (progn
            (clear-ended-drags wm)
            (settle-restore wm)                 ; new: before the mailbox
-           (drain (wm-mailbox wm))             ; § The publish point
+           (drain (wm-mailbox wm)              ; § The publish point
+                  :on-stranded ...)
            (case phase
              ...
              (t
@@ -1280,10 +1299,8 @@ the init file must return.
               (unless (wm-held-p wm)           ; new condition
                 (adopt-new-windows wm))
               (tidy-contexts wm)
-              ...))
-           (setf returned t))
-      (publish-state wm)
-      (request-manage-after-unwind wm phase returned))))
+              ...)))
+      (publish-state wm))))
 
 (defun release-restore (wm)                    ; the mailbox item main posts
   (unless (wm-stopping wm)
@@ -1773,7 +1790,7 @@ nothing else can: a real river, a real restart.
 |---|---|---|
 | pure, model | codec round trip, every malformed shape, the restricted reader, rule and window resolution, `snapshot-equal`, the header check | `t/restart-state.lisp` |
 | pure, model | the handoff | `t/handoff.lisp` |
-| pure, model | `drain`: items run oldest first, one at a time; an item that unwinds loses only itself and the rest stay queued in order; an item posted while the drain runs waits for the next drain | `t/mailbox.lisp` |
+| pure, model | `drain`: items run oldest first, one at a time; an item that unwinds loses only itself and the rest stay queued in order; an item posted while the drain runs waits for the next drain; `on-stranded` is called once when an item's run (the item and its containment) leaves abnormally with items still queued, including through the containment's report, and not when none remain | `t/mailbox.lisp` |
 | WM without river | `state-snapshot`, `publish-state`, subscribers, the hold, `settle-restore`, `build-restore`, `install-restore`, adoption after a restore | `t/restore.lisp` |
 | session, temporary directory | paths, session identity, `read-restart-state` outcomes, the saver's loop and write, set aside | `t/saver.lisp` |
 | integration, headless river | one restart, end to end; focus taken from a hidden window; a second river refuses the first one's file | `t/restart-headless.lisp` |
@@ -1905,9 +1922,9 @@ table is the index.
 | `src/model/attributes.lisp` | new `attribute-record-p`; `attribute-value-p` restated over the shared string and list checks |
 | `src/model/handoff.lisp` (new) | the handoff |
 | `src/foreign/statx.lisp` (new) | the `statx(2)` binding, following links: file type, device, inode, change time with nanoseconds |
-| `src/model/mailbox.lisp` | `drain`: runs the items present when it starts, one at a time, each leaving the mailbox as it starts, so an item that unwinds loses only itself; it and `run-contained` share one containment helper; `take-all` stays for tests |
+| `src/model/mailbox.lisp` | `drain`: runs the items present when it starts, one at a time, each leaving the mailbox as it starts, so an item that unwinds loses only itself; calls its `on-stranded` function when an item's run leaves abnormally with items still queued; it and `run-contained` share one containment helper; `take-all` stays for tests |
 | `src/model/tree.lisp` | the type `new-window-policy`, beside `policy-position` |
-| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, drains the mailbox with `drain`, adopts only when not held, and calls `publish-state` then `request-manage-after-unwind` in the cleanup of an `unwind-protect` around the whole sequence; new `request-manage-after-unwind`, defined here beside `leave-for-stop`, which also sends `manage_dirty`; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
+| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, drains the mailbox with `drain`, adopts only when not held, passes `drain` a function that calls `send-manage-dirty` inside `call-guarded`, unless the sequence started `:stopped`, and calls `publish-state` in the cleanup of an `unwind-protect` around the whole sequence; new `send-manage-dirty`, which sends `manage_dirty` directly, as manage steps do (distinct from the session's `request-manage`), and which `leave-for-stop` now uses; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
 | `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `report-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `build-restore`, `install-restore` |
 | `src/wm/context.lisp` | `place-in-context` gains `:focus`, so a quiet adoption keeps the anchor and remembers the window; a way to make a context with a given id, ordinal and cell |
 | `src/wm/cell.lisp` | a cell can be made with a given floating list; `cell-holds-window-p`, an iterative membership test for the publish cleanup |
@@ -1969,7 +1986,7 @@ Drafting changed these details. Each keeps its decision's intent.
 | record | change |
 |---|---|
 | ADR-002, REQ-027, SPEC-001 § Concerns | ADR-002 says the mailbox is the only shared state. Name the shared objects as they are: mailbox, gate, reply coordination, the handoff (immutable values only, DEC-197) and the saver's set-aside mark |
-| SPEC-001 § Manage sequence | add `settle-restore` at the start, `drain` for the mailbox, the condition on adoption, and `publish-state` and `request-manage-after-unwind` at the exit of every sequence, however it ends |
+| SPEC-001 § Manage sequence | add `settle-restore` at the start, `drain` for the mailbox, the condition on adoption, the drain's request when an item's run leaves abnormally with items still queued, and `publish-state` at the exit of every sequence, however it ends |
 | SPEC-001 § Startup, § Shutdown | the read, the hold and its release; the saver's stop |
 | DEC-173 (proposed) | its "the feed broadcasts from the write funnel" consequence is superseded by DEC-196 |
 | DEC-085, DEC-090 | ids now cross a process boundary; the file is a second holder of the id format |
