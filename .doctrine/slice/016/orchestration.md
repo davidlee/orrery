@@ -199,7 +199,8 @@ logs its reason.
 
 1. SL-015 merged onto the line, and the premise sweep's plan adaptations
    committed (item 0).
-2. Charters: eight, as sketched.
+2. Charters: eight, as sketched (sketch accepted by the user, 2026-12-07:
+   "agreed").
    The seat may split C4 if 04's hand-back reports high context.
 3. Opus reviews 03, 05 and 08 (user, 2026-12-07), plus one Opus diagnosis if
    03's worked example disagrees. Everything else: pi `judgement` or the
