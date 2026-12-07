@@ -89,9 +89,14 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Shift+Next / Shift+Prior  move-to-next-context / move-to-previous-context:
 ;;                    move the focused window to the next / previous context;
 ;;                    the user stays where they are
-;;   Ctrl+Next / Ctrl+Prior  attach-to-next-context / attach-to-previous-context:
-;;                    attach the focused window to the next / previous context
-;;                    as well, leaving it where it is
+;;   Ctrl+Next / Ctrl+Prior  swap-context-next / swap-context-previous:
+;;                    move this context one place later / earlier in the
+;;                    sequence; the trailing blank context stays last
+;;   Ctrl+Shift+Next / Ctrl+Shift+Prior  attach-to-next-context /
+;;                    attach-to-previous-context: attach the focused window to
+;;                    the next / previous context as well, leaving it where it is
+;;   Ctrl+r           prompt-rename-context: type a new name for this context
+;;                    in noctalia's launcher
 ;;   grave            last-context: back to the last context the user was in
 ;;   Ctrl+d           detach-window: the focused window leaves this context
 ;;                    (and is in no context, unless another one holds it)
@@ -370,7 +375,9 @@ The commands of no arguments, most bound above: `previous-context`,
 `next-context`, `move-to-previous-context`, `move-to-next-context`,
 `attach-to-previous-context`, `attach-to-next-context`, `last-context`,
 `attach-orphans`, and `detach-window` and `close-context` on the focused
-window and the current context.
+window and the current context. `swap-context-previous` and
+`swap-context-next` reorder the sequence, moving the current context one
+place; `prompt-rename-context` renames it from noctalia's launcher.
 
 An *orphan* is a window in no context. It stays open but is not shown;
 `attach-orphans` brings them all back into the current context, and

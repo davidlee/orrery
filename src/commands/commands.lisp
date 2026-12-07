@@ -442,27 +442,27 @@ DOCSTRING describes the family in terms of SIDE."
                           ,@body)))))
 
 (define-side-commands focus (side)
-    "Focus the window on SIDE of the focused one."
+                      "Focus the window on SIDE of the focused one."
   (focus side))
 
 (define-side-commands move (side)
-    "Move the selected item towards SIDE; with no place, wrap the root."
+                      "Move the selected item towards SIDE; with no place, wrap the root."
   (move side))
 
 (define-side-commands split (side)
-    "Hint that the next new window goes on SIDE of the focused one."
+                      "Hint that the next new window goes on SIDE of the focused one."
   (split side))
 
 (define-side-commands group (side)
-    "Group the focused window with its neighbour on SIDE."
+                      "Group the focused window with its neighbour on SIDE."
   (group side))
 
 (define-side-commands grow (side)
-    "Grow the selected item by moving its SIDE edge out by *RESIZE-STEP*."
+                      "Grow the selected item by moving its SIDE edge out by *RESIZE-STEP*."
   (move-edge side *resize-step*))
 
 (define-side-commands shrink (side)
-    "Shrink the selected item by moving its SIDE edge in by *RESIZE-STEP*."
+                      "Shrink the selected item by moving its SIDE edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
 
 (defcommand drag-resize ()
@@ -604,10 +604,10 @@ window with APP-ID."
         (focus-window (cycle-after windows (focused-window)))
         (spawn command))))
 
-(defun adjacent-context (direction)
-  "The context DIRECTION (:next or :previous) of the current one in the
-sequence, or NIL at either end."
-  (neighbour (context-sequence *wm*) (current-context) direction))
+(defun adjacent-context (direction &optional (sequence (context-sequence *wm*)))
+  "The context DIRECTION (:next or :previous) of the current one in SEQUENCE,
+by default the whole sequence, or NIL at either end or when SEQUENCE lacks it."
+  (neighbour sequence (current-context) direction))
 
 (defun to-adjacent (direction function)
   "Call FUNCTION with the adjacent context DIRECTION of the current one, if
@@ -650,6 +650,22 @@ stays."
   "Attach the focused window to the context after the current one as well."
   (window-to-adjacent :next #'attach-window))
 
+(defun swap-with-adjacent (direction)
+  "Exchange the current context with the one DIRECTION of it in the sequence.
+The trailing context stays last: it neither moves nor is passed."
+  (let ((context (adjacent-context direction (butlast (context-sequence *wm*)))))
+    (when context
+      (swap-contexts *wm* (current-context) context))))
+
+(defcommand swap-context-previous ()
+  "Move the current context one place earlier in the sequence."
+  (swap-with-adjacent :previous))
+
+(defcommand swap-context-next ()
+  "Move the current context one place later in the sequence, but not past the
+trailing context."
+  (swap-with-adjacent :next))
+
 (defcommand last-context ()
   "Switch to the first visited context after the current one in the WM's list,
 if there is one: back to where the user was."
@@ -670,6 +686,14 @@ to the current context (IMP-057). Leaves any mode first, so the picker gets the
 keys a mode would eat. Needs the orrery CLI on PATH."
   (leave-keymap)
   (spawn "orrery orphans | noctalia dmenu | orrery attach-window -"))
+
+(defcommand prompt-rename-context ()
+  "Ask for a new name for the current context in noctalia's launcher, then
+rename it. Typed text is the answer: the launcher lists nothing. Escape changes
+nothing. Leaves any mode first, as PICK-ORPHAN does. Needs the orrery CLI on
+PATH."
+  (leave-keymap)
+  (spawn "noctalia dmenu -p 'Rename context' </dev/null | orrery rename-context -"))
 
 (defkeymap (*switcher-keymap* :exit (:release "Super"))
   ("Super+Tab" switch-next)
@@ -765,8 +789,17 @@ keys a mode would eat. Needs the orrery CLI on PATH."
   ("Super+Prior" previous-context)
   ("Super+Shift+Next" move-to-next-context)
   ("Super+Shift+Prior" move-to-previous-context)
-  ("Super+Ctrl+Next" attach-to-next-context)
-  ("Super+Ctrl+Prior" attach-to-previous-context)
+  ("Super+Ctrl+Next" swap-context-next)
+  ("Super+Ctrl+Prior" swap-context-previous)
+  ("Super+Alt+Next" attach-to-next-context)
+  ("Super+Alt+Prior" attach-to-previous-context)
+  ("Super+Ctrl+r" prompt-rename-context)
+
+  ("Super+Home" focus-previous)
+  ("Super+End" focus-next)
+  ("Super+Shift+Home" swap-previous)
+  ("Super+Shift+End" swap-next)
+
   ("Super+grave" last-context)
   ("Super+d" detach-window)
   ("Super+Ctrl+o" attach-orphans)
@@ -781,10 +814,7 @@ keys a mode would eat. Needs the orrery CLI on PATH."
   ("Super+comma" focus-previous-sibling)
   ("Super+Return" spawn-terminal)
   ("Super+Tab" switch-window)
-  ("Super+n" focus-next)
-  ("Super+p" focus-previous)
-  ("Super+Shift+n" swap-next)
-  ("Super+Shift+p" swap-previous)
+
   ("Super+Shift+Tab" swap-last)
   ("Super+MouseLeft" drag-swap)
   ("Super+MouseRight" drag-resize)

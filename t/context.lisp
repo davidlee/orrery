@@ -897,6 +897,43 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (is (equal (list 'share-h nil x y) (cell-tree-form home-cell)))
       (is (eq other (current-context wm)) "the user did not follow the window"))))
 
+;;; Reordering the sequence
+
+(test swap-context-next-and-previous-move-the-current-context-along-the-sequence
+  (destructuring-bind (wa wb wc) (adopted-windows :a :b :c)
+    (let* ((wm (contexts-wm (list wa)
+                            (list :windows (list wb) :name "b")
+                            (list :windows (list wc) :name "c")))
+           (home (current-context wm))
+           (b (find-context wm "b"))
+           (c (find-context wm "c"))
+           (trailing (trailing-context wm))
+           (before (membership-state wm)))
+      (is (null (command-warnings wm #'swap-context-next)))
+      (is (equal (list b home c trailing) (context-sequence wm)))
+      (run-command wm #'swap-context-next)
+      (is (equal (list b c home trailing) (context-sequence wm)))
+      (run-command wm #'swap-context-previous)
+      (is (equal (list b home c trailing) (context-sequence wm)))
+      (is (eq home (current-context wm)))
+      (is (equal before (membership-state wm))))))
+
+(test swap-context-stops-at-the-first-context-and-before-the-trailing-one
+  (destructuring-bind (wa wb) (adopted-windows :a :b)
+    (let* ((wm (contexts-wm (list wa) (list :windows (list wb) :name "b")))
+           (before (context-state wm)))
+      (is (null (command-warnings wm #'swap-context-previous)))
+      (is (equal before (context-state wm)))
+      (run-command wm #'switch-context "b")
+      (let ((before (context-state wm)))
+        (is (null (command-warnings wm #'swap-context-next)))
+        (is (equal before (context-state wm))))
+      (switch-to-context wm (trailing-context wm))
+      (let ((before (context-state wm)))
+        (dolist (command (list #'swap-context-next #'swap-context-previous))
+          (is (null (command-warnings wm command))))
+        (is (equal before (context-state wm)))))))
+
 ;;; Memberships through the commands
 
 (test attach-window-with-an-explicit-window-attaches-it-to-the-current-context-and-focuses-it

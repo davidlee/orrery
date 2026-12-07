@@ -199,7 +199,7 @@ mailbox and gate locks."))
    #:find-context #:context-by-id
    #:window-contexts #:window-cells #:attachable-p #:orphans #:attach-to-context
    #:detach-from-context #:move-to-context #:last-visited-context
-   #:tidy-contexts #:switch-to-context #:name-context
+   #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts
    #:remove-context
    ;; the style evaluations read
    #:*style* #:default-style
@@ -353,6 +353,7 @@ mailbox and gate locks."))
    #:move-to-previous-context #:move-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
+   #:swap-context-next #:swap-context-previous #:prompt-rename-context
    ;; the style
    #:set-style
    ;; test hooks: used only by the tests
@@ -417,6 +418,7 @@ mailbox and gate locks."))
    #:move-to-previous-context #:move-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
+   #:swap-context-next #:swap-context-previous #:prompt-rename-context
    ;; default commands
    #:spawn-terminal #:toggle-bar #:close-window #:exit-session
    ;; shell commands

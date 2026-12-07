@@ -219,6 +219,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     move-to-previous-context
     move-to-next-context attach-to-previous-context attach-to-next-context
     last-context attach-orphans pick-orphan current-context find-context
+    swap-context-next swap-context-previous prompt-rename-context
     context-new-window-policy
     share-h share-v master-stack overlay tabbed placement
     rect rect-x rect-y rect-width rect-height

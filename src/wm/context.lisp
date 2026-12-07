@@ -3,7 +3,7 @@
 ;;; Contexts: a named place for one task's windows. Exactly one is current,
 ;;; and only its cell is planned and shown. The WM holds them most recently
 ;;; used first; the first is current. The sequence, a second order of the same
-;;; contexts, is their ordinal.
+;;; contexts, is their ordinal; SWAP-CONTEXTS is the one way to change it.
 ;;;
 ;;; Two rules hold after every operation that writes contexts: the last
 ;;; context of the sequence is blank, and no other blank context exists unless
@@ -26,7 +26,7 @@
 (defstruct (context (:constructor make-context (id ordinal cell)))
   "A context: a place for one task's windows."
   (id nil :read-only t)         ; minted by the WM's minter (DEC-085)
-  (ordinal 0 :read-only t)      ; its place in the sequence; set once
+  (ordinal 0)                   ; its place in the sequence; see SWAP-CONTEXTS
   (name nil)                    ; nil, or a string no other context has
   (new-window-policy nil)       ; nil: use *new-window-policy* (DEC-097)
   (visited-p nil)               ; true once it has been current; never reset
@@ -212,6 +212,13 @@ nor NIL, is refused; CONTEXT's own name changes nothing."
            (tidy-contexts wm)))
         (t
          (refuse "orrery: a context name is a non-empty string or NIL, not ~S." name))))
+
+(defun swap-contexts (wm a b)
+  "Exchange the places of contexts A and B in WM's sequence, then tidy."
+  (check-context-member wm a)
+  (check-context-member wm b)
+  (rotatef (context-ordinal a) (context-ordinal b))
+  (tidy-contexts wm))
 
 ;;; Memberships: joining and leaving a context
 
