@@ -258,6 +258,31 @@ Preflight:
 - VH-1 (user's live try of select-parent then carry-to-next-context) open.
 - record-delta `--commit 8a799ed1 --force`.
 
+### PHASE-02..04 landed on the line (seat, 2026-12-08)
+
+- User: landing it (SL-017 halted before audit; the main copy had no
+  uncommitted source). `jj rebase -r '00eff0a1..8a799ed1' -A @-` (undo:
+  `jj op restore 58557fcb536a`): no conflicts. Line now: PHASE-02
+  0c3759f9 + b11a4ec2, PHASE-05 a2348951, PHASE-03 15297c55, PHASE-04
+  ecd0d3bb (bookmark `sl-018-b`), under the working copy. The "hax on
+  bindings" commit (969d79d6, the earlier foreign commands.lisp edit) merged
+  cleanly. Worktree HEADs are all detached, so no checkout moved.
+- record-delta re-pointed for PHASE-02 (`--start c3094719 --end b11a4ec2`),
+  05, 03, 04 (`--commit … --force`).
+- Host gates on the line (fresh `nix develop`): `just gate` 8235 / 0, lint 0
+  (unit 5.4 s, over its 5 s budget: advisory, CHR-027); `just integration`
+  1036 / 0 (79.2 s, over its 75 s budget: advisory, new CHR-028); `just
+  perturb` 19 pass. `rg -w 'remove-window|carry-window' src t` empty.
+  `doctrine slice verify-vt 18` on the line: all 8 VTs PASS.
+- Abandoned the stale PHASE-01 duplicate 00eff0a1 (no children, no bookmark)
+  in jj; divergence of change vumkwlku gone.
+- Bookmarks `sl-018`, `sl-018-b` and worktrees `.worktrees/sl-018`,
+  `.worktrees/sl-018-b` remain. Remove only after main/stable are promoted
+  past ecd0d3bb (check reachability first; delete bookmarks via jj).
+- Next: `/audit SL-018`. Open for audit/reconcile: RV-084 F-2 (design
+  wording on focus), PHASE-02 control A and PHASE-03 control A (0 red,
+  guarded elsewhere), VH-1 (the user's live try).
+
 ## Autonomy log
 
 - PHASE-01 · decided · control B changed from "reitem keeps marks for
