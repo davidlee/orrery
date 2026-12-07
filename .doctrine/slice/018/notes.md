@@ -48,4 +48,42 @@ Preflight:
 - Research advisory: drift only in the slice's own scope/design/plan files
   (added after the research stamp); no source drift; not refreshed.
 
+
+### PHASE-01 (seat, 2026-12-07) — completed, code b92b5aaa on branch `sl-018`
+
+- Baseline in the fork (fresh `nix develop`): `just gate` 7623 / 0, lint 0
+  warnings; `just perturb` exit 0, 19 rows pass.
+- Tests (Sonnet `capsule-worker`; reason: verbatim transcription of EX-5's
+  case list into tree literals): 17 tests in t/tree.lisp, t/focus-history.lisp,
+  t/selection.lisp; rename test follows `orrery.model::remove-item`. Red: 10
+  failing checks, all undefined `remove-item` / `recent-first` /
+  `arrived-selection`. Cases 1-8 passed at once (existing behaviour), as
+  expected.
+- Code (pi `implement`, one run, 11 requests, ~$0.01): rename, `tree-insert`
+  parameter and docstring, `recent-first`, `arrived-selection`, exports.
+- Negative controls (each restored byte-identical): (A) `collapsible-p` never
+  true → 61 failed; (B) collapse drops the survivor's marks → 8 failed, incl.
+  `a-transparent-container-holding-one-window-arrives-as-that-window`; (C)
+  `arrived-selection` without `butlast` → 1 failed,
+  `arrived-selection-stands-for-the-container-that-is-the-roots-only-child`.
+- Gate (fork, fresh `nix develop`): `just gate` 7659 / 0, lint 0 warnings;
+  `just perturb` exit 0, 19 rows pass. VA-1 (seat read): `rg -w remove-window
+  src t` empty; `tree-insert` is `(tree item tree-position)`, check-type
+  `tree-window`, docstring "a window or a container"; both new functions pure,
+  in `orrery.model`, no WM reads. `doctrine slice verify-vt 18` (run in the
+  fork): PHASE-01 VT-1..VT-3 PASS.
+- record-delta `--commit b92b5aaa --force` (the completed flip ran in the
+  main copy and recorded its HEAD).
+- Not landed: stays on `sl-018` until the user says SL-017 PHASE-07 is done.
+
 ## Autonomy log
+
+- PHASE-01 · decided · control B changed from "reitem keeps marks for
+  containers" to "collapse drops the survivor's marks": an inserted
+  container's child is built fresh by `child`, so the planned control could
+  not turn any test red (Sonnet's finding, confirmed in tree.lisp).
+- PHASE-01 · decided · forked although the main copy is dirty (foreign files
+  only); the fork's base is an explicit committed revision.
+- PHASE-01 · finding · pi's jail cannot run git in the fork (its `.git` file
+  points to the main repo's `.git/worktrees/`, outside the jail); the seat
+  runs git diff / commit itself.
