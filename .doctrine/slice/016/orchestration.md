@@ -224,3 +224,11 @@ logs its reason.
   fresh `nix develop`: test 5976/0, lint 0 warnings (second run),
   integration 903/0. Still to do at preflight: the premise sweep (item 0)
   and items 1–7.
+- **Preflight items 0 (rest) and 1–7 (seat, 2026-12-07).** Premise sweep
+  (Sonnet): no premise broken; one ledger variance (C-267, contexts query in
+  `context-item`). quotient re-probed, no form change: jail `just test`
+  5976 / 0, and `just lint` now runs in the jail (shellcheck present).
+  Host baseline in a fresh `nix develop`: test 5976 / 0, lint 0 (twice),
+  integration 903 / 0, style-independence pass, perturb all rows pass.
+  Super+v and Super+Shift+v free. Slice ready → started. Details: notes
+  § Implementation run.

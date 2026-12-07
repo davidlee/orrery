@@ -5357,3 +5357,12 @@ basis = "user, 2026-12-07: chose 'Change padding live'"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-267"
+class = "realisation"
+change = "SL-015 (merged a0fc85d5) left the contexts query's shape alone: the change is in context-item (src/commands/queries.lisp), which reads cell-windows. SL-015's define-window-query (windows, orphans) reaches membership through window-contexts and the context.lisp readers, so it follows the reworked readers with no edit. The window struct (src/wm/wm.lisp) gains floating-box after SL-015's attributes slot."
+basis = "seat preflight premise sweep (Sonnet), 2026-12-07: every design § Code impact symbol holds on the merged tree"
+phase = "PHASE-02"
+retires = false
+successor = ""
