@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 213
+slug = "a-moved-containers-windows-join-the-back-of-each-seats-history-in-their-source-order-carry-focuses"
+title = "A moved container's windows join the back of each seat's history in their source order; carry focuses the window that was focused"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Each seat has one MRU history of (cell, window) occurrences (src/wm/seat.lisp). A container's active child is its most recently focused descendant (ADR-004 §5). A window arriving in a non-current context goes to the back of the history (DEC-096, remember-window). A container move brings several windows at once."
+choice = "For each seat, the arriving windows' destination occurrences are appended to the back of its history in the order that seat's history held their source occurrences (most recent first), so the relative recency inside the container, and with it each active child, is kept; windows the destination already held (DEC-210) keep their place. Carry then focuses, in the destination, the window that was focused when the command ran, which is inside the outlined container by construction; a window the destination already held is focused where it is."
+alternatives = ["append in tree order (a tabbed container can return showing another tab)", "keep each window's old place in the global history (contradicts DEC-096: a later switch can land on a moved window never focused there)"]
+rationale = "DEC-096 generalised to several windows without losing what the user saw: the active children survive the move."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-018"
