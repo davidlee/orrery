@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design/drafting (run revision 51)
+fresh-as-of: 2026-12-07 · design/drafting (run revision 53)
 
 ### Produced
 
@@ -282,3 +282,24 @@ Choices made in drafting the last two sections:
 
 Seen while committing: `src/commands/commands.lisp` and `flake.nix` are
 modified in the working copy by another session; not touched here.
+
+## 2026-12-07: Codex's seventh pass (on revision 51)
+
+Run at revision 53, stage drafting, forward gate ready. Codex called the draft
+ready for formal review and raised three items:
+
+1. **Accepted: distinct symbols.** `orrery.commands` uses `orrery.wm`
+   (`src/packages.lisp:311`) and `defcommand` expands to a `defun` of the
+   name (`src/session/command-table.lisp:131`), so a WM function named
+   `toggle-floating` would be redefined by the command. The WM operation is
+   `toggle-floating-in-context`.
+2. **Declined: a test of the two shipped bindings.** STD-001 has a test that
+   only pins a default deleted, and the perturbation run empties the root
+   keymap (`scripts/perturb-defaults.lisp:40`), so the test would fail
+   POL-002. § Verification says so and makes the two bindings an
+   agent-verified check at audit against the root keymap and `README.md`.
+   The plan should carry that as a VA criterion.
+3. **Accepted: REQ-038 spelled out.** § Code impact and governance now keeps
+   `evaluate`'s tree-only contract word for word and adds a separate
+   statement and criterion for the rule plan (`evaluate` then
+   `show-floating`), covering a cell with an empty tree.

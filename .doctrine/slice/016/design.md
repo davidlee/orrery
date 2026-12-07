@@ -753,8 +753,13 @@ of the current cell. It decides nothing itself; it calls a WM operation beside
 `place-in-context`:
 
 ```lisp
-(toggle-floating wm seat window context)
+(toggle-floating-in-context wm seat window context)
 ```
+
+The two have different names on purpose. `orrery.commands` uses `orrery.wm`,
+so a command and a WM function of one name would be one symbol, and
+`defcommand` would redefine the WM function. The name follows
+`place-in-context` and `move-to-context`.
 
 ```mermaid
 stateDiagram-v2
@@ -877,7 +882,7 @@ What surrounds it stays with each caller:
 | Caller | Before | After |
 |---|---|---|
 | `place-in-context` (adopt, attach) | refuses nothing; skips when the cell holds the window | `tree-insert`; focus or remember the window; `tidy-contexts` |
-| `toggle-floating`, floating to tiled | the window is a floating entry | `unfloat-window`; focus unchanged |
+| `toggle-floating-in-context`, floating to tiled | the window is a floating entry | `unfloat-window`; focus unchanged |
 
 A new or attached window always enters the tree, never the floating list.
 When it takes the focus, the active layer becomes the tiles.
@@ -885,7 +890,7 @@ When it takes the focus, the active layer becomes the tiles.
 ```mermaid
 sequenceDiagram
   participant K as key Super+v
-  participant C as toggle-floating
+  participant C as toggle-floating-in-context
   participant P as fresh-plan
   participant L as cell
   K->>C: focused window W, a tile
@@ -1589,7 +1594,7 @@ this table is the index.
 | `src/model/chrome.lisp` | new `shadow-key`, `shadow-strip-rects`, `shadow-strips`, `raise-operations`; `desired-chrome` and `chrome-key-window` extended |
 | `src/wm/wm.lisp` | window slot `floating-box`; `render` sends the raise list; `client-requests` uses `edit-marks` |
 | `src/wm/cell.lisp` | cell slot `floating`; new `edit-floating`, `float-window`, `unfloat-window`, `add-floating`, `floating-box`, `floating-input`, `cell-windows`, `edit-marks`; `cell-remove-windows` and `evaluate-cell` changed; the default style gains the three values |
-| `src/wm/context.lisp` | membership readers use `cell-windows`; new `entry-position`, `window-arrived`, `toggle-floating`; `place-in-context` and `move-to-context` changed |
+| `src/wm/context.lisp` | membership readers use `cell-windows`; new `entry-position`, `window-arrived`, `toggle-floating-in-context`; `place-in-context` and `move-to-context` changed |
 | `src/wm/chrome.lisp` | `:window-below` role with an empty input region; `raise-chrome` replaces `raise-screen-chrome`; `window-chrome-p` accepts shadow keys |
 | `src/wm/drag.lisp` | `start-drag` refuses a float; `drag-start-site` and `drag-live-in-p` pass the floating input |
 | `src/commands/commands.lisp` | new commands `toggle-floating`, `focus-other-layer`; new `float-focused-p` in the five helpers; `focus-in-layer-order`; `toggle-zoom` and `swap-last` changed; two default bindings |
@@ -1631,8 +1636,23 @@ Through a revision (REV), since these are accepted governance:
 | ADR-004 § 7 and its diagram | they put floating boxes on the cell; the cell holds the floating list and the window holds the box |
 | ADR-005 | a cell holds a tree and a floating list; a window's occurrence in a cell is in one of them |
 | CPT-001 (the cell concept) | the same |
-| REQ-038 | its wording, where this slice settles it |
+| REQ-038 | see below |
 | SPEC-002 | the "future work" line that names floating |
+
+REQ-038 says the plan is a pure, complete and exact function of its inputs,
+and states it of `evaluate`. Two things must stay distinct in the amendment:
+
+- **`evaluate` keeps its contract, unchanged.** It is a pure function of
+  `(tree, area, history, style)`; its plan has exactly one window entry per
+  window in the tree and one container entry per non-empty container; the
+  empty tree gives the empty plan. No existing criterion is reworded.
+- **The rule plan gains a statement and a criterion of its own.** The rule
+  plan of a cell is `evaluate` followed by `show-floating`, a pure function
+  of `(tree, floating input, area, history, style)`. It has exactly one
+  window entry for each occurrence in the cell, tiled or floating, the tiles
+  first. A cell whose tree is empty still has one entry per floating window,
+  and no container entry. A floating entry's rect is an integer rect, as a
+  tile's is.
 
 Wording of earlier decisions that this design widens:
 
@@ -1722,9 +1742,15 @@ helper that exists where one fits.
 | `wm.lisp` | `floating-form` | a cell's floating list as `((window . marks) ...)`, beside `cell-tree-form` |
 | `styles.lisp` | a float style | a style with explicit `float-offset`, `float-margin` and `float-shadow` |
 
-No test reads a shipped default. Each supplies its style and its keymap,
-and the two new default bindings are covered by binding the commands to
-other keys (STD-001). Test names and assertions state behaviour: what the
+No test reads a shipped default. Each supplies its style and its keymap, and
+binds the two new commands to keys of its own (STD-001).
+
+That leaves the two shipped bindings themselves, `Super+v` and
+`Super+Shift+v`, untested, and it must: STD-001 has a test that only pins a
+default deleted, and the perturbation run empties the root keymap, so such a
+test would fail POL-002. They are verified by reading (an agent-verified
+criterion at audit): the two declarations in the root keymap name the right
+commands, and the default keys list in `README.md` agrees with them. Test names and assertions state behaviour: what the
 user sees or what river is sent, not the shape of a struct (STD-002).
 
 ### Existing tests that change
@@ -1752,4 +1778,5 @@ floats the raise list is today's order.
 | No test depends on a shipped default (POL-002, STD-001) | `just perturb`, every perturbation green, with the perturbed style setting the three new style values |
 | Unit gate | `just gate` at the end of every phase |
 | Both suites | `just test` and `just integration`, run in a fresh `nix develop` |
+| The two shipped bindings | read at audit against the root keymap and `README.md`; no test (STD-001) |
 
