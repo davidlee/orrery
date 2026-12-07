@@ -1,0 +1,107 @@
+id    = 81
+slug  = "design-review-of-sl-019"
+title = "design review of SL-019"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed the materialised SL-019 design at run revision 62. Traced rule-owned params through generated test literals, plan evaluation and saved-rule fallback. Checked the proposed column geometry against the exact split and rounded plan, and checked the resize oracle at and below the floor. Traced the new command and policy through selection, key dispatch, insertion and restart. Targeted SBCL probes reproduced the test-literal fallback, the fractional-origin rounding result and the floor oracle false negatives. Three findings await response."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-019"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Generated rule params would be wrapped twice and silently fall back to defaults"
+detail = "The design keeps the tree-literal input as a rule-entry plist and has the literal reader wrap it under the rule key (.doctrine/slice/019/design.md:280–285). The properties section separately tells random-params to emit nested params (:901–906). In current t/properties.lisp:52–75, random-params supplies exactly the plist consumed by tree-of, including for the edge and handler geometry generators (:218–228 and :1312–1325). Following both directions for a centred case stores (:master-stack (:master-stack (:ratio 2/5 :left-max 1))). The entry shape accepts that value, but GETF reads the defaults 1/2 and 0. A small SBCL replay confirmed both fallbacks. Coverage can pass while generated master-stack cases never centre or hop. Keep generated literals at the entry-plist level and assert the property generator reaches a centred case and a hop. Update the literal printer as well: t/tree-literal.lisp:33–46 currently prints container-params directly and t/tree.lisp:14–20 pins the existing inverse."
+disposition = "fix-now"
+route = "dedupe"
+response = """
+Confirmed on the artefact: the design gave two accounts of where a rule-params entry is wrapped (the tree-literal reader in Rule-owned params, and random-params in Verification), and random-params today feeds tree-of directly, so following both stores a double-wrapped entry whose rule reads only defaults.
+Dedupe: the random-params instruction to write the nested form is deleted; the literal reader is the surviving owner, now stated in Rule-owned params as the one place a flat plist is wrapped, and Verification says random-params keeps writing the flat literal plist.
+Sweep of the class (producers and printers of literals, and places that called literals nested): tree-form now prints the current rule's entry so it stays the inverse of tree-of (Rule-owned params, and the t/tree-literal.lisp impact row); the t/*.lisp impact row no longer says flat params literals move to the nested form, it says flat params given to container do and tree literals do not change. gen-edge-move and the handler-geometry property build through gen-tree-literal and need no change of their own.
+Separable control arm, folded into the design rather than raised as a sibling: each property generating master-stack trees counts trials that place a centred layout, and the step property its hops, and fails when either count is zero. The incorrect candidate it rejects is the double-wrapped generator from this finding.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "dedupe"
+response = """
+Confirmed on the artefact: the design gave two accounts of where a rule-params entry is wrapped (the tree-literal reader in Rule-owned params, and random-params in Verification), and random-params today feeds tree-of directly, so following both stores a double-wrapped entry whose rule reads only defaults.
+Dedupe: the random-params instruction to write the nested form is deleted; the literal reader is the surviving owner, now stated in Rule-owned params as the one place a flat plist is wrapped, and Verification says random-params keeps writing the flat literal plist.
+Sweep of the class (producers and printers of literals, and places that called literals nested): tree-form now prints the current rule's entry so it stays the inverse of tree-of (Rule-owned params, and the t/tree-literal.lisp impact row); the t/*.lisp impact row no longer says flat params literals move to the nested form, it says flat params given to container do and tree literals do not change. gen-edge-move and the handler-geometry property build through gen-tree-literal and need no change of their own.
+Separable control arm, folded into the design rather than raised as a sibling: each property generating master-stack trees counts trials that place a centred layout, and the step property its hops, and fails when either count is zero. The incorrect candidate it rejects is the double-wrapped generator from this finding.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "Nested centred columns can round two pixels apart"
+detail = "The design promises that the plan's rounded side widths differ by at most one pixel (.doctrine/slice/019/design.md:419–424, :438). A share-h parent at x=0 with width 405 and weights (1 4 1) gives its middle child x=67.5 and width 270. A centred master-stack there with ratio 168/270 has exact widths (51 168 51). Plan evaluation passes the exact tile to a rule without a reserve (src/model/plan.lisp:340–362), then rounds leaf edges with Common Lisp halves-to-even (src/model/plan.lisp:256–263, src/model/geometry.lisp:69–77). An SBCL probe using the repo's split-weighted and round-rect returned (50 168 52). The rounded tiles still partition the area. State the supported bound for fractional origins and exercise a nested half-tie, or specify a rounding change if the one-pixel bound is required."
+disposition = "fix-now"
+response = """
+Confirmed: round-rect rounds each edge halves-to-even, so edges 67.5, 118.5, 286.5, 337.5 publish as 68, 118, 286, 338 and widths 50, 168, 52. The one-pixel claim was wrong for fractional origins.
+Repair in this slice: the column-model invariant now states that each published width is within one pixel of its exact width, so centred side columns may differ by up to two pixels, with both worked examples; the rounded-tiling test asserts the two-pixel bound at an integer origin and nested at a half-pixel origin.
+A one-pixel bound needs half-up rounding in round-rect (floor of x plus one half makes each width the floor or ceiling of its exact width). That changes the plan's shared rounding for every layout, so it is captured as IMP-100 rather than pulled into this slice.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Confirmed: round-rect rounds each edge halves-to-even, so edges 67.5, 118.5, 286.5, 337.5 publish as 68, 118, 286, 338 and widths 50, 168, 52. The one-pixel claim was wrong for fractional origins.
+Repair in this slice: the column-model invariant now states that each published width is within one pixel of its exact width, so centred side columns may differ by up to two pixels, with both worked examples; the rounded-tiling test asserts the two-pixel bound at an integer origin and nested at a half-pixel origin.
+A one-pixel bound needs half-up rounding in round-rect (floor of x plus one half makes each width the floor or ceiling of its exact width). That changes the plan's shared rounding for every layout, so it is captured as IMP-100 rather than pulled into this slice.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "The carried-forward resize property misses shrinkage at and below the floor"
+detail = "The proposed floor property requires every side that ends under *minimum-share* to have held or grown (.doctrine/slice/019/design.md:397–405, :899–920). The design gives the existing oracle new inputs, while its predicate below-floor-p reports only old > minimum and new < minimum (t/properties.lisp:1117–1120, :1151–1165). At m=1/20 and r=9/10, an unclamped master expansion of +1/40 in ratio takes both sides from 1/20 to 3/80. At r=19/20 it takes each already-undersized side from 1/40 to 1/80. An SBCL replay showed the old predicate accepts both. A high ratio can be inherited when the user centres a side layout. Fail when new < min(old, minimum) and exercise an attempted shrink from both boundary states."
+disposition = "fix-now"
+response = """
+Confirmed: below-floor-p flags only a share that was above the floor and ends below it, so a shrink from exactly the floor, or from under it, passes. The gap predates this slice but the design carries the property forward, so it is repaired here.
+Verification now states the predicate change: a share fails when it ends below both the floor and its old value. The impact table names it for t/properties.lisp. The handler test for the floor now also asserts that a move which would shrink a side column already at, or already under, the floor leaves it as it was, which exercises both boundary states the finding names.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Confirmed: below-floor-p flags only a share that was above the floor and ends below it, so a shrink from exactly the floor, or from under it, passes. The gap predates this slice but the design carries the property forward, so it is repaired here.
+Verification now states the predicate change: a share fails when it ends below both the floor and its old value. The impact table names it for t/properties.lisp. The handler test for the floor now also asserts that a move which would shrink a side column already at, or already under, the floor leaves it as it was, which exercises both boundary states the finding names.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

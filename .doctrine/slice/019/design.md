@@ -281,8 +281,17 @@ The tree-literal test helper (`t/tree-literal.lisp`) keeps its form: the
 plist after a rule's name is that rule's own params, and the helper stores
 it under the rule's key. `(master-stack (:ratio 3/5) a b)` therefore reads
 as before and builds `(:master-stack (:ratio 3/5))`, so the many literals in
-the suite do not change. A test that needs entries for two rules builds
-them with `tree-set-rule` and `tree-set-param`, or calls `container`.
+the suite do not change. Its printer, `tree-form`, prints the current rule's
+own entry in that place, so it stays the inverse of `tree-of` for every tree
+a literal builds. A tree holding entries for other rules prints without
+them. A test that needs entries for two rules builds them with
+`tree-set-rule` and `tree-set-param`, or calls `container`.
+
+The literal is the one place a flat plist is wrapped. Anything that produces
+literals, the property generators included, produces the flat plist of the
+form; wrapping it before the reader does stores
+`(:master-stack (:master-stack (:ratio 2/5)))`, a well-formed value whose
+rule reads only defaults.
 
 Code that hands flat params straight to `container`, or writes a saved tree
 form by hand, moves to the nested form; the constructor's type error finds
@@ -418,10 +427,14 @@ becomes a trade within the child's own column and is otherwise unchanged.
   heights to its height.
 - When centred, the side columns have equal width after every edge move.
   This is a statement about the rule's exact rational placements. The plan
-  rounds shared edges to whole pixels afterwards, so published side columns
-  may differ by one pixel: a width of 101 at ratio 50/101 gives exact widths
-  25½, 50, 25½ and published widths 26, 50, 25. The rounded rects still
-  tile the area; that is the plan's existing guarantee, not this rule's.
+  rounds each edge to a whole pixel afterwards (`round-rect`, halves to
+  even), so a published width is within one pixel of its exact width and
+  published side columns may differ by up to two pixels. At origin 0, width
+  101 and ratio 50/101 the exact widths 25½, 50, 25½ publish as 26, 50, 25.
+  Nested at origin 67½, exact widths 51, 168, 51 publish as 50, 168, 52.
+  The rounded rects still tile the area; that is the plan's existing
+  guarantee, not this rule's. A one-pixel bound needs a different rounding
+  in the plan, which is outside this slice (backlog).
 
 ### Tests this section owes
 
@@ -435,9 +448,9 @@ becomes a trade within the child's own column and is otherwise unchanged.
 | the default layout is unchanged | with no `:left-max`, placements equal those of the current rule for the same tree |
 | a lone master fills the rect | whatever the cap |
 | an empty container has no columns | `master-columns` answers three nils and the rule no placements, whatever the cap |
-| exact symmetry, rounded tiling | at a width that does not divide evenly the rule's side columns are exactly equal, and the plan's rounded rects tile the area with side widths at most one pixel apart |
+| exact symmetry, rounded tiling | at a width that does not divide evenly the rule's side columns are exactly equal, and the plan's rounded rects tile the area with side widths at most two pixels apart, at an integer origin and nested at a half-pixel origin |
 | a centred master's edge moves both dividers | away from the floor, either master edge, or a column window's inner edge, changes the master's width by twice the delta and leaves the side columns equal |
-| the floor holds for every column | an edge move stops when the master or a side column reaches `*minimum-share*` |
+| the floor holds for every column | an edge move stops when the master or a side column reaches `*minimum-share*`; a move that would shrink a side column already at, or already under, the floor leaves it as it was |
 | outer edges climb | a column window's outer edge is answered nil |
 | weight trades stay in the column | the bottom window of the left column has no `:bottom` edge to move, though the right column's first window follows it in the child list |
 
@@ -832,8 +845,8 @@ reads the shipped keymap or the default `*new-window-policy*`.
 | `src/commands/commands.lisp` | `adjust-left-max`; `mirror` applies `rule-mirrored`; two `shape-mode` bindings |
 | `src/wm/cell.lisp` | `*new-window-policy*` docstring |
 | `src/packages.lisp` | exports; the REPL docstring states the params shape and the fresh-image line |
-| `t/rules.lisp`, `t/direction.lisp`, `t/tree.lisp`, `t/commands.lisp`, `t/properties.lisp`, `t/restart-state.lisp`, `t/selection.lisp` | the tests each section owes; flat params literals move to the nested form; `divider-shares` reads through `rule-params` |
-| `t/tree-literal.lisp` | the literal's plist is stored under its rule's key |
+| `t/rules.lisp`, `t/direction.lisp`, `t/tree.lisp`, `t/commands.lisp`, `t/properties.lisp`, `t/restart-state.lisp`, `t/selection.lisp` | the tests each section owes; flat params given to `container` move to the nested form (tree literals do not change); `divider-shares` reads through `rule-params`; `below-floor-p` fails any share that ends under both its old value and the floor |
+| `t/tree-literal.lisp` | the literal's plist is stored under its rule's key; `tree-form` prints the current rule's entry |
 | `t/context.lisp`, `t/chrome.lisp`, `t/fixtures/restart-state.lisp`, `t/fixtures/saver.lisp` | flat params given to `container`, or written in a saved form, move to the nested form |
 | `t/fixtures/rules.lisp` | a helper that builds a master-stack from its three columns, so tests state columns and not child lists with a cap |
 
@@ -900,7 +913,10 @@ the columns are the oracle elsewhere.
 
 Four properties over generated master-stack trees. `random-params` in
 `t/properties.lisp` gains `:left-max` values, including `:all` and caps above
-the stack size, and writes the nested params form. The oracles
+the stack size. It still writes the flat plist of a tree literal, which the
+literal reader wraps (§ Rule-owned params). Each property that generates
+master-stack trees counts its trials that place a centred layout, and the
+step property its hops, and fails when either count is zero. The oracles
 `sharing-weights` and `divider-shares` there read the columns: weights are
 shared within a column, and there is one share per column that holds a
 window.
@@ -917,7 +933,7 @@ tile is in the other column, at the end the move was made towards.
 | columns partition the stack | left then right is the stack, in order, for every cap and size |
 | edits keep the windows | any sequence of directional moves, `adjust-left-max` and mirror keeps the tree's set of windows |
 | local steps keep the master and the columns | in a master-stack whose children are all windows, a hop or a mirror keeps the master, and a swap, in-column step or hop keeps the number of columns that hold a window |
-| the floor holds | after any edge move every column that holds a window has at least `*minimum-share*`, or has not shrunk (the existing property, now measuring through `rule-params`) |
+| the floor holds | after any edge move every column that holds a window has at least `*minimum-share*`, or has not shrunk (the existing property, now measuring through `rule-params`; its predicate `below-floor-p` changes from "was above the floor, is below it" to "is below both the floor and its old value", so a shrink from the floor or from under it fails) |
 
 ### No headless case
 
