@@ -265,10 +265,12 @@ Steps, in order. Every check runs before either cell changes.
      the destination's hint (DEC-211)
    - `edit-tree` the destination with
      `(tree-insert tree (tree-remove-windows container overlap) position)`
-   - when there is a seat, `remember-window` each of `ordered`, in order, in
-     the destination cell (DEC-213, DEC-216)
 6. `(leave-cell wm source-cell windows)`, which ends with `tidy-contexts`.
-7. Return `arriving`.
+   If this step unwinds before it returns, the destination cell gets back
+   the tree it held before step 5 (see Failure).
+7. When there is a seat, `remember-window` each of `ordered`, in order, in
+   the destination cell (DEC-213, DEC-216).
+8. Return `arriving`.
 
 ```mermaid
 sequenceDiagram
@@ -282,19 +284,44 @@ sequenceDiagram
   M->>D: read which windows it holds
   M->>D: entry-position (takes the hint)
   M->>D: edit-tree: insert the stripped container
-  M->>H: remember arriving windows, most recent first
   M->>S: leave-cell: remove windows, forget occurrences, tidy
+  Note over M,S: if leave-cell unwinds, the destination tree is put back
+  M->>H: remember arriving windows, most recent first
   M-->>C: arriving windows
 ```
 
 ### Failure
 
-The destination is written before the source, as in `move-to-context`
-(DEC-096): if the insert signals, the source still holds everything; the
-destination's hint has been taken. There is no rollback after the insert.
-The steps that follow it signal only on a programming error; if one did, the
-windows and the container ids would stand in both cells until the user moved
-or detached them. A single-window move has the same shape today.
+Between step 5 and the end of step 6 the container, and every container
+inside it, is in both trees. That state must not survive the command. The
+manage sequence publishes whatever a command leaves, also when it unwinds,
+and the restart codec (SL-017) rejects a snapshot in which a container id
+appears twice; the saver would then keep its last good file until the
+duplicate went away. A single-window move has no such state: a window in two
+contexts is valid.
+
+So the two tree writes succeed together or not at all:
+
+```lisp
+(let ((before (cell-tree destination-cell))
+      (left nil))
+  (unwind-protect
+       (progn (edit-tree destination-cell ...)   ; step 5
+              (leave-cell wm source-cell windows) ; step 6
+              (setf left t))
+    (unless left
+      (edit-tree destination-cell (constantly before)))))
+```
+
+`before` is the stamped tree the cell held, so putting it back mints
+nothing. The history writes come after both trees are settled (step 7), so
+an unwind leaves no occurrence to take back. Two things are not restored,
+and neither breaks an invariant: the destination's hint, once taken, is
+gone; and if `leave-cell` unwinds after it removed the windows from the
+source tree but before it returned, the windows are in neither tree. They
+are then orphans, which `attach-orphans` recovers.
+
+If the insert itself signals, nothing has been written but the hint.
 
 ### Why this is not `move-to-context` generalised
 
@@ -365,6 +392,10 @@ new-window policy itself; none reads `*new-window-policy*` (STD-001).
   changes
 - the root, a container of another tree, and `destination` = `source` change
   nothing
+- when the departure from the source unwinds, the destination holds the tree
+  it held before, no container id is in both trees, and the restart codec
+  encodes and decodes the WM's state. The plan chooses how the test makes
+  the departure signal; no hook is added to shipped code for it
 - `detach-from-context` behaves as before, the no-context warning included
   (existing tests stay green)
 
@@ -395,8 +426,16 @@ from existing rules, with no new ones (DEC-212):
 | the root outlined | the root: nothing is called |
 | no outline, or a void selection | the focused window |
 | a float focused | the float (no container is outlined without a focus in the tree) |
-| a switch is previewing | the previewed window: the selection does not apply to it, and the commands act on it today |
+| a switch is previewing another window | the previewed window: the selection does not apply to it |
+| a switch is previewing the selection's own window | the outlined container, or nothing for the root: the outline is drawn in that state, and the command acts on what is drawn |
 | no focus | none: nothing is called |
+
+The two preview rows are one rule. The outline is drawn from this same
+resolver with these same arguments (`desired-chrome` in `src/wm/wm.lisp`),
+and stepping a preview back to the window the selection was made on leaves
+the stored history and the tree unchanged, so the selection applies again.
+No pending-switch case is added to the resolver: the in-context verbs of
+DEC-158 behave the same way.
 
 The root is excluded here, not in `carry-item`, so that a carry with the
 root outlined neither moves nor switches.
@@ -497,8 +536,15 @@ on the default keymap or on default variable values (STD-001).
 - after carry of a container that collapsed to an inner container, the inner
   container is outlined
 - after carry of a container that collapsed to one window, nothing is outlined
-- after carry when the focused window was overlap, it is focused where it
-  was and nothing is outlined
+- after carry when the focused window was overlap and other windows arrived,
+  it is focused where it was and nothing is outlined
+- carry when the destination already holds every window: the windows leave
+  the source, the destination's tree and hint are unchanged, the user
+  switches, the focused window is focused at its existing place, and nothing
+  is outlined
+- during a pending switch, through the command: previewing another window
+  moves that window only; previewing the selection's own window moves the
+  outlined container; each test asserts what left the source
 - with the root outlined, move and carry change nothing and do not switch
 - when the move is refused (a window that is not attachable), carry does not
   switch: for a window, for a container, and for a container whose focused
@@ -538,7 +584,7 @@ behaviour. So POL-002's perturbation run needs no new row.
 | ADR-004 §4 | each cell's tree is normalised once per edit; the root is never collapsed |
 | ADR-005, REQ-007 | membership stays per window; no window twice in a cell |
 | DEC-085 | the container keeps its id; no id is in two trees once the command returns |
-| DEC-096 | destination first, then the source; arrivals go to the back of the history |
+| DEC-096 | destination first, then the source, the two tree writes together or not at all; arrivals go to the back of the history |
 | DEC-153 | an existing destination occurrence keeps its marks and layer |
 | DEC-158, DEC-073, DEC-069, DEC-176 | subject, kept selection, voiding, and finding the item again |
 | DEC-210 to DEC-216 | this slice's decisions, each cited where it applies |
