@@ -67,9 +67,10 @@ having taken the proposed size."
   (let ((origin (chrome-item-origin item)))
     (ecase (first origin)
       (:screen (values (second origin) (third origin)))
-      (:window (destructuring-bind (window dx dy) (rest origin)
-                 (let ((rect (placement-rect (plan-placement plan window))))
-                   (values (+ (rect-x rect) dx) (+ (rect-y rect) dy))))))))
+      ((:window :window-below)
+       (destructuring-bind (window dx dy) (rest origin)
+         (let ((rect (placement-rect (plan-placement plan window))))
+           (values (+ (rect-x rect) dx) (+ (rect-y rect) dy))))))))
 
 (defun screen-fill-rects (plan item)
   "The (x y width height) screen rect of each :fill step of ITEM in PLAN."
@@ -80,19 +81,22 @@ having taken the proposed size."
                       (declare (ignore colour))
                       (list (+ x0 x) (+ y0 y) width height)))))
 
-(defun tiled-plan (tiles &key history floating)
+(defun tiled-plan (tiles &key history floating style zoom)
   "A plan of TILES, (window x y width height [:hidden]) each, in plan order,
 with focus HISTORY as its own recorded history: tiles of known rects, gaps
 between them, overlaps and hidden entries, with no evaluation. The windows
 named in FLOATING, of TILES, are the floats of its floating input, in
-*FLOAT-BOX*: PLAN-LAYER answers :floating for them."
+*FLOAT-BOX*: PLAN-LAYER answers :floating for them. It carries STYLE, and
+shows ZOOM, (window . zoom), when given."
   (make-plan
    :windows (loop for (window x y width height hidden) in tiles
                   collect (cons window (placement (rect x y width height)
                                                   (null hidden))))
    :floating (boxed-floating-input
               (mapcar (lambda (window) (list window *float-box*)) floating))
-   :history history))
+   :history history
+   :style style
+   :zoom zoom))
 
 (defun gap-point (plan window)
   "A point (x . y) on the right edge of WINDOW's tile in PLAN, at its middle

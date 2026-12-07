@@ -8,8 +8,8 @@
 
 (defstruct chrome-surface
   "A wl_surface showing one chrome item. ITEM: the item it shows, what
-chrome-operations sees as live. ROLE: its river_decoration_v1 (a ring strip)
-or river_shell_surface_v1 (a tab bar or a selection outline strip). NODE: a
+chrome-operations sees as live. ROLE: its river_decoration_v1 (a ring or shadow
+strip) or river_shell_surface_v1 (a tab bar or a selection outline strip). NODE: a
 shell surface's river_node_v1, else nil. BUFFER: the buffer it shows. RETIRED:
 the buffers it showed before, which river has not released yet."
   item surface role node buffer retired)
@@ -156,15 +156,15 @@ holds, current and retired, released or not: nothing can show them now."
   (mapc #'destroy-chrome-surface (shiftf (wm-unmapped wm) '())))
 
 (defun window-chrome-p (chrome-surface window)
-  "True when CHROME-SURFACE shows a ring strip of WINDOW."
+  "True when CHROME-SURFACE shows a ring or shadow strip of WINDOW."
   (let ((key (chrome-item-key (chrome-surface-item chrome-surface))))
-    (and (eq :ring (chrome-key-kind key))
+    (and (member (chrome-key-kind key) '(:ring :shadow))
          (eq window (chrome-key-window key)))))
 
 (defun destroy-window-chrome (wm window)
-  "Destroy the ring strips of WINDOW, which river closed, live or unmapped,
-without unmapping them first: river has taken the window and its decorations
-off screen. Each leaves the live table or the unmapped list first."
+  "Destroy the ring and shadow strips of WINDOW, which river closed, live or
+unmapped, without unmapping them first: river has taken the window and its
+decorations off screen. Each leaves the live table or the unmapped list first."
   (flet ((strip-p (chrome-surface) (window-chrome-p chrome-surface window)))
     (let ((chrome (wm-chrome wm)))
       ;; Removing the entry being visited is allowed during the iteration.
@@ -213,13 +213,15 @@ every operation: the table never claims content that was not committed."
         (gethash (chrome-item-key item) (wm-chrome wm)) chrome-surface))
 
 (defun place-chrome (chrome-surface origin)
-  "Send where CHROME-SURFACE goes: ORIGIN (:window window dx dy) is its
-decoration's offset from its window, (:screen x y) its node's position."
+  "Send where CHROME-SURFACE goes: ORIGIN (:window window dx dy), or
+\(:window-below window dx dy) for a shadow strip, is its decoration's offset
+from its window, (:screen x y) its node's position."
   (destructuring-bind (kind &rest arguments) origin
     (ecase kind
-      (:window (destructuring-bind (window dx dy) arguments
-                 (declare (ignore window))
-                 (river-decoration-v1-set-offset (chrome-surface-role chrome-surface) dx dy)))
+      ((:window :window-below)
+       (destructuring-bind (window dx dy) arguments
+         (declare (ignore window))
+         (river-decoration-v1-set-offset (chrome-surface-role chrome-surface) dx dy)))
       (:screen (destructuring-bind (x y) arguments
                  (river-node-v1-set-position (chrome-surface-node chrome-surface) x y))))))
 
@@ -229,19 +231,30 @@ decoration's offset from its window, (:screen x y) its node's position."
     (wl-surface-set-input-region surface region)
     (wl-region-destroy region)))
 
+(defun make-decoration (chrome-surface request window)
+  "Make CHROME-SURFACE's wl_surface a decoration of WINDOW by REQUEST, river's
+get_decoration_above or get_decoration_below. The role goes into its slot."
+  (setf (chrome-surface-role chrome-surface)
+        (funcall request (window-proxy window) (make-instance 'river-decoration-v1)
+                 (chrome-surface-surface chrome-surface))))
+
 (defun give-chrome-role (wm chrome-surface origin)
-  "Give CHROME-SURFACE's wl_surface the role ORIGIN needs: a window-origin item
-gets a decoration above its window; a screen-origin item (a tab bar, a selection
-outline strip) a shell surface with a node and an empty input region. Each
+  "Give CHROME-SURFACE's wl_surface the role ORIGIN needs: a :window item (a ring
+strip) a decoration above its window, keeping its input region, as a ring is
+part of its window; a :window-below item (a shadow strip) a decoration below its
+window; a :screen item (a tab bar, a selection outline strip) a shell surface
+with a node. The last two get an empty input region, so pointer and touch pass
+through them to what lies beneath, set before the surface's first commit. Each
 object goes into its slot as it is made."
   (let ((surface (chrome-surface-surface chrome-surface)))
     (ecase (first origin)
       (:window
-       (setf (chrome-surface-role chrome-surface)
-             (river-window-v1-get-decoration-above
-              (window-proxy (second origin))
-              (make-instance 'river-decoration-v1)
-              surface)))
+       (make-decoration chrome-surface #'river-window-v1-get-decoration-above
+                        (second origin)))
+      (:window-below
+       (make-decoration chrome-surface #'river-window-v1-get-decoration-below
+                        (second origin))
+       (clear-input-region wm surface))
       (:screen
        (let ((role (river-window-manager-v1-get-shell-surface
                     (wm-manager wm) (make-instance 'river-shell-surface-v1) surface)))

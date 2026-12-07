@@ -82,3 +82,45 @@ it returns, not after a fixed time."
               (is-eventually (eq float (primary-seat-focus))
                              "the click did not focus the float; focus is ~S"
                              (primary-seat-focus)))))))))
+
+;;; A click on a float's shadow (SL-016 PHASE-08, design § The shadow): the
+;;; shadow's input region is empty, so river routes the click to the tile that
+;;; lies beneath it, not to the float whose strip it is. The style's shadow is
+;;; the test's own, 24 px wide, so a strip is easy to hit.
+
+(defparameter *shadow-width* 24)
+
+(defun shadow-only-point (float)
+  "A point (x . y) in the right shadow strip of the float FLOAT, whose border
+box is its rect (the style has no ring): beside the float, below its top edge
+by the shadow's width, at its middle height."
+  (destructuring-bind (x y width height) (shown-rect float)
+    (cons (+ x width (floor *shadow-width* 2))
+          (+ y *shadow-width* (floor height 2)))))
+
+(defun point-in-rect-p (point rect-form)
+  "True when POINT, (x . y), lies in RECT-FORM, (x y width height)."
+  (destructuring-bind (x y width height) rect-form
+    (and (<= x (car point) (+ x width -1)) (<= y (cdr point) (+ y height -1)))))
+
+(test a-click-on-a-floats-shadow-focuses-the-tile-beneath-it
+  (with-saved-values (*rules*)
+    (setf *rules* '(share-h))
+    (with-session (display (bare-float-style
+                            :float-shadow (list (list *shadow-width*) #x000000ff)))
+      (with-observer
+        (multiple-value-bind (float tile) (tile-two-windows)
+          (in-wm-settled (toggle-floating))
+          (await-plan-sizes)
+          (is (eq float (primary-seat-focus)) "fixture: the float has the focus")
+          (let ((point (shadow-only-point float)))
+            (is (point-in-rect-p point (shown-rect tile)) "fixture: the tile lies beneath")
+            (is (not (point-in-rect-p point (shown-rect float)))
+                "fixture: the point is outside the float")
+            (with-held-modifiers (display)
+              (with-virtual-pointer (display)
+                (click-at (car point) (cdr point))
+                (await-interaction-with tile)
+                (is-eventually (eq tile (primary-seat-focus))
+                               "the click on the shadow did not focus the tile; focus is ~S"
+                               (primary-seat-focus))))))))))

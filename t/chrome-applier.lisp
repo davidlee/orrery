@@ -21,6 +21,7 @@
     (:create-surface . com.andrewsoutar.cl-wayland-client:wl-compositor-create-surface)
     (:create-region . com.andrewsoutar.cl-wayland-client:wl-compositor-create-region)
     (:get-decoration . rwm:river-window-v1-get-decoration-above)
+    (:get-decoration-below . rwm:river-window-v1-get-decoration-below)
     (:get-shell-surface . rwm:river-window-manager-v1-get-shell-surface)
     (:get-node . rwm:river-shell-surface-v1-get-node)
     (:set-input-region . com.andrewsoutar.cl-wayland-client:wl-surface-set-input-region)
@@ -158,14 +159,17 @@ cairo's 32767 limit, and 32767 square, whose stride times height exceeds
 
 ;;; release-buffer
 
+(defun with-stand-in-globals (wm)
+  "WM, whose compositor and shm are stand-ins, as its manager is: the request
+recorders ignore them."
+  (setf (wm-compositor wm) :compositor
+        (wm-shm wm) :shm)
+  wm)
+
 (defun chrome-test-wm (&rest make-test-wm-keys)
-  "A test WM, built as MAKE-TEST-WM builds it from MAKE-TEST-WM-KEYS, whose
-compositor and shm are stand-ins, as its manager is: the request recorders
-ignore them."
-  (let ((wm (apply #'make-test-wm make-test-wm-keys)))
-    (setf (wm-compositor wm) :compositor
-          (wm-shm wm) :shm)
-    wm))
+  "A test WM, built as MAKE-TEST-WM builds it from MAKE-TEST-WM-KEYS, with
+stand-in globals (WITH-STAND-IN-GLOBALS)."
+  (with-stand-in-globals (apply #'make-test-wm make-test-wm-keys)))
 
 (defun wm-with-chrome (&key (key (list :bar 0)) current retired unmapped
                          (role :role) node item (surface :surface))
@@ -380,7 +384,7 @@ and the item."
 
 (defparameter *constructor-results*
   (loop for keyword in '(:create-pool :create-buffer :create-surface :create-region
-                         :get-decoration :get-shell-surface :get-node)
+                         :get-decoration :get-decoration-below :get-shell-surface :get-node)
         collect (cons keyword #'new-object))
   "REQUESTS-SENT results that make the applier's constructors return real
 proxies.")
@@ -415,6 +419,13 @@ record-chrome fails, a failure after the commit."
 (defun ring-item (window)
   "A ring strip item of WINDOW with an empty picture."
   (make-chrome-item :key (list :ring window :top) :origin (list :window window 0 0)
+                    :width 4 :height 4 :picture '()))
+
+(defun shadow-item (window &key (layer 0) (edge :right) (dx 0) (dy 0))
+  "A shadow strip item of WINDOW, its origin below the window at (DX DY), with an
+empty picture."
+  (make-chrome-item :key (shadow-key window layer edge)
+                    :origin (list :window-below window dx dy)
                     :width 4 :height 4 :picture '()))
 
 (defun redrawn (item)
@@ -455,6 +466,14 @@ its buffer and its item."
                                                (:ring 'rwm:river-decoration-v1)))
                         :node (when (eq kind :bar) (make-instance 'rwm:river-node-v1)))
       (values wm chrome buffer item))))
+
+(defun release-chrome-buffers (wm)
+  "Free every buffer the chrome-surfaces of WM hold, current and retired: real
+memory and descriptors."
+  (apply #'release-real-buffers
+         (loop for chrome in (orrery.wm::chrome-surfaces wm)
+               collect (held-buffer chrome)
+               append (chrome-surface-retired chrome))))
 
 (defun kind-sync (kind)
   "The recording keyword of the sync_next_commit request of a KIND surface."
@@ -938,7 +957,8 @@ a WM whose chrome is none. Run under a style of the test's own."
 ;;; the outgoing cell left live, by key. No chrome code changes.
 
 (defun live-chrome-keys-of (wm kind)
-  "The keys of WM's live chrome-surfaces of KIND, :ring, :bar or :selection."
+  "The keys of WM's live chrome-surfaces of KIND, :ring, :shadow, :bar or
+:selection."
   (loop for key being the hash-keys of (wm-chrome wm)
         when (eq kind (chrome-key-kind key))
           collect key))
@@ -997,7 +1017,87 @@ asks for, as render does; return the calls recorded."
                                *applier-requests*
                                (lambda () (orrery.wm::destroy-unmapped-chrome wm))))
                    "the unmapped chrome was not destroyed at render's end"))))
-      (apply #'release-real-buffers
-             (loop for chrome in (orrery.wm::chrome-surfaces wm)
-                   collect (held-buffer chrome)
-                   append (chrome-surface-retired chrome))))))
+      (release-chrome-buffers wm))))
+
+;;; The shadow's below decorations (SL-016 PHASE-08, design § The shadow): a
+;;; (:window-below window dx dy) item is a decoration below its window with an
+;;; empty input region, so a click on it reaches what lies beneath.
+
+(defun first-index (keyword calls)
+  "The position of the first call of CALLS recorded under KEYWORD."
+  (position keyword calls :key #'first))
+
+(test a-below-decoration-is-made-below-the-window-with-an-empty-input-region-before-its-commit
+  (let* ((window (make-window :proxy :node))
+         (item (shadow-item window :dx 3 :dy 4))
+         (wm (chrome-test-wm))
+         (calls (applied wm (list (list :create item))))
+         (live (gethash (chrome-item-key item) (wm-chrome wm))))
+    (unwind-protect
+         (let ((role (made :get-decoration-below calls)))
+           (is (equal (list (list :get-decoration-below :proxy role
+                                  (chrome-surface-surface live)))
+                      (calls-named :get-decoration-below calls)))
+           (is (null (calls-named :get-decoration calls)) "a decoration above was made")
+           (is (member (list :set-offset role 3 4) calls :test #'equal)
+               "calls were ~S" calls)
+           (dolist (keyword '(:create-region :set-input-region :destroy-region))
+             (is (= 1 (length (calls-named keyword calls))) "~S in ~S" keyword calls)
+             (is (< (first-index keyword calls) (first-index :commit calls))
+                 "~S came after the commit: ~S" keyword calls)))
+      (release-chrome-buffers wm))))
+
+(defun shadow-float-wm (style)
+  "A floatable WM of the tiles a and b, a focused, built under STYLE, with
+stand-in globals. The test runs the commands and the arrange under STYLE too."
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let ((*style* style))
+      (values (with-stand-in-globals (floatable-wm (list a b) :focus (list a))) a))))
+
+(defun toggle-and-apply-chrome (wm style)
+  "Toggle the focused window of WM between tile and float under STYLE, arrange,
+and apply the desired chrome; the calls recorded."
+  (let ((*style* style))
+    (run-command wm #'toggle-floating)
+    (arranged wm)
+    (apply-desired-chrome wm)))
+
+(test floating-a-window-makes-its-shadow-below-it-and-tiling-it-unmakes-them
+  (let ((style (test-style :float-shadow (list '(6) #x000000ff))))
+    (multiple-value-bind (wm a) (shadow-float-wm style)
+      (unwind-protect
+          (let ((calls (toggle-and-apply-chrome wm style)))
+            (is (null (set-exclusive-or
+                       (list (shadow-key a 0 :right) (shadow-key a 0 :bottom))
+                       (live-chrome-keys-of wm :shadow) :test #'equal))
+                "the float's shadow keys; calls were ~S" calls)
+            (is (equal '(:a :a) (mapcar #'second (calls-named :get-decoration-below calls))))
+            (is (null (calls-named :get-decoration calls)) "a decoration above was made")
+            (toggle-and-apply-chrome wm style)
+            (is (null (live-chrome-keys-of wm :shadow)) "the shadow outlived its float"))
+        (release-chrome-buffers wm)))))
+
+(test river-closing-a-float-destroys-its-shadow-surfaces-live-and-unmapped
+  (let* ((window (make-window :window-proxy :proxy))
+         (other (make-window :window-proxy :other-proxy))
+         (decoration (lambda () (make-instance 'rwm:river-decoration-v1)))
+         (live-item (shadow-item window :edge :right))
+         (unmapped-item (shadow-item window :layer 1 :edge :bottom))
+         (kept-item (shadow-item other)))
+    (multiple-value-bind (wm live)
+        (wm-with-chrome :key (chrome-item-key live-item) :item live-item
+                        :role (funcall decoration))
+      (declare (ignore live))
+      (push (make-chrome-surface :surface :unmapped-surface :role (funcall decoration)
+                                 :item unmapped-item)
+            (wm-unmapped wm))
+      (setf (gethash (chrome-item-key kept-item) (wm-chrome wm))
+            (make-chrome-surface :surface :kept-surface :role (funcall decoration)
+                                 :item kept-item))
+      (let ((calls (requests-sent *applier-functions*
+                                  (lambda () (orrery.wm::destroy-window-chrome wm window)))))
+        (is (= 2 (length (calls-named :destroy-decoration calls))) "calls were ~S" calls)
+        (is (equal (list (chrome-item-key kept-item))
+                   (live-chrome-keys-of wm :shadow))
+            "only the other window's shadow stays live")
+        (is (null (wm-unmapped wm)) "the unmapped shadow stayed")))))

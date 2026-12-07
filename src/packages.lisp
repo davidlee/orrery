@@ -110,7 +110,8 @@ caller-owned memory, and shared memory."))
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-picture #:chrome-key-kind
-   #:chrome-key-window #:swap-key #:desired-chrome
+   #:chrome-key-window #:shadow-key #:shadow-strip-rects #:shadow-strips
+   #:swap-key #:desired-chrome
    #:chrome-operations #:rect-outline #:swap-outlines #:raise-operations
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    ;; mailbox

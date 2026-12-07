@@ -75,12 +75,16 @@ thread: a point the pointer is over WINDOW at."
     (cons (+ (rect-x rect) (floor (rect-width rect) 2))
           (+ (rect-y rect) (floor (rect-height rect) 2)))))
 
+(defun click-at (x y &optional (designator "MouseLeft"))
+  "Move the pointer to (X . Y) and press and release the button DESIGNATOR names."
+  (pointer-move-to x y)
+  (pointer-press designator)
+  (pointer-release designator))
+
 (defun click-window (window &optional (designator "MouseLeft"))
-  "Move the pointer over WINDOW and press and release the button DESIGNATOR names."
+  "Click the button DESIGNATOR names at the centre of WINDOW's tile."
   (let ((centre (window-centre window)))
-    (pointer-move-to (car centre) (cdr centre))
-    (pointer-press designator)
-    (pointer-release designator)))
+    (click-at (car centre) (cdr centre) designator)))
 
 (defun release-drag-at (designator point)
   "Send the motion to POINT, (X . Y), the release of the button DESIGNATOR names

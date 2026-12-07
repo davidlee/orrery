@@ -20,9 +20,11 @@
 
 (defparameter *chrome-role-requests*
   '(rwm:river-window-v1-get-decoration-above
+    rwm:river-window-v1-get-decoration-below
     rwm:river-window-manager-v1-get-shell-surface)
   "The requests that give a wl_surface a chrome role, each recorded as (REQUEST
-PROXY ROLE SURFACE): a ring strip's decoration, a tab bar's shell surface.")
+PROXY ROLE SURFACE): a ring strip's decoration above its window, a shadow
+strip's below it, a tab bar's shell surface.")
 
 (defparameter *sync-requests*
   '(rwm:river-decoration-v1-sync-next-commit
@@ -145,10 +147,11 @@ BUFFER is nil fails the last two."
   (check-no-problems (null-attach-problems entries unmapped-surfaces) "null attach"))
 
 (defun window-strip-objects (window-proxy entries)
-  "The roles and wl_surfaces of the ring strips ENTRIES create for the window
-WINDOW-PROXY."
+  "The roles and wl_surfaces of the ring and shadow strips ENTRIES create for
+the window WINDOW-PROXY."
   (loop for (request proxy role surface) in entries
-        when (and (eq request 'rwm:river-window-v1-get-decoration-above)
+        when (and (member request '(rwm:river-window-v1-get-decoration-above
+                                    rwm:river-window-v1-get-decoration-below))
                   (eq proxy window-proxy))
           append (list role surface)))
 
@@ -279,6 +282,7 @@ strips over ENTRIES."
 
 (defparameter *role-destroys*
   '((rwm:river-window-v1-get-decoration-above . rwm:river-decoration-v1-destroy)
+    (rwm:river-window-v1-get-decoration-below . rwm:river-decoration-v1-destroy)
     (rwm:river-window-manager-v1-get-shell-surface . rwm:river-shell-surface-v1-destroy))
   "Each chrome role's constructor, and the request that destroys the role.")
 
@@ -865,6 +869,64 @@ and each strip is unmapped by a null attach."
         (check-live-keys base leaves)
         (check-null-attaches (observed-requests) (remove nil strips)))
       (is-true (wm-alive-p) "river ended the session"))))
+
+;;; A float's shadow (SL-016 PHASE-08, design § The shadow): strips below the
+;;; window, decorations made by get_decoration_below, each committed with a
+;;; buffer, and unmapped by a null attach when the window is tiled again. The
+;;; session's style is the test's own: a shadow and no ring.
+
+(defun below-decorations (window-proxy entries)
+  "The (REQUEST PROXY ROLE SURFACE) entries of ENTRIES that make a decoration
+below the window WINDOW-PROXY."
+  (remove-if-not (lambda (entry)
+                   (request-on-p entry 'rwm:river-window-v1-get-decoration-below
+                                 window-proxy))
+                 entries))
+
+(defun buffer-commit-problems (surface entries)
+  "What breaks the first picture of SURFACE in ENTRIES: a wl_surface.attach of a
+buffer (not null), and after it a wl_surface.commit on SURFACE."
+  (let* ((attach (find-if (lambda (entry) (and (attach-of-p entry surface) (third entry)))
+                          entries))
+         (commit (and attach
+                      (find-if (lambda (entry) (request-on-p entry *commit* surface))
+                               (rest (member attach entries :test #'eq))))))
+    (cond ((null attach) (list (format nil "~S got no attach of a buffer" surface)))
+          ((null commit) (list (format nil "~S was not committed after its attach" surface))))))
+
+(test a-floated-window-gets-shadow-decorations-below-it-with-a-buffer-and-loses-them-when-tiled
+  (with-session (nil (test-style :float-shadow (list '(12) #x000000c0)))
+    (with-observer
+      (call-with-request-observer
+       *render-side-interfaces*
+       (lambda ()
+         (spawn-windows 1)
+         (await-plan-sizes)
+         (let ((window (in-wm (first (tree-windows (current-tree))))))
+           (in-wm-settled (setf (seat-focus (current-seat) (current-cell)) window))
+           (in-wm-settled (toggle-floating))
+           (await-plan-sizes)
+           (let* ((below (below-decorations (window-proxy window) (observed-requests)))
+                  (entries (observed-requests)))
+             (is (= 2 (length below)) "the float's below decorations: ~S" below)
+             (is (null (set-exclusive-or
+                        (list (shadow-key window 0 :right) (shadow-key window 0 :bottom))
+                        (remove-if-not (lambda (key) (eq :shadow (chrome-key-kind key)))
+                                       (live-chrome-keys))
+                        :test #'equal))
+                 "the live shadow keys")
+             (loop for (nil nil nil surface) in below
+                   do (check-no-problems (buffer-commit-problems surface entries)
+                                         "shadow buffer and commit"))
+             (check-syncs-pair-with-commits entries)
+             (in-wm-settled (toggle-floating))
+             (await-plan-sizes)
+             (is (notany (lambda (key) (eq :shadow (chrome-key-kind key))) (live-chrome-keys))
+                 "the shadow outlived tiling the window again")
+             (check-null-attaches (observed-requests)
+                                  (loop for (nil nil nil surface) in below collect surface)))
+           (is-true (in-wm t) "the WM did not answer after the shadow")
+           (is-true (wm-alive-p) "river ended the session")))))))
 
 ;;; The fault kit (PHASE-12 D8): it makes one chrome operation fail at a chosen
 ;;; point, from the test thread, with no hook in src/. While installed it swaps

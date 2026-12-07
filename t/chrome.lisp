@@ -1089,6 +1089,150 @@ in COLUMN."
 (test plan-tree-of-the-empty-plan-is-nil
   (is (null (plan-tree (make-plan)))))
 
+;;; The shadow (SL-016 PHASE-08, design § The shadow): strips below a float's
+;;; border box, one fill each. Plans are TILED-PLAN literals; each test names
+;;; its style's offsets and the colour.
+
+(defparameter *shadow-colour* #x112233aa)
+
+(defun shadow-style (offsets &rest keys)
+  "A style whose float shadow is OFFSETS in *SHADOW-COLOUR*; KEYS, test-style
+keywords, give the rest."
+  (apply #'test-style :float-shadow (list offsets *shadow-colour*) keys))
+
+(defun shadow-strips-of (plan &key reports)
+  "The shadow strips of PLAN, each window of REPORTS, ((window width height) ...),
+having taken that size."
+  (shadow-strips plan (apply #'reported-sizes plan reports)))
+
+(defun shadow-chrome-keys (plan)
+  "The keys of PLAN's shadow strips, in order."
+  (mapcar #'chrome-item-key (shadow-strips-of plan)))
+
+(defun box-pixels (x y width height)
+  "The (x . y) of each pixel of the box."
+  (loop for i below width
+        append (loop for j below height collect (cons (+ x i) (+ y j)))))
+
+(defun sorted-pixels (pixels)
+  (sort (copy-list pixels) (lambda (a b)
+                             (or (< (car a) (car b))
+                                 (and (= (car a) (car b)) (< (cdr a) (cdr b)))))))
+
+(defun check-strips-cover-the-moved-box-less-the-border-box (border-box d)
+  "Check that the strips of BORDER-BOX at D, together, are the pixels of the box
+moved D right and down that the box itself does not cover, each pixel once."
+  (destructuring-bind (x y width height) (rect-form border-box)
+    (let ((expected (set-difference (box-pixels (+ x d) (+ y d) width height)
+                                    (box-pixels x y width height) :test #'equal))
+          (drawn (loop for (nil sx sy swidth sheight) in (shadow-strip-rects border-box d)
+                       append (box-pixels sx sy swidth sheight))))
+      (is (equal (sorted-pixels expected) (sorted-pixels drawn))
+          "the strips of ~S at ~D are not the moved box less the box" (rect-form border-box) d))))
+
+(test the-usual-box-has-a-d-wide-right-strip-and-a-bottom-strip-the-rest-of-the-way
+  (let ((box (rect 7 11 100 50)))
+    (is (equal '((:right 107 17 6 50) (:bottom 13 61 94 6))
+               (shadow-strip-rects box 6)))
+    (check-strips-cover-the-moved-box-less-the-border-box box 6)))
+
+(test a-box-narrower-than-d-has-the-whole-moved-box-as-its-right-strip
+  (let ((box (rect 7 11 4 10)))
+    (is (equal '((:right 13 17 4 10)) (shadow-strip-rects box 6)))
+    (check-strips-cover-the-moved-box-less-the-border-box box 6)))
+
+(test a-box-shorter-than-d-has-a-right-strip-as-tall-as-it-and-a-bottom-strip-beside-it
+  (let ((box (rect 7 11 10 4)))
+    (is (equal '((:right 17 17 6 4) (:bottom 13 17 4 4)) (shadow-strip-rects box 6)))
+    (check-strips-cover-the-moved-box-less-the-border-box box 6)))
+
+(defparameter *shadowed-float* '((a 0 0 5 5) (f 10 20 100 50))
+  "A tile a and a float f, whose border box, under a ring of 2, is (8 18 104 54).")
+
+(defun ringed-shadow-style (offsets)
+  (shadow-style offsets :rings '((2 0 0))))
+
+(defun shadowed-plan (offsets &key (tiles *shadowed-float*) (floating '(f)) zoom)
+  "A TILED-PLAN of TILES, FLOATING floating, under a ringed style whose shadow
+has OFFSETS, showing ZOOM."
+  (tiled-plan tiles :floating floating :zoom zoom :style (ringed-shadow-style offsets)))
+
+(test a-float-has-a-right-and-a-bottom-strip-per-layer-measured-from-its-border-box
+  (let ((plan (shadowed-plan '(3 6)))
+        (fill (lambda (width height) (list (list :fill 0 0 width height *shadow-colour*)))))
+    (is-chrome
+     `(((:shadow f 0 :right) (:window-below f 102 1) 3 54 ,(funcall fill 3 54))
+       ((:shadow f 0 :bottom) (:window-below f 1 52) 101 3 ,(funcall fill 101 3))
+       ((:shadow f 1 :right) (:window-below f 102 4) 6 54 ,(funcall fill 6 54))
+       ((:shadow f 1 :bottom) (:window-below f 4 52) 98 6 ,(funcall fill 98 6)))
+     (shadow-strips-of plan))
+    (is (equal '((112 21 3 54) (11 72 101 3) (112 24 6 54) (14 72 98 6))
+               (loop for item in (shadow-strips-of plan)
+                     append (screen-fill-rects plan item))))))
+
+(test shadows-come-per-float-in-plan-order-then-per-layer-right-then-bottom
+  (let ((plan (shadowed-plan '(3 6)
+                             :tiles '((a 0 0 5 5) (g 200 20 40 40) (f 10 20 100 50))
+                             :floating '(f g))))
+    (is (equal '((:shadow g 0 :right) (:shadow g 0 :bottom)
+                 (:shadow g 1 :right) (:shadow g 1 :bottom)
+                 (:shadow f 0 :right) (:shadow f 0 :bottom)
+                 (:shadow f 1 :right) (:shadow f 1 :bottom))
+               (shadow-chrome-keys plan)))))
+
+(test a-tile-casts-no-shadow
+  (is (null (shadow-strips-of (shadowed-plan '(3) :floating '())))))
+
+(test a-hidden-float-casts-no-shadow
+  (is (null (shadow-strips-of
+             (shadowed-plan '(3) :tiles '((a 0 0 5 5) (f 10 20 100 50 :hidden)))))))
+
+(test a-float-without-area-casts-no-shadow
+  (is (null (shadow-strips-of
+             (shadowed-plan '(3) :tiles '((a 0 0 5 5) (f 10 20 0 50)))))))
+
+(test a-style-without-a-float-shadow-gives-no-shadow
+  (is (null (shadow-strips-of
+             (tiled-plan *shadowed-float* :floating '(f)
+                                          :style (test-style :float-shadow nil
+                                                             :rings '((2 0 0))))))))
+
+(test a-plan-without-a-style-gives-no-shadow
+  (is (null (shadow-strips-of (tiled-plan *shadowed-float* :floating '(f))))))
+
+(test a-plan-showing-a-zoom-gives-no-shadow-whichever-window-shows-it
+  (let ((tiles '((a 0 0 5 5) (f 10 20 100 50) (g 200 20 40 40))))
+    (is (shadow-strips-of (shadowed-plan '(3) :tiles tiles :floating '(f g)))
+        "fixture: without a zoom the floats cast shadows")
+    (dolist (zoomed '(f g a))
+      (is (null (shadow-strips-of
+                 (shadowed-plan '(3) :tiles tiles :floating '(f g)
+                                     :zoom (cons zoomed :maximized))))
+          "a zoom on ~S left a shadow" zoomed))))
+
+(test a-shadow-follows-the-clients-reported-size-as-its-rings-do
+  ;; 90 by 40 in (10 20 100 50): spare 10 and 10, the window sits at (15 25);
+  ;; the strips are planned at (112 21) and (11 72).
+  (is (equal '((:window-below f 97 -4) (:window-below f -4 47))
+             (mapcar #'chrome-item-origin
+                     (shadow-strips-of (shadowed-plan '(3)) :reports '((f 90 40)))))))
+
+(test desired-chrome-puts-the-shadows-after-the-rings-and-before-the-bars
+  (let* ((plan (evaluated-plan '(tabbed () a b) :area *wide-area*
+                               :style (barred-style :float-shadow (list '(3 6) *shadow-colour*))
+                               :floating (floats-in-box 'f)))
+         (kinds (mapcar (lambda (item) (chrome-key-kind (chrome-item-key item)))
+                        (desired-chrome plan (reported-sizes plan) #'title-of nil nil))))
+    (is (equal '(:ring :shadow :bar)
+               (loop for (kind . later) on kinds
+                     unless (eq kind (first later)) collect kind))
+        "the kinds, in runs: ~S" kinds)))
+
+(test a-shadow-key-is-of-the-shadow-kind-and-names-its-window
+  (let ((key (shadow-key 'w 1 :bottom)))
+    (is (eq :shadow (chrome-key-kind key)))
+    (is (eq 'w (chrome-key-window key)))))
+
 ;;; Reconcile (design § Reconcile)
 
 (defun sample-item (key &key (origin (list :screen 0 0)) (width 10) (height 4)
@@ -1578,22 +1722,23 @@ order: the order a render raises them in.")
 
 (defun raised (plan keys focused)
   "RAISE-OPERATIONS of PLAN, a SAMPLE-ITEM per key of KEYS in that order, and
-FOCUSED. A ring's item sits on its window, as desired chrome puts it; any other
-on the screen."
+FOCUSED. A ring's item sits on its window and a shadow's below it, as desired
+chrome puts them; any other on the screen."
   (raise-operations plan
                     (mapcar (lambda (key)
                               (sample-item key :origin
-                                           (if (eq :ring (chrome-key-kind key))
-                                               (list :window (chrome-key-window key) 0 0)
-                                               (list :screen 0 0))))
+                                           (case (chrome-key-kind key)
+                                             (:ring (list :window (chrome-key-window key) 0 0))
+                                             (:shadow (list :window-below (chrome-key-window key) 0 0))
+                                             (t (list :screen 0 0)))))
                             keys)
                     focused))
 
 (defparameter *all-chrome-keys*
-  '((:ring a :top) (:bar 7) (:selection :top) (:selection :left)
+  '((:ring a :top) (:shadow c 0 :right) (:bar 7) (:selection :top) (:selection :left)
     (:swap :grabbed :top) (:swap :target :top))
-  "Chrome of every kind, in DESIRED-CHROME's order: rings, bars, the selection
-outline, the swap outlines.")
+  "Chrome of every kind, in DESIRED-CHROME's order: rings, shadows, bars, the
+selection outline, the swap outlines.")
 
 (test with-a-tile-focused-it-is-raised-then-the-bars-the-floats-and-the-outlines
   (is (equal '((:top a) (:raise-chrome (:bar 7)) (:top c) (:top d)
@@ -1644,6 +1789,16 @@ outline, the swap outlines.")
         "a ring was raised in ~S" operations)
     (is (equal '() (raised (floats-over-tiles :floating '())
                            '((:ring a :top) (:ring b :left)) nil)))))
+
+(test shadow-strips-are-never-raised
+  (let ((keys '((:shadow c 0 :right) (:shadow c 0 :bottom) (:shadow d 1 :right))))
+    (is (equal (raised (floats-over-tiles) '() nil)
+               (raised (floats-over-tiles) keys nil))
+        "shadow items added to the raise list")
+    (is (equal (raised (floats-over-tiles) *all-chrome-keys* 'a)
+               (raised (floats-over-tiles)
+                       (remove :shadow *all-chrome-keys* :key #'first) 'a))
+        "a shadow among the other chrome changed the raise list")))
 
 (test with-no-floats-and-a-tile-focused-the-list-is-the-order-before-floats
   ;; the tile, every bar in desired order, the selection strips, the swap

@@ -1,5 +1,5 @@
-;;;; Desired chrome: chrome items, ring strips and tab bars, decided from a
-;;;; plan. See design § Desired chrome.
+;;;; Desired chrome: chrome items, ring and shadow strips and tab bars, decided
+;;;; from a plan. See design § Desired chrome.
 
 (in-package #:orrery.model)
 
@@ -7,10 +7,11 @@
 
 (defstruct (chrome-item (:copier nil))
   "One piece of chrome as a plain value. KEY identifies it across plans, built
-by RING-KEY, BAR-KEY (from the id of the bar's container) or SELECTION-KEY.
-ORIGIN is where it sits: (:window window dx dy) relative to its window's
+by RING-KEY, SHADOW-KEY, BAR-KEY (from the id of the bar's container) or
+SELECTION-KEY. ORIGIN is where it sits: (:window window dx dy), or
+\(:window-below window dx dy) for a shadow strip, relative to its window's
 client, the client being the window as sized by the client itself, or
-(:screen x y). WIDTH and HEIGHT are its planned size. PICTURE is the list of
+\(:screen x y). WIDTH and HEIGHT are its planned size. PICTURE is the list of
 its drawing steps in item coordinates, painted in order: (:fill x y width
 height colour), and (:text string x y width height colour family size),
 STRING on one line from the left of its rect, centred vertically and clipped
@@ -26,6 +27,11 @@ to it. Colours are integers #xRRGGBBAA."
 (defun ring-key (window edge)
   "The key of WINDOW's ring strip on EDGE, one of :top :bottom :left :right."
   (list :ring window edge))
+
+(defun shadow-key (window layer edge)
+  "The key of LAYER of WINDOW's shadow on EDGE, one of :right :bottom. LAYER
+counts from 0 in the order of the style's shadow offsets."
+  (list :shadow window layer edge))
 
 (defun bar-key (id)
   "The chrome key of the tab bar of the container with ID. An error for nil:
@@ -44,11 +50,11 @@ a bar belongs to a container of a stamped tree."
   (list :swap role edge))
 
 (defun chrome-key-kind (key)
-  "KEY's kind: :ring, :bar, :selection or :swap."
+  "KEY's kind: :ring, :shadow, :bar, :selection or :swap."
   (first key))
 
 (defun chrome-key-window (key)
-  "The window of the ring key KEY."
+  "The window of the ring or shadow key KEY."
   (second key))
 
 ;;; Boxes: integer (x y width height) lists, in screen or item coordinates.
@@ -255,6 +261,11 @@ strip cuts each band of STYLE's outer band."
                    (clip-fills fills giving-way-box)
                    fills)))
 
+(defun client-origin (window rect size-of)
+  "The (values x y) at which WINDOW's client sits in RECT: the size SIZE-OF
+reports for it, aligned in RECT. A strip offsets its origin from it."
+  (multiple-value-call #'align rect (funcall size-of window)))
+
 (defun window-ring-strips (window rect style focused-p size-of bar-edge)
   "The ring strips of WINDOW placed at RECT under STYLE, as chrome items. The
 origins follow the size the client reports through SIZE-OF. BAR-EDGE is nil, or
@@ -264,8 +275,7 @@ keeps, of the outer band, only the rows from that edge down."
         (bands (ring-bands style focused-p))
         (size (list (rect-width rect) (rect-height rect))))
     (when (and (plusp total) (has-area-p rect))
-      (multiple-value-bind (ax ay)
-          (multiple-value-call #'align rect (funcall size-of window))
+      (multiple-value-bind (ax ay) (client-origin window rect size-of)
         (loop for edge in '(:top :bottom :left :right)
               for (x y width height) = (strip-rect edge rect total)
               collect (make-chrome-item
@@ -295,6 +305,57 @@ fullscreen has none."
                       window rect style (eq window focused) size-of
                       (giving-way-edge window (rect-y (border-box rect style))
                                        bars style))))))
+
+;;; Shadows. A float casts a shadow down and to the right, so it reads as lying
+;;; above the tiles even when its rings match theirs. A shadow layer at offset
+;;; D shows where the float's border box, moved D right and D down, is not
+;;; covered by the border box itself: a strip down the right side, which owns
+;;; the corner, and the rest of it along the bottom.
+
+(defun shadow-strip-rects (border-box d)
+  "The (edge x y width height) strips of BORDER-BOX's shadow at offset D, a
+positive integer: :right first, then :bottom, only those with area."
+  (destructuring-bind (bx by bw bh) (rect-box border-box)
+    (loop for (edge x y width height)
+            in (list (list :right (+ bx (max bw d)) (+ by d) (min bw d) bh)
+                     (list :bottom (+ bx d) (+ by (max bh d)) (- bw d)
+                           (min bh d)))
+          when (and (plusp width) (plusp height))
+            collect (list edge x y width height))))
+
+(defun window-shadow-strips (window rect style size-of)
+  "The shadow strips of WINDOW placed at RECT under STYLE, as chrome items: per
+layer of the style's float shadow, in order, its right then its bottom strip,
+one fill of the shadow's colour. The origins follow the size the client
+reports through SIZE-OF."
+  (destructuring-bind (offsets colour) (style-float-shadow style)
+    (multiple-value-bind (ax ay) (client-origin window rect size-of)
+      (loop with box = (border-box rect style)
+            for d in offsets
+            for layer from 0
+            append (loop for (edge x y width height) in (shadow-strip-rects box d)
+                         collect (make-chrome-item
+                                  :key (shadow-key window layer edge)
+                                  :origin (list :window-below window
+                                                (- x ax) (- y ay))
+                                  :width width :height height
+                                  :picture (list (list :fill 0 0 width height
+                                                       colour))))))))
+
+(defun shadow-strips (plan size-of)
+  "The shadow strips of PLAN's floats, in plan order, as chrome items: per
+float, per layer, the strips of its border box. SIZE-OF maps a window to the
+\(values width height) its client reports. None when PLAN has no style, its
+style has no float shadow, or PLAN shows a zoom: under any zoom every other
+entry is hidden, so no float casts one."
+  (let ((style (plan-style plan)))
+    (when (and style (style-float-shadow style) (null (plan-zoom plan)))
+      (loop for (window . placed) in (plan-windows plan)
+            for rect = (placement-rect placed)
+            when (and (eq :floating (plan-layer plan window))
+                      (placement-visible-p placed)
+                      (has-area-p rect))
+              append (window-shadow-strips window rect style size-of)))))
 
 ;;; Tab bar pictures, in bar coordinates. A bar's own rings run along its top,
 ;;; left and right, outermost first; it has no bottom edge. Its tabs share the
@@ -522,13 +583,14 @@ is the focused window or nil. The style is the plan's."
         collect (bar-item bar plan label-of focused)))
 
 (defun desired-chrome (plan size-of label-of focused selected &optional drag)
-  "The chrome PLAN asks for: its ring strips, then its tab bars, then the
-selection outline of SELECTED, a container of PLAN's tree or nil, then the swap
-outlines of DRAG, a running swap drag or nil. SIZE-OF maps a window to the
-(values width height) its client reports, LABEL-OF to its label; FOCUSED is the
-focused window or nil."
+  "The chrome PLAN asks for: its ring strips, then its shadow strips, then its
+tab bars, then the selection outline of SELECTED, a container of PLAN's tree or
+nil, then the swap outlines of DRAG, a running swap drag or nil. SIZE-OF maps a
+window to the (values width height) its client reports, LABEL-OF to its label;
+FOCUSED is the focused window or nil."
   (let ((bars (placed-bars plan)))
     (append (ring-strips plan size-of focused bars)
+            (shadow-strips plan size-of)
             (tab-bars plan label-of focused bars)
             (selection-outline plan selected)
             (swap-outlines drag))))
@@ -540,8 +602,8 @@ focused window or nil."
 FOCUSED has a visible entry in PLAN and its layer is :tiled; then
 \(:raise-chrome key) per :bar item of DESIRED, in DESIRED's order; then
 \(:top window) per visible float of PLAN, in plan order; then (:raise-chrome
-key) per :selection and :swap item of DESIRED, in its order. Rings are never
-raised: a decoration moves with its window."
+key) per :selection and :swap item of DESIRED, in its order. Rings and shadows
+are never raised: a decoration moves with its window."
   (flet ((raised (kinds)
            (loop for item in desired
                  for key = (chrome-item-key item)

@@ -3,9 +3,10 @@
 (in-package #:orrery/tests)
 
 (defun test-style (&rest keys &key rings &allow-other-keys)
-  "A style built with MAKE-STYLE from KEYS; with none, the zero style. Each
-element of RINGS is a ring, or a short form (width focused unfocused
-[reserved-p]) for MAKE-RING, where reserved-p defaults to true."
+  "A style built with MAKE-STYLE from KEYS; with none, the zero style, which
+casts no float shadow unless KEYS give :float-shadow. Each element of RINGS
+is a ring, or a short form (width focused unfocused [reserved-p]) for
+MAKE-RING, where reserved-p defaults to true."
   (apply #'make-style
          :rings (mapcar (lambda (ring)
                           (if (listp ring)
@@ -17,7 +18,7 @@ element of RINGS is a ring, or a short form (width focused unfocused
                                            :reserved-p reserved-p))
                               ring))
                         rings)
-         keys))
+         (append keys '(:float-shadow nil))))
 
 (defun ringed-style (&key (inner-gap 0))
   "A style with an inner ring of 1 and an outer ring of 2, both reserved
@@ -76,10 +77,11 @@ differs from one placed without any of them."
               :padding '(4 6 8 10) :inner-gap 8
               :rings '((2 #xff0000ff #x00ff00ff))))
 
-(defun bare-float-style ()
+(defun bare-float-style (&rest keys)
   "A style whose only non-zero values are the float's: an offset of (16 16) and a
-margin of 32. No padding, gap or ring, so a tile and its placement are one rect."
-  (test-style :float-offset '(16 16) :float-margin 32))
+margin of 32. No padding, gap or ring, so a tile and its placement are one rect.
+KEYS (test-style keywords) override or add to them."
+  (apply #'test-style (append keys '(:float-offset (16 16) :float-margin 32))))
 
 (defun worked-float-style (&rest keys)
   "The style of the floating worked example: padding 4 on every side, inner gap
