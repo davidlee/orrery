@@ -17,12 +17,17 @@ act = "conclude"
 role = "raiser"
 note = "Read design.md in full (all 11 sections), plan.toml (8 phases, all EN/EX/VT/VA), and every commitment-ledger row (356 rows plus 31 proof rows). Checked quote fidelity mechanically (every design row's quote occurs in design.md after whitespace normalisation; C-361 matches RV-071 F-9's response; RV-071's other routed findings are not demonstrate/probe/control). Compared each exit's wording against the quotes it claims, checked each 'tests owed' bullet maps to an exit and a VT, checked deferred/weak verdicts, and grepped the test tree for VT keywords that already exist. Spot-checked code for raise-screen-chrome, chrome key kinds, ring-strips under zoom, and fresh-plan use in focus commands."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Round 2: read every response in RV-072 and checked each repair against the revised plan.toml (including the new PHASE-09 split from PHASE-05) and commitment-ledger.toml: exit wording for P1/EX-1, P2/EX-4, P3/EX-5, P5/EX-1, P6/EX-2, P6/EX-3, P7/EX-1, P8/EX-1, P9/EX-2; new and changed VTs P4/VT-2, P5/VT-5-6, P6/VT-2, P7/VT-5, P8/VT-2-4, P9/VT-1-3 and their proof rows; satisfied_by of C-082, C-164, C-177; grepped t/zoom.lisp and t/pointer-headless.lisp to confirm the new keywords are not already present. All 11 findings verified."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-016"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "C-082: focus-other-layer as an unsendable-float recovery path is mis-cited and unverified"
 detail = """
@@ -50,9 +55,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted as a plan gap, not a design defect: the design defines a window's layer as which collection holds it (sec-focus, Layers), so focus-other-layer can read the cell. PHASE-06/EX-2 now requires it to read layers from the cell's two collections, so from a focused tile it reaches a float while the plan is empty after unsendable-float; PHASE-06/VT-2 keywords include unsendable-float."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/EX-2 now requires focus-other-layer to read layers from the cell's two collections and to reach a float while the plan is empty after unsendable-float; C-082 cites PHASE-06/EX-2; VT-2 proves EX-2 and its keywords include unsendable-float. VT-2's expects text does not name the case yet, but EX-2 now states it."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/EX-4's closed list of floating-list writers omits edit-marks"
 detail = """
@@ -77,9 +87,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-02/EX-4's writer list now includes edit-marks on a float."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-02/EX-4's writer list now includes edit-marks on a float."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-03/EX-5 narrows the set of changes that veto a same-sequence swap drop"
 detail = """
@@ -102,9 +117,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/EX-5 now names the tree (which a cleared mark replaces), the floating input, the history and the fresh layout."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-5 now lists the tree (a cleared mark being one case), the floating input, the history and the fresh layout, matching § Membership, Liveness."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-164 (leaf-insets is the one source for leaf-placement and leaf-outset) is satisfied in a phase before leaf-outset exists"
 detail = """
@@ -127,9 +147,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-05/EX-1 now states leaf-outset reads the same leaf-insets as leaf-placement; C-164 cites both PHASE-03/EX-1 and PHASE-05/EX-1."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-1 now says leaf-outset reads the same leaf-insets as leaf-placement; C-164 cites PHASE-03/EX-1 and PHASE-05/EX-1."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-177 (float focused, no tile in history: insert last, hint lapses) has no exit wording or test"
 detail = """
@@ -152,9 +177,14 @@ role = "responder"
 disposition = "fix-now"
 response = "New PHASE-09/EX-2 (entry-position, split from PHASE-05) states the float-focused, no-tile-ever case: last under after-focused, hint lapses; PHASE-09/VT-2 covers it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09/EX-2 states the case (float focused, no tile ever focused: :after-focused puts the window last, hint lapses); C-177 cites it; PHASE-09/VT-2's expects names the case and VT-2 proves EX-2."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-120: swap-last's new refusal on floats has no verification"
 detail = """
@@ -177,9 +207,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-06/EX-3 now requires a swap-last test with a float as either window; VT-2 keywords include swap-last."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/EX-3 now requires a swap-last test with a float as either window; VT-2 proves EX-3 and its keywords include swap-last."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-08: WM-tier shadow lifecycle tests are claimed by EX-3 but no VT carries them"
 detail = """
@@ -202,9 +237,14 @@ role = "responder"
 disposition = "fix-now"
 response = "New PHASE-08/VT-4 in t/chrome-applier.lisp: shadow decorations created on float with an empty input region, destroyed on tile and on close; the applier recorder gains get_decoration_below. Proves PHASE-08/EX-2 and EX-3."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "New PHASE-08/VT-4 (t/chrome-applier.lisp) expects the WM-tier lifecycle: below decorations created with an empty input region, destroyed on tile and on close; it proves EX-2 and EX-3."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "VT keyword floors that pass without the behaviour back rows marked proportionate"
 detail = """
@@ -230,9 +270,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Keyword floors strengthened: PHASE-04/VT-2 adds floating-form (absent from t/zoom.lisp today); PHASE-05/VT-5 adds set-style and padding, VT-6 adds fullscreen; PHASE-07/VT-5 adds click; PHASE-08 split into VT-2 (witness), VT-3 (click-through), VT-4 (WM tier). A substring floor cannot prove behaviour; the ledger marks weak where it still cannot tell the test exists."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Floors now discriminate: floating-form (0 occurrences in t/zoom.lisp today) added to PHASE-04/VT-2; click (0 in t/pointer-headless.lisp) added to PHASE-07/VT-5; PHASE-08 shadow witness, click-through and WM tier split into VT-2/3/4; PHASE-05/VT-5 and VT-6 strengthened. Accepted that a substring floor cannot prove behaviour beyond this."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-01/EX-1 states clamp-offset's result as a list where the design returns two values"
 detail = """
@@ -255,9 +300,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/EX-1 now says clamp-offset answers (values dx dy), integers."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01/EX-1 now says (values dx dy), integers."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "PHASE-07/EX-1 drops raise-chrome's skip of a key with no live surface"
 detail = """
@@ -278,9 +328,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-07/EX-1 now says raise-chrome skips a key with no live surface."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-07/EX-1 now says raise-chrome raises a key's live surface and skips a key with none."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "PHASE-08/EX-1 says chrome-key-window gives shadow items; the design has it answer a shadow key's window"
 detail = """
@@ -300,6 +355,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-08/EX-1 now: desired-chrome gives shadow items; chrome-key-window answers the window for a shadow key."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-08/EX-1 now says desired-chrome gives shadow items and chrome-key-window answers the window for a shadow key."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

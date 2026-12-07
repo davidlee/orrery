@@ -17,12 +17,17 @@ act = "conclude"
 role = "raiser"
 note = "design.md (§ State, Plan, Focus, Toggle, Stacking, Zoom, Membership, Shadow, Verification), plan.toml (8 phases, EN/EX/VT), plan.md, commitment-ledger.toml (all 356 needs edges checked mechanically against satisfied_by phases: no edge points forward except split multi-phase commitments, which are consistent), and the tree: orrery.asd test systems, justfile, scripts/lint.lisp, t/headless.lisp, t/fixtures/wm.lisp, t/fixtures/pointer.lisp, t/fixtures/drags.lisp, t/drag-session.lisp, t/chrome-applier.lisp, t/chrome-headless.lisp, t/zoom.lisp, t/commands.lisp, src/model/plan.lisp, neighbour.lisp, drag.lisp, tree.lisp, src/wm/drag.lisp, src/commands/commands.lisp, river's Server.zig"
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Re-review after revision: RV-073 responses; plan.toml diff since 4ef90ca4 (new PHASE-09, PHASE-05 trimmed, EN-1 of 06/07 restated, PHASE-08 VT-2..4, EX-10, EX-11 padding variance); plan.md diff; commitment-ledger.toml needs re-checked mechanically against order 1,2,3,4,9,5,6,7,8 and all satisfied_by refs resolved against plan.toml (none dangling); cross-phase text refs in plan.toml; src/commands/commands.lisp set-style; orrery.asd pointer-headless deps; t/context.lisp and t/focus-history.lisp as PHASE-09 hosts."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-016"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-05/EX-11 output-resize integration test has no means to resize an output"
 detail = """
@@ -47,9 +52,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: no output-resize capability in the integration suite (no wlr-output-management binding, no wlr-randr). User chose 2026-12-07: change the layout area by a live set-style of the padding, which runs the same fraction-of-padded-area path against a real client. PHASE-05/EX-11 and VT-5 updated; the commitment ledger records a realisation variance; plan.md explains."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-11 and VT-5 now change the layout area by a live set-style of padding; set-style (src/commands/commands.lisp:367-379) arranges in the carrying manage sequence, and a box is a fraction of padded-area, so the same path runs against a real client with no new fixture. Ledger variance on C-335 records the user's choice (2026-12-07)."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-08/VT-2 shadow click-through test in t/chrome-headless.lisp cannot reach the pointer fixtures"
 detail = """
@@ -72,9 +82,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Shadow click-through moved to new PHASE-08/VT-3 in t/pointer-headless.lisp, which depends on fixtures/pointer."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Click-through moved to PHASE-08/VT-3 in t/pointer-headless.lisp, which declares :depends-on fixtures/pointer (orrery.asd:170); VT-2 keeps only the get_decoration_below witness in chrome-headless."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-08/EX-3 WM-tier shadow tests have no verification row or host"
 detail = """
@@ -99,9 +114,14 @@ role = "responder"
 disposition = "fix-now"
 response = "New PHASE-08/VT-4 in t/chrome-applier.lisp, with the recorder extended to get_decoration_below (same as RV-072 F-7)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-08/VT-4 in t/chrome-applier.lisp covers create/destroy on float, tile and close, and names extending the recorder to get_decoration_below."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-05 is too large for one session; its context-move half needs only PHASE-02/03"
 detail = """
@@ -129,9 +149,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Split: new PHASE-09 (recent-tile, entry-position, window-arrived, move-to-context and their tests) runs between PHASE-04 and PHASE-05; PHASE-05 keeps the toggle, its tests, Super+v and the integration tests. Kept serial rather than parallel with PHASE-04: one working copy."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09 holds recent-tile, entry-position, window-arrived and move-to-context; PHASE-05 keeps the toggle (8 exits). Ledger needs re-checked against order 1,2,3,4,9,5,6,7,8: the only edges to a later phase are split commitments whose dependent part is in the same or later phase (C-155: PHASE-09 part is the position rule, the unfloat part is in PHASE-05 with C-149). Serial over parallel accepted (one working copy)."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "PHASE-06/EN-1 and PHASE-07/EN-1 state the wrong dependency; PHASE-07 is a parallel candidate"
 detail = """
@@ -154,9 +179,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-06/EN-1 now names the toggle and entry-position; PHASE-07/EN-1 now gates EX-1..EX-6 on PHASE-04 and only EX-7 on PHASE-05."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-07/EN-1 now gates EX-1..EX-6 on PHASE-04 and EX-7 on PHASE-05; PHASE-06/EN-1 names entry-position (PHASE-09) and the toggle. Both entry criteria are now accurate under the new order."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "From PHASE-03 to PHASE-07, directional focus and the pointer treat floats as tiles"
 detail = """
@@ -182,9 +212,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted as disclosed, not moved: plan.md now states that from PHASE-03 until PHASE-06 and PHASE-07 plan-neighbour and hit-tile treat floats as tiles; nothing ships between phases and nothing is corrupted. Moving the layer rule earlier would split the focus and pointer work across phases."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as disclosed: plan.md Sequencing now states that from 03 until 06 and 07 plan-neighbour and hit-tile treat floats as tiles, and that nothing is corrupted. Moving the work was the cheaper option, not a requirement."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "make-test-wm :floating (PHASE-02/EX-10) covers only the first context; several tests need floats elsewhere"
 detail = """
@@ -211,6 +246,36 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "PHASE-02/EX-10 now states the helper seeds the current context only, after tidy-contexts; tests needing floats elsewhere use the cell writers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-02/EX-10 now states :floating seeds only the current context after tidy-contexts, and that floats elsewhere come from the cell writers (float-window on a tile works for the survives-tidying case). Not addressed, and left to the phase worker: symbol-window fixtures (command-wm in t/commands.lisp) cannot carry floating-box, so PHASE-05/VT-2 and PHASE-06/VT-2 need window structs."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "nit"
+title = "PHASE-02/EX-7 still says move-to-context adopts edit-marks in PHASE-05; the ledger now puts it in PHASE-09"
+detail = """
+The F-4 split moved move-to-context to PHASE-09 (PHASE-09/EX-4). The commitment ledger agrees: C-247 lists its callers as "client-requests (P2), toggle-zoom (P4), move-to-context (P9)", satisfied_by PHASE-02/EX-7, PHASE-04/EX-4, PHASE-09/EX-4.
+
+PHASE-02/EX-7 (plan.toml line 60) still reads "(toggle-zoom and move-to-context adopt it in PHASE-04 and PHASE-05)". A worker reading PHASE-02 or PHASE-05 would look for the move-to-context change in the wrong phase.
+
+Proposal: change "PHASE-05" to "PHASE-09" in PHASE-02/EX-7. This is an edit to existing text. It does not renumber anything.
+"""
+disposition = "fix-now"
+response = "PHASE-02/EX-7 now says toggle-zoom adopts edit-marks in PHASE-04 and move-to-context in PHASE-09. Also from the F-7 verify note: PHASE-05/VT-2 now states its tests use real window structs, since a bare symbol cannot hold a box."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-7 now says toggle-zoom adopts edit-marks in PHASE-04 and move-to-context in PHASE-09. Also from the F-7 verify note: PHASE-05/VT-2 now states its tests use real window structs, since a bare symbol cannot hold a box."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
