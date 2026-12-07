@@ -1501,7 +1501,8 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (is (null (floating-form cell)))
       (is (not (member f (seat-focus-history seat cell)))))))
 
-;;; Moving a container between contexts. The source is the current context,
+;;; Moving a container between contexts: move-container-to-context, called
+;;; through move-container. The source is the current context,
 ;;; tiling *MOVING-SOURCE*; the destination is the context named "dest".
 
 (defparameter *moved-names* '(:b :c :d :g)
