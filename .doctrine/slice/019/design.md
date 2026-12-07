@@ -72,7 +72,7 @@ decisions below, thin appliers above). No protocol code changes.
 | `src/model/rule.lisp` | the `mirror` trait; the params entry accessors |
 | `src/model/builtin-rules.lisp` | `left-count`, `master-columns`, the three-column placement |
 | `src/model/resize.lisp` | edge moves over columns |
-| `src/model/direction.lisp` | step, beside and entry over columns; the hop; `tree-move`'s `(:replace C)` branch |
+| `src/model/direction.lisp` | step, beside and entry over columns; the hop; `tree-move`'s `(:replace …)` branch |
 | `src/model/tree.lisp` | the params writer, the mirror dispatch, `:first-in-focused` |
 | `src/model/plan.lisp` | rules and reserve functions receive their own entry |
 | `src/model/restart-state.lisp` | the saved format number goes up; the encoder filters inside an entry |
@@ -95,7 +95,7 @@ Two boundaries come with this change; both follow existing practice.
 
 | record | ruling |
 |---|---|
-| DEC-205 | a step handler may answer `(:replace C)`, the rebuilt parent |
+| DEC-205 | a step handler may answer `(:replace CHILDREN ENTRY)`: the parent's children reordered and the rule's new params entry |
 | DEC-206 | a container holds one params entry per rule; a rule sees only its own |
 | DEC-207 | the entry is keyed by the rule's name as a keyword |
 | DEC-208 | `adjust-left-max` acts on the nearest master-stack at or above the selection's container |
@@ -494,17 +494,18 @@ column holds at least two. Otherwise the answer is nil and the move climbs.
 So a hop never empties a column and never creates one: directional moves do
 not change the number of columns, and a side layout behaves as today.
 
-**The result** is the rebuilt container: the child moves to the same end of
-the other column, and `:left-max` becomes the *visible* left count plus one
+**The result** is a new child order and a new cap: the child moves to the
+same end of the other column, and `:left-max` becomes the *visible* left count plus one
 (a hop into the left column) or minus one (out of it). The new value is
 computed from the visible count, not from the stored cap, so a cap larger
 than the visible count cannot make the hop a no-op. A hop always stores an
 integer. The moving child keeps its weight.
 
-The handler answers `(:replace C)`, C being that container (DEC-205). No
-answer that names a sibling can carry the param change.
+The handler answers `(:replace CHILDREN ENTRY)` (DEC-205): the parent's
+children in their new order, and the rule's params entry with the new
+`:left-max`. No answer that names a sibling can carry the param change.
 
-### `tree-move` and `(:replace C)`
+### `tree-move` and `(:replace CHILDREN ENTRY)`
 
 `tree-move` gains one branch. This flowchart shows where it sits among the
 existing outcomes of a step answer.
@@ -513,21 +514,28 @@ existing outcomes of a step answer.
 flowchart TD
   ask["step handler of the parent"] --> q{answer}
   q -- "nil" --> climb["climb-beside, else wrap-root (unchanged)"]
-  q -- "(:replace C)" --> guard{"C holds the parent's<br/>children, each once?"}
-  guard -- yes --> replant["replant C in place of the parent"]
+  q -- "(:replace CHILDREN ENTRY)" --> guard{"CHILDREN are the parent's<br/>children, each once?"}
+  guard -- yes --> build["the parent with CHILDREN and,<br/>for its rule, ENTRY"]
   guard -- no --> err["error: the handler lost or duplicated a child"]
   q -- "any other" --> step["take-step (unchanged)"]
+  build --> replant["replant"]
+  step --> replant
   climb --> norm["normalise once"]
   replant --> norm
-  step --> norm
 ```
 
-The guard compares the two child lists as sets of the same objects, each
-present once: a hop reorders, so an ordered comparison (`same-members-p`)
-would refuse every hop. It is a new list helper, `same-set-p`, beside
-`same-members-p` in `src/model/lists.lisp` (DEC-205).
+The answer carries only what a step may change. `tree-move` builds the
+container itself, with `replace-children` and `container-with-rule-params`,
+so the parent's id, its rule and the entries of its other rules cannot be
+wrong: the handler never states them. That matters because a cell does not
+check that container ids are unique.
 
-`(:replace C)` is valid only as a step answer. `take-step`, beside and entry
+One guard remains: CHILDREN must be the parent's children, each once, in any
+order. A hop reorders, so the ordered comparison `same-members-p` would
+refuse every hop; the guard is a new list helper, `same-set-p`, beside it in
+`src/model/lists.lisp`. A failure is an error: the handler has a bug.
+
+`(:replace …)` is valid only as a step answer. `take-step`, beside and entry
 never see it.
 
 ### Entry and beside the master: one rule
@@ -636,7 +644,7 @@ describes what is on screen.
 
 - The master changes only by a swap with it or by a newcomer that becomes
   the master. Hop and mirror keep it.
-- Step, hop and mirror keep the set of children. Only `(:replace C)` and the
+- Step, hop and mirror keep the set of children. Only `(:replace …)` and the
   mirror write `:left-max` here.
 - A directional move never changes the number of columns that hold a window.
 - With `:left-max` absent or 0, every answer equals today's except entry
@@ -655,7 +663,8 @@ describes what is on screen.
 | the same move again undoes a hop | after a hop the window is at the same end of the other column, so repeating the move hops it back; children and visible columns are restored. (The opposite move steps it along the new column.) |
 | a hop never empties or creates a column | the last window of a column climbs; in a side layout the stack's ends climb as today |
 | a hop steps from the visible count | with a cap above the visible count, a hop out of the left column still moves the window to the right column |
-| a `(:replace C)` that loses a child is an error | a test rule whose step answers a container missing a child |
+| a `(:replace …)` that loses a child is an error | a test rule whose step answers a child list missing a child |
+| a hop keeps the container's identity | its id, its rule and another rule's params entry are the same after a hop |
 | entry from each side, in each layout | the rows of the table above |
 | entry and beside-the-master agree | for every layout and side, the newcomer's place is the same by either route |
 | the master slot may hold a container | beside the master `:bottom` groups it; the group is the first child and is placed as the master |
@@ -777,7 +786,7 @@ reads the shipped keymap or the default `*new-window-policy*`.
 | `src/model/lists.lisp` | `same-set-p` |
 | `src/model/builtin-rules.lisp` | `left-count`, `master-columns` replace `master-and-stack`; `master-stack` places three columns; master-stack's traits name its mirror |
 | `src/model/resize.lisp` | `move-divider` over columns with the clamp of § The column model, through the params accessors; `move-stack-edge` trades within a column |
-| `src/model/direction.lisp` | `master-stack-step` with the hop; `column-top`; `master-stack-beside`, `master-stack-entry`; `master-stack-mirror`; `tree-move`'s `(:replace C)` branch |
+| `src/model/direction.lisp` | `master-stack-step` with the hop; `column-top`; `master-stack-beside`, `master-stack-entry`; `master-stack-mirror`; `tree-move`'s `(:replace …)` branch |
 | `src/model/tree.lisp` | `tree-set-param` writes the current rule's entry; `rule-mirrored`; `left-max-adjusted`; `new-window-policy`, `policy-position`, `tree-insert` for `:first-in-focused` |
 | `src/model/selection.lisp` | `edit-through-selection` takes an optional predicate |
 | `src/model/plan.lisp` | `container-reserve` and `rule-placements` pass `rule-params` |
@@ -800,14 +809,14 @@ tables in this design do.
 | ADR-003 (pure decisions below, thin appliers above) | every new decision is a pure model function; the commands only resolve a target and apply one |
 | ADR-004 (stored tree with rules, derived geometry) | columns are derived from the child list and one param; nothing new is stored but `:left-max` |
 | DEC-022 (handlers read structure, not rects) | handlers read `master-columns`; rects appear only in placement and tests |
-| DEC-028 (move-edge answers: nil, container, the same container) | kept for move-edge; `(:replace C)` is a different, tagged answer |
+| DEC-028 (move-edge answers: nil, container, the same container) | kept for move-edge; `(:replace CHILDREN ENTRY)` is a different, tagged answer |
 | REQ-034 (rule signature) | unchanged |
 | POL-001 (zero warnings), POL-002 (default-perturbation run green) | gates in § Verification |
 | STD-001, STD-002, STD-003 | tests supply their own config, state behaviour, and share one new fixture |
 
 ### For reconcile (not decided here)
 
-- REQ-035 and SPEC-002's step-answer table: `(:replace C)`.
+- REQ-035 and SPEC-002's step-answer table: `(:replace CHILDREN ENTRY)`.
 - DEC-024 note: the answer vocabulary is extended; "no new params for
   master-stack" is superseded.
 - DEC-028 note: the same-container answer is move-edge's only.
@@ -859,9 +868,9 @@ window.
 The existing property "handlers agree with geometry"
 (`step-geometry-defects`) reads the second element of every step answer as
 a sibling and hands the rule the raw `container-params`. Both change: the
-rule gets `rule-params`, and a `(:replace C)` answer is checked by its
-result: in C's placements the moved window's tile is in the other column, at
-the end the move was made towards.
+rule gets `rule-params`, and a `(:replace CHILDREN ENTRY)` answer is checked
+by its result: placed with those children and that entry, the moved window's
+tile is in the other column, at the end the move was made towards.
 
 | property | states |
 |---|---|

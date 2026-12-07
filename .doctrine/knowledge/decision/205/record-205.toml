@@ -3,7 +3,7 @@ version = 1
 
 id = 205
 slug = "step-answer-replace"
-title = "A step handler may answer (:replace C): the rebuilt parent, for a move that changes order and the rule's own params"
+title = "A step handler may answer (:replace CHILDREN ENTRY): the parent's children reordered and the rule's new params entry"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-07"
@@ -12,10 +12,10 @@ tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "SL-019's master-stack hop moves a stack child to the other column's same end and changes :left-max. Step answers today name a sibling ((:swap S), (:before S), (:after S)) or are nil (DEC-024, REQ-035); take-step reads (second answer) as a sibling child (src/model/direction.lisp:111). No sibling-naming answer can carry a param change."
-choice = "A step handler may answer (:replace C), C the rebuilt parent container. tree-move dispatches on the tag: (:replace C) replants C, then normalises as for any move; every other answer goes to take-step unchanged. C must hold exactly the parent's children, each once, in any order (an unordered check, same-set-p; same-members-p compares in order and would refuse a hop, which reorders), else it is an error. The moving child keeps its weight."
-alternatives = ["Answer with a bare rebuilt container, as move-edge does (collides with DEC-028's eq-container = cannot move, and gives REQ-035 two meanings for one shape)", "Positions extended with params, e.g. (:after S :params P) (a hop to a list end has no natural sibling; every position consumer must learn params)"]
-rationale = "Keeps the keyword-then-argument answer form; cannot be confused with DEC-028's move-edge convention; general for any rule whose move changes both order and its own params; the members guard stops a handler losing or duplicating a window."
-consequences = ["REQ-035 / SPEC-002 FR-002's step-answer table gains (:replace C) (revision at reconcile)", "DEC-024's answer vocabulary is extended, not replaced", "tree-move gains one dispatch branch"]
+choice = "A step handler may answer (:replace CHILDREN ENTRY): CHILDREN is the parent's children in a new order and ENTRY is the rule's new params entry. tree-move dispatches on the tag: it builds the parent with CHILDREN and ENTRY (replace-children and container-with-rule-params), replants it, then normalises as for any move; every other answer goes to take-step unchanged. CHILDREN must be exactly the parent's children, each once, in any order (an unordered check, same-set-p; same-members-p compares in order and would refuse a hop, which reorders), else it is an error. The moving child keeps its weight."
+alternatives = ["Answer with a bare rebuilt container as move-edge does (collides with DEC-028's eq-container = cannot move and gives REQ-035 two meanings for one shape)", "Positions extended with params e.g. (:after S :params P) (a hop to a list end has no natural sibling; every position consumer must learn params)", "(:replace C) with C the whole rebuilt container (first choice; superseded 2026-12-07 after review: a handler could return a wrong id or rule or change another rule's params and the cell does not check ids; guarding that takes four checks)"]
+rationale = "Keeps the keyword-then-argument answer form; cannot be confused with DEC-028's move-edge convention; general for any rule whose move changes both order and its own params. The answer carries only what a step may change so the parent's id and rule and the entries of other rules are right by construction; the one guard left stops a handler losing or duplicating a window."
+consequences = ["REQ-035 / SPEC-002 FR-002's step-answer table gains (:replace CHILDREN ENTRY) (revision at reconcile)", "DEC-024's answer vocabulary is extended not replaced", "tree-move gains one dispatch branch", "lists.lisp gains same-set-p"]
 decided_by = "user"
 decided_on = "2026-12-07"
 

@@ -70,7 +70,7 @@ From the IMP-080 sketch (each settled with the user unless marked):
    on that side, else the newcomer becomes master; inserting into a full
    column overflows, `:left-max` unchanged (design inq-5).
 
-Decisions recorded in design: DEC-205 (step answer `(:replace C)`),
+Decisions recorded in design: DEC-205 (step answer `(:replace CHILDREN ENTRY)`),
 DEC-206 (rule-owned params), DEC-207 (entry key), DEC-208
 (`adjust-left-max` target), DEC-209 (mirror trait). Revisions of DEC-024,
 REQ-035/SPEC-002, DEC-028, DEC-161, ADR-004, CPT-002/003, DEC-017, DEC-011
@@ -97,8 +97,9 @@ and DEC-073 follow at reconcile.
   the entry shape on decode. The saved new-window-policy check reads the
   `new-window-policy` type, so adding `:first-in-focused` there covers it;
   this slice adds the round-trip test and closes CHR-024.
-- **Handler vocabulary.** Settled by DEC-205: a tagged `(:replace C)`,
-  guarded by `same-members-p`, distinct from DEC-028's move-edge convention.
+- **Handler vocabulary.** Settled by DEC-205: a tagged
+  `(:replace CHILDREN ENTRY)`, guarded by an unordered membership check,
+  distinct from DEC-028's move-edge convention.
 - **Entry overflow** is the user's pick "for now"; it may change.
 - **`:all` vs integer k**: `adjust-left-max` must normalise between them
   without a stale large k needing several presses.
