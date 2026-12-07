@@ -853,7 +853,8 @@ would report. Return the proposals and focus requests the manage sent, in order.
            (home (current-context wm))
            (before (membership-state wm)))
       (dolist (command (list #'previous-context #'move-to-previous-context
-                             #'attach-to-previous-context))
+                             #'attach-to-previous-context
+                             #'carry-to-previous-context))
         (is (null (command-warnings wm command))))
       (is (eq home (current-context wm)))
       (is (equal before (membership-state wm)))
@@ -861,7 +862,8 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (let ((last (current-context wm))
             (before (membership-state wm)))
         (dolist (command (list #'next-context #'move-to-next-context
-                               #'attach-to-next-context))
+                               #'attach-to-next-context
+                               #'carry-to-next-context))
           (is (null (command-warnings wm command))))
         (is (eq last (current-context wm)))
         (is (equal before (membership-state wm)))))))
@@ -896,6 +898,34 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (is (equal (list home) (window-contexts wm y)))
       (is (equal (list 'share-h nil x y) (cell-tree-form home-cell)))
       (is (eq other (current-context wm)) "the user did not follow the window"))))
+
+(test carry-to-next-context-moves-the-window-and-the-user-follows-it
+  (destructuring-bind (x y) (adopted-windows :x :y)
+    (let* ((wm (contexts-wm (list x y) (list :name "b")))
+           (home (current-context wm))
+           (other (find-context wm "b"))
+           (*new-window-policy* :last))
+      (is (null (command-warnings wm #'carry-to-next-context)))
+      (is (equal (list other) (window-contexts wm x)))
+      (is (eq other (current-context wm)) "the user followed the window")
+      (is (eq x (primary-focus wm)))
+      (is (null (command-warnings wm #'carry-to-previous-context)))
+      (is (equal (list home) (window-contexts wm x)))
+      (is (eq home (current-context wm)))
+      (is (eq x (primary-focus wm))))))
+
+(test carry-lands-in-the-adjacent-context-not-the-most-recent-one-holding-the-window
+  (destructuring-bind (x y) (adopted-windows :x :y)
+    (let* ((wm (contexts-wm (list x) (list :windows (list y) :name "b")
+                            (list :windows (list x) :name "c")))
+           (home (current-context wm))
+           (other (find-context wm "b"))
+           (*new-window-policy* :last))
+      (switch-to-context wm (find-context wm "c"))
+      (switch-to-context wm home)
+      (is (null (command-warnings wm #'carry-to-next-context)))
+      (is (eq other (current-context wm)))
+      (is (eq x (primary-focus wm))))))
 
 ;;; Reordering the sequence
 
@@ -1061,7 +1091,8 @@ would report. Return the proposals and focus requests the manage sent, in order.
          (sequence (context-sequence wm)))
     (dolist (command (list #'attach-window #'detach-window #'move-window
                            #'move-to-next-context #'attach-to-next-context
-                           #'move-to-previous-context #'attach-to-previous-context))
+                           #'move-to-previous-context #'attach-to-previous-context
+                           #'carry-to-next-context #'carry-to-previous-context))
       (is (null (command-warnings wm command))))
     (is (equal before (membership-state wm)))
     (is (equal sequence (context-sequence wm)))))

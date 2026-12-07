@@ -371,6 +371,7 @@ mailbox and gate locks."))
    #:raise-or-run
    #:previous-context #:next-context
    #:move-to-previous-context #:move-to-next-context
+   #:carry-to-previous-context #:carry-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
@@ -438,6 +439,7 @@ mailbox and gate locks."))
    #:raise-or-run
    #:previous-context #:next-context
    #:move-to-previous-context #:move-to-next-context
+   #:carry-to-previous-context #:carry-to-next-context
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
    #:swap-context-next #:swap-context-previous #:prompt-rename-context

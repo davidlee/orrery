@@ -86,13 +86,16 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    gives up its reserved space
 ;;   Next / Prior     (Page Down / Page Up) next-context / previous-context:
 ;;                    switch to the next / previous context in the sequence
-;;   Shift+Next / Shift+Prior  move-to-next-context / move-to-previous-context:
-;;                    move the focused window to the next / previous context;
-;;                    the user stays where they are
+;;   Shift+Next / Shift+Prior  carry-to-next-context / carry-to-previous-context:
+;;                    move the focused window to the next / previous context
+;;                    and follow it there
+;;   Ctrl+Shift+Next / Ctrl+Shift+Prior  move-to-next-context /
+;;                    move-to-previous-context: move the focused window to the
+;;                    next / previous context; the user stays where they are
 ;;   Ctrl+Next / Ctrl+Prior  swap-context-next / swap-context-previous:
 ;;                    move this context one place later / earlier in the
 ;;                    sequence; the trailing blank context stays last
-;;   Ctrl+Shift+Next / Ctrl+Shift+Prior  attach-to-next-context /
+;;   Alt+Next / Alt+Prior  attach-to-next-context /
 ;;                    attach-to-previous-context: attach the focused window to
 ;;                    the next / previous context as well, leaving it where it is
 ;;   Ctrl+r           prompt-rename-context: type a new name for this context
@@ -377,6 +380,7 @@ binding:
 
 The commands of no arguments, most bound above: `previous-context`,
 `next-context`, `move-to-previous-context`, `move-to-next-context`,
+`carry-to-previous-context`, `carry-to-next-context`,
 `attach-to-previous-context`, `attach-to-next-context`, `last-context`,
 `attach-orphans`, and `detach-window` and `close-context` on the focused
 window and the current context. `swap-context-previous` and

@@ -1669,6 +1669,8 @@ tree. Second value: how many ids left the tree."
     (:attach-orphans attach-orphans)
     (:move-to-next move-to-next-context)
     (:move-to-previous move-to-previous-context)
+    (:carry-to-next carry-to-next-context)
+    (:carry-to-previous carry-to-previous-context)
     (:attach-to-next attach-to-next-context)
     (:attach-to-previous attach-to-previous-context))
   "Each step kind: its command (NIL for river's two window events) and the kind
@@ -1679,7 +1681,7 @@ of each raw integer it carries.")
     (:switch-position . 2) (:switch-name . 2) (:next . 2) (:previous . 2)
     (:last . 2) (:rename . 3) (:close-context . 2) (:attach-orphans . 2)
     (:move-to-next . 1) (:move-to-previous . 1) (:attach-to-next . 1)
-    (:attach-to-previous . 1))
+    (:attach-to-previous . 1) (:carry-to-next . 1) (:carry-to-previous . 1))
   "How often each step kind is drawn, relative to the others.")
 
 (defun random-context-step ()

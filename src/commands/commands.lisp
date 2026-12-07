@@ -617,13 +617,18 @@ the focused window, moved within the current context."
   "Focus WINDOW: in the current context when it holds WINDOW, else in the most
 recently used context that does, which becomes current (DEC-179). A window in
 no context is refused. Discards a pending switch, as a click does."
-  (let ((context (first (window-contexts *wm* window)))
-        (seat (current-seat)))
-    (cond ((null context)
-           (refuse "orrery: window ~A is in no context." (window-id window)))
-          (seat
-           (switch-to-context *wm* context)
-           (user-focus seat (context-cell context) window)))))
+  (let ((context (first (window-contexts *wm* window))))
+    (if context
+        (focus-in-context window context)
+        (refuse "orrery: window ~A is in no context." (window-id window)))))
+
+(defun focus-in-context (window context)
+  "Make CONTEXT current and focus WINDOW, which it holds, there. Without a seat
+it does nothing."
+  (let ((seat (current-seat)))
+    (when seat
+      (switch-to-context *wm* context)
+      (user-focus seat (context-cell context) window))))
 
 ;;; Raise or run (IMP-071)
 
@@ -681,6 +686,21 @@ stays."
   "Move the focused window to the context after the current one; the user
 stays."
   (window-to-adjacent :next #'move-window))
+
+(defun carry-window (window context)
+  "Move WINDOW from the current context to CONTEXT and follow it there."
+  (move-window window context)
+  (focus-in-context window context))
+
+(defcommand carry-to-previous-context ()
+  "Move the focused window to the context before the current one; the user
+follows it there."
+  (window-to-adjacent :previous #'carry-window))
+
+(defcommand carry-to-next-context ()
+  "Move the focused window to the context after the current one; the user
+follows it there."
+  (window-to-adjacent :next #'carry-window))
 
 (defcommand attach-to-previous-context ()
   "Attach the focused window to the context before the current one as well."
@@ -846,8 +866,10 @@ contain 1-16 strings. Each payload and resulting record has at most
 
   ("Super+Next" next-context)
   ("Super+Prior" previous-context)
-  ("Super+Shift+Next" move-to-next-context)
-  ("Super+Shift+Prior" move-to-previous-context)
+  ("Super+Shift+Next" carry-to-next-context)
+  ("Super+Shift+Prior" carry-to-previous-context)
+  ("Super+Ctrl+Shift+Next" move-to-next-context)
+  ("Super+Ctrl+Shift+Prior" move-to-previous-context)
   ("Super+Ctrl+Next" swap-context-next)
   ("Super+Ctrl+Prior" swap-context-previous)
   ("Super+Alt+Next" attach-to-next-context)
