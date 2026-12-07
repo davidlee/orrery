@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design/reviewing (run revision 60) · 982ec92b
+fresh-as-of: 2026-12-07 · plan (design locked, revision 64) · b383d368
 
 ### Produced
 
@@ -25,20 +25,18 @@ fresh-as-of: 2026-12-07 · design/reviewing (run revision 60) · 982ec92b
 
 ### Open
 
-- RV-071: F-2, F-4..F-8 verified. F-1 re-answered after Codex's contest
-  (prose narrowed), awaiting the raiser's verify. F-9 is routed `control`:
-  its criterion lives on the ledger; `/plan` transcribes it, and it is
-  verified after `slice phases`.
-- Runbook steps review.scope, review.selectors, review.passes are discharged.
-  Left: the user's section reviews (all eleven), `review-disposed`,
-  `design-accepted`.
-- The plan should carry the two shipped bindings as a VA criterion (see the
-  seventh-pass section below), and weigh deriving `style-with`'s slot list
-  from the struct (RV-071 F-9).
-- The older decision records (DEC-180, 181, 183, 185, 186, 187) are refined by
-  later ones and by the review, and are not edited; the design states the
-  refined form. Reconcile decides whether to amend the records. DEC-025 and
-  ADR-004 section 4 are now in the reconcile list (RV-071 F-2).
+- Plan committed and reviewed (RV-072 commitments, RV-073 sequencing); phase
+  sheets materialised. Execution order 01, 02, 03, 04, 09, 05, 06, 07, 08.
+  Next: the user approves the plan → `slice status 16 ready` →
+  `/phase-plan` PHASE-01.
+- RV-071 F-9 (route control) is transcribed as PHASE-01/EX-6; the raiser
+  verifies it now that phases exist.
+- Before PHASE-05 and PHASE-06: re-check that `Super+v` and `Super+Shift+v`
+  are free (another session is editing the root keymap).
+- Reconcile: amend ADR-004 §4 and §7, ADR-005, CPT-001, REQ-038, SPEC-002
+  and the DEC wording listed in design § Code impact; DEC-180..187 refined
+  forms; C-335's variance (criterion 4's integration test uses a live
+  padding change).
 
 ## 2026-12-07: inquiry state before drafting
 
