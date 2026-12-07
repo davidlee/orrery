@@ -79,8 +79,9 @@ Design must settle:
 Make "select a pane, send it to another context" work, keeping its layout,
 for both the stay-behind and the follow verbs.
 
-Affected surface: `src/wm/context.lisp` (`move-container-to-context`, and
-`leave-cell` extracted from `detach-from-context`), `src/model/tree.lisp`
+Affected surface: `src/wm/context.lisp` (`move-container-to-context`),
+`src/wm/cell.lisp` (computing a tree apart from storing it, so both cells'
+trees are stored together), `src/model/tree.lisp`
 (`remove-window` renamed `remove-item`; no new tree edit),
 `src/model/focus-history.lisp` (arrival order), `src/model/selection.lisp`
 (the outline after carry), `src/commands/commands.lisp` (the four move and

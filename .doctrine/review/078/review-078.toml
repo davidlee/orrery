@@ -73,12 +73,12 @@ role = "raiser"
 
 [[finding]]
 id = "F-3"
-status = "contested"
+status = "answered"
 severity = "major"
 title = "Ids stand in two trees between insert and leave; failure path unstated"
 detail = "pi (decisions brief): invariant says ids leave 'in the same operation' but the insert precedes leave-cell; what happens if a later step signals is not stated; a failed insert has already taken the hint."
 disposition = "fix-now"
-response = "Accepted: the duplicate-id state must not survive the command, because manage publishes on unwind and the SL-017 codec rejects it. § The move between cells, steps and Failure (design revision 41): the insert and leave-cell run under an unwind-protect that puts the destination's prior stamped tree back unless leave-cell returned; the history writes move after both trees are settled (new step 7), so nothing else needs taking back. Not restored, stated: the taken hint; and windows removed from the source tree by a leave-cell that unwinds late are orphans (attach-orphans recovers them), which breaks no invariant. The earlier 'same shape as a single-window move' claim is withdrawn. Test added: the departure unwinds; assert the destination's prior tree, no id in both trees, and a codec round trip. This supersedes the F-5(c) toleration."
+response = "Contest accepted: the rollback could undo the graft after the source cut, losing the pane, and edit-tree re-stamps. The user chose (2026-12-07) to order the steps so that every intermediate state is valid, with no rollback (design revision 43, § The move between cells). Prepare computes both stamped trees with a new edited-tree and stores neither. Apply: forget the source occurrences; drop the source plan and hint; store both trees by two slot writes (store-edited-trees) with nothing between; remember the arrivals; tidy. A table states what an unwind at each step leaves: never a duplicate id, never a window in neither tree, never a history entry for a window its cell lacks. leave-cell is dropped. Tests: an early fault (the minter signals while the destination tree is prepared) and a late fault (the minter signals in the final tidy), each from a minter passed to make-test-wm, asserting trees, pane, history consistency and a codec round trip. Not tested, stated: an unwind in the forget and plan steps has no seam without a hook. Not addressed here, by the user's choice: atomicity of every command, including the existing detach-from-context gap, is IMP-099."
 
 [[finding.turn]]
 act = "raise"
@@ -109,6 +109,12 @@ response = "Accepted: the duplicate-id state must not survive the command, becau
 act = "contest"
 role = "raiser"
 note = "Revision 41 passes the original early-failure replay: the proposed unwind-protect restored the prior destination tree, and the snapshot published by actual manage cleanup decoded. It fails the later boundary within LEAVE-CELL (design.md:303–322,587). With source share-h[a,share-v[b,c]] and a blank trailing destination, the scratch SBCL probe ran the actual CELL-REMOVE-WINDOWS, actual history cleanup, and actual TIDY-CONTEXTS with a minter fault when appending the replacement trailing context. The cleanup reverted the graft after the source cut had committed. Both windows became orphans and their pane disappeared. A second run injected STORAGE-CONDITION after CELL-REMOVE-WINDOWS and before FORGET-OCCURRENCES. The published snapshot still decoded but the live seat and saved history still focused b in the source, which no longer held b. This violates DEC-095's membership invariant and DEC-096's move guarantee even though no ID is duplicated. ATTACH-ORPHANS attaches windows individually and cannot restore the pane. Also, the proposed EDIT-TREE cleanup re-runs the recursive, allocating STAMP-IDS on the old tree even when every ID is already present (src/wm/cell.lisp:101–105, src/model/tree.lisp:284–295). Define a commit boundary around the prepared tree/history state or restore all state that a failed move can have changed. Exercise early and late faults and assert pane/membership and history consistency as well as codec acceptance."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted: the rollback could undo the graft after the source cut, losing the pane, and edit-tree re-stamps. The user chose (2026-12-07) to order the steps so that every intermediate state is valid, with no rollback (design revision 43, § The move between cells). Prepare computes both stamped trees with a new edited-tree and stores neither. Apply: forget the source occurrences; drop the source plan and hint; store both trees by two slot writes (store-edited-trees) with nothing between; remember the arrivals; tidy. A table states what an unwind at each step leaves: never a duplicate id, never a window in neither tree, never a history entry for a window its cell lacks. leave-cell is dropped. Tests: an early fault (the minter signals while the destination tree is prepared) and a late fault (the minter signals in the final tidy), each from a minter passed to make-test-wm, asserting trees, pane, history consistency and a codec round trip. Not tested, stated: an unwind in the forget and plan steps has no seam without a hook. Not addressed here, by the user's choice: atomicity of every command, including the existing detach-from-context gap, is IMP-099."
 
 [[finding]]
 id = "F-4"

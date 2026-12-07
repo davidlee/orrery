@@ -51,7 +51,8 @@ WM, and the commands on top.
 | model | `src/model/tree.lisp` | `remove-window` renamed `remove-item`; no new edit |
 | model | `src/model/focus-history.lisp` | `recent-first`, the arrival order |
 | model | `src/model/selection.lisp` | `arrived-selection`, the outline after carry |
-| WM | `src/wm/context.lisp` | `leave-cell`, `move-container-to-context` |
+| WM | `src/wm/cell.lisp` | `edited-tree`, `store-edited-trees`, `expect-departure` |
+| WM | `src/wm/context.lisp` | `forget-cell-windows`, `move-container-to-context` |
 | commands | `src/commands/commands.lisp` | `item-to-adjacent`, `move-item`, `carry-item`, `outline-arrived` |
 
 The tree already accepts a container wherever it accepts a window:
@@ -210,32 +211,71 @@ In `t/selection.lisp`:
 <!-- doctrine:section sec-move -->
 ## The move between cells
 
-Both functions are in `src/wm/context.lisp`.
+### The rule: every state between the steps is valid
 
-### `leave-cell`
+A command can unwind part-way, and the manage sequence publishes whatever it
+leaves. So the move is ordered so that stopping after any step leaves a
+state the rest of orrery accepts:
 
-`detach-from-context` does four things after its checks: remove the window
-from the cell, forget every seat's occurrences of it there, warn when it is
-now in no context, and tidy the contexts. That part is extracted, for a list
-of windows:
+- no container id in two trees (DEC-085; the restart codec of SL-017 rejects
+  such a snapshot, and the saver would keep its last good file)
+- no window of the container in neither tree
+- no history entry for a window its cell does not hold (DEC-095)
+
+There is no rollback. Everything that can fail by computing is done first
+and writes nothing to a tree. The two trees are then stored by two slot
+writes with nothing between them.
+
+### In `src/wm/cell.lisp`
+
+`edit-tree` computes and stores in one step. The move needs the two apart:
 
 ```lisp
-(defun leave-cell (wm cell windows)
-  "Remove WINDOWS from CELL: their leaves and floating entries, the stale
-plan, the hint when its target is among them, and every seat's occurrences of
-them there, each seat's focus falling to the next window of that cell. Warn
-when one of them is now in no context. Then TIDY-CONTEXTS."
+(defun edited-tree (cell function)
+  "The tree EDIT-TREE would store: FUNCTION of CELL's tree, stamped with
+CELL's minter. Stores nothing."
+  (stamp-ids (funcall function (cell-%tree cell)) (cell-%minter cell)))
+
+(defun edit-tree (cell function)
+  (setf (cell-%tree cell) (edited-tree cell function)))
+
+(defun store-edited-trees (cell tree other-cell other-tree)
+  "Store TREE in CELL and OTHER-TREE in OTHER-CELL, each the tree EDITED-TREE
+returned for its cell. Two slot writes and nothing else: no call that can
+signal comes between them."
+  (setf (cell-%tree cell) tree
+        (cell-%tree other-cell) other-tree))
+```
+
+The file's header rule becomes: `edit-tree` and `store-edited-trees` are the
+only writers of the tree, and both store only stamped trees.
+
+`cell-remove-windows` drops the stale plan and clears the hint before it
+stores. That part gets a name, so the move can run it as its own step:
+
+```lisp
+(defun expect-departure (cell windows)
+  "Drop CELL's stale plan and clear its hint when the hint's target is among
+WINDOWS, which are about to leave its tiles."
   ...)
 ```
 
-It makes one `cell-remove-windows` call and one `forget-occurrences` call
-for the whole list. So a seat's focus falls to a window that stays, never to
-one that is also leaving, and the cell's tree is normalised once.
+`cell-remove-windows` calls it and is otherwise unchanged.
 
-`detach-from-context` keeps its checks and calls `(leave-cell wm cell (list
-window))`. Its behaviour is unchanged.
+### In `src/wm/context.lisp`
 
-### `move-container-to-context`
+`detach-from-context` forgets every seat's occurrences of one window in one
+cell. The move needs the same for a list, so the predicate gets a function
+that both use:
+
+```lisp
+(defun forget-cell-windows (wm cell windows)
+  "Drop every seat's occurrences of WINDOWS in CELL (see FORGET-OCCURRENCES):
+one pass, so a seat's focus falls to a window that stays."
+  ...)
+```
+
+`detach-from-context` is otherwise unchanged.
 
 ```lisp
 (defun move-container-to-context (wm seat container destination source)
@@ -247,7 +287,7 @@ window in it to DESTINATION. Returns the windows that arrived there."
 `seat` is the commanding seat. It is the only seat whose history gains
 destination occurrences (DEC-216, which narrows DEC-213's "each seat").
 
-Steps, in order. Every check runs before either cell changes.
+**Checks.** Every check runs before anything is written.
 
 1. `destination` and `source` are contexts of `wm`.
 2. Nothing, returning nil, when `destination` is `source`, or when
@@ -255,82 +295,76 @@ Steps, in order. Every check runs before either cell changes.
    its lineage).
 3. Refuse, changing nothing, when a window of the container is not
    attachable (`check-attachable`), as `move-to-context` refuses one.
-4. Read, before any write:
+
+**Prepare.** Nothing here writes a tree or a history.
+
+4. Read:
    - `windows`: `(tree-windows container)`
    - `overlap`: those the destination cell holds (`cell-holds-p`)
    - `arriving`: the rest, in tree order
    - `ordered`: `(recent-first arriving (seat-focus-history seat source-cell))`
-5. When `arriving` is not empty:
-   - take `(entry-position destination destination-cell seat)`, which takes
-     the destination's hint (DEC-211)
-   - `edit-tree` the destination with
-     `(tree-insert tree (tree-remove-windows container overlap) position)`
-6. `(leave-cell wm source-cell windows)`, which ends with `tidy-contexts`.
-   If this step unwinds before it returns, the destination cell gets back
-   the tree it held before step 5 (see Failure).
-7. When there is a seat, `remember-window` each of `ordered`, in order, in
+5. Compute the two trees with `edited-tree`:
+   - the source's: `(tree-remove-windows tree windows)`
+   - the destination's, when `arriving` is not empty:
+     `(tree-insert tree (tree-remove-windows container overlap) position)`,
+     where `position` is `(entry-position destination destination-cell seat)`;
+     otherwise the tree it holds. `entry-position` takes the destination's
+     hint (DEC-211); that is the one write in this part.
+
+**Apply.** Each step leaves a valid state.
+
+6. `(forget-cell-windows wm source-cell windows)`.
+7. `(expect-departure source-cell windows)`.
+8. `(store-edited-trees destination-cell destination-tree source-cell
+   source-tree)`.
+9. When there is a seat, `remember-window` each of `ordered`, in order, in
    the destination cell (DEC-213, DEC-216).
-8. Return `arriving`.
+10. `tidy-contexts`, then return `arriving`.
 
 ```mermaid
 sequenceDiagram
   participant C as command
   participant M as move-container-to-context
   participant D as destination cell
-  participant H as commanding seat's history
+  participant H as seat histories
   participant S as source cell
   C->>M: container, destination, source
   M->>S: read windows, focus history
   M->>D: read which windows it holds
   M->>D: entry-position (takes the hint)
-  M->>D: edit-tree: insert the stripped container
-  M->>S: leave-cell: remove windows, forget occurrences, tidy
-  Note over M,S: if leave-cell unwinds, the destination tree is put back
-  M->>H: remember arriving windows, most recent first
+  Note over M: compute both stamped trees, store neither
+  M->>H: forget the source occurrences (every seat)
+  M->>S: drop the plan, clear the hint
+  M->>D: store tree
+  M->>S: store tree
+  M->>H: remember arrivals (commanding seat), most recent first
   M-->>C: arriving windows
 ```
 
-### Failure
+### What an unwind leaves
 
-Between step 5 and the end of step 6 the container, and every container
-inside it, is in both trees. That state must not survive the command. The
-manage sequence publishes whatever a command leaves, also when it unwinds,
-and the restart codec (SL-017) rejects a snapshot in which a container id
-appears twice; the saver would then keep its last good file until the
-duplicate went away. A single-window move has no such state: a window in two
-contexts is valid.
+| unwind during | state left |
+|---|---|
+| checks, or prepare | nothing changed, except that the destination's hint may have been taken and an id may have been minted and not used |
+| step 6 or 7 | the move has not happened; seats have lost focus history for the container's windows in the source, and the source's plan and hint may be gone. The next manage sequence plans the cell again |
+| step 9 | the move has happened; some arrivals have no history entry for the commanding seat, as for a window no seat has focused |
+| step 10 | the move has happened; the context sequence is not tidied until the next command that tidies it |
 
-So the two tree writes succeed together or not at all:
+Step 8 is two slot writes; nothing in it can signal. Only the WM thread
+touches this state (ADR-002), so nothing else runs between them.
 
-```lisp
-(let ((before (cell-tree destination-cell))
-      (left nil))
-  (unwind-protect
-       (progn (edit-tree destination-cell ...)   ; step 5
-              (leave-cell wm source-cell windows) ; step 6
-              (setf left t))
-    (unless left
-      (edit-tree destination-cell (constantly before)))))
-```
-
-`before` is the stamped tree the cell held, so putting it back mints
-nothing. The history writes come after both trees are settled (step 7), so
-an unwind leaves no occurrence to take back. Two things are not restored,
-and neither breaks an invariant: the destination's hint, once taken, is
-gone; and if `leave-cell` unwinds after it removed the windows from the
-source tree but before it returned, the windows are in neither tree. They
-are then orphans, which `attach-orphans` recovers.
-
-If the insert itself signals, nothing has been written but the hint.
+The windows are never orphaned, so the no-context warning of
+`detach-from-context` has no counterpart here.
 
 ### Why this is not `move-to-context` generalised
 
 A window occurrence can float, and a tiled window's marks sit on the child
 that `tree-insert` builds anew, so `move-to-context` has a floating branch
 and re-applies marks. A container holds tiles only and its windows' marks
-travel inside it. The two paths share what is common: the arrival rule
-(`entry-position`) and the departure (`leave-cell`, through
-`detach-from-context` for the window).
+travel inside it. The window path also runs as attach, then detach, each
+complete in itself, which is valid for a window (it may be in two contexts)
+and not for a container. The two paths share the arrival rule
+(`entry-position`) and the forgetting of occurrences (`forget-cell-windows`).
 
 ### What each rule gives
 
@@ -340,11 +374,11 @@ travel inside it. The two paths share what is common: the arrival rule
 | some overlap | overlapping windows keep their place, marks, layer and history entry in the destination; the rest arrive with the structure; all leave the source | DEC-210, DEC-213 |
 | all overlap | nothing is inserted and the hint is not taken; the windows leave the source | DEC-210 |
 | destination has a `:beside` hint on its anchor | the container is placed by the hint, and the hint is taken | DEC-211 |
-| destination is the trailing context | the final tidy appends a new trailing context | DEC-099 |
+| destination is the trailing context | the tidy in step 10 appends a new trailing context | DEC-099 |
 | source emptied, user stays | the source is current, so it remains | DEC-099 |
 | source emptied, user follows (carry) | the switch that follows tidies it away when it is unnamed | DEC-099 |
 | another seat focused a moved window | its source occurrences are forgotten; it gets none in the destination | DEC-216 |
-| the source's hint targeted a moved window | cleared by `cell-remove-windows` | DEC-025 |
+| the source's hint targeted a moved window | cleared by `expect-departure` | DEC-025 |
 
 ### Boundary conditions
 
@@ -352,8 +386,6 @@ travel inside it. The two paths share what is common: the arrival rule
   the policy alone decides); the history writes are skipped.
 - **Destination is current.** Not reachable from the commands. The windows
   are still appended to the back of the history and the focus is left alone.
-- **The no-context warning** in `leave-cell` cannot fire for a container
-  move: every window is in the destination before the source lets go.
 - **Marks.** A mark belongs to an occurrence (DEC-153). Arriving windows keep
   theirs because their children travel. Overlapping windows keep the
   destination's and lose the source's.
@@ -392,12 +424,19 @@ new-window policy itself; none reads `*new-window-policy*` (STD-001).
   changes
 - the root, a container of another tree, and `destination` = `source` change
   nothing
-- when the departure from the source unwinds, the destination holds the tree
-  it held before, no container id is in both trees, and the restart codec
-  encodes and decodes the WM's state. The plan chooses how the test makes
-  the departure signal; no hook is added to shipped code for it
-- `detach-from-context` behaves as before, the no-context warning included
-  (existing tests stay green)
+- an early fault: the WM's minter signals while the destination tree is
+  prepared (a `:beside` hint whose grouping needs a new id). Both trees and
+  every seat's history are as before
+- a late fault: the minter signals in the final tidy (the destination is the
+  trailing context, so the tidy adds a context). The container is in the
+  destination with its structure, the source has lost it, every history
+  entry names a window its cell holds, no id is in two trees, and the
+  restart codec encodes and decodes the state
+- both faults come from a minter the test passes to `make-test-wm`; no hook
+  is added to shipped code. Steps 6 and 7 have no such seam: that an unwind
+  there leaves a valid state rests on the table above, not on a test
+- `detach-from-context` and `cell-remove-windows` behave as before (existing
+  tests stay green)
 
 <!-- doctrine:section sec-commands -->
 ## Commands and the kept outline
@@ -564,8 +603,8 @@ on the default keymap or on default variable values (STD-001).
 | `src/model/tree.lisp` | `remove-window` → `remove-item`; `tree-insert` parameter and docstring |
 | `src/model/selection.lisp` | new `arrived-selection` |
 | `src/model/focus-history.lisp` | new `recent-first` |
-| `src/wm/context.lisp` | new `leave-cell`, extracted from `detach-from-context`; new `move-container-to-context` |
-| `src/wm/cell.lisp` | docstring: "the WM's minter" |
+| `src/wm/context.lisp` | new `forget-cell-windows`, used by `detach-from-context`; new `move-container-to-context` |
+| `src/wm/cell.lisp` | new `edited-tree`, `store-edited-trees`, `expect-departure`; header rule on tree writers; docstring: "the WM's minter" |
 | `src/commands/commands.lisp` | new `item-to-adjacent`, `move-item`, `carry-item`, `outline-arrived`; `carry-window` removed; four commands rewired; docstrings |
 | `src/packages.lisp` | exports for the new names (`remove-window` is not exported) |
 | `README.md` | the move and carry keys act on the selected item |
@@ -584,7 +623,9 @@ behaviour. So POL-002's perturbation run needs no new row.
 | ADR-004 §4 | each cell's tree is normalised once per edit; the root is never collapsed |
 | ADR-005, REQ-007 | membership stays per window; no window twice in a cell |
 | DEC-085 | the container keeps its id; no id is in two trees once the command returns |
-| DEC-096 | destination first, then the source, the two tree writes together or not at all; arrivals go to the back of the history |
+| DEC-096 | no window is ever in no context: both trees are stored together; arrivals go to the back of the history |
+| DEC-095 | no history entry names a window its cell does not hold, at any step |
+| ADR-002 | only the WM thread touches the state, so the paired store is not interleaved |
 | DEC-153 | an existing destination occurrence keeps its marks and layer |
 | DEC-158, DEC-073, DEC-069, DEC-176 | subject, kept selection, voiding, and finding the item again |
 | DEC-210 to DEC-216 | this slice's decisions, each cited where it applies |
