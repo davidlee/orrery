@@ -87,11 +87,13 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Next / Prior     (Page Down / Page Up) next-context / previous-context:
 ;;                    switch to the next / previous context in the sequence
 ;;   Shift+Next / Shift+Prior  carry-to-next-context / carry-to-previous-context:
-;;                    move the focused window to the next / previous context
-;;                    and follow it there
+;;                    move the selected item (the outlined container, else the
+;;                    focused window) to the next / previous context and
+;;                    follow it there
 ;;   Ctrl+Shift+Next / Ctrl+Shift+Prior  move-to-next-context /
-;;                    move-to-previous-context: move the focused window to the
-;;                    next / previous context; the user stays where they are
+;;                    move-to-previous-context: move the selected item (the
+;;                    outlined container, else the focused window) to the next
+;;                    / previous context; the user stays where they are
 ;;   Ctrl+Next / Ctrl+Prior  swap-context-next / swap-context-previous:
 ;;                    move this context one place later / earlier in the
 ;;                    sequence; the trailing blank context stays last

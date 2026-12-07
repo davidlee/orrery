@@ -536,3 +536,28 @@ changed nothing leaves equal."
 (defun hint-destination (wm name &optional (side :bottom))
   "Give WM's destination cell an insertion hint on the window named NAME."
   (set-hint (destination-cell wm) (first (registered-windows wm name)) side))
+
+;;; The commands on the selected item: the one seat, a selection made with
+;;; select-parent, a switch that is previewing.
+
+(defun wm-seat (wm)
+  "The one seat of WM."
+  (first (wm-seats wm)))
+
+(defun select-up (wm levels &optional seat)
+  "Run select-parent LEVELS times on WM, as SEAT; return WM."
+  (dotimes (i levels wm)
+    (run-command-as wm seat #'select-parent)))
+
+(defun outlined-move-wm (levels &rest container-move-wm-arguments)
+  "A CONTAINER-MOVE-WM of CONTAINER-MOVE-WM-ARGUMENTS whose primary seat has
+outlined the container LEVELS above the window it focuses in the source."
+  (select-up (apply #'container-move-wm container-move-wm-arguments) levels))
+
+(defun preview-candidate (wm)
+  "Start the switcher on the primary seat of WM, previewing its previous window;
+return WM."
+  (let ((seat (wm-seat wm)))
+    (enter-mode seat '*test-release-keymap*
+                (start-switch (history-in (seat-history seat) (current-cell wm))))
+    wm))

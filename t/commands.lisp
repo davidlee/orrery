@@ -574,19 +574,10 @@ first."
   (focus-seats-in-cell
    (make-test-wm :tree form :seats (list (apply #'make-focused-seat :seat-proxy history)))))
 
-(defun select-up (wm levels &optional seat)
-  "Run select-parent LEVELS times on WM, as SEAT; return WM."
-  (dotimes (i levels wm)
-    (run-command-as wm seat #'select-parent)))
-
 (defun form-after-cycles (wm cycles &optional seat)
   "The literal for WM's tree after cycle-rule ran CYCLES times as SEAT."
   (dotimes (i cycles (cell-form wm))
     (run-command-as wm seat #'cycle-rule)))
-
-(defun wm-seat (wm)
-  "The one seat of WM."
-  (first (wm-seats wm)))
 
 (test two-select-parents-then-set-rule-change-the-grandparent
   (let ((wm (select-up (history-wm *three-level-form* 'c) 2)))
@@ -1654,14 +1645,6 @@ first."
   (loop repeat times
         collect (progn (run-command wm command)
                        (focused-name wm))))
-
-(defun preview-candidate (wm)
-  "Start the switcher on the primary seat of WM, previewing its previous window;
-return WM."
-  (let ((seat (wm-seat wm)))
-    (enter-mode seat '*test-release-keymap*
-                (start-switch (history-in (seat-history seat) (current-cell wm))))
-    wm))
 
 ;;; focus-next and focus-previous keep to the layer
 

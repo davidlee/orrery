@@ -677,30 +677,70 @@ the current one, if there is a window and one."
   "Switch to the context after the current one in the sequence."
   (to-adjacent :next #'switch-context))
 
+(defun item-to-adjacent (direction function)
+  "Call FUNCTION with the current seat's selected item, then the adjacent
+context DIRECTION of the current one, if there is an item other than the root
+and a context."
+  (let ((seat (current-seat)))
+    (when seat
+      (let* ((cell (current-cell))
+             (tree (cell-tree cell))
+             (item (selected-item (seat-selection seat) tree
+                                  (seat-focus seat cell)
+                                  (seat-stored-history seat))))
+        (when (and item (not (eq item tree)))
+          (to-adjacent direction
+                       (lambda (context) (funcall function item context))))))))
+
+(defun move-item (item context)
+  "Move ITEM from the current context to CONTEXT: a container by
+MOVE-CONTAINER-TO-CONTEXT, returning the windows that arrived; a window by
+MOVE-WINDOW."
+  (if (container-p item)
+      (move-container-to-context *wm* (current-seat) item context
+                                 (current-context))
+      (move-window item context)))
+
+(defun carry-item (item context)
+  "Move ITEM to CONTEXT, follow it there with the focus on the window that
+was focused, and keep a moved container outlined (DEC-214)."
+  (let* ((focus (focused-window))
+         (source-cell (current-cell))
+         (arrived (move-item item context)))
+    (unless (cell-holds-window-p source-cell focus)
+      (focus-in-context focus context)
+      (when (container-p item)
+        (outline-arrived arrived focus context)))))
+
+(defun outline-arrived (windows window context)
+  "Make the current seat's selection stand for the item WINDOWS arrived in
+CONTEXT's tree as, through WINDOW (see ARRIVED-SELECTION). Nothing without a
+seat."
+  (let ((seat (current-seat)))
+    (when seat
+      (setf (seat-selection seat)
+            (arrived-selection windows (cell-tree (context-cell context)) window
+                               (seat-stored-history seat))))))
+
 (defcommand move-to-previous-context ()
-  "Move the focused window to the context before the current one; the user
-stays."
-  (window-to-adjacent :previous #'move-window))
+  "Move the selected item: the outlined container, else the focused window, to
+the context before the current one; the user stays."
+  (item-to-adjacent :previous #'move-item))
 
 (defcommand move-to-next-context ()
-  "Move the focused window to the context after the current one; the user
-stays."
-  (window-to-adjacent :next #'move-window))
-
-(defun carry-window (window context)
-  "Move WINDOW from the current context to CONTEXT and follow it there."
-  (move-window window context)
-  (focus-in-context window context))
+  "Move the selected item: the outlined container, else the focused window, to
+the context after the current one; the user stays."
+  (item-to-adjacent :next #'move-item))
 
 (defcommand carry-to-previous-context ()
-  "Move the focused window to the context before the current one; the user
-follows it there."
-  (window-to-adjacent :previous #'carry-window))
+  "Move the selected item: the outlined container, else the focused window, to
+the context before the current one; the user follows it there."
+  (item-to-adjacent :previous #'carry-item))
 
 (defcommand carry-to-next-context ()
-  "Move the focused window to the context after the current one; the user
-follows it there."
-  (window-to-adjacent :next #'carry-window))
+  "Move the selected item: the outlined container, else the focused window, to
+the context after the current one; the user follows it there."
+  (item-to-adjacent :next #'carry-item))
 
 (defcommand attach-to-previous-context ()
   "Attach the focused window to the context before the current one as well."

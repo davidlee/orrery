@@ -1744,3 +1744,183 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (multiple-value-bind (saved notes problem) (round-trip (state-snapshot wm))
         (declare (ignore saved notes))
         (is (null problem) "the restart codec encodes and decodes the state")))))
+
+;;; The move and carry commands on the selected item (SL-018, DEC-210 to
+;;; DEC-216): the outlined container, else the focused window. Each test makes
+;;; the selection with select-parent, as a user does, and runs the command
+;;; through RUN-COMMAND. The destination, "dest", is the next context; it places
+;;; an arrival by :last (CONTAINER-MOVE-WM).
+
+(defun outlined-name-form (wm)
+  "The literal, with window names, of the container WM's primary seat has
+outlined in its current cell, or NIL when none is."
+  (let ((container (selected-container wm)))
+    (and container (sublis (mapcar (lambda (window) (cons window (window-proxy window)))
+                                   (tree-windows container))
+                           (tree-form container)))))
+
+(test move-to-next-context-moves-the-outlined-container-and-the-user-stays-with-no-outline
+  (let* ((wm (outlined-move-wm 1 :source-focus '(:b) :destination-tree '(share-h () :x)))
+         (home (current-context wm))
+         (selection (seat-selection (current-seat wm))))
+    (is (null (command-warnings wm #'move-to-next-context)))
+    (is (eq selection (seat-selection (current-seat wm))) "the move wrote no selection")
+    (is (equal `(share-h () :x ,*moved-form*) (cell-proxy-form (destination-cell wm))))
+    (is (equal '(share-h () :a :e) (cell-proxy-form (current-cell wm))))
+    (is (eq home (current-context wm)) "the user did not follow the container")
+    (is (null (selected-container wm)))))
+
+(test carry-to-next-context-moves-the-outlined-container-and-focuses-the-window-that-was-focused
+  (let* ((wm (outlined-move-wm 1 :source-focus '(:b) :destination-tree '(share-h () :x)))
+         (source (current-cell wm)))
+    (is (null (command-warnings wm #'carry-to-next-context)))
+    (is (equal `(share-h () :x ,*moved-form*) (cell-proxy-form (destination-cell wm))))
+    (is (equal '(share-h () :a :e) (cell-proxy-form source)))
+    (is (eq (destination-context wm) (current-context wm)) "the user followed the container")
+    (is (eq (first (registered-windows wm :b)) (primary-focus wm)))))
+
+(test after-carry-the-same-container-is-outlined-and-a-second-carry-moves-it-again
+  (let* ((*rules* '(share-h share-v))
+         (wm (outlined-move-wm 1 :source-focus '(:b) :destination-tree '(share-h () :x)))
+         (moved-id (container-id (moving-container wm)))
+         (trailing (trailing-context wm)))
+    (setf (context-new-window-policy trailing) :last)
+    (command-warnings wm #'carry-to-next-context)
+    (is (equal *moved-form* (outlined-name-form wm)))
+    (is (equal moved-id (container-id (selected-container wm))))
+    (command-warnings wm #'carry-to-next-context)
+    (is (eq trailing (current-context wm)))
+    (is (equal `(share-h () ,*moved-form*) (cell-proxy-form (context-cell trailing))))
+    (is (equal '(share-h () :x) (cell-proxy-form (destination-cell wm))))
+    (is (equal *moved-form* (outlined-name-form wm)))))
+
+(test after-carry-of-a-container-that-collapsed-to-an-inner-container-that-container-is-outlined
+  ;; the destination holds b and g, so only c and d arrive: the master-stack
+  ;; collapses to the share-v that held them
+  (let ((wm (outlined-move-wm 2 :source-focus '(:c) :destination-focus '(:x)
+                                :destination-tree '(share-h () :x :b :g))))
+    (command-warnings wm #'carry-to-next-context)
+    (is (equal '(share-h () :x :b :g (share-v () :c :d)) (cell-proxy-form (destination-cell wm))))
+    (is (eq (first (registered-windows wm :c)) (primary-focus wm)))
+    (is (equal '(share-v () :c :d) (outlined-name-form wm)))))
+
+(test after-carry-of-a-container-that-collapsed-to-one-window-nothing-is-outlined
+  ;; only d arrives
+  (let ((wm (outlined-move-wm 2 :source-focus '(:d) :destination-focus '(:x)
+                                :destination-tree '(share-h () :x :b :c :g))))
+    (command-warnings wm #'carry-to-next-context)
+    (is (equal '(share-h () :x :b :c :g :d) (cell-proxy-form (destination-cell wm))))
+    (is (eq (first (registered-windows wm :d)) (primary-focus wm)))
+    (is (null (selected-container wm)))))
+
+(test carry-focuses-an-overlapping-focused-window-where-it-was-and-outlines-nothing
+  ;; the destination already tiles b, the focused window; c d g arrive
+  (let ((wm (outlined-move-wm 1 :source-focus '(:b) :destination-focus '(:x :b)
+                                :destination-tree '(share-h () :x :b))))
+    (command-warnings wm #'carry-to-next-context)
+    (is (equal `(share-h () :x :b (master-stack (:ratio 3/5) (share-v () :c :d) :g))
+               (cell-proxy-form (destination-cell wm))))
+    (is (eq (destination-context wm) (current-context wm)))
+    (is (eq (first (registered-windows wm :b)) (primary-focus wm)))
+    (is (null (selected-container wm)))))
+
+(test carry-when-the-destination-holds-every-window-leaves-it-unchanged-and-focuses-the-window-there
+  (let* ((wm (outlined-move-wm 1 :source-focus '(:b) :destination-focus '(:x)
+                                 :destination-tree '(share-h () :x :b :c :d :g)))
+         (source (current-cell wm))
+         (destination (destination-cell wm)))
+    (hint-destination wm :x)
+    (command-warnings wm #'carry-to-next-context)
+    (is (equal '(share-h () :a :e) (cell-proxy-form source)))
+    (is (equal '(share-h () :x :b :c :d :g) (cell-proxy-form destination)))
+    (is (equal (list (first (registered-windows wm :x)) :bottom)
+               (hint-data (cell-hint destination))))
+    (is (eq (destination-context wm) (current-context wm)))
+    (is (eq (first (registered-windows wm :b)) (primary-focus wm)))
+    (is (null (selected-container wm)))))
+
+(test during-a-pending-switch-a-command-moves-the-previewed-window-only
+  (let ((wm (preview-candidate (outlined-move-wm 1 :source-focus '(:a :b)
+                                                   :destination-tree '(share-h () :x)))))
+    (command-warnings wm #'move-to-next-context)
+    (is (equal `(share-h () ,*moved-form* :e) (cell-proxy-form (current-cell wm))))
+    (is (equal '(share-h () :x :a) (cell-proxy-form (destination-cell wm))))))
+
+(test during-a-pending-switch-previewing-the-selections-own-window-a-command-moves-the-outlined-container
+  (let ((wm (outlined-move-wm 1 :source-focus '(:a :b) :destination-tree '(share-h () :x))))
+    (preview-candidate wm)
+    (step-switch (current-seat wm) :previous)
+    (command-warnings wm #'move-to-next-context)
+    (is (equal '(share-h () :a :e) (cell-proxy-form (current-cell wm))))
+    (is (equal `(share-h () :x ,*moved-form*) (cell-proxy-form (destination-cell wm))))))
+
+(test with-the-root-outlined-move-and-carry-change-nothing-and-do-not-switch
+  (let* ((wm (outlined-move-wm 2 :source-focus '(:b) :destination-tree '(share-h () :x)))
+         (home (current-context wm))
+         (before (context-state wm)))
+    (is (null (command-warnings wm #'move-to-next-context)))
+    (is (null (command-warnings wm #'carry-to-next-context)))
+    (is (equal before (context-state wm)))
+    (is (eq home (current-context wm)))))
+
+(test a-refused-carry-of-a-window-does-not-switch
+  (let ((wm (container-move-wm :source-focus '(:a) :destination-tree '(share-h () :x))))
+    (setf (window-closed-p (first (registered-windows wm :a))) t)
+    (let ((home (current-context wm))
+          (before (context-state wm))
+          (selection (seat-selection (current-seat wm))))
+      (is (= 1 (length (command-warnings wm #'carry-to-next-context))))
+      (is (equal before (context-state wm)))
+      (is (eq selection (seat-selection (current-seat wm))))
+      (is (eq home (current-context wm))))))
+
+(test a-refused-carry-of-a-container-does-not-switch
+  (let ((wm (outlined-move-wm 1 :source-focus '(:b) :destination-tree '(share-h () :x))))
+    (setf (window-closed-p (first (registered-windows wm :c))) t)
+    (let ((home (current-context wm))
+          (before (context-state wm))
+          (selection (seat-selection (current-seat wm))))
+      (is (= 1 (length (command-warnings wm #'carry-to-next-context))))
+      (is (equal before (context-state wm)))
+      (is (eq selection (seat-selection (current-seat wm))))
+      (is (eq home (current-context wm))))))
+
+(test a-refused-carry-of-a-container-whose-focused-window-the-destination-holds-does-not-switch
+  (let ((wm (outlined-move-wm 1 :source-focus '(:b) :destination-focus '(:b)
+                                :destination-tree '(share-h () :b))))
+    (setf (window-closed-p (first (registered-windows wm :c))) t)
+    (let ((home (current-context wm))
+          (before (context-state wm))
+          (selection (seat-selection (current-seat wm))))
+      (is (= 1 (length (command-warnings wm #'carry-to-next-context))))
+      (is (equal before (context-state wm)))
+      (is (eq selection (seat-selection (current-seat wm))))
+      (is (eq home (current-context wm))))))
+
+(test move-and-carry-act-on-the-focused-float
+  (flet ((float-wm ()
+           (destructuring-bind (a f) (adopted-windows :a :f)
+             (let ((wm (make-test-wm :tree (list 'share-h nil a) :floating (floats-in-box f)
+                                     :focus (list a f)
+                                     :contexts '((:name "dest")))))
+               (setf (context-new-window-policy (find-context wm "dest")) :last)
+               (register-windows wm a f)))))
+    (let* ((wm (float-wm))
+           (home (current-context wm)))
+      (command-warnings wm #'move-to-next-context)
+      (is (equal (list (first (registered-windows wm :f)))
+                 (mapcar #'first (floating-form (destination-cell wm)))))
+      (is (null (floating-form (current-cell wm))))
+      (is (eq home (current-context wm))))
+    (let ((wm (float-wm)))
+      (command-warnings wm #'carry-to-next-context)
+      (is (equal (list (first (registered-windows wm :f)))
+                 (mapcar #'first (floating-form (current-cell wm)))))
+      (is (eq (destination-context wm) (current-context wm)))
+      (is (eq (first (registered-windows wm :f)) (primary-focus wm))))))
+
+(test attach-to-next-context-with-a-container-outlined-attaches-the-focused-window-only
+  (let ((wm (outlined-move-wm 1 :source-focus '(:b) :destination-tree '(share-h () :x))))
+    (command-warnings wm #'attach-to-next-context)
+    (is (equal '(share-h () :x :b) (cell-proxy-form (destination-cell wm))))
+    (is (equal `(share-h () :a ,*moved-form* :e) (cell-proxy-form (current-cell wm))))))
