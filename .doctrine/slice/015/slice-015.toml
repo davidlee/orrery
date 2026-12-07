@@ -1,7 +1,7 @@
 id = 15
 slug = "window-extension-attributes"
 title = "Window extension attributes: external tools set key/value tags, queries list them"
-status = "ready"
+status = "done"
 created = "2026-12-06"
 updated = "2026-12-06"
 tags = []

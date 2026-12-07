@@ -1,0 +1,46 @@
+memory_uid = "mem_01a24d2211917382a528cf92f972f684"
+memory_key = "mem.fact.orrery.perturb-16way-timing-flake"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Whole-set perturbation flakes on a timing test under 16-way load"
+summary = "just perturb (all rows at once) can redden SWITCH-TIMING-IS-UNDER-THE-BOUND from load, not code; the same rows pass serially or at ≤4 concurrent"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["area:process", "area:tests"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "4d17ece7c057fa6437808c1860c55d9f93116eae"
+ref_name = ""
+checkout_state_id = "7651d462525c671324de40f29fe035aeffbbb9505ed3f33b5e0f338f1e5d3cca"
+base_commit = "aae9db1b85e7f5e4ad5957dcaeb79e6d1516286e"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-069"
+

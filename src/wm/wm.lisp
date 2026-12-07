@@ -17,7 +17,9 @@
   (app-id nil)                     ; the last app id river sent: a string or nil
   (fullscreen-requested-p nil)     ; the client asked to be fullscreen
   (maximize-requested-p nil)       ; the client asked to be maximised
-  (informed-zoom nil))             ; what orrery last told the client
+  (informed-zoom nil)              ; what orrery last told the client
+  (attributes nil))                ; a sorted alist of key string to a string
+                                   ; or strings of them, or nil
 
 (setf (documentation 'window-id 'function)
       "The id WINDOW was given when river announced it: a name ORRERY minted,
@@ -45,6 +47,15 @@ It is meant to be set in the init file.")
 (defun window-label (window)
   "What to call WINDOW: its title; without one, its app id; without either, \"\"."
   (or (window-title window) (window-app-id window) ""))
+
+(defun write-window-attributes (window payload)
+  "Merge PAYLOAD's map into WINDOW's record, or refuse it whole."
+  (let ((new (merge-attributes (window-attributes window)
+                               (attribute-payload-map payload))))
+    (if (within-record-bounds-p new)
+        (prog1 new (setf (window-attributes window) new))
+        (refuse "orrery: window's attributes exceed ~D keys or ~D UTF-8 bytes"
+                +max-attribute-keys+ +max-attribute-bytes+))))
 
 (defstruct (output (:constructor make-output (proxy)))
   proxy

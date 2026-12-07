@@ -521,9 +521,10 @@ DEC-173 (one write funnel).
 
 ### Open points for review
 
-- Whether SPEC-001 should advise a key convention (`org.integration/key`), or
-  leave keys wholly to the caller. This design neither enforces nor advises;
-  advice is spec's to give.
-- Whether the whole-window clear that DEC-172 declines is wanted after all. It
-  costs one command and one line in the design; it is not in this slice.
+Both were reviewed and are v1 non-goals, not open questions:
+
+- Key-convention advice (`org.integration/key`) is left to SPEC-001 and the
+  caller; this design neither enforces nor advises it.
+- No whole-window clear is added: DEC-172 declines it, and a caller removes
+  keys by naming them in a merge.
 

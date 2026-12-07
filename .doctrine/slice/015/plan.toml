@@ -32,7 +32,7 @@ exit_criteria = [
 verification = [
   { id = "VT-1", expects = "Execute new attributes unit suite: all seven design merge cases plus input non-mutation and {} identity.", test_file = "t/attributes.lisp", keywords = ["merge-attributes"], waived = false },
   { id = "VT-2", expects = "Execute parser legal-boundary/invalid-shape/null cases; independently measure JSON UTF-8 lengths, including exact8192/8193 and8193-null-vs8191 trap.", test_file = "t/control.lisp", keywords = ["parse-attributes","attribute-payload-map","string-to-octets"], waived = false },
-  { id = "VT-3", expects = "Execute dedicated-table wire success and failure requests and decoded :attributes replies, including org.acme/Project, singleton arrays and {}.", test_file = "t/control.lisp", keywords = ["org.acme/Project",":attributes","bad-arguments"], waived = false },
+  { id = "VT-3", expects = "Execute dedicated-table wire success and failure requests and decoded :attributes replies, including org.acme/Project, singleton arrays and {}.", test_file = "t/control.lisp", keywords = ["org.acme/Project","attributes","bad-arguments"], waived = false },
   { id = "VA-1", expects = "Inspect ASDF load/test reachability, exact model exports and helper ownership; execute just gate in a fresh image and retain red/green/refactor and zero-warning evidence." },
   { id = "VA-2", expects = "Perform the three EX-7 negative controls with forced compile/load in fresh images; retain failure-to-candidate correspondence, restore byte-for-byte and rerun green. Grep proposed helper names across both suites before defining them." }
 ]

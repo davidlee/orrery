@@ -352,7 +352,8 @@ caught."
     ((:id :string :integer) (or value 'null))
     (:boolean (not (null value)))
     ((:ids :strings) (coerce (or value '()) 'vector))
-    (:objects (coerce (mapcar #'encode-object (or value '())) 'vector))))
+    (:objects (coerce (mapcar #'encode-object (or value '())) 'vector))
+    (:attributes (encode-attributes value))))
 
 (defun encode-item (fields item)
   "ITEM encoded as an object of FIELDS in field order."

@@ -167,7 +167,12 @@ caller-owned memory, and shared memory."))
    #:call #:make-call #:call-p #:call-entry #:call-arguments #:call-lines-p
    #:parse-request #:validate-request #:perform-call
    #:outcome-reply #:error-reply #:request-error-reply #:encode-reply
-   #:snake-case #:encode-item #:item-line)
+   #:snake-case #:encode-item #:item-line
+   ;; attributes
+   #:attribute-payload #:attribute-payload-map #:merge-attributes
+   #:parse-attributes #:within-record-bounds-p
+   #:+max-attribute-key-length+ #:+max-attribute-value-length+
+   #:+max-attribute-array-length+ #:+max-attribute-keys+ #:+max-attribute-bytes+)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 
@@ -213,6 +218,7 @@ mailbox and gate locks."))
    #:window-closed-p #:window-title #:window-app-id #:window-label
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-zoom-requested-p
+   #:window-attributes #:write-window-attributes
    ;; the client requests orrery honours, and the state they record
    #:*client-maximize* #:client-requests #:record-lost-fullscreen
    ;; seats and their focus
@@ -354,6 +360,7 @@ mailbox and gate locks."))
    #:attach-to-previous-context #:attach-to-next-context
    #:last-context #:attach-orphans #:pick-orphan
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
+   #:set-window-attributes
    ;; the style
    #:set-style
    ;; test hooks: used only by the tests
@@ -470,4 +477,7 @@ reloaded across it.
 
 Start a fresh Lisp image once more after SL-009 lands: it adds a slot to the
 structs container, window and cell, so a running image cannot be reloaded
-across it."))
+across it.
+
+Start a fresh Lisp image once more after SL-015 lands: it adds a slot to the
+struct window, so a running image cannot be reloaded across it."))

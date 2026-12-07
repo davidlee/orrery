@@ -31,8 +31,8 @@ in its cell."
 
 (defun window-item (window)
   "WINDOW as a plist for a window query: its id, app id and raw title, whether
-the current seat focuses it, and the ids of the contexts holding it, in
-sequence order."
+the current seat focuses it, the ids of the contexts holding it, in sequence
+order, and its attributes."
   (list :id (window-id window)
         :app-id (window-app-id window)
         :title (window-title window)
@@ -41,7 +41,8 @@ sequence order."
                           (let ((holding (window-contexts *wm* window)))
                             (remove-if-not (lambda (context)
                                              (member context holding))
-                                           (context-sequence *wm*))))))
+                                           (context-sequence *wm*))))
+        :attributes (window-attributes window)))
 
 (defmacro define-window-query (name doc windows)
   "Define NAME as a query, documented by DOC, serving a WINDOW-ITEM for each
@@ -49,14 +50,15 @@ window of the list the form WINDOWS returns."
   `(defquery ,name ()
      ,doc
      (:fields (id :id) (app-id :string) (title :string) (focused :boolean)
-              (contexts :ids))
+              (contexts :ids) (attributes :attributes))
      (:line title app-id id)             ; the designator last (DEC-178)
      (mapcar #'window-item ,windows)))
 
 (define-window-query windows
   "Every adopted, open window, with its id, app id and raw title (null when it
-has none), whether the current seat focuses it, and the ids of the contexts
-holding it (empty for an orphan)."
+has none), whether the current seat focuses it, the ids of the contexts holding
+it (empty for an orphan), and its attributes: a JSON object of key to a string
+or an array of strings, {} when the window has none."
   (remove-if-not (lambda (window) (attachable-p *wm* window))
                  (wm-windows *wm*)))
 

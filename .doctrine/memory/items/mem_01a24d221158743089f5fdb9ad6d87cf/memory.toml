@@ -1,0 +1,50 @@
+memory_uid = "mem_01a24d221158743089f5fdb9ad6d87cf"
+memory_key = "mem.fact.lisp.fiveam-nth-value-noop"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "FIVEAM:IS makes (is (not (nth-value 1 ...))) always pass"
+summary = "FIVEAM:IS rewrites (is (not (nth-value 1 (gethash k h)))) into a form that is always true; assert (is (null (nth-value 1 ...))) instead"
+created = "2026-12-06"
+updated = "2026-12-06"
+
+[scope]
+paths = ["t/"]
+globs = []
+commands = []
+tags = ["area:tests"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "4d17ece7c057fa6437808c1860c55d9f93116eae"
+ref_name = ""
+checkout_state_id = "31c56872b3a7298309a9109f495ad13fb98cfa1d8b40c34ff12ce1066164dc85"
+base_commit = "aae9db1b85e7f5e4ad5957dcaeb79e6d1516286e"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-069"
+
+[[source]]
+kind = "backlog"
+ref = "ISS-018"
+
