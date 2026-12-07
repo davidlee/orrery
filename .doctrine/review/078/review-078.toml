@@ -73,7 +73,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "contested"
 severity = "major"
 title = "Ids stand in two trees between insert and leave; failure path unstated"
 detail = "pi (decisions brief): invariant says ids leave 'in the same operation' but the insert precedes leave-cell; what happens if a later step signals is not stated; a failed insert has already taken the hint."
@@ -104,6 +104,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted: the duplicate-id state must not survive the command, because manage publishes on unwind and the SL-017 codec rejects it. § The move between cells, steps and Failure (design revision 41): the insert and leave-cell run under an unwind-protect that puts the destination's prior stamped tree back unless leave-cell returned; the history writes move after both trees are settled (new step 7), so nothing else needs taking back. Not restored, stated: the taken hint; and windows removed from the source tree by a leave-cell that unwinds late are orphans (attach-orphans recovers them), which breaks no invariant. The earlier 'same shape as a single-window move' claim is withdrawn. Test added: the departure unwinds; assert the destination's prior tree, no id in both trees, and a codec round trip. This supersedes the F-5(c) toleration."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Revision 41 passes the original early-failure replay: the proposed unwind-protect restored the prior destination tree, and the snapshot published by actual manage cleanup decoded. It fails the later boundary within LEAVE-CELL (design.md:303–322,587). With source share-h[a,share-v[b,c]] and a blank trailing destination, the scratch SBCL probe ran the actual CELL-REMOVE-WINDOWS, actual history cleanup, and actual TIDY-CONTEXTS with a minter fault when appending the replacement trailing context. The cleanup reverted the graft after the source cut had committed. Both windows became orphans and their pane disappeared. A second run injected STORAGE-CONDITION after CELL-REMOVE-WINDOWS and before FORGET-OCCURRENCES. The published snapshot still decoded but the live seat and saved history still focused b in the source, which no longer held b. This violates DEC-095's membership invariant and DEC-096's move guarantee even though no ID is duplicated. ATTACH-ORPHANS attaches windows individually and cannot restore the pane. Also, the proposed EDIT-TREE cleanup re-runs the recursive, allocating STAMP-IDS on the old tree even when every ID is already present (src/wm/cell.lisp:101–105, src/model/tree.lisp:284–295). Define a commit boundary around the prepared tree/history state or restore all state that a failed move can have changed. Exercise early and late faults and assert pane/membership and history consistency as well as codec acceptance."
 
 [[finding]]
 id = "F-4"
@@ -475,7 +480,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-20"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A pending switch can still resolve to the entire outlined container"
 detail = "The subject table promises the previewed window whenever a switch is pending (design.md:386–399, following F-14). The instructed resolver, SELECTED-ITEM with effective focus and stored history, can instead return the outlined pane. With source share-h[a, share-v[b,c]], focus b and outline share-v. Start a switch over [b,a], then step back to b without committing. The stored history and tree have not changed, so SELECTION-LEVEL accepts the selection again (src/model/selection.lisp:32–54,130–144; src/model/switch.lisp:16–35,62–67; src/wm/seat.lisp:37–72). An SBCL probe with the actual resolver returned a when previewing a, and share-v[b,c] after returning to b with the switch still pending. The current adjacent commands resolve one window (src/commands/commands.lisp:664–703), and the same registered commands can be invoked via control during the preview. A root outline gives a second mismatch: the draft resolver would refuse to act on b. Make the pending-switch policy explicit in the resolver or revise the table to deliberately adopt the live-outline behavior. Exercise both preview candidates through the command entry point and assert what leaves the source."
@@ -492,9 +497,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified: the outline is drawn from the same resolver with effective focus and stored history (desired-chrome, src/wm/wm.lisp), so stepping a preview back to the selection's window re-applies the selection. The table is revised to adopt that deliberately, as one rule: previewing another window gives that window; previewing the selection's own window gives the outlined container, or nothing for the root. Reason: the command acts on what is drawn, the DEC-158 in-context verbs already behave so, and DEC-212 adds no new resolver case. Tests added through the command for both preview candidates, asserting what left the source."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at the design level on revision 41. An SBCL replay with the existing seat, switch, and selection functions gave window a while previewing a, the outlined pane after wrapping to b without committing, and no target after the same wrap with the root outlined. This matches the corrected resolver table when the saved tree and history still apply (design.md:417–441; src/wm/seat.lisp:37–72; src/model/selection.lisp:32–40,130–144). The two required command tests compare the windows removed, so always-window and always-container resolvers fail opposite cases (design.md:545–548)."
+
 [[finding]]
 id = "F-21"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Carry tests can miss a successful move when every window overlaps"
 detail = "The all-overlap move returns NIL even after a successful source cut (design.md:263–271,314). Carry must still follow, focus the old window at its existing destination occurrence, and leave no outline (DEC-210, DEC-213, DEC-214). The all-overlap case in the WM tests only checks the L2 move (design.md:354–355), and the command test only requires that the focused window overlap (500–501), which can be satisfied with one other window arriving. In that permitted fixture, a regression that follows only when ARRIVED is non-NIL passes the proposed command checks, including all three refusals, while failing the all-overlap success. Require both partial and full overlap in the carry tests. In the full-overlap fixture assert source removal, destination hint/tree identity, switch, destination focus and absence of an outline."
@@ -510,6 +520,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. The carry tests now require both fixtures: partial overlap with the focused window overlapping, and full overlap asserting source removal, unchanged destination tree and hint, the switch, the focus at the existing occurrence, and no outline."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at the design level on revision 41. The command tests now distinguish partial overlap from a whole outlined container whose destination already holds every window (design.md:539–544). With both pane windows also in the destination and its prior focus on the other window, an SBCL harness using the source cut, history removal and actual FOCUS-IN-CONTEXT exercised both guards. The source-membership guard switched and focused the original window while preserving the destination tree and hint. Gating on the nonempty arrival list left the user in the source and failed the switch assertion despite both source memberships being removed. This was a design probe, before implementation of the command."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
