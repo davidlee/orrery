@@ -55,6 +55,24 @@
     (is-false (same-members-p (list (list 1)) (list a)))
     (is-true (same-members-p '() '()))))
 
+;;; same-set-p
+
+(test same-set-p-compares-members-by-identity-ignoring-order
+  (let ((a (list 1)) (b (list 2)) (c (list 3)))
+    (is-true (same-set-p (list a b c) (list a b c)))
+    (is-true (same-set-p (list a b c) (list c a b)))
+    (is-true (same-set-p '() '()))
+    (is-false (same-set-p (list a b) (list a b c)))
+    (is-false (same-set-p (list a b c) (list a b)))
+    (is-false (same-set-p (list a b) (list a c)))
+    (is-false (same-set-p (list (list 1)) (list a)))))
+
+(test same-set-p-counts-each-member-once
+  (let ((a (list 1)) (b (list 2)))
+    (is-false (same-set-p (list a a b) (list a b b)))
+    (is-false (same-set-p (list a a) (list a b)))
+    (is-false (same-set-p (list a b) (list a a)))))
+
 ;;; params-with
 
 (test params-with-adds-a-key

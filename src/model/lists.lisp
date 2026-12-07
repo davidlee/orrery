@@ -27,6 +27,12 @@ nil: at an end, unless WRAP goes round; when ITEM is not in LIST."
   "True when lists A and B hold the same objects in the same order."
   (and (= (length a) (length b)) (every #'eq a b)))
 
+(defun same-set-p (a b)
+  "True when lists A and B hold the same objects, each once, in any order."
+  (and (= (length a) (length b))
+       (= (length a) (length (remove-duplicates a :test #'eq)))
+       (every (lambda (x) (member x b :test #'eq)) a)))
+
 ;;; Most-recently-used lists and the sequence rules
 
 (defun mru-raise (list item)

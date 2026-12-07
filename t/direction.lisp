@@ -222,6 +222,120 @@ children of the container FORM, given INPUTS."
                 (:beside m :top nil) (:beside m :bottom nil)
                 (:entry nil :right :first) (:entry nil :left :last))))
 
+;;; master-stack over columns: swap with the master, in-column steps, the hop
+
+(defun is-hop (form window side items left-max)
+  "Check that the step of WINDOW towards SIDE in the container FORM is a hop:
+(:replace ITEMS ENTRY), ENTRY holding :left-max LEFT-MAX."
+  (let ((answer (direction-answer :step form window side)))
+    (is (and (eq :replace (first answer))
+             (equal items (second answer))
+             (eql left-max (getf (third answer) :left-max)))
+        "~S towards ~S in ~S answers ~S, not a hop to ~S with :left-max ~S"
+        window side form answer items left-max)))
+
+(test master-stack-column-windows-swap-with-the-master-on-their-facing-side
+  (is-answers (columns '(l1 l2) 'm '(r1 r2))
+              '((:step l1 :right (:swap m)) (:step l2 :right (:swap m))
+                (:step r1 :left (:swap m)) (:step r2 :left (:swap m))
+                (:step l1 :left nil) (:step l2 :left nil)
+                (:step r1 :right nil) (:step r2 :right nil))))
+
+(test master-stack-centred-master-swaps-into-the-column-it-moves-towards
+  (let ((form (columns '(l1 l2) 'm '(r1 r2))))
+    ;; the most recently focused window of that column
+    (is-answers form '((:step m :left (:swap l2)) (:step m :right (:swap r2)))
+                :history '(r2 x l2 l1))
+    (is-answers form '((:step m :left (:swap l1)) (:step m :right (:swap r2)))
+                :history '(r2 l1 l2))
+    ;; no history entry in the column: its first
+    (is-answers form '((:step m :left (:swap l1)) (:step m :right (:swap r1)))
+                :history '(x))
+    (is-answers form '((:step m :left (:swap l2)) (:step m :right (:swap r1)))
+                :history '(l2))))
+
+(test master-stack-entry-policy-picks-the-swap-partner
+  (is-answers (columns '(l1 l2) 'm '(r1 r2))
+              '((:step m :left (:swap l2)) (:step m :right (:swap r2)))
+              :history '(l1 r1) :entry-policy :last))
+
+(test master-stack-master-has-no-step-towards-an-empty-column-or-along-the-stack
+  ;; :all: the master is on the right, its right column is empty
+  (is-answers (columns '(l1 l2) 'm '())
+              '((:step m :right nil) (:step m :left (:swap l1))
+                (:step m :top nil) (:step m :bottom nil)))
+  ;; the default: the left column is empty
+  (is-answers (columns '() 'm '(r1 r2))
+              '((:step m :left nil) (:step m :right (:swap r1))))
+  (is-answers (columns '(l1) 'm '(r1))
+              '((:step m :top nil) (:step m :bottom nil))))
+
+(test master-stack-column-windows-step-along-their-own-column
+  (let ((form (columns '(l1 l2 l3) 'm '(r1 r2 r3))))
+    (is-answers form '((:step l2 :top (:before l1)) (:step l2 :bottom (:after l3))
+                       (:step l3 :top (:before l2)) (:step l1 :bottom (:after l2))
+                       (:step r2 :top (:before r1)) (:step r2 :bottom (:after r3))
+                       (:step r3 :top (:before r2)) (:step r1 :bottom (:after r2))))))
+
+(test master-stack-column-ends-do-not-step-into-the-other-column
+  ;; one window each side: nothing to hop over, and no step into the other column
+  (is-answers (columns '(l1) 'm '(r1))
+              '((:step l1 :top nil) (:step l1 :bottom nil)
+                (:step r1 :top nil) (:step r1 :bottom nil))))
+
+(test master-stack-a-hop-keeps-the-end-and-moves-the-left-count-by-one
+  (let ((form (columns '(l1 l2) 'm '(r1 r2))))
+    (is-hop form 'r1 :top '(m r1 l1 l2 r2) 3)
+    (is-hop form 'r2 :bottom '(m l1 l2 r2 r1) 3)
+    (is-hop form 'l1 :top '(m l2 l1 r1 r2) 1)
+    (is-hop form 'l2 :bottom '(m l1 r1 r2 l2) 1)))
+
+(test master-stack-hop-worked-figures
+  (is-hop (columns '(l1 l2) 'm '(r1 r2)) 'r1 :top '(m r1 l1 l2 r2) 3)
+  (is-hop (columns '(l1 l2) 'm '(r1)) 'l2 :bottom '(m l1 r1 l2) 1))
+
+(test master-stack-a-hop-keeps-the-other-params
+  (let ((answer (direction-answer :step (columns '(l1 l2) 'm '(r1 r2) :params '(:ratio 2/5))
+                                  'r1 :top)))
+    (is (eq :replace (first answer)))
+    (is (eql 3 (getf (third answer) :left-max)))
+    (is (eql 2/5 (getf (third answer) :ratio)))))
+
+(test master-stack-a-hop-never-empties-or-creates-a-column
+  ;; the only window of a column stays; the other column may still hop
+  (let ((form (columns '(l1) 'm '(r1 r2))))
+    (is-answers form '((:step l1 :top nil) (:step l1 :bottom nil)))
+    (is-hop form 'r1 :top '(m r1 l1 r2) 2)
+    (is-hop form 'r2 :bottom '(m l1 r2 r1) 2))
+  (is-answers (columns '(l1 l2) 'm '(r1))
+              '((:step r1 :top nil) (:step r1 :bottom nil)))
+  ;; side layouts: the ends of the stack answer nil as today
+  (is-answers '(master-stack () m s1 s2 s3)
+              '((:step s1 :top nil) (:step s3 :bottom nil)))
+  (is-answers (columns '(l1 l2) 'm '())
+              '((:step l1 :top nil) (:step l2 :bottom nil))))
+
+(test master-stack-a-hop-steps-from-the-visible-count
+  ;; the cap 5 exceeds the visible left count 2: the hop out of the left
+  ;; column stores 1, not 4
+  (is-hop '(master-stack (:left-max 5) m l1 l2 r1) 'l2 :bottom '(m l1 r1 l2) 1))
+
+(test master-stack-without-a-left-cap-answers-as-with-cap-0
+  (let ((capped '(master-stack (:left-max 0) m s1 s2 s3))
+        (plain '(master-stack () m s1 s2 s3)))
+    (dolist (inputs '(() (:history (s2)) (:entry-policy :last)))
+      (dolist (window '(m s1 s2 s3))
+        (dolist (side *sides*)
+          (is (equal (apply #'direction-answer :step plain window side inputs)
+                     (apply #'direction-answer :step capped window side inputs))
+              "~S towards ~S with ~S" window side inputs))))))
+
+(test master-stack-step-of-an-empty-container-answers-nil-on-every-side
+  (dolist (form '((master-stack ()) (master-stack (:left-max 1))))
+    (dolist (side *sides*)
+      (is (null (funcall (rule-handler 'master-stack :step) (tree-of form) nil side))
+          "~S towards ~S" form side))))
+
 ;;;; Directional move. See design § Directional move.
 
 (def-suite* directional-move :in :unit)
@@ -456,3 +570,124 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
     (is (equal '(run-h (:width 1/3) a c b) (move-outcome form 'b :right)))
     (is (equal '(run-h (:width 1/3) b a c) (move-outcome form 'b :left)))
     (is (eq :unchanged (move-outcome form 'c :right)))))
+
+;;; master-stack over columns: moves. See design § Handlers.
+
+(defparameter *column-moves*
+  `(("a left column window swaps with the master, moving nothing else"
+     ,(columns '(l1 l2) 'm '(r1 r2)) l1 :right ()
+     ,(columns '(m l2) 'l1 '(r1 r2)))
+    ("a right column window swaps with the master, moving nothing else"
+     ,(columns '(l1 l2) 'm '(r1 r2)) r1 :left ()
+     ,(columns '(l1 l2) 'r1 '(m r2)))
+    ("the master swaps into the left column's first window without history"
+     ,(columns '(l1 l2) 'm '(r1 r2)) m :left ()
+     ,(columns '(m l2) 'l1 '(r1 r2)))
+    ("the master swaps into the left column's most recently focused window"
+     ,(columns '(l1 l2) 'm '(r1 r2)) m :left (:history (l2 r1))
+     ,(columns '(l1 m) 'l2 '(r1 r2)))
+    ("the master swaps into the right column's most recently focused window"
+     ,(columns '(l1 l2) 'm '(r1 r2)) m :right (:history (r2 l1))
+     ,(columns '(l1 l2) 'r2 '(r1 m)))
+    ("the master swaps into the left column's last window under :entry-policy :last"
+     ,(columns '(l1 l2) 'm '(r1 r2)) m :left (:history (l1) :entry-policy :last)
+     ,(columns '(l1 m) 'l2 '(r1 r2)))
+    ("the master swaps into the right column's last window under :entry-policy :last"
+     ,(columns '(l1 l2) 'm '(r1 r2)) m :right (:history (r1) :entry-policy :last)
+     ,(columns '(l1 l2) 'r2 '(r1 m)))
+    ("a move towards a container master enters it; the emptied column is gone"
+     ,(columns '(l) '(share-v () m1 m2) '(r)) l :right ()
+     (master-stack (:left-max 1) (share-v () m1 l m2) r))
+    ("a master entering a column's container hands over to the next child"
+     ,(columns '(l) 'm '((share-v () r1 r2))) m :right ()
+     (master-stack (:left-max 1) l (share-v () r1 m r2)))
+    ("the outer side of the left column climbs, as out of a share-h"
+     (share-h () a ,(columns '(l1 l2) 'm '(r1)) b) l1 :left ()
+     (share-h () a l1 (master-stack (:left-max 2) m l2 r1) b))
+    ("a hop out of the right column's top lands at the left column's top"
+     ,(columns '(l1 l2) 'm '(r1 r2)) r1 :top ()
+     ,(columns '(r1 l1 l2) 'm '(r2)))
+    ("a hop out of the left column's bottom lands at the right column's bottom"
+     ,(columns '(l1 l2) 'm '(r1)) l2 :bottom ()
+     ,(columns '(l1) 'm '(r1 l2)))
+    ("a hop keeps the window's weight"
+     ,(columns '(l1 l2) 'm '((r1 3) r2)) r1 :top ()
+     ,(columns '((r1 3) l1 l2) 'm '(r2)))
+    ("a hop steps from the visible count, not from a larger cap"
+     (master-stack (:left-max 5) m l1 l2 r1) l2 :bottom ()
+     ,(columns '(l1) 'm '(r1 l2)))
+    ("the only window of the left column climbs instead of hopping"
+     (share-v () a ,(columns '(l1) 'm '(r1 r2))) l1 :top ()
+     (share-v () a l1 (master-stack (:left-max 1) m r1 r2))))
+  "Moves in a master-stack with columns: (NAME FORM WINDOW SIDE INPUTS
+EXPECTED), EXPECTED a literal.")
+
+(test tree-move-over-columns
+  (loop for (name form window side inputs expected) in *column-moves*
+        do (is (equal expected (apply #'move-outcome form window side inputs))
+               "~A: ~S ~S towards ~S with ~S" name form window side inputs)))
+
+(test tree-move-the-same-hop-again-undoes-it
+  (flet ((twice (form window side)
+           (let ((once (move-outcome form window side)))
+             (if (eq :unchanged once)
+                 once
+                 (move-outcome once window side)))))
+    (let ((form (columns '(l1 l2) 'm '(r1 r2))))
+      (is (equal form (twice form 'r1 :top)))
+      (is (equal form (twice form 'r2 :bottom)))
+      (is (equal form (twice form 'l1 :top)))
+      (is (equal form (twice form 'l2 :bottom)))))
+  ;; the opposite move steps along the new column
+  (is (equal (columns '(l1 r1 l2) 'm '(r2))
+             (move-outcome (columns '(r1 l1 l2) 'm '(r2)) 'r1 :bottom))))
+
+(defun lossy-step (container child side &rest inputs)
+  "A step handler that answers a (:replace …) losing the first child."
+  (declare (ignore child side inputs))
+  `(:replace ,(rest (container-children container)) ()))
+
+(defun duplicating-step (container child side &rest inputs)
+  "A step handler that answers a (:replace …) of the right length with the
+first child twice and the second lost."
+  (declare (ignore child side inputs))
+  (let ((children (container-children container)))
+    `(:replace ,(list* (first children) (first children) (cddr children)) ())))
+
+(defun inflating-step (container child side &rest inputs)
+  "A step handler that answers a (:replace …) with the first child twice."
+  (declare (ignore child side inputs))
+  (let ((children (container-children container)))
+    `(:replace ,(cons (first children) children) ())))
+
+(defun reversing-step (container child side &rest inputs)
+  "A step handler that answers a (:replace …) reversing the children."
+  (declare (ignore child side inputs))
+  `(:replace ,(reverse (container-children container)) ()))
+
+(test tree-move-replace-answer-with-all-the-children-reorders-them
+  (with-rules ((reversing :step 'reversing-step))
+    (is (equal `(,reversing () c b a)
+               (move-outcome `(,reversing () a b c) 'b :right)))))
+
+(test tree-move-replace-answer-with-a-lost-or-duplicated-child-is-an-error
+  (with-rules ((lossy :step 'lossy-step)
+               (duplicating :step 'duplicating-step)
+               (inflating :step 'inflating-step))
+    (dolist (rule (list lossy duplicating inflating))
+      (signals error (tree-move (tree-of `(,rule () a b c)) 'b :right)))))
+
+(test tree-move-a-hop-keeps-the-containers-id-rule-and-other-rules-params
+  (let* ((plain (tree-of (columns '(l1 l2) 'm '(r1 r2))))
+         (other (rule-params-key 'share-h))
+         (tree (stamp-ids (container 'master-stack
+                                     :params (list :master-stack '(:left-max 2)
+                                                   other '(:ratio 1/3))
+                                     :children (container-children plain))
+                          (counting-minter)))
+         (moved (tree-move tree 'r1 :top)))
+    (is-false (eq tree moved))
+    (is (equal (container-id tree) (container-id moved)))
+    (is (eq (container-rule tree) (container-rule moved)))
+    (is (equal '(:ratio 1/3) (getf (container-params moved) other)))
+    (is (eql 3 (getf (rule-params moved) :left-max)))))

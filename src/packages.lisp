@@ -153,7 +153,7 @@ caller-owned memory, shared memory, and statx."))
    #:has-area-p #:align #:sendable-rect-p
    #:placement-p #:rule-traits-p #:ring-p #:style-p
    #:plan-p #:make-container-entry #:container-entry-p #:round-rect
-   #:swap-members #:same-members-p #:params-with
+   #:swap-members #:same-members-p #:same-set-p #:params-with
    #:container-p #:child-p #:tree-set-weight #:normalise
    #:marks-p #:child-with #:reitem #:fresh-child
    #:lineage #:replant #:place-child #:move-child

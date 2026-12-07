@@ -16,7 +16,10 @@ child is left out. Returns the answer and the container."
 
 (defun answer-data (answer)
   "ANSWER, a handler's answer, as data: a position (:before CHILD) or (:after
-CHILD) names the child's item in place of the child."
-  (if (and (consp answer) (child-p (second answer)))
-      (list (first answer) (child-item (second answer)))
-      answer))
+CHILD) names the child's item in place of the child; (:replace CHILDREN ENTRY)
+reads as (:replace ITEMS ENTRY), ITEMS the items of CHILDREN."
+  (cond ((and (consp answer) (eq :replace (first answer)))
+         (list :replace (mapcar #'child-item (second answer)) (third answer)))
+        ((and (consp answer) (child-p (second answer)))
+         (list (first answer) (child-item (second answer))))
+        (t answer)))

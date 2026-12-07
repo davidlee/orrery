@@ -3,12 +3,14 @@
 ;;;; Direction: the default and master-stack direction handlers, entry-predecessor
 ;;;; and tree-move. See design § Rules and direction, § Directional move.
 ;;;;
-;;;; A handler answers for its own container only, with child structs (EQ):
-;;;; step and beside answer a container position or nil ("not in this
-;;;; container"), entry always a container position. Handlers take the move's
-;;;; inputs as &rest/&key and pass them on unread to ENTRY-PREDECESSOR, the one
-;;;; reader of :history and :entry-policy. No handler tests whether a sibling
-;;;; is a container: tree-move enters one when a step names it.
+;;;; A handler answers for its own container only, with child structs (EQ): step
+;;;; answers a container position, a (:replace CHILDREN ENTRY) reordering the
+;;;; container's own children, or nil ("not in this container"); beside answers
+;;;; a container position or nil; entry always a container position. Handlers
+;;;; take the move's inputs as &rest/&key and pass them on unread to
+;;;; ENTRY-PREDECESSOR, the one reader of :history and :entry-policy. No handler
+;;;; tests whether a sibling is a container: tree-move enters one when a step
+;;;; names it.
 
 ;;; Container positions toward a direction
 
@@ -65,17 +67,66 @@ empty)."
 
 ;;; master-stack
 
+(defun swap-with (child)
+  "The step answer swapping the moving window with CHILD; nil for nil."
+  (and child (list :swap child)))
+
+(defun master-step (left right side inputs)
+  "The master's step towards SIDE: a swap with the ENTRY-PREDECESSOR under
+INPUTS of the column SIDE faces; nil for an empty column or a side along the
+stack, as ENTRY-PREDECESSOR of no children is nil."
+  (swap-with (apply #'entry-predecessor
+                    (case side (:left left) (:right right))
+                    inputs)))
+
+(defun at-end (column child side)
+  "COLUMN with CHILD at the end SIDE names: the first for :top, the last for
+:bottom."
+  (if (eq side :top) (cons child column) (append column (list child))))
+
+(defun hop-answer (master left right child side into-left params)
+  "The step answer (:replace CHILDREN ENTRY) of a hop: CHILD, a window of one
+side column, moves to the same end of the other (the left one when INTO-LEFT),
+and the rule's params entry PARAMS takes :left-max as the visible left count
+plus one when CHILD joins the left column, minus one when it leaves."
+  (multiple-value-bind (new-left new-right)
+      (if into-left
+          (values (at-end left child side) (remove child right))
+          (values (remove child left) (at-end right child side)))
+    (list :replace
+          (cons master (append new-left new-right))
+          (params-with params :left-max (+ (length left) (if into-left 1 -1))))))
+
+(defun column-step (left right params master child side)
+  "The step of CHILD, a window of a side column: towards the master it swaps
+with it, outwards it answers nil, along its column it steps to the neighbour
+there, and at the column's end it hops into the other column when that one
+holds a window and its own holds at least two; nil otherwise."
+  (let* ((in-left (member child left))
+         (column (if in-left left right))
+         (other (if in-left right left))
+         (facing (if in-left :right :left)))
+    (cond ((eq side facing) (swap-with master))
+          ((eq side (opposite-side facing)) nil)
+          ((step-toward column child (axis-step :vertical side)))
+          ((and other (rest column))
+           (hop-answer master left right child side (not in-left) params)))))
+
 (defun master-stack-step (container child side &rest inputs &key &allow-other-keys)
-  "The step handler of master-stack: the master swaps :right with the stack's
-ENTRY-PREDECESSOR; a stack window swaps :left with the master and steps :top and
-:bottom within the stack. Nil otherwise, and on every side for a lone child."
-  (multiple-value-bind (master stack)
-      (master-and-stack (container-children container))
-    (cond ((null stack) nil)
-          ((eq child master)
-           (and (eq side :right) (list :swap (apply #'entry-predecessor stack inputs))))
-          ((eq side :left) (list :swap master))
-          (t (step-toward stack child (axis-step :vertical side))))))
+  "The step handler of master-stack over the columns MASTER-COLUMNS reads: the
+master swaps towards a side column that holds a window with that column's
+ENTRY-PREDECESSOR under INPUTS; a column window swaps towards the master with
+it, steps :top and :bottom within its own column, and hops at its column's end
+into the other column as (:replace CHILDREN ENTRY), CHILDREN the parent's
+children reordered and ENTRY its rule's params with a new :left-max. Nil
+otherwise, on a lone child's every side, and for an empty container."
+  (let ((children (container-children container))
+        (params (rule-params container)))
+    (multiple-value-bind (left master right) (master-columns children params)
+      (when master
+        (cond ((eq child master) (master-step left right side inputs))
+              ((or (member child left) (member child right))
+               (column-step left right params master child side)))))))
 
 (defun master-stack-beside (container child side &rest inputs &key &allow-other-keys)
   "The beside handler of master-stack: left and right of the master, above
@@ -123,6 +174,25 @@ that container's entry answer towards SIDE."
                     (enter-container target child side inputs))
          (move-child children child answer)))))
 
+(defun replaced-parent (parent answer)
+  "PARENT with the (:replace CHILDREN ENTRY) ANSWER applied: its children in
+their new order and its rule's params entry ENTRY. An error when CHILDREN is
+not PARENT's children, each once: the handler has a bug."
+  (let ((children (second answer)))
+    (unless (same-set-p children (container-children parent))
+      (error "the step handler of ~S lost or duplicated a child"
+             (container-rule parent)))
+    (container-with-rule-params (replace-children parent children)
+                                (third answer))))
+
+(defun step-result (parent child answer side inputs)
+  "PARENT after CHILD takes the step ANSWER: a (:replace CHILDREN ENTRY)
+rebuilds PARENT's children and params entry; every other answer names a
+sibling, which TAKE-STEP takes."
+  (if (eq :replace (first answer))
+      (replaced-parent parent answer)
+      (take-step parent child answer side inputs)))
+
 (defun climb-beside (lineage child side inputs)
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out of P
 and its item placed at weight 1 beside the subtree holding it in the nearest
@@ -159,13 +229,14 @@ the item holds no window. Not normalised."
 (defun tree-move (tree window side &rest inputs &key &allow-other-keys)
   "TREE with WINDOW moved one step towards SIDE (:left, :right, :top or
 :bottom), normalised once. Its container's step handler moves it among its
-siblings, or into a sibling container; with no step, it climbs to the nearest
-ancestor with a place beside the subtree it left; with neither, it wraps the
-root, a new root of SIDE's rule beside the whole arrangement, when the root's
-rule has an axis that SIDE runs across and another window remains. INPUTS
-(:history, :entry-policy) go to the handlers unread. TREE itself when WINDOW
-is absent or nothing has a place for it; a type error when WINDOW is nil or
-:root."
+siblings, into a sibling container, or, as (:replace CHILDREN ENTRY), with the
+parent's children and its rule's params entry rebuilt; with no step, it climbs
+to the nearest ancestor with a place beside the subtree it left; with neither,
+it wraps the root, a new root of SIDE's rule beside the whole arrangement, when
+the root's rule has an axis that SIDE runs across and another window remains.
+INPUTS (:history, :entry-policy) go to the handlers unread. TREE itself when
+WINDOW is absent or nothing has a place for it; a type error when WINDOW is nil
+or :root; an error when a (:replace …) answer loses or duplicates a child."
   (check-type window tree-window)
   (let ((lineage (rest (lineage tree window))))
     (or (and lineage
@@ -175,7 +246,8 @@ is absent or nothing has a place for it; a type error when WINDOW is nil or
                                    parent child side inputs))
                     (moved (if answer
                                (replant lineage
-                                        (take-step parent child answer side inputs))
+                                        (step-result parent child answer side
+                                                     inputs))
                                (or (climb-beside lineage child side inputs)
                                    (wrap-root lineage child side)))))
                (and moved (normalise moved))))
