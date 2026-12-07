@@ -324,3 +324,9 @@ Preflight:
   cannot run integration) and STD-001 adherence.
 - PHASE-04 · flagged · integration suite at 72.8 s of its 75 s budget; unit
   suite 4.7-5.2 s of 5 s (CHR-027).
+- PHASE-03 · decided (seat) · VT-1 keywords → carry-to-next-context,
+  move-to-next-context, selected-container; VT-2 → attach-to-next-context,
+  preview-candidate, window-closed-p, carry-to-next-context (the names the
+  tests call; select-parent/outlined-container matched only comments or test
+  names; start-switch is reached through preview-candidate). All slice VTs
+  PASS in the fork.

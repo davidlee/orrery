@@ -120,8 +120,8 @@ exit_criteria = [
   { id = "EX-8", text = "No shipped default and no keymap entry in src/ changes: the existing keys gain the behaviour, so POL-002's perturbation run needs no new row (RV-079 F-6)." },
 ]
 verification = [
-  { id = "VT-1", expects = "move and carry of an outlined container: stay, follow, kept outline, second carry, collapse cases, overlap focus, all-overlap", test_file = "t/context.lisp", keywords = ["carry-to-next-context", "move-to-next-context", "select-parent", "outlined-container"], waived = false },
-  { id = "VT-2", expects = "pending switch both candidates; root outlined; refused-move guards; float; no outline; attach with outline", test_file = "t/context.lisp", keywords = ["attach-to-next-context", "start-switch", "attachable"], waived = false },
+  { id = "VT-1", expects = "move and carry of an outlined container: stay, follow, kept outline, second carry, collapse cases, overlap focus, all-overlap", test_file = "t/context.lisp", keywords = ["carry-to-next-context", "move-to-next-context", "selected-container"], waived = false },
+  { id = "VT-2", expects = "pending switch both candidates; root outlined; refused-move guards; float; no outline; attach with outline", test_file = "t/context.lisp", keywords = ["attach-to-next-context", "preview-candidate", "window-closed-p", "carry-to-next-context"], waived = false },
   { id = "VA-1", expects = "carry-window is gone; one carry path; the root exclusion sits in item-to-adjacent; README and the four docstrings match EX-4; the existing four-command tests in t/context.lisp (including commands-on-the-focused-window-do-nothing-silently-without-a-focus) are untouched in the phase diff and green (RV-079 F-5); no shipped default and no keymap entry in src/ changes (RV-079 F-6)" },
 ]
 
