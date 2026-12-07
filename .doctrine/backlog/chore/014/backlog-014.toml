@@ -5,10 +5,10 @@ id = 14
 slug = "imp-039-review-nits"
 title = "IMP-039 review nits (RV-027 F-2..F-5): retry focus_window, ecase if-absent, refill docstrings, layer-seat-of helper"
 kind = "chore"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-05"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = ["area:focus", "scope:infra"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
