@@ -41,7 +41,10 @@ id exists twice.
 - Each window in it leaves the source context and joins the destination
   context, with the same per-occurrence state a single-window move carries
   today (marks; DEC-153).
-- Carry focuses the moved container's last-focused window in the destination.
+- Carry focuses, in the destination, the window that was focused, and keeps
+  the moved container outlined there (DEC-213, DEC-214).
+- Windows the destination already holds stay where they are (DEC-210); only
+  the commanding seat's history gains the arrivals (DEC-216).
 
 Design must settle:
 
@@ -76,10 +79,13 @@ Design must settle:
 Make "select a pane, send it to another context" work, keeping its layout,
 for both the stay-behind and the follow verbs.
 
-Affected surface: `src/wm/context.lisp` (`move-to-context` and its
-container counterpart), `src/model/tree.lisp` (cut and graft of a subtree),
-`src/model/selection.lisp` (resolver reuse), `src/commands/commands.lisp`
-(the verbs), tests in `t/context.lisp` and `t/tree.lisp`, one headless case.
+Affected surface: `src/wm/context.lisp` (`move-container-to-context`, and
+`leave-cell` extracted from `detach-from-context`), `src/model/tree.lisp`
+(`remove-window` renamed `remove-item`; no new tree edit),
+`src/model/focus-history.lisp` (arrival order), `src/model/selection.lisp`
+(the outline after carry), `src/commands/commands.lisp` (the four move and
+carry commands), tests in `t/context.lisp`, `t/tree.lisp`,
+`t/focus-history.lisp` and `t/selection.lisp`, one headless case.
 
 Risks:
 

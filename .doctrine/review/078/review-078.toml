@@ -10,6 +10,12 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi threads (deepseek-flash, judgement profile) attacked design.md: one against the code, one against DEC-210..216, governing decisions, ADRs, standards and the test lists. A third pi pass verified the repairs to F-1..F-18 and attacked arrived-selection. F-19 was verified by the orchestrating agent by reasoning over the three move outcomes. No Codex pass."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-018"
@@ -338,7 +344,7 @@ role = "raiser"
 
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "carry follows a refused move"
 detail = "pi (verify pass): move-container-to-context step 3 returns nil without signalling for an unattachable window; carry-item still calls focus-in-context, so the user switches context and the seat focuses a window that cell does not hold. Same shape as carry-window today (commands.lisp:690)."
@@ -355,9 +361,13 @@ role = "responder"
 disposition = "fix-now"
 response = "Verified at commands.lisp:690 and seat.lisp (setf seat-focus has no membership check). carry-item now follows only when the destination cell holds the focused window after the move; this covers every refusal and the window path too. Test added."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Inner-container row false under double collapse"
 detail = "pi (verify pass): normalise-child recurses, so a chain of transparent one-child containers arrives as a window; the tables say the inner container is outlined."
@@ -374,9 +384,13 @@ role = "responder"
 disposition = "fix-now"
 response = "Model table row now says the inner container arrives by the same rows; the outline table says 'every container above it having collapsed'. arrived-selection itself was already right (nil for a window)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Root-exclusion test cannot fail"
 detail = "pi (verify pass): lineage ends with the tree and butlast drops it, so arrived-selection can never return the root; the test and the prose describe a check that does not exist."
@@ -393,9 +407,13 @@ role = "responder"
 disposition = "fix-now"
 response = "Prose now says the root is never a candidate because butlast drops it; the test reads 'in a tree that held nothing else, it stands for the container'."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Layer table omits outline-arrived"
 detail = "pi (verify pass): § Overview table lists three command functions; § Code impact lists four."
@@ -411,6 +429,33 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "outline-arrived added to the overview table."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-19"
+status = "verified"
+severity = "minor"
+title = "Carry guard passes after a refused move when the focus is overlap"
+detail = "pi (verify pass 2): the guard tested that the destination holds the focused window; with the focused window already in the destination and another window unattachable, the move is refused yet carry switches."
+disposition = "fix-now"
+response = "Guard changed to 'the source cell no longer holds the focused window', read against the source cell captured before the move. Every completed move removes it from the source; every refusal leaves it. Test bullet extended with this case."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Guard changed to 'the source cell no longer holds the focused window', read against the source cell captured before the move. Every completed move removes it from the source; every refusal leaves it. Test bullet extended with this case."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

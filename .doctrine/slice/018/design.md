@@ -421,9 +421,10 @@ MOVE-WINDOW."
 (defun carry-item (item context)
   "Move ITEM to CONTEXT, follow it there with the focus on the window that
 was focused, and keep a moved container outlined (DEC-214)."
-  (let ((focus (focused-window))
-        (arrived (move-item item context)))
-    (when (cell-holds-p (context-cell context) focus)
+  (let* ((focus (focused-window))
+         (source-cell (current-cell))
+         (arrived (move-item item context)))
+    (unless (cell-holds-p source-cell focus)
       (focus-in-context focus context)
       (when (container-p item)
         (outline-arrived arrived focus context)))))
@@ -434,10 +435,11 @@ so the window path is what `carry-window` does today. For a container it is a
 window inside the container, by construction of the outline. A window the
 destination already held is focused where it is (DEC-213).
 
-The user follows only when the destination holds the focused window
-afterwards. A refused move (a window that is not attachable) leaves it in the
-source, and then carry neither switches nor focuses. `carry-window` has no
-such guard today; `carry-item` adds it for both kinds of item.
+The user follows only when the focused window has left the source cell.
+Every move that happens takes it out of the source, overlap included; a
+refused move (a window that is not attachable) leaves it there, and then
+carry neither switches nor focuses. `carry-window` has no such guard today;
+`carry-item` adds it for both kinds of item.
 
 | command | calls |
 |---|---|
@@ -499,7 +501,8 @@ on the default keymap or on default variable values (STD-001).
   was and nothing is outlined
 - with the root outlined, move and carry change nothing and do not switch
 - when the move is refused (a window that is not attachable), carry does not
-  switch, for a container and for a window
+  switch: for a window, for a container, and for a container whose focused
+  window the destination already holds
 - with a float focused, move and carry act on the float, as before
 - with no outline, move and carry act on the focused window, as before
 - with a container outlined, `attach-to-next-context` attaches the focused
