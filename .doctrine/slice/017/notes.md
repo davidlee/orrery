@@ -6,10 +6,11 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · plan authored and reviewed; awaiting user approval
+fresh-as-of: 2026-12-07 · ready (plan approved by the user; orchestration sketched, 92c6f557); next: /super-orchestrator preflight
 
 ### Produced
 - plan.toml / plan.md — 12 phases, bottom-up by layer (codec 01-02, drain 03, publish 04, paths/identity 05, saver 06, restore 07, hold 08, reading 09, composition 10, headless restart 11, kill + closure 12); phase sheets materialised
+- orchestration.md — nine-charter sketch for /super-orchestrator; Opus reviews for 03, 04, 07 proposed, to confirm at preflight
 - commitment-ledger.toml — 458 rows (448 design, 10 RV-074 routed), satisfaction and proofs filled, 13 deferred (reconcile records, ISS-021, the accepted gap limit); four realisation variances (runtime-file-path in its own file; failed-restore report split WM/saver; reader's handler from lstat; reader takes a set-aside function, not the saver)
 - RV-076 (commitments, 11 findings) and RV-077 (sequencing, 22) — plan reviews by two pi judgement sessions over three rounds; all repaired and verified, RV-076 F-6 tolerated; both concluded
 - design.md — eight sections; LOCKED at design-run rev 114 (user: "conducted, design accepted, lock it"; review-disposed conducted RV-074; adversarial attestations from RV-074, human attestations on the user's acceptance). Revised to rev 108 in review. Revs 81-92: the F-16/F-17 repair in the simpler shape the user chose (mailbox `drain`; `build-restore` handled, `install-restore` in `:no-error`), three pi rounds, and Codex's rev-88 pass (commits 6e5b7868..c1d794be). Revs 93-98: the drain owns the wakeup (`on-stranded` on an item's abnormal exit, bounded by progress; `send-manage-dirty`), replacing `request-manage-after-unwind`, after Codex's rev-92 contest of F-18; two pi rounds (seam adversary)
