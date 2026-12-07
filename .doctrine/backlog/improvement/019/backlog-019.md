@@ -17,3 +17,29 @@ form, so the syntax needs care.
 
 SL-003 ships eight nullary `grow-*` / `shrink-*` commands over
 `move-edge`; with this item they could become bindings of one command.
+
+## Second trigger: cycling over a chosen list of rules (2026-12-08)
+
+The user asked for a `cycle-rule` that takes a list of rules, for example to
+toggle a container between `share-h` and `share-v`. The behaviour needs no
+code: `next-rule` reads `*rules*` when it is called, so a named command can
+rebind it.
+
+```lisp
+(orrery:defcommand toggle-share ()
+  "The selection's container: side by side, or stacked."
+  (let ((orrery:*rules* '(share-h share-v)))
+    (orrery:cycle-rule)))
+(orrery:bind "Super+t" 'toggle-share)
+```
+
+The gap is the binding, not the rule. A keymap target has no arguments, so
+each such list needs its own wrapper command. This item would let one
+binding carry the list. An explicit list argument on `cycle-rule` alone was
+considered and set aside: `(&optional target &key order)` falls into the
+optional/keyword trap, and an all-`&key` signature breaks DEC-020's terse
+`(cycle-rule :root)`.
+
+With SL-020 (DEC-222), `next-rule` removes root-only rules from the bound
+`*rules*` below the root, so a user's list that names `run-h` still skips it
+there.
