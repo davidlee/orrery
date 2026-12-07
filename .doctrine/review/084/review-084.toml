@@ -1,0 +1,296 @@
+id    = 84
+slug  = "phase-02-code-review-the-move-between-cells-codex"
+title = "PHASE-02 code review: the move between cells (Codex)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Round 2 replayed F-1 through F-8 against the refreshed uncommitted sl-018-b diff, confirmed it matched the live worktree, and checked the implementation, fixture/test call paths, locked design and applicable SBCL compiler source. Verified F-4, F-5, F-7 and F-8, accepted F-2 as tolerated, and contested the remaining falsifiers for F-1, F-3 and F-6. Source review only. Host results were supplied by the user (7967 checks, zero failures, lint zero, 19 perturbations passing). No new findings.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Round 3 verified F-1, F-3 and F-6 against the refreshed uncommitted sl-018-b worktree and confirmed the saved diff matches it. The shared fixture supplies its rule order, both partial-overlap cases check the grafted root id, and the same-context no-op arms its actual destination hint. Source inspection only.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-018"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Container-move tests read the shipped rule order when making blank cells"
+detail = """
+STD-001 requires tests to bind each shipped variable they read. In t/fixtures/wm.lisp:458–478, CONTAINER-MOVE-WM sets the destination policy, but calls MAKE-TEST-WM without binding *RULES*. MAKE-TEST-WM (t/fixtures/wm.lisp:122–148) constructs a WM and tidies its contexts. INITIALIZE-CONTEXTS and TIDY-CONTEXTS reach ADD-CONTEXT (src/wm/context.lisp:141–172), whose blank-cell constructor reads (FIRST *RULES*) (src/wm/cell.lisp:65–72). The trailing-context test (t/context.lisp:1612–1621, MOVING-INTO-THE-TRAILING-CONTEXT-ADDS-A-NEW-TRAILING-CONTEXT) repeats that read when the move creates a new trailing cell. Ignoring the root rule in the assertion keeps the expected form independent of the rule name, but the shipped value is still read in setup and during the operation. Bind a test rule order across both.
+"""
+disposition = "fix-now"
+response = "Fixed further: CONTAINER-MOVE-WM binds *RULES* to (share-h share-v) around building the WM, so its blank cells read no shipped rule order; the trailing test binds it across the move as before."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fix: the trailing-context test binds *rules* around building the WM and the move, and asserts the exact trailing tree again."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The trailing test now binds *RULES* across setup and the new trailing cell (t/context.lisp:1634–1643). The original fixture-wide defect remains. For example, the arrival test at t/context.lisp:1513–1519 calls CONTAINER-MOVE-WM without a binding. CONTAINER-MOVE-WM at t/fixtures/wm.lisp:458–478 still calls MAKE-TEST-WM unbound. Its nonblank source immediately causes INITIALIZE-CONTEXTS to create a blank trailing cell via TIDY-CONTEXTS and ADD-CONTEXT (src/wm/context.lisp:141–172), which reads (FIRST *RULES*) in MAKE-CELL (src/wm/cell.lisp:65–72). STD-001 covers the read even when the resulting root is outside the assertion. Supply test rules in the shared construction path as well.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed further: CONTAINER-MOVE-WM binds *RULES* to (share-h share-v) around building the WM, so its blank cells read no shipped rule order; the trailing test binds it across the move as before."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified by source inspection. CONTAINER-MOVE-WM at t/fixtures/wm.lisp:458–480 now dynamically binds *RULES* across MAKE-TEST-WM, including its blank-cell construction. The trailing-context test at t/context.lisp:1640–1649 additionally binds it across the move that creates a replacement trailing cell.
+"""
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A move into the current cell can take focus from an unfocused seat"
+detail = """
+The locked design's "Destination is current" boundary says a move appends the arrivals and leaves focus alone. Inference from src/wm/context.lisp:407–413 (MOVE-CONTAINER-TO-CONTEXT) and src/wm/seat.lisp:66–73,107–113 (SEAT-FOCUS-HISTORY, SEAT-FOCUS, REMEMBER-WINDOW): switch to the empty trailing context, which leaves the seat with no focus there, then call MOVE-CONTAINER-TO-CONTEXT directly to move a container from the former context into the now-current one. The first REMEMBER-WINDOW creates the first occurrence there, so SEAT-FOCUS changes from NIL to the first arrival. SEND-FOCUS (src/wm/seat.lisp:176ff.) will send that focus on the next manage pass. This helper accepts a current destination even though the phase's adjacent-context commands cannot select one. The design's focus guarantee and its instruction to append into an empty history need an explicit resolution, since the history head is the focus.
+"""
+disposition = "tolerated"
+response = "Verified the mechanism (remember-window into a seat's empty history for a cell makes that window its focus there; seat-focus = first of seat-focus-history). Tolerated, not fixed: (1) the destination is never current from the commands PHASE-03 wires (the source is always current; DEC-099, design § Boundary conditions 'Not reachable from the commands'); (2) the design's step 9 says remember-window each arrival, and the same effect already exists for a quiet attach/adoption into the current cell (window-arrived with :focus nil -> remember-window), so this matches the codebase's existing semantics of 'leaves the focus alone' = never displaces an existing focus. The design wording 'the focus is left alone' is exact only when the seat already has a focus there; flagged for reconcile as a wording clarification in notes (no behaviour change)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Verified the mechanism (remember-window into a seat's empty history for a cell makes that window its focus there; seat-focus = first of seat-focus-history). Tolerated, not fixed: (1) the destination is never current from the commands PHASE-03 wires (the source is always current; DEC-099, design § Boundary conditions 'Not reachable from the commands'); (2) the design's step 9 says remember-window each arrival, and the same effect already exists for a quiet attach/adoption into the current cell (window-arrived with :focus nil -> remember-window), so this matches the codebase's existing semantics of 'leaves the focus alone' = never displaces an existing focus. The design wording 'the focus is left alone' is exact only when the seat already has a focus there; flagged for reconcile as a wording clarification in notes (no behaviour change)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted as tolerated. The locked design at lines 314–322 explicitly appends every arrival, and lines 451–459 make the wired destination adjacent to the current source. For the direct-call edge, SEAT-FOCUS takes the history head (src/wm/seat.lisp:66–73), so the first appended arrival supplies focus if that cell has no occurrence. It preserves an existing head and matches the quiet WINDOW-ARRIVED branch at src/wm/context.lisp:244–253. Accept the behaviour for this phase and carry the distinction to reconciliation of design lines 387–388.
+"""
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The identity test does not tie original ids to the containers that owned them"
+detail = """
+PHASE-02 EX-5 requires the moved container to retain its own id. T/CONTEXT.LISP:1521–1528 (AN-ARRIVING-CONTAINER-KEEPS-ITS-IDS-AND-NO-ID-IS-IN-BOTH-TREES) checks only that the original ids appear somewhere in the destination and that the two trees have a disjoint set. Inference from a counterexample: exchange the moved master-stack's id and its nested share-v's id while grafting. Both set checks pass, as do the separate shape assertions, but an existing reference to either id now names the wrong container. The tiled-overlap case at t/context.lisp:1530–1542 also checks no ids, so a graft that remints the moved root only when rebuilding it to drop :g passes every new test. Check the destination id at each surviving container's actual location in the intact and stripped cases.
+"""
+disposition = "fix-now"
+response = "Fixed further: both overlap tests (tiled and floating) assert the arrived container (destination root's last child) carries the moved container's original id."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fix: compare the moved subtree's ids, in depth-first order, with the original's, so a swap fails."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The added ordered comparison at t/context.lisp:1521–1533 catches a swap in the intact fixture. The other falsifier in the raised detail survives. The partial tiled-overlap test at lines 1535–1547 still checks only literals, marks and history. The tree literal omits ids (t/tree-literal.lisp:33–46), and the float-overlap variant also omits ids. A graft that remints the moved root only after stripping :g still passes. Assert the selected root's original id on the stripped arrival as well.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed further: both overlap tests (tiled and floating) assert the arrived container (destination root's last child) carries the moved container's original id."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified by source inspection. The tiled and floating overlap tests at t/context.lisp:1535–1568 capture the selected root's id before moving, then read the id from the actual stripped graft at the destination root's last child. A fresh id assigned when :g is removed now fails in either layer case. The intact graft's ordered id comparison at lines 1521–1533 still catches its original root/nested id swap.
+"""
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The move history tests miss the global append position and stale source occurrences"
+detail = """
+DEC-216 orders the arrivals at the back of the seat's one cross-cell history and drops every moved source occurrence for every seat. Inference from two surviving mutations. THE-COMMANDING-SEATS-HISTORY-GAINS-THE-ARRIVALS-AT-THE-BACK-RECENT-FIRST-THEN-THE-NEVER-FOCUSED-IN-TREE-ORDER (t/context.lisp:1586–1592) reads only destination entries through SEAT-HISTORY-NAMES (t/fixtures/wm.lisp:511–513). Inserting arrivals after the last destination entry but before the surviving source :a produces the same expected destination list and changes cross-cell recency. A-SECOND-SEAT-GAINS-NO-DESTINATION-OCCURRENCE-AND-ITS-SOURCE-FOCUS-FALLS-TO-A-WINDOW-THAT-STAYED (t/context.lisp:1594–1603) gives that seat only one moved source occurrence. A cleanup that drops only each seat's first moved source occurrence passes both tests and can leave history pointing at windows no longer in its cell. Compare the whole ordered occurrence list, and seed the second seat with another moved occurrence behind a survivor. A pending switch over the moved windows would also exercise the cleanup of its snapshot.
+"""
+disposition = "fix-now"
+response = "Fix: assert the commanding seat's whole stored history ends with the arrivals (destination occurrences after every other entry); seed the second seat with two moved source occurrences around a survivor and assert its source history is the survivor alone. Pending switch: forget-occurrences' switch-drop is unchanged existing behaviour (forget-cell-windows only supplies the predicate); not added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fix: assert the commanding seat's whole stored history ends with the arrivals (destination occurrences after every other entry); seed the second seat with two moved source occurrences around a survivor and assert its source history is the survivor alone. Pending switch: forget-occurrences' switch-drop is unchanged existing behaviour (forget-cell-windows only supplies the predicate); not added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+At t/context.lisp:1602–1614, the new tail assertion reads the whole seat history. The seeded surviving source :a makes inserting :b/:d/:c/:g before :a fail the tail check. At lines 1616–1625 the secondary history starts :b/:a/:c and must end with only :a and no destination entry, so dropping only :b fails. Pending switch coverage was a suggestion. FORGET-CELL-WINDOWS continues to pass the same cell/window predicate to the existing switch cleanup.
+"""
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The placement tests accept a move that ignores the destination policy"
+detail = """
+EX-4 and DEC-211 require the ordinary destination policy plus the seat's anchor and hint. CONTAINER-MOVE-WM defaults POLICY to :LAST (t/fixtures/wm.lisp:458–460,477), every explicit test policy is also :LAST (t/context.lisp:1513–1546,1565–1573,1612–1618), and the hinted case uses a matching hint, which overrides the policy. Inference from mutation: preserve ENTRY-POSITION's matching-hint path but force :LAST as its policy for container grafts. All new placement assertions still pass. Exercise a policy whose chosen position differs from :LAST, for example :AFTER-FOCUSED with an anchor inside a nested destination group.
+"""
+disposition = "fix-now"
+response = "Fix: add a test with :after-focused whose position differs from :last."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fix: add a test with :after-focused whose position differs from :last."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+T/context.lisp:1585–1589 now supplies :AFTER-FOCUSED, focuses :x, sets no hint, and expects :x, the moved container, :y. Forcing :LAST gives :x, :y, the container, so the test distinguishes the original mutant.
+"""
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The refusal and no-op tests cannot detect a hint consumed before validation"
+detail = """
+EX-4 requires checks before any write. The unattachable-window and root/foreign/same-context tests (t/context.lisp:1623–1641) compare CONTEXT-STATE, which includes hint data via MEMBERSHIP-STATE (t/fixtures/wm.lisp:323–336). Both fixtures leave the hints NIL. Inference from mutation: call ENTRY-POSITION before validating the container, then reuse the position for a successful arrival. Its TAKE-HINT write cannot be detected by either test's snapshot, even though a refused or invalid move burns an armed hint. The all-overlap test at t/context.lisp:1554–1563 can catch taking the hint on all overlap, but that case is reachable after validation. Arm a hint in each relevant cell before the refusal/no-op and compare state after each separate call.
+"""
+disposition = "fix-now"
+response = "Fixed further: the no-op test also arms a hint on the source cell (the destination of the same-context case). Control: TAKE-HINT on the destination cell before the checks fails this test twice plus three others (4 tests). Gate 7969/0, lint 0, perturb 19."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fix: arm a destination hint before the snapshot in the refusal and no-op tests."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Arming the named destination now catches early consumption on refusal, root, and foreign-container calls (t/context.lisp:1645–1665). The last call explicitly uses the current source as its destination. HINT-DESTINATION only arms the named destination (t/fixtures/wm.lisp:515–517), leaving the actual destination of the same-context call unarmed. Calling ENTRY-POSITION before that guard can still clear a real hint without failing this fixture. Arm the current source too and assert the snapshot after the same-context call.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed further: the no-op test also arms a hint on the source cell (the destination of the same-context case). Control: TAKE-HINT on the destination cell before the checks fails this test twice plus three others (4 tests). Gate 7969/0, lint 0, perturb 19."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified by source inspection. T/context.lisp:1651–1673 now takes the no-op snapshot with both the named destination and the source hints armed. In the same-context call the source is the actual destination. Taking that hint before the equality guard clears the source slot (src/wm/cell.lisp:215–217), and the final CONTEXT-STATE comparison observes it through MEMBERSHIP-STATE (t/fixtures/wm.lisp:323–336). The preceding calls leave their destination hint observable in the same snapshot.
+"""
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The floating-overlap test cannot detect overwritten marks or history"
+detail = """
+DEC-210 and DEC-213 protect the existing destination occurrence regardless of layer. A-WINDOW-THE-DESTINATION-FLOATS-STAYS-FLOATING (t/context.lisp:1544–1552) gives the float no destination marks or history, then checks its name through FLOATING-NAMES, which discards the marks from FLOATING-FORM (t/fixtures/wm.lisp:515–517). The tiled-overlap test (t/context.lisp:1530–1542) has a marks/history oracle for a different branch. Inference from mutation: a float-specific overlap path that resets its marks or drops its destination focus occurrence passes the tests. Seed different source and floating destination marks plus a non-head destination history entry for the float, then check those values and the already-asserted layer after the move.
+"""
+disposition = "fix-now"
+response = "Fix: seed the destination float with its own marks and a history place; assert both unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fix: seed the destination float with its own marks and a history place; assert both unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+T/context.lisp:1549–1562 now seeds a source :MAXIMIZED mark and a different destination float :FULLSCREEN mark, compares the actual floating entry including its marks, and asserts the destination history :g, :x, then the arrivals. Resetting the float's marks, losing its history, or dropping and appending its occurrence all fail these assertions.
+"""
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "The exported paired store can signal after its first write"
+detail = """
+EX-1 and VA-1 require a pair of slot writes with no signalling operation between them. In src/wm/cell.lisp:113–118 (STORE-EDITED-TREES, exported from src/packages.lisp:245–246), SBCL 2.6.9 disassembly on the phase worktree shows the first tree-slot MOV, then the second cell's runtime structure-tag/layout check with a branch to OBJECT-NOT-TYPE-ERROR, then the second tree-slot MOV. A direct call with a valid first cell, its edited tree, and NIL for OTHER-CELL traps after replacing the first tree. Inference from the current call path: MOVE-CONTAINER-TO-CONTEXT has already accessed both cell structures successfully, so its well-formed calls cannot reach that type trap. The helper itself still exposes a partial write on an invalid second cell. Prevalidate both cells before the first store so the helper enforces its own error boundary.
+"""
+disposition = "fix-now"
+response = "Agreed (store-edited-trees is exported, so its own error boundary matters). Fix: declare both cells' types so SBCL checks them at entry, before the first slot write; the two writes stay adjacent."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Agreed (store-edited-trees is exported, so its own error boundary matters). Fix: declare both cells' types so SBCL checks them at entry, before the first slot write; the two writes stay adjacent."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified by source inspection for the project's SBCL compiler policy. STORE-EDITED-TREES now declares both formal cell arguments at src/wm/cell.lisp:113–120. SBCL 2.6.9's compiler/locall.lisp MAKE-XEP-LAMBDA-EXPRESSION passes required arguments through the external entry's local call, and CONVERT-CALL/PROPAGATE-TO-ARGS assert the declared types on the call arguments. Compiler/ir1opt.lisp ASSERT-LVAR-TYPE inserts those casts before the call. Thus the usual checked entry rejects a bad second cell before the body reaches either write. This round inspected compiler and project source only.
+"""
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
