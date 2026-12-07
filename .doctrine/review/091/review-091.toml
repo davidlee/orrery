@@ -1,0 +1,110 @@
+id    = 91
+slug  = "phase-02-camera-in-the-model-codex-gpt-62-sol"
+title = "PHASE-02 camera in the model — Codex (gpt-6.2-sol)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "c2"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed the uncommitted SL-020 PHASE-02 diff in the sl-020 jj workspace against the camera design and phase exit and verification criteria. Checked camera edge and margin arithmetic, the show-camera decision table and translation ordering, the generator and oracle, and the plan and neighbour test literals. The camera and camera-plans suites, off-screen neighbour test and camera property passed in SBCL. Checked 277830 scalar camera cases including zero and fractional viewports. The default property seed produced 178 moved and 122 unchanged trials. In-memory controls confirmed that the focused tests catch ignoring padding, capping at all spare room and landing flush on the right across the suite, while fixed-margin and history-head-only mutations survive. SBCL reproduced signed-32-bit overflow after translation of a valid canvas. F-1 through F-4 are recorded for responder disposition.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-020"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "The required hidden-target example follows the visible tab"
+detail = """
+PHASE-02 EX-5 requires a row where the camera follows a recent tile whose placement is hidden. In t/plan.lisp:2418–2425, show-camera-follows-the-recent-tile-by-its-rect-after-the-leaf-step gives history (d c), selects d, then explicitly expects d to be visible and c to be hidden. This verifies that the hidden sibling is translated and that the visible target uses the post-leaf rect. It does not exercise a hidden recent target. The generated property also puts its designated leader first in the same history used to evaluate tab visibility. As a result the named example would pass if src/model/plan.lisp:show-camera skipped a selected hidden placement. Build the canvas with d active, make c the recent target for show-camera while retaining c's hidden placement, and start from a camera that must move.
+"""
+disposition = "fix-now"
+response = "Accepted. New t/plan.lisp row show-camera-follows-a-recent-tile-hidden-behind-a-tab: canvas evaluated with d active, history replaced by (c) via plan-with; c hidden at 987, from camera 1000 → 951. A skip-hidden mutant fails it (run). Note: in production the plan's own history makes the recent tile the active tab, so a hidden recent tile needs a history the evaluation did not use (or a zero-area tile)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. New t/plan.lisp row show-camera-follows-a-recent-tile-hidden-behind-a-tab: canvas evaluated with d active, history replaced by (c) via plan-with; c hidden at 987, from camera 1000 → 951. A skip-hidden mutant fails it (run). Note: in production the plan's own history makes the recent tile the active tab, so a hidden recent tile needs a history the evaluation did not use (or a zero-area tile)."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "A fixed 16-pixel plan margin satisfies the camera tests"
+detail = """
+PHASE-02 EX-3 wires show-camera to the root container's run-margin. A mutation of src/model/plan.lisp:450 that replaces (run-margin (container-params root)) with 16 survives by inspection. Every t/plan.lisp camera-plans row that makes a camera follow uses *strip* with :margin 16, as does t/neighbour.lisp:shown-strip. t/camera.lisp tests camera-following directly. t/properties.lisp:the-camera-shows-the-recent-tile-and-keeps-still-when-it-is-in-view varies :margin but checks only containment, stillness, idempotence and consistency with the recorded slide. Using a fixed 16 through the existing cap still satisfies those conditions. A second movement row with a different explicit root margin would distinguish the required parameter lookup. For the existing d right-landing fixture, margin 0 means slide 313 and d at x=674, versus slide 329 and x=658 at margin 16.
+"""
+disposition = "fix-now"
+response = "Accepted. New row show-camera-lands-by-the-root-margin (:margin 0 → camera 313, d at 674). A fixed-16 mutant fails it (run)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. New row show-camera-lands-by-the-root-margin (:margin 0 → camera 313, d at 674). A fixed-16 mutant fails it (run)."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "Camera translation can make a validated canvas unsendable"
+detail = """
+In src/model/plan.lisp, rule-placements checks canvas rects for river's signed-32-bit range, then show-camera/moved-plan translate the validated entries without checking their screen rects. Confirmed in SBCL with an evaluated (run-h (:width 1/2 :margin 16) a b c), history (c), area (0 0 1000 600), and style padding (0 -500000000 0 -1500000000). checked-padding accepts those four integers. The visible canvas tiles have x=-1500000000, -499999500, and 500001000, all width 1000000500, and all are sendable. show-camera from origin records a slide of 1000000516 and produces a at x=-2500000516, where sendable-rect-p returns nil. Scope of impact is inferred: when the WM starts consuming shown plans in PHASE-03, that entry cannot be faithfully encoded as a river position. The model should keep the range invariant or explicitly define how the downstream layer handles positions outside it.
+"""
+disposition = "follow-up"
+response = "Real, but reachable only with absurd negative padding (~-1.5e9) and outside the locked design's text; matters once PHASE-03 feeds shown plans to the WM. Deferred to ISS-026 for SL-020 audit/reconcile (check shown entries as show-floating does, or bound padding)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Real, but reachable only with absurd negative padding (~-1.5e9) and outside the locked design's text; matters once PHASE-03 feeds shown plans to the WM. Deferred to ISS-026 for SL-020 audit/reconcile (check shown entries as show-floating does, or bound padding)."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "The camera tests miss a float leading a mixed focus history"
+detail = """
+SL-020 design § The step and PHASE-02 EX-3 require src/model/plan.lisp:show-camera to find the most recent history window in the tree. In t/plan.lisp:show-camera-keeps-the-previous-camera-when-the-tree-holds-no-recent-window, histories () and (z) cover total misses. The other examples and the generated camera property always put a tile first. Confirmed in SBCL with an in-memory mutation that accepts only the first history entry if it is a tile: camera, camera-plans, the off-screen-neighbour test, and the camera property all pass. For (strip-plan *strip* '(z d c)) from origin, the real code scrolls to 329 to show d, while the mutated code stays at 0 and leaves d clipped. An explicit mixed-history row would cover this selection case, which arises when a float was focused after a tile.
+"""
+disposition = "fix-now"
+response = "Accepted. New row show-camera-follows-the-most-recent-window-the-tree-holds: history (z d c) → 329. A first-entry-only mutant fails it (run)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. New row show-camera-follows-the-most-recent-window-the-tree-holds: history (z d c) → 329. A first-entry-only mutant fails it (run)."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

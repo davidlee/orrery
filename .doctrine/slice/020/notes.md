@@ -149,6 +149,56 @@ after C3, before audit (user ruling). Codex: one review on PHASE-02
   expected red).
 - **Owed:** EX-8 (VH-1, river check), user ruling: after C3, before audit.
 
+### Runs, PHASE-02 (C2)
+
+- **Sheet.** Ledger staleness: design.md last changed 7e70c963, before the
+  ledger; 100/101 quotes verbatim (C-99 quotes RV-087 F-4, not design): not
+  stale. 51 PHASE-02 rows copied to the sheet. EN-2: workspace clean;
+  SL-019 not landed, so the `:margin` read is `container-params`. Spec for
+  both workers: workspace `.doctrine/state/slice/020/phase-02-spec.md`.
+- **Red tests: Sonnet** (`capsule-worker`; reason: oracle precision, RV-087
+  F-4 is about a property passing vacuously). t/camera.lisp (suite
+  `camera`, 8 tests), t/plan.lisp (suite `camera-plans`, 5), t/neighbour.lisp
+  (1), t/properties.lisp (`:root-rule`, `random-params` run-h case, the
+  property with moved/still counts), `camera-at` in t/fixtures/plans.lisp.
+  Red: 8314 checks, 15 failed (15 tests), all `ORRERY.MODEL::CAMERA`
+  undefined; no pre-code guards. Finding: the plan's "tab-hidden recent
+  tile" row cannot arise from one history (`recent-child` makes the recent
+  window's tab active); Sonnet tested the leaf-step rect instead, and the
+  hidden case came back as RV-091 F-1 (below).
+- **Code: pi `implement`** (deepseek-flash, $0.048, 36 requests, final,
+  stayed in its file list). camera.lisp verbatim from the design;
+  `placement-with`, `container-entry-with` (hidden-* one-line callers);
+  plan camera slot, `plan-with`, header "nine parts"; `show-camera` with
+  helpers `moved-rect`, `moved-placement`, `moved-container-entry`,
+  `moved-plan`; five exports. No miss.
+- **Controls** (EX-7 / VA-1; by hand, scratch redefinitions, real code
+  restored): never-moving `show-camera` → property red (clause 1, and
+  "0 trials moved" fails the non-vacuity check); margin-triggered rule
+  (moves when the tile is inside but within the margin) → property red
+  (clause 2, "a tile in view moved the camera"). C2's first margin-trigger
+  draft wrongly fell back to `camera-following` (itself still-when-in-view)
+  and stayed green; corrected. `grep camera-x` in src/ and t/: only
+  src/model/camera.lisp.
+- **Review: Codex** `gpt-6.2-sol`, effort high, one call, thread
+  `01a25123-8c53-70c3-8970-6fd2d273f1a3`, ledger RV-091 (raised as it
+  went, concluded). 4 minor: F-1 hidden recent target untested → fixed
+  (row with the history replaced by `(c)`); F-2 a fixed 16 margin passes →
+  fixed (`:margin 0` row, 313); F-4 a float leading the history untested →
+  fixed (`(z d c)` row); F-3 camera translation can leave river's 32-bit
+  range under absurd negative padding → follow-up ISS-026. Each new row
+  checked red against its mutant (skip-hidden, first-entry-only, fixed-16).
+  Raiser verification of the dispositions is owed (no second Codex call).
+- **Gate** (workspace, fresh `nix develop`): `just gate` 8417/8417, lint 0.
+  `just perturb`: run 1 ISS-023 (`SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-
+  THE-INIT-FILE`, under new-window-policy and cursor-theme; log kept at
+  workspace `.doctrine/state/slice/020/p2-perturb-fail.log`), load ~9.7;
+  run 2 19/19, exit 0.
+- **Commit** `b40e91ad` (`tzwprzpp`) in the workspace. PHASE-02
+  `completed`; `record-delta 20 PHASE-02 --commit b40e91ad4733 --force`;
+  `verify-vt 20 -p .`: PHASE-02 VT-1..VT-4 PASS (PHASE-03 VT-2 red as
+  expected).
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -156,6 +206,9 @@ after C3, before audit (user ruling). Codex: one review on PHASE-02
 - PHASE-01 · a vertical move on a run-h root wraps the strip below a new root (shipped path that nests a root-only rule; design says none ships) · ISS-025, for audit/reconcile · deferred
 - PHASE-01 · factored the root read into `edit-command-container-knowing-root`; exported `rule-traits-root-only-p` and `run-move-edge` beside siblings (beyond EX-5's list, model package only; facade unchanged) · review nits, DRY, test needs the symbol · decided
 - PHASE-01 · sketch control "root read against the edited tree" replaced by root-p-always/never controls · the named variant is untestable (same object) · decided
+- PHASE-02 · "tab-hidden recent tile" row (EX-5) built by replacing the evaluated plan's history (`plan-with :history '(c)`): from one history the recent tile is always the active tab · the row as written is unreachable; RV-091 F-1 · decided, flag for audit
+- PHASE-02 · Sonnet registered t/camera.lisp in the test system and added `camera-at` to t/fixtures/plans.lisp; plan tests got their own suite `camera-plans` · tests must load red; STD-003 · decided
+- PHASE-02 · RV-091 F-3 (shown entries can leave river's 32-bit range under absurd padding) → ISS-026 · outside the design's text; PHASE-03/audit concern · deferred
 
 ## Plan approval and orchestration rulings (2026-12-08)
 
