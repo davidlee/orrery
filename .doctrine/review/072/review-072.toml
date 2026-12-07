@@ -1,0 +1,305 @@
+id    = 72
+slug  = "plan-review-of-sl-016-commitments"
+title = "plan review of SL-016 — commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read design.md in full (all 11 sections), plan.toml (8 phases, all EN/EX/VT/VA), and every commitment-ledger row (356 rows plus 31 proof rows). Checked quote fidelity mechanically (every design row's quote occurs in design.md after whitespace normalisation; C-361 matches RV-071 F-9's response; RV-071's other routed findings are not demonstrate/probe/control). Compared each exit's wording against the quotes it claims, checked each 'tests owed' bullet maps to an exit and a VT, checked deferred/weak verdicts, and grepped the test tree for VT keywords that already exist. Spot-checked code for raise-screen-chrome, chrome key kinds, ring-strips under zoom, and fresh-plan use in focus commands."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-016"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "C-082: focus-other-layer as an unsendable-float recovery path is mis-cited and unverified"
+detail = """
+Design § The plan, "A tile river cannot take": two commands give the float the focus without a plan — `focus-other-layer` (seat focused on a tile in the cell) and `focus-window`. Row C-082 quotes the focus-other-layer bullet and cites PHASE-05/EX-9 ("headless test of the recovery path").
+
+Evidence:
+- PHASE-05/EX-9 and PHASE-05/VT-4 exercise only `focus-window` then `toggle-floating`. Neither mentions focus-other-layer, which does not exist until PHASE-06.
+- PHASE-06/EX-1, EX-2, EX-4 and VT-2 say nothing about focus-other-layer working while the cell's plan is the empty plan.
+- § Focus defines the layer through `(plan-layer plan window)`, which reads PLAN-FLOATING. Directional focus today reads `(fresh-plan)` (src/commands/commands.lisp:389).
+
+Inference: in the unsendable-float state evaluate-cell answers the empty plan (§ The plan, "When there is no plan to merge into"), so plan-floating is nil and plan-layer answers :tiled for every window. A focus-other-layer built on plan-layer over fresh-plan — the obvious implementation, and the one PHASE-06/EX-1 points at — finds no other layer and does nothing, contradicting the design's claim.
+
+Expected: C-082 cites a PHASE-06 exit that states focus-other-layer reads the layer from the cell's collections (not the rule plan), or otherwise works with the empty plan, with a WM-tier test: from an unsendable-float state with the seat focused on a tile, focus-other-layer focuses the float. Otherwise C-082's verdict should not be proportionate.
+"""
+disposition = "fix-now"
+response = "Accepted as a plan gap, not a design defect: the design defines a window's layer as which collection holds it (sec-focus, Layers), so focus-other-layer can read the cell. PHASE-06/EX-2 now requires it to read layers from the cell's two collections, so from a focused tile it reaches a float while the plan is empty after unsendable-float; PHASE-06/VT-2 keywords include unsendable-float."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted as a plan gap, not a design defect: the design defines a window's layer as which collection holds it (sec-focus, Layers), so focus-other-layer can read the cell. PHASE-06/EX-2 now requires it to read layers from the cell's two collections, so from a focused tile it reaches a float while the plan is empty after unsendable-float; PHASE-06/VT-2 keywords include unsendable-float."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "PHASE-02/EX-4's closed list of floating-list writers omits edit-marks"
+detail = """
+Design § State, "Writers": `edit-floating` is used by "the two below, and mark edits on a float". § Zoom, "Writing the marks": `edit-marks` "writes through `edit-tree` or `edit-floating`, whichever collection changed".
+
+PHASE-02/EX-4 (cited by C-026, C-027) says the floating slot is "written only by edit-floating and its users (float-window, unfloat-window, add-floating, cell-remove-windows); the cell's header comment lists the writers". The parenthesis reads as the complete set and omits edit-marks, which PHASE-02/EX-7 introduces in the same phase as a floating-list writer.
+
+Effect: the criterion contradicts EX-7 as worded, and the header comment written to it would miss a writer — the thing the header-comment convention exists to prevent.
+
+Expected: EX-4's list includes edit-marks (mark edits on a float).
+"""
+disposition = "fix-now"
+response = "PHASE-02/EX-4's writer list now includes edit-marks on a float."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-4's writer list now includes edit-marks on a float."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "PHASE-03/EX-5 narrows the set of changes that veto a same-sequence swap drop"
+detail = """
+Design § Membership, "Liveness": a change handled before the release vetoes the drop when it alters what the drop checks — "the tree, which a cleared mark replaces, the floating input, the history or the fresh layout".
+
+PHASE-03/EX-5 (cited by C-283) lists "(a cleared mark, the floating input, the history, the fresh layout)". It replaces "the tree" with one way the tree changes. Any other tree change handled before the release in the same sequence (e.g. a window adopted or reaped, a command editing the tree) also vetoes under the design, and the criterion no longer says so.
+
+Expected: EX-5 names the tree (a cleared mark being one case), matching the design's set.
+"""
+disposition = "fix-now"
+response = "PHASE-03/EX-5 now names the tree (which a cleared mark replaces), the floating input, the history and the fresh layout."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-5 now names the tree (which a cleared mark replaces), the floating input, the history and the fresh layout."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "C-164 (leaf-insets is the one source for leaf-placement and leaf-outset) is satisfied in a phase before leaf-outset exists"
+detail = """
+Design § The toggle, "The first box": leaf-outset and leaf-placement "both read the four inset amounts from one new function, (leaf-insets style), so the two cannot drift apart."
+
+C-164 cites only PHASE-03/EX-1, which states "leaf-insets (style) is the one source of the four inset amounts for leaf-placement and leaf-outset". leaf-outset is introduced in PHASE-05/EX-1, which says only "lifted-box, leaf-outset and recent-tile (pure) as § The toggle specifies" and does not restate the shared-source rule. So the commitment is asserted where it cannot yet be true and checked nowhere it can be.
+
+Expected: C-164 cites PHASE-05/EX-1, and that criterion states leaf-outset reads leaf-insets (PHASE-03/EX-1 keeps the leaf-placement half).
+"""
+disposition = "fix-now"
+response = "PHASE-05/EX-1 now states leaf-outset reads the same leaf-insets as leaf-placement; C-164 cites both PHASE-03/EX-1 and PHASE-05/EX-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-1 now states leaf-outset reads the same leaf-insets as leaf-placement; C-164 cites both PHASE-03/EX-1 and PHASE-05/EX-1."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "C-177 (float focused, no tile in history: insert last, hint lapses) has no exit wording or test"
+detail = """
+Design § The toggle, "Where a window enters the tree", table row 3: "a float, no tile ever focused | last | lapses".
+
+C-177 cites PHASE-05/EX-3 and PHASE-05/EX-6 with verdict proportionate. EX-3 says the anchor is passed as FOCUSED and a split hint applies when its target is the anchor; it does not state the nil-anchor outcome. EX-6 is "the tests § The toggle owes", and none of those covers this row: the anchor tests have a tile focused earlier, or adopt after the most recent tile, and "unfloating into an empty tree" is a different case (there is no tile to anchor on, but no hint either).
+
+Expected: either a toggle/adoption test where the seat has focused only floats in the cell (window enters last; a standing hint lapses), or the verdict marked weak with the reason.
+"""
+disposition = "fix-now"
+response = "New PHASE-09/EX-2 (entry-position, split from PHASE-05) states the float-focused, no-tile-ever case: last under after-focused, hint lapses; PHASE-09/VT-2 covers it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New PHASE-09/EX-2 (entry-position, split from PHASE-05) states the float-focused, no-tile-ever case: last under after-focused, hint lapses; PHASE-09/VT-2 covers it."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "C-120: swap-last's new refusal on floats has no verification"
+detail = """
+Design § Focus, commands table: "`swap-last` | nothing, unless both windows are tiles (IMP-092)"; § Code impact lists swap-last as changed in src/commands/commands.lisp.
+
+C-120 cites PHASE-06/EX-3, which states the rule. EX-3 is proven by PHASE-06/VT-2, whose expects lists "one test per helper" among others. swap-last is not one of the five helpers float-focused-p guards (edit-focused-window, edit-through-seat-selection, change-selection, focus-sibling, split), and the design's tests list omits it, so no test exercises it. It is a behaviour change with its own condition (both windows tiles — the last-focused window may be the float even when the focused one is a tile), not a consequence of the helper guard.
+
+Expected: VT-2 expects a WM-tier test that swap-last does nothing when either the focused or the last window floats, or C-120 marked weak.
+"""
+disposition = "fix-now"
+response = "PHASE-06/EX-3 now requires a swap-last test with a float as either window; VT-2 keywords include swap-last."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-3 now requires a swap-last test with a float as either window; VT-2 keywords include swap-last."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "PHASE-08: WM-tier shadow lifecycle tests are claimed by EX-3 but no VT carries them"
+detail = """
+Design § The shadow, "Tests this section owes", through a headless session (the WM tier per § Verification, "Three tiers", since these are not on the integration list): floating a window creates its shadow decorations below it and tiling it again destroys them; closing a float destroys its shadow with its rings.
+
+C-322 cites PHASE-08/EX-3 ("pure and headless") and EX-4. The proofs for EX-3 are VT-1 (t/chrome.lisp, pure strip rects and items) and VT-2 (t/chrome-headless.lisp, integration: "shadow witness and shadow click-through"). Neither's expects names create-on-float, destroy-on-tile or destroy-on-close. EX-2's own content (the :window-below role, empty input region before first commit, window-chrome-p accepting shadow keys) is likewise proven only through the integration VT.
+
+Expected: a WM-tier VT (e.g. t/chrome-applier.lisp) that expects the three lifecycle tests, including that river is asked for get_decoration_below and the input region is cleared before the first commit.
+"""
+disposition = "fix-now"
+response = "New PHASE-08/VT-4 in t/chrome-applier.lisp: shadow decorations created on float with an empty input region, destroyed on tile and on close; the applier recorder gains get_decoration_below. Proves PHASE-08/EX-2 and EX-3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New PHASE-08/VT-4 in t/chrome-applier.lisp: shadow decorations created on float with an empty input region, destroyed on tile and on close; the applier recorder gains get_decoration_below. Proves PHASE-08/EX-2 and EX-3."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "VT keyword floors that pass without the behaviour back rows marked proportionate"
+detail = """
+Several rows rest on a VT whose keywords the S3 gate (`doctrine slice verify-vt`) would accept without the tests the expects describes.
+
+Evidence (grep counts in the current tree):
+- PHASE-04/VT-2 (t/zoom.lisp, keywords toggle-fullscreen, client-requests): t/zoom.lisp already has toggle-fullscreen 13 times and client-requests twice, and no "float". The floor passes today with no new test. It alone proves PHASE-04/EX-3 and EX-4, so C-261, C-262, C-130 and C-249 (proportionate) have a vacuous mechanical proof.
+- PHASE-08/VT-2 (keyword get-decoration-below) proves EX-2, EX-3 and EX-4; the shadow witness test alone satisfies it, so the click-through test (C-339, C-312) is unconstrained.
+- PHASE-05/VT-6 and PHASE-07/VT-5 have the single keyword toggle-floating, met by any test that toggles (C-340, C-338).
+
+Expected: keywords that only the described tests would contain (e.g. floating-form or a float-specific helper in P4/VT-2; a click/pointer keyword in P8/VT-2), or the affected rows' verdicts noting that the proof is the VT's expects read at audit, not the floor.
+"""
+disposition = "fix-now"
+response = "Keyword floors strengthened: PHASE-04/VT-2 adds floating-form (absent from t/zoom.lisp today); PHASE-05/VT-5 adds set-style and padding, VT-6 adds fullscreen; PHASE-07/VT-5 adds click; PHASE-08 split into VT-2 (witness), VT-3 (click-through), VT-4 (WM tier). A substring floor cannot prove behaviour; the ledger marks weak where it still cannot tell the test exists."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Keyword floors strengthened: PHASE-04/VT-2 adds floating-form (absent from t/zoom.lisp today); PHASE-05/VT-5 adds set-style and padding, VT-6 adds fullscreen; PHASE-07/VT-5 adds click; PHASE-08 split into VT-2 (witness), VT-3 (click-through), VT-4 (WM tier). A substring floor cannot prove behaviour; the ledger marks weak where it still cannot tell the test exists."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "PHASE-01/EX-1 states clamp-offset's result as a list where the design returns two values"
+detail = """
+Design § The plan, "The clamp": `(clamp-offset rect area margin)   ; → (values dx dy), integers`.
+
+PHASE-01/EX-1 (cited by C-074) says "clamp-offset answers integer (dx dy)". In this codebase `(dx dy)` is the written form of a list — float-offset is a `(dx dy)` list (§ The toggle). Read literally, the criterion asks for a list, and floating-tile (PHASE-03/EX-1) and the VT-1 tests would be written to whichever form the worker reads.
+
+Expected: EX-1 says it answers (values dx dy), integers.
+"""
+disposition = "fix-now"
+response = "PHASE-01/EX-1 now says clamp-offset answers (values dx dy), integers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-1 now says clamp-offset answers (values dx dy), integers."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "nit"
+title = "PHASE-07/EX-1 drops raise-chrome's skip of a key with no live surface"
+detail = """
+Design § Stacking, "One list decides the stack": "`raise-chrome (wm key)` raises the live surface of one key and skips a key with none, as the old loop did." (C-212 quotes it.)
+
+PHASE-07/EX-1 says only "raise-chrome (wm key) replaces raise-screen-chrome". The skip is the behaviour that makes a desired-but-not-yet-live key (e.g. a bar created in the same render whose surface failed) harmless; today's raise-screen-chrome (src/wm/chrome.lisp:343) has it. Expected: EX-1 states the skip.
+"""
+disposition = "fix-now"
+response = "PHASE-07/EX-1 now says raise-chrome skips a key with no live surface."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-07/EX-1 now says raise-chrome skips a key with no live surface."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "nit"
+title = "PHASE-08/EX-1 says chrome-key-window gives shadow items; the design has it answer a shadow key's window"
+detail = """
+Design § The shadow, "As chrome": window-chrome-p accepts a shadow key of the window, and "`chrome-key-window` answers for both" (ring and shadow keys). C-313 cites PHASE-08/EX-1 and EX-2.
+
+PHASE-08/EX-1 reads "desired-chrome and chrome-key-window give shadow items". chrome-key-window maps a key to its window; it gives no items. The commitment that it answers the window for a (:shadow window layer edge) key — which window-chrome-p depends on to destroy shadows when a float closes — is stated nowhere correctly. Expected: EX-1 says desired-chrome gives shadow items and chrome-key-window answers the window of a shadow key.
+"""
+disposition = "fix-now"
+response = "PHASE-08/EX-1 now: desired-chrome gives shadow items; chrome-key-window answers the window for a shadow key."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-08/EX-1 now: desired-chrome gives shadow items; chrome-key-window answers the window for a shadow key."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

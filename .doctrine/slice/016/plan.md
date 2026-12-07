@@ -7,16 +7,21 @@ authored in the TOML. Use this for the plan's rationale and sequencing.
 
 ## Overview
 
-Eight phases, built from the bottom up. Each phase ends green and leaves the
-WM usable. The design estimated six to eight phases. The plan uses eight so
-that no phase mixes a pure refactor with new behaviour.
+Nine phases, built from the bottom up. Each phase ends green. The design
+estimated six to eight phases. The plan uses nine so that no phase mixes a
+pure refactor with new behaviour, and so that the toggle phase stays small
+enough for one session. PHASE-09 was split out of PHASE-05 in plan review
+(RV-073 F-4). It runs between PHASE-04 and PHASE-05, so ids do not follow
+execution order.
 
 ```text
 01 pure foundations ─► 02 state + membership ─► 03 rule plan ─► 04 zoom
                                                                      │
-                                  05 toggle, placement, moves ◄──────┘
-                                     │                 │
-                           06 focus layers      07 stacking, render, pointer
+                                       09 entry position, moves ◄────┘
+                                                  │
+                                            05 the toggle
+                                             │         │
+                                  06 focus layers   07 stacking, render, pointer
                                                        │
                                                   08 shadow
 ```
@@ -51,10 +56,18 @@ the five-step one-window zoom path, and the `focus-window` recovery from
 One checks that a maximised tile floated stays maximised. The other checks
 that a fullscreen tile with no room does not float.
 
+**Entry position before the toggle (09 → 05).** Unfloating goes through
+`entry-position`, and so do adoption, attach and context moves. None of them
+needs the toggle, so they form their own phase. WM-tier move tests build
+floats with `make-test-wm :floating`.
+
 **Focus layers after the toggle (05 → 06).** The layer commands are only
 reachable once floats can be made. 06 is placed straight after 05 so that
 tree-edit commands are guarded early. Before 06, a tree edit run while a
-float has the focus is unguarded. Nothing ships between phases.
+float has the focus is unguarded. From 03 until 06 and 07, `plan-neighbour`
+and `hit-tile` treat floats as tiles: directional focus can land on a float,
+and a drag can start on one. A build between those phases behaves wrongly
+there, and nothing is corrupted (RV-073 F-6). Nothing ships between phases.
 
 **Stacking, render and the pointer together (07).** All three read the
 float order of the shown plan. Stacking raises floats in plan order. The hit
@@ -68,9 +81,16 @@ a request orrery has never sent (`get_decoration_below`). Its integration
 witness follows RV-071 F-6.
 
 **Integration tests** go in the phase that first makes their behaviour
-possible: the toggle, resize, overhang, click and fullscreen tests in 05,
-and the shadow tests in 08. Per the design, the integration tier covers only
-what river alone can show.
+possible: the toggle, area-change, overhang and fullscreen tests in 05;
+the click over a float in 07, which needs the raise list; the shadow tests
+in 08. Per the design, the integration tier covers only what river alone
+can show.
+
+**Criterion 4's integration test changes the layout area by a live
+`set-style` of the padding, not by resizing an output.** The suite has no
+way to resize a headless output. A box is a fraction of the padded area, so
+a padding change runs the same path. The user chose this on 2026-12-07
+(RV-073 F-1). The commitment ledger records it as a variance.
 
 ## Notes
 

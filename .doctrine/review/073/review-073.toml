@@ -1,0 +1,216 @@
+id    = 73
+slug  = "plan-review-of-sl-016-sequencing"
+title = "plan review of SL-016 — sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "design.md (§ State, Plan, Focus, Toggle, Stacking, Zoom, Membership, Shadow, Verification), plan.toml (8 phases, EN/EX/VT), plan.md, commitment-ledger.toml (all 356 needs edges checked mechanically against satisfied_by phases: no edge points forward except split multi-phase commitments, which are consistent), and the tree: orrery.asd test systems, justfile, scripts/lint.lisp, t/headless.lisp, t/fixtures/wm.lisp, t/fixtures/pointer.lisp, t/fixtures/drags.lisp, t/drag-session.lisp, t/chrome-applier.lisp, t/chrome-headless.lisp, t/zoom.lisp, t/commands.lisp, src/model/plan.lisp, neighbour.lisp, drag.lisp, tree.lisp, src/wm/drag.lisp, src/commands/commands.lisp, river's Server.zig"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-016"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-05/EX-11 output-resize integration test has no means to resize an output"
+detail = """
+PHASE-05/EX-11 and VT-5 (t/context-headless.lisp) require an integration test in which "a float keeps its box across a toggle and an output resize" (design § Verification, The integration list, row 2; REQ-016 criterion 4).
+
+Evidence: the integration suite has no way to change a headless river output's size. t/headless.lisp:23-30 launches river with WLR_BACKENDS=headless and nothing else; no t/*-headless.lisp file or fixture resizes an output (grep for resize/randr/output-management in t/ finds only drag resize gestures). orrery.asd binds no wlr-output-management protocol (lines 12-15, 87-89: river protocols, ext-workspace, wlr-virtual-pointer only), and flake.nix's tools carry no wlr-randr. River itself does offer wlr_output_manager (~/.local/src/river/river/Server.zig:399), so it is possible, but only with new support: a protocol binding plus a fixture (as SL-012 added wlr-virtual-pointer for t/fixtures/pointer.lisp), or a tool on the suite's PATH — which must also work in jails with no nix (justfile suite-env comment, CHR-021).
+
+Neither the design's § Shared support table nor any PHASE-05 criterion plans that support, so PHASE-05 cannot end green on EX-11 as written without unplanned infrastructure work inside an already large phase.
+
+Proposal: either add an exit/criterion (PHASE-05 or an earlier phase) for an output-resize fixture and its protocol binding, and add it to § Shared support; or, with the user's agreement, narrow the integration row to an area change the suite can already produce and leave the output resize to the pure proportional-resize test (PHASE-03/VT-1).
+"""
+disposition = "fix-now"
+response = "Verified: no output-resize capability in the integration suite (no wlr-output-management binding, no wlr-randr). User chose 2026-12-07: change the layout area by a live set-style of the padding, which runs the same fraction-of-padded-area path against a real client. PHASE-05/EX-11 and VT-5 updated; the commitment ledger records a realisation variance; plan.md explains."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: no output-resize capability in the integration suite (no wlr-output-management binding, no wlr-randr). User chose 2026-12-07: change the layout area by a live set-style of the padding, which runs the same fraction-of-padded-area path against a real client. PHASE-05/EX-11 and VT-5 updated; the commitment ledger records a realisation variance; plan.md explains."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "PHASE-08/VT-2 shadow click-through test in t/chrome-headless.lisp cannot reach the pointer fixtures"
+detail = """
+PHASE-08/EX-4 and VT-2 put the integration test "a click on a pixel only the shadow covers focuses the tile beneath" in t/chrome-headless.lisp.
+
+Evidence: clicking on a real compositor needs t/fixtures/pointer.lisp (click-window, pointer-move-to, the with-virtual-pointer macro, t/fixtures/pointer.lisp:47-135). In orrery.asd the orrery/integration system lists (:file "chrome-headless" :depends-on ("headless")) (line 164) before (:file "fixtures/pointer" ...) (line 169), and chrome-headless does not depend on fixtures/pointer. The system is not :serial, so the pointer macros are not guaranteed to exist when chrome-headless.lisp compiles; with-virtual-pointer would compile as a function call. Files that click (pointer-headless, bindings, drag-headless) each declare :depends-on ("headless" "fixtures/pointer").
+
+Proposal: either host the click-through half of VT-2 in t/pointer-headless.lisp (which PHASE-07/VT-5 already uses for the click-over-a-float test), keeping only the get_decoration_below witness in t/chrome-headless.lisp; or state in PHASE-08 that orrery.asd gives chrome-headless the fixtures/pointer dependency.
+"""
+disposition = "fix-now"
+response = "Shadow click-through moved to new PHASE-08/VT-3 in t/pointer-headless.lisp, which depends on fixtures/pointer."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Shadow click-through moved to new PHASE-08/VT-3 in t/pointer-headless.lisp, which depends on fixtures/pointer."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "PHASE-08/EX-3 WM-tier shadow tests have no verification row or host"
+detail = """
+PHASE-08/EX-3 says "The tests § The shadow owes pass, pure and headless". Design § The shadow, Tests this section owes, lists three tests "through a headless session", which § Verification (Three tiers) defines as the WM tier unless in the integration list: floating a window creates its shadow decorations below it and tiling it again destroys them; closing a float destroys its shadow with its rings; and the click-through (which is in the integration list).
+
+PHASE-08's verification rows cover the pure tests (VT-1, t/chrome.lisp) and the integration tests (VT-2, t/chrome-headless.lisp). No row names a test_file for the two WM-tier create/destroy tests.
+
+The natural host is t/chrome-applier.lisp, but its request recorder table *applier-requests* (t/chrome-applier.lisp:18-25) records rwm:river-window-v1-get-decoration-above and not get_decoration_below, so the host needs that entry added before such a test can observe the request.
+
+Proposal: add a VT row for the WM-tier shadow lifecycle tests with test_file t/chrome-applier.lisp (or wherever the applier's create/destroy is recorded), and note the recorder entry for get_decoration_below.
+"""
+disposition = "fix-now"
+response = "New PHASE-08/VT-4 in t/chrome-applier.lisp, with the recorder extended to get_decoration_below (same as RV-072 F-7)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New PHASE-08/VT-4 in t/chrome-applier.lisp, with the recorder extended to get_decoration_below (same as RV-072 F-7)."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "PHASE-05 is too large for one session; its context-move half needs only PHASE-02/03"
+detail = """
+PHASE-05 carries 12 exit criteria and 6 VT rows spanning four separable pieces of work:
+(a) pure lifted-box, leaf-outset, recent-tile (EX-1);
+(b) the toggle command and WM operation (EX-2, EX-6, EX-8, EX-9, EX-10);
+(c) the entry-position refactor with the changed hint rule (DEC-190) across adopt/attach, the window-arrived refactor, and move-to-context carrying the layer (EX-3, EX-4, EX-5, EX-7);
+(d) four integration tests (EX-11), one of which needs new output-resize support (see F-1).
+Part (c) changes existing adopt/attach behaviour (the hint now applies when its target is the anchor, design § The toggle, Where a window enters the tree) and renames a test helper (t/chrome-headless.lisp:187 entry-position), so it carries regression risk of its own.
+
+Part (c) needs no toggle: its tests (design § Membership, Tests this section owes: the three moves and the attach of a window floating elsewhere; § The toggle: a window adopted while a float has the focus) can build floats with make-test-wm :floating and add-floating from PHASE-02. It needs only PHASE-02 (add-floating, edit-marks) and PHASE-03 (rule plans with floats for the anchor).
+
+Proposal: split PHASE-05 into "entry position and context moves" (c), which can follow PHASE-03 and run in parallel with PHASE-04, and "the toggle" (a, b, d). PHASE-06's real need on PHASE-05 (see the entry-criteria finding) is part (c), so PHASE-06 could then follow (c) rather than the toggle.
+"""
+disposition = "fix-now"
+response = "Split: new PHASE-09 (recent-tile, entry-position, window-arrived, move-to-context and their tests) runs between PHASE-04 and PHASE-05; PHASE-05 keeps the toggle, its tests, Super+v and the integration tests. Kept serial rather than parallel with PHASE-04: one working copy."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Split: new PHASE-09 (recent-tile, entry-position, window-arrived, move-to-context and their tests) runs between PHASE-04 and PHASE-05; PHASE-05 keeps the toggle, its tests, Super+v and the integration tests. Kept serial rather than parallel with PHASE-04: one working copy."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "nit"
+title = "PHASE-06/EN-1 and PHASE-07/EN-1 state the wrong dependency; PHASE-07 is a parallel candidate"
+detail = """
+PHASE-06/EN-1 says PHASE-06 needs PHASE-05 because "floats can be made by the toggle". None of § Focus's tests needs the toggle; WM-tier floats come from make-test-wm :floating (PHASE-02/EX-10). The real dependency is PHASE-05/EX-3 (entry-position): the test "a window adopted while the switcher previews a float: ... cancelling focuses the new tile" places the tile after the most recent tile behind the float (design § Focus, One history).
+
+PHASE-07/EN-1 says "headless stacking tests use the toggle and focus-last". The three WM-tier tests of § Stacking (Tests this section owes) do not use the toggle, and focus-last is unchanged by this slice (design § Focus, Which commands respect the layer: "focus-last, switch-window | unchanged: the cell's whole history, across layers"; PHASE-06/EX-2 is a regression check, not a change). Only VT-5's integration click test needs a float in a real session, which the toggle supplies. So PHASE-07's pure and WM-tier work (EX-1..EX-6) depends on PHASE-03 (plan-floating, float plan order) and PHASE-04 (zoom hides floats), and could run in parallel with PHASE-05/06, with EX-7 gated on the toggle.
+
+Proposal: restate each EN-1 as the actual dependency, and mark PHASE-07 (minus EX-7) as a parallel candidate after PHASE-04, or say in plan.md why the plan keeps it serial.
+"""
+disposition = "fix-now"
+response = "PHASE-06/EN-1 now names the toggle and entry-position; PHASE-07/EN-1 now gates EX-1..EX-6 on PHASE-04 and only EX-7 on PHASE-05."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EN-1 now names the toggle and entry-position; PHASE-07/EN-1 now gates EX-1..EX-6 on PHASE-04 and only EX-7 on PHASE-05."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "nit"
+title = "From PHASE-03 to PHASE-07, directional focus and the pointer treat floats as tiles"
+detail = """
+PHASE-03/EX-2 appends floats to the rule plan as ordinary window entries. Two existing readers then see them with no layer rule until later phases:
+
+- plan-neighbour (src/model/neighbour.lisp:48-66) walks every visible entry of plan-windows. focus, group and other directional commands reach it through focused-neighbour on fresh-plan (src/commands/commands.lisp:385-425). So focus-left from a tile can land on a float, and group can choose a float as partner. The layer condition arrives in PHASE-06/EX-1.
+- hit-tile (src/model/plan.lisp:362-370) walks plan-tiles, which is every window entry, with the tile tie-break. So drag-start-site (src/wm/drag.lisp:39-58) can start a swap or resize drag on a float, and drag-target can name a float. The float rule arrives in PHASE-07/EX-3.
+
+The model edits are robust (tree-swap-items and tree-group ignore windows absent from the tree, src/model/tree.lisp:477-536, and drag-live-p requires the grabbed window's lineage), so nothing corrupts. No existing test has floats, so each phase still ends green. Floats are reachable by a user from PHASE-05, so builds of PHASE-05 and PHASE-06 behave wrongly where these paths meet a float. plan.md says each phase "leaves the WM usable" and records only the unguarded tree-edit gap.
+
+Proposal (cheap): plan-layer and the layer condition in plan-neighbour are pure and read only plan-floating, so they can land in PHASE-03 with the floats they filter. Otherwise, extend plan.md's note to list these two gaps as accepted.
+"""
+disposition = "fix-now"
+response = "Accepted as disclosed, not moved: plan.md now states that from PHASE-03 until PHASE-06 and PHASE-07 plan-neighbour and hit-tile treat floats as tiles; nothing ships between phases and nothing is corrupted. Moving the layer rule earlier would split the focus and pointer work across phases."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted as disclosed, not moved: plan.md now states that from PHASE-03 until PHASE-06 and PHASE-07 plan-neighbour and hit-tile treat floats as tiles; nothing ships between phases and nothing is corrupted. Moving the layer rule earlier would split the focus and pointer work across phases."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "nit"
+title = "make-test-wm :floating (PHASE-02/EX-10) covers only the first context; several tests need floats elsewhere"
+detail = """
+PHASE-02/EX-10 and design § Shared support give make-test-wm a :floating argument for "a test WM whose current cell has floats with boxes".
+
+Tests planned on WM-tier fixtures need floats in a further context:
+- PHASE-02/EX-9: "a context whose only window floats is not blank and survives tidying", and the orphan count on removing a context;
+- PHASE-04/EX-3: a client's fullscreen request clears the mark "on a floating one in another" context;
+- PHASE-05/EX-5 and EX-7: moves to a destination that already holds the window, and attaching a window that floats elsewhere.
+
+make-test-wm builds further contexts from :contexts plists and then calls tidy-contexts (t/fixtures/wm.lisp:80-96), so a further context whose only window is meant to float is collected as blank before a test can add-floating to it. contexts-wm (t/fixtures/wm.lisp:102-120), which the zoom tests use, has no float input at all. window-in (t/fixtures/wm.lisp:218-220) reads only the tree. Separately, the box is a window struct slot (PHASE-02/EX-5), so fixtures that use bare symbols as windows (command-wm in t/commands.lisp, "Windows are symbols") cannot carry a float. PHASE-05/VT-2 and PHASE-06/VT-2 are hosted there.
+
+Each is workable (build a tile, then float-window), so this is a nit. Proposal: let :floating appear in each :contexts plist as well (applied before tidying) and in contexts-wm. Say in EX-10 that float fixtures use window structs.
+"""
+disposition = "fix-now"
+response = "PHASE-02/EX-10 now states the helper seeds the current context only, after tidy-contexts; tests needing floats elsewhere use the cell writers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-10 now states the helper seeds the current context only, after tidy-contexts; tests needing floats elsewhere use the cell writers."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

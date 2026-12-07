@@ -480,8 +480,8 @@ there. `move-to-context` uses it when the window floats in the source and the
 destination does not hold it: the destination gets a fresh `child` with the
 source's marks, at the end of its list (see § Membership). The box needs no
 carrying, since it is per window.'''
-satisfied_by = ["PHASE-02/EX-4", "PHASE-05/EX-5"]
-how = "add-floating writer (EX-4); move-to-context uses it (EX-5)"
+satisfied_by = ["PHASE-02/EX-4", "PHASE-09/EX-4"]
+how = "add-floating writer (P2/EX-4); move-to-context uses it (P9/EX-4)"
 needs = ["C-011"]
 gated_by = []
 verdict = "proportionate"
@@ -1198,8 +1198,8 @@ kind = "explicit"
 source = { section = "sec-plan", heading = "A tile river cannot take" }
 quote = '''- `focus-other-layer`, when the seat has a focus in the cell and it is a
   tile.'''
-satisfied_by = ["PHASE-05/EX-9"]
-how = "headless test of the recovery path"
+satisfied_by = ["PHASE-06/EX-2", "PHASE-05/EX-9"]
+how = "focus-other-layer reads the cell's collections and works with an empty plan (P6/EX-2); headless recovery test (P5/EX-9)"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -1597,7 +1597,7 @@ evaluated with:
 - stacking among floats (§ Stacking)
 - the tiled anchor for a window entering the tree (§ The toggle)
 - the target of `focus-other-layer`'''
-satisfied_by = ["PHASE-05/EX-1", "PHASE-06/EX-1"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-06/EX-1"]
 how = "recent-tile and layer walks read seat-focus-history"
 needs = []
 gated_by = []
@@ -2207,8 +2207,8 @@ source = { section = "sec-toggle", heading = "The toggle" }
 quote = '''1. Choose a tree position, as for a new window (below).
 2. `unfloat-window`: the entry leaves the list and the window enters the tree
    at that position, at weight 1, with its marks.'''
-satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3"]
-how = "unfloat at entry-position"
+satisfied_by = ["PHASE-05/EX-2", "PHASE-09/EX-2"]
+how = "floating to tiled unfloats at entry-position"
 needs = ["C-149"]
 gated_by = []
 verdict = "proportionate"
@@ -2321,8 +2321,8 @@ source = { section = "sec-toggle", heading = "The first box" }
 quote = '''- `leaf-outset` is the inverse of the inset inside `leaf-placement`. Both read
   the four inset amounts from one new function, `(leaf-insets style)`, so the
   two cannot drift apart.'''
-satisfied_by = ["PHASE-03/EX-1"]
-how = "leaf-insets is the one source for leaf-placement and leaf-outset"
+satisfied_by = ["PHASE-03/EX-1", "PHASE-05/EX-1"]
+how = "leaf-insets is the one source for leaf-placement (P3/EX-1) and leaf-outset (P5/EX-1)"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2424,8 +2424,8 @@ source = { section = "sec-toggle", heading = "Where a window enters the tree" }
 quote = '''Three things put a window into a cell's tree: adoption of a new window,
 attaching an existing one, and unfloating. All three now ask one function for
 the position:'''
-satisfied_by = ["PHASE-05/EX-3"]
-how = "entry-position is shared by place-in-context, unfloat and move-to-context"
+satisfied_by = ["PHASE-09/EX-2"]
+how = "entry-position shared by place-in-context and move-to-context; unfloat in P5/EX-2 uses it"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2439,7 +2439,7 @@ quote = '''```lisp
 (entry-position context cell seat)
   ;; → a tree position: POLICY-POSITION of the context's policy, the cell's
   ;;   tiled anchor for SEAT, and the cell's hint, which is taken.'''
-satisfied_by = ["PHASE-05/EX-3"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "entry-position"
 needs = []
 gated_by = []
@@ -2451,7 +2451,7 @@ id = "C-173"
 kind = "explicit"
 source = { section = "sec-toggle", heading = "Where a window enters the tree" }
 quote = '''(recent-tile history tree)   ; pure → the first window of HISTORY in TREE, or nil'''
-satisfied_by = ["PHASE-05/EX-1"]
+satisfied_by = ["PHASE-09/EX-1"]
 how = "recent-tile"
 needs = []
 gated_by = []
@@ -2465,7 +2465,7 @@ source = { section = "sec-toggle", heading = "Where a window enters the tree" }
 quote = '''`history` is the seat's focus history in the cell, most recent first. While a
 tile has the focus, the anchor is that tile and nothing differs from today.
 While a float has the focus, the anchor is the tile focused before it. So:'''
-satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
+satisfied_by = ["PHASE-09/EX-1", "PHASE-09/EX-2"]
 how = "recent-tile reads the seat history; anchor passed as FOCUSED"
 needs = ["C-173"]
 gated_by = []
@@ -2477,8 +2477,8 @@ id = "C-175"
 kind = "explicit"
 source = { section = "sec-toggle", heading = "Where a window enters the tree" }
 quote = '''| a tile T | after T (as today) | applies (as today) |'''
-satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
-how = "entry-position table row; unfloat tests"
+satisfied_by = ["PHASE-09/EX-2"]
+how = "entry-position table row"
 needs = ["C-173", "C-172"]
 gated_by = []
 verdict = "proportionate"
@@ -2489,8 +2489,8 @@ id = "C-176"
 kind = "explicit"
 source = { section = "sec-toggle", heading = "Where a window enters the tree" }
 quote = '''| a float, T focused before it | after T | applies |'''
-satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
-how = "entry-position table row; unfloat tests"
+satisfied_by = ["PHASE-09/EX-2"]
+how = "entry-position table row"
 needs = ["C-173", "C-172"]
 gated_by = []
 verdict = "proportionate"
@@ -2501,8 +2501,8 @@ id = "C-177"
 kind = "explicit"
 source = { section = "sec-toggle", heading = "Where a window enters the tree" }
 quote = '''| a float, no tile ever focused | last | lapses |'''
-satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
-how = "entry-position table row; unfloat tests"
+satisfied_by = ["PHASE-09/EX-2"]
+how = "float focused, no tile ever focused: :after-focused puts the window last and a hint lapses"
 needs = ["C-173", "C-172"]
 gated_by = []
 verdict = "proportionate"
@@ -2517,7 +2517,7 @@ target has the focus at the insert (ADR-004 § 4, DEC-025). Here it applies
 when its target is the anchor: the focused tile, or, while a float has the
 focus, the tile focused before it. A hint can name only a tile (§ Focus), so
 it acts where the user last worked in the tiles, whether or not that tile is'''
-satisfied_by = ["PHASE-05/EX-3"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "a split hint applies when its target is the anchor"
 needs = []
 gated_by = []
@@ -2530,7 +2530,7 @@ kind = "explicit"
 source = { section = "sec-toggle", heading = "Where a window enters the tree" }
 quote = '''visible behind the float (a zoomed float hides it; § Zoom). `policy-position` keeps its signature; the
 anchor is passed as its `focused` argument. ADR-004 § 4 and DEC-025 are'''
-satisfied_by = ["PHASE-05/EX-3"]
+satisfied_by = ["PHASE-09/EX-2"]
 how = "policy-position answered with the anchor as FOCUSED"
 needs = []
 gated_by = []
@@ -2542,7 +2542,7 @@ id = "C-180"
 kind = "explicit"
 source = { section = "sec-toggle", heading = "Where a window enters the tree" }
 quote = '''| `place-in-context` (adopt, attach) | refuses nothing; skips when the cell holds the window | `tree-insert`; focus or remember the window; `tidy-contexts` |'''
-satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
+satisfied_by = ["PHASE-09/EX-2", "PHASE-09/EX-3"]
 how = "place-in-context uses entry-position; window-arrived tail"
 needs = []
 gated_by = []
@@ -2567,7 +2567,7 @@ kind = "explicit"
 source = { section = "sec-toggle", heading = "Where a window enters the tree" }
 quote = '''A new or attached window always enters the tree, never the floating list.
 When it takes the focus, the active layer becomes the tiles.'''
-satisfied_by = ["PHASE-05/EX-6", "PHASE-05/EX-4"]
+satisfied_by = ["PHASE-09/EX-6", "PHASE-09/EX-3"]
 how = "adoption test; place-in-context enters the tree"
 needs = []
 gated_by = []
@@ -2620,8 +2620,8 @@ kind = "explicit"
 source = { section = "sec-toggle", heading = "Tests this section owes" }
 quote = '''- `recent-tile` answers the first history window that is in the tree, skips
   floats, and answers nil for a history with no tile'''
-satisfied_by = ["PHASE-05/EX-6"]
-how = "test owed by § The toggle"
+satisfied_by = ["PHASE-09/EX-1"]
+how = "test: recent-tile skips floats, nil with no tile"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2684,8 +2684,8 @@ kind = "explicit"
 source = { section = "sec-toggle", heading = "Tests this section owes" }
 quote = '''- a window adopted while a float has the focus lands after the most recent
   tile, enters the tree and takes the focus'''
-satisfied_by = ["PHASE-05/EX-6"]
-how = "test owed by § The toggle"
+satisfied_by = ["PHASE-09/EX-6"]
+how = "adoption-while-a-float-is-focused test"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3438,8 +3438,8 @@ Three places write an occurrence's marks today, each with its own
 `edit-tree` and `tree-set-marks`: `toggle-zoom`, `client-requests` and
 `move-to-context`. They become callers of one WM function:
 '''
-satisfied_by = ["PHASE-02/EX-7", "PHASE-04/EX-4", "PHASE-05/EX-5"]
-how = "callers: client-requests (P2), toggle-zoom (P4), move-to-context (P5)"
+satisfied_by = ["PHASE-02/EX-7", "PHASE-04/EX-4", "PHASE-09/EX-4"]
+how = "callers: client-requests (P2), toggle-zoom (P4), move-to-context (P9)"
 needs = ["C-246"]
 gated_by = []
 verdict = "proportionate"
@@ -3795,7 +3795,7 @@ source = { section = "sec-membership", heading = "Context moves" }
 quote = '''
 `move-to-context` carries the whole occurrence: its marks, and whether it
 floats. Its checks are unchanged.'''
-satisfied_by = ["PHASE-05/EX-5"]
+satisfied_by = ["PHASE-09/EX-4"]
 how = "move-to-context carries layer and marks"
 needs = []
 gated_by = []
@@ -3811,7 +3811,7 @@ quote = '''
 | a float | no | the window enters the destination's floating list with the source's marks, and leaves the source |
 | either | yes | the window only leaves the source; the destination's occurrence keeps its own layer and its own marks |
 '''
-satisfied_by = ["PHASE-05/EX-5"]
+satisfied_by = ["PHASE-09/EX-4"]
 how = "move-to-context table"
 needs = ["C-270"]
 gated_by = []
@@ -3827,7 +3827,7 @@ A window that arrives as a float keeps its box, which is per window, so
 invariant 3 holds without a step for it. It is given the focus or remembered
 exactly as an attached tile is.
 '''
-satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5"]
+satisfied_by = ["PHASE-09/EX-3", "PHASE-09/EX-4"]
 how = "window-arrived shared tail; box kept as it is per window"
 needs = ["C-271", "C-273"]
 gated_by = []
@@ -3843,7 +3843,7 @@ quote = '''
   ;; Give SEAT the focus on WINDOW when CONTEXT is current, else remember it
   ;; last there; then TIDY-CONTEXTS.
 '''
-satisfied_by = ["PHASE-05/EX-4"]
+satisfied_by = ["PHASE-09/EX-3"]
 how = "window-arrived"
 needs = []
 gated_by = []
@@ -3859,7 +3859,7 @@ The source's marks are read with `occurrence-marks` (§ State), from whichever
 collection holds the occurrence. The existing rule stands for both arrivals:
 if entering the destination signals, the window stays in the source.
 '''
-satisfied_by = ["PHASE-05/EX-5"]
+satisfied_by = ["PHASE-09/EX-4"]
 how = "signalling entry leaves the window in the source"
 needs = ["C-271"]
 gated_by = []
@@ -3874,7 +3874,7 @@ quote = '''
 A plain attach is not a move. A window that floats in one context and is
 attached to another enters that one's tree, unmarked, as today.
 '''
-satisfied_by = ["PHASE-05/EX-7"]
+satisfied_by = ["PHASE-09/EX-5"]
 how = "attach of a window floating elsewhere enters the tree unmarked"
 needs = []
 gated_by = []
@@ -4089,7 +4089,7 @@ quote = '''
   tile there with that occurrence's marks, and is gone from the source
 - moving a tiled, maximised window: it arrives tiled and maximised, as today
 '''
-satisfied_by = ["PHASE-05/EX-7"]
+satisfied_by = ["PHASE-09/EX-5"]
 how = "context-move tests of § Membership"
 needs = ["C-271"]
 gated_by = []
@@ -4103,7 +4103,7 @@ source = { section = "sec-membership", heading = "Tests this section owes" }
 quote = '''
 - attaching a window that floats elsewhere puts it in the tree, unmarked
 '''
-satisfied_by = ["PHASE-05/EX-7"]
+satisfied_by = ["PHASE-09/EX-5"]
 how = "attach test of § Membership"
 needs = ["C-275"]
 gated_by = []
@@ -5168,7 +5168,7 @@ quote = '''
 | Unit gate | `just gate` at the end of every phase |
 | Both suites | `just test` and `just integration`, run in a fresh `nix develop` |
 '''
-satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-11", "PHASE-03/EX-7", "PHASE-04/EX-5", "PHASE-05/EX-12", "PHASE-06/EX-6", "PHASE-07/EX-6", "PHASE-08/EX-5"]
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-11", "PHASE-03/EX-7", "PHASE-04/EX-5", "PHASE-09/EX-7", "PHASE-05/EX-12", "PHASE-06/EX-6", "PHASE-07/EX-6", "PHASE-08/EX-5"]
 how = "just gate at the end of every phase; both suites in P8"
 needs = []
 gated_by = []
@@ -5260,16 +5260,24 @@ criterion = "PHASE-04/VT-2"
 proves = ["PHASE-04/EX-3", "PHASE-04/EX-4"]
 
 [[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-1"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-2", "PHASE-09/EX-6"]
+
+[[proof]]
+criterion = "PHASE-09/VT-3"
+proves = ["PHASE-09/EX-3", "PHASE-09/EX-4", "PHASE-09/EX-5"]
+
+[[proof]]
 criterion = "PHASE-05/VT-1"
 proves = ["PHASE-05/EX-1", "PHASE-05/EX-6"]
 
 [[proof]]
 criterion = "PHASE-05/VT-2"
-proves = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-6"]
-
-[[proof]]
-criterion = "PHASE-05/VT-3"
-proves = ["PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-7"]
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-6"]
 
 [[proof]]
 criterion = "PHASE-05/VT-4"
@@ -5325,8 +5333,27 @@ proves = ["PHASE-08/EX-1", "PHASE-08/EX-3"]
 
 [[proof]]
 criterion = "PHASE-08/VT-2"
-proves = ["PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-4"]
+proves = ["PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VT-3"
+proves = ["PHASE-08/EX-3", "PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VT-4"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-3"]
 
 [[proof]]
 criterion = "PHASE-08/VA-1"
 proves = ["PHASE-08/EX-6"]
+
+# ---------------------------------------------------------------- variances
+
+[[variance]]
+commitment = "C-335"
+class = "realisation"
+change = "integration test changes the layout area by a live set-style of the padding, not an output resize: the headless suite cannot resize an output (RV-073 F-1)"
+basis = "user, 2026-12-07: chose 'Change padding live'"
+phase = "plan"
+retires = false
+successor = ""

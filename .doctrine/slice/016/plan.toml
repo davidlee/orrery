@@ -27,7 +27,7 @@ entrance_criteria = [
   { id = "EN-1", text = "Design locked (run revision 64); just gate green on the parent commit." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "src/model/geometry.lisp has scale-rect (exact, unrounded), rect-fraction and clamp-offset as § The plan specifies; clamp-offset answers integer (dx dy), never resizes, and caps the margin by the rect's and the area's extent." },
+  { id = "EX-1", text = "src/model/geometry.lisp has scale-rect (exact, unrounded), rect-fraction and clamp-offset as § The plan specifies; clamp-offset answers (values dx dy), integers, never resizes, and caps the margin by the rect's and the area's extent." },
   { id = "EX-2", text = "padded-area (area style) lives in src/model/plan.lisp and evaluate lays the root out in it; the test-only copy in t/properties.lisp is deleted and its callers use the model function (one helper per idea)." },
   { id = "EX-3", text = "The plan struct has tree and floating slots; plan-tree is the slot reader and holds the tree evaluate was given, the empty tree included; plan-with names both slots." },
   { id = "EX-4", text = "plan-current-p takes (plan tree floating area history style) and compares the floating input entry by entry: the same child (eq) with an equalp box. Every existing caller passes the empty list; existing plan, cell and drag tests pass the empty list." },
@@ -54,13 +54,13 @@ exit_criteria = [
   { id = "EX-1", text = "Pure in src/model/tree.lisp: floated, unfloated, floating-windows, floating-entry, occurrence-marks, with-occurrence-marks and without-windows, with the contracts of § State; without-windows answers a collection holding none of the windows EQ." },
   { id = "EX-2", text = "The tests § State owes pass, pure and through a cell." },
   { id = "EX-3", text = "Invariant 1 holds across every writer of § State: after any sequence of float-window, unfloat-window, add-floating and cell-remove-windows, each window occurs in the cell at most once (tree leaf or floating entry). Invariant 2: no writer makes a floating entry whose item is a container." },
-  { id = "EX-4", text = "The cell has a floating slot written only by edit-floating and its users (float-window, unfloat-window, add-floating, cell-remove-windows); the cell's header comment lists the writers. cell-remove-windows writes each collection only when it changed: removing a float leaves the tree EQ. Every writer that adds a floating entry requires the window to have a box already (invariant 3)." },
+  { id = "EX-4", text = "The cell has a floating slot written only by edit-floating and its users (float-window, unfloat-window, add-floating, cell-remove-windows, edit-marks on a float); the cell's header comment lists the writers. cell-remove-windows writes each collection only when it changed: removing a float leaves the tree EQ. Every writer that adds a floating entry requires the window to have a box already (invariant 3)." },
   { id = "EX-5", text = "The window struct has a floating-box slot; (floating-box cell window) and its setf are the only code naming it, and ignore the cell; floating-input answers ((child . box) ...) in stored order." },
   { id = "EX-6", text = "cell-windows answers tree windows in tree order, then floating windows in stored order; every reader in § Membership's reader table reads it (cell-holds-p and its followers, context-blank-p, remove-context's orphan count, the contexts query), and readers that mean the tree keep reading the tree." },
   { id = "EX-7", text = "edit-marks writes an occurrence's marks wherever it lives; client-requests uses it here (toggle-zoom and move-to-context adopt it in PHASE-04 and PHASE-05), so a client's zoom request clears the mark on tiled and floating occurrences alike." },
   { id = "EX-8", text = "Invariant 4: with a float in a cell, focusing it and detaching it leaves every history entry's window a member of its cell (history follows membership)." },
   { id = "EX-9", text = "The membership tests of § Membership that need no toggle pass on a test WM built with make-test-wm :floating: a context whose only window floats is not blank and survives tidying; removing a context counts its floats; the contexts query lists floats after tiles; detaching the focused float removes its entry and focus falls to the next history window; a click on a float focuses it." },
-  { id = "EX-10", text = "Shared support: make-test-wm gains :floating; floating-form gives a cell's floating list as ((window . marks) ...); evaluated-plan gains :floating ((window box marks) ...)." },
+  { id = "EX-10", text = "Shared support: make-test-wm gains :floating; floating-form gives a cell's floating list as ((window . marks) ...); evaluated-plan gains :floating ((window box marks) ...). make-test-wm :floating seeds the current context only, after tidy-contexts; tests needing floats elsewhere build them through the cell writers." },
   { id = "EX-11", text = "just gate green; just lint zero warnings; just perturb green." },
 ]
 verification = [
@@ -82,7 +82,7 @@ exit_criteria = [
   { id = "EX-2", text = "show-floating (plan floating) appends one visible window entry per floating entry after the tiles, through item-entries, ordered least recently focused first with never-focused floats first in stored order (stable), and records FLOATING; with no floating input it changes no entry." },
   { id = "EX-3", text = "show-floating signals unsendable-float, naming the window, when a clamped tile fails sendable-rect-p." },
   { id = "EX-4", text = "evaluate-cell answers (show-floating (evaluate ...) (floating-input cell)); with no area, or when a rule or show-floating signals, it warns where it warned before and answers the empty plan, so floats hide with the tiles. plan-inputs, fresh-plan and replan keep their shape." },
-  { id = "EX-5", text = "drag-live-p, drag-live-in-p and drag-start-site pass the floating input to plan-current-p. A swap drag whose release shares a manage sequence with a change to what the drop checks (a cleared mark, the floating input, the history, the fresh layout) handled first swaps nothing; a request that only sets a flag lets the drop act (§ Membership, Liveness)." },
+  { id = "EX-5", text = "drag-live-p, drag-live-in-p and drag-start-site pass the floating input to plan-current-p. A swap drag whose release shares a manage sequence with a change to what the drop checks (the tree, which a cleared mark replaces; the floating input; the history; the fresh layout) handled first swaps nothing; a request that only sets a flag lets the drop act (§ Membership, Liveness)." },
   { id = "EX-6", text = "The tests § The plan owes pass, except the headless focus-window-then-toggle test, which needs the toggle (PHASE-05/EX-9)." },
   { id = "EX-7", text = "just gate green; just lint zero warnings; just perturb green." },
 ]
@@ -108,37 +108,55 @@ exit_criteria = [
 ]
 verification = [
   { id = "VT-1", expects = "active occurrence across layers, maximised float in an empty-tree plan, fullscreen float hides the rest, focused float over a maximised tile shows no zoom, maximised tile hides floats, no-room exit operations", test_file = "t/zoom.lisp", keywords = ["active-occurrence", "show-zoom", "show-in-output"], waived = false },
-  { id = "VT-2", expects = "headless: toggle-fullscreen on a float informs its client both ways; client request clears marks in both layers across contexts", test_file = "t/zoom.lisp", keywords = ["toggle-fullscreen", "client-requests"], waived = false },
+  { id = "VT-2", expects = "headless: toggle-fullscreen on a float informs its client both ways; client request clears marks in both layers across contexts", test_file = "t/zoom.lisp", keywords = ["toggle-fullscreen", "client-requests", "floating-form"], waived = false },
+]
+
+[[phase]]
+id        = "PHASE-09"
+name      = "Entry position and context moves"
+objective = "Give every arrival in a tree one position rule (entry-position, anchored on the most recent tile), share the arrival tail (window-arrived), and make move-to-context carry the occurrence's layer and marks."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02 complete: add-floating, occurrence-marks and floating-entry exist (move-to-context needs them)." },
+  { id = "EN-2", text = "PHASE-04 complete (serial order; nothing here needs zoom)." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "recent-tile (pure) answers the first window of the seat's focus history in the cell (seat-focus-history, the effective history) that is in the tree, skipping floats, nil when none is." },
+  { id = "EX-2", text = "entry-position (context cell seat) answers policy-position with the cell's tiled anchor as FOCUSED and takes the hint; place-in-context and move-to-context use it; a split hint applies when its target is the anchor. While a float has the focus and no tile was ever focused, :after-focused puts the new window last and a hint lapses. The test helper entry-position in t/chrome-headless.lisp is renamed so it does not clash with the exported function." },
+  { id = "EX-3", text = "window-arrived is the one tail of place-in-context and a floating move-to-context arrival." },
+  { id = "EX-4", text = "move-to-context follows § Membership's table: a float arrives floating with its marks via add-floating; a tile as today; a destination already holding the window keeps its own layer and marks; entering the destination signalling leaves the window in the source." },
+  { id = "EX-5", text = "The context-move tests § Membership owes pass (the three moves and the attach of a window floating elsewhere), building floats with make-test-wm :floating." },
+  { id = "EX-6", text = "A window adopted while a float has the focus lands after the most recent tile, enters the tree and takes the focus (§ The toggle's adoption test)." },
+  { id = "EX-7", text = "just gate green; just lint zero warnings; just perturb green." },
+]
+verification = [
+  { id = "VT-1", expects = "recent-tile skips floats, answers nil with no tile in the history", test_file = "t/focus-history.lisp", keywords = ["recent-tile"], waived = false },
+  { id = "VT-2", expects = "entry-position: anchor is the focused tile or the tile before a focused float; hint applies on the anchor, lapses otherwise; float focused with no tile ever focused gives last; adoption with a float focused", test_file = "t/context.lisp", keywords = ["entry-position", "recent-tile", "hint"], waived = false },
+  { id = "VT-3", expects = "context moves carrying the layer and marks; attach of a window floating elsewhere enters the tree unmarked", test_file = "t/context.lisp", keywords = ["move-to-context", "window-arrived", "add-floating"], waived = false },
 ]
 
 [[phase]]
 id        = "PHASE-05"
-name      = "The toggle, placement and context moves"
-objective = "Ship the toggle: the first box lifted from the tile, entry-position anchored on the most recent tile, unfloat through the shared placement, window-arrived shared by attach and moves, move-to-context carrying the layer, and the Super+v default."
+name      = "The toggle"
+objective = "Ship the toggle: the first box lifted from the tile, unfloat through entry-position, the Super+v default, and the integration tests for REQ-016 criteria 1 and 4."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-02 and PHASE-04 complete: cell writers, rule plans with floats, and zoom of floats exist." },
+  { id = "EN-1", text = "PHASE-04 and PHASE-09 complete: zoom of floats and entry-position exist." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "lifted-box, leaf-outset and recent-tile (pure) as § The toggle specifies; recent-tile reads the seat's focus history in the cell (seat-focus-history) and answers its first tree window." },
+  { id = "EX-1", text = "lifted-box and leaf-outset (pure) as § The toggle specifies; leaf-outset reads the same leaf-insets as leaf-placement (PHASE-03/EX-1), so the two cannot drift." },
   { id = "EX-2", text = "toggle-floating and toggle-floating-in-context: tiled to floating sets a first box when the window has none (nothing when it has no visible placement with area, when the padded area has zero width or height, or when it is fullscreen with no room), moves the child to the list, clears the hint when it names the window; floating to tiled unfloats at entry-position. Both keep the window's marks and focus, and clear the seat's selection." },
-  { id = "EX-3", text = "entry-position (context cell seat) answers policy-position with the cell's tiled anchor as FOCUSED and takes the hint; place-in-context, unfloat and move-to-context use it; a split hint applies when its target is the anchor. The test helper entry-position in t/chrome-headless.lisp is renamed so it does not clash with the exported function." },
-  { id = "EX-4", text = "window-arrived is the one tail of place-in-context and a floating move-to-context arrival." },
-  { id = "EX-5", text = "move-to-context follows § Membership's table: a float arrives floating with its marks via add-floating; a tile as today; a destination already holding the window keeps its own layer and marks; entering the destination signalling leaves the window in the source." },
-  { id = "EX-6", text = "The tests § The toggle owes pass." },
-  { id = "EX-7", text = "The context-move tests § Membership owes pass (the three moves and the attach of a window floating elsewhere)." },
+  { id = "EX-6", text = "The tests § The toggle owes pass (the adoption test is PHASE-09/EX-6)." },
   { id = "EX-8", text = "The five-step one-window zoom test of § Zoom passes: float, maximise, restore, unfloat, with the placement checked at each step." },
   { id = "EX-9", text = "The headless test of § The plan passes: from an unsendable-float state, a seat with no focus in the cell runs focus-window on the float then toggle-floating, and the cell has a plan again." },
   { id = "EX-10", text = "The root keymap binds Super+v to toggle-floating; README.md's default keys list agrees. No test reads the binding (STD-001)." },
-  { id = "EX-11", text = "Integration (just integration): toggle to floating and back keeps the window shown and focused in its context (REQ-016 criterion 1); a float keeps its box across a toggle and an output resize (criterion 4); a float over the left edge is shown; a float made fullscreen and back returns to its box. (The click-over-a-float test needs the raise list: PHASE-07/EX-7.)" },
+  { id = "EX-11", text = "Integration (just integration): toggle to floating and back keeps the window shown and focused in its context (REQ-016 criterion 1); a float keeps its box across a toggle and a change of the layout area made by a live set-style of the padding (criterion 4; the suite cannot resize an output, user 2026-12-07); a float over the left edge is shown; a float made fullscreen and back returns to its box. (The click-over-a-float test needs the raise list: PHASE-07/EX-7.)" },
   { id = "EX-12", text = "just gate green; just lint zero warnings; just perturb green." },
 ]
 verification = [
-  { id = "VT-1", expects = "lifted-box round trip including right and bottom edges, nil cases, leaf-outset for odd and even gaps, recent-tile skips floats", test_file = "t/plan.lisp", keywords = ["lifted-box", "leaf-outset", "recent-tile"], waived = false },
-  { id = "VT-2", expects = "toggle behaviours of § The toggle, selection cleared, hint cleared and hint-on-anchor, adoption with a float focused", test_file = "t/commands.lisp", keywords = ["toggle-floating", "entry-position"], waived = false },
-  { id = "VT-3", expects = "context moves carrying the layer and marks; attach of a window floating elsewhere enters the tree unmarked", test_file = "t/context.lisp", keywords = ["move-to-context", "window-arrived", "add-floating"], waived = false },
+  { id = "VT-1", expects = "lifted-box round trip including right and bottom edges, nil cases, leaf-outset for odd and even gaps", test_file = "t/plan.lisp", keywords = ["lifted-box", "leaf-outset"], waived = false },
+  { id = "VT-2", expects = "toggle behaviours of § The toggle: float and back, box kept, maximised tile floated, unfloat after the anchor and beside it under a hint, unfloat into an empty tree, nothing without placement or room, hint cleared, selection cleared", test_file = "t/commands.lisp", keywords = ["toggle-floating", "lifted-box", "selection"], waived = false },
   { id = "VT-4", expects = "WM tier: five-step one-window zoom path; focus-window then toggle-floating restores a plan after unsendable-float", test_file = "t/zoom.lisp", keywords = ["toggle-floating", "unsendable-float"], waived = false },
-  { id = "VT-5", expects = "integration: criterion 1 (toggle keeps the window shown and focused in its context), criterion 4 across a toggle and an output resize, left-edge overhang", test_file = "t/context-headless.lisp", keywords = ["toggle-floating", "floating-box"], waived = false },
-  { id = "VT-6", expects = "integration: a float made fullscreen and back returns to its box", test_file = "t/zoom-headless.lisp", keywords = ["toggle-floating"], waived = false },
+  { id = "VT-5", expects = "integration: criterion 1 (toggle keeps the window shown and focused in its context), criterion 4 across a toggle and a live padding change, left-edge overhang", test_file = "t/context-headless.lisp", keywords = ["toggle-floating", "set-style", "padding"], waived = false },
+  { id = "VT-6", expects = "integration: a float made fullscreen and back returns to its box", test_file = "t/zoom-headless.lisp", keywords = ["toggle-floating", "fullscreen"], waived = false },
   { id = "VA-1", expects = "the root keymap declares Super+v → toggle-floating and README.md's default keys list agrees (read, not tested: STD-001, POL-002)" },
 ]
 
@@ -147,19 +165,19 @@ id        = "PHASE-06"
 name      = "Focus layers and commands"
 objective = "Bind focus to layers: directional focus and next/previous stay in the focused window's layer, focus-other-layer crosses, tree-edit commands do nothing while a float has the focus, and the switcher keeps its pending state."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-05 complete: floats can be made by the toggle." },
+  { id = "EN-1", text = "PHASE-05 complete: tests of the layer commands use the toggle and entry-position (PHASE-09)." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "plan-layer and plan-neighbour keep to the starting window's layer; focus-in-layer-order walks tiles in tree order and floats in stored order." },
-  { id = "EX-2", text = "focus-other-layer focuses the most recent window of the other layer (the first in that layer's order when none of its windows is in the history) and does nothing when it is empty or nothing is focused; focus-last and switch-window cross layers." },
-  { id = "EX-3", text = "float-focused-p reads the effective focus; each of the five helpers refuses while a float has it, so every tree-edit command leaves tree, floating list and selection unchanged; cycle-root-rule still acts; root edits with no focus or no seat stand; swap-last does nothing unless both windows are tiles." },
+  { id = "EX-2", text = "focus-other-layer focuses the most recent window of the other layer (the first in that layer's order when none of its windows is in the history) and does nothing when it is empty or nothing is focused; it reads layers from the cell's two collections, not the plan, so from a focused tile it reaches a float while the plan is empty after unsendable-float (§ The plan); focus-last and switch-window cross layers." },
+  { id = "EX-3", text = "float-focused-p reads the effective focus; each of the five helpers refuses while a float has it, so every tree-edit command leaves tree, floating list and selection unchanged; cycle-root-rule still acts; root edits with no focus or no seat stand; swap-last does nothing unless both windows are tiles (tested with a float as either window)." },
   { id = "EX-4", text = "The tests § Focus owes pass, pure and headless." },
   { id = "EX-5", text = "The root keymap binds Super+Shift+v to focus-other-layer; README.md agrees. No test reads the binding." },
   { id = "EX-6", text = "just gate green; just lint zero warnings; just perturb green." },
 ]
 verification = [
   { id = "VT-1", expects = "plan-neighbour layer rule among tiles, among overlapping floats; layer order is stored order", test_file = "t/neighbour.lisp", keywords = ["plan-neighbour", "plan-layer"], waived = false },
-  { id = "VT-2", expects = "headless focus tests of § Focus: focus-previous visits three floats, focus-other-layer round trip, focus-last, one test per helper, switcher preview cases, closing the focused float, adoption during a preview", test_file = "t/commands.lisp", keywords = ["focus-other-layer", "float-focused-p", "focus-in-layer-order"], waived = false },
+  { id = "VT-2", expects = "headless focus tests of § Focus: focus-previous visits three floats, focus-other-layer round trip, focus-last, one test per helper, switcher preview cases, closing the focused float, adoption during a preview", test_file = "t/commands.lisp", keywords = ["focus-other-layer", "float-focused-p", "focus-in-layer-order", "swap-last", "unsendable-float"], waived = false },
   { id = "VA-1", expects = "the root keymap declares Super+Shift+v → focus-other-layer and README.md agrees (read at audit)" },
 ]
 
@@ -168,10 +186,10 @@ id        = "PHASE-07"
 name      = "Stacking, render and the pointer"
 objective = "Move the whole stack order into one pure list (raise-operations), raise floats above tiles and bars in focus recency, and make the hit test and drags respect floats."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-05 complete (headless stacking tests use the toggle and focus-last)." },
+  { id = "EN-1", text = "PHASE-04 complete for EX-1..EX-6 (WM-tier tests build floats with make-test-wm :floating); PHASE-05 complete for EX-7, whose integration test uses the toggle." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "raise-operations (plan desired focused) answers, bottom to top: the focused window when it is a visible tile, tab bars, visible floats in plan order, selection and swap outline strips. render-operations answers no :top. raise-chrome (wm key) replaces raise-screen-chrome; render sends the list after apply-chrome." },
+  { id = "EX-1", text = "raise-operations (plan desired focused) answers, bottom to top: the focused window when it is a visible tile, tab bars, visible floats in plan order, selection and swap outline strips. render-operations answers no :top. raise-chrome (wm key) replaces raise-screen-chrome, raising the live surface of a key and skipping a key with none; render sends the list after apply-chrome." },
   { id = "EX-2", text = "The tests § Stacking owes pass; with no floats and a tile focused the raise list is today's order (regression)." },
   { id = "EX-3", text = "hit-tile hits visible floats first, in reverse plan order, then today's tile rule; start-drag starts nothing on a float; drag-target is nil over a float." },
   { id = "EX-4", text = "The pointer tests § Membership owes pass, pure and headless." },
@@ -184,7 +202,7 @@ verification = [
   { id = "VT-2", expects = "hit test: floats over tiles, overlapping floats, hidden float, overflow beyond rect, tile tie-break; drag-target nil on a float; same-tiles-p with floats", test_file = "t/drag.lisp", keywords = ["hit-tile", "drag-target", "same-tiles-p"], waived = false },
   { id = "VT-3", expects = "WM tier: a swap drag released over a float swaps nothing; a press over a float starts no drag", test_file = "t/drag-session.lisp", keywords = ["start-drag", "floating"], waived = false },
   { id = "VT-4", expects = "WM tier: focusing the lower of two floats raises it last; a tile adopted while floats exist is raised before the bars and the floats after; focus-last leaves the float above the tile", test_file = "t/chrome-applier.lisp", keywords = ["raise-chrome", "floating"], waived = false },
-  { id = "VT-5", expects = "integration: a click where a float lies over a tile focuses the float", test_file = "t/pointer-headless.lisp", keywords = ["toggle-floating"], waived = false },
+  { id = "VT-5", expects = "integration: a click where a float lies over a tile focuses the float", test_file = "t/pointer-headless.lisp", keywords = ["toggle-floating", "click"], waived = false },
 ]
 
 [[phase]]
@@ -195,7 +213,7 @@ entrance_criteria = [
   { id = "EN-1", text = "PHASE-07 complete: the raise list and chrome keys exist." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "shadow-key, shadow-strip-rects and shadow-strips (pure) as § The shadow specifies; desired-chrome and chrome-key-window give shadow items, appended after the ring strips, for each visible float of a plan showing no zoom, none for tiles, hidden floats, floats without area, or when float-shadow is nil." },
+  { id = "EX-1", text = "shadow-key, shadow-strip-rects and shadow-strips (pure) as § The shadow specifies; desired-chrome gives shadow items, appended after the ring strips, for each visible float of a plan showing no zoom, none for tiles, hidden floats, floats without area, or when float-shadow is nil; chrome-key-window answers the window for a shadow key." },
   { id = "EX-2", text = "src/wm/chrome.lisp creates shadows with get_decoration_below in a :window-below role with an empty input region, set when the role is given, before the surface's first commit; window-chrome-p accepts shadow keys; a float's shadow goes with its rings." },
   { id = "EX-3", text = "The tests § The shadow owes pass, pure and headless (make-style's refusal of an invalid shadow is PHASE-01/EX-6)." },
   { id = "EX-4", text = "Integration: the record shows get_decoration_below on the float and a commit of a non-null buffer on that decoration's surface, and the session survives with no protocol error (RV-071 F-6); a click on a pixel only the shadow covers focuses the tile beneath." },
@@ -204,6 +222,8 @@ exit_criteria = [
 ]
 verification = [
   { id = "VT-1", expects = "shadow strip rects for the three small-box rows; per-layer strips; none for tiles, hidden, no-area, zoom, nil style; origin follows client size", test_file = "t/chrome.lisp", keywords = ["shadow-strip-rects", "shadow-strips", "shadow-key"], waived = false },
-  { id = "VT-2", expects = "integration shadow witness and shadow click-through", test_file = "t/chrome-headless.lisp", keywords = ["get-decoration-below"], waived = false },
+  { id = "VT-2", expects = "integration: get_decoration_below recorded on the float, a non-null buffer committed on that surface, session survives", test_file = "t/chrome-headless.lisp", keywords = ["get-decoration-below", "shadow"], waived = false },
+  { id = "VT-3", expects = "integration: a click on a pixel only the shadow covers focuses the tile beneath (needs fixtures/pointer)", test_file = "t/pointer-headless.lisp", keywords = ["shadow", "click"], waived = false },
+  { id = "VT-4", expects = "WM tier: floating a window creates its below decorations with an empty input region, tiling it again destroys them, closing the float destroys them with its rings; the applier's recorder records get_decoration_below", test_file = "t/chrome-applier.lisp", keywords = ["get-decoration-below", "window-below", "shadow"], waived = false },
   { id = "VA-1", expects = "read the slice diff: layering per ADR-003, no change under src/river, src/foreign or src/session, test names state behaviour" },
 ]
