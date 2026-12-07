@@ -19,3 +19,10 @@ Fix direction: give the session-script river launches an `XDG_RUNTIME_DIR`
 of the test's own (a fresh 0700 temporary directory). SL-017 PHASE-12/EX-1
 adds that argument to the launch helper for the kill test; applying it to
 every session-script launch would close this.
+
+Resolved by 5d0ee058 (SL-017 C8, 2026-12-07): `launch-headless-river` takes
+`:xdg-runtime-dir`; `launch-session` passes `runtime-directory-in
+*session-directory*` (mode 0700), so river's socket and the state file stay in
+the test's directory. Proof: `stat` of /run/user/1000/orrery-* before and after
+one `just integration` (989 / 0) and a concurrent 19-row perturb: no mtime
+changed, no file added. The 18 earlier files are left for the user to delete.
