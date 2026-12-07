@@ -1,0 +1,25 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a24f92-351f-7900-b976-9e7487ea696e"
+recorded_at = "2026-12-07T08:15:11.647359253Z"
+kind = "friction"
+summary = "`doctrine worktree gc` reaps a fork branch that a patch-equivalence oracle calls landed, even when the branch is the only ref reaching unpromoted commits; in a jj-colocated repo the next import then hides them all"
+detail = """
+Expected: gc refuses (or warns) to delete a fork branch unless its tip is reachable from trunk, and in a jj-colocated repo deletes through jj (`jj bookmark delete`) rather than git-side.
+
+Happened (orrery, CHR-025, 2026-12-07): `doctrine worktree fork --branch chore/chr-025-posted-message` was based on `@-`, an unpromoted line roughly two hours above `main`. One commit was made on the fork. `doctrine worktree gc --dry-run` printed `landed ✓ (oracle) — would reap (worktree/branch)`; the oracle is `git cherry` patch-equivalence. The real gc deleted the git branch and the worktree. The next jj command (op `4982fa605b1e`, "import git refs") imported the deletion and abandoned every commit only that ref reached, about 30 commits including slice closes and plans. These were ancestors of the default workspace's live working copy, which jj rebased onto `main`. Working-copy ancestry gave no protection.
+
+Cost: the concurrent sessions stopped; repair took a git branch recreate + `jj op restore` + `jj bookmark delete`.
+
+Suggested fix: the gc landed-check should require reachability from trunk (`merge-base --is-ancestor`) and refuse when the branch is the sole ref to commits not reachable from trunk (`rev-list <branch> --not <trunk> <other refs>`). In jj-colocated repos, delete via jj."""
+
+[facets.execution]
+schema_version = 1
+interface = "mcp"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation_record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

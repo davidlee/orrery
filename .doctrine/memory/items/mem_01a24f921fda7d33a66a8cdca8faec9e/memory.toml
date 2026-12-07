@@ -1,0 +1,43 @@
+memory_uid = "mem_01a24f921fda7d33a66a8cdca8faec9e"
+memory_key = "mem.pattern.jj.git-branch-delete-hides-unpromoted"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "pattern"
+status = "active"
+title = "Deleting a git branch over unpromoted work makes the next jj import hide it"
+summary = "In this jj-colocated repo, a git-side branch delete (incl. `doctrine worktree gc`) hides every commit only that branch reached — even ancestors of a live working copy"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine worktree gc", "doctrine worktree fork", "git branch -d", "git branch -D", "git worktree remove", "jj bookmark delete"]
+tags = ["jj", "git", "worktree", "incident"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "becab0b1d76f8e82260136abc07a6cd8017c7801"
+ref_name = ""
+checkout_state_id = "5d894fe19dc5f959fa621d8a64b0ae65d1bdc8c9724aade08fabc3e1b13863c6"
+base_commit = "353a1aa8c63131f4ebf4bf716909f008bdaf51fb"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "high"
+weight = 0
+
