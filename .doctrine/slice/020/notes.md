@@ -199,6 +199,57 @@ after C3, before audit (user ruling). Codex: one review on PHASE-02
   `verify-vt 20 -p .`: PHASE-02 VT-1..VT-4 PASS (PHASE-03 VT-2 red as
   expected).
 
+### Runs, PHASE-03 (C3)
+
+- **Sheet.** Ledger staleness: design.md last changed 7e70c963, before the
+  ledger: not stale. 22 PHASE-03 rows plus variances C-63, C-40 copied to
+  workspace `.doctrine/state/slice/020/p3-rows.txt`; worker spec
+  `phase-03-spec.md` there. EN-2: workspace clean; SL-019 not landed.
+- **Red tests: pi `implement`** (deepseek-flash, $0.095, hit the
+  60-request ceiling while its `just test` ran; edits had landed). Caller
+  updates across t/ (camera `nil` for plans never shown, `(origin-camera)`
+  into `replan`/`evaluate-cell`, `:camera (plan-camera plan)` in
+  `drag-live-under`, `outline-wm`, t/chrome-applier.lisp); `*strip-area*`,
+  `strip-style`, `*strip*`, `strip-plan` moved to t/fixtures/plans.lisp; the
+  three EX-4 rows. Misses fixed by C3: the moved fixture comment lost its
+  `;;;` on six lines (read error); `with-rule-functions` given `run-h`
+  unquoted. Red (host): 8349 checks, 51 failed — 24 wrong argument count,
+  14 odd &key (camera read as `:zoom`'s key), 8 unknown `:camera` key, 1
+  `cell-camera` undefined, 1 (fixed quoting). No pre-code guards.
+- **Code: pi `implement`** ($0.036, 33 requests, final, stayed in its file
+  list): `plan-current-p`, `drag-live-p`, cell slot + `cell-camera`, header,
+  `evaluate-cell`, `replan`, `plan-inputs`, `drag-live-in-p`,
+  `drag-start-site`, export from orrery.wm only. No miss.
+- **Review: pi `judgement`** ($0.111, 45 requests, final). No blocker or
+  major; design conformance confirmed. Accepted: drag camera untested
+  (added `a-drag-is-not-live-when-the-camera-moved`, t/drag.lisp); origin
+  camera at make (assert in `cell-defaults`); camera-before-floats order
+  untested (added `evaluate-cell-moves-a-strip-and-not-its-floats`);
+  only-replan-writes unverified (`cell-remove-windows` row in the
+  replan-follows test); bind `plan-camera` once in `replan`; packages and
+  cell.lisp header comments name the camera. Rejected: `check-type` on the
+  camera (no production path passes nil; design silent); single default in
+  the cell struct (mirrors `floating`); derive `strip-wm` from `*strip*`
+  (distinct five-column fixture, geometry stated).
+- **Controls** (each red, then restored): `replan` stores the plan's
+  camera unconditionally → 3 checks red, "a failed evaluation … leaves the
+  strip where it was"; `plan-current-p` ignores the camera → 2 red,
+  `plan-current-p-is-true-only-for-the-camera-the-plan-records`;
+  `show-floating` before `show-camera` → the floats row red; `drag-live-p`
+  passes nil for the camera → the drag row red, and 32 drag-session tests.
+- **ISS-026** stays deferred: § Who holds the camera requires no range
+  guard on shown entries.
+- **Gate** (workspace, fresh `nix develop`): `just gate` 8441/8441, lint 0.
+  `just perturb`: run 1 ISS-023 (`SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-
+  THE-INIT-FILE`, under read-deadline; log at workspace
+  `.doctrine/state/slice/020/p3-perturb-fail.log`); run 2 19/19, exit 0
+  (load ~10 by then). `just integration` once: 1036/1036.
+- **Commit** `667acb7f` (`xwkrwwwz`) in the workspace. PHASE-03
+  `completed`; `record-delta 20 PHASE-03 --commit 667acb7f800a --force`;
+  `verify-vt 20 -p .`: PHASE-03 VT-1, VT-2 PASS (and every earlier VT).
+- **Owed:** PHASE-03/EX-6 (VH-1, river check), with PHASE-01/EX-8: the
+  user's, before audit.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -209,6 +260,10 @@ after C3, before audit (user ruling). Codex: one review on PHASE-02
 - PHASE-02 · "tab-hidden recent tile" row (EX-5) built by replacing the evaluated plan's history (`plan-with :history '(c)`): from one history the recent tile is always the active tab · the row as written is unreachable; RV-091 F-1 · decided, flag for audit
 - PHASE-02 · Sonnet registered t/camera.lisp in the test system and added `camera-at` to t/fixtures/plans.lisp; plan tests got their own suite `camera-plans` · tests must load red; STD-003 · decided
 - PHASE-02 · RV-091 F-3 (shown entries can leave river's 32-bit range under absurd padding) → ISS-026 · outside the design's text; PHASE-03/audit concern · deferred
+- PHASE-03 · test callers pass camera `nil` for plans never shown by `show-camera` (their recorded camera) and `(origin-camera)` into replan/evaluate-cell · truthful inputs, not tautological `(plan-camera plan)` · decided
+- PHASE-03 · moved `*strip-area*`, `strip-style`, `*strip*`, `strip-plan` from t/plan.lisp to t/fixtures/plans.lisp · shared by t/cell.lisp rows; STD-003 · decided
+- PHASE-03 · four review-driven rows beyond EX-4 (drag camera, origin at make, floats unmoved through evaluate-cell, removal keeps camera) · each pins a design rule a mutant otherwise passed · decided
+- PHASE-03 · ISS-026 left deferred · PHASE-03's design text requires no guard on shown entries · deferred
 
 ## Plan approval and orchestration rulings (2026-12-08)
 
