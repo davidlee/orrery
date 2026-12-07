@@ -260,8 +260,9 @@ known cost (§ The codec, Reading).
          ("k3m9q2x" . "a1b2c3d4e5f6") ("k3m9q2x" . "77aa88bb99cc")))
 ```
 
-- A child is `(weight marks item)`. An item is an identifier string or a
-  `(:container id rule params children)` list.
+- A child is `(weight marks item)`. An item is an identifier string, the
+  keyword `:gone`, or a `(:container id rule params children)` list.
+  `:gone` stands where a tree held a window that has no facts (below).
 - A rule is written as two strings, `(package-name symbol-name)`. It is not
   read as a symbol, so a package that is missing after an upgrade cannot make
   the file unreadable, and no package or symbol name can be mistaken for
@@ -338,12 +339,14 @@ leaves out:
 - A window with no facts has no key: river gave it no identifier, or it
   has closed and not yet been reaped (a `:leaving` or failed sequence
   publishes before `reap-closed-windows` would run). Its leaves, its
-  floating entries and its focus entries are left out. **A tree that loses a
-  leaf this way is written as `tree-remove-windows` leaves it**, normalised
-  once, the same function reaping uses (`src/model/tree.lisp:466`). The
-  file then holds the tree the live WM would have had after reaping, and the
-  restore's rule (normalise only when the restore itself dropped something)
-  stays correct for the leaves it never saw.
+  floating entries and its focus entries are left out, **but a leaf of it
+  in a tree is written as `:gone`**, keeping its place. The encoder does not
+  prune or normalise: normalising reads each rule's traits, which are
+  mutable WM state, and the encoder runs on the saver thread (ADR-002). The
+  restore drops a `:gone` leaf as it drops an unmatched one, so its rule
+  (normalise when it dropped something, § Building trees) runs on the WM
+  thread with live traits, and the tree comes back as reaping would have
+  left it.
 - A param entry that fails `param-entry-p` (a function value, an infinite
   float, a symbol value that is not a keyword, or a key that is not a
   keyword, such as a user rule's `cl-user::gap`) is left out, and noted with
@@ -369,6 +372,7 @@ string. It checks:
 - *trees*: each is a `:container` list with a string id, a rule that is nil
   or two strings, a params plist whose every entry passes `param-entry-p`,
   and well-formed children, at most `+restart-state-max-depth+` deep; each
+  child's item is an identifier string, `:gone`, or a container; each
   weight is a positive rational; marks satisfy `marks-p`;
 - *membership*: within one context, no identifier appears twice across the
   tree and the floating list; every identifier in a tree or a floating list
@@ -404,7 +408,7 @@ problem; it is dropped at restore, like one whose window has closed.
 supplies:
 
 - `resolve-window`: identifier → window, or nil. A leaf whose identifier
-  resolves to nil is dropped.
+  resolves to nil is dropped, and so is every `:gone` leaf.
 - `resolve-rule`: package name and symbol name → symbol, or nil. A container
   whose rule resolves to nil takes the default rule and adds a note.
 
@@ -468,10 +472,13 @@ fixture builder and a snapshot builder (`t/fixtures/`):
   a truncated file.
 - *the reader refuses `#` forms*: `#S(...)`, `#1=`, `#.` each give a problem
   and run nothing.
-- *a tree that loses a leaf at encoding is written normalised*: a
-  two-child `share-h` container with a param, one child a window without
-  facts, is written as `tree-remove-windows` would leave it (the container
-  collapsed, the other leaf kept).
+- *a leaf without facts is written as `:gone`*: a two-child `share-h`
+  container with a param, one child a window without facts, is written
+  whole with `:gone` in that child's place; decoded and rebuilt, it is the
+  tree `tree-remove-windows` would leave (the container collapsed, the
+  other leaf kept), and the rebuild reports that it dropped a leaf.
+- *encoding reads no rule traits*: changing a rule's transparency after the
+  snapshot is taken does not change the text it encodes to.
 - *a tree one level deeper than the bound is a problem*; one at the bound
   decodes.
 - *the ids of a saved state* include every context, container and window id.
@@ -553,9 +560,9 @@ the exit request still holds.
                            (lambda () (funcall subscriber old new))))))))))
 
 (defun call-guarded (what function)
-  "Call FUNCTION. A serious condition it signals is reported on *ERROR-OUTPUT*,
-naming WHAT, by FORMAT with printing bounded; the report is itself guarded:
-nothing escapes."
+  "Call FUNCTION. A serious condition it signals is reported on *ERROR-OUTPUT*
+by FORMAT as WHAT and the condition's type name, never its text; the report
+is itself guarded: nothing escapes."
   ...)
 ```
 
@@ -585,9 +592,11 @@ cleanup would be fatal. So nothing in the cleanup recurses over data:
   compares trees with `eq`;
 - the membership lookup for a window still marked new (below) walks the
   tree with an explicit list of containers to visit, not by recursion;
-- the report binds `*print-level*` and `*print-length*` to small values, so
-  printing a condition whose arguments hold a deep or long structure stops
-  early;
+- the report prints no condition. It writes WHAT and the condition's type
+  name, a symbol. A condition's text comes from its `:report` function,
+  which is arbitrary code that print limits do not bind, so it could recurse
+  without bound. A developer who needs the text runs with
+  `*skip-wm-errors*` off and reads it in the debugger;
 - subscribers must return at once (§ Subscribing). A subscriber that
   recurses deeply breaks that contract.
 
@@ -722,8 +731,10 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   that fails before the tree write leaves the window in no cell, and it is
   correctly left out.
 - *the cleanup survives a deep report*: a step exhausts the control stack,
-  then a subscriber signals with a 400,000-level list among the condition's
-  arguments. The image survives, and the step's condition leaves `manage`.
+  then a subscriber signals a condition whose `:report` function recurses
+  without bound, and another with a 400,000-level list among its arguments.
+  The image survives, each report names the condition's type, and the
+  step's condition leaves `manage`.
 - *an outer warning handler cannot break the publish*: with a `warning`
   handler that signals bound outside `manage`, a step fails, the first
   subscriber signals, and the second subscriber still runs; the condition

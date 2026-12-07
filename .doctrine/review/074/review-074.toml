@@ -34,6 +34,13 @@ act = "conclude"
 role = "raiser"
 note = "Raiser replay of revision 70, materialised, against the full RV-074 responses and the revised snapshot, cleanup, session-identity and restore sections. Examined current mailbox, placement, greeting, membership, cell, tree and Wayland event/connection paths. Isolated SBCL 2.6.9 replays covered nested call-guarded with an outer warning handler, a shallow cleanup after two control-stack exhaustions, fatal recursive condition formatting during a second fault, restore mark/clear/publish ordering under diagnostic failure, post-store placement failure with membership retained, and exact restore versus save-time omission with the current tree helpers. Tested installed libwayland-client with a named Unix listener and unset, empty and descriptor-valued WAYLAND_SOCKET. Contested F-6, F-10 and F-11. F-12 stays answered: the ordering replay observed mark, clear, then publication despite a diagnostic failure; the full planned restore probe is pending. F-13 stays answered: the exact-tree control distinguishes unconditional normalisation, and the separate encode-time omission case is F-14. This is design-level review with isolated runtime witnesses, without an end-to-end restart or execution of the planned instruments."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Raiser follow-up against SL-017 design.md materialised at design-run revision 74 and the latest RV-074 responses for F-6, F-10, F-11 and F-14. Examined the guarded publisher and report, the iterative partial-placement lookup and both placement/greeting failure cases, the WAYLAND_SOCKET presence rule and both control inputs, and the save-time prune and restore criteria. Replayed the guarded report under SBCL with an outer warning handler and with a bounded built-in type-error diagnostic after stack exhaustion. A preconstructed condition's custom reporter bypassed those print bounds and exhausted the stack fatally in cleanup, so F-6 is contested. F-10 stays answered because the artefact now covers both failures after the tree write and uses actual membership. F-11 stays answered because the store gate and control cover both empty and descriptor-valued variables, matching the earlier installed-libwayland replay. F-14 stays answered because the encoder now applies the live removal operation on omission and the control compares against live reaping. Raised F-15 for the separate mutable-rule-traits dependency after a current-code SBCL probe reproduced different pruning results for the same tree and omitted leaf with a rule-trait change before the saver-thread read. The probes model current source and the proposed guard; the planned phase instruments and an end-to-end restart were not run.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
@@ -221,9 +228,9 @@ Inference: establish a good save, inject that failure, then rename a context via
 disposition = "fix-now"
 route = "probe"
 response = """
-Contest accepted on both arms; the handler-binding point is correct (a handler runs with the bindings in force where it was established, so the inner guards do not cover an outer WARNING handler's own error), and window-contexts does reach the recursive tree-windows (src/wm/context.lisp:98-108, src/wm/cell.lisp:128-132). Repaired in design.md sec-publish (revision 74): call-guarded no longer uses warn. It writes its one line to error output with format, as skipping-debugger-hook does, inside handler-case for serious-condition, so no warning handler runs during the report. Nothing in the cleanup recurses over data: one pass over contexts, windows and history; trees compared by eq; the membership lookup for a window still marked new is a new iterative walk, cell-holds-window-p (sec-impact names it); the report binds print-level and print-length small, so printing a condition that holds a deep or long structure stops early; subscribers must return at once. The invariant now reads: publish-state never signals, runs no warning handler, and its control-stack use is bounded by a constant. The failed-restore report in sec-restore and sec-degraded uses the same writer.
-Probe. Adds to the earlier adversaries: a warning handler that signals, bound outside manage; a condition whose arguments hold a 400,000-level list, reported after a step exhausted the stack. Need not hold against a subscriber that recurses deeply, outside its stated contract.
-Criteria added: an outer warning handler cannot break the publish (the second subscriber still runs and the step's condition leaves manage); the cleanup survives a deep report after stack exhaustion. Host phase constraint: the phase that adds publish-state to manage.
+Contest accepted: a condition's :report function is arbitrary code that print-level and print-length do not bind. Repaired in design.md sec-publish (revision 76): call-guarded's report prints no condition. It writes WHAT and the condition's type name (a symbol) with format, inside handler-case for serious-condition; a developer who needs the text runs with skip-wm-errors off and reads it in the debugger. The error log was considered and rejected: it lives in the session layer, which the WM thread may not call (ADR-003). With that, nothing in the cleanup runs caller-supplied printing: one pass over contexts, windows and history; trees compared by eq; the iterative membership lookup; a fixed-shape report line; subscribers bound by contract.
+Probe. Adds to the earlier adversaries: a condition whose :report function recurses without bound, signalled by a subscriber after a step exhausted the stack. Need not hold against a subscriber that itself recurses deeply, outside its contract.
+Criterion (sec-publish tests): the cleanup survives a deep report, with both a recursing :report function and a 400,000-level list among a condition's arguments; each report names the type, and the step's condition leaves manage. Host phase constraint: the phase that adds publish-state to manage.
 """
 
 [[finding.turn]]
@@ -279,6 +286,28 @@ response = """
 Contest accepted on both arms; the handler-binding point is correct (a handler runs with the bindings in force where it was established, so the inner guards do not cover an outer WARNING handler's own error), and window-contexts does reach the recursive tree-windows (src/wm/context.lisp:98-108, src/wm/cell.lisp:128-132). Repaired in design.md sec-publish (revision 74): call-guarded no longer uses warn. It writes its one line to error output with format, as skipping-debugger-hook does, inside handler-case for serious-condition, so no warning handler runs during the report. Nothing in the cleanup recurses over data: one pass over contexts, windows and history; trees compared by eq; the membership lookup for a window still marked new is a new iterative walk, cell-holds-window-p (sec-impact names it); the report binds print-level and print-length small, so printing a condition that holds a deep or long structure stops early; subscribers must return at once. The invariant now reads: publish-state never signals, runs no warning handler, and its control-stack use is bounded by a constant. The failed-restore report in sec-restore and sec-degraded uses the same writer.
 Probe. Adds to the earlier adversaries: a warning handler that signals, bound outside manage; a condition whose arguments hold a 400,000-level list, reported after a step exhausted the stack. Need not hold against a subscriber that recurses deeply, outside its stated contract.
 Criteria added: an outer warning handler cannot break the publish (the second subscriber still runs and the step's condition leaves manage); the cleanup survives a deep report after stack exhaustion. Host phase constraint: the phase that adds publish-state to manage.
+"""
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The FORMAT change and the iterative lookup close the previous concrete warning-handler and recursive-membership paths (design.md:569–592, 601–610). SBCL 2.6.9 replays preserved the original condition and ran the next subscriber with an outer WARNING handler that would signal, and a standard TYPE-ERROR holding a 400,000-level list was safely abbreviated under bounded print settings while unwinding from stack exhaustion.
+
+The constant-stack guarantee at design.md:579–592 and the probe at 724–726 still assume that rendering an arbitrary condition obeys the ambient print settings. In the same isolated SBCL replay, a shallow subscriber signalled a preconstructed non-error SERIOUS-CONDITION whose ordinary :report function wrote the same prebuilt list with (write datum :stream stream :pretty nil :level nil). The caller bound *PRINT-LEVEL*=4 and *PRINT-LENGTH*=8 around FORMAT as designed. With the first guard page already disabled by the step's stack exhaustion, the process terminated in OUTPUT-OBJECT/PRINT-OBJECT during diagnostic formatting. The subscriber merely called SIGNAL and did no I/O or recursion before the guard invoked the condition's reporter.
+
+Inference: binding print limits does not bound arbitrary condition reporting, so this repair still admits a fatal second fault in the cleanup. Avoid invoking condition-defined reporters on that path, or give an enforceable bound and a probe against the custom reporter case. A guard that catches conditions cannot catch the reproduced second guard-page fault.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Contest accepted: a condition's :report function is arbitrary code that print-level and print-length do not bind. Repaired in design.md sec-publish (revision 76): call-guarded's report prints no condition. It writes WHAT and the condition's type name (a symbol) with format, inside handler-case for serious-condition; a developer who needs the text runs with skip-wm-errors off and reads it in the debugger. The error log was considered and rejected: it lives in the session layer, which the WM thread may not call (ADR-003). With that, nothing in the cleanup runs caller-supplied printing: one pass over contexts, windows and history; trees compared by eq; the iterative membership lookup; a fixed-shape report line; subscribers bound by contract.
+Probe. Adds to the earlier adversaries: a condition whose :report function recurses without bound, signalled by a subscriber after a step exhausted the stack. Need not hold against a subscriber that itself recurses deeply, outside its contract.
+Criterion (sec-publish tests): the cleanup survives a deep report, with both a recursing :report function and a 400,000-level list among a condition's arguments; each report names the type, and the step's condition leaves manage. Host phase constraint: the phase that adds publish-state to manage.
 """
 
 [[finding]]
@@ -547,8 +576,8 @@ SBCL replay with current production tree operations: a two-child transparent SHA
 disposition = "fix-now"
 route = "control"
 response = """
-Accepted, verified: river marks a window closed on receipt (src/river/river.lisp:54-58), the leaving branch runs no reap (src/wm/wm.lisp:249-263), the snapshot takes no facts for a closed window, and remove-window does not normalise while tree-remove-windows does (src/model/tree.lisp:454-468). This is the complement of F-13: the restore cannot normalise for a leaf it never saw. Repaired in design.md sec-state (revision 74): a tree that loses a leaf at encoding (a window with no facts: no identifier, or closed and not yet reaped) is written as tree-remove-windows leaves it, normalised once, the same function reaping uses. The file then holds the tree the live WM would have had after reaping, and the restore's rule (normalise only when it drops something itself) stays correct.
-Control. The incorrect candidate the check must reject: an encoder that omits the closed leaf and writes the rest of the tree unnormalised. Criteria: sec-state, a two-child share-h container with a param, one child without facts, is written collapsed with the other leaf kept; sec-restore, a window closes and the leaving sequence publishes before any reap, every other leaf survives to the restart, and the restored tree equals the live tree after reap-closed-windows. Host phase constraint: the phases that build encode-restart-state and apply-restore.
+Accepted, verified: river marks a window closed on receipt (src/river/river.lisp:54-58), the leaving branch runs no reap (src/wm/wm.lisp:249-263), the snapshot takes no facts for a closed window, and remove-window does not normalise while tree-remove-windows does (src/model/tree.lisp:454-468). This is the complement of F-13: the restore cannot normalise for a leaf it never saw. Repaired in design.md sec-state (revision 76, superseding the revision 74 repair, which F-15 showed read mutable rule traits on the saver thread): the encoder writes a leaf of a window without facts as :gone, keeping its place, and does not prune or normalise. The decoder accepts :gone as a tree item; the restore drops every :gone leaf as it drops an unmatched one, reports that it dropped a leaf, and so normalises on the WM thread with live traits. The tree comes back as reaping would have left it.
+Control. The incorrect candidate the check must reject: an encoder that omits the closed leaf and writes the rest of the tree unnormalised, so the restore sees nothing dropped. Criteria: sec-state, a two-child share-h container with a param, one child without facts, is written with :gone in its place and rebuilds to what tree-remove-windows would leave, with the drop reported; sec-restore, a window closes and the leaving sequence publishes before any reap, every other leaf survives to the restart, and the restored tree equals the live tree after reap-closed-windows. Host phase constraint: the phases that build encode-restart-state and apply-restore.
 """
 
 [[finding.turn]]
@@ -563,6 +592,50 @@ route = "control"
 response = """
 Accepted, verified: river marks a window closed on receipt (src/river/river.lisp:54-58), the leaving branch runs no reap (src/wm/wm.lisp:249-263), the snapshot takes no facts for a closed window, and remove-window does not normalise while tree-remove-windows does (src/model/tree.lisp:454-468). This is the complement of F-13: the restore cannot normalise for a leaf it never saw. Repaired in design.md sec-state (revision 74): a tree that loses a leaf at encoding (a window with no facts: no identifier, or closed and not yet reaped) is written as tree-remove-windows leaves it, normalised once, the same function reaping uses. The file then holds the tree the live WM would have had after reaping, and the restore's rule (normalise only when it drops something itself) stays correct.
 Control. The incorrect candidate the check must reject: an encoder that omits the closed leaf and writes the rest of the tree unnormalised. Criteria: sec-state, a two-child share-h container with a param, one child without facts, is written collapsed with the other leaf kept; sec-restore, a window closes and the leaving sequence publishes before any reap, every other leaf survives to the restart, and the restored tree equals the live tree after reap-closed-windows. Host phase constraint: the phases that build encode-restart-state and apply-restore.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Repair replaced at revision 76: encoder writes :gone instead of normalising on the saver thread (F-15)."
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted, verified: river marks a window closed on receipt (src/river/river.lisp:54-58), the leaving branch runs no reap (src/wm/wm.lisp:249-263), the snapshot takes no facts for a closed window, and remove-window does not normalise while tree-remove-windows does (src/model/tree.lisp:454-468). This is the complement of F-13: the restore cannot normalise for a leaf it never saw. Repaired in design.md sec-state (revision 76, superseding the revision 74 repair, which F-15 showed read mutable rule traits on the saver thread): the encoder writes a leaf of a window without facts as :gone, keeping its place, and does not prune or normalise. The decoder accepts :gone as a tree item; the restore drops every :gone leaf as it drops an unmatched one, reports that it dropped a leaf, and so normalises on the WM thread with live traits. The tree comes back as reaping would have left it.
+Control. The incorrect candidate the check must reject: an encoder that omits the closed leaf and writes the rest of the tree unnormalised, so the restore sees nothing dropped. Criteria: sec-state, a two-child share-h container with a param, one child without facts, is written with :gone in its place and rebuilds to what tree-remove-windows would leave, with the drop reported; sec-restore, a window closes and the leaving sequence publishes before any reap, every other leaf survives to the restart, and the restored tree equals the live tree after reap-closed-windows. Host phase constraint: the phases that build encode-restart-state and apply-restore.
+"""
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "major"
+title = "Save-time pruning uses rule traits changed after the snapshot"
+detail = """
+The F-14 repair applies tree-remove-windows on the saver thread (design.md:335–346), after the handoff and coalescing delay (design.md:842–846, 852–855, 874–885). The snapshot captures the cell tree and its rule symbols (design.md:218–228, 653–664), not their transparency. tree-remove-windows calls normalise (src/model/tree.lisp:465–468); collapsible-p resolves transparency by calling rule-traits (724–728). That accessor reads a mutable property on the symbol, and the setter replaces it (src/model/rule.lisp:32–38). RULE-TRAITS is exported through the ORRERY package (src/packages.lisp:406–408).
+
+In isolated SBCL using current model functions and a single unchanged tree, I omitted one leaf from pane234 while its rule was nontransparent, then changed the rule's transparency and repeated the same operation on a separate thread. The first result retained pane234, the second removed it, and both had the same surviving window. There was no tree mutation between the calls.
+
+Inference: if traits are re-declared between publish and the delayed write, an identical snapshot can save a different layout from reaping at the capture boundary. The output can decode successfully after silently discarding the container and its parameters. This is distinct from F-14's omitted-normalisation path: normalisation runs here, but reads mutable inputs outside the snapshot. Bind the pruning decision to the captured state, or establish and enforce the rule-trait lifetime that makes the delayed read equivalent. Exercise a rule-trait change between capture and encode.
+"""
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted: normalise reads rule traits (collapsible-p, src/model/tree.lisp), which are mutable state, and the revision 74 encoder called it on the saver thread, against ADR-002. Repaired in design.md sec-state (revision 76): the encoder no longer prunes or normalises. A leaf without facts is written as :gone in place; the restore drops it and normalises on the WM thread with live traits (see the amended F-14). The encoder now reads no rule traits: it writes a rule only as its package and symbol names.
+Control. The incorrect candidate the check must reject: an encoder whose output depends on rule traits read after the snapshot. Criterion (sec-state tests): changing a rule's transparency after the snapshot is taken does not change the text it encodes to; and the :gone rebuild test from F-14. Host phase constraint: the phase that builds encode-restart-state.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted: normalise reads rule traits (collapsible-p, src/model/tree.lisp), which are mutable state, and the revision 74 encoder called it on the saver thread, against ADR-002. Repaired in design.md sec-state (revision 76): the encoder no longer prunes or normalises. A leaf without facts is written as :gone in place; the restore drops it and normalises on the WM thread with live traits (see the amended F-14). The encoder now reads no rule traits: it writes a rule only as its package and symbol names.
+Control. The incorrect candidate the check must reject: an encoder whose output depends on rule traits read after the snapshot. Criterion (sec-state tests): changing a rule's transparency after the snapshot is taken does not change the text it encodes to; and the :gone rebuild test from F-14. Host phase constraint: the phase that builds encode-restart-state.
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
