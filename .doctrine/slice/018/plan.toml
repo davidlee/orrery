@@ -79,7 +79,7 @@ exit_criteria = [
   { id = "EX-8", text = "just gate green (zero warnings, POL-001); just perturb green (POL-002); each in a fresh nix develop." },
 ]
 verification = [
-  { id = "VT-1", expects = "the move: arrival, id kept, overlap (tiled and floating), all-overlap, hint, marks, histories, second seat, source hint, trailing context, refusals, no-ops", test_file = "t/context.lisp", keywords = ["move-container-to-context", "new-window-policy", "cell-hint"], waived = false },
+  { id = "VT-1", expects = "the move: arrival, id kept, overlap (tiled and floating), all-overlap, hint, marks, histories, second seat, source hint, trailing context, refusals, no-ops", test_file = "t/context.lisp", keywords = ["move-container", "new-window-policy", "cell-hint"], waived = false },
   { id = "VA-1", expects = "the apply steps run in the design's order with no call that can signal between the two tree stores; only store-edited-trees and edit-tree write cell-%tree; detach-from-context and cell-remove-windows keep their behaviour" },
 ]
 

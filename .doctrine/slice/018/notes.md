@@ -169,3 +169,10 @@ Preflight:
   header so VT-1's keyword check attributes the tests (called via a fixture).
 - PHASE-02 · decided · fast-forwarded `sl-018-b` to commits made on a detached
   HEAD (ancestor-checked; no ref deleted).
+- PHASE-02 · decided (seat) · VT-1 keyword `move-container-to-context` →
+  `move-container`, the fixture the tests call (envelope: fix a VT's
+  keywords). The header comment naming the function (3a750067) stays as
+  documentation; it no longer carries the VT. PASS re-checked in the fork.
+- PHASE-02 · flagged for reconcile · RV-084 F-2 (major, tolerated): a move
+  into the current context gives a seat with no focus there its first focus;
+  design says "the focus is left alone". Unreachable from the commands.
