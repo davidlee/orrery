@@ -19,10 +19,6 @@ first. Return :SKIPPED if the event was skipped, else THUNK's value."
                     (funcall thunk))
       (skip-event () :skipped))))
 
-(defun recurse-forever (depth)
-  "Exhaust the control stack: not a tail call, so every frame stays."
-  (1+ (recurse-forever (1+ depth))))
-
 (defun logged-messages (log)
   (mapcar (lambda (entry) (princ-to-string (skipped-error-condition entry)))
           (recent-errors log)))
@@ -40,14 +36,6 @@ first. Return :SKIPPED if the event was skipped, else THUNK's value."
                                   :output stream))))
     (is (search "a distinctive failure" report)
         "the report does not name the error: ~S" report)))
-
-(defclass exhausted-stream (sb-gray:fundamental-character-output-stream) ()
-  (:documentation "An output stream whose every write signals stack
-exhaustion: a serious condition that is not an ERROR."))
-
-(defmethod sb-gray:stream-write-char ((stream exhausted-stream) char)
-  (declare (ignore char))
-  (error 'storage-condition))
 
 (test skips-when-reporting-fails
   ;; While the hook runs, SBCL binds it to NIL: what escapes the hook goes to

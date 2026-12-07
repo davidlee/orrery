@@ -212,6 +212,10 @@ send is not repeated."
 
 ;;; Manage sequence: window management state.
 
+;; CALL-GUARDED is defined in restore.lisp, after this file; declaring it here
+;; keeps the call below free of undefined-function warnings.
+(declaim (ftype (function (t t) t) call-guarded))
+
 ;;; A stop takes two manage sequences (design § Stopping). An eat request lives
 ;;; on river's seat, and river makes every seat inert at stop, dropping requests
 ;;; buffered in the same sequence. So the first sequence leaves every mode and
@@ -226,6 +230,10 @@ nothing."
   (unless (wm-stopping wm)
     (setf (wm-stopping wm) :requested)))
 
+(defun send-manage-dirty (wm)
+  "Ask river for one more manage sequence."
+  (river-window-manager-v1-manage-dirty (wm-manager wm)))
+
 (defun leave-for-stop (wm)
   "Return every live seat to root and send the eat cancel each needs. An
 error in either is reported as a warning, never passed on: the stop goes ahead
@@ -235,20 +243,26 @@ whatever fails. Then mark WM :LEAVING and request the sequence that stops."
     ;; Named, so a warning says which step failed.
     (run-contained (list #'leave-modes #'cancel)))
   (setf (wm-stopping wm) :leaving)
-  (river-window-manager-v1-manage-dirty (wm-manager wm)))
+  (send-manage-dirty wm))
 
 (defun manage (wm)
-  "One manage sequence: the ended drag slots cleared, the mailbox, then what the
-stop phase the sequence started in asks for. :LEAVING sends stop and nothing
-else; :STOPPED sends nothing; otherwise the ordinary steps run, after
-LEAVE-FOR-STOP when a mailbox message has marked WM :REQUESTED, so no failing step
-can hold up the cancel. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
+  "One manage sequence: the ended drag slots cleared, the mailbox drained one
+message at a time, then what the stop phase the sequence started in asks for.
+:LEAVING sends stop and nothing else; :STOPPED sends nothing; otherwise the
+ordinary steps run, after LEAVE-FOR-STOP when a mailbox message has marked WM
+:REQUESTED, so no failing step can hold up the cancel. A message that unwinds
+the drain asks for one more sequence for those it left queued, unless the stop
+had already happened. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
 premises an earlier step broke ends in this sequence. A request to end the
 session goes after them all, so nothing orrery sends follows it (see
 REQUEST-EXIT)."
   (let ((phase (wm-stopping wm)))       ; as it was before this sequence
     (clear-ended-drags wm)
-    (run-contained (take-all (wm-mailbox wm)))
+    (drain (wm-mailbox wm)
+           :on-stranded (unless (eq phase :stopped)
+                          (lambda ()
+                            (call-guarded "the drain's request"
+                                          (lambda () (send-manage-dirty wm))))))
     (case phase
       (:leaving
        (river-window-manager-v1-stop (wm-manager wm))

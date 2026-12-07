@@ -999,15 +999,6 @@ literal of the container the seat has outlined, NIL for a window."
 
 ;;; The session's own command: river ends the session, and every client with it.
 
-(defparameter *exit-session-requests*
-  (list (cons :exit-session 'rwm:river-window-manager-v1-exit-session))
-  "The one request a session exit sends, by the keyword REQUESTS-SENT records
-it under.")
-
-(defun session-wm (river-version)
-  "A WM whose window manager global river bound at RIVER-VERSION."
-  (make-test-wm :manager (make-instance 'versioned-proxy :version river-version)))
-
 (defun exit-session-sent (river-version)
   "Every request the EXIT-SESSION command and the MANAGE that follows it send to
 a river whose window manager global is of RIVER-VERSION, oldest first, warnings

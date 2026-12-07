@@ -417,3 +417,7 @@ WM's current cell, or NIL when the selection stands for no container."
             :reader com.andrewsoutar.cl-wayland-client/core:version))
   (:documentation "A global proxy stand-in that answers VERSION, for the steps
 that ask what the compositor's protocol offers before sending a request."))
+
+(defun session-wm (river-version)
+  "A WM whose window manager global river bound at RIVER-VERSION."
+  (make-test-wm :manager (make-instance 'versioned-proxy :version river-version)))

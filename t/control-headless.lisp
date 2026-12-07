@@ -163,15 +163,20 @@ ENTRIES."
     (let ((table (table-of (command-entry 'takes-text (constantly nil)
                                           (make-parameter 'text 'string)))))
       (with-held-wm
-        (loop for (line name) in '(("not json" "malformed")
-                                   ("{\"cmd\":\"no-such\"}" "unknown-command")
-                                   ("{\"cmd\":\"takes-text\"}" "bad-arguments"))
-              for started = (get-internal-real-time)
-              do (is (equal name (err-of (ask-table line table))))
-                 (is (< (- (get-internal-real-time) started)
-                        (* 2 internal-time-units-per-second))
-                     "~A was not answered promptly" name))
-        (is (null (take-all (wm-mailbox *wm*))))))))
+        ;; The held WM thread dispatches no river event, so only a post from
+        ;; another thread can change the queue. An event's work may already
+        ;; wait behind the holding call: the drain takes one item at a time.
+        (let ((queued (queued-items (wm-mailbox *wm*))))
+          (loop for (line name) in '(("not json" "malformed")
+                                     ("{\"cmd\":\"no-such\"}" "unknown-command")
+                                     ("{\"cmd\":\"takes-text\"}" "bad-arguments"))
+                for started = (get-internal-real-time)
+                do (is (equal name (err-of (ask-table line table))))
+                   (is (< (- (get-internal-real-time) started)
+                          (* 2 internal-time-units-per-second))
+                       "~A was not answered promptly" name))
+          (is (equal queued (queued-items (wm-mailbox *wm*)))
+              "a request that failed before the call posted work"))))))
 
 (test a-fault-building-the-reply-is-not-failed
   ;; failed is the command's own error; a reply the server cannot build is a

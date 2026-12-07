@@ -38,3 +38,178 @@
                 collect (sb-thread:make-thread
                          (lambda () (dotimes (i 1000) (post box i))))))
     (is (= 4000 (length (take-all box))))))
+
+;;; DRAIN runs the items present when it starts, one at a time, each leaving the
+;;; mailbox as it starts. It reads the mailbox's list directly (QUEUED-ITEMS):
+;;; an item observes it while it runs.
+
+(defun observing-item (box name record)
+  "An item that calls RECORD with (NAME SELF-QUEUED-P COUNT) when it runs: whether
+it is still in BOX, and how many items BOX holds."
+  (let (item)
+    (setf item (lambda ()
+                 (let ((queued (queued-items box)))
+                   (funcall record (list name (and (member item queued) t)
+                                         (length queued))))))
+    item))
+
+(defun leaving-item (tag)
+  "An item that unwinds by throwing to TAG: no condition, no error."
+  (lambda () (throw tag nil)))
+
+(test drain-runs-oldest-first-one-at-a-time
+  ;; each item leaves the mailbox as it starts, and the later ones are still there
+  (let ((box (make-mailbox))
+        (seen '()))
+    (dolist (name '(:a :b :c))
+      (post box (observing-item box name (lambda (entry) (push entry seen)))))
+    (drain box)
+    (is (equal '((:a nil 2) (:b nil 1) (:c nil 0)) (reverse seen)))
+    (is (null (queued-items box)))))
+
+(test drain-item-that-unwinds-loses-only-itself
+  (let* ((box (make-mailbox))
+         (ran '())
+         (later (list (noting-item :c (lambda (name) (push name ran)))
+                      (noting-item :d (lambda (name) (push name ran))))))
+    (post box (noting-item :a (lambda (name) (push name ran))))
+    (post box (leaving-item :out))
+    (dolist (item later)
+      (post box item))
+    (catch :out (drain box))
+    (is (equal '(:a) ran))
+    (is (equal later (queued-items box)) "the items after it lost their place")
+    (drain box)
+    (is (equal '(:a :c :d) (reverse ran)))))
+
+(test drain-item-that-signals-a-serious-condition-loses-only-itself
+  ;; not an error, so containment does not take it: it unwinds the drain
+  (let* ((box (make-mailbox))
+         (later (list (lambda ()))))
+    (post box (lambda () (error 'storage-condition)))
+    (post box (first later))
+    (is (typep (handler-case (drain box) (storage-condition (condition) condition))
+               'storage-condition))
+    (is (equal later (queued-items box)))))
+
+(test drain-leaves-an-item-posted-meanwhile-for-the-next-drain
+  (let* ((box (make-mailbox))
+         (ran '())
+         (late (noting-item :late (lambda (name) (push name ran)))))
+    (post box (lambda () (post box late)))
+    (post box (noting-item :b (lambda (name) (push name ran))))
+    (drain box)
+    (is (equal '(:b) ran) "the item posted during the drain ran in it")
+    (is (equal (list late) (queued-items box)))
+    (drain box)
+    (is (equal '(:b :late) (reverse ran)))))
+
+(defun draining-with-stranded-count (box &optional (around #'funcall))
+  "Drain BOX with an ON-STRANDED that counts its calls, AROUND (called with a
+thunk) wrapping the drain. Return the list of the queue lengths ON-STRANDED saw,
+one per call, oldest first."
+  (let ((calls '()))
+    (funcall around (lambda ()
+                      (drain box :on-stranded
+                                 (lambda () (push (length (queued-items box)) calls)))))
+    (reverse calls)))
+
+(test drain-calls-on-stranded-once-when-an-item-unwinds-with-items-queued
+  (let ((box (make-mailbox)))
+    (post box (lambda ()))
+    (post box (leaving-item :out))
+    (post box (lambda ()))
+    (post box (lambda ()))
+    (is (equal '(2) (draining-with-stranded-count
+                     box (lambda (thunk) (catch :out (funcall thunk))))))))
+
+(test drain-calls-on-stranded-when-the-containment-report-escapes
+  ;; the item's error is contained, but the report warns, and an outer warning
+  ;; handler can signal past the containment
+  (let ((box (make-mailbox)))
+    (post box (lambda () (error "boom")))
+    (post box (lambda ()))
+    (post box (lambda ()))
+    (is (equal '(2)
+               (draining-with-stranded-count
+                box (lambda (thunk)
+                      (handler-case
+                          (handler-bind ((warning (lambda (warning)
+                                                    (declare (ignore warning))
+                                                    (error "the outer handler signals"))))
+                            (funcall thunk))
+                        (error () :escaped))))))))
+
+(test drain-calls-no-on-stranded-when-none-remain
+  (let ((box (make-mailbox)))
+    (post box (lambda ()))
+    (post box (leaving-item :out))
+    (is (null (draining-with-stranded-count
+               box (lambda (thunk) (catch :out (funcall thunk))))))
+    (is (null (queued-items box)))))
+
+(test drain-calls-no-on-stranded-when-the-items-return
+  ;; an item posts another: the mailbox is not empty when the drain ends
+  (let ((box (make-mailbox)))
+    (post box (lambda () (post box (lambda ()))))
+    (post box (lambda ()))
+    (is (null (draining-with-stranded-count box)))
+    (is (= 1 (length (queued-items box))))))
+
+(test drain-contains-an-error-and-calls-no-on-stranded
+  (let ((box (make-mailbox))
+        (ran '()))
+    (post box (lambda () (error "boom")))
+    (post box (noting-item :b (lambda (name) (push name ran))))
+    (is (null (draining-with-stranded-count
+               box (lambda (thunk)
+                     (handler-bind ((warning #'muffle-warning))
+                       (funcall thunk))))))
+    (is (equal '(:b) ran))))
+
+;; The bookkeeping's one fault point is TAKE-OLDEST, made to fail on its Nth
+;; call with the lock sound: a drain wrapped whole in its request would still
+;; find items queued and ask.
+
+(defun drain-with-failing-take (box n)
+  "Drain BOX with an ON-STRANDED that counts its calls, TAKE-OLDEST signalling
+an error on its Nth call. Return the count, and the error that escaped or NIL."
+  (let* ((take (fdefinition 'orrery.model::take-oldest))
+         (taken 0)
+         (calls 0)
+         (escape (handler-case
+                     (call-with-definitions
+                      (list (cons 'orrery.model::take-oldest
+                                  (lambda (mailbox)
+                                    (if (= n (incf taken))
+                                        (error "orrery test: the drain's bookkeeping failed.")
+                                        (funcall take mailbox)))))
+                      (lambda () (drain box :on-stranded (lambda () (incf calls))) nil))
+                   (error (condition) condition))))
+    (values calls escape)))
+
+(test drain-bookkeeping-fault-calls-no-on-stranded-and-keeps-the-queue
+  (let* ((box (make-mailbox))
+         (ran '())
+         (items (list (noting-item :a (lambda (name) (push name ran)))
+                      (noting-item :b (lambda (name) (push name ran))))))
+    (dolist (item items)
+      (post box item))
+    (multiple-value-bind (calls escape) (drain-with-failing-take box 1)
+      (is-true escape "the bookkeeping did not fault")
+      (is (zerop calls)))
+    (is (equal items (queued-items box)))
+    (is (null ran) "an item ran")))
+
+(test drain-bookkeeping-fault-mid-drain-calls-no-on-stranded
+  (let* ((box (make-mailbox))
+         (ran '())
+         (items (list (noting-item :a (lambda (name) (push name ran)))
+                      (noting-item :b (lambda (name) (push name ran))))))
+    (dolist (item items)
+      (post box item))
+    (multiple-value-bind (calls escape) (drain-with-failing-take box 2)
+      (is-true escape "the bookkeeping did not fault")
+      (is (zerop calls)))
+    (is (equal '(:a) ran))
+    (is (equal (rest items) (queued-items box)))))

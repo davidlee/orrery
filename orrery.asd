@@ -60,7 +60,8 @@
                              (:file "workspaces")
                              (:file "mode")
                              (:file "bindings")
-                             (:file "drag")))
+                             (:file "drag")
+                             (:file "restore")))
                (:module "river"
                 :components ((:file "river")))
                (:module "session"
@@ -113,7 +114,9 @@
                              (:file "restart-state")
                              (:file "directories")
                              (:file "control-socket")
-                             (:file "bounded-process")))
+                             (:file "bounded-process")
+                             (:file "stack")
+                             (:file "mailbox")))
                (:file "directories")
                (:file "suite-time")
                (:file "layers")
@@ -149,6 +152,7 @@
                (:file "commands")
                (:file "attributes")
                (:file "restart-state")
+               (:file "restore")
                (:file "control")
                (:file "reconcile")
                (:file "session")

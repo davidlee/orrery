@@ -115,7 +115,7 @@ caller-owned memory, and shared memory."))
    #:chrome-operations #:rect-outline #:swap-outlines #:raise-operations
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    ;; mailbox
-   #:make-mailbox #:post #:take-all #:run-contained
+   #:make-mailbox #:post #:take-all #:drain #:run-contained
    ;; gate
    #:make-gate #:through-gate #:close-gate #:gate-open-p
    ;; keys and buttons
@@ -284,6 +284,8 @@ mailbox and gate locks."))
    ;; ending the session, from a manage sequence
    #:end-session #:request-exit #:send-exit-session #:version-at-least-p
    #:exit-session-supported-p #:exit-session-unsupported-text
+   ;; the manage sequence's own request, and its guards
+   #:send-manage-dirty #:call-guarded #:report-guarded
    ;; test hooks: used only by the tests
    #:make-cell #:replan #:arrange #:cell-remove-windows #:place-in-context
    #:entry-position #:window-arrived #:add-context

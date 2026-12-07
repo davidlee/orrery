@@ -66,6 +66,11 @@ REQUESTS-SENT records them under.")
   "Every river request one manage sequence of a WM without chrome can send, by
 the keyword REQUESTS-SENT records them under.")
 
+(defparameter *exit-session-requests*
+  (list (cons :exit-session 'rwm:river-window-manager-v1-exit-session))
+  "The one request a session exit sends, by the keyword REQUESTS-SENT records
+it under.")
+
 (defun signal-due-p (keyword count signals)
   "True when the COUNTth call (1-based) of KEYWORD is to signal: SIGNALS has
 KEYWORD, or (KEYWORD COUNT)."
