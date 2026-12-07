@@ -144,8 +144,7 @@ starts."
                      :held-p hold
                      :subscribers subscribers
                      :on-restore-failed on-restore-failed
-                     :minter (make-minter :issued (and restore
-                                                       (saved-state-ids restore))))))
+                     :minter (restored-minter restore))))
     (setf *wm* wm
           (wm-thread wm) (sb-thread:make-thread #'run :name "orrery" :arguments (list wm)))
     wm))

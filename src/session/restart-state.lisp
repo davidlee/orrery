@@ -127,11 +127,12 @@ UNREADABLE, a function of the reason, answers for a bad header or body."
   "Read the restart state at PATH for SESSION and answer the saved state, or
 NIL after one report on *ERROR-OUTPUT*. A missing file is a fresh start; a file
 that is not a regular file, is over the size bound, has a bad header or body,
-or signals any serious condition while it is read is unreadable, and SET-ASIDE,
+or signals a RESTART-STATE-FAULT while it is read is unreadable, and SET-ASIDE,
 a function of no arguments, is called for it. A file of another format or from
 another river session is refused before its body is read and is not marked.
-The lstat decides before anything is opened. Nothing here signals: everything
-from the lstat on is inside one handler-case for SERIOUS-CONDITION."
+The lstat decides before anything is opened. Nothing here signals but an
+interrupt, which leaves the file as it was: everything from the lstat on is
+inside one handler-case for RESTART-STATE-FAULT."
   (flet ((unreadable (reason)
            (unreadable-restart-state path reason set-aside)))
     (handler-case
@@ -145,7 +146,7 @@ from the lstat on is inside one handler-case for SERIOUS-CONDITION."
             ((not (restart-state-fits-p (sb-posix:stat-size status)))
              (unreadable "over the size bound"))
             (t (read-restart-file path session #'unreadable))))
-      (serious-condition (condition)
+      (restart-state-fault (condition)
         (unreadable (type-of condition))))))
 
 ;;; The report, shared by the saver, the store and the reader

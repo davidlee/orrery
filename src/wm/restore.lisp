@@ -184,10 +184,11 @@ the rest of the process."
 (defun settle-restore (wm)
   "Apply the restore WM is owed, when it owes one and may: the slot holds a
 saved state, the hold is off, and WM is not stopping. Runs BUILD-RESTORE, whose
-serious condition calls WM's on-restore-failed and is reported, and then
+RESTART-STATE-FAULT calls WM's on-restore-failed and is reported, and then
 INSTALL-RESTORE. The slot says :APPLYING from before the build until the outcome
-is committed, so an interrupted restore is never retried and nothing is
-published in the meantime (see RESTORE-UNSETTLED-P)."
+is committed, so an interrupted restore (an interrupt, a nonlocal exit, an
+install that does not return) is never retried and nothing is published in the
+meantime (see RESTORE-UNSETTLED-P)."
   (let ((saved (wm-pending-restore wm)))
     ;; NIL: nothing to apply. :APPLYING: interrupted earlier; never again.
     (when (and (typep saved 'saved-state)
@@ -195,7 +196,7 @@ published in the meantime (see RESTORE-UNSETTLED-P)."
                (not (wm-stopping wm)))
       (setf (wm-pending-restore wm) :applying)
       (handler-case (build-restore wm saved)
-        (serious-condition (condition)
+        (restart-state-fault (condition)
           ;; the saver sets its mark first: it learns of the failure before
           ;; any publish can happen
           (let ((mark (wm-on-restore-failed wm)))

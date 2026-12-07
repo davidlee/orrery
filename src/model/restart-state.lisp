@@ -531,6 +531,20 @@ in no particular order. Seeds the minter."
            (saved-state-contexts saved-state))
    (mapcar #'window-facts-id (saved-state-windows saved-state))))
 
+(defun restored-minter (saved-state &key (generate (random-id-generator)))
+  "A minter, as MAKE-MINTER makes with GENERATE, that never returns an id
+SAVED-STATE holds, so no id made after a restore collides with a restored one.
+SAVED-STATE may be NIL: nothing is restored."
+  (make-minter :generate generate
+               :issued (and saved-state (saved-state-ids saved-state))))
+
+(deftype restart-state-fault ()
+  "A condition that condemns a saved state when it escapes the state's read or
+its restore's build: any serious condition but SBCL's interrupts, which say
+that orrery was stopped, not that the file is bad."
+  '(and serious-condition
+        (not (or sb-sys:interactive-interrupt sb-ext:timeout))))
+
 ;;; The header
 
 (defun restart-header-problem (form)

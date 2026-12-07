@@ -32,7 +32,8 @@ run."
 
 (test start-seeds-the-minter-with-the-saved-ids
   "A smoke test of the wiring: the generator is random, so this cannot prove the
-seeding; PHASE-07's seeded minter test does."
+seeding; A-RESTORED-MINTER-NEVER-RETURNS-A-SAVED-ID proves RESTORED-MINTER, which
+START calls."
   (let ((saved-ids (saved-state-ids (saved-state-of))))
     (is-true saved-ids)
     (with-headless-river (display)

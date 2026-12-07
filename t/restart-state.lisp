@@ -751,6 +751,25 @@ text names ran, even with *READ-EVAL* true outside the codec."
         "ids ~S, expected ~S" ids expected)
     (is (= (length expected) (length ids)) "an id appears twice in ~S" ids)))
 
+(test an-interrupt-is-no-fault-of-a-saved-state
+  ;; RV-085 F-4: the read and the restore's build condemn the file only for
+  ;; these; an interrupt says orrery was stopped, not that the file is bad
+  (is (typep (make-condition 'simple-error) 'restart-state-fault))
+  (is (typep (make-condition 'storage-condition) 'restart-state-fault))
+  (is-false (typep (make-condition 'sb-sys:interactive-interrupt) 'restart-state-fault))
+  (is-false (typep (make-condition 'sb-ext:timeout) 'restart-state-fault)))
+
+(test a-restored-minter-never-returns-a-saved-id
+  ;; RV-085 F-5: the generator offers every saved id before a fresh one
+  (let* ((state (saved-state-of))
+         (offered (append (saved-state-ids state) (list "fresh22")))
+         (minter (restored-minter state :generate (lambda () (pop offered)))))
+    (is (string= "fresh22" (funcall minter)))))
+
+(test a-minter-restored-from-nothing-takes-what-its-generator-gives
+  (let ((minter (restored-minter nil :generate (constantly "k3m9q2x"))))
+    (is (string= "k3m9q2x" (funcall minter)))))
+
 ;;; Rebuilding trees from a saved state (PHASE-02)
 
 (defun saved-tree-form (&rest children)

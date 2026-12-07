@@ -213,7 +213,7 @@ caller-owned memory, shared memory, and statx."))
    #:saved-context-tree #:saved-context-floating
    #:restart-datum-p #:param-entry-p
    #:encode-restart-state #:read-restart-header #:decode-restart-state
-   #:saved-state-ids
+   #:saved-state-ids #:restored-minter #:restart-state-fault
    #:tree-from-saved #:floating-from-saved #:snapshot-equal)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))

@@ -993,6 +993,26 @@ first."
     (declare (ignore arguments))
     (throw tag nil)))
 
+(defun interrupting-function ()
+  "A function of any arguments that signals SBCL's interrupt, as a C-c at a
+REPL on the thread does: a serious condition that is not an error."
+  (lambda (&rest arguments)
+    (declare (ignore arguments))
+    (error 'sb-sys:interactive-interrupt)))
+
+(defun interrupt-unwinding (around)
+  "AROUND, an AROUND for MANAGE-RECORDED, with an interrupt that leaves MANAGE
+thrown to :INTERRUPTED, as the debugger unwinds it. An interrupt that MANAGE
+handles never gets here."
+  (lambda (thunk)
+    (funcall around
+             (lambda ()
+               (handler-bind ((sb-sys:interactive-interrupt
+                                (lambda (condition)
+                                  (declare (ignore condition))
+                                  (throw :interrupted nil))))
+                 (funcall thunk))))))
+
 ;;; What a restore rebuilds
 
 (test a-restore-rebuilds-the-contexts
@@ -1427,10 +1447,13 @@ that names no function, a macro, a special operator, and none at all."
 
 (defun interruptions ()
   "How a restore can fail to return, as an alist of a description and an AROUND
-for MANAGE-RECORDED: its build throws, its install throws after it wrote the
-contexts, and its install signals an error there."
+for MANAGE-RECORDED: its build throws, its build is interrupted, its install
+throws after it wrote the contexts, and its install signals an error there."
   (list (cons "a build that throws"
               (replacing-step 'orrery.wm::build-restore (throwing-function :interrupted)))
+        (cons "a build that is interrupted"
+              (interrupt-unwinding
+               (replacing-step 'orrery.wm::build-restore (interrupting-function))))
         (cons "an install that throws"
               (replacing-step 'orrery.wm::replace-stored-history
                               (throwing-function :interrupted)))
