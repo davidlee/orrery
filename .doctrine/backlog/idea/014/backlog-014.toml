@@ -20,3 +20,7 @@ tags = ["area:contexts", "scope:post-v1"]
 needs    = []                   # item→item hard prerequisite
 after    = [{ to = "IMP-059", rank = 0 }]                   # item→item soft sequence: { to, rank? }
 triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "SL-017"

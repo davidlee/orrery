@@ -93,3 +93,10 @@ Size: a slice, not a backlog-direct task. The design questions (codec shared
 with the socket or not, write cadence, the end of initial announcement, version
 policy) need deciding, and the change touches model, wm and session layers.
 Sequence after SL-016, whose floating state the codec must carry.
+
+## Split (2026-12-07)
+
+Case 1 (orrery restarts, river runs on) is SL-017, in v1. This item keeps
+case 2 (a whole-session restart), post-v1. SL-017's persisted form and codec are
+what case 2 would reuse; what case 2 adds is restoring from a file of another
+session, with every window an orphan.
