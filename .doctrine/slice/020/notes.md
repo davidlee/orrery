@@ -250,6 +250,23 @@ after C3, before audit (user ruling). Codex: one review on PHASE-02
 - **Owed:** PHASE-03/EX-6 (VH-1, river check), with PHASE-01/EX-8: the
   user's, before audit.
 
+### Landing (seat, 2026-12-08)
+
+- User: "land it". The river checks (PHASE-01/VH-1, PHASE-03/VH-1) were
+  not reported before landing; EX-8 and EX-6 stay owed.
+- Found `main`/`stable` already moved by a promote of `default@-` to
+  `59ad7a14` (doctrine only; not by this seat). Rebased the three code
+  commits onto it without conflict: PHASE-01 `5327273f`, PHASE-02
+  `46a8706e`, PHASE-03 `f3d18425`.
+- `just promote f3d18425`: gate 8441/8441, lint 0; integration 1036/1036
+  (78.8 s, over its 75 s budget); `main` and `stable` → `f3d18425`.
+- Rebased the main copy's `default@` onto `f3d18425` (other sessions'
+  uncommitted files kept), so a later promote of `default@-` keeps the code.
+- Re-recorded each phase delta to its landed commit; `verify-vt 20 -p .`
+  passes all eleven VTs.
+- Workspace `.worktrees/sl-020` kept until audit; never forget it before
+  the commits are reachable from `main` (they now are).
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
