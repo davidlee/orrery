@@ -10,7 +10,8 @@
 
 (define-condition not-running (error)
   ()
-  (:report "orrery is not running: start it, or start it again after river ended the session."))
+  (:report
+   "orrery is not running: start it, or start it again after river ended the session."))
 
 (define-condition no-answer (error)
   ((timeout :initarg :timeout :reader no-answer-timeout))
@@ -33,15 +34,16 @@
 (defun bind-global (registry interface class &key (if-absent :error))
   "Bind the advertised global named INTERFACE to a new proxy of CLASS, at the
 version advertised, capped at the version of the protocol XML. When the
-compositor does not offer it, signal an error if IF-ABSENT is :ERROR, else
-return NIL."
+compositor does not offer it, signal an error when IF-ABSENT is :ERROR; return
+NIL when it is NIL."
   (destructuring-bind (&optional name version)
       (rest (assoc interface (registry-globals registry) :test #'string=))
-    (cond (name
-           (wl-registry-bind registry name (make-instance class :version version)))
-          ((eq if-absent :error)
-           (error "The compositor does not offer ~A. Is it river, and is no other ~
-                   window manager running?" interface)))))
+    (if name
+        (wl-registry-bind registry name (make-instance class :version version))
+        (ecase if-absent
+          (:error (error "The compositor does not offer ~A. Is it river, and is ~
+                          no other window manager running?" interface))
+          ((nil) nil)))))
 
 (defun release-global (proxy)
   "Release PROXY, a bound global, by its destructor request. wl_compositor has
@@ -58,17 +60,16 @@ destroyed on the client side only."
 
 (defun connect (display-name)
   "Connect to DISPLAY-NAME and bind window management, layer shell when river
-offers it, and what chrome needs. Return a WM. If a global cannot be bound, release those bound, and the
-connection."
+offers it, and what chrome needs. Return a WM. If a global cannot be bound,
+release those bound, and the connection."
   (let ((display (wl-display-connect display-name))
         (bound '())
         (connected nil))
     (unwind-protect
          (let ((registry (wl-display-get-registry display (make-instance 'registry))))
            (wl-display-roundtrip display)
-           (flet ((bind (interface class &key (if-absent :error))
-                    (let ((proxy (bind-global registry interface class
-                                              :if-absent if-absent)))
+           (flet ((bind (&rest arguments)
+                    (let ((proxy (apply #'bind-global registry arguments)))
                       (when proxy (push proxy bound))
                       proxy)))
              (prog1 (make-instance 'wm

@@ -222,6 +222,9 @@ has a target there; a proxy no seat holds posts nothing."
 ;;; and focus_non_exclusive keep the generated no-ops. A proxy no seat holds
 ;;; changes nothing.
 
+(defun layer-seat-of (proxy)
+  (find proxy (wm-seats *wm*) :key #'seat-layer-seat))
+
 (defmethod river-layer-shell-seat-v1-focus-none ((proxy river-layer-shell-seat-v1))
-  (let ((seat (find proxy (wm-seats *wm*) :key #'seat-layer-seat)))
+  (let ((seat (layer-seat-of proxy)))
     (when seat (forget-sent-focus seat))))

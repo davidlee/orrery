@@ -41,7 +41,11 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
                                            'layer-shell:river-layer-shell-v1
                                            :if-absent nil)))
     (signals error (orrery.session::bind-global registry "river_layer_shell_v1"
-                                                'layer-shell:river-layer-shell-v1))))
+                                                'layer-shell:river-layer-shell-v1))
+    ;; A misspelt IF-ABSENT must not pass for one of the two words it may be.
+    (signals error (orrery.session::bind-global registry "river_layer_shell_v1"
+                                                'layer-shell:river-layer-shell-v1
+                                                :if-absent :eror))))
 
 ;;; Focus: sent when it changes, so a layer surface river focused keeps the
 ;;; keyboard until orrery's focus changes or river reports focus_none.
@@ -55,6 +59,15 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
     (is (null (focus-sent wm)) "the same focus was sent again")
     (setf (seat-focus seat (current-cell wm)) (make-window :w2 :n2))
     (is (equal '((:focus :seat :w2)) (focus-sent wm)))))
+
+(test a-focus-window-that-failed-is-sent-again
+  ;; focus_window is idempotent, so a failed send is tried again (RV-027 F-2).
+  (let* ((seat (make-seat :seat))
+         (wm (make-test-wm :seats (list seat))))
+    (setf (seat-focus seat (current-cell wm)) (make-window :w1 :n1))
+    (requests-sent *focus-requests* (lambda () (send-focus wm)) :signals '(:focus))
+    (is (equal '((:focus :seat :w1)) (focus-sent wm))
+        "the focus whose send failed was not sent again")))
 
 (test layer-focus-is-kept-until-focus-none
   (with-layer-seat (seat layer wm)

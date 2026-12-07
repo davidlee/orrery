@@ -803,9 +803,9 @@ stopping sequence. River announces its outputs removed once the window manager
 has stopped, and the removed handler destroys each one; then RUN releases the
 globals, wl_compositor and wl_shm by their release requests when bound at a
 version that has one. The destructors of the manage steps (a binding, a
-bindings-seat, a layer-shell seat, a seat, a window, a node) are not among them: those steps never
-run after stop. With chrome, RUN's teardown would destroy its surfaces too; no
-stop row has any (the zero style).")
+bindings-seat, a layer-shell seat, a seat, a window, a node) are not among
+them: those steps never run after stop. With chrome, RUN's teardown would
+destroy its surfaces too; no stop row has any (the zero style).")
 
 (defun teardown-request-p (entry)
   "True when ENTRY is one of the *TEARDOWN-REQUESTS*."

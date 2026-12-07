@@ -133,7 +133,13 @@ The drag slot goes with the seat it would be ended on, so no op_end is sent
 
 (defun primary-seat (wm)
   "The first seat in WM that river has not removed, or NIL."
-  (find-if-not #'seat-removed-p (wm-seats wm)))
+  (first (live-seats wm)))
+
+(defun live-seats (wm)
+  "The seats of WM that river has not removed. A removed seat gets no per-seat
+object: anything made for it is inert, and REAP-REMOVED-SEATS destroys what it
+has."
+  (remove-if #'seat-removed-p (wm-seats wm)))
 
 (defun current-seat (&optional (wm *wm*))
   "*SEAT* when a binding is running, else the primary seat: the first seat
@@ -144,8 +150,8 @@ in WM that is not removed, or NIL. On the WM thread only."
 
 (defun reap-removed-seats (wm)
   "Destroy each removed seat's bindings-seat and layer-shell seat, then its seat
-proxy, and drop its record. Its bindings went earlier, when the keymap was reconciled (DEC-007). No
-cancel is sent: the eat flag goes with river's seat."
+proxy, and drop its record. Its bindings went earlier, when the keymap was
+reconciled (DEC-007). No cancel is sent: the eat flag goes with river's seat."
   (let ((live '()))
     (dolist (seat (wm-seats wm))
       (cond ((seat-removed-p seat)
@@ -167,16 +173,17 @@ the fallback after a closed window and an emptied cell are all sent (DEC-008).
 Unchanged focus is not sent again: in the manage sequence that gives a layer
 surface non-exclusive focus, a focus_window would take the keyboard back from
 it. A seat that has never had a focus has NIL in both and sends nothing.
-SENT-FOCUS is written before the request, so a failed send is not tried again."
+SENT-FOCUS is written after the request succeeds: focus_window is idempotent, so
+a failed send is tried again."
   (let ((cell (current-cell wm)))
     (dolist (seat (wm-seats wm))
       (let ((focus (seat-focus seat cell)))
         (unless (eq focus (seat-sent-focus seat))
-          (setf (seat-sent-focus seat) focus)
           (if focus
               (river-seat-v1-focus-window (seat-proxy seat)
                                           (window-proxy focus))
-              (river-seat-v1-clear-focus (seat-proxy seat))))))))
+              (river-seat-v1-clear-focus (seat-proxy seat)))
+          (setf (seat-sent-focus seat) focus))))))
 
 (defun forget-sent-focus (seat)
   "Make the next SEND-FOCUS send SEAT's focus, whatever was last sent: river
@@ -184,21 +191,32 @@ reported that no layer surface holds the keyboard, so orrery's window takes it
 back."
   (setf (seat-sent-focus seat) nil))
 
+;;; The per-seat objects: one river_layer_shell_seat_v1 and one
+;;; river_xkb_bindings_seat_v1 per live seat, each made by a get_seat request.
+
+(defmacro ensure-seat-object (place class (object) &body get-seat)
+  "PLACE's object; when PLACE is NIL, a new object of CLASS, bound to OBJECT for
+GET-SEAT, which sends the get_seat request. The object is stored before
+get_seat is sent, so a failed send is never followed by a second get_seat on a
+live seat, a protocol error. PLACE's subforms are evaluated more than once."
+  `(or ,place
+       (let ((,object (make-instance ,class)))
+         (setf ,place ,object)
+         ,@get-seat
+         ,object)))
+
 ;;; The layer-shell seat: one river_layer_shell_seat_v1 per live seat while the
 ;;; layer-shell global is bound. Its events say when a layer surface holds the
 ;;; keyboard (IMP-039).
 
 (defun reconcile-layer-seats (wm)
   "Give each live seat of WM a layer-shell seat if it has none, when WM has the
-layer-shell global. The layer-shell seat is stored before get_seat is sent, so a
-failed send is never followed by a second get_seat on a live seat."
+layer-shell global."
   (let ((layer-shell (wm-layer-shell wm)))
     (when layer-shell
-      (dolist (seat (wm-seats wm))
-        (unless (or (seat-removed-p seat) (seat-layer-seat seat))
-          (let ((layer-seat (make-instance 'river-layer-shell-seat-v1)))
-            (setf (seat-layer-seat seat) layer-seat)
-            (river-layer-shell-v1-get-seat layer-shell layer-seat (seat-proxy seat))))))))
+      (dolist (seat (live-seats wm))
+        (ensure-seat-object (seat-layer-seat seat) 'river-layer-shell-seat-v1 (layer-seat)
+          (river-layer-shell-v1-get-seat layer-shell layer-seat (seat-proxy seat)))))))
 
 (defun request-close (window)
   "Ask river to close WINDOW. A client may ignore or delay the request; the

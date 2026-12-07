@@ -101,21 +101,14 @@ becomes SEAT's mode."
 
 (defun reconcile-xkb-seats (wm)
   "For each live seat of WM: make its bindings-seat if it has none, then apply
-the modifier mask and eating its mode asks for. The bindings-seat is stored
-before get_seat is sent, so a failed send is never followed by a second
-get_seat on a live seat. A removed seat is skipped: its bindings-seat is inert,
-and REAP-REMOVED-SEATS destroys it."
-  (dolist (seat (wm-seats wm))
-    (unless (seat-removed-p seat)
-      (unless (seat-xkb-seat seat)
-        (let ((xkb-seat (make-instance 'river-xkb-bindings-seat-v1)))
-          (setf (seat-xkb-seat seat) xkb-seat)
-          (river-xkb-bindings-v1-get-seat (wm-xkb-bindings wm) xkb-seat
-                                          (seat-proxy seat))))
-      (let ((mode (seat-mode-keymap seat)))
-        (apply-xkb-state seat
-                         (watched-modifiers mode (seat-active-keymap seat))
-                         (and mode (keymap-eats-p mode)))))))
+the modifier mask and eating its mode asks for."
+  (dolist (seat (live-seats wm))
+    (ensure-seat-object (seat-xkb-seat seat) 'river-xkb-bindings-seat-v1 (xkb-seat)
+      (river-xkb-bindings-v1-get-seat (wm-xkb-bindings wm) xkb-seat (seat-proxy seat)))
+    (let ((mode (seat-mode-keymap seat)))
+      (apply-xkb-state seat
+                       (watched-modifiers mode (seat-active-keymap seat))
+                       (and mode (keymap-eats-p mode))))))
 
 ;;; The cursor theme: one river_seat_v1 request per seat, sent when the theme a
 ;;; seat was last sent differs from *CURSOR-THEME*. See design § Cursor theme.
