@@ -209,10 +209,7 @@ for WINDOW to WM through its handler, with *WM* bound as on the WM thread."
 
 (defun mark-in-cell (cell window zoom mark)
   "Give WINDOW's occurrence in CELL the mark MARK, a zoom-mark or NIL, for ZOOM."
-  (edit-tree cell
-             (lambda (tree)
-               (tree-set-marks tree window
-                               (lambda (marks) (with-mark marks zoom mark))))))
+  (edit-marks cell window (lambda (marks) (with-mark marks zoom mark))))
 
 (defun mark-in-every-cell (wm window zoom mark)
   "Give WINDOW's occurrence in each cell of WM that holds it the mark MARK, a
@@ -221,9 +218,13 @@ zoom-mark or NIL, for ZOOM."
     (mark-in-cell cell window zoom mark)))
 
 (defun marks-in-cells (wm window zoom)
-  "The mark ZOOM has on WINDOW's occurrence in each cell of WM that holds it, in
-WM's context order: a list of zoom-marks and NILs."
-  (mapcar (lambda (cell) (getf (window-marks (cell-tree cell) window) zoom))
+  "The mark ZOOM has on WINDOW's occurrence in each cell of WM that holds it, tiled
+or floating, in WM's context order: a list of zoom-marks and NILs."
+  (mapcar (lambda (cell)
+            (getf (occurrence-marks (cell-tree cell)
+                                    (mapcar #'car (floating-input cell))
+                                    window)
+                  zoom))
           (window-cells wm window)))
 
 (defun context-names (wm)

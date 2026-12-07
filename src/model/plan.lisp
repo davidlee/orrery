@@ -227,6 +227,23 @@ when CONTAINER has no entry in PLAN."
              (item (child-item child)))
         (if (container-p item) (active-leaf item plan) child)))))
 
+(defun active-occurrence (plan)
+  "The child whose zoom PLAN shows, or nil when PLAN has no window: the child
+of the first window of PLAN's history with an entry in it, whichever layer
+holds it; else the tree's active leaf; else the child of the topmost float,
+the last window entry, since floats follow the tiles. Reads no container entry
+but through ACTIVE-LEAF, so it answers for a plan of an empty tree. It reads
+PLAN-TREE: a hand-built plan with no tree has no tiled occurrence."
+  (let ((floats (mapcar #'car (plan-floating plan))))
+    (flet ((occurrence-of (window)
+             (or (tree-child (plan-tree plan) window)
+                 (floating-entry floats window))))
+      (or (loop for window in (plan-history plan)
+                when (plan-placement plan window)
+                  return (occurrence-of window))
+          (active-leaf (plan-tree plan) plan)
+          (floating-entry floats (car (first (last (plan-windows plan)))))))))
+
 ;;; Leaf step
 
 (defun leaf-insets (style)
@@ -473,24 +490,24 @@ order (EQ), each with a rect that is EQUALP and the same visibility."
 
 ;;; The shown plan
 
-(defun zoom-placement (zoom root-rect output-rect style)
+(defun zoom-placement (zoom padded-rect output-rect style)
   "The placement of a window showing ZOOM: the whole OUTPUT-RECT when
-:fullscreen, else ROOT-RECT, the root container entry's rect, through the leaf
-step with STYLE, so a maximised window covers the root's reserve."
+:fullscreen, else PADDED-RECT, the plan's padded area, through the leaf step
+with STYLE, so a maximised window covers any reserve."
   (if (eq zoom :fullscreen)
       (placement output-rect)
-      (leaf-placement root-rect t style)))
+      (leaf-placement padded-rect t style)))
 
 (defun show-zoom (plan requested-p output-rect)
-  "PLAN, a rule plan, with the zoom of its active window applied.
-REQUESTED-P answers whether a window's client requests a zoom. OUTPUT-RECT is
-the whole output. PLAN itself when its active window shows no zoom, or it has
-no window."
-  (let* ((root (first (plan-containers plan)))
-         (child (and root (active-leaf (container-entry-container root) plan)))
+  "PLAN, a rule plan, with the zoom of its active occurrence applied, a tile or
+a float. REQUESTED-P answers whether a window's client requests a zoom.
+OUTPUT-RECT is the whole output. PLAN itself when its active occurrence shows
+no zoom, or when it has no window."
+  (let* ((child (active-occurrence plan))
          (window (and child (child-item child)))
          (zoom (and window (occurrence-zoom window (child-marks child)
-                                            requested-p))))
+                                            requested-p)))
+         (padded (and zoom (padded-area (plan-area plan) (plan-style plan)))))
     (if (null zoom)
         plan
         (plan-with plan
@@ -500,7 +517,7 @@ no window."
                                                  (if (eq entry-window window)
                                                      (zoom-placement
                                                       zoom
-                                                      (container-entry-rect root)
+                                                      padded
                                                       output-rect
                                                       (plan-style plan))
                                                      (hidden-placement placed))))

@@ -95,6 +95,7 @@ caller-owned memory, and shared memory."))
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:floating-tile
    #:show-floating #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
+   #:active-occurrence
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-reserve #:container-entry-content
    #:container-entry-visible-p

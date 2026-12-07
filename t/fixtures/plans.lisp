@@ -114,13 +114,15 @@ fullscreen rect cannot be mistaken for a layout area.")
   (lambda (window zoom)
     (and (member (cons window zoom) requests :test #'equal) t)))
 
-(defun marked-plan (form marks &key history (area *tile*) (style (make-style)))
+(defun marked-plan (form marks &key history (area *tile*) (style (make-style)) floating)
   "The rule plan of the tree literal FORM, stamped, with each window of MARKS,
-\((window . marks) ...), marked as given."
+\((window . marks) ...), marked as given. FLOATING, specs as for
+EVALUATED-PLAN, is floated over it, each float carrying its own marks."
   (let ((tree (stamped form)))
     (loop for (window . window-marks) in marks
           do (setf tree (tree-set-marks tree window (constantly window-marks))))
-    (evaluated-plan tree :history history :area area :style style)))
+    (evaluated-plan tree :history history :area area :style style
+                         :floating floating)))
 
 (defun show-in-output (plan &optional (requested-p #'no-requests))
   "PLAN with its active window's zoom applied in *OUTPUT-RECT*."

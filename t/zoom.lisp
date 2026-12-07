@@ -630,3 +630,185 @@ returns to a maximise still marked.")
     (move-a-to-the-second-context wm a)
     (is (equal '(nil) (marks-in-cells wm a :fullscreen)))
     (is (equal '(:on) (marks-in-cells wm a :maximized)))))
+
+;;; Zoom across both layers (SL-016 PHASE-04). A plan's zoom is the active
+;;; occurrence's, a tile or a float; the maximised rect comes from the plan's
+;;; area, so a plan of an empty tree shows a float's zoom.
+
+(def-suite* zoom-across-layers :in :unit)
+
+(defun layered-plan (&key history tile-marks (style (make-style)))
+  "A plan, on *WIDE-AREA*, of the tile A, carrying TILE-MARKS, and the float F, in
+*FLOAT-BOX*, with focus HISTORY."
+  (marked-plan '(share-h () a) (list (cons 'a tile-marks))
+               :history history :area *wide-area* :style style
+               :floating (floats-in-box 'f)))
+
+(defun active-item (plan)
+  "The window of PLAN's active occurrence, or NIL when it has none."
+  (let ((occurrence (active-occurrence plan)))
+    (and occurrence (child-item occurrence))))
+
+(test the-active-occurrence-is-the-most-recently-focused-window-with-an-entry-in-either-layer
+  (is (eq 'f (active-item (layered-plan :history '(f a)))))
+  (is (eq 'a (active-item (layered-plan :history '(a f)))))
+  (is (eq 'f (active-item (layered-plan :history '(gone f a))))
+      "a window of the history with no entry is skipped"))
+
+(test with-no-history-the-active-occurrence-is-the-trees-active-leaf-else-the-topmost-float
+  (is (eq 'a (active-item (layered-plan))))
+  (is (eq 'g (active-item (evaluated-plan '(share-h ())
+                                          :floating (floats-in-box 'f 'g))))
+      "the last float in stacking order")
+  (is (null (active-occurrence (make-plan)))))
+
+(test a-maximised-float-in-a-plan-of-an-empty-tree-gets-the-placement-a-maximised-lone-tile-gets
+  ;; padding, gap and a reserved ring are all non-zero: a rect from anywhere but
+  ;; the padded area and the leaf step would differ. No history: the float is
+  ;; the active occurrence as the topmost float. A lone tile's placement is its
+  ;; maximised placement (t/plan.lisp, show-zoom: maximised).
+  (let* ((style (padded-style))
+         (floated (evaluated-plan '(share-h ())
+                                  :floating (floats-in-box '(f :maximized :on))
+                                  :area *wide-area* :style style))
+         (lone (evaluated-plan '(share-h () a) :area *wide-area* :style style))
+         (shown (show-in-output floated)))
+    (is (equal (window-form lone 'a) (window-form shown 'f)))
+    (is (equal '(f . :maximized) (plan-zoom shown)))))
+
+(test a-fullscreen-float-takes-the-output-rect-and-every-other-entry-is-hidden
+  (let* ((plan (marked-plan '(share-h () a b) '()
+                            :history '(f) :area *wide-area* :style (padded-style)
+                            :floating (floats-in-box '(f :fullscreen :on) 'g)))
+         (shown (show-in-output plan)))
+    (is (equal (rect-form *output-rect*) (rect-form (placement-rect (plan-placement shown 'f)))))
+    (is-true (placement-visible-p (plan-placement shown 'f)))
+    (is (equal '(f . :fullscreen) (plan-zoom shown)))
+    (is-false (some (lambda (window) (placement-visible-p (plan-placement shown window)))
+                    '(a b g)))
+    (is (plan-containers shown) "fixture: the plan has container entries")
+    (is-false (some #'container-entry-visible-p (plan-containers shown)))))
+
+(test a-float-with-the-focus-and-no-zoom-over-a-maximised-tile-shows-no-zoom
+  (let* ((style (padded-style))
+         (plan (layered-plan :history '(f a) :tile-marks '(:maximized :on) :style style))
+         (alone (evaluated-plan '(share-h () a) :area *wide-area* :style style))
+         (shown (show-in-output plan)))
+    (is (eq plan shown))
+    (is (null (plan-zoom shown)))
+    (is (equal (window-form alone 'a) (window-form shown 'a)) "a keeps its tile")
+    (is (placement-visible-p (plan-placement shown 'f)))))
+
+(test a-maximised-tile-with-the-focus-hides-the-floats
+  (let ((shown (show-in-output
+                (layered-plan :history '(a f) :tile-marks '(:maximized :on)))))
+    (is (eq :maximized (plan-zoom-of shown 'a)))
+    (is-true (placement-visible-p (plan-placement shown 'a)))
+    (is-false (placement-visible-p (plan-placement shown 'f)))))
+
+(test the-active-occurrence-of-a-plan-of-an-empty-tree-and-no-floats-shows-no-zoom
+  (let ((plan (evaluated-plan '(share-h ()) :history '(f))))
+    (is (null (active-occurrence plan)))
+    (is (eq plan (show-in-output plan)))))
+
+;;; No room: the zoom hides a float whose box has lost its area
+
+(defparameter *tiny-box* '(0 0 1/50 1/50)
+  "A box of 20 by 12 pixels on *WIDE-AREA*.")
+
+(defun tiny-float-plan (style &optional marks)
+  "The rule plan of the empty tree and one float F, in *TINY-BOX* carrying MARKS,
+on *WIDE-AREA* under STYLE."
+  (evaluated-plan '(share-h ()) :history '(f) :area *wide-area* :style style
+                                :floating `((f ,*tiny-box* ,marks))))
+
+(defun operations-for (window operations)
+  "The kinds of the operations of OPERATIONS that name WINDOW, in order."
+  (loop for operation in operations
+        when (eq window (second operation))
+          collect (first operation)))
+
+(defparameter *no-room-style* (test-style :inner-gap 30)
+  "A gap whose shares leave the tiny box no area.")
+
+(test ending-a-fullscreen-float-that-has-no-area-exits-and-hides-it-without-proposing-or-positioning
+  (let* ((zoomed (show-in-output (tiny-float-plan *no-room-style* '(:fullscreen :on))))
+         (ended (show-in-output (tiny-float-plan *no-room-style*))))
+    (is (eq :fullscreen (plan-zoom-of zoomed 'f)) "the zoom covers the lost area")
+    (is-false (has-area-p (placement-rect (plan-placement ended 'f)))
+              "fixture: the box has no area after the insets")
+    (is (equal '((:inform-not-fullscreen f) (:exit-fullscreen f))
+               (zoom-operations ended (informing '(f . :fullscreen)) 'out)))
+    (is (null (operations-for 'f (arrange-operations ended))))
+    (is (equal '(:hide)
+               (operations-for 'f (render-operations ended '(f) (reported-sizes ended) 'f))))))
+
+(test the-float-is-proposed-then-shown-and-positioned-once-its-area-is-restored
+  (let ((ended (show-in-output (tiny-float-plan (make-style)))))
+    (is-true (has-area-p (placement-rect (plan-placement ended 'f)))
+             "fixture: the box has area")
+    (is (equal '(:propose) (operations-for 'f (arrange-operations ended))))
+    (is (equal '(:show :position)
+               (remove :top (operations-for 'f (render-operations
+                                                ended '(f) (reported-sizes ended) 'f)))))))
+
+;;; Rings
+
+(test a-fullscreen-float-has-no-ring-strips-as-a-fullscreen-tile-has-none
+  (let* ((plan (marked-plan '(share-h () a) '()
+                            :history '(f) :area *wide-area* :style (padded-style)
+                            :floating (floats-in-box '(f :fullscreen :on))))
+         (strips (strips-of (show-in-output plan))))
+    (is (ring-edges-of 'a strips) "fixture: the hidden tile keeps its rings")
+    (is (null (ring-edges-of 'f strips)))))
+
+;;; Through the WM
+
+(def-suite* zoom-of-floats :in :unit)
+
+(defun floating-zoom-wm ()
+  "(values wm a f): a WM whose current cell tiles A and floats F, F focused, with
+one laid-out output whose proxy is :OUT."
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (values (wm-with-output
+             (register-windows
+              (make-test-wm :tree (list 'share-h nil a) :floating (floats-in-box f)
+                            :focus (list a f))
+              a f)
+             :out)
+            a f)))
+
+(test toggling-fullscreen-on-a-float-marks-it-tells-its-client-and-the-second-toggle-ends-it
+  (with-zero-style
+    (multiple-value-bind (wm a f) (floating-zoom-wm)
+      (run-command wm #'toggle-fullscreen)
+      (is (equal '(:on) (marks-in-cells wm f :fullscreen)))
+      (is (equal `((,f :fullscreen :on)) (floating-form (current-cell wm)))
+          "f still floats, its entry marked")
+      (is (equal '(nil) (marks-in-cells wm a :fullscreen)) "the tile is untouched")
+      (is (equal (fullscreen-start f :out) (zoom-calls (arranged wm))))
+      (run-command wm #'toggle-fullscreen)
+      (is (equal (fullscreen-end f) (zoom-calls (arranged wm)))))))
+
+(test toggling-maximised-on-a-float-tells-its-client-it-is-maximised
+  (with-zero-style
+    (multiple-value-bind (wm a f) (floating-zoom-wm)
+      (run-command wm #'toggle-maximized)
+      (is (equal '(:on) (marks-in-cells wm f :maximized)))
+      (is (equal '(nil) (marks-in-cells wm a :maximized)))
+      (is (equal '((:inform-maximized :f)) (zoom-calls (arranged wm)))))))
+
+(test a-clients-fullscreen-request-clears-the-mark-on-a-tiled-occurrence-and-on-a-floating-one
+  ;; A floats in the current context and is tiled in the second
+  (destructuring-bind (a b c) (adopted-windows :a :b :c)
+    (let ((wm (register-windows
+               (make-test-wm :tree (list 'share-h nil b)
+                             :floating (floats-in-box (list a :fullscreen :on :maximized :on))
+                             :contexts (list (list :tree (list 'share-h nil a c))))
+               a b c)))
+      (mark-in-cell (second (context-cells wm)) a :fullscreen :on)
+      (mark-in-cell (second (context-cells wm)) a :maximized :on)
+      (is (equal '(:on :on) (marks-in-cells wm a :fullscreen)) "fixture")
+      (run-command wm #'orrery.wm::client-requests wm a :fullscreen nil)
+      (is (equal '(nil nil) (marks-in-cells wm a :fullscreen)))
+      (is (equal '(:on :on) (marks-in-cells wm a :maximized))))))

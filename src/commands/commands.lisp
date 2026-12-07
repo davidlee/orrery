@@ -166,25 +166,26 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
       (request-close window))))
 
 (defun toggle-zoom (zoom)
-  "Show the focused window's ZOOM (:fullscreen or :maximized), or end it: one
-edit of the occurrence's marks, over what the window shows now."
-  (edit-focused-window
-   (lambda (tree window)
-     (flet ((toggle (marks)
-              (toggled-marks marks
-                             (occurrence-zoom window marks
-                                              #'window-zoom-requested-p)
-                             zoom)))
-       (tree-set-marks tree window #'toggle)))))
+  "Show the focused window's ZOOM (:fullscreen or :maximized) where it lives,
+a tile or a float, or end it: one edit of the occurrence's marks, over what
+the window shows now. Nothing when no window is focused."
+  (let ((window (focused-window)))
+    (when window
+      (edit-marks (current-cell) window
+                  (lambda (marks)
+                    (toggled-marks
+                     marks
+                     (occurrence-zoom window marks #'window-zoom-requested-p)
+                     zoom))))))
 
 (defcommand toggle-fullscreen ()
   "Show the focused window fullscreen, above everything else, or return it to
-its tile."
+its tile or its box."
   (toggle-zoom :fullscreen))
 
 (defcommand toggle-maximized ()
-  "Maximise the focused window within the bar and the gaps, or return it to
-its tile."
+  "Maximise the focused window within the bar and the gaps, or return it to its
+tile or its box."
   (toggle-zoom :maximized))
 
 (defun change-selection (function)
