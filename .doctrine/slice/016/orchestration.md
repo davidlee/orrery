@@ -43,6 +43,23 @@ never merges, rebases or promotes unless the user says so.
 
 ## Preflight (seat, human present)
 
+0. **SL-015 on the line (blocks).** SL-015 is closed in
+   `.worktrees/sl-015-attributes` (last commit "doctrine(SL-015): RV-070 F-5
+   raised, fixed and verified; pass re-concluded", 42c4adc0 at sketch time),
+   but is not an ancestor of `@` (user, 2026-12-07: "it's done actually ...
+   but maybe only in its worktree / might need rebasing"). Its source diff
+   overlaps SL-016's: `src/wm/wm.lisp` (the window struct PHASE-02 extends),
+   `src/commands/queries.lisp` (the contexts query PHASE-02/EX-6 changes),
+   `src/commands/commands.lisp`, `src/packages.lisp`, `orrery.asd`,
+   `t/commands.lisp`. Ask the user to merge it onto `main` (or to authorise
+   the seat to rebase this line onto it, as SL-014's preflight did), then
+   check: `jj log -r '::@ & description(glob:"*SL-015*close*")'` hits and
+   `src/model/attributes.lisp` exists. Then a **premise sweep** (Sonnet):
+   re-grep every symbol in design § Code impact against the merged tree;
+   report changed shapes (window struct slots, the contexts query's output,
+   new exports or keys near `Super+v`). Adapt the plan within the envelope
+   (new EX ids, never renumber; ledger variance rows citing SL-015); commit
+   before C1. A premise the envelope cannot adapt → consult the user.
 1. **Plan ready (blocks).** `doctrine slice phases SL-016` says up to date;
    `doctrine slice status 16 ready`, then `started` before C1.
 2. **quotient forms.** Re-probe `read` and `write` (SL-014 notes
@@ -66,11 +83,10 @@ never merges, rebases or promotes unless the user says so.
    mode.
 6. **Other writers**: `jj st`. At sketch time: `flake.nix` (foreign,
    uncommitted) and one observation record. Never touch or commit them.
-   SL-015 (window attributes) is `ready`; if its run starts, it touches
-   `src/commands/`, `src/packages.lisp` and `t/layers.lisp`, which collide
-   with SL-016 in every phase (exports) and in 05/06 (root keymap). SL-017
-   (persistence) is in design and will later read the cell's state; not a
-   writer now.
+   SL-015 is settled by item 0. SL-017 (persistence) is in design and will
+   later read the cell's state; not a writer now. Other worktrees
+   (`backlog-wins`, `nanoid`, `render-proto`, `sl-013`) are not this run's;
+   never touch them.
 7. Write notes § Implementation run; commit it (doctrine paths only) before
    C1.
 
@@ -181,13 +197,16 @@ logs its reason.
 
 ## Open, for the seat to settle at preflight
 
-1. Charters: eight, as sketched. The seat may split C4 if 04's hand-back
-   reports high context.
-2. Opus reviews 03, 05 and 08 (reasons above), plus one Opus diagnosis if
+1. SL-015 merged onto the line, and the premise sweep's plan adaptations
+   committed (item 0).
+2. Charters: eight, as sketched.
+   The seat may split C4 if 04's hand-back reports high context.
+3. Opus reviews 03, 05 and 08 (user, 2026-12-07), plus one Opus diagnosis if
    03's worked example disagrees. Everything else: pi `judgement` or the
    sub-orchestrator's read.
-3. SL-015's run: if it starts during this run, it collides with SL-016 in
-   `src/packages.lisp` and `src/commands/` on most phases.
+4. PHASE-08 failing after two attempts: park and halt (user, 2026-12-07);
+   the morning report asks whether to cut the shadow to a follow-up or
+   retry.
 
 ## Run progress
 
