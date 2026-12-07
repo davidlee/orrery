@@ -106,6 +106,26 @@ intent = "design-target"
 selector = "t/fixtures/rules.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "t/tree-literal.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/saver.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "fulfils"
 target = "IMP-080"

@@ -277,10 +277,19 @@ flowchart LR
 | the tree does not share a caller's list | modifying the list passed as `:params`, at either level, after construction leaves the container's params unchanged |
 | a file of the old format is discarded | a state file with the previous format number is reported and not restored (the existing format test, with the new number) |
 
-The tree-literal test helper (`t/tree-literal.lisp`) takes a container's
-params as written, so tests state the nested form directly; no helper change
-is needed. Existing tests that write flat params for a rule move to the
-nested form; the constructor's type error finds each one.
+The tree-literal test helper (`t/tree-literal.lisp`) keeps its form: the
+plist after a rule's name is that rule's own params, and the helper stores
+it under the rule's key. `(master-stack (:ratio 3/5) a b)` therefore reads
+as before and builds `(:master-stack (:ratio 3/5))`, so the many literals in
+the suite do not change. A test that needs entries for two rules builds
+them with `tree-set-rule` and `tree-set-param`, or calls `container`.
+
+Code that hands flat params straight to `container`, or writes a saved tree
+form by hand, moves to the nested form; the constructor's type error finds
+each one. Today those are in `t/context.lisp`, `t/chrome.lisp`,
+`t/fixtures/restart-state.lisp` and `t/fixtures/saver.lisp`. The saver
+fixture's unsaveable param (a function) moves inside an entry, so the
+per-param filter test reaches the encoder.
 
 One existing oracle must change with the code, or it stops measuring
 anything: `divider-shares` in `t/properties.lisp` reads `:ratio` from the
@@ -824,6 +833,8 @@ reads the shipped keymap or the default `*new-window-policy*`.
 | `src/wm/cell.lisp` | `*new-window-policy*` docstring |
 | `src/packages.lisp` | exports; the REPL docstring states the params shape and the fresh-image line |
 | `t/rules.lisp`, `t/direction.lisp`, `t/tree.lisp`, `t/commands.lisp`, `t/properties.lisp`, `t/restart-state.lisp`, `t/selection.lisp` | the tests each section owes; flat params literals move to the nested form; `divider-shares` reads through `rule-params` |
+| `t/tree-literal.lisp` | the literal's plist is stored under its rule's key |
+| `t/context.lisp`, `t/chrome.lisp`, `t/fixtures/restart-state.lisp`, `t/fixtures/saver.lisp` | flat params given to `container`, or written in a saved form, move to the nested form |
 | `t/fixtures/rules.lisp` | a helper that builds a master-stack from its three columns, so tests state columns and not child lists with a cap |
 
 The fixture is the one new shared helper (STD-003: one helper per idea). It
