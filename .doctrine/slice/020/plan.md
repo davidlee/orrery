@@ -12,7 +12,7 @@ pure decisions below, thin appliers above):
 
 ```
 PHASE-01  rule + guard        model rule, resize handler, commands
-   │      run-h lays out past the edge, unscrolled
+   │      run-h lays out past the edge, unscrolled (VH: river check)
    ▼
 PHASE-02  camera in the model camera.lisp, show-camera, plan slot, property
    │      pure; nothing in the WM calls it yet
@@ -27,7 +27,10 @@ PHASE-03  camera in the WM    plan-current-p, cell, plan-inputs, drag
   reads `run-margin`; both land here. The phase is self-contained: a `run-h`
   root without a camera is a valid (unscrolled) layout, so the tree is
   shippable after it. The guard lands with the rule so no commit exposes a
-  nestable root-only rule through a user-facing command.
+  nestable root-only rule through a user-facing command. Its end state is
+  also the cheapest test of the design's one external assumption (river
+  places windows and chrome past the output edge), so a hand check runs
+  there, before any camera work, not only at the end (RV-089 F-2).
 - **PHASE-02 is pure model.** The camera module, the plan slot, the copy
   helpers and `show-camera` are tested without the WM. RV-087 F-4's control
   (the camera property, with its two wrong candidates) lands here, on the
@@ -55,3 +58,6 @@ predecessor's names).
 - ASM-004 (single output) bounds the hand check; IMP-102 carries the
   multi-output follow-up.
 - Commitment ledger: `commitment-ledger.toml` beside this file.
+- Plan review (2026-12-08): RV-088 (commitments) and RV-089 (sequencing),
+  pi reviewers; 14 findings, all fix-now. The main catch: `replan`'s test
+  callers, absent from the design's impact table (variance on C-63).

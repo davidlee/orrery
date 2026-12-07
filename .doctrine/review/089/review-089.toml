@@ -1,0 +1,151 @@
+id    = 89
+slug  = "sl-020-plan-review-sequencing"
+title = "SL-020 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-020"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "blocker"
+title = "Two replan callers named nowhere"
+detail = "replan gains a required camera after style; t/fixtures/wm.lisp:418 (outline-wm) and t/chrome-applier.lisp:989-990 call the 4-arg form; neither is in PHASE-03/EN-2, EX-2, or design § Code impact. PHASE-03 cannot end green without editing them."
+disposition = "fix-now"
+response = "Confirmed (grep: t/fixtures/wm.lisp:418, t/chrome-applier.lisp:989-990). PHASE-03/EX-2 and EN-2 name them; realisation variance on C-63; design's caller row is a reconcile item."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed (grep: t/fixtures/wm.lisp:418, t/chrome-applier.lisp:989-990). PHASE-03/EX-2 and EN-2 name them; realisation variance on C-63; design's caller row is a reconcile item."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "River past-the-edge assumption is proved only in the last phase"
+detail = "PHASE-01's exit state (run-h root past the edge, unscrolled) is the experiment; checking only at PHASE-03/VH-1 leaves two phases committed on an unverified premise. Add a VH to PHASE-01."
+disposition = "fix-now"
+response = "PHASE-01 gains VH-1 (hand check on river with a run-h root past the edge, one tabbed column, no camera) and EX-8 (passed and recorded; failure stops for /consult before PHASE-02). C-98 cites both phases."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01 gains VH-1 (hand check on river with a run-h root past the edge, one tabbed column, no camera) and EX-8 (passed and recorded; failure stops for /consult before PHASE-02). C-98 cites both phases."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "'equals the unshown plan' cannot hold with a camera slot"
+detail = "show-camera records the origin camera where the unshown plan holds nil; literal plan equality fails. Compare tiles and entries; only camera differs."
+disposition = "fix-now"
+response = "PHASE-02/EX-5 reworded: the origin camera is recorded and window and container entries equal the unshown plan's; only the camera slot differs."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-5 reworded: the origin camera is recorded and window and container entries equal the unshown plan's; only the camera slot differs."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "group warns before its partner guard"
+detail = "Asking root-only-refused-p before the focused-neighbour guard warns even when no group would happen. Ask once a partner exists."
+disposition = "fix-now"
+response = "PHASE-01/EX-4: group asks root-only-refused-p once it has a partner, before editing. Within the design's 'before editing'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-4: group asks root-only-refused-p once it has a partner, before editing. Within the design's 'before editing'."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "No VT proves the facade export edit"
+detail = "*facade-exports* (t/layers.lisp:194) is read only by facade-exports-public-api; no VT or proof row names it."
+disposition = "fix-now"
+response = "PHASE-01/VT-4 on t/layers.lisp (run-h, *facade-exports*), proof row to EX-5. PHASE-02's model exports are proved by the suites compiling against orrery.model (t/package.lisp uses it)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/VT-4 on t/layers.lisp (run-h, *facade-exports*), proof row to EX-5. PHASE-02's model exports are proved by the suites compiling against orrery.model (t/package.lisp uses it)."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "PHASE-03 needs a cell camera reader export but may not edit src/packages.lisp"
+detail = "EX-2 requires a reader; EN-2 omits src/packages.lisp. cell-plan is exported from orrery.wm; cell-camera should be too."
+disposition = "fix-now"
+response = "PHASE-03/EX-2: src/packages.lisp exports cell-camera beside cell-plan; EN-2 adds src/packages.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-2: src/packages.lisp exports cell-camera beside cell-plan; EN-2 adds src/packages.lisp."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "nit"
+title = "plan.lisp header counts eight parts"
+detail = "src/model/plan.lisp:6 'A plan has eight parts'; the camera makes nine. EX-3 should say so."
+disposition = "fix-now"
+response = "PHASE-02/EX-3: the header's count of a plan's parts goes from eight to nine."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-3: the header's count of a plan's parts goes from eight to nine."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

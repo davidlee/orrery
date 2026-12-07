@@ -108,7 +108,8 @@ quote = '''A saved `run-h` root restores as a rule symbol;
 satisfied_by = ["PHASE-03/EX-2"]
 how = "the cell's camera is the origin camera when made, and the first plan follows focus"
 gated_by = ["PHASE-03/EN-1"]
-verdict = "proportionate"
+verdict = "deferred"
+note = "No criterion touches save/restore; the restart-state format is unchanged (C-64). Verified at audit by diff, and by the origin camera a new cell starts with (P3/EX-2)."
 
 [[commitment]]
 id = "C-07"
@@ -212,8 +213,8 @@ id = "C-16"
 kind = "explicit"
 source = { section = "sec-rule", heading = "Traits" }
 quote = '''(make-rule-traits :axis :horizontal :root-only-p t :move-edge 'run-move-edge)'''
-satisfied_by = ["PHASE-01/EX-2"]
-how = "EX-2 lists the traits :axis :horizontal, :root-only-p t, :move-edge run-move-edge"
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-6"]
+how = "EX-2 declares the traits; EX-6 tests a directional move on a run-h root swapping columns (the axis effect)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -347,7 +348,7 @@ kind = "explicit"
 source = { section = "sec-camera", heading = "The camera module" }
 quote = '''The viewport's edges are rounded inward and the margin
 floored, so an integer CAMERA and RECT give an integer camera.'''
-satisfied_by = ["PHASE-02/EX-1"]
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
 how = "EX-1 states the rounding; EX-5 adds an integer-answer row at a half-pixel viewport origin"
 verdict = "proportionate"
 note = ""
@@ -450,7 +451,7 @@ id = "C-38"
 kind = "explicit"
 source = { section = "sec-camera", heading = "Who holds the camera" }
 quote = '''| plan | `camera`, nil in the empty plan | `show-camera`, through `plan-with` | `replan`, `plan-current-p` |'''
-satisfied_by = ["PHASE-02/EX-3"]
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-1", "PHASE-03/EX-2"]
 how = "EX-3: plan camera slot, nil in the empty plan, written through plan-with"
 verdict = "proportionate"
 
@@ -468,7 +469,7 @@ id = "C-40"
 kind = "explicit"
 source = { section = "sec-camera", heading = "Who holds the camera" }
 quote = '''| cell | `camera`, the origin camera when made | `replan` only, after a plan with a camera | `plan-inputs` |'''
-satisfied_by = ["PHASE-03/EX-2"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
 how = "EX-2: cell camera slot, origin when made, reader"
 gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
@@ -681,8 +682,8 @@ returns to the viewport in one plan.'''
 satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
 how = "after cycling away, the plan's root is not root-only and gets the origin camera"
 gated_by = ["PHASE-02/EN-1"]
-verdict = "proportionate"
-note = "Reached through 1/EX-6's cycle-rule test plus 2/EX-5's other-root row; no row joins them."
+verdict = "weak"
+note = "Derived from P1 (cycle-rule leaves run-h) and P2 (non-strip root records the origin); no row joins them. Accepted at planning."
 
 [[commitment]]
 id = "C-60"
@@ -740,7 +741,8 @@ source = { section = "sec-rule", heading = "Params" }
 quote = '''No style value is added, so no perturbation row is added (POL-002).'''
 satisfied_by = ["PHASE-01/EX-7"]
 how = "run-h adds no style value; the perturbation gate stays green"
-verdict = "proportionate"
+verdict = "deferred"
+note = "A green perturbation run does not prove no style value was added; verified at audit by diff (as C-64)."
 
 [[commitment]]
 id = "C-66"
@@ -1066,8 +1068,8 @@ quote = '''**By hand on river** (VH, verified by the user): set a root `run-h` w
   more columns than fit, one of them `tabbed`; walk focus off both edges;
   the strip follows, and windows and the tab bar past the output edge are
   placed without complaint.'''
-satisfied_by = ["PHASE-03/EX-6"]
-how = "EX-6: the user runs VH-1 and it is recorded in the phase notes"
+satisfied_by = ["PHASE-01/EX-8", "PHASE-03/EX-6"]
+how = "P1/EX-8 checks placement past the edge early, before camera work; P3/EX-6 the full scrolling check"
 gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 note = ""
@@ -1082,6 +1084,26 @@ satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-7"]
 how = "EX-6 is the property (trees that hold a window, history leading with a tree window, in-view, still-when-in-view, idempotence) and the :root-rule hook, on PHASE-02, the phase that adds the camera step; EX-7 runs the two controls; both cite RV-087 F-4"
 gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-camera", heading = "What reads the moved plan" }
+quote = '''the seat's history while a switch is pending raises the candidate (`seat-history`, DEC-058), and `plan-inputs` reads it, so the camera follows a previewed window like any focus change; cancelling leaves the camera where it is unless the restored focus is out of view'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "plan-inputs keeps reading the seat's history and adds the camera; the preview follows by construction"
+verdict = "weak"
+note = "Added at plan review (RV-088 F-5). No row exercises a pending switch; accepted: plan-inputs' history source does not change."
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Traits" }
+quote = '''the default step, beside and entry handlers work along the strip; directional move swaps columns (DEC-018)'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "EX-6: a directional move on a run-h root swaps columns"
+verdict = "proportionate"
+note = "Added at plan review (RV-088 F-6)."
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
@@ -1130,3 +1152,20 @@ proves = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
 [[proof]]
 criterion = "PHASE-03/VH-1"
 proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VH-1"
+proves = ["PHASE-01/EX-8"]
+
+[[variance]]
+commitment = "C-63"
+class = "realisation"
+change = "design § Code impact's caller row omits replan's callers in t/fixtures/wm.lisp (outline-wm) and t/chrome-applier.lisp; PHASE-03/EX-2 and EN-2 name them. Intent unchanged; design row to amend at reconcile."
+basis = "RV-089 F-1 (sequencing plan review)"
+phase = "plan"
+retires = false
+successor = ""
