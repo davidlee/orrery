@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a25117-637b-72a3-942e-6b3fbe90a402"
+recorded_at = "2026-12-07T15:20:17.019548678Z"
+kind = "friction"
+summary = "perturb ISS-023 flake hit 3 of 5 runs in SL-020 PHASE-01 under host load ~9-10"
+detail = "SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE failed in a different perturb row each run (cancel-keys; keymap-passthrough+keymap-resize-mode; entry-policy), passed on the 5th. Concurrent sessions raise load; the rerun-once rule was not enough. Row logs vanish with the nix-shell tmp dir."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

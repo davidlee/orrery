@@ -105,10 +105,57 @@ after C3, before audit (user ruling). Codex: one review on PHASE-02
   guards: the two resize rows (bite once `run-h` has an axis),
   set-rule at the root, cycle-rule from/at the root, group without a
   partner, the `:last` cell row. Lint 0.
+- **Code: pi `implement`** (deepseek-flash, $0.064, hit the 60-request
+  ceiling before answering; edits had landed). It also guarded
+  `wrap-root` in src/model/direction.lisp against a root-only root, to
+  pass the test writer's `b :top` → unchanged assertion. Out of scope and
+  against DEC-222 / VA-1 (model reads the trait): C1 reverted it and
+  dropped that assertion (ISS-025). Also fixed a stray trailing newline in
+  the REPL docstring.
+- **Review: pi `judgement`** ($0.072, 37 requests, final). No blocker.
+  Accepted: a `run-h` traits test (`:axis` was unpinned: the direction
+  test passes axis-less); `is-refused` now checks the tree is the very
+  same object (`is-command-noop`); cycling comment narrowed; root read
+  factored into `edit-command-container-knowing-root` (one place for the
+  read-once rule, C-53); `rule-traits-root-only-p` and `run-move-edge`
+  exported beside their siblings. Rejected: pin `run-width`'s 1/2 default
+  (STD-001, ledger C-12/C-13); rename the `:last` cell test (a run-h
+  child's column order is VT-1's); derive `column-forms` from the rect
+  (literal expectations read better).
+- **VA-1** (C1, grep): `run-h` in neither `*rules*` (src/wm/cell.lisp) nor
+  `*built-in-rules*`; `rule-root-only-p` read in src/ only by
+  commands.lisp; tree.lisp untouched (tree-set-rule, tree-group,
+  container).
+- **Controls** (each red, then restored; final code):
+  root-p always true (the root check gone) → 7 checks red (set-rule
+  below the root, group); root-p never true → 5 red (set-rule and
+  cycle-rule at the root); `next-rule` ignoring `root-p` → 1 red ("steps
+  past it and keeps cycling"); `group` asking before it has a partner → 1
+  red ("stays silent without a partner"). The sketch's "root read against
+  the edited tree" cannot go red: the cell's stored tree, the tree the
+  edit receives, and `stamp-ids`' answer are the same object, so reading
+  inside the edit (or `edited-tree` of identity) is indistinguishable by
+  any test. Read-once (C-53) is verified by reading the code, not by a
+  test. A refusal that returns a rebuilt container also stays green
+  (`container-with-rule` of the same rule keeps the tree `eq`).
+- **Gate** (workspace, fresh `nix develop`): `just gate` 8299/8299, lint 0
+  warnings. `just perturb`: ISS-023 (`SESSION-SCRIPT-STARTS-ORRERY-THEN-
+  LOADS-THE-INIT-FILE`) failed on 3 of 5 runs, a different row each time
+  (cancel-keys; keymap-passthrough + keymap-resize-mode; entry-policy),
+  host load average 9-10 (other sessions); final run 19/19, exit 0.
+- **Commit** `31a0043f` (`mwykxtkm`) in the workspace. PHASE-01
+  `completed`; `record-delta 20 PHASE-01 --commit 31a0043f0055 --force`;
+  `verify-vt 20 -p .`: PHASE-01 VT-1..VT-5 PASS (later phases' rows
+  expected red).
+- **Owed:** EX-8 (VH-1, river check), user ruling: after C3, before audit.
 
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
+- PHASE-01 · reverted pi's root-only guard in `wrap-root` (direction.lisp) and dropped the `b :top` → unchanged test assertion · design does not decide it; guard contradicts DEC-222 and VA-1 · decided
+- PHASE-01 · a vertical move on a run-h root wraps the strip below a new root (shipped path that nests a root-only rule; design says none ships) · ISS-025, for audit/reconcile · deferred
+- PHASE-01 · factored the root read into `edit-command-container-knowing-root`; exported `rule-traits-root-only-p` and `run-move-edge` beside siblings (beyond EX-5's list, model package only; facade unchanged) · review nits, DRY, test needs the symbol · decided
+- PHASE-01 · sketch control "root read against the edited tree" replaced by root-p-always/never controls · the named variant is untestable (same object) · decided
 
 ## Plan approval and orchestration rulings (2026-12-08)
 

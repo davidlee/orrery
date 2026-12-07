@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a25117-637f-7cb2-818d-e6a997158b31"
+recorded_at = "2026-12-07T15:20:17.023240735Z"
+kind = "friction"
+summary = "pi implement hit the 60-request ceiling before answering on a 5-file phase"
+detail = "SL-020 PHASE-01: deepseek-flash spent most requests reading; edits landed but no answer; it also edited an out-of-scope file (direction.lisp) to satisfy a test. Brief tighter: list exact functions with file, and forbid edits outside the list explicitly as 'stop and report'."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
