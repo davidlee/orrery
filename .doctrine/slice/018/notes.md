@@ -6,29 +6,27 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · started, all phases completed and landed; audit next · dda72347
+fresh-as-of: 2026-12-08 · audit RV-086: 9 findings, F-8 (VH-1) awaits the user; reconcile next · f4157744
 
 ### Produced
 - Design locked rev 47; RV-078 concluded. Plan PHASE-01, 02, 05, 03, 04; ledger 169 rows; RV-079, RV-080 concluded
 - Code on the line: PHASE-01 d3ba3e30; PHASE-02 0c3759f9 + b11a4ec2; PHASE-05 a2348951; PHASE-03 15297c55; PHASE-04 ecd0d3bb (deltas recorded)
 - RV-084 (Codex, PHASE-02 code review) concluded; F-8 fixed in source
-- Line gates green (see § Implementation run, "PHASE-02..04 landed"); all 8 VTs PASS
-- CHR-028 (integration suite over budget); orchestration.md (run sketch)
+- RV-086 (audit): § Synthesis and § Reconciliation Brief written; gates on the line green (perturb on rerun)
+- ISS-023 (perturbation-run flake); CHR-028 (integration suite over budget); orchestration.md (run sketch)
 
 ### Learned
 - mem.pattern.doctrine.route-severe-findings-before-verify
-- mem.pattern.jj.rebase-moves-worktree-bookmarks (new) · mem.pattern.jj.git-branch-delete-hides-unpromoted
+- mem.pattern.jj.rebase-moves-worktree-bookmarks · mem.pattern.jj.git-branch-delete-hides-unpromoted
 - planning re-grep: `cell-holds-p` is `cell-holds-window-p` (variances C-063, C-123)
-- VT keywords must name what tests call, never a comment (Autonomy log: PHASE-02, -05, -03 keyword fixes)
+- VT keywords must name what tests call, never a comment (Autonomy log)
 - status flips from the main copy record its HEAD; forks need `record-delta` (§ Implementation run)
+- audit gates: another session's uncommitted red tests break gates in the main copy; run them on the committed line in a detached scratch worktree (§ Audit)
 
 ### Open
-- /audit SL-018 next
-- RV-084 F-2 (tolerated): design wording "the focus is left alone" vs first focus on a move into the current context — reconcile
-- PHASE-02 control A and PHASE-03 control A turned nothing red (guarded elsewhere) — audit
-- PHASE-04/VH-1: the user's live try
-- design.md § Code impact "For reconcile" list (REQ-014, DEC-084, DEC-073/158, DEC-214, DEC-096/153, SPEC-002)
-- CHR-027 / CHR-028 suite budgets (advisory)
+- RV-086 F-8: PHASE-04/VH-1, the user's live try
+- /reconcile SL-018 from RV-086 § Reconciliation Brief (F-1..F-4)
+- CHR-027 / CHR-028 suite budgets; ISS-023 perturb flake
 - bookmarks sl-018, sl-018-b and worktrees .worktrees/sl-018, -b: remove only after main/stable pass ecd0d3bb
 
 ## Implementation run
@@ -363,3 +361,20 @@ Preflight:
   tests call; select-parent/outlined-container matched only comments or test
   names; start-switch is reached through preview-candidate). All slice VTs
   PASS in the fork.
+
+## Audit (seat, 2026-12-08) — RV-086
+
+- Code read against every design body; matches. Conformance: 14
+  conformant, 0 undelivered, undeclared t/commands.lisp and
+  t/fixtures/ids.lisp (F-2).
+- Gates in the main copy: `just gate` 8235 / 0, lint 0; `just integration`
+  1036 / 0 (78.9 s). Then another session's uncommitted
+  t/restart-state.lisp (calls undefined `restored-minter`) broke the style
+  perturbation and `doctrine check gate` there. Re-run on the committed line
+  f4157744 in a detached scratch worktree (git worktree add --detach, removed
+  after): `doctrine check gate` exit 0; `just perturb` 18 pass,
+  new-window-policy FAIL on a session-script test, then the row passed alone
+  twice (F-9, ISS-023). `doctrine slice verify-vt 18`: 8 / 8 PASS.
+- Dispositions: F-1..F-4 design-wrong (brief); F-5, F-6 tolerated (the
+  zero-red controls); F-7, F-9 follow-up (CHR-027/028, ISS-023); F-8 awaits
+  the user's VH-1.

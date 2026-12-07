@@ -1,0 +1,284 @@
+id    = 86
+slug  = "sl-018-audit-conformance-of-the-container-move-against-design"
+title = "SL-018 audit: conformance of the container move against design"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-018"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Design says a move into the current context leaves the focus alone; a seat with no focus there gains its first focus (RV-084 F-2)"
+detail = """
+Expected (design.md § The move between cells, Boundary conditions): "Destination is current. Not reachable from the commands. The windows are still appended to the back of the history and the focus is left alone."
+Observed: `move-container-to-context` step 9 calls `remember-window` (src/wm/seat.lisp:107) for each arrival. When the commanding seat has no occurrence in the destination cell, the first remembered window becomes its focus there (history-append into an empty history). RV-084 F-2 (Codex, PHASE-02) found it and tolerated it: unreachable from the commands (the source is always current, so the destination never is), and it matches a quiet attach.
+The code is right; the sentence holds only when the seat already has a focus in the destination.
+"""
+disposition = "design-wrong"
+response = """
+The code is right (RV-084 F-2 tolerated it: unreachable from the commands, and it matches a quiet attach). The design sentence is too strong. Reconciliation Brief, per-slice: design.md § Boundary conditions, "Destination is current": the windows are appended to the back of the commanding seat's history; its focus there is left alone when it has one, and otherwise the first arrival becomes it, as for an attach.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right (RV-084 F-2 tolerated it: unreachable from the commands, and it matches a quiet attach). The design sentence is too strong. Reconciliation Brief, per-slice: design.md § Boundary conditions, "Destination is current": the windows are appended to the back of the commanding seat's history; its focus there is left alone when it has one, and otherwise the first arrival becomes it, as for an attach.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Conformance: t/commands.lisp and t/fixtures/ids.lisp edited but not declared as design targets"
+detail = """
+Expected: every path the slice edits matches a design-target selector.
+Observed: `doctrine slice conformance 18` reports undeclared (2): `t/commands.lisp`, `t/fixtures/ids.lisp`; undelivered 0; conformant 14.
+- t/commands.lisp: PHASE-03 refactor moved `select-up`, `wm-seat`, `preview-candidate` from it to t/fixtures/wm.lisp (STD-003), in place of duplicates the test writer made.
+- t/fixtures/ids.lisp: PHASE-05 added `signalling-minter`, `minter-fault`, `minter-fault-call-of` for the fault tests (design § The move between cells names the minter passed to make-test-wm but not the file).
+Both edits are in scope and correct; the selector registry and design.md § Code impact do not list them.
+"""
+disposition = "design-wrong"
+response = """
+Both edits are in scope (STD-003 helper moves; PHASE-05's fault minter). Reconciliation Brief, per-slice: `doctrine slice selector add 18` design-target selectors for t/commands.lisp and t/fixtures/ids.lisp (the load-bearing change; conformance reads the registry), mirrored in design.md § Code impact rows.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Both edits are in scope (STD-003 helper moves; PHASE-05's fault minter). Reconciliation Brief, per-slice: `doctrine slice selector add 18` design-target selectors for t/commands.lisp and t/fixtures/ids.lisp (the load-bearing change; conformance reads the registry), mirrored in design.md § Code impact rows.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Design names cell-holds-p; the function is cell-holds-window-p (variances C-063, C-123)"
+detail = """
+Expected: design.md names functions that exist.
+Observed: design.md § The move between cells step 4 ("`cell-holds-p`") and § Move and carry (`carry-item` body, `(cell-holds-p source-cell focus)`) name `cell-holds-p`. The code and plan use `cell-holds-window-p` (src/wm/cell.lisp). Commitment ledger variances C-063 and C-123 record the realisation at planning.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation Brief, per-slice: design.md, `cell-holds-p` → `cell-holds-window-p` in § The move between cells (step 4) and § Move and carry (the `carry-item` body). Variances C-063 and C-123 then have nothing left to explain.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation Brief, per-slice: design.md, `cell-holds-p` → `cell-holds-window-p` in § The move between cells (step 4) and § Move and carry (the `carry-item` body). Variances C-063 and C-123 then have nothing left to explain.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Governance lags the slice: REQ-014, DEC-084, DEC-073/158, DEC-214, DEC-096/153, SPEC-002 (design § For reconcile)"
+detail = """
+Expected: accepted governance describes the behaviour the slice shipped.
+Observed (design.md § Code impact, "For reconcile (not decided here)", checked against the records):
+- REQ-014 (focus and window order): "With a container outlined, move, swap, promote and demote act on that container" covers in-context verbs only; no criterion for the adjacent-context move and carry commands acting on the outlined container.
+- DEC-084: says edit-tree is "the only tree writer" and the contract is ids "issued by that cell's minter". Now `store-edited-trees` is a second writer (stores only `edited-tree` results), and an arriving container carries an id the destination cell did not mint (every cell shares the WM's minter, DEC-085). The cell docstring already says "the WM's minter" (src/wm/cell.lisp).
+- DEC-073 and DEC-158: keep the selection after acting; silent on an item that leaves the cell. DEC-214 says what that means.
+- DEC-214: says the selection is `selection-of` the grafted container; the code (`arrived-selection`) outlines an inner container when the outer one collapsed, which DEC-214 does not say.
+- DEC-096 and DEC-153: a container move applies them window by window (arrivals to the back of the history; arriving windows keep their marks, overlap keeps the destination's).
+- SPEC-002 (draft): its tree edits do not list the graft (`tree-insert` of a container) or `remove-item`.
+"""
+disposition = "design-wrong"
+response = """
+Governance write surface; each item is a REV entry in the Reconciliation Brief (REQ-014 criterion; DEC-084 second writer and the WM's minter; DEC-073/DEC-158 pointer to DEC-214; DEC-214 inner-container case; DEC-096/DEC-153 window-by-window note; SPEC-002 graft and remove-item).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Governance write surface; each item is a REV entry in the Reconciliation Brief (REQ-014 criterion; DEC-084 second writer and the WM's minter; DEC-073/DEC-158 pointer to DEC-214; DEC-214 inner-container case; DEC-096/DEC-153 window-by-window note; SPEC-002 graft and remove-item).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Paired store of the two trees has no test that fails when it is split (PHASE-02 control A: 0 red)"
+detail = """
+Expected: each design rule has a test that fails when the rule is broken.
+Observed: PHASE-02 negative control A (two `edit-tree` stores with a mint between, in place of `store-edited-trees`) turned no test red. The rule it breaks (design § The rule: no container id in two trees at any step) can only fail if something signals between the two stores; no test can make that happen without a hook in shipped code, which the design forbids ("Steps 6 and 7 have no such seam ... rests on the table above, not on a test"; step 8 likewise).
+What guards it now: `store-edited-trees` (src/wm/cell.lisp:113) is the one call site, declares both cells' types on entry and is two slot writes; the cell header names it as one of two tree writers; PHASE-05's early fault test proves nothing is written before the stores; the late fault test proves the state after them.
+"""
+disposition = "tolerated"
+response = """
+Accepted as the design accepted it. A test that fails when the store is split needs something to signal between the two writes, i.e. a hook in shipped code, which the design forbids (VA-1). The rule is held structurally: one call site, one function whose body is two slot writes after a type declaration, named in the cell header as one of the two tree writers; reviewers of cell.lisp see that contract in the docstring. The fault tests bracket the stores from both sides. The residual risk is a future edit that inlines the store as two `edit-tree` calls; the header rule is the guard against that.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Accepted as the design accepted it. A test that fails when the store is split needs something to signal between the two writes, i.e. a hook in shipped code, which the design forbids (VA-1). The rule is held structurally: one call site, one function whose body is two slot writes after a type declaration, named in the cell header as one of the two tree writers; reviewers of cell.lisp see that contract in the docstring. The fault tests bracket the stores from both sides. The residual risk is a future edit that inlines the store as two `edit-tree` calls; the header rule is the guard against that.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Root check in item-to-adjacent is redundant: dropping it turns nothing red (PHASE-03 control A)"
+detail = """
+Expected (design § Subject): "The root is excluded here, not in carry-item, so that a carry with the root outlined neither moves nor switches."
+Observed: with the check removed (`(not (eq item tree))` in `item-to-adjacent`, src/commands/commands.lisp), the root still neither moves nor switches: `move-container-to-context` returns nil for a container with no parent (`(second (lineage ...))`), the focused window stays in the source cell, and `carry-item`'s follow guard (`cell-holds-window-p source-cell focus`) then skips the switch. The guard was added later in the same design for refusals; it now carries the root case too. The root tests stay green either way.
+"""
+disposition = "tolerated"
+response = """
+Keep the check. It states DEC-158's "the root is never moved" at the resolver, where the item is chosen, instead of leaving it to two downstream behaviours (the move's own no-op and carry's follow guard) that exist for other reasons; either could change without anyone thinking of the root. Cost: one conjunct. The design's stated reason is still true (with the check, a carry with the root outlined neither moves nor switches); it is no longer the only thing that makes it true. No design change needed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Keep the check. It states DEC-158's "the root is never moved" at the resolver, where the item is chosen, instead of leaving it to two downstream behaviours (the move's own no-op and carry's follow guard) that exist for other reasons; either could change without anyone thinking of the root. Cost: one conjunct. The design's stated reason is still true (with the check, a carry with the root outlined neither moves nor switches); it is no longer the only thing that makes it true. No design change needed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Unit and integration suites over their time budgets after this slice (CHR-027, CHR-028)"
+detail = """
+Expected: suites within budget (unit 5 s, integration 75 s); gates exit 0 either way (advisory).
+Observed (notes § PHASE-02..04 landed): on the line, unit 5.4 s, integration 79.2 s. SL-018 added 27 unit tests in t/context.lisp and one headless case. CHR-027 (unit) and CHR-028 (integration) own the budgets.
+"""
+disposition = "follow-up"
+response = """
+Owned by existing chores: CHR-027 (unit, 5 s) and CHR-028 (integration, 75 s; already names SL-018's headless case). Advisory budgets; gates exit 0. Correction to the detail: SL-018 added 29 tests in t/context.lisp (PHASE-02 13, PHASE-05 2, PHASE-03 14) and 17 in t/tree.lisp, t/focus-history.lisp, t/selection.lisp, not 27.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Owned by existing chores: CHR-027 (unit, 5 s) and CHR-028 (integration, 75 s; already names SL-018's headless case). Advisory budgets; gates exit 0. Correction to the detail: SL-018 added 29 tests in t/context.lisp (PHASE-02 13, PHASE-05 2, PHASE-03 14) and 17 in t/tree.lisp, t/focus-history.lisp, t/selection.lisp, not 27.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "PHASE-04 VH-1 (the user's live try: select-parent, then carry-to-next-context) not yet recorded"
+detail = """
+Expected: every verification criterion met before close.
+Observed: PHASE-04 VH-1 is a human criterion: the user outlines a container in the live session and carries it to the next context. The headless case (`an-outlined-container-moves-to-the-next-context-and-keeps-its-arrangement`, t/context-headless.lisp) covers hide/show and arrangement under river, but VH-1 is open in the notes.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "POL-002 perturbation run is not reliably green: a session-script test failed once in the new-window-policy row"
+detail = """
+Expected (POL-002): the default-perturbation run is green at slice end.
+Observed: on the committed line f4157744 (scratch worktree, fresh nix develop), `just perturb`: 18 rows pass, new-window-policy FAIL on SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE (SESSION-SCRIPT). `just perturb new-window-policy` then passed twice. The failing test is not in SL-018's files; SL-018 changed no default. A first run in the main copy also failed (style row) because another session's uncommitted t/restart-state.lisp calls an undefined `restored-minter`; that is not evidence about the line, and the line's style row passes.
+`just gate` on the line: 8235 checks, 0 failed, lint 0 warnings. `just integration`: 1036 / 0. `doctrine check gate` (line): exit 0. `doctrine slice verify-vt 18`: 8 / 8 PASS.
+"""
+disposition = "follow-up"
+response = """
+Captured as ISS-023 (intermittent failure under the parallel perturbation run; second sighting after PHASE-03's keymap-shape-mode flake). POL-002 is met on rerun: every row passes; the failing row passes alone twice. Not SL-018's code: no default changed, no session-script file touched.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Captured as ISS-023 (intermittent failure under the parallel perturbation run; second sighting after PHASE-03's keymap-shape-mode flake). POL-002 is met on rerun: every row passes; the failing row passes alone twice. Not SL-018's code: no default changed, no session-script file touched.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
