@@ -298,7 +298,8 @@ nothing above the model and opens no file.
 ;; Every orrery id in it: contexts, containers, windows. Seeds the minter.
 
 (defun tree-from-saved (saved-tree resolve-rule resolve-window) ...)
-;; => the container tree, and the notes.
+;; => the container tree, the notes, and true when it dropped a leaf or a
+;; container fell back to the default rule.
 (defun floating-from-saved (saved-entries resolve-window) ...)
 
 (defun snapshot-equal (a b) ...)   ; § The publish point
@@ -400,11 +401,18 @@ supplies:
 - `resolve-rule`: package name and symbol name → symbol, or nil. A container
   whose rule resolves to nil takes the default rule and adds a note.
 
-`tree-from-saved` returns a tree with its saved container ids. The caller
-normalises it and stores it through the cell, whose `stamp-ids` leaves
-existing ids alone. Membership and order always survive. A container that
-fell back to the default rule is subject to normalisation like any other:
-with one child and a transparent rule it is collapsed into its parent.
+`tree-from-saved` returns a tree with its saved container ids, its notes,
+and whether it dropped a leaf or gave a container the default rule. The
+caller stores it through the cell, whose `stamp-ids` leaves existing ids
+alone. **It normalises the tree only when something was dropped or fell
+back.** A tree that comes back whole is stored exactly as saved: a live tree
+need not be in normal form (not every edit normalises, for example
+`remove-window` and the moves in `src/model/direction.lisp`), so normalising
+it would collapse a one-child transparent container that the user had, with
+its id, rule and params. A tree that lost a leaf or a rule is normalised
+once, as `remove-windows` normalises when windows close in a live session,
+so the restore treats a window that closed while no orrery ran as the live
+WM would have. Membership and order always survive.
 
 ### Format version
 
@@ -521,22 +529,42 @@ the exit request still holds.
 ```lisp
 (defun publish-state (wm)
   "Hand subscribers the old and new snapshot when the state changed."
-  (unless (restore-unsettled-p wm)
-    (let ((old (wm-published-state wm))
-          (new (contained-snapshot wm)))   ; NIL, warned, when the build fails
-      (unless (or (null new) (and old (snapshot-equal old new)))
-        (setf (wm-published-state wm) new)
-        (run-contained
-         (mapcar (lambda (subscriber)
-                   (lambda () (funcall subscriber old new)))
-                 (wm-state-subscribers wm)))))))
+  (call-guarded
+   "publishing state"
+   (lambda ()
+     (unless (restore-unsettled-p wm)
+       (let ((old (wm-published-state wm))
+             (new (state-snapshot wm)))
+         (unless (and old (snapshot-equal old new))
+           (setf (wm-published-state wm) new)
+           (dolist (subscriber (wm-state-subscribers wm))
+             (call-guarded "a state subscriber"
+                           (lambda () (funcall subscriber old new))))))))))
+
+(defun call-guarded (what function)
+  "Call FUNCTION. A serious condition it signals is reported as a warning naming
+WHAT, and the report is itself guarded: nothing escapes."
+  ...)
 ```
 
-`publish-state` signals nothing. It runs in a cleanup, often while another
-condition is unwinding the sequence, and a signal from it would replace that
-condition. So building the snapshot is contained like a subscriber: a
-`serious-condition` is reported as a warning and nothing is published in that
-sequence.
+**`publish-state` signals nothing, whatever fails inside it.** It runs in a
+cleanup, often while another condition is unwinding the sequence, and a
+signal from it would replace that condition. `run-contained` is not enough
+here: it catches `error` only, and its `warn` can itself signal (a warning
+handler that signals, an error stream that fails). So the whole publish, the
+snapshot, the comparison and each subscriber, runs inside `call-guarded`,
+which catches `serious-condition` and wraps its own report the way
+`skipping-debugger-hook` does (`src/session/skipping.lisp:48`). A failure
+before the slot is written publishes nothing in that sequence; a failing
+subscriber stops neither the others nor the sequence.
+
+**Its stack use is shallow and bounded.** A step that exhausts the control
+stack is unwound to `manage`'s frame before the cleanup runs, and SBCL's
+guard page is not re-armed until then. A second deep recursion in the cleanup
+would be fatal. `publish-state` has none: it makes one pass over the
+contexts, windows and history, compares trees with `eq`, and calls
+subscribers that must return at once (§ Subscribing). A subscriber that
+recurses deeply breaks that contract.
 
 - **`restore-unsettled-p`** is true while the WM holds a pending restore or
   `main`'s hold is on (§ Restore). Nothing is published then: the state before
@@ -545,8 +573,14 @@ sequence.
 - **`state-snapshot`** (in `src/wm/`) builds a `snapshot`:
   - one `live-context` per context, in `wm-contexts` order, with the cell's
     tree and floating list by reference;
-  - one `window-facts` entry per window in `wm-windows` that is adopted, not
-    closed, and has an identifier, found in one pass over that list;
+  - one `window-facts` entry per window in `wm-windows` that is not closed,
+    has an identifier, and is adopted or already in a cell, found in one
+    pass over that list. "Or already in a cell" covers an adoption that
+    placed the window and then failed before it cleared the new mark
+    (`adopt-new-windows` resumes such an adoption without placing again).
+    Left out, its leaves would be dropped and the restart would adopt it
+    anew into whatever context is current. Only a window still marked new
+    pays for the membership lookup;
   - the primary seat's stored history, each occurrence's cell replaced by its
     context's id. With no live seat the focus is empty. An occurrence whose
     cell belongs to no context (one a failed step left behind) is dropped,
@@ -555,8 +589,7 @@ sequence.
   and floating lists with `eq`; context scalars, window facts and the focus
   list by value.
 - **Subscribers** are called in the order they were added, each inside
-  `run-contained`, so a subscriber that signals is reported as a warning and
-  stops neither the others nor the sequence.
+  `call-guarded`.
 
 Cost per sequence: one pass over the contexts, the windows and the focus
 history, and no tree walk. A typical session has tens of each. A sequence
@@ -611,7 +644,7 @@ later slice that adds such a fact adds it to the snapshot and to
   with, unless a restore is unsettled or the snapshot could not be built
   (warned).
 - No publish while a restore is unsettled.
-- `publish-state` never signals.
+- `publish-state` never signals, and recurses over nothing.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
   first. Only `publish-state` writes it.
 - A subscriber's failure never reaches `manage`.
@@ -644,6 +677,19 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
 - *a snapshot that fails to build is contained*: with the build made to
   signal, the sequence ends as it would have, one warning is given, and
   nothing is published.
+- *the step's condition survives a failing publish*: a step fails after the
+  mailbox, and inside the publish a subscriber signals a non-`error`
+  serious condition while a warning handler that signals is in force. The
+  condition that leaves `manage` is the step's.
+- *a publish after stack exhaustion*: a step exhausts the control stack
+  after a rename in the mailbox; the subscriber sees the rename, the
+  condition that leaves `manage` is the stack exhaustion, and a second
+  sequence that does the same also returns (the image survives both). The
+  test catches and fails on any escaping `serious-condition` itself.
+- *a window placed by an adoption that then failed is saved*: make the
+  greeting fail after placement, so the window is in context A and still
+  marked new; switch to B; the published snapshot has the window's facts
+  and its leaf in A.
 - *an occurrence in a cell of no context is dropped from the focus*.
 - *a snapshot does not change when the WM does*: after a later edit, the old
   snapshot still holds the old tree.
@@ -709,6 +755,12 @@ identity names the session.
   following, a stable link `DIR/DISPLAY` to river's socket keeps its own
   device, inode and ctime while one river replaces another behind it, and a
   file from the first river would be restored under the second.
+- **An inherited connection has no identity.** When `WAYLAND_SOCKET` is set,
+  libwayland ignores the display name and uses the descriptor it names, which
+  may lead to another compositor than `DIR/DISPLAY` does. orrery cannot tell
+  which, so `restart-store` gives no store when `WAYLAND_SOCKET` is set and
+  not empty. river starts its init command with `WAYLAND_DISPLAY` only
+  (`river/main.zig:172`), so the session as shipped is not affected.
 - With no identity there is no usable store: `restart-store` reports why and
   runs without the feature, as for a missing path (§ Degraded starts).
 - The change time has nanoseconds (DEC-198). `sb-posix` exposes only whole
@@ -1090,8 +1142,8 @@ the init file must return.
     (settle-restore wm)))
 
 (defun settle-restore (wm)
-  "Apply the pending restore unless held or stopping; clear it whether or not
-it applied."
+  "Apply the pending restore unless held or stopping; clear it once it has
+applied, or once its failure has been marked."
   ...)
 ```
 
@@ -1110,10 +1162,24 @@ it applied."
 
 ### Applying a restore
 
-`settle-restore` takes the pending state out of the slot first, then calls
-`apply-restore` inside `handler-case` for `serious-condition`, so a build
-that exhausts the stack counts as a failed restore, as an error does.
-Whatever happens, the slot is empty afterwards, so publishing resumes.
+`settle-restore` reads the pending state and calls `apply-restore` inside
+`handler-case` for `serious-condition`, so a build that exhausts the stack
+counts as a failed restore, as an error does. **The slot is cleared only once
+the outcome is committed**, because clearing it reopens publishing
+(DEC-202):
+
+1. On success, after the install.
+2. On failure, after `on-restore-failed` has set the saver's mark, which is
+   the handler's first act, before any report.
+
+The report comes last, through `call-guarded` (§ The publish point). A
+report that fails therefore cannot reopen publishing while the file is
+unmarked, and the publish in the same sequence's cleanup sees either a
+pending restore or a committed outcome. If something escapes before the slot
+is cleared, the restore stays unsettled, nothing is published, and the next
+sequence's `settle-restore` tries again. It can only try again after a
+failure that wrote nothing, since the build half writes nothing and the
+install half's own failure takes the failure path.
 
 `apply-restore` has two halves. The first builds everything as new values and
 touches no WM state. The second installs them.
@@ -1121,10 +1187,10 @@ touches no WM state. The second installs them.
 ```mermaid
 flowchart TB
   A["index river's windows by identifier"] --> B["match saved window facts"]
-  B --> C["per saved context: build tree and floating list; drop unmatched; normalise; make cell and context"]
+  B --> C["per saved context: build tree and floating list; drop unmatched; normalise if anything was dropped or fell back; make cell and context"]
   C --> D["map saved focus to occurrences; drop what no cell holds"]
   D --> E{"built without error?"}
-  E -- no --> F["report; call on-restore-failed; leave the WM as constructed"]
+  E -- no --> F["call on-restore-failed; clear the slot; report; leave the WM as constructed"]
   E -- yes --> G["install: window facts, contexts, primary seat's history"]
   G --> H["greet matched windows"]
   H --> I["mark the sequence's adoption quiet"]
@@ -1139,8 +1205,9 @@ flowchart TB
 3. **Contexts.** For each saved context, in saved order (most recently used
    first):
    - `tree-from-saved` with `resolve-window` reading the index and
-     `resolve-rule` as below; then `normalise`, which removes containers left
-     empty and keeps container ids;
+     `resolve-rule` as below; then, only when it dropped a leaf or a rule
+     fell back, `normalise`, which removes containers left empty and keeps
+     container ids (§ The restart state, Building trees);
    - `floating-from-saved` likewise;
    - a new cell from the WM's minter holding that tree and floating list; a
      new context with the saved id, ordinal, name, policy and `visited-p`.
@@ -1201,15 +1268,15 @@ so every client is told. `send-focus` sends the restored focus.
 ### What a failed restore leaves
 
 If the build half signals, nothing was written: the WM has the contexts it
-was constructed with. `settle-restore` reports the condition, calls
-`on-restore-failed` (which marks the saver to set the file aside), and
-returns. The same sequence then adopts every window as new, with focus, as a
-fresh start does.
+was constructed with. `settle-restore` calls `on-restore-failed` (which
+marks the saver to set the file aside), clears the slot, reports the
+condition, and returns. The same sequence then adopts every window as new,
+with focus, as a fresh start does.
 
-The call to `on-restore-failed` happens on the WM thread before the sequence
-publishes. The saver therefore sees the mark before it sees the first
-snapshot, and keeps the failed file as `.bad` before it writes
-(§ The file and the saver, step 4).
+The call to `on-restore-failed` happens on the WM thread before the slot is
+cleared, so before any publish can happen. The saver therefore sees the mark
+before it sees the first snapshot, and keeps the failed file as `.bad`
+before it writes (§ The file and the saver, step 4).
 
 ### River below protocol v4
 
@@ -1246,7 +1313,11 @@ and never again.
 - A restore applies at most once per process, on the WM thread, in a manage
   sequence, before any window is adopted.
 - After a `settle-restore` that was neither held nor stopped, `pending-restore`
-  is NIL.
+  is NIL, unless something escaped before the outcome was committed.
+- Publishing reopens after a restore only once the restore has installed or
+  the saver's mark is set.
+- A saved tree whose every leaf matched and every rule resolved is installed
+  exactly as saved, unnormalised.
 - A restore either installs every context, fact and the history, or installs
   nothing.
 - Every container id and context id in the WM after a restore came from the
@@ -1283,6 +1354,15 @@ On a WM without river (`t/fixtures/wm.lisp`), with windows made by
   join as new.
 - *a failing restore leaves the constructed contexts*, calls
   `on-restore-failed` once, and the sequence adopts normally.
+- *a failing report does not open publishing early*: the build fails and a
+  warning handler that signals is in force. `on-restore-failed` has been
+  called before any subscriber sees a snapshot.
+- *a whole tree comes back exactly*: a one-child `share-h` container with a
+  param, its window still present, keeps its id, rule and param. With that
+  window closed, the tree is normalised as `remove-windows` would.
+- *a window whose adoption failed after placement comes back where it was*:
+  saved in A while still marked new, restored into A with its id, greeted,
+  and not adopted again.
 - *while held, a sequence adopts nothing*; after release, the restore applies
   in the releasing sequence and adoption follows it.
 - *a window that opened and closed during the hold is never placed*.
@@ -1305,7 +1385,7 @@ DEC-199, DEC-202.
 
 | case | found by | orrery starts | the file | reported |
 |---|---|---|---|---|
-| No usable store: a variable unset, a runtime directory that is missing or fails the ownership check, or a display that names no socket | `restart-store` | as today: no restore, no saving | none | once, with the reason |
+| No usable store: a variable unset, a runtime directory that is missing or fails the ownership check, a display that names no socket, or an inherited connection (`WAYLAND_SOCKET` set) | `restart-store` | as today: no restore, no saving | none | once, with the reason |
 | No file | `read-restart-state` | fresh | written by the first save | once |
 | Unreadable: not a regular file, over the size bound, an I/O error, a reader error, any other `serious-condition` while reading or decoding (nesting deep enough to exhaust the stack), a malformed header or body | `read-restart-state` | fresh | **set aside** as `.bad` | once, with the reason |
 | Another format | the header | fresh | replaced by the first save | once, with both numbers |
@@ -1425,6 +1505,9 @@ Session, in a temporary directory:
   start.
 - *a display that names no socket*: no store, one line, nothing read or
   written.
+- *an inherited connection*: with a valid socket at `DIR/DISPLAY` and a file
+  whose header matches it, `WAYLAND_SOCKET` set gives no store, one line,
+  and the file is neither read nor replaced.
 - *a file of another format or session is replaced*, and no `.bad` appears.
 - *a failed restore sets the file aside* (the WM half is in § Restore).
 
@@ -1576,7 +1659,7 @@ table is the index.
 | `src/foreign/statx.lisp` (new) | the `statx(2)` binding, following links: file type, device, inode, change time with nanoseconds |
 | `src/model/tree.lisp` | the type `new-window-policy`, beside `policy-position` |
 | `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, adopts only when not held, and calls `publish-state` in the cleanup of an `unwind-protect` around the whole sequence; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
-| `src/wm/restore.lisp` (new) | `state-snapshot`, `contained-snapshot`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `apply-restore` |
+| `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `apply-restore` |
 | `src/wm/context.lisp` | `place-in-context` gains `:focus`, so a quiet adoption keeps the anchor and remembers the window; a way to make a context with a given id, ordinal and cell |
 | `src/wm/cell.lisp` | a cell can be made with a given floating list |
 | `src/river/river.lisp` | the `identifier` event handler |
@@ -1620,17 +1703,17 @@ Drafting changed these details. Each keeps its decision's intent.
 | DEC-196 | subscribers added and removed | a late subscriber is called once with the last snapshot |
 | DEC-197 | the saver starts after the WM | it starts before, and the WM is made with it subscribed |
 | DEC-193, DEC-194 | "the same shapes with identifier strings at leaves" | two types, `snapshot` and `saved-state`, sharing their fact records; the text also admits finite floats and `t` |
-| DEC-194 | a fallback rule keeps shape and membership | membership and order; normalisation may collapse the container |
+| DEC-194 | a fallback rule keeps shape and membership | membership and order; normalisation may collapse the container. A tree that comes back whole is not normalised |
 | DEC-195 | unmatched leaves pruned with the existing removal | dropped while the tree is built: an unmatched leaf has no window to remove |
 | DEC-196 | leaves read off-thread through `window-id` | no window slot is read off the WM thread; facts are copied into the snapshot |
 | DEC-197 | writes a temporary file, renames it | the temporary file is made by `mkstemp`; a failed write is retried; a text is written only if it decodes |
 | DEC-199 | every bad case becomes a fresh start | a file over the size bound, and any `serious-condition` while reading, are unreadable files |
 | DEC-197, DEC-203 | a SIGTERM is covered by the final write | the saver writes the newest snapshot it has when `main` unwinds; later publishes are lost |
-| DEC-198 | the socket file's identity | read by one `statx` call that follows links; only a socket has an identity, and without one there is no store |
+| DEC-198 | the socket file's identity | read by one `statx` call that follows links; only a socket has an identity, an inherited connection (`WAYLAND_SOCKET`) has none, and without one there is no store |
 | DEC-202 | with no file, publishing starts at the first manage | `main` always holds, so publishing starts at the release |
 | DEC-200 | the restore applies on release | not once a stop has been requested; the file is then left as it was |
 | DEC-202 | a kept file is renamed to `.bad` | it is hard-linked to `.bad`, so the path is never absent |
-| DEC-202 | the restore outcome reaches the session layer | through `on-restore-failed`, which sets the saver's mark before the sequence publishes |
+| DEC-202 | the restore outcome reaches the session layer | through `on-restore-failed`, which sets the saver's mark before the pending slot is cleared, so before any publish |
 
 ### Records to change at reconcile
 

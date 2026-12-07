@@ -17,6 +17,18 @@ act = "conclude"
 role = "raiser"
 note = "Codex concluded the formal design pass on SL-017 revision 64. Examined all eight sections against REQ-039, ADR-002 through ADR-005, POL-001 and POL-002, STD-001 through STD-003, and DEC-193 through DEC-203. Replayed the informal-round repairs against current orrery and river source, and ran isolated SBCL reader and Unix socket identity probes. The nine findings record the remaining design defects and coverage gaps. Evidence is at design level with isolated reproductions."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Raiser follow-up on all nine responses against SL-017 design.md, materialised at design-run revision 68, REQ-039, and DEC-196 as amended by DEC-202 and DEC-204. Examined current src/wm/wm.lisp (manage, leave-for-stop, adoption and reaping), src/wm/context.lisp, src/wm/cell.lisp, src/session/session.lisp and skipping.lisp, src/model/mailbox.lisp, attributes.lisp and tree.lisp, src/river/river.lisp, the Wayland adapter, t/headless.lisp, t/context-headless.lisp and t/session-script.lisp, and River's WindowManager.zig, Seat.zig, Window.zig and main.zig. Checked cleanup and finish ordering and replayed the fault paths with isolated SBCL 2.6.9 probes: restricted deep read, shallow cleanup after stack exhaustion, fatal second exhaustion during cleanup, replacing an original error via warning failure, restoring with a failed report, the placement/mark split after failed greeting, and normalisation of a stamped tree. Also checked following and nonfollowing identity on real Unix listeners and confirmed libwayland's inherited-descriptor selection with a socketpair. Swept the shared parameter and attribute domains, named-context uniqueness, read/write size and tree-depth gates, and the tests' witnesses. Verified F-3, F-4, F-7, F-8 and F-9 at the design level, left the post-planning instruments F-1, F-2 and F-5 answered, contested F-6, and raised F-10 through F-13. The probes cover current source and the sketched ordering. The future codec, saver, and headless restart tests were not run."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Raiser follow-up on all nine responses against SL-017 design.md at design-run revision 68, REQ-039, DEC-196, DEC-202 and DEC-204. Examined the current WM manage, stop, adoption and cell paths; session mailbox, skipping, and Wayland connection; attribute and tree models; headless and process fixtures; and River's manage, focus, and window lifecycle sources. Ran isolated SBCL 2.6.9 probes for deep restricted reads, shallow cleanup after stack exhaustion, fatal second exhaustion during cleanup, replacement of the original condition during diagnostic failure, failed restore reporting, partial adoption, and tree normalisation. F-13's first probe used the fixture's integer id 2. Repeated with make-minter and valid seven-character string ids: nested container "root234" with (:GAP 3/5) was present in the stored tree and absent after normalisation, with the same window membership. Also checked real Unix listeners behind a stable link and libwayland's inherited-descriptor selection with a socketpair. Checked shared parameter and attribute domains, unnamed-context handling, both size and depth gates, and test witnesses. F-3, F-4 and F-7 through F-9 verified at design level; F-1, F-2 and F-5 answered pending instruments; F-6 contested; F-10 through F-13 raised. No end-to-end restart or planned instrument was run.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
@@ -90,7 +102,7 @@ Criterion: with real Unix listeners, a listener replaced behind a stable link ch
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Clean shutdown can acknowledge an edit that the restart loses"
 detail = """
@@ -118,9 +130,14 @@ Observation accepted, verified in src/wm/wm.lisp:249-261: the mailbox drains bef
 The shutdown test runs the two-phase schedule: request a stop, run the requested sequence, post a rename, run the leaving sequence, and the subscriber sees the new name. F-6 attacks the same publish point and is settled by the same decision; it is routed probe for the failure case.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design level against revision 68. src/wm/wm.lisp:249–259 drains the mailbox before the captured :leaving branch. design.md:473–505 now publishes after that branch, design.md:635–638 exercises a rename posted between the two stop sequences, and design.md:855–861 orders the saver's final drain after the WM thread. Inference: the original late-rename schedule reaches the saver when the snapshot and write succeed."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A valid custom rule parameter can make the next save unreadable"
 detail = """
@@ -149,6 +166,11 @@ response = """
 Observation accepted: tree-set-param stores any key, the encoder filtered only by value, and the decoder required keyword keys, so the saver could replace the last good file with one its decoder refuses. The defect is two accounts of one domain.
 Dedupe. The encoder's own value filter goes; the surviving owner is one set of codec predicates (restart-datum-p, param-entry-p, and the size and depth bounds) that the encoder filters with and the decoder checks with. An out-of-domain param entry, a non-keyword key included, is left out and noted with its key. Class swept in design.md: attribute records (F-8, now attribute-record-p, shared with the decoder), duplicate names (the decoder no longer counts two unnamed contexts as sharing a name, which live state allows), tree depth and text size (bounds on both sides). For what the encoder cannot filter entry by entry, the saver decodes each text before it writes it and does not write one that fails, so every file it writes decodes for any snapshot. Tests added: a non-keyword key with a ratio value is left out, noted, and the text decodes; two unnamed contexts round-trip; a snapshot whose text does not decode is not written.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the original key/domain repair at design level. design.md:328–349 and 356–374 name shared parameter predicates, drop and report the non-keyword key with a ratio, and permit multiple unnamed contexts while requiring distinct named ones. design.md:435–457 exercises both cases and the tree-depth boundary. design.md:813–826 and 928–931 require bounded read-back before replacement, covering whole-snapshot rejection in addition to per-entry filtering."
 
 [[finding]]
 id = "F-5"
@@ -194,9 +216,9 @@ Inference: establish a good save, inject that failure, then rename a context via
 disposition = "fix-now"
 route = "probe"
 response = """
-Observation accepted, verified: call-in-wm signals completion when the item returns (src/session/session.lisp:205-219), before the ordinary steps, and a failed step is skipped by river's handler, so the sequence never reached publish-state. Settled by the same user decision as F-3, DEC-204: publish-state runs in the cleanup of every sequence, whether or not a step failed. publish-state never signals: building the snapshot is contained, so it cannot replace the step's condition, and state-snapshot drops an occurrence whose cell belongs to no context, so it is total over what a failed step leaves. A snapshot of untidied or part-done state is the live state; a text the decoder would refuse is never written (the saver's read-back check, F-4).
-Probe. Must hold against a step after the mailbox that fails once, and one that fails in every sequence (inject-keymap-failure). Need not hold against a fault inside the mailbox item itself, which run-contained already contains, or against the WM thread being killed.
-Criterion: with every sequence failing after the mailbox, a posted rename reaches the subscriber, and the condition reaching the caller is the step's; a snapshot build made to signal gives one warning and no publish. Host phase constraint: the phase that adds publish-state to manage.
+Contest accepted on both arms; evidence checked: run-contained catches ERROR only and warns from its handler (src/model/mailbox.lisp:20-27), while skipping-debugger-hook guards its own report against any serious condition (src/session/skipping.lisp:45-56). Repaired in design.md sec-publish (revision 70): the whole of publish-state (snapshot, comparison, and each subscriber) runs inside call-guarded, which catches serious-condition and guards its own report the way skipping-debugger-hook does; run-contained is no longer used there. On the second arm: the design now states that publish-state's stack use is shallow and bounded (one pass over contexts, windows and history; trees compared by eq; subscribers must return at once), so it runs safely in a cleanup after the step's stack exhaustion has unwound to manage's frame, which matches your shallow-cleanup control; a subscriber that recurses deeply breaks its stated contract. The invariant reads: publish-state never signals, and recurses over nothing.
+Probe, extended. Must hold against a step after the mailbox that fails once or every sequence; a non-error serious condition from a subscriber; a warning handler or error stream that signals during the report; and a step that exhausts the control stack, twice in a row. Need not hold against a subscriber that itself recurses deeply (outside its contract), a fault inside the mailbox item, or the WM thread being killed.
+Criteria added to sec-publish tests: the step's condition survives a failing publish (subscriber signals a non-error serious condition under a signalling warning handler); a publish after stack exhaustion delivers the rename, the stack exhaustion is what leaves manage, and a second identical sequence also returns. Host phase constraint: the phase that adds publish-state to manage.
 """
 
 [[finding.turn]]
@@ -214,9 +236,30 @@ Probe. Must hold against a step after the mailbox that fails once, and one that 
 Criterion: with every sequence failing after the mailbox, a posted rename reaches the subscriber, and the condition reaching the caller is the step's; a snapshot build made to signal gives one warning and no publish. Host phase constraint: the phase that adds publish-state to manage.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The cleanup location fixes the ordinary recurring keymap-error schedule. The additional claim that the original step's condition survives is not established by the proposed repair or probe. design.md:521–539 only protects snapshot construction and leaves comparison, subscriber preparation and notification outside that protection. It specifies run-contained for subscribers (557–559), but src/model/mailbox.lisp:20–27 catches ERROR only and calls WARN from its handler clause. src/session/skipping.lisp:45–56 specifically guards the corresponding error report against serious conditions.
+
+SBCL 2.6.9, with scripts/session's noninteractive flags, reproduced two cases. In (unwind-protect (error original) (handler-case (error "snapshot failed") (serious-condition (c) (warn "~A" c)))), a warning handler that signalled an error caused the outer handler to observe the reporting failure, not ORIGINAL. A non-tail recursive function (1+ (exhaust (1+ n))) in both the protected form and the cleanup, with a SERIOUS-CONDITION handler around each recovery boundary, produced fatal "Control stack exhausted" on the second fault while the guard was disabled. Control: the same repeated protected-form overflow with shallow cleanup returned CONTROL-STACK-EXHAUSTED each time and ran both cleanups.
+
+Inference: a second fault in subscriber code or diagnostics can replace the step's condition or kill the process before the enclosing manage_finish cleanup (src/river/river.lisp:23–26). The current ordinary step probe and separate snapshot failure test (design.md:639–646) do not distinguish this. Specify how the cleanup preserves the original transfer across the whole publish path, including diagnostics and overflow recovery, and extend the probe to exercise the combined failure."""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Contest accepted on both arms; evidence checked: run-contained catches ERROR only and warns from its handler (src/model/mailbox.lisp:20-27), while skipping-debugger-hook guards its own report against any serious condition (src/session/skipping.lisp:45-56). Repaired in design.md sec-publish (revision 70): the whole of publish-state (snapshot, comparison, and each subscriber) runs inside call-guarded, which catches serious-condition and guards its own report the way skipping-debugger-hook does; run-contained is no longer used there. On the second arm: the design now states that publish-state's stack use is shallow and bounded (one pass over contexts, windows and history; trees compared by eq; subscribers must return at once), so it runs safely in a cleanup after the step's stack exhaustion has unwound to manage's frame, which matches your shallow-cleanup control; a subscriber that recurses deeply breaks its stated contract. The invariant reads: publish-state never signals, and recurses over nothing.
+Probe, extended. Must hold against a step after the mailbox that fails once or every sequence; a non-error serious condition from a subscriber; a warning handler or error stream that signals during the report; and a step that exhausts the control stack, twice in a row. Need not hold against a subscriber that itself recurses deeply (outside its contract), a fault inside the mailbox item, or the WM thread being killed.
+Criteria added to sec-publish tests: the step's condition survives a failing publish (subscriber signals a non-error serious condition under a signalling warning handler); a publish after stack exhaustion delivers the rename, the stack exhaustion is what leaves manage, and a second identical sequence also returns. Host phase constraint: the phase that adds publish-state to manage.
+"""
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The timing witness measures only orrery’s context-switch contribution"
 detail = """
@@ -240,9 +283,14 @@ response = """
 Accepted. design.md (sec-verification, sec-impact) now describes the witness as orrery's share only, from river's key event to render_finish, a lower bound that does not verify REQ-023 end to end (DEC-107 assigns that to IMP-050); the REQ-023 row in the binding-rules table says the same. The code-impact table now lists t/context-headless.lisp: the timing witness starts orrery through start-restored, so a saver is subscribed while it measures.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in design.md:1553–1558, 1592 and 1607. The existing key-event-to-render_finish witness is scoped to orrery's contribution, explicitly leaves the end-to-end REQ-023 check with IMP-050, and now runs through start-restored with a subscribed saver."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The saved attribute validator has no matching existing checker"
 detail = """
@@ -266,9 +314,14 @@ response = """
 Accepted, verified in src/model/attributes.lisp: attribute-value-p takes the wire form, where an array is a vector, and within-record-bounds-p checks only size. design.md (sec-state, sec-impact) adds attribute-record-p in attributes.lisp: an alist with keys passing attribute-key-p and distinct, values a string or a list of strings within the same bounds, and within-record-bounds-p. attribute-value-p is restated over the shared string and list checks, so the grammar keeps one home. The decoder uses attribute-record-p. Tests: a list value is accepted; a bad key, a duplicate key, an empty list, an over-long string and a record over the bounds are refused; attribute-value-p is unchanged in behaviour.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in design.md:368–389, 445–448 and 1574 against src/model/attributes.lisp:69–79 and 103–118. attribute-record-p checks the stored alist, key uniqueness, list-valued strings and record bounds; the shared string/list checks preserve the wire predicate's behaviour. The draft includes both the valid saved list and bounded invalid records."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The focus check stops at a protocol request rather than delivered input"
 detail = """
@@ -290,6 +343,141 @@ role = "responder"
 disposition = "fix-now"
 response = """
 Accepted. The WM-level test is narrowed to what it shows (the restore requests clear_focus). An integration scenario is added (sec-verification): save a file while an empty named context is current, then focus a recording window and show it receives typed text, stop, put the earlier file back, restart, type again, and check the recording window never receives the second line. A restore that does not reset sent-focus leaves river's keyboard on the window and fails the check. The paragraph saying the integration test does not show this is removed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the evidence repair in design.md:1275–1277 and 1484–1499. The WM test claims a clear_focus request. The restart scenario first demonstrates input reaching a recording client, then observes the same client's file after restarting into an empty context, with missing sent-focus reset as a negative control. The recorder is in t/headless.lisp:1011–1027 and 1041–1053. River's distinction between retaining focus at teardown and clearing it on manage finish is visible in river/Seat.zig:1016–1037 and 1116–1152."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "major"
+title = "A partially adopted window is saved as absent and moves on restart"
+detail = """
+design.md:507–513 promises recovery of untidied live state, but 545–553 excludes windows still marked new, and 334–338 then drops their memberships and focus as if no identifier existed. Current src/wm/wm.lisp:353–377 places a window before the greeting sends and clears its new mark last. src/wm/context.lisp:244–265 commits the tree occurrence before returning from placement. The revision's code-impact entry (design.md:1578) extracts greet-window and adds the closed/quiet checks, without changing the placement/mark boundary.
+
+SBCL probe using the current make-test-wm and identified-window fixtures: the proxy-less candidate caused the first greeting to signal TYPE-ERROR. After a switch, the observed state was new=T, in-A=T, current=B. This used current WM functions, not an implemented codec.
+
+Inference: with a real surviving identified window and a repeatable greeting failure, the same state can be published after an acknowledged switch to B, or at the :leaving boundary. Omitting the window from both facts and leaves produces a file that satisfies the decoder (design.md:356–375, 813–821). Restore has no match for it and adopts it as a newcomer into B (1135–1149, 1181–1192), losing the committed placement in A and the window's id. Preserve the distinction between an unplaced announcement and a placed window awaiting greeting. Verify by failing the greeting after placement, switching contexts, saving and restoring with that window still present."""
+disposition = "fix-now"
+route = "probe"
+response = """
+Accepted, verified: adopt-new-windows places the window, then greets it, and clears the new mark last, deliberately resuming a failed adoption without placing again (src/wm/wm.lisp:353-377), while state-snapshot took facts only for adopted windows. Repaired in design.md sec-publish (revision 70): state-snapshot takes facts for every window that is not closed, has an identifier, and is adopted or already in a cell; only a window still marked new pays for the membership lookup. Such a window is then matched at restore, returns to its leaf in A with its id, is greeted (the restore greets every matched window), and has its mark cleared, so the interrupted adoption completes. The existing resume-adoption behaviour is unchanged.
+Probe. Must hold against an adoption that places a window and then fails before clearing the new mark, followed by a context switch and a publish (acknowledged, or at the leaving boundary). Need not hold against a placement that itself fails, which leaves the window in no cell and is correctly a newcomer.
+Criteria: sec-publish test, a window placed by an adoption that then failed is saved with its facts and its leaf in A after a switch to B; sec-restore test, it is restored into A with its id, greeted, and not adopted again. Host phase constraint: the phases that build state-snapshot and apply-restore.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Accepted, verified: adopt-new-windows places the window, then greets it, and clears the new mark last, deliberately resuming a failed adoption without placing again (src/wm/wm.lisp:353-377), while state-snapshot took facts only for adopted windows. Repaired in design.md sec-publish (revision 70): state-snapshot takes facts for every window that is not closed, has an identifier, and is adopted or already in a cell; only a window still marked new pays for the membership lookup. Such a window is then matched at restore, returns to its leaf in A with its id, is greeted (the restore greets every matched window), and has its mark cleared, so the interrupted adoption completes. The existing resume-adoption behaviour is unchanged.
+Probe. Must hold against an adoption that places a window and then fails before clearing the new mark, followed by a context switch and a publish (acknowledged, or at the leaving boundary). Need not hold against a placement that itself fails, which leaves the window in no cell and is correctly a newcomer.
+Criteria: sec-publish test, a window placed by an adoption that then failed is saved with its facts and its leaf in A after a switch to B; sec-restore test, it is restored into A with its id, greeted, and not adopted again. Host phase constraint: the phases that build state-snapshot and apply-restore.
+"""
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "major"
+title = "An inherited Wayland connection bypasses the socket used for restart identity"
+detail = """
+design.md:690–720 ties restore authority to statx of DIR/DISPLAY and assumes connect resolves that same path. Current src/session/session.lisp:59–64 passes a display name to vendor/cl-wayland-client/protocol.lisp:9–18, which calls wl_display_connect directly. With the installed libwayland-client 1.26, I supplied one end of an AF_UNIX socketpair as WAYLAND_SOCKET and called wl_display_connect with an explicitly nonexistent pathname. It returned a display and wl_display_get_fd returned that exact inherited descriptor. No connect-by-path race or symlink was involved.
+
+Inference: with a valid socket for river A at DIR/DISPLAY and a passed descriptor connected to river B, A's state header passes, but the WM runs on B and can import A's contexts and overwrite A's file. This is a distinct transport path from F-2. Bind identity to the selected transport, or disable the store for inherited connections that cannot be identified. Exercise the explicit display name together with an inherited descriptor."""
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted on your reproduction; not re-run here. Checked that river starts its init command with WAYLAND_DISPLAY only (river/main.zig:172), so the shipped session is unaffected by the repair. Repaired in design.md sec-saver and sec-degraded (revision 70): an inherited connection has no identity; restart-store gives no store when WAYLAND_SOCKET is set and not empty, reports why, and orrery runs without the feature. Binding identity to the inherited descriptor was rejected: orrery cannot name the compositor behind it, and the case does not arise in the session as shipped. DEC-198's refinement row records it.
+Control. The incorrect candidate the check must reject: a restart-store that enables the store from DIR/DISPLAY while WAYLAND_SOCKET is set. Criterion (sec-degraded tests): with a valid socket at DIR/DISPLAY and a file whose header matches it, WAYLAND_SOCKET set gives no store, one report line, and the file is neither read nor replaced. Host phase constraint: the phase that builds restart-store.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted on your reproduction; not re-run here. Checked that river starts its init command with WAYLAND_DISPLAY only (river/main.zig:172), so the shipped session is unaffected by the repair. Repaired in design.md sec-saver and sec-degraded (revision 70): an inherited connection has no identity; restart-store gives no store when WAYLAND_SOCKET is set and not empty, reports why, and orrery runs without the feature. Binding identity to the inherited descriptor was rejected: orrery cannot name the compositor behind it, and the case does not arise in the session as shipped. DEC-198's refinement row records it.
+Control. The incorrect candidate the check must reject: a restart-store that enables the store from DIR/DISPLAY while WAYLAND_SOCKET is set. Criterion (sec-degraded tests): with a valid socket at DIR/DISPLAY and a file whose header matches it, WAYLAND_SOCKET set gives no store, one report line, and the file is neither read nor replaced. Host phase constraint: the phase that builds restart-store.
+"""
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "major"
+title = "A failed restore can publish before the old file is marked for preservation"
+detail = """
+design.md:1087–1095 and 1113–1116 clear held-p and remove pending-restore before applying it. design.md:1203–1212 reports the build failure before calling on-restore-failed. publish-state only tests those two flags (521–527, 541–544), and manage now calls it during abnormal cleanup (1069–1085). The saver preserves the old file only when its set-aside mark is present (827–842).
+
+In a small SBCL replay of that ordering, I signalled a restore-build error and used a Gray error-output stream whose write method signalled an error during WARN. The outer cleanup observed both hold flags clear, published the constructed contexts, and the result was marked=NIL, published=:CONSTRUCTED-CONTEXTS, escaped=log stream failed.
+
+Inference: a diagnostic failure can bypass the mark while allowing the cleanup to enqueue a valid fresh snapshot. The saver can replace the failed input without retaining .bad, contrary to DEC-202. This is a restore outcome ordering defect independent of preserving the original manage condition. Keep publication gated until success or the set-aside mark is committed, and exercise a failure in reporting as well as in the build."""
+disposition = "fix-now"
+route = "probe"
+response = """
+Accepted, verified against the earlier text: settle-restore reported before calling on-restore-failed and cleared the slot first, and publish-state gates only on the slot and the hold. Repaired in design.md sec-restore (revision 70): the slot is cleared only once the outcome is committed, after the install on success, or after on-restore-failed (the handler's first act, before any report) on failure. The report comes last through call-guarded. A failing report therefore cannot reopen publishing while the file is unmarked; if anything escapes before the slot is cleared, the restore stays unsettled and nothing is published. Invariant added: publishing reopens after a restore only once it has installed or the mark is set. DEC-202's refinement row updated.
+Probe. Must hold against a build failure combined with a report that signals (a signalling warning handler or error stream), and against stack exhaustion in the build. Need not hold against on-restore-failed itself failing, which sets one boolean.
+Criterion (sec-restore tests): with the build failing and a signalling warning handler in force, on-restore-failed has been called before any subscriber sees a snapshot. Host phase constraint: the phase that builds settle-restore.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Accepted, verified against the earlier text: settle-restore reported before calling on-restore-failed and cleared the slot first, and publish-state gates only on the slot and the hold. Repaired in design.md sec-restore (revision 70): the slot is cleared only once the outcome is committed, after the install on success, or after on-restore-failed (the handler's first act, before any report) on failure. The report comes last through call-guarded. A failing report therefore cannot reopen publishing while the file is unmarked; if anything escapes before the slot is cleared, the restore stays unsettled and nothing is published. Invariant added: publishing reopens after a restore only once it has installed or the mark is set. DEC-202's refinement row updated.
+Probe. Must hold against a build failure combined with a report that signals (a signalling warning handler or error stream), and against stack exhaustion in the build. Need not hold against on-restore-failed itself failing, which sets one boolean.
+Criterion (sec-restore tests): with the build failing and a signalling warning handler in force, on-restore-failed has been called before any subscriber sees a snapshot. Host phase constraint: the phase that builds settle-restore.
+"""
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "major"
+title = "Restore normalisation removes saved containers even when every member survives"
+detail = """
+design.md:403–407 and 1139–1146 require unconditional normalise while rebuilding. The round-trip claim at 419–424 and REQ-039 criterion 2 (.doctrine/requirement/039/requirement-039.toml:17–20) require keeping container identity, rule and parameters when the whole layout survives. src/wm/cell.lisp:65–85 and 101–105 accept and stamp a tree without normalising it. src/model/tree.lisp:724–755 collapses every nested unary transparent container. share-h is transparent (src/model/builtin-rules.lisp:88–91).
+
+SBCL probe with a stamped fixture cell containing one nested SHARE-H container with (:GAP 3/5) and one surviving window: the group had id "2" and was found in the live stored tree. Running the specified normalise removed that id and preserved the window list. No rule fallback or missing leaf was involved.
+
+Inference: this tree can pass the saved schema at design.md:356–374 and the saver's read-back, yet the next start loses a valid container, rule and parameter. Limit restore-time cleanup to structures affected by dropped leaves or rule fallback, or establish a shared canonical invariant on supported inputs. Test the exact unchanged-window case."""
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted, verified: cell storage stamps without normalising (src/wm/cell.lisp, make-cell and edit-tree), not every edit normalises (src/model/tree.lisp remove-window and src/model/direction.lisp moves are documented as not normalised), and normalise collapses a one-child transparent container (src/model/tree.lisp collapsible-p). Repaired in design.md sec-state and sec-restore (revision 70): tree-from-saved also returns whether it dropped a leaf or fell back on a rule, and the restore normalises only then. A tree that comes back whole is installed exactly as saved. A tree that lost a leaf or a rule is normalised once, as remove-windows normalises when windows close in a live session. Invariant added; DEC-194 refinement row updated.
+Control. The incorrect candidate the check must reject: unconditional normalise at restore. Criterion (sec-restore tests): a one-child share-h container with a param, its window present, keeps its id, rule and param across the restore; with that window closed, the tree is normalised as remove-windows would. Host phase constraint: the phase that builds apply-restore.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Accepted, verified: cell storage stamps without normalising (src/wm/cell.lisp, make-cell and edit-tree), not every edit normalises (src/model/tree.lisp remove-window and src/model/direction.lisp moves are documented as not normalised), and normalise collapses a one-child transparent container (src/model/tree.lisp collapsible-p). Repaired in design.md sec-state and sec-restore (revision 70): tree-from-saved also returns whether it dropped a leaf or fell back on a rule, and the restore normalises only then. A tree that comes back whole is installed exactly as saved. A tree that lost a leaf or a rule is normalised once, as remove-windows normalises when windows close in a live session. Invariant added; DEC-194 refinement row updated.
+Control. The incorrect candidate the check must reject: unconditional normalise at restore. Criterion (sec-restore tests): a one-child share-h container with a param, its window present, keeps its id, rule and param across the restore; with that window closed, the tree is normalised as remove-windows would. Host phase constraint: the phase that builds apply-restore.
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
