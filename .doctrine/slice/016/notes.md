@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design/reviewing (run revision 54) · a9d0353b
+fresh-as-of: 2026-12-07 · design/reviewing (run revision 60) · 982ec92b
 
 ### Produced
 
@@ -25,17 +25,20 @@ fresh-as-of: 2026-12-07 · design/reviewing (run revision 54) · a9d0353b
 
 ### Open
 
-- RV-071 holds 8 findings (3 major, 5 minor) from Codex's formal pass, none
-  yet adjudicated. `/feedback` governs: verify each against the code, then
-  respond on the ledger and integrate through the run.
-- After the pass: reconcile `slice-016.md` against the design (runbook step
-  `review.scope`), then the user's section reviews, `review-disposed` and
+- RV-071: F-2, F-4..F-8 verified. F-1 re-answered after Codex's contest
+  (prose narrowed), awaiting the raiser's verify. F-9 is routed `control`:
+  its criterion lives on the ledger; `/plan` transcribes it, and it is
+  verified after `slice phases`.
+- Runbook steps review.scope, review.selectors, review.passes are discharged.
+  Left: the user's section reviews (all eleven), `review-disposed`,
   `design-accepted`.
 - The plan should carry the two shipped bindings as a VA criterion (see the
-  seventh-pass section below).
+  seventh-pass section below), and weigh deriving `style-with`'s slot list
+  from the struct (RV-071 F-9).
 - The older decision records (DEC-180, 181, 183, 185, 186, 187) are refined by
   later ones and by the review, and are not edited; the design states the
-  refined form. Reconcile decides whether to amend the records.
+  refined form. Reconcile decides whether to amend the records. DEC-025 and
+  ADR-004 section 4 are now in the reconcile list (RV-071 F-2).
 
 ## 2026-12-07: inquiry state before drafting
 
@@ -307,3 +310,22 @@ ready for formal review and raised three items:
    `evaluate`'s tree-only contract word for word and adds a separate
    statement and criterion for the rule plan (`evaluate` then
    `show-floating`), covering a cell with an empty tree.
+
+## 2026-12-07: RV-071 adjudicated; further review passes
+
+All eight findings were checked against the code. Seven held and were
+integrated (design revisions 56, 58). F-1 was contested; Codex's re-check
+found the contest's prose too broad, since a same-sequence change that
+clears a mark vetoes the drop when it lands first. The Liveness prose was
+narrowed. Dispositions and verifies are on the ledger.
+
+**Further passes (runbook review.passes).** No further hostile pass is
+needed before lock. The formal pass and the re-check covered every section,
+and the last re-check found only a wording overreach. A further pass would
+probe two things, both better checked at plan time than in prose:
+
+- whether the hint-on-anchor rule (DEC-190 against DEC-025) holds up when the
+  anchor tile is hidden by a zoomed float;
+- whether the phase plan carries F-9's control criterion and the shipped
+  bindings' VA criterion.
+

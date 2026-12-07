@@ -69,7 +69,8 @@ Settled in design inquiry, 2026-12-07 (DEC-180..DEC-192).
   tiles, tab bars, floats, then the selection outline.
 - **Toggle and placement (DEC-183, DEC-190).** Unfloating re-enters the tree
   through the shared placement policy. Adopt, attach and unfloat all anchor on
-  the cell's most recently focused tiled window.
+  the cell's most recently focused tiled window, and a split hint applies when
+  its target is that anchor.
 - **Zoom (DEC-186, DEC-189).** The zoom window is the most recent window with
   an entry. Marks live on the occurrence's `child` and move with it on a
   toggle.
@@ -78,10 +79,11 @@ Settled in design inquiry, 2026-12-07 (DEC-180..DEC-192).
 - **Membership and overlap (DEC-187).** `cell-windows` is the one membership
   function. The hit test takes the topmost entry. A drag on a float does
   nothing until slice B.
-- **Records.** Amend ADR-004 (§7 and its diagram put floating boxes on the
-  cell), ADR-005 and CPT-001 through a REV. Refine DEC-100. Amend
-  the wording of DEC-095, DEC-096, DEC-128, DEC-137, DEC-145, REQ-038, and
-  SPEC-002's "future work" line. DEC-018 is not amended (DEC-192).
+- **Records.** Amend ADR-004 (§4, the hint rule; §7 and its diagram, which
+  put floating boxes on the cell), ADR-005 (with the shared-box exception)
+  and CPT-001 through a REV. Refine DEC-100. Amend the wording of DEC-025,
+  DEC-095, DEC-096, DEC-128, DEC-137, DEC-145, REQ-038, and SPEC-002's
+  "future work" line. The design's § Code impact holds the full list. DEC-018 is not amended (DEC-192).
 
 ## Non-Goals
 
@@ -101,13 +103,16 @@ Settled in design inquiry, 2026-12-07 (DEC-180..DEC-192).
 ## Affected surface (coarse)
 
 - `src/model/plan.lisp`: show-floating, item placement shared with evaluate, clamp, hit test, zoom window, render stacking
-- `src/model/neighbour.lisp`: layer filter (the caller's or the query's; design decides)
+- `src/model/neighbour.lisp`: `plan-neighbour` keeps to the starting window's layer
 - `src/model/geometry.lisp`: conversion between a fraction and a rect
 - `src/model/chrome.lisp`: shadows; `src/wm/chrome.lisp`: decorations below, split screen-chrome raise
 - `src/wm/cell.lisp`, `src/wm/wm.lisp`, `src/wm/context.lisp`: floating layer,
   stacking, toggle wiring
-- `src/commands/commands.lisp`, `src/session/command-table.lisp`: the toggle
-  command and its binding
+- `src/model/style.lisp`: three float style values, carried by `style-with`
+- `src/model/drag.lisp`, `src/wm/drag.lisp`: drags refuse floats; liveness
+  passes the floating input
+- `src/commands/commands.lisp`: the two commands and their default bindings
+- The design's § Code impact is the full index
 - `t/`: plan, neighbour, cell and zoom tests; fixtures under `t/fixtures/`
   (STD-003)
 
@@ -141,7 +146,7 @@ DEC-181, DEC-183). What remains:
   across toggles, context switches and output resize; floating windows stack
   above the tiles.
 - Default-perturbation run green (POL-002); zero compiler warnings (POL-001).
-- ADR-005 amended through a REV; REQ-038 wording updated where the slice
+- ADR-004 and ADR-005 amended through a REV; REQ-038 wording updated where the slice
   settles it; IMP-053 resolved. IMP-052 is untouched.
 
 ## Summary
