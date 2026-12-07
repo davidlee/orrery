@@ -10,13 +10,19 @@ raiser    = "sequencing"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Sequencing review of SL-018's plan against the tree and SL-017's pending phases; 10 findings, all verified (F-6 withdrawn by the raiser on evidence)."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-018"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Fault-test minter must mint codec-valid ids"
 detail = "pi (deepseek-flash, plan review): valid-id-p accepts only strings over +id-alphabet+ (src/model/restart-state.lisp:111). counting-minter gives integers and string-minter 'id1'; a late-fault fixture built on them fails the codec round trip in PHASE-02/EX-6. alphabet-minter (t/fixtures/ids.lisp:17) is what SL-017's codec tests use."
@@ -35,9 +41,14 @@ disposition = "fix-now"
 route = "review"
 response = "Accepted. The fault tests (now PHASE-05/EX-1) use a signalling minter that wraps alphabet-minter, a helper in t/fixtures/ids.lisp, and say why: the codec only decodes minter-format ids."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4ad2b7c3) against plan.toml, plan.md and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "SL-017 PHASE-07 is not the only collision"
 detail = "pi (deepseek-flash, plan review): SL-017 PHASE-10 edits README.md (SL-018 PHASE-03), PHASE-12 edits t/context-headless.lisp (SL-018 PHASE-04), and every SL-017 phase edits src/packages.lisp. plan.md's 'can run while SL-017 is still executing' and C-016's note understate this."
@@ -56,9 +67,14 @@ disposition = "fix-now"
 route = "refresh"
 response = "Partly. The file-level jj st checks in each phase's entry criteria already serialise on those files, so no new gate. plan.md and C-016's note now say the slices serialise on shared files (packages.lisp, README.md, t/context-headless.lisp) and that only PHASE-02 waits on an SL-017 phase for content; PHASE-04/EN-2 re-reads the headless harness as it then stands."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4ad2b7c3) against plan.toml, plan.md and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-02 oversized for one execution"
 detail = "pi (deepseek-flash, plan review): PHASE-02 adds five functions, a ten-step move, 14 test obligations, two fault tests and a fixture in one phase."
@@ -77,9 +93,14 @@ disposition = "fix-now"
 route = "review"
 response = "Accepted in part: the two fault tests and their minter fixture move to a new PHASE-05, run after PHASE-02 and before PHASE-03. PHASE-02 keeps the helpers, the move and its behaviour tests, which belong together (each test exercises the move)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4ad2b7c3) against plan.toml, plan.md and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "check-attachable unreachable from tests; VT-2 keyword"
 detail = "pi (deepseek-flash, plan review): check-attachable is not exported (src/packages.lisp exports attachable-p only); PHASE-03/VT-2's keyword cannot plausibly appear in t/context.lisp."
@@ -96,9 +117,14 @@ role = "responder"
 disposition = "fix-now"
 response = "VT-2's keyword is now 'attachable', which the refused-move test names either way."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4ad2b7c3) against plan.toml, plan.md and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "remove-item export has no caller"
 detail = "pi (deepseek-flash, plan review): Same as RV-079 F-4: the export is dead; VT-1 keyword unmotivated."
@@ -115,9 +141,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Export dropped (RV-079 F-4). VT-1 keeps remove-item: the renamed test at t/tree.lisp:1252 names it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4ad2b7c3) against plan.toml, plan.md and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "'One test names remove-window' is false"
 detail = "pi (deepseek-flash, plan review): grep finds only tree-remove-windows call sites in t/."
@@ -134,14 +165,19 @@ role = "responder"
 disposition = "aligned"
 response = "Not so: t/tree.lisp:1252 remove-window-keeps-every-containers-id calls orrery.model::remove-window at :1256. The criterion stands."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4ad2b7c3) against plan.toml, plan.md and commitment-ledger.toml at f31fcc53. Raiser withdrew the claim: t/tree.lisp:1256 calls orrery.model::remove-window."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Ledger gated_by drops the SL-017 gate on the move"
 detail = "pi (deepseek-flash, plan review): C-002 and sec-move rows satisfied in PHASE-02 do not cite PHASE-02/EN-2 or EN-3."
 disposition = "fix-now"
-response = "sec-move rows satisfied in PHASE-02 now carry PHASE-02/EN-2 and EN-3 in gated_by."
+response = "Every row whose satisfied_by names a PHASE-02 exit now carries PHASE-02/EN-2 and EN-3 in gated_by; rows satisfied in PHASE-05 also carry PHASE-05/EN-1 (20 rows added)."
 
 [[finding.turn]]
 act = "raise"
@@ -153,9 +189,25 @@ role = "responder"
 disposition = "fix-now"
 response = "sec-move rows satisfied in PHASE-02 now carry PHASE-02/EN-2 and EN-3 in gated_by."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Raiser (pi): only sec-move rows were gated; C-002, C-003, C-009, C-010, C-013, C-015, C-020, C-024, C-026, C-028, C-033, C-034, C-153, C-155, C-157, C-159..C-166 are satisfied by PHASE-02 exits and still gate on nothing."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Every row whose satisfied_by names a PHASE-02 exit now carries PHASE-02/EN-2 and EN-3 in gated_by; rows satisfied in PHASE-05 also carry PHASE-05/EN-1 (20 rows added)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi thread 4ad2b7c3): all 169 rows checked, zero violations."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "PHASE-01/EN-2 checks only src files"
 detail = "pi (deepseek-flash, plan review): PHASE-01 also edits t/tree.lisp, t/selection.lisp, t/focus-history.lisp."
@@ -171,6 +223,59 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "The three test files are added to EN-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4ad2b7c3) against plan.toml, plan.md and commitment-ledger.toml at f31fcc53."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "PHASE-05 minter helper unnamed"
+detail = "pi (deepseek-flash, plan re-review): PHASE-05/EX-2 does not name the signalling minter helper, so VA-1 and VT-1 cannot check it by name."
+disposition = "fix-now"
+response = "PHASE-05/EX-2 names signalling-minter (minter &key on) in t/fixtures/ids.lisp; PHASE-05/VT-1 keywords include signalling-minter and alphabet-minter."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-2 names signalling-minter (minter &key on) in t/fixtures/ids.lisp; PHASE-05/VT-1 keywords include signalling-minter and alphabet-minter."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi thread 4ad2b7c3). Its residual nit (PHASE-05/VA-1 did not name the helper) is repaired in the same commit: VA-1 now names signalling-minter."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Header lacks the criterion-id gap note"
+detail = "pi (deepseek-flash, plan re-review): PHASE-02 now has EX-1..5, EX-7, EX-8; the header does not say criterion ids are immutable so a phase may have gaps (as SL-017's plan does)."
+disposition = "fix-now"
+response = "The plan header now says phase and criterion ids are immutable, so a phase may have gaps, and that array order is execution order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The plan header now says phase and criterion ids are immutable, so a phase may have gaps, and that array order is execution order."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi thread 4ad2b7c3)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

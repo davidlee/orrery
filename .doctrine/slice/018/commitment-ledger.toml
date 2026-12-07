@@ -60,7 +60,7 @@ as one child with its rule, params, inner weights and id.'''
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
 how = "move-container-to-context moves every window; tests show one child with rule and params, id kept (EX-5)"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -73,7 +73,7 @@ adjacent context already holds stay where they are there (DEC-210).'''
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
 how = "overlap computed by cell-holds-window-p; tiled and floating overlap stay in the destination"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -147,7 +147,7 @@ quote = '''| WM | `src/wm/cell.lisp` | `edited-tree`, `store-edited-trees`, `exp
 satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
 how = "edited-tree and store-edited-trees (EX-1); expect-departure (EX-2) in src/wm/cell.lisp"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -159,7 +159,7 @@ quote = '''| WM | `src/wm/context.lisp` | `forget-cell-windows`, `move-container
 satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-4"]
 how = "forget-cell-windows (EX-3) and move-container-to-context (EX-4) in src/wm/context.lisp"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -197,7 +197,7 @@ quote = '''A container holds tiles only (`add-floating` refuses a container), so
 satisfied_by = ["PHASE-02/EX-5"]
 how = "test: a window the destination floats stays floating"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -223,7 +223,7 @@ quote = '''- The root is never moved: with the root outlined the commands do not
 satisfied_by = ["PHASE-02/EX-4", "PHASE-03/EX-1", "PHASE-03/EX-5"]
 how = "root is a no-op in the move (EX-4), excluded in item-to-adjacent, tested with root outlined"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -296,7 +296,7 @@ returns the tree normalised (`edit-container` ends in `normalise`).'''
 satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-4"]
 how = "no new tree function: tree-insert body unchanged; the move uses it for the destination tree"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -345,7 +345,7 @@ inside travel on their children.'''
 satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5"]
 how = "EX-5 (PHASE-01): container's own child carries no marks (reitem); PHASE-02: arriving windows carry source marks"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -374,7 +374,7 @@ there; the insert collapses it afterwards, as the table says.
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
 how = "EX-4: stripped by tree-remove-windows with the container as root, never collapsed there; tests show id kept"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -408,7 +408,7 @@ seat's focus history in the source cell. It lives in
 satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-4"]
 how = "EX-3 places and exports it; EX-4 orders the arriving windows (tree order) by the commanding seat's source history"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -481,7 +481,7 @@ quote = '''- A cell's tree holds a window at most once (ADR-005). Only windows t
 satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
 how = "only arriving (non-overlap) windows are inserted; overlap tests"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -495,7 +495,7 @@ quote = '''- No container id appears twice in a WM once the command returns (DEC
 satisfied_by = ["PHASE-02/EX-5", "PHASE-05/EX-1"]
 how = "tests: same id in destination, no id in both trees; late fault asserts it again"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2082,7 +2082,7 @@ quote = '''| `src/packages.lisp` | exports for the new names (`remove-window` is
 satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-02/EX-4", "PHASE-03/EX-2"]
 how = "each phase exports the names it adds; remove-item stays internal, as remove-window is"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = "Exports are stated 'where a test or PHASE-03 calls them', not for every new name; remove-item is not exported (RV-079 F-4)."
 
@@ -2106,7 +2106,7 @@ quote = '''| `t/tree.lisp`, `t/focus-history.lisp`, `t/selection.lisp`, `t/conte
 satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-5"]
 how = "each phase lands its section's tests in the named files"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -2130,7 +2130,7 @@ quote = '''| `t/fixtures/wm.lisp` | a helper only if the tests repeat the same s
 satisfied_by = ["PHASE-02/EX-7"]
 how = "a shared two-context helper in t/fixtures/wm.lisp when repeated (STD-003)"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -2155,7 +2155,7 @@ quote = '''| ADR-003 | decisions are pure (`tree-insert`, `recent-first`, `arriv
 satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-02/EX-4"]
 how = "pure decisions in the model (PHASE-01/VA-1); the WM function reads, applies, records"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -2167,7 +2167,7 @@ quote = '''| ADR-004 §4 | each cell's tree is normalised once per edit; the roo
 satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-4"]
 how = "tree-insert normalises (PHASE-01/EX-5 collapse cases); the root is never collapsed in the strip (PHASE-02/EX-4)"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -2179,7 +2179,7 @@ quote = '''| POL-001, STD-001 to STD-003 | zero warnings; tests supply their own
 satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-8", "PHASE-03/EX-7", "PHASE-04/EX-2", "PHASE-05/EX-3"]
 how = "each phase ends with just gate (zero warnings); tests supply their own keymap and state behaviour"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2215,7 +2215,7 @@ hand-built WM; none needs river.'''
 satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-5", "PHASE-03/EX-5"]
 how = "each phase lands the tests its section owes; none needs river"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3"]
 verdict = "proportionate"
 note = ""
 
@@ -2261,7 +2261,7 @@ Run them in a fresh `nix develop`.'''
 satisfied_by = ["PHASE-04/EX-2", "PHASE-01/EX-6", "PHASE-02/EX-8", "PHASE-03/EX-7", "PHASE-05/EX-3"]
 how = "just gate (test + lint), integration and perturb in fresh nix develop at slice end"
 needs = []
-gated_by = []
+gated_by = ["PHASE-02/EN-2", "PHASE-02/EN-3", "PHASE-05/EN-1"]
 verdict = "proportionate"
 note = "PHASE-01..03 and PHASE-04 gate exits say fresh nix develop; 'just integration' appears only in PHASE-04."
 

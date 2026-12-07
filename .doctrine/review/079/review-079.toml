@@ -10,13 +10,19 @@ raiser    = "commitments"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Commitments review of SL-018's plan: design.md (rev 47), plan.toml, commitment-ledger.toml; 12 findings, all verified."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-018"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "rule and params arrival never exercised"
 detail = "pi (deepseek-flash, plan review): C-002 quotes 'arrives there as one child with its rule, params, inner weights and id'; PHASE-02/EX-5 asserts one child, id, marks and inner weights but never the arriving container's rule or params."
@@ -33,9 +39,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-02/EX-5 now asserts the container arrives with its rule and params."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "No-orphan-warning claim has no row or criterion"
 detail = "pi (deepseek-flash, plan review): sec-move: 'The windows are never orphaned, so the no-context warning of detach-from-context has no counterpart here.' No ledger row or criterion; testable through command-warnings."
@@ -52,9 +63,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Ledger row added; PHASE-02/EX-5 asserts a successful move leaves no warning."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-01/EX-2 proved only by a keyword floor"
 detail = "pi (deepseek-flash, plan review): EX-2 (tree-insert parameter window -> item, docstring, check-type and body unchanged) is proved only by VT-1 keywords, which cannot show a lambda list or docstring."
@@ -71,9 +87,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-01/VA-1 now checks tree-insert's lambda list, docstring and unchanged check-type."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "remove-item export rests on a false premise"
 detail = "pi (deepseek-flash, plan review): PHASE-01/EX-1 exports remove-item because 'PHASE-02 calls it'; PHASE-02 calls tree-remove-windows. The one test uses orrery.model::remove-window (t/tree.lisp:1256); sec-impact says remove-window is not exported."
@@ -90,9 +111,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Export dropped; EX-1 says remove-item stays internal and the test at t/tree.lisp:1252 follows the rename through the package prefix."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Existing four-command tests unchanged is not proved"
 detail = "pi (deepseek-flash, plan review): PHASE-03/EX-6 (existing no-outline tests stay green unchanged) has no proof; rewriting them would pass the gate."
@@ -109,9 +135,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/VA-1 now checks the existing four-command tests are untouched in the phase diff and green."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "No-new-default, no-keymap-change claim unstated"
 detail = "pi (deepseek-flash, plan review): C-158 'No new shipped default and no keymap change' is cited to PHASE-03/EX-4 and EX-7, neither of which states it."
@@ -128,9 +159,14 @@ role = "responder"
 disposition = "fix-now"
 response = "PHASE-03/VA-1 now checks no shipped default and no keymap entry in src/ changes; C-158 re-pointed."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Optional VH-1 claims to prove a required exit"
 detail = "pi (deepseek-flash, plan review): [[proof]] PHASE-04/VH-1 (optional live check) proves PHASE-04/EX-1; VT-1 already proves it."
@@ -147,9 +183,14 @@ role = "responder"
 disposition = "fix-now"
 response = "The VH-1 proof row is removed; VH-1 stays as supporting evidence."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "C-117 note wrong: no-focus test exists"
 detail = "pi (deepseek-flash, plan review): t/context.lisp:1087 commands-on-the-focused-window-do-nothing-silently-without-a-focus already runs the four commands with no focus."
@@ -166,9 +207,14 @@ role = "responder"
 disposition = "fix-now"
 response = "C-117 now cites PHASE-03/EX-6 (that existing test) and the note is dropped."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "PHASE-02/EN-3 re-read list incomplete"
 detail = "pi (deepseek-flash, plan review): Step 4 reads seat-focus-history; expect-departure turns on the hint helpers; EN-3 lists neither."
@@ -185,9 +231,14 @@ role = "responder"
 disposition = "fix-now"
 response = "seat-focus-history and the hint helpers cell-remove-windows uses are added to the re-read list."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "remove-item's new parameter name unstated"
 detail = "pi (deepseek-flash, plan review): EX-1 repeats 'with its parameter and docstring' without naming the parameter, unlike EX-2."
@@ -203,6 +254,59 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "EX-1 now says the parameter window becomes item."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi plan-review thread, session 4188428b) against plan.toml and commitment-ledger.toml at f31fcc53."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "PHASE-02/EN-1 still says remove-item is exported"
+detail = "pi (deepseek-flash, plan re-review): PHASE-02/EN-1 'PHASE-01 complete (remove-item, recent-first exported)' contradicts PHASE-01/EX-1 (remove-item stays internal). Also raised as RV-080 N-1."
+disposition = "fix-now"
+response = "PHASE-02/EN-1 now reads: PHASE-01 complete (remove-item renamed and internal; recent-first exported)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EN-1 now reads: PHASE-01 complete (remove-item renamed and internal; recent-first exported)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi thread 4188428b) against plan.toml."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "No-warning clause cites the wrong finding"
+detail = "pi (deepseek-flash, plan re-review): PHASE-02/EX-5 cites 'RV-079 F-1, F-2' on the no-warning clause; F-1 was rule and params."
+disposition = "fix-now"
+response = "PHASE-02/EX-5 cites RV-079 F-1 on the rule-and-params clause and F-2 on the no-warning clause."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-5 cites RV-079 F-1 on the rule-and-params clause and F-2 on the no-warning clause."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the raiser (pi thread 4188428b) against plan.toml."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
