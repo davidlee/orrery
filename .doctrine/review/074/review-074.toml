@@ -89,12 +89,19 @@ Revision 106 follow-up against the design diff from 7015552b to 04c46bcf. Verifi
 Raised F-24 on the remaining user-facing timing claim in the hold section and its proposed README projection. The revised mailbox contract is sound for the cases reviewed. Hold design lock pending that documentation correction and the outstanding design-run gates. This was a design review, with the previous pass's isolated model used as evidence for the case ordering. No live River run was made in this pass.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Verified F-24 at SL-017 design revision 108 against the one-paragraph diff from 04c46bcf to e8078660. The hold paragraph and its planned README wording use the actual release as the boundary and allow earlier faults to delay it. The original delayed-rename scenario now agrees with FIFO retention, the restore ordering, and the stated behavior of commands run while held. No new findings in this pass. The mailbox and restore repairs reviewed in this follow-up are ready to lock on their merits. The global Doctrine lock gate and the ledger's other instrument-routed findings remain separate. ISS-021 stands.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "blocker"
 title = "Malformed state can keep the session in a restart loop"
 detail = """
@@ -126,9 +133,14 @@ Probe. Must hold against any bytes at the state path within the session's runtim
 Criterion: read-restart-state on the deep-nesting file returns without signalling, the file is set aside at the first save, and the next read finds a valid file; the test itself catches and fails on any escaping serious-condition. Host phase constraint: the phase that builds read-restart-state, with the degraded-start tests.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. One handler-case for serious-condition spans open to decoded state in read-restart-state (design.md:1689-1697); 16 MiB lstat bound before open; degraded-start tests for deep nesting within bound and oversize; stack-exhausting nesting listed as unreadable."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A stable display symlink can admit state from a different river"
 detail = """
@@ -159,6 +171,11 @@ Observation accepted: libwayland connects to DIR/DISPLAY by path, connect follow
 Probe. Must hold against a stable link at DIR/DISPLAY whose target socket is unlinked and bound again by a new river between sessions, and against a DISPLAY that names a regular file, a directory or a dangling link. Need not hold against a river replaced between the identity read and the connect, which the design already accepts.
 Criterion: with real Unix listeners, a listener replaced behind a stable link changes the identity, and the same steps read without following give equal identities (the incorrect candidate the test must reject); a non-socket path has no identity. Host phase constraint: the phase that builds session-identity and the statx binding.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. Identity follows links and requires a socket, from one statx call (896-909); a replaced listener behind a stable link changes identity; non-socket or dangling link has none (tests 1105-1116)."
 
 [[finding]]
 id = "F-3"
@@ -234,7 +251,7 @@ note = "Verified the original key/domain repair at design level. design.md:328�
 
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The pre-stop file check does not establish bounded crash recovery"
 detail = """
@@ -264,9 +281,14 @@ Control. The incorrect candidates the checks must reject: a saver that ignores i
 Host phase constraint: the kill test needs the saver, main's composition and the control socket in place; the replacement test belongs with write-restart-state.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. Separate-process test under headless river via scripts/session: a control-socket edit reaches a decodable file within 5 s, then SIGKILL, then restore keeps the edit (1856-1875); atomic replacement tested (1134-1137)."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A skipped manage sequence can strand an acknowledged edit without a save"
 detail = """
@@ -357,6 +379,11 @@ Contest accepted: a condition's :report function is arbitrary code that print-le
 Probe. Adds to the earlier adversaries: a condition whose :report function recurses without bound, signalled by a subscriber after a step exhausted the stack. Need not hold against a subscriber that itself recurses deeply, outside its contract.
 Criterion (sec-publish tests): the cleanup survives a deep report, with both a recursing :report function and a 400,000-level list among a condition's arguments; each report names the type, and the step's condition leaves manage. Host phase constraint: the phase that adds publish-state to manage.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. publish-state is in the unwind-protect cleanup of every sequence (508-522); report-guarded writes the condition type with format, no warn (633-661); bounded control-stack work (667-676); tests 802-822."
 
 [[finding]]
 id = "F-7"
@@ -453,7 +480,7 @@ note = "Verified the evidence repair in design.md:1275–1277 and 1484–1499. T
 
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A partially adopted window is saved as absent and moves on restart"
 detail = """
@@ -501,9 +528,14 @@ Probe. Must hold against any failure after the placement's tree write and before
 Criteria: sec-publish, the window's facts and its leaf in A are published after a switch to B, for each failure point; sec-restore, it is restored into A with its id, greeted, and not adopted again. Host phase constraint: the phases that build state-snapshot and apply-restore.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. A still-new window is eligible when adopted or already in a cell (684-694), matching edit-tree then window-arrived order (src/wm/context.lisp:254-265); test covers each failure point after the tree write (811-817)."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "An inherited Wayland connection bypasses the socket used for restart identity"
 detail = """
@@ -546,9 +578,14 @@ Contest accepted on your libwayland observation (not re-run here): present and e
 Control. The incorrect candidates the check must reject: a store enabled while WAYLAND_SOCKET holds a descriptor number, and one enabled while it is present and empty. Criterion: with a valid socket at DIR/DISPLAY and a matching file, each value gives no store, one report line, and the file neither read nor replaced. Host phase constraint: the phase that builds restart-store.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. No store whenever WAYLAND_SOCKET is present, whatever its value (911-916); table row and DEC-198 row agree; test runs with a descriptor number and with the empty value (1776-1780)."
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A failed restore can publish before the old file is marked for preservation"
 detail = """
@@ -580,9 +617,14 @@ Probe. Must hold against a build failure combined with a report that signals (a 
 Criterion (sec-restore tests): with the build failing and a signalling warning handler in force, on-restore-failed has been called before any subscriber sees a snapshot. Host phase constraint: the phase that builds settle-restore.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. settle-restore sets the saver's mark first, then clears the slot, then reports (1345-1361); publishing stays closed while :applying; test: a failing report does not open publishing early (1592-1594)."
+
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Restore normalisation removes saved containers even when every member survives"
 detail = """
@@ -612,9 +654,14 @@ Accepted, verified: cell storage stamps without normalising (src/wm/cell.lisp, m
 Control. The incorrect candidate the check must reject: unconditional normalise at restore. Criterion (sec-restore tests): a one-child share-h container with a param, its window present, keeps its id, rule and param across the restore; with that window closed, the tree is normalised as remove-windows would. Host phase constraint: the phase that builds apply-restore.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. tree-from-saved normalises only when something was dropped or fell back (419-430); a whole tree is installed as saved; test: one-child share-h keeps id, rule and param (1617-1619)."
+
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A leaf omitted at save time bypasses restore normalisation"
 detail = """
@@ -653,9 +700,14 @@ Accepted, verified: river marks a window closed on receipt (src/river/river.lisp
 Control. The incorrect candidate the check must reject: an encoder that omits the closed leaf and writes the rest of the tree unnormalised, so the restore sees nothing dropped. Criteria: sec-state, a two-child share-h container with a param, one child without facts, is written with :gone in its place and rebuilds to what tree-remove-windows would leave, with the drop reported; sec-restore, a window closes and the leaving sequence publishes before any reap, every other leaf survives to the restart, and the restored tree equals the live tree after reap-closed-windows. Host phase constraint: the phases that build encode-restart-state and apply-restore.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. The encoder writes an omitted window's leaf as :gone in place (344-352); restore drops it and normalises on the WM thread; test 482-486."
+
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Save-time pruning uses rule traits changed after the snapshot"
 detail = """
@@ -685,6 +737,11 @@ response = """
 Accepted: normalise reads rule traits (collapsible-p, src/model/tree.lisp), which are mutable state, and the revision 74 encoder called it on the saver thread, against ADR-002. Repaired in design.md sec-state (revision 76): the encoder no longer prunes or normalises. A leaf without facts is written as :gone in place; the restore drops it and normalises on the WM thread with live traits (see the amended F-14). The encoder now reads no rule traits: it writes a rule only as its package and symbol names.
 Control. The incorrect candidate the check must reject: an encoder whose output depends on rule traits read after the snapshot. Criterion (sec-state tests): changing a rule's transparency after the snapshot is taken does not change the text it encodes to; and the :gone rebuild test from F-14. Host phase constraint: the phase that builds encode-restart-state.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at design revision 108 by a pi (deepseek-flash) judgement thread at the user's direction (Codex budget); recorded by the responder session after spot-checking the cited lines. The encoder does not prune or normalise, since rule traits are mutable WM state and the encoder runs on the saver thread (347-350); test: encoding reads no rule traits (487-488)."
 
 [[finding]]
 id = "F-16"
@@ -1073,7 +1130,7 @@ Verified at revision 106. The glossary and model impact row now qualify invocati
 
 [[finding]]
 id = "F-24"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The startup command window still ends at the next sequence in the documentation"
 detail = """
@@ -1091,6 +1148,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Confirmed: the overwrite window ends when the release runs, which F-21's FIFO contract lets a fault delay past the next sequence. Design revision 108 (hold section): the window runs until the release has run and the saved state has applied: the init file's load time, then until a drain reaches the release, normally the next sequence but a fault can delay it. The README states the release as the boundary. Swept: no other next-sequence boundary in the hold or README rows. No change to FIFO or retry mechanics."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified at revision 108. The hold section now uses the release running and saved state applying as the end of the overwrite window, explicitly allows a fault to delay it past the next sequence, and gives that same release boundary to the planned README (design.md:1270–1278). Replay the original case: after the first post-init sequence escapes before the drain, the queued rename and release retain their order. In a later healthy sequence the rename can be acknowledged while held and then overwritten when the release applies the saved state. The revised text describes that outcome, consistent with the FIFO and restore contracts (601–607, 1220–1227, 1325–1329, 1539–1541). This is a design-documentation verification.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

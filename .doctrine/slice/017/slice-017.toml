@@ -118,6 +118,26 @@ intent = "design-target"
 selector = "src/foreign/statx.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "src/model/mailbox.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/attributes.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/mailbox.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/context-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/session-script.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-002"

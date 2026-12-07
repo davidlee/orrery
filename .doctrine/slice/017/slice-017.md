@@ -49,15 +49,21 @@ In scope:
    change, and at stop (DEC-197, DEC-198). It writes only a text that
    decodes. Only `main` reads the file and runs the saver; a bare `start`
    neither restores nor saves (DEC-203).
-4. Restoring at startup: decode and seed the minter at start; apply at the
-   first manage after `main` releases its hold once the init file has loaded
-   (DEC-195, DEC-200); place each announced window by its identifier; prune
-   unmatched leaves.
+4. Restoring at startup: decode and seed the minter at start; apply when
+   `main`'s release, a mailbox item posted once the init file has loaded,
+   runs (DEC-195, DEC-200); place each announced window by its identifier;
+   prune unmatched leaves. WM-state edits made while held, by init forms or
+   control-socket commands, are replaced by the restore; this is documented,
+   not refused.
 5. A publish point as each manage sequence ends, in every stop phase and
    whether or not a step failed, that hands subscribers the old and new
    immutable snapshot when it changed (DEC-196, DEC-204); nothing is
    published while a restore is pending (DEC-202). Persistence is its first
    subscriber; the state feed (IMP-008) subscribes later.
+7. A mailbox drained one item at a time: an item that unwinds loses only
+   itself, the items after it keep their order, and the drain asks for one
+   more sequence when items remain. `main`'s one-shot release depends on
+   it. A stop stranded by an unwind is out of scope (ISS-021).
 6. Graceful degradation: a missing, unreadable or incompatible file, or one
    from another river session (by the identity of the socket the Wayland
    display names, links followed), means a fresh start, reported, never a
@@ -83,7 +89,10 @@ In scope:
 ### Affected surface
 
 - `src/wm/wm.lisp`: window struct gains the identifier; `manage` gains the
-  restore step, the hold on adoption and `publish-state`.
+  restore step, the hold on adoption, `drain` with its wakeup
+  (`send-manage-dirty`), and `publish-state` as every sequence ends.
+- `src/model/mailbox.lisp`: `drain` replaces `take-all` plus `run-contained`
+  in `manage`.
 - `src/river/river.lisp`: handle the `identifier` event.
 - `src/wm/context.lisp`, `src/wm/cell.lisp`: building contexts and cells from
   restored state.
@@ -93,8 +102,9 @@ In scope:
 - `src/foreign/statx.lisp`: the `statx(2)` binding for the socket identity.
 - `src/session/`: the saver thread; reading at start; `main` holds and
   releases the restore around the init file (DEC-200).
-- `README.md`: drop "their layout is lost"; note init forms that change WM
-  state run before restore.
+- `README.md`: drop "their layout is lost"; note that WM-state changes
+  made while held (init forms, control-socket commands) are replaced by the
+  restore, with the release as the boundary.
 - `t/`: see design § Verification.
 
 ### Risks, assumptions, open questions
@@ -138,6 +148,8 @@ In scope:
 ## Follow-Ups
 
 - IMP-008: subscribe to this slice's publish point rather than build another.
+- ISS-021: an unwind in a stop sequence strands river's stop (predates this
+  slice; the drain's wakeup covers queued items only).
 
 - IDE-014: surviving a whole-session restart; with IMP-033 and IDE-012 for
   where its orphans go.
