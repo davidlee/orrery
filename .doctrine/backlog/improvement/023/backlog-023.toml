@@ -5,10 +5,10 @@ id = 23
 slug = "rule-params-rule-owned-keys-or-per-rule-saved-params-across-rule-switches"
 title = "Rule params: rule-owned keys or per-rule saved params across rule switches"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-03"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = ["area:rules", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

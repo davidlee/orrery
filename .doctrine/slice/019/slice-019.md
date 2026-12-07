@@ -1,0 +1,124 @@
+# Centred master-stack: left/right/centre columns by :left-max, with rule-owned params
+
+## Context
+
+REQ-009 (master-stack layout) has three criteria; only the second (adjustable
+master width) is built. `master-stack` (`src/model/builtin-rules.lisp`) puts
+the master on the left at `:ratio`; there is no right or centre position, and
+"a new window becomes the master" is configurable only for a master-stack at
+the root (`*new-window-policy* :first`). IMP-080 records this, and its notes
+hold the sketch agreed with the user on 2026-12-07, choice by choice, with
+rejected options and reasons. This slice implements that sketch.
+
+The sketch adds a second master-stack param that must survive rule switches.
+`tree-set-rule` keeps a container's params on purpose (so `:ratio` survives a
+trip through overlay), but unrelated rules share key names: a `:ratio` left
+by one rule can break another (IMP-023). The user folded IMP-023 into this
+slice so the new param does not widen that hazard.
+
+```
+ children: [m  s1 … sn]      param :left-max k  (integer, or :all)
+ left column = min(k, n−1)   (k = :all → every stack child left)
+
+ ┌──┬─────┬──┐   towards m    → swap with the master (as today)
+ │s1│     │s2│   up at top    → top of the other column, k ∓ 1
+ │  │  m  ├──┤   down at end  → bottom of the other column, k ∓ 1
+ │  │     │s3│   (a hop never empties a column; there the move climbs)
+ └──┴─────┴──┘   entry moving right → top of left column, k unchanged
+```
+
+## Scope & Objectives
+
+From the IMP-080 sketch (each settled with the user unless marked):
+
+1. **Column model.** `master-stack` places three columns: left stack,
+   master, right stack. One new param, `:left-max` (k), caps the left
+   column at min(k, n−1) for integer k (the right column fills first, so a
+   single stack window keeps the master left); `:all` puts every stack
+   child left (master right). Centred: `:ratio` is the master width and the
+   side columns split the rest equally. Columns placed via `split-weighted`
+   (absorbs IMP-026 F-21). One pure `master-columns` function feeds the
+   placement and all four handlers.
+2. **Handlers over columns.** step, beside, entry and move-edge written once
+   over column adjacency. Moving towards the master swaps with it. Up at the
+   top / down at the bottom of a stack column hops to the same end of the
+   other column (a ring), changing k by one; a hop that would empty its
+   column climbs instead, so directional moves never change the number of
+   columns. Either master edge moves `:ratio`; both side columns stay equal.
+3. **Entry.** A window entering a centred container moving `:right` lands at
+   the top of the left column, k unchanged (a full column overflows its
+   bottom window to the top of the right column); moving `:left`, it joins
+   the right column. Side layouts keep today's entry.
+4. **Master slot may hold a container**, not necessarily an empty one.
+   Already possible through `:beside` grouping; pinned by a test.
+5. **Lone master** fills the area, as today.
+6. **New window becomes master (criterion 3).** A new `*new-window-policy*`
+   value, `:first-in-focused`: first in the container holding the focus.
+7. **`adjust-left-max` command** (agent default, unopposed): ±1 from the
+   *visible* left count; reaching every stack child stores `:all`; floor 0.
+   Bound in the default keymap.
+8. **Mirror.** A per-rule `:mirror` trait; the default reverses children
+   (DEC-161 as is). master-stack's swaps the columns: the master stays
+   master, each column keeps its order, k becomes the old right count.
+9. **Rule-owned params (IMP-023).** Settle rule-owned keys or per-rule saved
+   params, so params survive rule switches without unrelated rules reading
+   each other's keys; keep the `:ratio` round-trip test.
+
+New decisions expected at design:
+
+- Step handlers may answer with a rebuilt container (extends DEC-024's
+  handler vocabulary; move-edge handlers already do).
+- The `:mirror` trait (changes DEC-161's behaviour for master-stack).
+- The IMP-023 param scheme.
+
+## Non-Goals
+
+- Panes and master layouts as composed trees, persistent empty panes
+  (IDE-003; needs an ADR-004 revision).
+- A centred lone window on an ultrawide: the scrolling layout's job
+  (REQ-013).
+- A per-container "newcomer becomes master" param or window/container rules
+  (rejected for now; only on a felt need).
+- Declared param schemas and validation (IMP-055), a `set-param` command
+  (IMP-019), the swap cursor (IDE-002), the general geometry algebra
+  (IMP-051).
+- IMP-026 F-22 (`clamp-transfer` `:minimum`).
+
+## Risks, assumptions, open questions
+
+- **IMP-023 scheme and persistence.** SL-017 (restart survival, in design)
+  serialises trees, params included. A change to how params are stored must
+  be agreed with SL-017's design, or sequenced against it.
+- **Handler vocabulary.** A container answer from a step handler must pass
+  through the climb machinery (DEC-024, `climb-answer`) without confusing
+  "cannot move" (eq container) with "moved". Assumed workable, as move-edge
+  already does it.
+- **Entry overflow** is the user's pick "for now"; it may change.
+- **`:all` vs integer k**: `adjust-left-max` must normalise between them
+  without a stale large k needing several presses.
+
+## Verification / closure intent
+
+- Pure tests over `master-columns`, placement, the four handlers, hop, mirror
+  and `adjust-left-max` (STD-002: behaviour, not shape; fixtures per
+  STD-003; no dependence on default config, STD-001).
+- The `:ratio` and `:left-max` round trip through `cycle-rule`, and the
+  IMP-023 shared-key failure, as tests.
+- A test pinning a container in the master slot.
+- Zero warnings (POL-001); default-perturbation run green (POL-002).
+- REQ-009's three criteria covered.
+
+## Summary
+
+Make `master-stack` place its master left, right or centre with uneven side
+stacks, from one capped count that survives layout cycling and is changed by
+directional moves and one command; make "new window becomes master" work in
+any container; and give rules their own params.
+
+Affected surface: `src/model/builtin-rules.lisp`, `src/model/direction.lisp`,
+`src/model/resize.lisp`, `src/model/rule.lisp`, `src/model/tree.lisp`
+(params, mirror, `policy-position`), `src/model/geometry.lisp`,
+`src/commands/commands.lisp`, `src/wm/cell.lisp`, `src/packages.lisp`, and
+their tests.
+
+## Follow-Ups
