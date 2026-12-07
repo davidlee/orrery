@@ -67,7 +67,10 @@ From the IMP-080 sketch (each settled with the user unless marked):
    master, each column keeps its order, k becomes the old right count.
 9. **Rule-owned params (IMP-023).** One params entry per rule, keyed by the
    rule's name as a keyword; a rule sees only its own (DEC-206, DEC-207).
-   Keep the `:ratio` round-trip test.
+   The stored shape is one type, checked and copied by the `container`
+   constructor and checked by the restart decoder; flat params are a type
+   error. The restart-state format number goes up. Keep the `:ratio`
+   round-trip test.
 10. **Beside over columns.** Beside the master answers the top of the column
    on that side, else the newcomer becomes master; inserting into a full
    column overflows, `:left-max` unchanged (design inq-5).
