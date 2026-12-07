@@ -930,6 +930,12 @@ a keymap, makes RECONCILE-BINDINGS signal."
   "Wait until the WM has a seat; fail the test if none arrives."
   (is-eventually (in-wm (current-seat)) "river announced no seat"))
 
+(defun primary-seat-value (reader)
+  "READER applied to the primary seat on the WM thread, or NIL while the WM
+has no seat."
+  (in-wm (let ((seat (current-seat)))
+           (and seat (funcall reader seat)))))
+
 (defun current-seat-proxy ()
   "The proxy of the primary seat."
   (in-wm (seat-proxy (current-seat))))
@@ -978,13 +984,12 @@ decides it."
 
 (defun seat-binding (key-string)
   "The binding object the current seat holds for KEY-STRING, a key or a button, or NIL."
-  (in-wm (let ((seat (current-seat)))
-           (and seat (gethash (parse-key key-string) (seat-bindings seat))))))
+  (primary-seat-value
+   (lambda (seat) (gethash (parse-key key-string) (seat-bindings seat)))))
 
 (defun seat-binding-count ()
   "How many binding objects the current seat holds, or NIL without a seat."
-  (in-wm (let ((seat (current-seat)))
-           (and seat (hash-table-count (seat-bindings seat))))))
+  (primary-seat-value (lambda (seat) (hash-table-count (seat-bindings seat)))))
 
 (defun binding-object-p (object)
   "True when OBJECT is a river-xkb-binding-v1 or river-pointer-binding-v1 proxy."

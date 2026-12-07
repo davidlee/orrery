@@ -54,8 +54,7 @@
 
 (test recording-command-records-seat
   (with-session ()
-    (let ((proxy (wait-for (lambda () (in-wm (let ((seat (current-seat)))
-                                               (and seat (seat-proxy seat))))))))
+    (let ((proxy (wait-for (lambda () (primary-seat-value #'seat-proxy)))))
       (is-true proxy "river announced no seat")
       (with-recordings
         (in-wm (let ((*seat* (current-seat))) (record-seat)))

@@ -5,10 +5,10 @@ id = 16
 slug = "integration-helpers-a-current-seat-reader"
 title = "Integration helpers: a current-seat reader"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-03"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = ["area:testing", "scope:infra"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
