@@ -78,14 +78,17 @@ the drag session tests set themselves, never the shipped ones (STD-001)."
          ,@body))))
 
 (defun grab-ready-wm (&key (seats (list (make-seat :seat))) second-context
-                        (form '(share-h () a b)))
+                        (form '(share-h () a b)) floating)
   "A WM over 1000 by 600 whose cell is the tree literal FORM, by default a share-h
-of the adopted windows a and b; FORM may name c and d too. Its plan is stored by
+of the adopted windows a and b; FORM may name c and d too. FLOATING, a list of
+\(NAME BOX [MARKS]) as MAKE-TEST-WM's :FLOATING takes them but with the window
+a name, floats those windows as well. Its plan is stored by
 one MANAGE and drawn by one RENDER, so a grab can start; each seat of SEATS points
 at *GRAB-POINT*. With SECOND-CONTEXT a further context holds c and d. Run under
 WITH-DRAG-SESSION."
-  (let* ((windows (windows-by-name 'a 'b 'c 'd))
+  (let* ((windows (apply #'windows-by-name 'a 'b 'c 'd (mapcar #'first floating)))
          (wm (make-test-wm :tree (sublis windows form)
+                           :floating (sublis windows floating)
                            :focus (sublis windows '(a))
                            :seats seats :area '(0 0 1000 600)
                            :manager (make-instance 'rwm:river-window-manager-v1)

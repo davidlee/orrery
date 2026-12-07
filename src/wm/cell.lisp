@@ -94,8 +94,8 @@ a tree with a new group mints an id and destroys and creates a tab bar."
   (cell-%tree cell))
 
 (defun cell-plan (cell)
-  "The plan last evaluated from CELL's tree: the stored plan, shared with the
-cell, never to be modified."
+  "The plan last evaluated from CELL's tree and floating list: the stored plan,
+shared with the cell, never to be modified."
   (cell-%plan cell))
 
 (defun edit-tree (cell function)
@@ -181,11 +181,14 @@ return it."
   (shiftf (cell-%hint cell) nil))
 
 (defun evaluate-cell (cell area history style)
-  "The plan of CELL's tree in AREA with STYLE, where HISTORY is the focus
-history, most recent first; the empty plan without an AREA, or after warning
-when evaluation fails. Stores nothing."
+  "The rule plan of CELL's tree and floating list in AREA with STYLE, where
+HISTORY is the focus history, most recent first: the tiles, then the floats
+(see SHOW-FLOATING). The empty plan without an AREA, or after warning when
+evaluation fails. Stores nothing."
   (if area
-      (handler-case (evaluate (cell-%tree cell) area history style)
+      (handler-case
+          (show-floating (evaluate (cell-%tree cell) area history style)
+                         (floating-input cell))
         (error (condition)
           (warn "orrery: evaluating the layout failed: ~A" condition)
           (make-plan)))
@@ -200,10 +203,11 @@ fullscreen window covers. The constructor takes both and neither changes."
   (output-rect nil :read-only t))
 
 (defun replan (cell area history style &key zoom)
-  "Store and return the plan of CELL's tree in AREA, as EVALUATE-CELL computes
-it, shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is given (the zoom its
-active window's marks and client requests resolve to); the rule plan otherwise. The stored plan is emptied
-first, so a condition that escapes evaluation leaves it empty."
+  "Store and return the rule plan of CELL's tree and floating list in AREA, as
+EVALUATE-CELL computes it, shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is
+given (the zoom its active window's marks and client requests resolve to); the
+rule plan otherwise. The stored plan is emptied first, so a condition that
+escapes evaluation leaves it empty."
   (setf (cell-%plan cell) (make-plan))
   (setf (cell-%plan cell)
         (let ((plan (evaluate-cell cell area history style)))

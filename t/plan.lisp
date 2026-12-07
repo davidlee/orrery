@@ -147,10 +147,6 @@ for the duration as the rule function of RESULT-FN."
 
 ;;; Leaf step with a style: gap shares, reserved rings, hidden when too small
 
-(defun window-form (plan window)
-  "The placement of WINDOW in PLAN as (x y width height [:hidden])."
-  (placement-form (plan-placement plan window)))
-
 (test leaf-placement-insets-by-the-gap-shares-floor-first
   ;; an even gap: 2 on every side
   (is (equal '(2 2 6 6)
@@ -2004,3 +2000,258 @@ zoom the plan shows it in, and the operations for A in order.")
                                         '(elsewhere-too . :maximized)
                                         '(lost . :fullscreen-lost))
                              'out))))
+
+;;; leaf-insets: the amounts the leaf step insets a tile by
+
+(def-suite* floating-plans :in :unit)
+
+(test leaf-insets-are-the-gap-shares-plus-the-reserved-rings-top-right-bottom-left
+  ;; an odd gap gives the floor share before (top, left) and the ceiling after;
+  ;; an unreserved ring adds nothing
+  (is (equal '(6 7 7 6)
+             (multiple-value-list
+              (leaf-insets (test-style :inner-gap 7
+                                       :rings '((3 0 0) (9 0 0 nil)))))))
+  (is (equal '(7 7 7 7)
+             (multiple-value-list
+              (leaf-insets (test-style :inner-gap 8 :rings '((3 0 0)))))))
+  (is (equal '(0 0 0 0) (multiple-value-list (leaf-insets (test-style))))))
+
+;;; floating-tile and show-floating: the worked example. Usable area
+;;; (0 30 1920 1050), padding 4, inner gap 8, one reserved ring of 3 (insets of
+;;; 7), box (1/4 1/4 1/2 1/2): the padded area is (4 34 1912 1042), the scaled
+;;; box (482 589/2 956 521), which rounds, y edges 294.5 and 815.5 going to the
+;;; even 294 and 816, to the tile (482 294 956 522); less 7 on each side, the
+;;; placement (489 301 942 508).
+
+(defparameter *worked-area* (rect 0 30 1920 1050)
+  "The usable area of the floating worked example.")
+
+(test floating-tile-and-placement-of-the-worked-example
+  (let ((style (worked-float-style)))
+    (is (equal '(482 294 956 522)
+               (floated-tile-form '(1/4 1/4 1/2 1/2) *worked-area* style)))
+    (is (equal '(489 301 942 508)
+               (window-form (evaluated-plan '(share-h ())
+                                             :floating (floats-in-box 'f)
+                                             :area *worked-area* :style style)
+                             'f)))))
+
+(test a-full-box-gives-the-placement-a-maximised-window-gets
+  (dolist (padding '((4 4 4 4) (3 5 7 9)))
+    (let* ((style (worked-float-style :padding padding))
+           (floated (evaluated-plan '(share-h ()) :floating '((f (0 0 1 1) ()))
+                                    :area *worked-area* :style style))
+           (maximised (show-in-output
+                       (marked-plan '(share-h () a) '((a :maximized :on))
+                                    :history '(a) :area *worked-area*
+                                    :style style))))
+      (is (equal (window-form maximised 'a) (window-form floated 'f))
+          "padding ~S" padding))))
+
+(test a-full-box-under-padding-that-pushes-the-area-out-is-clamped-and-a-maximised-window-is-not
+  ;; padding left 1500, right -1500: the padded area is (1500 0 1000 600), past
+  ;; the usable area (0 0 1000 600). Placement x 1507 is moved to 968, 32 px
+  ;; from the right edge; the maximised window keeps 1507.
+  (let* ((area (rect 0 0 1000 600))
+         (style (worked-float-style :padding '(0 -1500 0 1500)))
+         (floated (evaluated-plan '(share-h ()) :floating '((f (0 0 1 1) ()))
+                                  :area area :style style))
+         (maximised (show-in-output
+                     (marked-plan '(share-h () a) '((a :maximized :on))
+                                  :history '(a) :area area :style style))))
+    (is (equal '(968 7 986 586) (window-form floated 'f)))
+    (is (equal '(1507 7 986 586) (window-form maximised 'a)))))
+
+;;; The clamp. Style: the worked one (insets 7, float-margin 32). Each row is a
+;;; box, its tile and placement before the clamp, and the tile after it.
+
+(defun clamped-tile-and-placement (box area style)
+  "(values TILE PLACEMENT), as (x y width height) each, of the float of BOX, a
+list of fractions, in AREA with STYLE."
+  (values (floated-tile-form box area style)
+          (window-form (evaluated-plan '(share-h ()) :floating `((f ,box ()))
+                                        :area area :style style)
+                        'f)))
+
+(test a-box-hanging-off-an-edge-keeps-float-margin-pixels-of-its-placement-inside
+  ;; Area (0 30 1920 1050), padded (4 34 1912 1042). Per row: box, tile before
+  ;; the clamp, the placement before it (the tile less 7), then the answer.
+  (let ((style (worked-float-style)))
+    (loop for (name box tile placement) in
+          '(;; right: (1916 294 956 522), (1923 301 942 508); max placement x
+            ;; 1920 - 32 = 1888, so dx = -35. Measured on the padded area it
+            ;; would be 1884.
+            ("right" (1 1/4 1/2 1/2) (1881 294 956 522) (1888 301 942 508))
+            ;; left: (-952 294 956 522), (-945 301 942 508); min placement x
+            ;; 0 - 942 + 32 = -910, so dx = +35
+            ("left" (-1/2 1/4 1/2 1/2) (-917 294 956 522) (-910 301 942 508))
+            ;; top: (482 -487 956 521), (489 -480 942 507); min placement y
+            ;; 30 - 507 + 32 = -445, so dy = +35
+            ("top" (1/4 -1/2 1/2 1/2) (482 -452 956 521) (489 -445 942 507))
+            ;; bottom: (482 1076 956 521), (489 1083 942 507); max placement y
+            ;; 30 + 1050 - 32 = 1048, so dy = -35
+            ("bottom" (1/4 1 1/2 1/2) (482 1041 956 521) (489 1048 942 507)))
+          do (multiple-value-bind (actual-tile actual-placement)
+                 (clamped-tile-and-placement box *worked-area* style)
+               (is (equal tile actual-tile) "~A: tile" name)
+               (is (equal placement actual-placement) "~A: placement" name)))))
+
+(test the-clamp-rounds-the-tile-first-and-measures-the-placement-not-the-tile
+  ;; Area (0 0 1001 601), padded (4 4 993 593): fractional scaled rects.
+  ;;
+  ;; left, box (-1/2 1/4 1/2 1/2): scaled (-985/2 609/4 993/2 593/2), x edges
+  ;; -492.5 and 4 round (half to even) to -492 and 4: tile (-492 152 496 297),
+  ;; placement x -485 w 482, min placement x 0 - 482 + 32 = -450, dx = +35.
+  ;;   answer                               (-457 152 496 297)
+  ;;   clamp before rounding (x -485.5, w 482.5 -> dx 35, scaled x -457.5
+  ;;   rounds to -458, w 497)               (-458 152 497 297)
+  ;;   clamp measured on the tile (min x -464) (-464 152 496 297)
+  ;;
+  ;; bottom, box (1/4 1 1/2 1/2): scaled (1009/4 597 993/2 593/2), y edges 597
+  ;; and 893.5 -> 597 and 894: tile (252 597 497 297), placement y 604 h 283,
+  ;; max placement y 601 - 32 = 569, dy = -35.
+  ;;   answer                               (252 562 497 297)
+  ;;   clamp before rounding (scaled y 562, h 296.5: edges 562, 858.5 -> 858,
+  ;;   h 296)                               (252 562 497 296)
+  ;;   clamp measured on the tile (max y 569) (252 569 497 297)
+  (let ((area (rect 0 0 1001 601))
+        (style (worked-float-style)))
+    (multiple-value-bind (tile placement)
+        (clamped-tile-and-placement '(-1/2 1/4 1/2 1/2) area style)
+      (is (equal '(-457 152 496 297) tile))
+      (is (equal '(-450 159 482 283) placement)))
+    (multiple-value-bind (tile placement)
+        (clamped-tile-and-placement '(1/4 1 1/2 1/2) area style)
+      (is (equal '(252 562 497 297) tile))
+      (is (equal '(259 569 483 283) placement)))))
+
+(test a-placement-narrower-than-the-margin-stays-wholly-inside
+  ;; Area (0 0 1000 600), no padding, insets 7. Box (-1/10 1/4 3/125 1/2): tile
+  ;; (-100 150 24 300), placement (-93 157 10 286). The margin is capped at the
+  ;; placement's 10, so x moves to 0 (dx +93); uncapped it would stop at 22.
+  (multiple-value-bind (tile placement)
+      (clamped-tile-and-placement '(-1/10 1/4 3/125 1/2) (rect 0 0 1000 600)
+                                  (worked-float-style :padding '(0 0 0 0)))
+    (is (equal '(-7 150 24 300) tile))
+    (is (equal '(0 157 10 286) placement))))
+
+(test an-area-narrower-than-the-margin-caps-the-margin-and-stays-inside
+  ;; Area (100 0 20 600), no padding. Box (2 1/4 3 1/2): tile (140 150 60 300),
+  ;; placement (147 157 46 286). The margin is capped at the area's 20, so the
+  ;; placement stops at x 100 (dx -47), with 20 px inside; uncapped it would
+  ;; stop at 88.
+  (multiple-value-bind (tile placement)
+      (clamped-tile-and-placement '(2 1/4 3 1/2) (rect 100 0 20 600)
+                                  (worked-float-style :padding '(0 0 0 0)))
+    (is (equal '(93 150 60 300) tile))
+    (is (equal '(100 157 46 286) placement))))
+
+(test the-clamp-never-changes-a-tiles-size
+  (let ((area (rect 0 0 1001 601))
+        (style (worked-float-style)))
+    (dolist (box '((-1/2 1/4 1/2 1/2) (1/4 1 1/2 1/2) (1 1 1/3 1/3) (-2 -2 1 1)))
+      (let ((unclamped (round-rect (scale-rect (apply #'rect box)
+                                               (padded-area area style))))
+            (clamped (floating-tile (apply #'rect box) area style)))
+        (is (equal (list (rect-width unclamped) (rect-height unclamped))
+                   (list (rect-width clamped) (rect-height clamped)))
+            "box ~S" box)))))
+
+(test the-same-box-in-a-smaller-area-gives-a-proportionally-smaller-placement
+  (let ((style (test-style :float-margin 32))
+        (box '((f (1/4 1/4 1/2 1/2) ()))))
+    (is (equal '(250 150 500 300)
+               (window-form (evaluated-plan '(share-h ()) :floating box
+                                             :area (rect 0 0 1000 600) :style style)
+                             'f)))
+    (is (equal '(125 75 250 150)
+               (window-form (evaluated-plan '(share-h ()) :floating box
+                                             :area (rect 0 0 500 300) :style style)
+                             'f)))))
+
+(test a-float-is-hidden-only-when-its-insets-leave-no-area
+  ;; tile (0 0 10 6), the insets 7: no placement area. A float beside a hidden
+  ;; tile of the tree is placed visible.
+  (let ((style (worked-float-style :padding '(0 0 0 0))))
+    (is (equal '(7 7 0 0 :hidden)
+               (window-form (evaluated-plan '(share-h ())
+                                             :floating '((f (0 0 1/100 1/100) ()))
+                                             :area *wide-area* :style style)
+                             'f))))
+  (let ((plan (evaluated-plan '(overlay () (share-h () a b) (share-h () c d))
+                              :floating (floats-in-box 'f) :area *wide-area*
+                              :style (worked-float-style))))
+    (is (not (placement-visible-p (plan-placement plan 'c))) "fixture: c hidden")
+    (is (placement-visible-p (plan-placement plan 'f)))))
+
+;;; show-floating
+
+(test show-floating-without-floating-input-changes-no-entry
+  (let* ((style (worked-float-style))
+         (plan (evaluated-plan '(share-h () a (share-v () b c)) :area *wide-area*
+                                                                :history '(c)
+                                                                :style style))
+         (shown (show-floating plan '())))
+    (is (equal (windows-literal plan) (windows-literal shown)))
+    (is (equal (mapcar #'container-entry-form (plan-containers plan))
+               (mapcar #'container-entry-form (plan-containers shown))))
+    (is (null (plan-floating shown)))
+    (is (eq (plan-tree plan) (plan-tree shown)))))
+
+(test show-floating-records-its-input-in-stored-order-not-stacking-order
+  ;; f was focused after g, so g stacks below f; the input is recorded as given
+  (let* ((style (worked-float-style))
+         (history '(f g))
+         (tree (stamped '(share-h () a b)))
+         (plan (evaluate tree *wide-area* history style))
+         (input (boxed-floating-input (floats-in-box 'f 'g)))
+         (shown (show-floating plan input)))
+    (is (equal '(a b g f) (mapcar #'car (plan-windows shown))) "fixture: stacked")
+    (is (equal (mapcar #'car input) (mapcar #'car (plan-floating shown))))
+    (is (plan-current-p shown tree input *wide-area* history style))))
+
+(test floats-follow-the-tiles-ordered-by-recency-never-focused-first-in-stored-order
+  ;; f1 f3 f5 f6 f7 were never focused (five equal keys between focused ones,
+  ;; for a sort that is not stable); f4 was focused after f2.
+  (let* ((style (worked-float-style))
+         (history '(f4 a f2))
+         (order (lambda (windows)
+                  (mapcar #'car
+                          (plan-windows
+                           (evaluated-plan '(share-h () a b)
+                                           :floating (apply #'floats-in-box windows)
+                                           :history history :area *wide-area*
+                                           :style style))))))
+    (is (equal '(a b f1 f3 f5 f6 f7 f2 f4)
+               (funcall order '(f1 f2 f3 f4 f5 f6 f7))))
+    (is (equal '(a b f7 f6 f5 f3 f1 f2 f4)
+               (funcall order '(f7 f6 f5 f4 f3 f2 f1)))
+        "stored order decides among the never-focused")))
+
+(test a-plan-of-an-empty-tree-with-one-float-has-its-entry-tree-and-padded-area
+  (let* ((style (worked-float-style))
+         (plan (evaluated-plan '(share-h ()) :floating (floats-in-box 'f)
+                                             :area *wide-area* :style style)))
+    (is (null (plan-containers plan)) "fixture: no container entry")
+    (is (equal '((f 259 159 482 282)) (windows-literal plan)))
+    (is (container-p (plan-tree plan)))
+    (is (equal '(4 4 992 592)
+               (rect-form (padded-area (plan-area plan) (plan-style plan)))))))
+
+(test show-floating-signals-unsendable-float-naming-the-window
+  ;; box (1/4 1/4 1/2 1/2) in a 5e9 wide area: x edge 3.75e9 exceeds 2^31 - 1
+  (let* ((style (test-style :float-margin 32))
+         (plan (evaluate (stamped '(share-h ())) (rect 0 0 5000000000 600) '()
+                         style)))
+    (is (eq 'f (handler-case
+                   (progn (show-floating plan (boxed-floating-input
+                                               (floats-in-box 'f)))
+                          :returned)
+                 (unsendable-float (condition) (unsendable-float-window condition)))))
+    (is (placement-visible-p
+         (plan-placement (evaluated-plan '(share-h ()) :floating (floats-in-box 'f)
+                                                       :area (rect 0 0 1000 600)
+                                                       :style style)
+                         'f))
+        "the same box in an ordinary area is sendable")))

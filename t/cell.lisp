@@ -910,3 +910,83 @@ no other."
         (edit-marks cell 'z (lambda (marks) (with-mark marks :fullscreen :on)))
         (is (eq tree (cell-tree cell)))
         (is (equal entries (mapcar #'car (floating-input cell))))))))
+
+;;; evaluate-cell with floats: tiles, then floats
+
+(defparameter *floating-cell-style* (worked-float-style)
+  "The style of the floating cell tests: insets of 7, so a tile in a 396 wide
+cell half is placed (11 11 382 578).")
+
+(test evaluate-cell-answers-the-tiles-then-the-floats-and-records-the-floating
+  ;; *REPLAN-AREA* (0 0 800 600), padded (4 4 792 592): a and b are 396 wide;
+  ;; f's box (1/4 1/4 1/2 1/2) gives the tile (202 152 396 296).
+  (destructuring-bind (f) (adopted-windows :f)
+    (let* ((cell (cell-with-floats '(share-h () a b) (floats-in-box f)))
+           (plan (evaluate-cell cell *replan-area* '() *floating-cell-style*)))
+      (is-plan `((a 11 11 382 578) (b 407 11 382 578) (,f 209 159 382 282)) plan)
+      (is (plan-current-p plan (cell-tree cell) (floating-input cell)
+                          *replan-area* '() *floating-cell-style*)))))
+
+(test evaluate-cell-without-an-area-has-no-entry-for-a-float
+  (destructuring-bind (f) (adopted-windows :f)
+    (let* ((cell (cell-with-floats '(share-h () a b) (floats-in-box f)))
+           (plan :unset)
+           (warnings (warnings-from
+                      (lambda ()
+                        (setf plan (evaluate-cell cell nil '()
+                                                  *floating-cell-style*))))))
+      (is (null warnings))
+      (is (null (plan-windows plan)))
+      (is (null (plan-placement plan f))))))
+
+(test evaluate-cell-with-a-failing-rule-warns-and-has-no-entry-for-a-float
+  (with-rules ((root))
+    (destructuring-bind (f) (adopted-windows :f)
+      (let ((cell (cell-with-floats (list root nil 'a 'b) (floats-in-box f)))
+            (plan :unset))
+        (with-rule-functions ((root (lambda (children params rect active)
+                                      (declare (ignore children params rect active))
+                                      (error "orrery-test-rule-boom"))))
+          (let ((warnings (warnings-from
+                           (lambda ()
+                             (setf plan (evaluate-cell cell *replan-area* '()
+                                                       *floating-cell-style*))))))
+            (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)))
+        (is (null (plan-windows plan)))
+        (is (null (plan-placement plan f)))))))
+
+(test evaluate-cell-with-an-unsendable-float-warns-and-is-the-empty-plan
+  ;; the tree is empty, so no rule can be the cause; the same cell in an
+  ;; ordinary area gives the float's entry
+  (destructuring-bind (f) (adopted-windows :f)
+    (let ((cell (cell-with-floats '(share-h ()) (floats-in-box f)))
+          (plan :unset))
+      (is (plan-placement (evaluate-cell cell *replan-area* '() *floating-cell-style*)
+                          f)
+          "fixture: the float has an entry in an ordinary area")
+      (let ((warnings (warnings-from
+                       (lambda ()
+                         (setf plan (evaluate-cell cell (rect 0 0 5000000000 600)
+                                                   '() *floating-cell-style*))))))
+        (is (= 1 (length warnings)) "expected one warning, got ~S" warnings))
+      (is (null (plan-windows plan)))
+      (is (null (plan-placement plan f)))
+      (is (null (arrange-operations plan)) "a :propose was made"))))
+
+(test the-clamp-is-recomputed-for-each-area-and-the-stored-box-is-kept
+  ;; box (1 1/4 1/2 1/2) hangs off the right edge. In (0 30 1920 1050) the
+  ;; placement is moved to x 1920 - 32 = 1888; in (0 0 1001 601) its tile
+  ;; (997 152 497 297) has placement x 1004, moved to 1001 - 32 = 969.
+  (destructuring-bind (f) (adopted-windows :f)
+    (let* ((cell (cell-with-floats '(share-h ()) `((,f (1 1/4 1/2 1/2) ()))))
+           (box (floating-box cell f)))
+      (is (equal '(1888 301 942 508)
+                 (window-form (evaluate-cell cell (rect 0 30 1920 1050) '()
+                                             *floating-cell-style*)
+                              f)))
+      (is (equal '(969 159 483 283)
+                 (window-form (evaluate-cell cell (rect 0 0 1001 601) '()
+                                             *floating-cell-style*)
+                              f)))
+      (is (eq box (floating-box cell f)))
+      (is (equalp (rect 1 1/4 1/2 1/2) (floating-box cell f))))))

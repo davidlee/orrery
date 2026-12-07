@@ -49,16 +49,17 @@ is its start plus that delta."
   "DRAG after writing TREE: a new drag whose last tree is TREE."
   (drag-updated drag :last-tree tree))
 
-(defun drag-live-p (drag &key cell tree area history style locked-p window-closed-p)
+(defun drag-live-p (drag &key cell tree floating area history style
+                                 locked-p window-closed-p)
   "True when DRAG may still act: CELL is DRAG's cell, TREE is EQ the tree it
-last wrote, AREA, HISTORY and STYLE equal the plan's, the WM is not LOCKED-P
-and its window is neither WINDOW-CLOSED-P nor absent from TREE."
+last wrote, FLOATING, AREA, HISTORY and STYLE equal the plan's, the WM is not
+LOCKED-P and its window is neither WINDOW-CLOSED-P nor absent from TREE."
   (let ((plan (drag-plan drag)))
     (and (not locked-p)
          (not window-closed-p)
          (eq cell (drag-cell drag))
          (eq tree (drag-last-tree drag))
-         (plan-current-p plan (plan-tree plan) '() area history style)
+         (plan-current-p plan (plan-tree plan) floating area history style)
          (lineage tree (drag-window drag)))))
 
 (defun drag-target (drag)

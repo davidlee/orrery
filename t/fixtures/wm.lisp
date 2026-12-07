@@ -74,9 +74,9 @@ rect of fractions: one that may float."
 WINDOW a window struct, BOX a list (x y width height) of fractions, which is
 set as the window's floating box, and MARKS its marks as a floating entry. The
 cell must not hold the windows. Return CELL."
-  (loop for (window box marks) in floating
-        do (setf (floating-box cell window) (apply #'rect box))
-           (add-floating cell (child window 1 marks)))
+  (loop for (child . box) in (boxed-floating-input floating)
+        do (setf (floating-box cell (child-item child)) box)
+           (add-floating cell child))
   cell)
 
 (defun cell-with-floats (tree floating)

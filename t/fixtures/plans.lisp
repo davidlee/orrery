@@ -2,10 +2,31 @@
 
 (in-package #:orrery/tests)
 
-(defun evaluated-plan (form &key history (area *tile*) (style (make-style)))
+(defun boxed-floating-input (specs)
+  "The floating input of SPECS, (WINDOW BOX [MARKS]) each as MAKE-TEST-WM's
+:FLOATING takes them, BOX a list of fractions (x y width height):
+\((child . box-rect) ...), each child at weight 1 carrying its marks."
+  (loop for (window box marks) in specs
+        collect (cons (child window 1 marks) (apply #'rect box))))
+
+(defun evaluated-plan (form &key history (area *tile*) (style (make-style)) floating)
   "The plan EVALUATE builds in AREA, with STYLE, from FORM: a tree, or a tree
-literal that is stamped first, so its containers have ids."
-  (evaluate (if (container-p form) form (stamped form)) area history style))
+literal that is stamped first, so its containers have ids. With FLOATING, specs
+as for BOXED-FLOATING-INPUT, the plan SHOW-FLOATING makes of it."
+  (let ((plan (evaluate (if (container-p form) form (stamped form))
+                        area history style)))
+    (if floating
+        (show-floating plan (boxed-floating-input floating))
+        plan)))
+
+(defun window-form (plan window)
+  "The placement of WINDOW in PLAN as (x y width height [:hidden])."
+  (placement-form (plan-placement plan window)))
+
+(defun floated-tile-form (box area style)
+  "The tile FLOATING-TILE gives BOX, a list of fractions (x y width height), in
+AREA with STYLE, as (x y width height)."
+  (rect-form (floating-tile (apply #'rect box) area style)))
 
 (defparameter *wide-area* (rect 0 0 1000 600)
   "The area of the leaf step's worked case.")

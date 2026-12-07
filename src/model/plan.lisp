@@ -4,8 +4,9 @@
 ;;;; plan.
 ;;;;
 ;;;; A plan has eight parts: its window entries, an alist
-;;;; ((window . placement) ...) in tree order, each placement's rect its tile
-;;;; rounded to integers, then inset by the gap share and reserved rings; its
+;;;; ((window . placement) ...) in tree order for the tiles, then the floats
+;;;; bottom to top, each placement's rect its tile rounded to integers, then
+;;;; inset by the gap share and reserved rings; its
 ;;;; container entries, one per container with children, in tree pre-order,
 ;;;; each with the rect its rule laid out and the content left after its
 ;;;; reserve; the tree it was evaluated from; the floating input,
@@ -25,8 +26,9 @@
 ;;; The plan
 
 (defstruct (plan (:copier nil))
-  "What evaluating a tree answers. WINDOWS: ((window . placement) ...) in tree
-order. CONTAINERS: one container-entry per container with children, in tree
+  "What evaluating a tree answers. WINDOWS: ((window . placement) ...), the
+tiles in tree order then the floats bottom to top. CONTAINERS: one
+container-entry per container with children, in tree
 pre-order. TREE: the tree EVALUATE was given. FLOATING: ((child . box) ...),
 the floating input the plan was shown with. STYLE: the style the plan was
 evaluated with. AREA: the rect it was evaluated in. HISTORY: the focus history
@@ -227,17 +229,21 @@ when CONTAINER has no entry in PLAN."
 
 ;;; Leaf step
 
+(defun leaf-insets (style)
+  "The (values top right bottom left) STYLE insets a tile by: the gap share
+before (top, left) or after (right, bottom), plus the reserved ring width."
+  (multiple-value-bind (before after) (gap-shares style)
+    (let ((ring (reserved-width style)))
+      (values (+ before ring) (+ after ring) (+ after ring) (+ before ring)))))
+
 (defun leaf-placement (rect visible-p style)
   "The placement of a window given its tile RECT: rounded by round-rect, then
-inset by STYLE's gap share plus reserved ring width, whole pixels (the floor
-share left and top, the ceiling share right and bottom). Visible when VISIBLE-P
-and the result has area; a hidden placement keeps the inset rect."
-  (multiple-value-bind (before after) (gap-shares style)
-    (let* ((ring (reserved-width style))
-           (inset (inset-rect (round-rect rect)
-                              (+ before ring) (+ after ring)
-                              (+ after ring) (+ before ring))))
-      (placement inset (and visible-p (has-area-p inset))))))
+inset by LEAF-INSETS, whole pixels (the floor share left and top, the ceiling
+share right and bottom). Visible when VISIBLE-P and the result has area; a
+hidden placement keeps the inset rect."
+  (let ((inset (multiple-value-call #'inset-rect (round-rect rect)
+                                    (leaf-insets style))))
+    (placement inset (and visible-p (has-area-p inset)))))
 
 (defun border-box (window-rect style)
   "WINDOW-RECT grown by STYLE's reserved ring width on every side. A window
@@ -351,6 +357,53 @@ invalid-placements when a rule's or a reserve's result cannot be used."
                :style style
                :area area
                :history history)))
+
+;;; Floating: a box placed as a tile
+
+(define-condition unsendable-float (error)
+  ((window :initarg :window :reader unsendable-float-window))
+  (:report (lambda (condition stream)
+             (format stream "The floating tile of ~S cannot be sent to river."
+                     (unsendable-float-window condition))))
+  (:documentation "A float's tile is outside river's signed 32-bit range."))
+
+(defun floating-tile (box area style)
+  "The tile of BOX, a rect of fractions, in AREA with STYLE: BOX scaled onto the
+padded area, rounded, inset by LEAF-INSETS to its placement, then moved so the
+placement keeps STYLE's float margin inside AREA. Integer for an integer
+AREA; the clamp only moves. BOX is not modified."
+  (let* ((tile (round-rect (scale-rect box (padded-area area style))))
+         (placement (multiple-value-call #'inset-rect tile (leaf-insets style))))
+    (multiple-value-bind (dx dy)
+        (clamp-offset placement area (style-float-margin style))
+      (rect (+ (rect-x tile) dx) (+ (rect-y tile) dy)
+            (rect-width tile) (rect-height tile)))))
+
+(defun show-floating (plan floating)
+  "PLAN with one window entry per floating entry of FLOATING, ((child . box)
+...) appended after the tiles, bottom to top, and FLOATING recorded. Each float
+is placed by FLOATING-TILE in PLAN's area with PLAN's style, always visible; it
+is ordered by focus recency in PLAN's history, least recent first, never-focused
+entries first in stored order and the sort stable. Signals unsendable-float when
+a float's tile cannot be sent. An empty FLOATING changes no entry."
+  (let* ((positions (history-positions (plan-history plan)))
+         (ordered (stable-sort
+                   (copy-list floating) #'>
+                   :key (lambda (entry)
+                          (or (and positions
+                                   (gethash (child-item (car entry)) positions))
+                              most-positive-fixnum))))
+         (entries (loop for (child . box) in ordered
+                        for tile = (floating-tile box (plan-area plan)
+                                                  (plan-style plan))
+                        do (unless (sendable-rect-p tile)
+                             (error 'unsendable-float
+                                    :window (child-item child)))
+                        append (item-entries (child-item child) tile t
+                                             (plan-history plan)
+                                             (plan-style plan)))))
+    (plan-with plan :windows (append (plan-windows plan) entries)
+               :floating floating)))
 
 (defun plan-placement (plan window)
   "The placement of WINDOW in PLAN, or nil."

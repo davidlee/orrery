@@ -75,3 +75,11 @@ differs from one placed without any of them."
               :float-shadow '((2 5) #x33445566)
               :padding '(4 6 8 10) :inner-gap 8
               :rings '((2 #xff0000ff #x00ff00ff))))
+
+(defun worked-float-style (&rest keys)
+  "The style of the floating worked example: padding 4 on every side, inner gap
+8, one reserved ring of 3 (so a tile is inset by 7 on every side) and a
+float-margin of 32; KEYS (test-style keywords) override it."
+  (apply #'test-style
+         (append keys (list :padding '(4 4 4 4) :inner-gap 8
+                            :rings '((3 0 0)) :float-margin 32))))

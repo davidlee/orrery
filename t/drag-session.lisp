@@ -520,3 +520,59 @@ other tiles."
               (total-motion-to (seat-drag secondary) *over-b*))))
       (is (equal '(:grabbed :grabbed :grabbed :grabbed :target :target :target :target)
                  (swap-roles (run-command wm #'orrery.wm::wm-desired-chrome wm)))))))
+
+;;; Floats and the liveness of a swap drag (SL-016 PHASE-03). The float sits in
+;;; the top left corner of GRAB-READY-WM's 1000 by 600 output, (0 0 100 60), so
+;;; neither *GRAB-POINT* nor *OVER-B* lies over it: until floats are refused as
+;;; targets a point over one would hit it like a tile.
+
+(defparameter *corner-float* '((f (0 0 1/10 1/10) (:fullscreen :on)))
+  "A float of grab-ready-wm's: f in the top left corner, marked fullscreen.")
+
+(defmacro with-grabbed-swap ((wm seat) &body body)
+  "Run BODY with WM a GRAB-READY-WM holding *CORNER-FLOAT*, SEAT its first seat
+holding a swap drag of a that the next sequence leaves running."
+  `(with-drag-session
+     (let* ((,wm (grab-ready-wm :floating *corner-float*))
+            (,seat (first (wm-seats ,wm))))
+       (is (drag-p (grabbed ,wm ,seat #'drag-swap)) "fixture: no swap drag")
+       (is (null (calls-named :op-end (manage-after-posting ,wm)))
+           "fixture: the drag was not live")
+       ,@body)))
+
+(defun clears-the-floats-mark (wm)
+  "A mailbox item for WM's float f in which its client leaves fullscreen,
+clearing the user's :fullscreen mark."
+  (lambda () (orrery.wm::client-requests wm (window-in wm 'f) :fullscreen nil)))
+
+(defun requests-another-zoom (wm)
+  "A mailbox item for WM's float f in which its client asks to maximise, which
+it has no mark to clear: it sets the request flag only."
+  (lambda () (orrery.wm::client-requests wm (window-in wm 'f) :maximized t)))
+
+(test a-floats-box-change-ends-the-swap-drag-in-the-sequence-that-replans
+  (with-grabbed-swap (wm seat)
+    (setf (floating-box (current-cell wm) (window-in wm 'f)) (rect 0 0 1/5 1/5))
+    (let ((sent (manage-after-posting wm)))
+      (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+      (is (eq :ending (seat-drag seat))))))
+
+(test a-floats-cleared-mark-ends-the-swap-drag-in-the-sequence-that-replans
+  (with-grabbed-swap (wm seat)
+    (let ((sent (manage-after-posting wm (clears-the-floats-mark wm))))
+      (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+      (is (eq :ending (seat-drag seat))))))
+
+(test a-floats-mark-cleared-ahead-of-the-release-in-its-sequence-refuses-the-drop
+  (with-grabbed-swap (wm seat)
+    (let* ((before (cell-tree (current-cell wm)))
+           (sent (drop-sent wm seat *over-b* (clears-the-floats-mark wm))))
+      (is (eq before (cell-tree (current-cell wm))) "the drop swapped")
+      (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))
+
+(test a-flag-only-request-ahead-of-the-release-in-its-sequence-leaves-the-drop-live
+  ;; it clears no mark, so the drop acts on the plan the user saw
+  (with-grabbed-swap (wm seat)
+    (let ((sent (drop-sent wm seat *over-b* (requests-another-zoom wm))))
+      (is (equal '(share-h () b a) (proxy-form wm)) "the drop did not swap")
+      (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))
