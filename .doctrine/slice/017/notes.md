@@ -6,9 +6,12 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · plan (design locked, run rev 115)
+fresh-as-of: 2026-12-07 · plan authored and reviewed; awaiting user approval
 
 ### Produced
+- plan.toml / plan.md — 12 phases, bottom-up by layer (codec 01-02, drain 03, publish 04, paths/identity 05, saver 06, restore 07, hold 08, reading 09, composition 10, headless restart 11, kill + closure 12); phase sheets materialised
+- commitment-ledger.toml — 458 rows (448 design, 10 RV-074 routed), satisfaction and proofs filled, 13 deferred (reconcile records, ISS-021, the accepted gap limit); four realisation variances (runtime-file-path in its own file; failed-restore report split WM/saver; reader's handler from lstat; reader takes a set-aside function, not the saver)
+- RV-076 (commitments, 11 findings) and RV-077 (sequencing, 22) — plan reviews by two pi judgement sessions over three rounds; all repaired and verified, RV-076 F-6 tolerated; both concluded
 - design.md — eight sections; LOCKED at design-run rev 114 (user: "conducted, design accepted, lock it"; review-disposed conducted RV-074; adversarial attestations from RV-074, human attestations on the user's acceptance). Revised to rev 108 in review. Revs 81-92: the F-16/F-17 repair in the simpler shape the user chose (mailbox `drain`; `build-restore` handled, `install-restore` in `:no-error`), three pi rounds, and Codex's rev-88 pass (commits 6e5b7868..c1d794be). Revs 93-98: the drain owns the wakeup (`on-stranded` on an item's abnormal exit, bounded by progress; `send-manage-dirty`), replacing `request-manage-after-unwind`, after Codex's rev-92 contest of F-18; two pi rounds (seam adversary)
 - DEC-201..DEC-204 — settled earlier; amendment notes appended to DEC-193, DEC-195, DEC-196, DEC-197, DEC-199, DEC-200
 - DEC-196 — the user accepted the design's three refinements (focus list by value; late subscriber called with `(nil last)`; window facts copied, no slot read off-thread); refinement note appended to DEC-196
@@ -25,6 +28,8 @@ fresh-as-of: 2026-12-07 · plan (design locked, run rev 115)
 
 ### Open
 - Further review passes (run step review.passes, written after RV-074's last pass): none needed before lock. RV-074 ran 101 rounds over 24 findings, all verified; the last three Codex rounds found only wording overclaims. What a further pass would probe, left to implementation and audit instead: (a) a nonlocal `throw` or async interrupt inside a state subscriber still leaves `publish-state` abnormally (pi, F-6 residual; inference); (b) the drain's bound rests on "no mailbox item posts to the mailbox" — a code review should hold any new `post` to it; (c) the kill test's launch helper needs an `XDG_RUNTIME_DIR` argument (pi, F-5; inference).
+- notes § Open (a)-(c) are now plan criteria: (a) PHASE-04/VA-1, (b) PHASE-03/EX-6 and PHASE-10/VA-1, (c) PHASE-12/EX-1
+- Weak verdicts accepted in the commitment ledger: C-098, C-122, C-184, C-219, C-220 (inventory at reconcile), C-292
 - `review_pass STALE` in the design envelope is RV-074's source-file cache (another session's edits), not the design
 - DEC-195, DEC-200 — the design now refines how the release reaches the WM (a single post; survives an earlier item's unwind through `drain`); note owed at reconcile with the other refinements in design.md § Code impact and governance
 - SL-016 — implementation in progress in another session; the codec's cell shape rests on its locked design
