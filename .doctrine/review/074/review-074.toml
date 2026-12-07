@@ -647,7 +647,7 @@ Control. The incorrect candidate the check must reject: an encoder whose output 
 
 [[finding]]
 id = "F-16"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A skipped mailbox item can lose the one-shot release and leave startup held"
 detail = """
@@ -657,14 +657,32 @@ SBCL replay with the current mailbox functions: posted an earlier thunk that rai
 
 Inference: if a binding or other earlier mailbox item exhausts the control stack in the drain containing the release, River can skip that event and continue with the only release discarded. The init has already returned, but ongoing sequences still adopt and publish nothing while held (design.md:1154–1164). This happens before apply-restore, so the :applying escape policy does not cover it. Make the release survive an unwind of earlier queued work, while retaining its ordering relative to successful edits. Exercise a prior mailbox escape, then a subsequent manage, and require exactly one release.
 """
+disposition = "fix-now"
+route = "review"
+response = """
+Observation confirmed on the source. take-all empties the queue before any thunk runs, run-contained catches ERROR only (src/model/mailbox.lisp:15-27), and binding work is posted without the call-in-wm guard (src/river/river.lisp:38-42). So an earlier item that unwinds through skip-event discards every later item in the drain, including the one-shot release.
+
+Repair, design revision 84. The user chose a simpler shape over a restore-specific patch. The fix is a general mailbox invariant, not a new restore rule. In the publish point section, manage now uses drain in place of run-contained over take-all. Drain runs the items present when it starts, one at a time, and an item leaves the mailbox only as it starts. An item that unwinds loses only itself, and the items after it keep their order ahead of later posts. A new cleanup step, request-manage-if-queued, runs after publish-state inside call-guarded. It sends manage_dirty when work is left and the stop has not been sent; the river protocol starts another sequence after the current one. The release stays a single post, and the restore section states that it survives an earlier unwind. Tests added: in the publish point section, an item after one that unwinds still runs, and no request after the stop is sent. In the restore section, a release behind an item that unwinds still applies, exactly once. Routed review: the repair is a changed design commitment, settled in prose in this review.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Observation confirmed on the source. take-all empties the queue before any thunk runs, run-contained catches ERROR only (src/model/mailbox.lisp:15-27), and binding work is posted without the call-in-wm guard (src/river/river.lisp:38-42). So an earlier item that unwinds through skip-event discards every later item in the drain, including the one-shot release.
+
+Repair, design revision 84. The user chose a simpler shape over a restore-specific patch. The fix is a general mailbox invariant, not a new restore rule. In the publish point section, manage now uses drain in place of run-contained over take-all. Drain runs the items present when it starts, one at a time, and an item leaves the mailbox only as it starts. An item that unwinds loses only itself, and the items after it keep their order ahead of later posts. A new cleanup step, request-manage-if-queued, runs after publish-state inside call-guarded. It sends manage_dirty when work is left and the stop has not been sent; the river protocol starts another sequence after the current one. The release stays a single post, and the restore section states that it survives an earlier unwind. Tests added: in the publish point section, an item after one that unwinds still runs, and no request after the stop is sent. In the restore section, a release behind an item that unwinds still applies, exactly once. Routed review: the repair is a changed design commitment, settled in prose in this review.
+"""
+
 [[finding]]
 id = "F-17"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A serious condition caught after install starts can reopen publishing on a partial restore"
 detail = """
@@ -674,10 +692,28 @@ Isolated SBCL replay of the specified handler and publish gate: after the first 
 
 Inference: a caught install failure can expose mixed WM state, including an installed context holding a window still marked new, and let the saver replace the previous arrangement. The no-retry test (design.md:1456–1458) only injects an escape past the handler. Distinguish a clean build failure from an interrupted install, and test a caught serious condition after the first install write as well as a nonlocal escape.
 """
+disposition = "fix-now"
+route = "review"
+response = """
+Observation confirmed on the design. The serious-condition handler wrapped the whole of apply-restore, so an ERROR caught after the first install write took the clean-failure path: it marked the file bad, cleared the slot and reopened publishing on mixed state. Also confirmed: primary-seat may return NIL (src/wm/seat.lisp:134-136).
+
+Repair, design revision 84. The fix removes a case rather than adding rollback. apply-restore is split into build-restore, which writes nothing, and install-restore. settle-restore wraps only the build in the handler. Install runs outside the handler, so anything that leaves it unreturned (a condition, a throw or an interrupt) is an escape. The slot keeps :applying, nothing is published, the file keeps no mark and is kept, and there is no retry. A caught condition therefore always means a clean build failure. The invariant now reads: a failed restore installs nothing; a partial install is never published and never marks the file. Install step 7 now guards against no live seat by discarding the mapped focus, matching the empty focus that publication gives. Tests: the no-retry test now covers both a nonlocal exit and an ERROR after the first install write, and requires that on-restore-failed is not called. A no-live-seat restore test is added. The new names are swept through the overview, state, degraded, verification and impact sections. Routed review: the repair is a changed design commitment, settled in prose in this review.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Observation confirmed on the design. The serious-condition handler wrapped the whole of apply-restore, so an ERROR caught after the first install write took the clean-failure path: it marked the file bad, cleared the slot and reopened publishing on mixed state. Also confirmed: primary-seat may return NIL (src/wm/seat.lisp:134-136).
+
+Repair, design revision 84. The fix removes a case rather than adding rollback. apply-restore is split into build-restore, which writes nothing, and install-restore. settle-restore wraps only the build in the handler. Install runs outside the handler, so anything that leaves it unreturned (a condition, a throw or an interrupt) is an escape. The slot keeps :applying, nothing is published, the file keeps no mark and is kept, and there is no retry. A caught condition therefore always means a clean build failure. The invariant now reads: a failed restore installs nothing; a partial install is never published and never marks the file. Install step 7 now guards against no live seat by discarding the mapped focus, matching the empty focus that publication gives. Tests: the no-retry test now covers both a nonlocal exit and an ERROR after the first install write, and requires that on-restore-failed is not called. A no-live-seat restore test is added. The new names are swept through the overview, state, degraded, verification and impact sections. Routed review: the repair is a changed design commitment, settled in prose in this review.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

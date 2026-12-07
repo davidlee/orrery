@@ -47,7 +47,7 @@ flowchart TB
     file[("orrery-DISPLAY.state")]
   end
   subgraph L2["orrery.wm (L2), WM thread"]
-    restore["apply-restore"]
+    restore["settle-restore"]
     publish["publish-state"]
     wmstate["contexts, cells, windows, seats"]
   end
@@ -68,7 +68,7 @@ flowchart TB
 
 - The codec and the handoff are pure model code: they name no window, cell or
   file. The codec turns a snapshot into text and text into a saved state.
-- `apply-restore` and `publish-state` run on the WM thread, inside `manage`.
+- `settle-restore` and `publish-state` run on the WM thread, inside `manage`.
   They are the only code that reads or builds WM structs for this feature.
 - The saver, the reader and the path are session code. Only `main` composes
   them; a bare `start` neither restores nor saves (DEC-203).
@@ -94,7 +94,7 @@ sequenceDiagram
   W->>W: manage: no adoption, no publish
   M->>M: load init file
   M->>W: release the hold (a mailbox item)
-  W->>W: manage: apply-restore, adopt the rest, arrange, focus
+  W->>W: manage: settle-restore, adopt the rest, arrange, focus
   W->>S: publish-state puts a snapshot
   S->>S: wait 1 s, encode, write, rename
   Note over W,S: each later change repeats the last two steps
@@ -183,7 +183,7 @@ flowchart LR
   wm["WM structs"] -->|"state-snapshot (L2, WM thread)"| snap["snapshot"]
   snap -->|"encode (L1)"| text["text in the file"]
   text -->|"decode (L1)"| saved["saved state"]
-  saved -->|"apply-restore (L2, WM thread)"| wm
+  saved -->|"settle-restore (L2, WM thread)"| wm
 ```
 
 All the types live in `orrery.model`. Every slot is read-only.
@@ -509,12 +509,13 @@ subscribers exists. After this slice:
          (progn
            (clear-ended-drags wm)
            (settle-restore wm)        ; new, § Restore
-           (run-contained (take-all (wm-mailbox wm)))
+           (drain (wm-mailbox wm))    ; new: was (run-contained (take-all ...))
            (case phase
              (:leaving ...)           ; unchanged
              (:stopped)               ; unchanged
              (t ... the ordinary steps ...)))   ; unchanged
-      (publish-state wm))))           ; new: every sequence, however it ends
+      (publish-state wm)              ; new: every sequence, however it ends
+      (request-manage-if-queued wm))))  ; new: work left behind gets a sequence
 ```
 
 **Why at the exit of every sequence.** A control command is acknowledged
@@ -547,6 +548,30 @@ the saver).
 The publish now follows `send-exit-session` in the last sequence. It sends
 nothing to river, so `request-exit`'s rule that nothing orrery sends follows
 the exit request still holds.
+
+**A mailbox item that unwinds loses only itself.** Today `take-all` empties
+the mailbox before any item runs, and `run-contained` catches only `error`
+(`src/model/mailbox.lisp:15-27`). A binding's work is posted directly,
+without `call-in-wm`'s guard (`src/river/river.lisp:38-42`). A binding that
+exhausts the control stack therefore unwinds the sequence through river's
+`skip-event`, and every item after it in the same drain is lost. `drain`
+replaces the pair:
+
+- It runs the items that were in the mailbox when it started, oldest first,
+  one at a time. Each is contained as `run-contained` contains it, through
+  one shared helper.
+- An item leaves the mailbox when it starts. If it unwinds, it is gone, and
+  the items after it stay in the mailbox, ahead of anything posted since.
+
+Items posted while the drain runs wait for the next sequence, as they do
+today. `request-manage-if-queued`, the last step of the cleanup, sends
+`manage_dirty` when the mailbox is not empty and the stop has not been sent
+(`wm-stopping` is not `:stopped`). river then starts another sequence once
+this one ends (protocol, `manage_dirty`), as `leave-for-stop` already relies
+on. It runs inside `call-guarded`, like the publish. A poster already asks
+for a sequence, so this request matters only after an unwind; without it,
+the items left behind would wait for an unrelated event. `main`'s release
+relies on it (§ Restore).
 
 ### What it does
 
@@ -687,6 +712,9 @@ later slice that adds such a fact adds it to the snapshot and to
   with, unless a restore is unsettled or the snapshot could not be built
   (reported).
 - No publish while a restore is unsettled.
+- A mailbox item is lost only when it unwinds itself. The items after it
+  keep their order and run in a later sequence, which the cleanup requests
+  unless the stop has been sent.
 - `publish-state` never signals, runs no warning handler, and its
   control-stack use is bounded by a constant.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
@@ -746,6 +774,13 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   handler that signals bound outside `manage`, a step fails, the first
   subscriber signals, and the second subscriber still runs; the condition
   that leaves `manage` is the step's.
+- *an item after one that unwinds still runs*: post three items; the second
+  exhausts the control stack, and the test lets it unwind `manage` as
+  `skip-event` would. The first ran; the third runs in the next sequence,
+  before an item posted after the unwind; the second does not run again;
+  the cleanup sent `manage_dirty` once.
+- *no request after the stop is sent*: the same unwind in a sequence that
+  started `:stopped` leaves the items queued and sends nothing.
 - *an occurrence in a cell of no context is dropped from the focus*.
 - *a snapshot does not change when the WM does*: after a later edit, the old
   snapshot still holds the old tree.
@@ -1123,7 +1158,9 @@ calls the same function `main` does, with its own path. Inside it:
 - **`release-restore-hold`** posts one item to the WM's mailbox and requests
   a manage sequence. It does not go through `call-in-wm`, whose caller may
   abandon the call after a timeout; the release must never be dropped. If the
-  WM has already stopped, it does nothing.
+  WM has already stopped, it does nothing. It is posted once: if an earlier
+  item in the same drain unwinds, the release stays in the mailbox and runs
+  in the next sequence, which the cleanup requests (§ The publish point).
 
 ### The hold
 
@@ -1193,7 +1230,7 @@ the init file must return.
          (progn
            (clear-ended-drags wm)
            (settle-restore wm)                 ; new: before the mailbox
-           (run-contained (take-all (wm-mailbox wm)))
+           (drain (wm-mailbox wm))             ; § The publish point
            (case phase
              ...
              (t
@@ -1203,7 +1240,8 @@ the init file must return.
                 (adopt-new-windows wm))
               (tidy-contexts wm)
               ...)))
-      (publish-state wm))))
+      (publish-state wm)
+      (request-manage-if-queued wm))))
 
 (defun release-restore (wm)                    ; the mailbox item main posts
   (unless (wm-stopping wm)
@@ -1231,32 +1269,50 @@ applied, or once its failure has been marked."
 
 ### Applying a restore
 
-`settle-restore` reads the pending state and calls `apply-restore` inside
-`handler-case` for `serious-condition`, so a build that exhausts the stack
-counts as a failed restore, as an error does. **The slot is cleared only once
-the outcome is committed**, because clearing it reopens publishing
-(DEC-202):
+A restore has two halves. `build-restore` makes everything as new values and
+touches no WM state. `install-restore` writes them into the WM.
+`settle-restore` runs them in order:
 
-1. On success, after the install.
-2. On failure, after `on-restore-failed` has set the saver's mark, which is
-   the handler's first act, before any report.
+```lisp
+(setf (wm-pending-restore wm) :applying)
+(let ((built (handler-case (build-restore wm saved)
+               (serious-condition (condition)
+                 ;; on-restore-failed sets the saver's mark: first
+                 (let ((mark (wm-on-restore-failed wm)))
+                   (when mark (funcall mark)))
+                 (setf (wm-pending-restore wm) nil)
+                 ;; then the report, through call-guarded's writer
+                 (report-restore condition)
+                 nil))))
+  (when built
+    (install-restore wm built)                     ; outside the handler
+    (setf (wm-pending-restore wm) nil)))
+```
 
-The report comes last, through `call-guarded` (§ The publish point). A
-report that fails therefore cannot reopen publishing while the file is
-unmarked, and the publish in the same sequence's cleanup sees either a
-pending restore or a committed outcome.
+**Only the build can fail cleanly.** The handler covers the build alone, so
+a build that exhausts the stack counts as a failed restore, as an error
+does, and a failed restore has written nothing. A condition from the
+install is not handled here: it leaves `settle-restore` like any other
+escape (below). No condition caught by this handler can come from a WM that
+the install has partly written.
 
-**No second attempt.** Before it calls `apply-restore`, `settle-restore`
-replaces the slot's saved state with the marker `:applying`, which still
-counts as unsettled and which `settle-restore` never applies. If something
-escapes before the outcome is committed (an interrupt between install
-steps, say), the slot keeps `:applying` for the rest of the process. Nothing
-is then published and the file is left as it was, so the next start
-restores from it. A retry would be unsafe: once the install has cleared the
-matched windows' new marks, a second build would match nothing.
+**The slot is cleared only once the outcome is committed**, because clearing
+it reopens publishing (DEC-202): on success, after the install; on failure,
+after `on-restore-failed` has set the saver's mark, which is the handler's
+first act. The report comes last, through `call-guarded` (§ The publish
+point). A report that fails therefore cannot reopen publishing while the
+file is unmarked, and the publish in the same sequence's cleanup sees either
+a pending restore or a committed outcome.
 
-`apply-restore` has two halves. The first builds everything as new values and
-touches no WM state. The second installs them.
+**No second attempt.** Before the build, `settle-restore` replaces the
+slot's saved state with the marker `:applying`, which still counts as
+unsettled and which `settle-restore` never applies. If anything leaves the
+install other than by returning (a condition, an interrupt, a throw), the
+slot keeps `:applying` for the rest of the process. Nothing is then
+published and the file is left as it was, so the next start restores from
+it. The saver's mark is not set: the file is good, and the failure is
+orrery's. A retry would be unsafe: once the install has cleared the matched
+windows' new marks, a second build would match nothing.
 
 ```mermaid
 flowchart TB
@@ -1267,10 +1323,11 @@ flowchart TB
   E -- no --> F["call on-restore-failed; clear the slot; report; leave the WM as constructed"]
   E -- yes --> G["install: window facts, contexts, primary seat's history"]
   G --> H["greet matched windows"]
-  H --> I["mark the sequence's adoption quiet"]
+  H --> I["mark the sequence's adoption quiet; clear the slot"]
+  G -. "anything leaves the install unreturned" .-> X["slot keeps :applying: nothing published, file kept, no retry"]
 ```
 
-**Build (no writes):**
+**Build, `build-restore` (no writes):**
 
 1. **Index.** Every window in `wm-windows` that is new, not closed and has an
    identifier, by identifier.
@@ -1297,7 +1354,7 @@ special operator. A name that is still interned but no longer names a
 function would otherwise resolve and then fail in every arrange. An unresolved rule takes the default rule, the first of `*rules*`,
 as a new cell does, and is reported with the container's id.
 
-**Install (cannot fail part-way, in normal operation):**
+**Install, `install-restore` (outside the handler):**
 
 5. Each matched window takes back its saved orrery id, floating box,
    attributes and the two client zoom requests. The id slot gains this one
@@ -1306,7 +1363,9 @@ as a new cell does, and is reported with the container's id.
    announcement.
 6. `wm-contexts` becomes the built list. The contexts made at construction
    are dropped; they hold no window, since nothing has been adopted.
-7. The primary seat's stored history becomes the mapped focus. Every live
+7. The primary seat's stored history becomes the mapped focus. With no live
+   seat there is no history to write, and the mapped focus is discarded, as
+   a snapshot then holds an empty focus (§ The publish point). Every live
    seat's `sent-focus` is set to a value that equals no window and is not
    NIL, so `send-focus` states the focus in this sequence even when there is
    none. river keeps its own keyboard focus while no WM runs
@@ -1325,7 +1384,7 @@ as a new cell does, and is reported with the container's id.
     that opened while no orrery ran. The sequence's ordinary adoption step
     places them, after `reap-closed-windows` as always, so a window that
     opened and closed during the hold is reaped and never placed.
-    `apply-restore` only asks that this one adoption be quiet: it sets
+    `install-restore` only asks that this one adoption be quiet: it sets
     `wm-quiet-adoption-p`, which `adopt-new-windows` reads and clears. A
     quiet adoption places a window by the context's policy, using the seat's
     focus as the anchor, and then remembers it last in the seat's history
@@ -1338,12 +1397,12 @@ as a new cell does, and is reported with the container's id.
     from the gap and should be quiet; a window that opened in between is
     placed quietly too, and does not take the focus.
 
-Every report from `settle-restore` and `apply-restore` (an unresolved rule,
-a greeting that failed, a failed restore) goes through `call-guarded`'s
-writer, never `warn`. A `warn` here would run outer warning handlers, and
-one that signals would carry a contained greeting failure into
-`settle-restore`'s failure path after the install had completed, and set
-aside a good file.
+Every report from the restore (an unresolved rule, a greeting that failed,
+a failed restore) goes through `call-guarded`'s writer, never `warn`. A
+`warn` here would run outer warning handlers. One that signals would carry
+an unresolved rule into the build's failure path and set aside a good file,
+or carry a contained greeting failure out of the install and leave the
+restore unsettled for the rest of the process.
 
 The ordinary steps then run. `tidy-contexts` drops an unnamed context that
 lost every window. `arrange` shows the zoom that the restored marks and
@@ -1353,7 +1412,7 @@ so every client is told. `send-focus` sends the restored focus.
 
 ### What a failed restore leaves
 
-If the build half signals, nothing was written: the WM has the contexts it
+If the build signals, nothing was written: the WM has the contexts it
 was constructed with. `settle-restore` calls `on-restore-failed` (which
 marks the saver to set the file aside), clears the slot, reports the
 condition, and returns. The same sequence then adopts every window as new,
@@ -1402,14 +1461,15 @@ and never again.
 - A restore applies at most once per process, on the WM thread, in a manage
   sequence, before any window is adopted.
 - After a `settle-restore` that was neither held nor stopped, `pending-restore`
-  is NIL; if something escaped before the outcome was committed, it is
-  `:applying` until the process ends.
+  is NIL; if anything left the install unreturned, it is `:applying` until
+  the process ends.
 - Publishing reopens after a restore only once the restore has installed or
   the saver's mark is set.
 - A saved tree whose every leaf matched and every rule resolved is installed
   exactly as saved, unnormalised.
-- A restore either installs every context, fact and the history, or installs
-  nothing.
+- A failed restore installs nothing: only the build is handled, and it
+  writes nothing. A partial install is never published, since it leaves the
+  slot `:applying`, and never marks the file.
 - Every container id and context id in the WM after a restore came from the
   file or from the seeded minter; none appears twice.
 - No window is in a cell twice, and no restored occurrence names a window its
@@ -1453,9 +1513,16 @@ On a WM without river (`t/fixtures/wm.lisp`), with windows made by
 - *a greeting that fails under a signalling warning handler is not a failed
   restore*: the arrangement stays installed, `on-restore-failed` is not
   called, and no `.bad` mark is set.
-- *an escape during the install is not retried*: with an install step made
-  to signal past the handler, the slot holds `:applying`, later sequences
-  publish nothing and build nothing again.
+- *an install that does not return is not retried and not published*: for
+  each of a nonlocal exit and an `error` signalled after the first install
+  write, the slot holds `:applying`, `on-restore-failed` is not called,
+  later sequences publish nothing, and nothing is built again.
+- *with no live seat, a restore installs no history*: contexts and windows
+  return, the slot is cleared, and the first snapshot's focus is empty.
+- *a release behind an item that unwinds still applies*: post an item that
+  exhausts the control stack, then the release, and let the item unwind
+  `manage`. The next sequence runs the release once: the restore applies and
+  adoption follows.
 - *a command run while held is replaced by the restore*: a rename through
   `call-in-wm` before the release returns success, and after the release
   the saved name stands.
@@ -1497,7 +1564,7 @@ DEC-199, DEC-202.
 | Another format | the header | fresh | replaced by the first save | once, with both numbers |
 | Another river session | the header | fresh | replaced by the first save | once |
 | The restore's build half signals | `settle-restore` | fresh, with the contexts made at construction | **set aside** as `.bad` | once, with the condition's type and the `.bad` path; the file is the evidence |
-| river below protocol v4 | `apply-restore` | partial: contexts, names, order and policies; every window joins as new | saved as usual | once |
+| river below protocol v4 | `build-restore` | partial: contexts, names, order and policies; every window joins as new | saved as usual | once |
 | A rule that does not resolve to a function | `tree-from-saved` | restored, that container under the default rule | saved as usual | once per container |
 | A write fails | the saver | not affected | the last good file stays | once, and once on recovery |
 
@@ -1569,7 +1636,7 @@ Session code reports through one function, in the manner of
 ;; one line on *ERROR-OUTPUT*, beginning "orrery: restart state: "
 ```
 
-Code on the WM thread (`settle-restore`, `apply-restore`) is below the
+Code on the WM thread (`settle-restore`, `build-restore`, `install-restore`) is below the
 session layer and cannot call it (ADR-003). It reports through
 `call-guarded`'s writer (§ The publish point) with the same prefix, never
 `warn`, so no warning handler runs during a restore (§ Restore). A failed
@@ -1639,7 +1706,7 @@ nothing else can: a real river, a real restart.
 |---|---|---|
 | pure, model | codec round trip, every malformed shape, the restricted reader, rule and window resolution, `snapshot-equal`, the header check | `t/restart-state.lisp` |
 | pure, model | the handoff | `t/handoff.lisp` |
-| WM without river | `state-snapshot`, `publish-state`, subscribers, the hold, `settle-restore`, `apply-restore`, adoption after a restore | `t/restore.lisp` |
+| WM without river | `state-snapshot`, `publish-state`, subscribers, the hold, `settle-restore`, `build-restore`, `install-restore`, adoption after a restore | `t/restore.lisp` |
 | session, temporary directory | paths, session identity, `read-restart-state` outcomes, the saver's loop and write, set aside | `t/saver.lisp` |
 | integration, headless river | one restart, end to end; focus taken from a hidden window; a second river refuses the first one's file | `t/restart-headless.lisp` |
 | integration, a separate orrery process | recent state within a deadline at the production delay; recovery after a kill | `t/session-script.lisp` |
@@ -1770,9 +1837,10 @@ table is the index.
 | `src/model/attributes.lisp` | new `attribute-record-p`; `attribute-value-p` restated over the shared string and list checks |
 | `src/model/handoff.lisp` (new) | the handoff |
 | `src/foreign/statx.lisp` (new) | the `statx(2)` binding, following links: file type, device, inode, change time with nanoseconds |
+| `src/model/mailbox.lisp` | `drain`: runs the items present when it starts, one at a time, each leaving the mailbox as it starts, so an item that unwinds loses only itself; it and `run-contained` share one containment helper; `take-all` stays for tests |
 | `src/model/tree.lisp` | the type `new-window-policy`, beside `policy-position` |
-| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, adopts only when not held, and calls `publish-state` in the cleanup of an `unwind-protect` around the whole sequence; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
-| `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `apply-restore` |
+| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, drains the mailbox with `drain`, adopts only when not held, and calls `publish-state` then `request-manage-if-queued` in the cleanup of an `unwind-protect` around the whole sequence; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
+| `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `build-restore`, `install-restore` |
 | `src/wm/context.lisp` | `place-in-context` gains `:focus`, so a quiet adoption keeps the anchor and remembers the window; a way to make a context with a given id, ordinal and cell |
 | `src/wm/cell.lisp` | a cell can be made with a given floating list; `cell-holds-window-p`, an iterative membership test for the publish cleanup |
 | `src/river/river.lisp` | the `identifier` event handler |
@@ -1783,7 +1851,7 @@ table is the index.
 | `src/session/main.lisp` | `start-restored`; `main` calls it, releases the hold after the init file, and stops the saver |
 | `src/packages.lisp`, `orrery.asd` | the new files and names |
 | `README.md` | the restart paragraph no longer says the layout is lost; the init-file section says its WM-state changes are replaced by a restore and that it must return; the state file's path, the `.bad` file, and how to start fresh |
-| `t/` | per § Verification; new files `t/restart-state.lisp`, `t/handoff.lisp`, `t/restore.lisp`, `t/saver.lisp`, `t/restart-headless.lisp` |
+| `t/` | per § Verification; `t/mailbox.lisp` gains the `drain` tests; new files `t/restart-state.lisp`, `t/handoff.lisp`, `t/restore.lisp`, `t/saver.lisp`, `t/restart-headless.lisp` |
 | `t/session-script.lisp`, `t/fixtures/config-homes/` | the kill test, and a session config home whose init file writes orrery's pid |
 | `t/context-headless.lisp` | the timing witness starts orrery through `start-restored`, so a saver is subscribed while it measures |
 
@@ -1833,7 +1901,7 @@ Drafting changed these details. Each keeps its decision's intent.
 | record | change |
 |---|---|
 | ADR-002, REQ-027, SPEC-001 § Concerns | ADR-002 says the mailbox is the only shared state. Name the shared objects as they are: mailbox, gate, reply coordination, the handoff (immutable values only, DEC-197) and the saver's set-aside mark |
-| SPEC-001 § Manage sequence | add `settle-restore` at the start, the condition on adoption, and `publish-state` at the exit of every sequence, however it ends |
+| SPEC-001 § Manage sequence | add `settle-restore` at the start, `drain` for the mailbox, the condition on adoption, and `publish-state` and `request-manage-if-queued` at the exit of every sequence, however it ends |
 | SPEC-001 § Startup, § Shutdown | the read, the hold and its release; the saver's stop |
 | DEC-173 (proposed) | its "the feed broadcasts from the write funnel" consequence is superseded by DEC-196 |
 | DEC-085, DEC-090 | ids now cross a process boundary; the file is a second holder of the id format |
