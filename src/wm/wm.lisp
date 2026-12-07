@@ -497,11 +497,12 @@ context included."
 
 (defun plan-inputs (wm &optional (cell (current-cell wm)))
   "What a plan of CELL, WM's current cell by default, is evaluated from: (values
-area focus-history style), the style being *STYLE*'s current value. The only
-place they are chosen."
+area focus-history style camera), the style being *STYLE*'s current value and
+the camera CELL's (see CELL-CAMERA). The only place they are chosen."
   (values (wm-area wm)
           (seat-focus-history (primary-seat wm) cell)
-          *style*))
+          *style*
+          (cell-camera cell)))
 
 (defun wm-zoom-inputs (wm)
   "What a plan's zoom is resolved from in WM: a ZOOM-INPUTS of

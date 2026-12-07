@@ -536,17 +536,18 @@ the same child (EQ) at each position, each with an EQUALP box."
                      (equalp (cdr entry) (cdr other))))
               a b)))
 
-(defun plan-current-p (plan tree floating area history style)
+(defun plan-current-p (plan tree floating area history style camera)
   "True when PLAN was evaluated from TREE in AREA with HISTORY and STYLE, and
-shown with the floating input FLOATING: PLAN-TREE is EQ TREE, PLAN-STYLE is EQ
-STYLE, PLAN-AREA and PLAN-HISTORY are EQUAL to AREA and HISTORY (EQUALP for the
-area), and PLAN-FLOATING holds the same children (EQ) with the same boxes
-(EQUALP) as FLOATING."
+shown with the floating input FLOATING from the camera CAMERA: PLAN-TREE is EQ
+TREE, PLAN-STYLE is EQ STYLE, PLAN-AREA and PLAN-HISTORY are EQUAL to AREA and
+HISTORY (EQUALP for the area), PLAN-FLOATING holds the same children (EQ) with
+the same boxes (EQUALP) as FLOATING, and PLAN-CAMERA is EQUALP CAMERA."
   (and (eq (plan-tree plan) tree)
        (eq (plan-style plan) style)
        (equalp (plan-area plan) area)
        (equal (plan-history plan) history)
-       (same-floating-p (plan-floating plan) floating)))
+       (same-floating-p (plan-floating plan) floating)
+       (equalp (plan-camera plan) camera)))
 
 ;;; Tiles: what the pointer reads
 

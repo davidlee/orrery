@@ -23,7 +23,8 @@ list led by a rule other than master-stack; its plan starts empty."
     (is-tree '(share-v ()) (cell-tree cell))
     (is (null (plan-windows (cell-plan cell))))
     (is (null (plan-containers (cell-plan cell))))
-    (is (null (plan-style (cell-plan cell))))))
+    (is (null (plan-style (cell-plan cell))))
+    (is (equalp (origin-camera) (cell-camera cell)))))
 
 ;;; The insertion hint
 
@@ -442,7 +443,9 @@ the cell."
                            :minter (counting-minter))))
       (with-rule-functions ((root rule-function))
         (flet ((replan-warnings ()
-                 (warnings-from (lambda () (replan cell area '() (make-style))))))
+                 (warnings-from
+                  (lambda ()
+                    (replan cell area '() (make-style) (origin-camera))))))
           (let ((first (replan-warnings)))
             (values first (replan-warnings) cell)))))))
 
@@ -451,7 +454,7 @@ the cell."
                           :plan (stale-plan)
                           :minter (counting-minter)))
          (style (make-style))
-         (plan (replan cell (rect 0 0 100 50) '() style)))
+         (plan (replan cell (rect 0 0 100 50) '() style (origin-camera))))
     (is (eq plan (cell-plan cell)))
     (is-plan '((a 0 0 50 50) (b 50 0 50 50)) plan)
     (is (eq style (plan-style plan)))))
@@ -471,8 +474,11 @@ the cell."
 (test replan-of-a-share-rule-with-no-axis-warns-and-empties-the-plan
   ;; the rule signals; the evaluator contains it like any rule failure
   (with-rule-traits (('share-h :transparent-p t))
-    (let* ((cell (make-cell :tree (tree-of '(share-h () a b)) :plan (stale-plan) :minter (counting-minter)))
-           (warnings (warnings-from (lambda () (replan cell *replan-area* '() (make-style))))))
+    (let* ((cell (make-cell :tree (tree-of '(share-h () a b)) :plan (stale-plan)
+                            :minter (counting-minter)))
+           (warnings (warnings-from
+                      (lambda ()
+                        (replan cell *replan-area* '() (make-style) (origin-camera))))))
       (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
       (is (null (plan-windows (cell-plan cell)))))))
 
@@ -498,7 +504,7 @@ the cell."
                                     (declare (ignore children params rect
                                                      active))
                                     (error 'orrery-test-grave))))
-        (handler-case (replan cell *replan-area* '() (make-style))
+        (handler-case (replan cell *replan-area* '() (make-style) (origin-camera))
           (serious-condition () nil)))
       (is (null (plan-windows (cell-plan cell)))
           "the stale plan survived an escaping condition"))))
@@ -510,7 +516,7 @@ the cell."
          (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale :minter (counting-minter)))
          (tree (cell-tree cell))
          (style (make-style))
-         (plan (evaluate-cell cell (rect 0 0 100 50) '() style)))
+         (plan (evaluate-cell cell (rect 0 0 100 50) '() style (origin-camera))))
     (is-plan '((a 0 0 50 50) (b 50 0 50 50)) plan)
     (is (eq style (plan-style plan)))
     (is (eq stale (cell-plan cell)) "evaluate-cell stored a plan")
@@ -521,7 +527,9 @@ the cell."
          (cell (make-cell :tree (tree-of '(share-h () a b)) :plan stale :minter (counting-minter)))
          (plan :unset)
          (warnings (warnings-from
-                    (lambda () (setf plan (evaluate-cell cell nil '() (make-style)))))))
+                    (lambda ()
+                      (setf plan (evaluate-cell cell nil '() (make-style)
+                                                (origin-camera)))))))
     (is (plan-p plan))
     (is (null (plan-windows plan)))
     (is (null (plan-containers plan)))
@@ -540,7 +548,7 @@ the cell."
         (let ((warnings (warnings-from
                          (lambda ()
                            (setf plan (evaluate-cell cell *replan-area* '()
-                                                     (make-style)))))))
+                                                     (make-style) (origin-camera)))))))
           (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
           (is (search "orrery-test-rule-boom" (first warnings)))))
       (is (plan-p plan))
@@ -567,7 +575,7 @@ the cell."
         (let ((warnings (warnings-from
                          (lambda ()
                            (setf plan (evaluate-cell cell *replan-area* '()
-                                                     (make-style)))))))
+                                                     (make-style) (origin-camera)))))))
           (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
           (is (search "ROOT" (first warnings))
               "the warning does not name the rule: ~S" warnings)))
@@ -931,10 +939,11 @@ cell half is placed (11 11 382 578).")
   ;; f's box (1/4 1/4 1/2 1/2) gives the tile (202 152 396 296).
   (destructuring-bind (f) (adopted-windows :f)
     (let* ((cell (cell-with-floats '(share-h () a b) (floats-in-box f)))
-           (plan (evaluate-cell cell *replan-area* '() *floating-cell-style*)))
+           (plan (evaluate-cell cell *replan-area* '() *floating-cell-style*
+                                (origin-camera))))
       (is-plan `((a 11 11 382 578) (b 407 11 382 578) (,f 209 159 382 282)) plan)
       (is (plan-current-p plan (cell-tree cell) (floating-input cell)
-                          *replan-area* '() *floating-cell-style*)))))
+                          *replan-area* '() *floating-cell-style* (origin-camera))))))
 
 (test evaluate-cell-without-an-area-has-no-entry-for-a-float
   (destructuring-bind (f) (adopted-windows :f)
@@ -943,7 +952,7 @@ cell half is placed (11 11 382 578).")
            (warnings (warnings-from
                       (lambda ()
                         (setf plan (evaluate-cell cell nil '()
-                                                  *floating-cell-style*))))))
+                                                  *floating-cell-style* (origin-camera)))))))
       (is (null warnings))
       (is (null (plan-windows plan)))
       (is (null (plan-placement plan f))))))
@@ -959,7 +968,7 @@ cell half is placed (11 11 382 578).")
           (let ((warnings (warnings-from
                            (lambda ()
                              (setf plan (evaluate-cell cell *replan-area* '()
-                                                       *floating-cell-style*))))))
+                                                       *floating-cell-style* (origin-camera)))))))
             (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)))
         (is (null (plan-windows plan)))
         (is (null (plan-placement plan f)))))))
@@ -970,13 +979,14 @@ cell half is placed (11 11 382 578).")
   (destructuring-bind (f) (adopted-windows :f)
     (let ((cell (cell-with-floats '(share-h ()) (floats-in-box f)))
           (plan :unset))
-      (is (plan-placement (evaluate-cell cell *replan-area* '() *floating-cell-style*)
+      (is (plan-placement (evaluate-cell cell *replan-area* '()
+                                         *floating-cell-style* (origin-camera))
                           f)
           "fixture: the float has an entry in an ordinary area")
       (let ((warnings (warnings-from
                        (lambda ()
                          (setf plan (evaluate-cell cell (rect 0 0 5000000000 600)
-                                                   '() *floating-cell-style*))))))
+                                                   '() *floating-cell-style* (origin-camera)))))))
         (is (= 1 (length warnings)) "expected one warning, got ~S" warnings))
       (is (null (plan-windows plan)))
       (is (null (plan-placement plan f)))
@@ -991,11 +1001,93 @@ cell half is placed (11 11 382 578).")
            (box (floating-box cell f)))
       (is (equal '(1888 301 942 508)
                  (window-form (evaluate-cell cell (rect 0 30 1920 1050) '()
-                                             *floating-cell-style*)
+                                             *floating-cell-style* (origin-camera))
                               f)))
       (is (equal '(969 159 483 283)
                  (window-form (evaluate-cell cell (rect 0 0 1001 601) '()
-                                             *floating-cell-style*)
+                                             *floating-cell-style* (origin-camera))
                               f)))
       (is (eq box (floating-box cell f)))
       (is (equalp (rect 1 1/4 1/2 1/2) (floating-box cell f))))))
+
+;;; replan and the camera (SL-020)
+
+(defun strip-wm (&key focus)
+  "A WM whose cell is a run-h of five of *STRIP-AREA*'s columns, the first
+seat's focus history FOCUS. Five columns of 320 fill more than the viewport
+20..980: the windows a b e sit at x 27, 347 and 667, in view, f and g at 987 and
+1307, out of it (see STRIP-STYLE). Read the plan inputs under STRIP-STYLE: bind
+*STYLE* to it."
+  (make-test-wm :tree '(run-h (:width 1/3 :margin 16) a b e f g)
+                :focus focus :area (rect-form *strip-area*)))
+
+(test replan-follows-the-focus-off-screen-and-plan-inputs-are-current-for-what-it-stored
+  ;; g's window is 1307..1613, off the viewport 20..980 at the origin camera:
+  ;; following it lands the camera at 1613 - (980 - 16) = 649 and shows g at
+  ;; 658..964. The plan a further arrange would store is current for the inputs
+  ;; PLAN-INPUTS answers, camera included.
+  (let* ((*style* (strip-style))
+         (wm (strip-wm :focus '(g)))
+         (cell (current-cell wm))
+         (stored (multiple-value-call #'replan cell (plan-inputs wm))))
+    (is (equalp (camera-at 649) (plan-camera stored)))
+    (is-true (multiple-value-call #'plan-current-p
+               (cell-plan cell) (cell-tree cell) (floating-input cell)
+               (plan-inputs wm))
+             "the plan a further arrange stores is not current")
+    (is (equalp (plan-camera stored) (cell-camera cell))
+        "the cell's camera is not the stored plan's")
+    (is-false (equalp (origin-camera) (cell-camera cell))
+              "the cell kept the origin camera")
+    (let* ((rect (placement-rect (plan-placement stored 'g)))
+           (viewport (padded-area (plan-area stored) (plan-style stored))))
+      (is (equal '(658 17 306 566) (rect-form rect)))
+      (is (<= (rect-x viewport) (rect-x rect))
+          "the focused window is left of the viewport")
+      (is (<= (+ (rect-x rect) (rect-width rect))
+              (+ (rect-x viewport) (rect-width viewport)))
+          "the focused window hangs over the viewport's right edge"))
+    (cell-remove-windows cell '(a))
+    (is (equalp (camera-at 649) (cell-camera cell))
+        "removing a window reset the cell's camera")))
+
+(test evaluate-cell-moves-a-strip-and-not-its-floats
+  ;; following g, whose window is 987..1293, moves every tile 329 left
+  ;; (1293 - (980 - 16)); f floats where it floats from the origin camera
+  (destructuring-bind (f) (adopted-windows :f)
+    (let* ((cell (cell-with-floats '(run-h (:width 1/3 :margin 16) a b e g)
+                                   (floats-in-box f)))
+           (still (evaluate-cell cell *strip-area* '() (strip-style) (origin-camera)))
+           (moved (evaluate-cell cell *strip-area* '(g) (strip-style) (origin-camera))))
+      (is (equalp (camera-at 329) (plan-camera moved)))
+      (is (equal '(658 17 306 566) (window-form moved 'g)))
+      (is (equal (window-form still f) (window-form moved f))))))
+
+(test a-failed-evaluation-between-two-good-ones-leaves-the-strip-where-it-was
+  ;; the first replan follows g to 649. A rule that fails empties the plan but
+  ;; leaves the cell's camera alone: the next good replan, focused on f, whose
+  ;; window 987..1293 is out of view at the origin camera and in view at 649
+  ;; (338..644), keeps 649 and does not slide back to the origin's 329.
+  (let* ((*style* (strip-style))
+         (wm (strip-wm :focus '(g)))
+         (cell (current-cell wm))
+         (first (multiple-value-call #'replan cell (plan-inputs wm))))
+    (is (equalp (camera-at 649) (plan-camera first)))
+    (setf (seat-focus (first (wm-seats wm)) cell) 'f)
+    (let ((warnings
+            (warnings-from
+             (lambda ()
+               (with-rule-functions
+                   (('run-h (lambda (&rest arguments)
+                              (declare (ignore arguments))
+                              (error "orrery-test-rule-boom"))))
+                 (multiple-value-call #'replan cell (plan-inputs wm)))))))
+      (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+      (is (null (plan-windows (cell-plan cell))) "the failed plan is not empty"))
+    (is (equalp (camera-at 649) (cell-camera cell))
+        "a failed evaluation reset the cell's camera")
+    (let ((again (multiple-value-call #'replan cell (plan-inputs wm))))
+      (is (equalp (camera-at 649) (plan-camera again))
+          "f, in view at 649, was not shown from the camera the cell kept")
+      (is (equal '(338 17 306 566) (window-form again 'f)))
+      (is (equalp (camera-at 649) (cell-camera cell))))))

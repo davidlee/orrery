@@ -1,7 +1,8 @@
 (in-package #:orrery.wm)
 
 ;;; The cell: one tree, the floating list beside it, the plan last evaluated
-;;; from them, and the minter that names the tree's containers. See design §
+;;; from them, the camera the next plan is shown from, and the minter that names
+;;; the tree's containers. See design §
 ;;; Cell, manage sequence and appliers.
 ;;;
 ;;; The cell is given its minter when it is made and stamps every tree it
@@ -11,10 +12,11 @@
 ;;; writers of the tree, and both store only stamped trees. EDIT-FLOATING is the
 ;;; only writer of the floating list; its users are FLOAT-WINDOW, UNFLOAT-WINDOW,
 ;;; ADD-FLOATING, CELL-REMOVE-WINDOWS and EDIT-MARKS on a float. REPLAN and
-;;; EXPECT-DEPARTURE are the only writers of the plan. SET-HINT, TAKE-HINT,
-;;; CLEAR-HINT and EXPECT-DEPARTURE are the only writers of the insertion hint.
-;;; Everything else reads CELL-TREE, the floating list through FLOATING-INPUT,
-;;; and CELL-PLAN; only the tests read CELL-HINT.
+;;; EXPECT-DEPARTURE are the only writers of the plan, and REPLAN the only
+;;; writer of the camera stored beside it. SET-HINT, TAKE-HINT, CLEAR-HINT and
+;;; EXPECT-DEPARTURE are the only writers of the insertion hint. Everything
+;;; else reads CELL-TREE, the floating list through FLOATING-INPUT, CELL-PLAN
+;;; and CELL-CAMERA; only the tests read CELL-HINT.
 
 ;; FLOATING-BOX is defined in wm.lisp, after this file; declaring it here keeps
 ;; the calls below free of undefined-function warnings.
@@ -69,11 +71,13 @@ nothing is focused).")
                            ((:tree tree-argument) (container (first *rules*)))
                            (floating '())
                            (plan (make-plan))
+                           (camera (origin-camera))
                       &aux (tree (stamp-ids tree-argument minter)))))
   "A tree whose every container carries an id from MINTER, its floating list
 \(CHILD in floated order, empty unless the cell is made with one), the plan last
-evaluated from them and an insertion hint. Read it with CELL-TREE and
-CELL-PLAN (the tests also read CELL-HINT); the writers are named in the header.
+evaluated from them, the camera its next plan is shown from, and an insertion
+hint. Read it with CELL-TREE, CELL-PLAN and CELL-CAMERA (the tests also read
+CELL-HINT); the writers are named in the header.
 
 A tree enters a cell at two points only: as the tree it is made with, and as
 the result of an EDITED-TREE function (the one whose result EDIT-TREE and
@@ -89,6 +93,7 @@ a tree with a new group mints an id and destroys and creates a tab bar."
   tree
   (floating '())
   plan
+  (camera (origin-camera))
   (hint nil))
 
 (defun cell-tree (cell)
@@ -99,6 +104,12 @@ a tree with a new group mints an id and destroys and creates a tab bar."
   "The plan last evaluated from CELL's tree and floating list: the stored plan,
 shared with the cell, never to be modified."
   (cell-%plan cell))
+
+(defun cell-camera (cell)
+  "The camera the cell's next plan is shown from: the camera of the last plan
+REPLAN stored that had one, the origin camera until then. Only REPLAN writes
+it."
+  (cell-%camera cell))
 
 (defun edited-tree (cell function)
   "The tree EDIT-TREE would store: FUNCTION of CELL's tree, stamped with
@@ -223,14 +234,17 @@ tile, and WINDOWS have left the tiles."
     (when (and hint (member (hint-target hint) windows))
       (setf (cell-%hint cell) nil))))
 
-(defun evaluate-cell (cell area history style)
+(defun evaluate-cell (cell area history style camera)
   "The rule plan of CELL's tree and floating list in AREA with STYLE, where
-HISTORY is the focus history, most recent first: the tiles, then the floats
-(see SHOW-FLOATING). The empty plan without an AREA, or after warning when
-evaluation fails. Stores nothing."
+HISTORY is the focus history, most recent first, and CAMERA the camera it is
+shown from: the tiles, then the floats (see SHOW-CAMERA and SHOW-FLOATING).
+The empty plan without an AREA, or after warning when evaluation fails. Stores
+nothing."
   (if area
       (handler-case
-          (show-floating (evaluate (cell-%tree cell) area history style)
+          (show-floating (show-camera (evaluate (cell-%tree cell) area history
+                                                style)
+                                      camera)
                          (floating-input cell))
         (error (condition)
           (warn "orrery: evaluating the layout failed: ~A" condition)
@@ -245,15 +259,21 @@ fullscreen window covers. The constructor takes both and neither changes."
   (requested-p nil :read-only t)
   (output-rect nil :read-only t))
 
-(defun replan (cell area history style &key zoom)
+(defun replan (cell area history style camera &key zoom)
   "Store and return the rule plan of CELL's tree and floating list in AREA, as
-EVALUATE-CELL computes it, shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is
-given (the zoom its active window's marks and client requests resolve to); the
-rule plan otherwise. The stored plan is emptied first, so a condition that
-escapes evaluation leaves it empty."
+EVALUATE-CELL computes it from the focus history HISTORY and the camera CAMERA,
+shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is given (the zoom its active
+window's marks and client requests resolve to); the rule plan otherwise. The
+stored plan is emptied first, so a condition that escapes evaluation leaves it
+empty. Then, when the plan has a camera, it is stored in the cell: a failed
+evaluation answers the empty plan, whose camera is nil, so the cell keeps the
+camera it had."
   (setf (cell-%plan cell) (make-plan))
-  (setf (cell-%plan cell)
-        (let ((plan (evaluate-cell cell area history style)))
+  (let* ((plan (evaluate-cell cell area history style camera))
+         (shown-camera (plan-camera plan)))
+    (when shown-camera
+      (setf (cell-%camera cell) shown-camera))
+    (setf (cell-%plan cell)
           (if zoom
               (show-zoom plan
                          (zoom-inputs-requested-p zoom)

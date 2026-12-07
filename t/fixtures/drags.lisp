@@ -48,14 +48,15 @@ the step, and holding the tree its resize gave."
 
 (defun drag-live-under (drag &rest premises)
   "DRAG-LIVE-P of DRAG under the premises it was made in (its cell, last tree,
-and its plan's area, history and style, WM unlocked, window open) except
-PREMISES, keywords of DRAG-LIVE-P that replace them."
+and its plan's area, history, style and camera, WM unlocked, window open)
+except PREMISES, keywords of DRAG-LIVE-P that replace them. The camera is the
+one DRAG's plan records, NIL for the plans the drag fixtures evaluate."
   (let ((plan (drag-plan drag)))
     (apply #'drag-live-p drag
            (append premises
                    (list :cell (drag-cell drag) :tree (drag-last-tree drag)
                          :area (plan-area plan) :history (plan-history plan)
-                         :style (plan-style plan)
+                         :style (plan-style plan) :camera (plan-camera plan)
                          :locked-p nil :window-closed-p nil)))))
 
 ;;; A WM over the drag session: windows a and b side by side, a grab in a's

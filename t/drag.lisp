@@ -284,6 +284,10 @@ grabbed at POINT, by the total delta DX DY."
              "an equal area, freshly made, is the same area")
     (is-false (drag-live-under drag :style (test-style :inner-gap 3)))))
 
+(test a-drag-is-not-live-when-the-camera-moved
+  ;; the drag's plan records no camera (it was never shown by SHOW-CAMERA)
+  (is-false (drag-live-under (row-drag-of :resize) :camera (camera-at 1))))
+
 (test a-drag-is-not-live-while-locked-or-once-its-window-closed
   (let ((drag (row-drag-of :swap)))
     (is-false (drag-live-under drag :locked-p t))

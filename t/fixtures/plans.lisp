@@ -163,3 +163,26 @@ B, which are of one type."
 not exported, so tests build one here; they compare cameras with EQUALP and
 never read one."
   (orrery.model::camera x))
+
+;;; The strip of the camera rows: a run of columns wider than its viewport, so
+;;; the camera has somewhere to slide. A 1000x600 area padded (top right bottom
+;;; left) by 10 20 10 20 is the viewport x 20..980 (960 wide), y 10..590. Columns
+;;; are a third of it, 320 wide, from x 20. A gap of 10 (5 each side) and a
+;;; reserved ring of 2 inset every window by 7, so a window of the column at x is
+;;; at x+7, 306 wide, and of height 566 from y 17 (546 from y 37 under a 20 px tab
+;;; bar).
+
+(defparameter *strip-area* (rect 0 0 1000 600))
+
+(defun strip-style ()
+  "Padding, an inner gap and a reserved ring, all non-zero: see above."
+  (test-style :padding '(10 20 10 20) :inner-gap 10 :rings '((2 0 0))))
+
+(defparameter *strip*
+  '(run-h (:width 1/3 :margin 16) a b e (tabbed (:bar-height 20) c d))
+  "Four columns, the last a tab group: tiles at x 20, 340, 660 and 980. The
+windows a b e are at x 27, 347 and 667; c and d are at x 987, y 37.")
+
+(defun strip-plan (&optional (form *strip*) history (style (strip-style)))
+  "The rule plan of FORM in *STRIP-AREA* under STYLE, STRIP-STYLE by default."
+  (evaluated-plan form :history history :area *strip-area* :style style))

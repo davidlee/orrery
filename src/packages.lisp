@@ -243,8 +243,9 @@ mailbox and gate locks."))
    #:wm-xkb-bindings #:wm-layer-shell #:wm-workspace-manager #:wm-compositor #:wm-shm
    ;; chrome: buffer release (river) and teardown (session)
    #:release-buffer #:destroy-all-chrome
-   ;; the cell: one tree, its floating list and its latest plan
-   #:cell #:current-cell #:cell-tree #:cell-plan #:edit-tree #:edited-tree
+   ;; the cell: one tree, its floating list, its latest plan and its camera
+   #:cell #:current-cell #:cell-tree #:cell-plan #:cell-camera #:edit-tree
+   #:edited-tree
    #:store-edited-trees #:*rules*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:floating-input
    #:floating-box #:edit-floating

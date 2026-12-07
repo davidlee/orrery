@@ -415,7 +415,8 @@ plan's tree, but the stored plan is of the tree before the edit. CONTEXTS as for
 MAKE-TEST-WM."
   (let ((wm (make-test-wm :tree *outline-form* :seats seats :focus '(c)
                           :contexts contexts)))
-    (replan (current-cell wm) (rect 0 0 400 300) '(c) (outline-style))
+    (replan (current-cell wm) (rect 0 0 400 300) '(c) (outline-style)
+            (origin-camera))
     (when stale
       (edit-tree (current-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
     wm))

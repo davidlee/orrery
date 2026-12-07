@@ -11,12 +11,12 @@
 (defun drag-live-in-p (wm drag)
   "True when DRAG may still act in WM: its cell is the current one, that cell
 holds the tree the drag last wrote and the floating input its plan was shown
-with, the plan inputs are the ones its plan was evaluated with, the WM is
-unlocked, and its window is open and in the tree. A :swap drag also needs the
-cell's stored plan to give the tiles its plan gave: its outlines and its drop
-may act only on what the user saw."
+with, the plan inputs, the cell's camera among them, are the ones its plan
+was evaluated with, the WM is unlocked, and its window is open and in the
+tree. A :swap drag also needs the cell's stored plan to give the tiles its
+plan gave: its outlines and its drop may act only on what the user saw."
   (let ((cell (current-cell wm)))
-    (multiple-value-bind (area history style) (plan-inputs wm)
+    (multiple-value-bind (area history style camera) (plan-inputs wm)
       (and (drag-live-p drag
                         :cell cell
                         :tree (cell-tree cell)
@@ -24,6 +24,7 @@ may act only on what the user saw."
                         :area area
                         :history history
                         :style style
+                        :camera camera
                         :locked-p (wm-locked-p wm)
                         :window-closed-p (window-closed-p (drag-window drag)))
            (or (eq :resize (drag-kind drag))
@@ -45,17 +46,17 @@ may act only on what the user saw."
 (defun drag-start-site (wm seat)
   "Where a press of SEAT could start a drag in WM: (values WINDOW CELL PLAN
 POSITION), the window whose visible tile holds SEAT's pointer in the current
-cell's plan, which RENDER last drew and which is current for the cell's tree and
-floating list. NIL when the seat has no pointer position, the rendered cell is
-not the current one, the stored plan is stale or shows a zoom (QUE-009: no drag
-under a zoom), or no tile is under the pointer."
+cell's plan, which RENDER last drew and which is current for the cell's tree,
+floating list and camera. NIL when the seat has no pointer position, the
+rendered cell is not the current one, the stored plan is stale or shows a zoom
+(QUE-009: no drag under a zoom), or no tile is under the pointer."
   (let ((cell (current-cell wm))
         (position (seat-pointer-position seat)))
     (when (and position (eq cell (wm-rendered-cell wm)))
-      (multiple-value-bind (area history style) (plan-inputs wm)
+      (multiple-value-bind (area history style camera) (plan-inputs wm)
         (let ((plan (cell-plan cell)))
           (when (and (plan-current-p plan (cell-tree cell) (floating-input cell)
-                                     area history style)
+                                     area history style camera)
                      (null (plan-zoom plan)))
             (let ((window (hit-tile plan position)))
               (when window
