@@ -1,0 +1,34 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 4
+slug = "sl-020-scrolling-assumes-a-single-output-nothing-lies-past-the-laid-out-outputs-edges"
+title = "SL-020 scrolling assumes a single output: nothing lies past the laid-out output's edges"
+record_kind = "assumption"
+status = "held"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+claim = "No output lies past the laid-out output's edges, so a run-h tile the camera moves off-screen is drawn nowhere. Plan rects are global compositor coordinates (plan.lisp plan-tiles; wm.lisp wm-area includes output-x) and orrery lays out only the first sized output (wm.lisp laid-out-output); with a second output adjacent, off-strip windows would be drawn on it and take pointer input there."
+confidence = "high"
+basis = "operator-judgement"
+validation_plan = "Holds while the user runs one display (user, 2026-12-08: 'when i get another display I'll worry about it'). A second output invalidates it; IMP-102 carries the follow-up."
+validated_by    = ""
+validated_on    = ""
+invalidated_by  = ""
+invalidated_on  = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-020"
