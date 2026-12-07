@@ -14,6 +14,15 @@ would otherwise name the same directory.")
                                   (random most-positive-fixnum *directory-random-state*))
                           (uiop:temporary-directory))))
 
+(defun runtime-directory-in (directory)
+  "DIRECTORY's subdirectory runtime/, made if missing, with mode 0700 as an
+XDG_RUNTIME_DIR must have. A river launched with it keeps its socket, and the
+orrery it runs keeps its files, out of the user's runtime directory (ISS-022)."
+  (let ((runtime (uiop:merge-pathnames* "runtime/" directory)))
+    (ensure-directories-exist runtime)
+    (sb-posix:chmod (uiop:native-namestring runtime) #o700)
+    runtime))
+
 (defun directory-of (path)
   "The directory of the file at PATH, as text without its final slash."
   (string-right-trim "/" (directory-namestring path)))

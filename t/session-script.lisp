@@ -11,7 +11,8 @@
 river.log in *SESSION-DIRECTORY*. The session's init file is the fixture
 t/fixtures/config-homes/CONFIG-HOME/orrery/init.lisp, which writes to the
 file MARKER. orrery's control socket goes at SOCKET, never in the user's
-runtime directory (ISS-015)."
+runtime directory (ISS-015); river's socket and orrery's state file go in
+*SESSION-DIRECTORY*'s runtime directory (ISS-022)."
   (flet ((path (relative)
            (uiop:native-namestring (asdf:system-relative-pathname "orrery" relative))))
     (launch-headless-river
@@ -20,7 +21,8 @@ runtime directory (ISS-015)."
              (uiop:native-namestring marker)
              socket
              (path "scripts/session"))
-     (merge-pathnames "river.log" *session-directory*))))
+     (merge-pathnames "river.log" *session-directory*)
+     :xdg-runtime-dir (runtime-directory-in *session-directory*))))
 
 (test session-script-starts-orrery-then-loads-the-init-file
   ;; The init file reports whether orrery was running, then whether the WM

@@ -6,13 +6,17 @@
 ;;; A headless river: no window on the desktop, and its own Wayland socket,
 ;;; which the init command writes to a file.
 
-(defun launch-headless-river (init-command log-file)
+(defun launch-headless-river (init-command log-file &key xdg-runtime-dir)
   "Launch a headless river that runs the shell command INIT-COMMAND, logging
-to LOG-FILE."
+to LOG-FILE. Given XDG-RUNTIME-DIR, river and what it runs use that directory
+for XDG_RUNTIME_DIR instead of the caller's."
   (uiop:launch-program
-   (list "env" "-u" "WAYLAND_DISPLAY" "-u" "DISPLAY"
-         "WLR_BACKENDS=headless" "WLR_RENDERER=pixman"
-         "river" "-no-xwayland" "-log-level" "info" "-c" init-command)
+   (append (list "env" "-u" "WAYLAND_DISPLAY" "-u" "DISPLAY"
+                 "WLR_BACKENDS=headless" "WLR_RENDERER=pixman")
+           (when xdg-runtime-dir
+             (list (format nil "XDG_RUNTIME_DIR=~A"
+                           (string-right-trim "/" (uiop:native-namestring xdg-runtime-dir)))))
+           (list "river" "-no-xwayland" "-log-level" "info" "-c" init-command))
    :output log-file :error-output :output :if-output-exists :supersede))
 
 (defun write-display-command (socket-file)
