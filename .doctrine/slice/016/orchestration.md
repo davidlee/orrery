@@ -261,3 +261,14 @@ logs its reason.
   pi ~$0.05. For C4: `*corner-float*` in t/drag-session.lisp is a
   never-focused fullscreen float — re-check its four drag tests if 04's
   active occurrence can select it.
+- **C4 PHASE-04 + PHASE-09 (2026-12-07): both completed.** PHASE-04 code
+  0ab13645, doctrine bfb6f389; PHASE-09 code 37a6fd41, doctrine 6d955a7e
+  (record-delta `--force`: SL-017's ee3ae054, doctrine only, in range).
+  Gate after 09: test 6461 / 0, lint 0, integration 903 / 0, style pass,
+  perturb 19 / 19; PHASE-01..04, 09 VT pass. SL-013 zoom tests untouched;
+  `*corner-float*` drag tests pass unchanged. Controls red (04: 13 / 2 / 5;
+  09: 2 / 5 / 10). Test helper `entry-position` renamed `entry-index` before
+  the export. C2's deferral settled: a context move carries the float's
+  layer and marks. Sonnet tests ×2; no Opus; pi ~$0.21. The charter ran past
+  the 130 k soft cap (~175 k at hand-back) to finish 09: noted; later
+  charters stay single-phase.
