@@ -27,9 +27,9 @@
     ;; exactly one warning, and it names the condition
     (is (= 1 (length warnings)))
     (is (search "boom" (princ-to-string (first warnings))))
-    ;; it reads "<thunk> failed: boom": the thunks are not only mailbox items
+    ;; it reads "<thunk> failed: boom": the thunks are not only mailbox messages
     (is (search "failed: boom" (princ-to-string (first warnings))))
-    (is (not (search "mailbox item" (princ-to-string (first warnings)))))))
+    (is (not (search "mailbox" (princ-to-string (first warnings)))))))
 
 (test concurrent-posts-are-not-lost
   (let ((box (make-mailbox)))

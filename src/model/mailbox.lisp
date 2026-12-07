@@ -5,17 +5,17 @@
 
 (defstruct (mailbox (:constructor make-mailbox ()))
   (lock (sb-thread:make-mutex :name "orrery mailbox"))
-  (items '() :type list))
+  (messages '() :type list))
 
-(defun post (mailbox item)
+(defun post (mailbox message)
   (sb-thread:with-mutex ((mailbox-lock mailbox))
-    (push item (mailbox-items mailbox)))
-  item)
+    (push message (mailbox-messages mailbox)))
+  message)
 
 (defun take-all (mailbox)
-  "Remove and return every posted item, oldest first."
+  "Remove and return every posted message, oldest first."
   (sb-thread:with-mutex ((mailbox-lock mailbox))
-    (nreverse (shiftf (mailbox-items mailbox) '()))))
+    (nreverse (shiftf (mailbox-messages mailbox) '()))))
 
 (defun run-contained (thunks)
   "Call each of THUNKS in order: the mailbox's work, or steps that must not

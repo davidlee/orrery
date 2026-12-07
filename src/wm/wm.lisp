@@ -241,7 +241,7 @@ whatever fails. Then mark WM :LEAVING and request the sequence that stops."
   "One manage sequence: the ended drag slots cleared, the mailbox, then what the
 stop phase the sequence started in asks for. :LEAVING sends stop and nothing
 else; :STOPPED sends nothing; otherwise the ordinary steps run, after
-LEAVE-FOR-STOP when a mailbox item has marked WM :REQUESTED, so no failing step
+LEAVE-FOR-STOP when a mailbox message has marked WM :REQUESTED, so no failing step
 can hold up the cancel. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
 premises an earlier step broke ends in this sequence. A request to end the
 session goes after them all, so nothing orrery sends follows it (see

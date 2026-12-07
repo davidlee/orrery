@@ -104,7 +104,7 @@ WITH-DRAG-SESSION."
     wm))
 
 (defun press-work (seat press &optional (command #'drag-resize))
-  "A mailbox item that runs COMMAND, drag-resize or drag-swap, as seat SEAT's
+  "A mailbox message that runs COMMAND, drag-resize or drag-swap, as seat SEAT's
 binding does, with *PRESS* bound to PRESS, a button, a key or NIL."
   (lambda ()
     (let ((*seat* seat) (*press* press))
@@ -116,7 +116,7 @@ COMMAND."
   (manage-after-posting wm (press-work seat *grab-button* command)))
 
 (defun drop-sent (wm seat point &rest earlier-work)
-  "The requests one MANAGE of WM sends when EARLIER-WORK, mailbox items, has run
+  "The requests one MANAGE of WM sends when EARLIER-WORK, mailbox messages, has run
 and SEAT's drag then steps to POINT, (x . y), and river reports the release, all
 in that one sequence."
   (apply #'manage-after-posting wm
@@ -135,7 +135,7 @@ in order."
           collect (second key)))
 
 (defun posted-by-river (wm thunk)
-  "The items a river event handler posts: call THUNK, which calls it, with *WM*
+  "The messages a river event handler posts: call THUNK, which calls it, with *WM*
 bound as on the WM thread, and take what it posted off WM's mailbox, oldest first."
   (let ((*wm* wm))
     (funcall thunk))

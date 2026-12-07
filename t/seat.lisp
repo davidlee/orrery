@@ -240,11 +240,11 @@ FORM, once the seat has focused each of FOCUSED in order."
     (let ((*wm* wm))
       (xkb-bindings:river-xkb-binding-v1-pressed proxy))
     (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
-    (let ((items (take-all (wm-mailbox wm))))
-      (is (= 1 (length items)) "expected one posted item, got ~S" items)
-      (when (and items (functionp (first items)))
-        (funcall (first items))
-        (is (equal '(:a) (log-names log)) "the posted item ran ~S" (log-names log))
+    (let ((messages (take-all (wm-mailbox wm))))
+      (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
+      (when (and messages (functionp (first messages)))
+        (funcall (first messages))
+        (is (equal '(:a) (log-names log)) "the posted message ran ~S" (log-names log))
         (is (eq seat (cdr (aref log 0))) "*seat* was ~S, not the pressed seat"
             (cdr (aref log 0)))))
     (let ((*wm* wm))
@@ -1004,22 +1004,22 @@ makes requests fail, as for REQUESTS-SENT."
       (let ((*wm* wm))
         (xkb-bindings:river-xkb-bindings-seat-v1-ate-unbound-key proxy))
       (is (eq '*test-keymap* (seat-keymap seat)) "the handler changed the seat")
-      (let ((items (take-all (wm-mailbox wm))))
-        (is (= 1 (length items)) "expected one posted item, got ~S" items)
-        (when (and items (functionp (first items)))
-          (funcall (first items))
+      (let ((messages (take-all (wm-mailbox wm))))
+        (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
+        (when (and messages (functionp (first messages)))
+          (funcall (first messages))
           (is (eq '*root-keymap* (seat-keymap seat)))))
-      ;; a modifiers update: the handler posts, and the item records new and known.
+      ;; a modifiers update: the handler posts, and the message records new and known.
       ;; River's bitfields arrive unmarshalled, as (bits . keywords).
       (let ((*wm* wm))
         (xkb-bindings:river-xkb-bindings-seat-v1-modifiers-update
          proxy (rwm:river-seat-v1-unmarshal-modifiers 0)
          (rwm:river-seat-v1-unmarshal-modifiers *super*)))
       (is (eql 0 (seat-modifiers seat)) "the handler changed the seat")
-      (let ((items (take-all (wm-mailbox wm))))
-        (is (= 1 (length items)) "expected one posted item, got ~S" items)
-        (when (and items (functionp (first items)))
-          (funcall (first items))
+      (let ((messages (take-all (wm-mailbox wm))))
+        (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
+        (when (and messages (functionp (first messages)))
+          (funcall (first messages))
           (is (eql *super* (seat-modifiers seat)))
           (is (eql *super* (seat-known seat)))))
       ;; a proxy no seat holds posts nothing
@@ -1032,7 +1032,7 @@ makes requests fail, as for REQUESTS-SENT."
 
 (test river-seat-pointer-position-only-posts
   ;; SL-012 design § Events and adapters: the handler changes no state; the
-  ;; posted item records the position on the seat.
+  ;; posted message records the position on the seat.
   (let* ((proxy (make-instance 'rwm:river-seat-v1))
          (stranger (make-instance 'rwm:river-seat-v1))
          (seat (make-seat proxy))
@@ -1040,10 +1040,10 @@ makes requests fail, as for REQUESTS-SENT."
     (let ((*wm* wm))
       (rwm:river-seat-v1-pointer-position proxy 123 321))
     (is (null (seat-pointer-position seat)) "the handler changed the seat")
-    (let ((items (take-all (wm-mailbox wm))))
-      (is (= 1 (length items)) "expected one posted item, got ~S" items)
-      (when (and items (functionp (first items)))
-        (funcall (first items))
+    (let ((messages (take-all (wm-mailbox wm))))
+      (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
+      (when (and messages (functionp (first messages)))
+        (funcall (first messages))
         (is (equal '(123 . 321) (seat-pointer-position seat)))))
     ;; a proxy no seat holds posts nothing
     (let ((*wm* wm))
@@ -1377,11 +1377,11 @@ a fresh seat's binding object for it is pressed."
     (let ((*wm* wm))
       (rwm:river-pointer-binding-v1-pressed proxy))
     (is (zerop (length log)) "the handler ran the command itself: ~S" (log-names log))
-    (let ((items (take-all (wm-mailbox wm))))
-      (is (= 1 (length items)) "expected one posted item, got ~S" items)
-      (when (and items (functionp (first items)))
-        (funcall (first items))
-        (is (equal '(:a) (log-names log)) "the posted item ran ~S" (log-names log))
+    (let ((messages (take-all (wm-mailbox wm))))
+      (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
+      (when (and messages (functionp (first messages)))
+        (funcall (first messages))
+        (is (equal '(:a) (log-names log)) "the posted message ran ~S" (log-names log))
         (is (eq seat (cdr (aref log 0))) "*seat* was ~S, not the pressed seat"
             (cdr (aref log 0)))))
     ;; a proxy no seat holds posts nothing
@@ -1504,7 +1504,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
     (is (equal '((:focus :seat c)) (focus-sent wm)))))
 
 ;;; The river_seat_v1 window_interaction adapter: it changes no state; the
-;;; posted item focuses.
+;;; posted message focuses.
 
 (test river-seat-window-interaction-only-posts
   (let* ((proxy (make-instance 'rwm:river-seat-v1))
@@ -1517,10 +1517,10 @@ a mode with a pending switch over that history: it previews b, and that is sent.
     (let ((*wm* wm))
       (rwm:river-seat-v1-window-interaction proxy (window-proxy a)))
     (is (eq b (primary-focus wm)) "the handler changed the focus")
-    (let ((items (take-all (wm-mailbox wm))))
-      (is (= 1 (length items)) "expected one posted item, got ~S" items)
-      (when (and items (functionp (first items)))
-        (run-command wm (first items))
+    (let ((messages (take-all (wm-mailbox wm))))
+      (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
+      (when (and messages (functionp (first messages)))
+        (run-command wm (first messages))
         (is (eq a (primary-focus wm)))))
     ;; a seat or a window the WM does not hold posts nothing
     (let ((*wm* wm))

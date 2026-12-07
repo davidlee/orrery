@@ -287,24 +287,24 @@ return SEAT's drag, which must have started."
         (is (null (calls-named :op-end sent)))
         (is (not (drag-p (seat-drag dragging))) "the removed seat kept its drag")))))
 
-;;; Adapters: the handler changes no state, the posted item does
+;;; Adapters: the handler changes no state, the posted message does
 
-(defun posted-item-of (wm thunk)
-  "The one item THUNK, a call of a river handler, posts to WM; NIL, with a failed
+(defun posted-message-of (wm thunk)
+  "The one message THUNK, a call of a river handler, posts to WM; NIL, with a failed
 check, when it posts none or several."
-  (let ((items (posted-by-river wm thunk)))
-    (is (= 1 (length items)) "expected one posted item, got ~S" items)
-    (and (= 1 (length items)) (first items))))
+  (let ((messages (posted-by-river wm thunk)))
+    (is (= 1 (length messages)) "expected one posted message, got ~S" messages)
+    (and (= 1 (length messages)) (first messages))))
 
 (test river-seat-op-delta-only-posts
-  ;; design § Events and adapters: the posted item steps the seat's drag.
+  ;; design § Events and adapters: the posted message steps the seat's drag.
   (let* ((proxy (make-instance 'rwm:river-seat-v1))
          (seat (make-seat proxy))
          (wm (make-test-wm :seats (list seat))))
-    (let ((item (posted-item-of wm (lambda () (rwm:river-seat-v1-op-delta proxy 3 4)))))
+    (let ((message (posted-message-of wm (lambda () (rwm:river-seat-v1-op-delta proxy 3 4)))))
       (is (null (seat-drag seat)) "the handler changed the seat")
-      (when (functionp item)
-        (funcall item)
+      (when (functionp message)
+        (funcall message)
         (is (eq :ending (seat-drag seat)))))
     (is (null (posted-by-river
                 wm (lambda ()
@@ -312,16 +312,16 @@ check, when it posts none or several."
         "a stranger posted work")))
 
 (test river-seat-op-release-only-posts
-  ;; design § Events and adapters: the posted item ends the seat's running drag.
+  ;; design § Events and adapters: the posted message ends the seat's running drag.
   (let* ((proxy (make-instance 'rwm:river-seat-v1))
          (seat (make-seat proxy))
          (wm (make-test-wm :seats (list seat)))
          (held (grabbed-drag :resize '(share-h () a b) 'a '(450 . 300))))
     (setf (seat-drag seat) held)
-    (let ((item (posted-item-of wm (lambda () (rwm:river-seat-v1-op-release proxy)))))
+    (let ((message (posted-message-of wm (lambda () (rwm:river-seat-v1-op-release proxy)))))
       (is (eq held (seat-drag seat)) "the handler changed the seat")
-      (when (functionp item)
-        (let ((sent (requests-sent *manage-requests* (lambda () (funcall item)))))
+      (when (functionp message)
+        (let ((sent (requests-sent *manage-requests* (lambda () (funcall message)))))
           (is (equal (list (list :op-end proxy)) (calls-named :op-end sent)))
           (is (eq :ending (seat-drag seat))))))
     (is (null (posted-by-river
@@ -330,16 +330,16 @@ check, when it posts none or several."
         "a stranger posted work")))
 
 (test river-session-lock-events-only-post
-  ;; design § Lock and removal: the posted items set and clear locked-p.
+  ;; design § Lock and removal: the posted messages set and clear locked-p.
   (let* ((manager (make-instance 'rwm:river-window-manager-v1))
          (wm (make-test-wm :manager manager)))
-    (let ((lock (posted-item-of
+    (let ((lock (posted-message-of
                  wm (lambda () (rwm:river-window-manager-v1-session-locked manager)))))
       (is (not (wm-locked-p wm)) "the handler changed the WM")
       (when (functionp lock)
         (funcall lock)
         (is (wm-locked-p wm))))
-    (let ((unlock (posted-item-of
+    (let ((unlock (posted-message-of
                    wm (lambda () (rwm:river-window-manager-v1-session-unlocked manager)))))
       (is (wm-locked-p wm) "the handler changed the WM")
       (when (functionp unlock)
@@ -541,12 +541,12 @@ holding a swap drag of a that the next sequence leaves running."
        ,@body)))
 
 (defun clears-the-floats-mark (wm)
-  "A mailbox item for WM's float f in which its client leaves fullscreen,
+  "A mailbox message for WM's float f in which its client leaves fullscreen,
 clearing the user's :fullscreen mark."
   (lambda () (orrery.wm::client-requests wm (window-in wm 'f) :fullscreen nil)))
 
 (defun requests-another-zoom (wm)
-  "A mailbox item for WM's float f in which its client asks to maximise, which
+  "A mailbox message for WM's float f in which its client asks to maximise, which
 it has no mark to clear: it sets the request flag only."
   (lambda () (orrery.wm::client-requests wm (window-in wm 'f) :maximized t)))
 

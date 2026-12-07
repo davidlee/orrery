@@ -5,10 +5,10 @@ id = 7
 slug = "mailbox-rename-item-to-message"
 title = "Mailbox: rename item to message"
 kind = "chore"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-04"
-updated = "2026-12-06"
+updated = "2026-12-07"
 tags = ["area:process", "scope:infra"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
