@@ -107,8 +107,25 @@ Preflight:
 - Other writers at preflight (`jj st`): `flake.nix`; `.doctrine/knowledge/decision/085` (modified) and `205`..`214` (new); `.doctrine/backlog/chore/024`; three observation records; `.doctrine/slice/019/slice-019.md`. Never touch or commit them. SL-018/SL-019 may reach `src/wm/` or `src/model/` during the run: a write to a file the current phase owns is an interrupt.
 - Push: the user pushes.
 
+### PHASE-01 (C1, 2026-12-07) — completed, code 4d56f05d
+
+- Prep: the `edit-snapshot` rename (25e27d5f, 6806 / 0). Flipped in_progress before any test. Sheet and spec by the sub-orchestrator (`.doctrine/state/slice/017/p01-spec.md`, clarifications D1-D14); ledger quotes copied (91 rows; not stale: fingerprints equal, design.md unchanged since 716acff5).
+- Tests (Sonnet `capsule-worker`; reason: contract tests from criteria with three negative controls depending on them): t/restart-state.lisp 43 tests (attribute records, header, round trips, `:gone` leaves for both causes, four out-of-domain params, nil rule, F-15 trait change, one malformed case per decode check, truncated text, `#S`/`#1=`/`#.` with a probe special, depth 64 / 65, ids); fixtures t/fixtures/restart-state.lisp (body literals, `saved-state-of` and its inverse, `snapshot-of`, `round-trip`), `alphabet-minter` in t/fixtures/ids.lisp. Red: 42 failures, all undefined codec names. Fixed by the sub-orchestrator: default context ids `c1`.. were not minted ids.
+- Code (pi `implement`, two runs, the first stopped at its 60-request ceiling; ~$0.18). Refactor (sub-orchestrator): flattened the problem ladders in `saved-window` and `saved-context`.
+- Review (pi `judgement`, ~$0.07): dispositions in the Autonomy log.
+- Interruption: another agent's `doctrine worktree gc` moved the working copy to another line mid-phase (observation recorded); the user restored it; two post-review edits were lost and re-applied.
+- Negative controls (`just test`, each restored byte-identical): (A) readtable without the `#` refusal → 1 failed, `the-reader-refuses-a-structure-literal-and-runs-nothing`; (B) encoder skipping a one-child transparent container → 1 failed, `encoding-reads-no-rule-traits`; (C) `register-id` without the duplicate check → 14 failed (10 `each-id-check-is-made`, 2 context, 2 window).
+- EX-9 host gate (fresh `nix develop`): `just test` 7134 / 0; `just lint` 0 warnings (twice, and after the last test); `just perturb` exit 0, 19 rows pass. VA-1 (sub-orchestrator read): no control.lisp name, no package above orrery.model, types hold only saved facts; encoder and decoder share `param-entry-p`/`restart-datum-p`.
+- `doctrine slice verify-vt 17`: PHASE-01 VT-1..VT-3 PASS (VT-2/VT-3 needed a test calling `encode-restart-state`/`decode-restart-state` directly: added the header-then-body-on-one-stream test). record-delta `--commit 4d56f05d --force`.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated). `/audit` reads it.
 
 - preflight · rename t/properties.lisp's test struct `snapshot` before PHASE-01 exports `orrery.model:snapshot` · name clash through the test package's `:use` · decided
+- C1 · renamed t/properties.lisp's test struct to `edit-snapshot` (25e27d5f), 6806 / 0 · preflight ruling · decided
+- PHASE-01 · contract clarifications the design leaves to the implementer, `.doctrine/state/slice/017/p01-spec.md` D1-D14: header then body read from one stream, reader error / EOF a problem in both (storage-condition left to the session); root container is depth 1 (64 decodes, 65 refused); box a `rect` in both shapes; exact key sets per form; floating entry item always an identifier; flags exactly t/nil; `param-entry-p (key value)`; a window without facts left out silently (no note) · keep scope; no contract changed · decided
+- PHASE-01 · test fixture's default context ids `c1`.. are not minted ids (digit 1 is outside the alphabet); changed to `ctxa`.. · Sonnet defect, fixed before code · decided
+- PHASE-01 · review (pi judgement) fixed: `encode-rule` wrote a bogus note for a nil (default) rule; header test gains "session not plain data"; a header-then-body-on-one-stream test (D1) · decided
+- PHASE-01 · review rejected: "a base string never prints as #A" — probed: `(format nil …)` is a SIMPLE-BASE-STRING and prints `#A((4) BASE-CHAR . "ctxa")` under readable printing, so the encoder binds `*print-readably*` nil · decided
+- PHASE-01 · review accepted unfixed: a live context policy outside `new-window-policy`, a zero-size box or a non-minted id makes every decode-before-write refuse (design § The codec, Encoding gives inconsistent state to the saver's check; only an init file's `setf` can set a bad policy); quote/backquote/comma test is defence in depth (the `#` cases carry probes); `attribute-record-p` reaches control.lisp's `encode-reply` through the pre-existing `within-record-bounds-p`, which the design names (VA-1 caveat); no trailing-data check after the body (design silent); `tree-identifiers`/`saved-tree-ids` two walks, `nconc` accumulation (nits) · decided
