@@ -1,0 +1,41 @@
+memory_uid = "mem_01a24e8778597a31a1ebfaff07387f4c"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Author's keyboard: ortho with home-row mods set, arrows on a layer"
+summary = "Author types on a programmable ortholinear board with home-row mods on the left hand (Ctrl Alt Super Shift, Shift also on a layer-tap) and a Sturdy-family home row (n r t s g / p h a e i); directions live on a layer, so direction-first chords cost three held keys."
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = ["src/commands/commands.lisp", "src/model/keymap.lisp", ".doctrine/rfc"]
+globs = []
+commands = []
+tags = ["keymap", "ergonomics", "author-context"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "2a97812129ee98fe6e480affe82f8c7a9f4a679b"
+ref_name = ""
+checkout_state_id = "d97eff058bc1b3678ab6898890c973b85b3c420d2d5f4d23b25fe7afeed3d484"
+base_commit = "4c39afe1277cac6c70b77eec44b711304918c05f"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
