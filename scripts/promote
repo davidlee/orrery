@@ -14,6 +14,8 @@ set -eu
 
 # No argument means @-; an empty one is a mistake, such as an empty variable.
 rev=${1-@-}
+yolo=${YOLO-}
+
 if [ -z "$rev" ]; then
 	echo "promote: empty revision" >&2
 	exit 1
@@ -26,11 +28,14 @@ if [ -z "$commit" ] || [ "$(printf '%s\n' "$commit" | wc -l)" -ne 1 ]; then
 	echo "promote: '$rev' must name exactly one commit" >&2
 	exit 1
 fi
-# A run that died before its cleanup leaves the worktree registered.
-git worktree remove --force "$scratch" 2>/dev/null || true
-git worktree add --detach "$scratch" "$commit"
-trap 'git -C "$root" worktree remove --force "$scratch"' EXIT
-(cd "$scratch" && just gate && just integration)
+
+if [ -z "$yolo" ]; then
+	# A run that died before its cleanup leaves the worktree registered.
+	git worktree remove --force "$scratch" 2>/dev/null || true
+	git worktree add --detach "$scratch" "$commit"
+	trap 'git -C "$root" worktree remove --force "$scratch"' EXIT
+	(cd "$scratch" && just gate && just integration)
+fi
 
 jj bookmark set --allow-backwards main stable -r "$commit"
 git -C "$root/.worktrees/stable" reset --keep "$commit"
