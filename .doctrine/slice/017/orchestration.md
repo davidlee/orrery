@@ -1,0 +1,218 @@
+# SL-017 orchestration sketch
+
+The seat (`/super-orchestrator`) owns this file and updates it during the
+run. It is a starting point, not a contract. Authority stays in `design.md`
+(locked, run revision 114), `plan.toml` (12 phases, execution order 01..12)
+and `commitment-ledger.toml` (458 rows; four plan-stage realisation
+variances: C-418 runtime-file-path in its own file, C-340 failed-restore
+report split WM/saver, C-348 reader's handler from the lstat, C-243 reader
+takes a set-aside function). Precedent: SL-016's run
+(`.doctrine/slice/016/orchestration.md`, its notes § Implementation run and
+§ Autonomy log). This sketch reuses its standing facts and states what
+differs.
+
+```
+seat (super-orchestrator; human may be away)                         repo root, default line
+  ├── preflight  SL-016 settled · quotient re-probe · baseline · other writers · slice started
+  ├── C1  PHASE-01, 02  codec: text, then rebuild + snapshot-equal      S tests, pi code, pi review, controls
+  ├── C2  PHASE-03      mailbox drain wired into manage                 S tests, pi code, O review, controls
+  ├── C3  PHASE-04      identifier + publish point in manage's cleanup  S tests, pi code, O review, controls
+  ├── C4  PHASE-05, 06  paths + statx identity; handoff, write, saver   S tests, pi code, pi review, controls
+  ├── C5  PHASE-07      applying a restore (build / install / settle)   S tests, pi code, O review, controls
+  ├── C6  PHASE-08, 09  the hold; reading the file, degraded starts     S tests, pi code, pi review, controls
+  ├── C7  PHASE-10      composition: start, release, main, README       S tests (headless), pi code, pi review
+  ├── C8  PHASE-11      a real restart under headless river             S tests, sub-orch runs host
+  └── C9  PHASE-12      kill test, timing witness, slice VA, closure    S tests, pi code, S slice VA
+        each Cn = a fresh sub-orchestrator (agent type `sub-orchestrator`)
+```
+
+**Order: serial, execution order above.** PHASE-05 is the plan's one
+parallel candidate, but every phase edits `orrery.asd` and
+`src/packages.lisp`, and a serial run costs little here. Do not parallelise.
+
+## Where this runs
+
+The repo root, on the default line. No jj workspace, no worktree. The seat
+never merges, rebases or promotes unless the user says so. The user pushes.
+
+## Preflight (seat, human present)
+
+0. **SL-016 settled (blocks).** The codec's cell shape is SL-016's floating
+   list and window `floating-box`. At sketch time SL-016 is at `reconcile`
+   in another session, its code on this line. Check `doctrine show SL-016`
+   (reconcile or later) and that `jj st` shows no uncommitted change under
+   `src/` or `t/`. If SL-016's session still has source edits in flight,
+   wait or ask the user; a premise change after C1 starts is an interrupt.
+1. **Premise sweep (Sonnet, read-only).** Re-grep every symbol design
+   § Code impact names against the tree (the plan's own sweep found only
+   moved line numbers, and `identified-window` setting the orrery id, not a
+   river identifier: PHASE-04/EX-1 owns that). Also: no name SL-017 creates
+   exists in `src/` or `t/` (test helpers shadow exported names: the test
+   package `:use`s every layer); `recurse-forever` is still only in
+   `t/skipping.lisp`. Adapt within the envelope; commit before C1.
+2. **Plan ready (blocks).** `doctrine slice phases 17` up to date; slice is
+   `ready`; flip to `started` before C1.
+3. **quotient forms.** Re-probe `read` and `write` as SL-016 did (its notes
+   § Implementation run is the template): `just test` in the write form
+   equals the host count; `just lint` exits 0 in the jail. **New for
+   SL-017:** probe in the write form that a test can (a) bind and connect a
+   Unix socket in a temp dir, (b) `mkfifo`, `mkstemp`, `link`, `rename`,
+   (c) call `statx(2)` (`stat -L --format=%W` or a one-line SBCL alien call;
+   a seccomp filter could refuse it), (d) exhaust and recover the control
+   stack in SBCL (`t/skipping.lisp` already does). A gap here moves that
+   phase's tests to host-only; record which.
+4. **Baseline** on the host, in a fresh `nix develop` (memory: inherited
+   direnv env can be stale; `flake.nix` has a foreign uncommitted edit):
+   `just test`, `lint` (twice, ISS-008), `integration`,
+   `style-independence`, `perturb`. Record counts in notes
+   § Implementation run.
+5. **Env and permissions**: `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` and
+   `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset at sketch time (spawns run
+   in the background; Sonnet/Opus available). Log the permission mode.
+6. **Other writers**: `jj st`. At sketch time: `flake.nix`, observation
+   records, decision records DEC-205..207 and backlog IMP-016 (other
+   sessions: SL-016 reconcile, SL-018/SL-019 scoping). Never touch or
+   commit them. SL-018 (cut and graft) and SL-019 (centred master-stack)
+   will touch `src/wm/` and `src/model/` if they reach implementation
+   during the run: a write to a file the current phase owns is an
+   interrupt.
+7. Write notes § Implementation run; commit it (doctrine paths only)
+   before C1.
+
+## Standing facts for every charter
+
+- **jj, not git.** `jj commit <paths> -m …` with explicit paths only. Never
+  `git stash` or `git checkout`. Code and `.doctrine/` in separate commits.
+  `phases/` is gitignored state.
+- **Host gate** after every phase, from the repo root, in a fresh
+  `nix develop -c just <recipe>`: `test`, `lint` (0 warnings, layer check;
+  POL-001), `perturb` (POL-002), and `integration` for 03, 04, 07, 08, 10,
+  11, 12 (plan.md). `style-independence` at 07 and 12 (adoption changes
+  placement). Known noise: ISS-008 (cold-cache lint: run twice), the
+  `#:TEST-EXIT-RULE` warning after `just test`'s summary, occasional
+  "Headless river did not start" (rerun once; a second failure is real).
+- **pi's jail**: `just test` and `just lint`; no jj, nix, direnv; private
+  `/tmp`; hand files over inside the repo. Never run a host gate and a jail
+  compile at once (shared `~/.cache/common-lisp`). Integration, perturb,
+  style-independence are host-only.
+- **Layering (ADR-003).** Codec, handoff, drain, `snapshot-equal`, tree
+  rebuilding: pure, `src/model/`. `src/wm/restore.lisp` gathers and
+  installs on the WM thread. Files, threads, environment: `src/session/`.
+  `statx`: `src/foreign/`. Nothing in `src/commands/` changes
+  (PHASE-12/VA-1). A file or thread touched from `src/model/` or
+  `src/wm/` is a review rejection.
+- **Load order is part of the plan** (RV-077 F-4, F-16, F-20): session
+  files `runtime-files` → `control` → `restart-state` → `saver` → `main`;
+  `src/wm/restore.lisp` after `wm.lisp` with an ftype declaim in `wm.lisp`
+  (the `src/wm/cell.lisp` precedent). Every new test file is registered in
+  the phase that creates it; every name a test calls is exported in the
+  phase that adds it (each gate exit says so). An unregistered test file
+  proves nothing: the sub-orchestrator checks `orrery.asd` before trusting
+  a green.
+- **The WM thread never waits and never warns.** No I/O, encoding or lock
+  beyond the handoff's slot write on the manage path. Reports from
+  `publish-state`, the drain's request and the restore go through
+  `report-guarded` (format on `*error-output*`, type name only), never
+  `warn`. Nothing in manage's cleanup recurses over data.
+- **User values (STD-001/002/003).** No test reads a shipped default
+  without binding it (`*rules*`, `*new-window-policy*`, `*root-keymap*`).
+  Tests state behaviour, never the file's text: compare decoded saved
+  states and WM recordings. One helper per idea in `t/fixtures/`:
+  `saved-state` builder and literal snapshot builder (01), WM snapshot
+  builder (04), `make-test-wm` restore keys (04), `with-state-path` /
+  `with-saver` (06), seeded `string-minter` (07), `with-restored-orrery` in
+  `t/fixtures/restart.lisp` (integration, 10). Later phases extend them.
+- **No new global.** Delay, path and session are arguments (POL-002's
+  perturb run gains no row). A `defvar` for any of them is a review
+  rejection.
+- **Timing tests** (06, 12): wait on a condition with a deadline, never a
+  bare sleep; short delays (tens of ms) in unit tests. Run the saver suite
+  three times at the phase end; a flake is a defect, not noise.
+- **Stack-exhaustion tests** (03, 04, 07, 08, 09) catch any escaping
+  `serious-condition` themselves (a `storage-condition` is not an `error`,
+  and fiveam would not catch it), and run the exhaustion twice in one image
+  where the plan says so.
+- **Cite file and function, never a line number**, in sheets, briefs and
+  notes.
+- **Ledger.** At each `/phase-plan`, run the staleness check
+  (lib:reference/commitment-ledger.md § Refresh) and copy the phase's
+  governing quotes into the sheet. Sonnet does the bookkeeping; the
+  sub-orchestrator decides what counts as a variance. Each realisation
+  choice becomes a variance row with `phase = "PHASE-NN"`.
+- **VT gate**: `doctrine slice verify-vt 17` at each phase end. FAIL or
+  UNATTRIBUTABLE for a later phase is expected. Never add a keyword in a
+  comment.
+- **record-delta**: `doctrine slice record-delta 17` after `completed`; if
+  the default range sweeps in a foreign commit, `--commit <sha> --force`.
+- **Reviews.** RV-074 (design), RV-076 and RV-077 (plan) are concluded; do
+  not reopen. New problems go to the Autonomy log or the backlog. **No
+  Codex** this run (budget): reviews are pi `judgement` or Opus as below.
+- **Out of scope**: ISS-021 (a stop stranded by an unwind). A fix for it
+  found tempting mid-run is a backlog note, not work.
+
+## Per phase
+
+Tier key: **pi** is quotient `implement` / `judgement`; **S** is Sonnet
+(`capsule-worker` with a model override); **O** is Opus. Each Claude spawn
+logs its reason.
+
+| phase | tests | code | review | main risk → mitigation and negative controls |
+|---|---|---|---|---|
+| 01 codec text | S: t/restart-state.lisp, every malformed shape (one per decode check), `#S`/`#1=`/`#.` refused and nothing run, depth bound ±1, out-of-domain params, `:gone`, F-15 traits | pi: types, domain predicates, restricted readtable, encode, header, decode, `saved-state-ids`, `attribute-record-p`, `new-window-policy` | pi `judgement`: encoder and decoder call the same predicates; no `control.lisp` sharing | **A reader that evaluates.** Controls: readtable without the `#` refusal → `#S` test red; encoder reading a rule's transparency → F-15 test red; decoder accepting a duplicate id → its test red |
+| 02 rebuild, equality | S: round trip of every tree shape and context field; F-14 `:gone` rebuild equals `tree-remove-windows`; `snapshot-equal` cases | pi: `tree-from-saved`, `floating-from-saved`, `snapshot-equal` | pi `judgement` | Controls: encoder omitting the closed leaf → F-14 test red; `snapshot-equal` comparing focus with `eq` → unchanged-focus test red |
+| 03 drain | S: t/mailbox.lisp pure drain; t/restore.lisp (new) six manage-level tests incl. stack exhaustion unwinding manage; move `recurse-forever` to fixtures first | pi: `drain`, shared containment, `send-manage-dirty`, `leave-for-stop`, manage wiring, `call-guarded`/`report-guarded` | **O review** (reason: unwind semantics across `skip-event`, the bound on requests, and `main`'s one-shot release all rest on this) | Controls: keep `take-all` → "an item after one that unwinds still runs" red; request in a `:stopped` sequence → its test red; request with nothing queued → its test red. VA: grep every `post` (notes § Open (b)) |
+| 04 publish | S: § The publish point's tests, the deep-report and outer-warning-handler cases, F-10 failure points, identifier via `deliver-window-event` | pi: identifier slot + handler, WM slots, `make-test-wm` keys, `cell-holds-window-p`, cell→context lookup, `state-snapshot`, `publish-state`, subscribers | **O review** (reason: code that runs in a cleanup after stack exhaustion, with the guard page unarmed; one recursion there kills the image) | Controls: publish after the ordinary steps (not in the cleanup) → failing-sequence and `:leaving` tests red; `warn` in `report-guarded` → outer-handler test red; printing the condition → deep-report test kills or red. VA-1: probe a `throw` from a subscriber (notes § Open (a)); worse than losing the publish → consult |
+| 05 paths, identity | S: state path matrix; F-2 with real listeners behind a stable link; non-socket cases | pi: `runtime-files.lisp`, `default-state-path`, `statx` alien binding, `session-identity` | pi `judgement`: struct offsets against `<linux/stat.h>` / glibc `struct statx` | **A wrong struct offset** reads garbage that still compares equal. Mitigation: the test also checks the inode against `sb-posix:stat`'s. Control: `AT_SYMLINK_NOFOLLOW` → F-2 test red. pi fails twice on the alien layout → Sonnet |
+| 06 handoff, saver | S: t/handoff.lisp; t/saver.lisp saver loop, set-aside, retry, F-5 replacement, undecodable text | pi: handoff, `write-restart-state`, `report-restart-state`, saver loop | pi `judgement`: the loop against § The saver's state machine | **Flaky timing.** Condition waits with deadlines; suite run three times. Controls: truncate-and-rewrite writer → F-5 test red; saver ignoring delay → burst test red; no decode check before write → undecodable-text test red |
+| 07 restore | S: § Restore's no-hold tests, F-12, F-13, F-14 restore half, F-10 restore half, quiet-flag cases, seeded minter | pi in two tasks: (a) `build-restore` + `settle-restore` + context/cell constructors; (b) `install-restore`, `greet-window`, quiet adoption, `place-in-context :focus` | **O review** (reason: the build/install split, the `:applying` rule and when publishing reopens are the slice's correctness core) | Controls: unconditional normalise → F-13 test red; install inside the handler → "install that does not return" test red; slot cleared before `on-restore-failed` → F-12 test red; quiet flag cleared before adoption → gap-window focus test red |
+| 08 hold | S: § Restore's hold tests, incl. release behind an unwinding item and a held command replaced | pi: `held-p` gating, `release-restore` | pi `judgement` | Control: release ignoring `wm-stopping` → stop test red |
+| 09 reading | S: t/saver.lisp degraded starts, F-1 deep nesting (catches escapes itself), F-11 with `WAYLAND_SOCKET` present twice, FIFO, failed-restore set-aside with a fixture WM | pi: `restart-store`, `read-restart-state` | pi `judgement`: order of checks against § Degraded starts' flowchart | Tests set environment variables: a fixture binds and restores them (`sb-posix:setenv`/`unsetenv`), or `restart-store` takes them as arguments with a thin env wrapper (preferred: pure). Controls: `handler-case` for `error` only → F-1 test red; store enabled with `WAYLAND_SOCKET` empty → F-11 test red |
+| 10 compose | S: t/restart-headless.lisp (new, integration) session checks; `release-restore-hold` contract | pi: `start` keys + minter seed, `release-restore-hold`, `start-restored`, `main`, exports, facade list, README | pi `judgement` + S read of README against design | Integration is host-only: Sonnet writes, the sub-orchestrator runs. `main` itself is proved in 12 (kill test runs it as shipped) |
+| 11 restart | S: three scenarios in t/restart-headless.lisp | sub-orch: fixes only | sub-orch read | **Premise risk:** river announcing every window with its identifier before the first `manage_start` (research Q4). If the restart scenario shows windows without identifiers at restore → one Opus diagnosis; a false premise is an interrupt. The second-river test checks DEC-198's assumption; a failure there is an interrupt too |
+| 12 kill, closure | S: kill test (launch helper gains `XDG_RUNTIME_DIR`, config home writes the pid), timing witness via `start-restored` | pi: launch-helper change | S: PHASE-12/VA-1 over the slice diff (`jj diff -r <first>::@`) | Timing witness over its bound → consult (REQ-023 share). VH-1 (the by-hand restart) is the user's: leave it open, list it in the morning report |
+
+## Charter notes for the seat
+
+- **Phase sheets.** `/phase-plan` just before each phase, then `/execute`:
+  flip `in_progress`, TDD red/green/**refactor**, green, then `completed`.
+  The sub-orchestrator reads each Sonnet test before trusting its red.
+- **Negative controls** (table) run in the loaded image or a scratch copy
+  whose loaded path is proven, each going red for its own reason; restore
+  byte-identical; record the failing count in phase notes. A test that can
+  pass only by weakening a control is an interrupt.
+- **Consult points**, firing only when they occur: a stack-exhaustion test
+  that kills the image (the design's constant-stack premise, 03/04); a
+  `throw` from a subscriber doing more than skipping the publish (04);
+  `statx` refused in the jail or returning inconsistent values (05); a
+  timing test that cannot be made deterministic (06); river not announcing
+  identifiers before the first sequence, or a second river reusing the
+  socket identity (11); the timing witness over its bound (12); any phase
+  failing twice.
+- **Parking** (plan graph): 01, 02, 03 or 04 parked → halt (everything
+  after needs them), except that 05 may still run. 05 parked → 06 and 09
+  cannot run; 07 and 08 can, then halt. 06 parked → 07, 08 run; then halt.
+  07 parked → halt (08, 09 need it). 08 or 09 parked → halt (10 needs
+  both). 10 parked → halt. 11 parked → halt (12's EN-1). 12 parked → hand
+  to audit with 12 open.
+- **Deferred, not run work.** Reconcile writes the records in design
+  § Code impact and governance, "Records to change at reconcile" (ADR-002,
+  REQ-027 and SPEC-001's shared objects; SPEC-001 manage sequence, startup,
+  shutdown; DEC-173, DEC-085/090, DEC-193..204 refinements incl. DEC-195
+  and DEC-200; PRD-001 § 6; IMP-008; REQ-039 status) and the plan
+  variances (C-418, C-340, C-348, C-243).
+- **Halt before audit.** Next step after C9: `/audit SL-017`.
+
+## Open, for the seat to settle at preflight
+
+1. SL-016 settled on the line (item 0).
+2. Charters: nine, as sketched. The seat may merge C8 and C9 if C8's
+   hand-back reports low context, or split C5 if 07's first pi task
+   overruns.
+3. Opus reviews for 03, 04 and 07 (proposed; confirm with the user),
+   plus one Opus diagnosis at an 11 premise failure. Everything else: pi
+   `judgement` or the sub-orchestrator's read. No Codex.
+4. A phase failing after two attempts: park, push, halt per Parking.
+
+## Run progress
+
+(the seat fills this in)
