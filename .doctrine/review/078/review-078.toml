@@ -544,14 +544,22 @@ note = "Verified at the design level on revision 41. The command tests now disti
 
 [[finding]]
 id = "F-22"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Late-fault test can pass when tidying interrupts arrival history"
 detail = "Revision 43 orders all commanding-seat arrivals before TIDY-CONTEXTS and says a step-10 fault leaves the move complete (design.md:318–322,346–351). The new late-fault test asserts that every recorded history entry is valid but does not assert that the moved windows' destination entries exist (430–434). An SBCL negative control moved TIDY-CONTEXTS before REMEMBER-WINDOW and reproduced the minter fault while adding the new trailing context. The pane still arrived intact, the source lost it, IDs and all recorded histories were valid, and the published state decoded. The commanding seat had zero destination occurrences instead of two; switching there would have no MRU focus. The ordinary success test cannot distinguish this reorder when the mint succeeds. In the late-fault fixture assert the commanding seat's exact destination arrival history and source departure, with source focus order deliberately different from tree order."
+disposition = "fix-now"
+response = "Accepted. The late-fault test now asserts that the commanding seat's history in the destination is exactly the arrival order after the fault, which fails if the tidy runs before the arrivals are recorded (design revision 45)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The late-fault test now asserts that the commanding seat's history in the destination is exactly the arrival order after the fault, which fails if the tidy runs before the arrivals are recorded (design revision 45)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

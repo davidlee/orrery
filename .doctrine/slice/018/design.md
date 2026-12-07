@@ -429,9 +429,11 @@ new-window policy itself; none reads `*new-window-policy*` (STD-001).
   every seat's history are as before
 - a late fault: the minter signals in the final tidy (the destination is the
   trailing context, so the tidy adds a context). The container is in the
-  destination with its structure, the source has lost it, every history
-  entry names a window its cell holds, no id is in two trees, and the
-  restart codec encodes and decodes the state
+  destination with its structure, the source has lost it, the commanding
+  seat's history in the destination is exactly the arrival order (so the
+  arrivals were recorded before the tidy), every history entry names a
+  window its cell holds, no id is in two trees, and the restart codec
+  encodes and decodes the state
 - both faults come from a minter the test passes to `make-test-wm`; no hook
   is added to shipped code. Steps 6 and 7 have no such seam: that an unwind
   there leaves a valid state rests on the table above, not on a test
