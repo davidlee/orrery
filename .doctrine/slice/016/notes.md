@@ -6,12 +6,14 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · design/drafting (run revision 53)
+fresh-as-of: 2026-12-07 · design/reviewing (run revision 54) · a9d0353b
 
 ### Produced
 
 - DEC-180..DEC-192 (accepted); REV-018 (done; REQ-016 criterion 4)
-- IMP-092, IMP-093, IMP-094 (new); IMP-091, IMP-052, IMP-004, QUE-004 (noted)
+- IMP-092, IMP-093, IMP-094 (new); IMP-091, IMP-052, IMP-004, IMP-090,
+  QUE-004 (noted)
+- RV-071 (the design review pass; opened on entering reviewing)
 - design.md sections: Overview, State, The plan, Focus and commands, The
   toggle and placement, Stacking and render, Zoom, Membership, context
   moves and the pointer, The shadow, Verification, Code impact and
@@ -19,16 +21,18 @@ fresh-as-of: 2026-12-07 · design/drafting (run revision 53)
 
 ### Learned
 
-- Drafting choices and Codex review dispositions: the two dated sections below
+- Drafting choices and Codex review dispositions: the dated sections below
 
 ### Open
 
-- All sections are drafted. Codex has not yet reviewed § Verification and
-  § Code impact and governance, nor the sixth-pass shadow fixes. Every accepted finding of the early review is now written.
-  The forward gate is ready (18 design-target selectors, `drafting-ready`
-  recorded); the stage has not been advanced to reviewing.
-- IMP-090 needs a note at harvest: `focus-other-layer` joins the focus
-  commands it lists.
+- RV-071 holds 8 findings (3 major, 5 minor) from Codex's formal pass, none
+  yet adjudicated. `/feedback` governs: verify each against the code, then
+  respond on the ledger and integrate through the run.
+- After the pass: reconcile `slice-016.md` against the design (runbook step
+  `review.scope`), then the user's section reviews, `review-disposed` and
+  `design-accepted`.
+- The plan should carry the two shipped bindings as a VA criterion (see the
+  seventh-pass section below).
 - The older decision records (DEC-180, 181, 183, 185, 186, 187) are refined by
   later ones and by the review, and are not edited; the design states the
   refined form. Reconcile decides whether to amend the records.

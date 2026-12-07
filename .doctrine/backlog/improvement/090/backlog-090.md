@@ -12,3 +12,7 @@ so a command can run while a Super+Tab switch is pending (DEC-058). SL-014's
 they should, and whether a shared `discard-switch` helper should replace the
 `(when (seat-switch seat) (leave-mode seat))` pair now in `click-focus` and
 `focus-sibling`. Source: SL-014 design § Sibling focus, C-197.
+
+SL-016 (2026-12-07) adds `focus-other-layer` to this family: it sets the focus
+with `take-focus` and leaves a pending switch alone, as the commands above do
+(SL-016 design § Focus and commands). Decide it with them.
