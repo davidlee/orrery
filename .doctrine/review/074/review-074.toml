@@ -48,6 +48,15 @@ note = """
 Raiser follow-up against SL-017 design.md at materialised design-run revision 80 and the latest RV-074 responses for F-6, F-14 and F-15. F-6 remains answered pending its probe: an isolated SBCL replay of type-name-only formatting preserved CONTROL-STACK-EXHAUSTED across two sequences, ran the following subscriber, and invoked neither the recursing condition reporter nor the outer warning handler. F-14 remains answered pending its control: the text/schema/rebuild path retains :gone, reports the drop to the restore caller and runs conditional normalisation on the WM thread; the close-before-leaving comparison remains specified. F-15 remains answered pending its control: encoding no longer calls pruning or reads traits, and the same-snapshot text comparison explicitly varies transparency. Reviewed the restore report paths, held command documentation and witness, :applying sentinel and no-retry witness, and current mailbox, binding, River skip/finish, tree, trait and seat source. Raised F-16 after replaying loss of a queued release with the existing mailbox functions after an escaping serious condition. Raised F-17 after contrasting a nonlocal exit and a caught serious condition during an install-order replay: only the first kept publication gated. These are design-level checks and isolated witnesses, without execution of the planned instruments or a headless restart.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Final raiser verification of SL-017 design revision 88. Read SL-017, ADR-002/003/005, the F-16 and F-17 responses, and the revision's publish point, restore state machine and settle-restore sketch, degraded-start reporting and relevant tests. Checked the existing mailbox, WM manage and stop ordering, River event protection and direct posts, session call-in-wm and debugger hook, seat lookup, and River's manage_dirty scheduling contract. Independently replayed the proposed drain and wakeup ordering in SBCL, ran the exact settle-restore sketch against clean build failure and interrupted install controls, and probed the current mailbox and skipped-event diagnostic paths. These probes establish the tested design ordering and Common Lisp control flow without implementing the slice or running a compositor.
+
+Verified F-16 and F-17 on their original failures. Raised F-18 for a :leaving unwind with no remaining mailbox item, which can leave an unsent stop without a wakeup. Raised F-19 for the interrupted-restore reporting and save guarantees in the new table. Checked that the clean shutdown publication remedy in F-3 still holds under its clean-return premise. Left other findings unchanged, including the overlapping instrument-routed F-6 and F-12, whose verification belongs after their phase criteria are materialised.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
@@ -647,7 +656,7 @@ Control. The incorrect candidate the check must reject: an encoder whose output 
 
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A skipped mailbox item can lose the one-shot release and leave startup held"
 detail = """
@@ -680,9 +689,20 @@ Observation confirmed on the source. take-all empties the queue before any thunk
 Repair, design revision 84. The user chose a simpler shape over a restore-specific patch. The fix is a general mailbox invariant, not a new restore rule. In the publish point section, manage now uses drain in place of run-contained over take-all. Drain runs the items present when it starts, one at a time, and an item leaves the mailbox only as it starts. An item that unwinds loses only itself, and the items after it keep their order ahead of later posts. A new cleanup step, request-manage-if-queued, runs after publish-state inside call-guarded. It sends manage_dirty when work is left and the stop has not been sent; the river protocol starts another sequence after the current one. The release stays a single post, and the restore section states that it survives an earlier unwind. Tests added: in the publish point section, an item after one that unwinds still runs, and no request after the stop is sent. In the restore section, a release behind an item that unwinds still applies, exactly once. Routed review: the repair is a changed design commitment, settled in prose in this review.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified as a design repair at SL-017 revision 88. The old take-all detaches the whole batch and run-contained catches ERROR only (src/model/mailbox.lisp:10–27, called by src/wm/wm.lisp:249–252). River posts binding thunks directly (src/river/river.lisp:187–197), whereas call-in-wm catches serious conditions inside its posted item and requests a sequence after posting (src/session/session.lisp:205–219). The outer River event offers skip-event and sends manage_finish through unwind-protect (src/river/river.lisp:6–12, 23–26).
+ 
+Revision 88 keeps the original prefix in the queue until each item starts and leaves the unstarted suffix ahead of later posts (design.md:555–573). The one-shot release is still a single ordered post (1183–1188, 1276–1291). An unwind with that release still queued satisfies the cleanup guard (574–589); River's manage_dirty contract (river-window-management-v1.xml:199–209) gives another sequence after manage_finish. This keeps queue ownership in the model without giving it a protocol dependency (ADR-002/003). The cases at design.md:797–803 and 1569–1572 require FIFO, no rerun of the failed item, and one release.
+
+An isolated SBCL model of the specified ordering ran an edit, escaped from the next item, recorded one dirty request and finish, then ran the queued release once before a late post. Its :stopped control sent no dirty request. Inference: under a continuing River session, the original pre-release escape no longer loses or strands the release. The model exercised the design's ordering, with no implementation or compositor run. The empty-queue shutdown case is a separate defect in the wakeup rule.
+"""
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A serious condition caught after install starts can reopen publishing on a partial restore"
 detail = """
@@ -713,6 +733,89 @@ response = """
 Observation confirmed on the design. The serious-condition handler wrapped the whole of apply-restore, so an ERROR caught after the first install write took the clean-failure path: it marked the file bad, cleared the slot and reopened publishing on mixed state. Also confirmed: primary-seat may return NIL (src/wm/seat.lisp:134-136).
 
 Repair, design revision 84. The fix removes a case rather than adding rollback. apply-restore is split into build-restore, which writes nothing, and install-restore. settle-restore wraps only the build in the handler. Install runs outside the handler, so anything that leaves it unreturned (a condition, a throw or an interrupt) is an escape. The slot keeps :applying, nothing is published, the file keeps no mark and is kept, and there is no retry. A caught condition therefore always means a clean build failure. The invariant now reads: a failed restore installs nothing; a partial install is never published and never marks the file. Install step 7 now guards against no live seat by discarding the mapped focus, matching the empty focus that publication gives. Tests: the no-retry test now covers both a nonlocal exit and an ERROR after the first install write, and requires that on-restore-failed is not called. A no-live-seat restore test is added. The new names are swept through the overview, state, degraded, verification and impact sections. Routed review: the repair is a changed design commitment, settled in prose in this review.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified as a design repair at SL-017 revision 88. The actual settle-restore sketch sets :applying before calling the build and admits only a saved-state object on entry (design.md:1307–1314). Its serious-condition clause marks before clearing and reporting; install and the success clear are in :no-error (1315–1328). Build consumes minter ids but publishes no layout writes (1299–1303). The install's live-seat guard is explicit (1403–1419), matching primary-seat's documented NIL result (src/wm/seat.lisp:134–136).
+
+Executed the exact settle-restore sketch extracted from revision 88 in SBCL with stubbed build, install, reporter and publish gate. An ERROR and a THROW after the first install write each left :applying, one build, no mark and no publication after a second settle call. The clean-build-error control produced mark, report, publish in that order even when the report operation signalled inside its guard. A normal install cleared the slot and published. This exercised the design's Common Lisp control flow without running the implementation or River.
+
+Inference from design.md:594–606, 1194–1199, 1255–1279 and 1340–1360: a partial install is unpublished even if the release item's ERROR is caught by the mailbox, while an escape that reaches the event also gets manage_finish. The source distinguishes those boundaries: src/model/mailbox.lisp:20–27, src/wm/wm.lisp:249–274, src/river/river.lisp:6–12, 23–26, and src/session/session.lisp:205–219 (call-in-wm is a separate serious-condition wrapper that the release does not use). Keeping the sentinel rather than rebuilding protects the saved file and avoids retrying after the matched windows' new bits may have been cleared. Tests at design.md:1555–1568 cover clean failure, install ERROR and nonlocal exit, and no live seat.
+"""
+
+[[finding]]
+id = "F-18"
+status = "answered"
+severity = "major"
+title = "The new wakeup rule still strands a stop when the last item unwinds"
+detail = """
+Revision 88 explicitly says a :leaving sequence that unwinds before sending stop must request another sequence (design.md:574–589), and owes a test requiring the next :leaving sequence to send stop (804–805). But the new request-manage-if-queued predicate also requires a nonempty queue. Drain removes the faulting item before invoking it (563–567). If that item is the only or final item in the :leaving sequence, an event-level escape skips the stop branch with an empty queue, so the cleanup suppresses the wakeup. A test that supplies an unstarted tail misses this case.
+
+Source path: leave-for-stop sets :leaving and sends its wakeup (src/wm/wm.lisp:229–238). The next sequence drains before sending stop and marking :stopped (249–259). Binding work is posted directly (src/river/river.lisp:187–197) and only ERROR is caught by the existing binding and mailbox wrappers (src/wm/bindings.lisp:66–81; src/model/mailbox.lisp:20–27). The event still sends manage_finish on unwind (src/river/river.lisp:6–12, 23–26). stop waits only until its join timeout and can then clear *wm* (src/session/session.lisp:158–172).
+
+An isolated SBCL model of the design's guard with one escaping item in a :leaving sequence recorded manage_finish once, no manage_dirty and no stop. The same case with an unstarted tail recorded a dirty request. This is the design's ordering modeled on SBCL, without running River. Inference: if River has no other work that calls for a manage sequence, the WM remains in :leaving and an external stop can time out while its WM thread still dispatches. The old code also skipped stop on this escape; the defect in revision 88 is that its new, explicitly promised recovery covers only the incidental nonempty-tail case. Cover a pending unsent stop independently of queue occupancy, preserving the guard after a terminal send, and require the test to unwind from the last or only queued item.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. The guard required a nonempty mailbox, so an unwind from the last or only item in a :leaving sequence skipped the stop and requested nothing.
+
+Repair, design revision 90. The cleanup step is renamed request-manage-after-unwind, since it no longer depends only on the queue. After an unwind (returned is NIL), it requests a sequence when work is owed: either the mailbox is not empty and the sequence did not start :stopped, or the sequence started :leaving, whatever is queued. It does not request unconditionally after an unwind, because a fault that recurs in every sequence would then spin the WM. With nothing owed, it requests nothing, as today. A sequence that returned normally still never requests, so nothing follows exit_session or river's stop.
+
+Tests in the publish point section: the :leaving test now unwinds from the only queued item, so the mailbox is empty after it, and requires the next sequence to send the stop. A new test requires that an unwind with nothing owed sends no manage_dirty. The invariants are restated to match.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. The guard required a nonempty mailbox, so an unwind from the last or only item in a :leaving sequence skipped the stop and requested nothing.
+
+Repair, design revision 90. The cleanup step is renamed request-manage-after-unwind, since it no longer depends only on the queue. After an unwind (returned is NIL), it requests a sequence when work is owed: either the mailbox is not empty and the sequence did not start :stopped, or the sequence started :leaving, whatever is queued. It does not request unconditionally after an unwind, because a fault that recurs in every sequence would then spin the WM. With nothing owed, it requests nothing, as today. A sequence that returned normally still never requests, so nothing follows exit_session or river's stop.
+
+Tests in the publish point section: the :leaving test now unwinds from the only queued item, so the mailbox is empty after it, and requires the next sequence to send the stop. A new test requires that an unwind with nothing owed sends no manage_dirty. The invariants are restated to match.
+"""
+
+[[finding]]
+id = "F-19"
+status = "answered"
+severity = "minor"
+title = "The interrupted-restore table gives the wrong reporting and save guarantees"
+detail = """
+The added degraded-start row (design.md:1614) attributes reporting to the drain whenever the release ran the restore and to the skipped-event report whenever settle-restore ran before the mailbox. The actual boundary is how control leaves: the shared drain containment catches ERROR and warns (design.md:555–567; src/model/mailbox.lisp:20–27); a condition escaping it can reach the event debugger hook (src/river/river.lisp:6–12, 23–26; src/session/skipping.lisp:40–56), and a bare THROW need not report at either boundary. This matches the qualified description at design.md:1693–1695. The paragraph immediately after the table (1619–1621) also says every case except no store then saves. The interrupted row and the :applying contract at 1348–1358 explicitly suppress saving for the rest of the process.
+
+An SBCL probe loaded the current mailbox and debugger hook, offering the same skip-event restart around a mock sequence with a release thunk. An ordinary ERROR produced the mailbox warning, a non-ERROR serious condition taken to the debugger produced the skipped-event line, and a THROW produced no line. Each ran the finish cleanup. Inference: with the specified reuse of mailbox containment, the release location alone does not predict the diagnostic. Align the new row and surrounding summary with the actual containment paths and the intentional no-save outcome. No change to the tolerated WARN behavior or to the condition-type-only cleanup report is needed.
+"""
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. The reporting depends on how control leaves the sequence, not on where the restore ran. The sentence after the table also claimed that every case saves.
+
+Repair, design revision 90. The interrupted-restore row now reports by how control left: an error inside the release item gets the drain's warning, a condition that reaches the event's debugger hook gets the skipped-event line, and a throw gets no line. orrery adds none. The paragraph after the table now excludes the interrupted restore from "then saves": nothing is saved for the rest of the process, and the next restart reads the file that was there.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Confirmed. The reporting depends on how control leaves the sequence, not on where the restore ran. The sentence after the table also claimed that every case saves.
+
+Repair, design revision 90. The interrupted-restore row now reports by how control left: an error inside the release item gets the drain's warning, a condition that reaches the event's debugger hook gets the skipped-event line, and a throw gets no line. orrery adds none. The paragraph after the table now excludes the interrupted restore from "then saves": nothing is saved for the rest of the process, and the next restart reads the file that was there.
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.

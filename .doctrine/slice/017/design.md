@@ -518,7 +518,7 @@ subscribers exists. After this slice:
              (t ... the ordinary steps ...))   ; unchanged
            (setf returned t))         ; new
       (publish-state wm)              ; new: every sequence, however it ends
-      (request-manage-if-queued wm phase returned))))  ; new, below
+      (request-manage-after-unwind wm phase returned))))  ; new, below
 ```
 
 **Why at the exit of every sequence.** A control command is acknowledged
@@ -570,17 +570,20 @@ Items posted while the drain runs wait for the next sequence, as they do
 today. Every post is followed by a sequence: `call-in-wm` and `main`'s
 release ask for one, and river follows each event whose handler posts with
 a `manage_start` (for a key binding, `river-xkb-bindings-v1.xml:153`). Only
-an unwind can leave work behind with no sequence to come.
-`request-manage-if-queued`, the last step of the cleanup, sends
-`manage_dirty` when all three hold:
+an unwind can leave work owed with no sequence to come: queued items, or
+river's stop. `request-manage-after-unwind`, the last step of the cleanup,
+sends `manage_dirty` when the sequence did not return normally (`returned`,
+set by the last form of `manage`'s body, is NIL) and work is owed:
 
-- the sequence did not return normally: `returned`, set by the last form of
-  `manage`'s body, is NIL;
-- `phase`, the stop phase the sequence started in, is not `:stopped`. A
-  sequence that starts `:stopped` follows the one that sent river's stop. A
-  `:leaving` sequence that unwound before its stop must request, or the stop
-  is never sent;
-- the mailbox is not empty.
+- the mailbox is not empty, and `phase`, the stop phase the sequence started
+  in, is not `:stopped` (a sequence that starts `:stopped` follows the one
+  that sent river's stop); or
+- `phase` is `:leaving`: the stop was due in this sequence and the unwind
+  skipped it, whether or not anything is queued.
+
+An unwind with nothing owed requests nothing, so a fault that recurs in
+every sequence does not spin the WM; such a sequence waits for river's next
+one, as today.
 
 river then starts another sequence once this one ends (protocol,
 `manage_dirty`), as `leave-for-stop` already relies on. A sequence that
@@ -732,9 +735,10 @@ later slice that adds such a fact adds it to the snapshot and to
   (reported).
 - No publish while a restore is unsettled.
 - A mailbox item is lost only when it unwinds itself. The items after it
-  keep their order and run in a later sequence. The cleanup requests that
-  sequence only after an unwind, and never in a sequence that started
-  `:stopped`.
+  keep their order and run in a later sequence.
+- The cleanup requests a sequence only after an unwind, and only when work
+  is owed: queued items (never in a sequence that started `:stopped`), or
+  river's stop in a `:leaving` sequence.
 - `publish-state` never signals, runs no warning handler, and its
   control-stack use is bounded by a constant.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
@@ -801,8 +805,11 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   the cleanup sent `manage_dirty` once.
 - *no request after the stop is sent*: the same unwind in a sequence that
   started `:stopped` leaves the items queued and sends nothing.
-- *a `:leaving` sequence that unwinds before its stop requests another*: the
-  next sequence starts `:leaving` and sends the stop.
+- *a `:leaving` sequence that unwinds before its stop requests another*,
+  with the unwinding item the only one queued, so the mailbox is empty
+  after it: the next sequence starts `:leaving` and sends the stop.
+- *an unwind with nothing owed requests nothing*: a running sequence whose
+  only item unwinds sends no `manage_dirty`.
 - *no request after a sequence that returned*: a sequence that sends
   `exit_session` while an item is posted from another thread sends nothing
   after it; nor does any sequence that returned normally.
@@ -1271,7 +1278,7 @@ the init file must return.
               ...))
            (setf returned t))
       (publish-state wm)
-      (request-manage-if-queued wm phase returned))))
+      (request-manage-after-unwind wm phase returned))))
 
 (defun release-restore (wm)                    ; the mailbox item main posts
   (unless (wm-stopping wm)
@@ -1611,14 +1618,16 @@ DEC-199, DEC-202.
 | Another format | the header | fresh | replaced by the first save | once, with both numbers |
 | Another river session | the header | fresh | replaced by the first save | once |
 | The restore's build half signals | `settle-restore` | fresh, with the contexts made at construction | **set aside** as `.bad` | once, with the condition's type and the `.bad` path; the file is the evidence |
-| The restore is interrupted: a nonlocal exit or interrupt during the build, or anything that leaves the install unreturned | `settle-restore` | as far as the install got; nothing is published for the rest of the process, and the restore is not tried again | **kept** in place, not set aside: the next start restores from it | by what contains it: the drain's line when the release ran the restore, river's skipped-event report when the sequence's first step did; orrery adds none |
+| The restore is interrupted: a nonlocal exit or interrupt during the build, or anything that leaves the install unreturned | `settle-restore` | as far as the install got; nothing is published for the rest of the process, and the restore is not tried again | **kept** in place, not set aside: the next start restores from it | by how control left, not by where the restore ran: an `error` inside the release item gets the drain's warning; a condition that reaches the event's debugger hook gets the skipped-event line; a throw gets no line. orrery adds none |
 | river below protocol v4 | `build-restore` | partial: contexts, names, order and policies; every window joins as new | saved as usual | once |
 | A rule that does not resolve to a function | `tree-from-saved` | restored, that container under the default rule | saved as usual | once per container |
 | A write fails | the saver | not affected | the last good file stays | once, and once on recovery |
 
 "Fresh" means what orrery does today: one context, every window adopted into
-it. In every case but the first the session then saves, so the next restart
-has a file. If the path itself cannot be written (a directory sits there,
+it. In every case but the first and the interrupted restore the session
+then saves, so the next restart has a file. After an interrupted restore
+nothing is saved for the rest of the process, and the next restart reads the
+file that was there. If the path itself cannot be written (a directory sits there,
 say), the saver reports that as a failing write.
 
 ### Order of the checks
@@ -1890,7 +1899,7 @@ table is the index.
 | `src/foreign/statx.lisp` (new) | the `statx(2)` binding, following links: file type, device, inode, change time with nanoseconds |
 | `src/model/mailbox.lisp` | `drain`: runs the items present when it starts, one at a time, each leaving the mailbox as it starts, so an item that unwinds loses only itself; it and `run-contained` share one containment helper; `take-all` stays for tests |
 | `src/model/tree.lisp` | the type `new-window-policy`, beside `policy-position` |
-| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, drains the mailbox with `drain`, adopts only when not held, and calls `publish-state` then `request-manage-if-queued` in the cleanup of an `unwind-protect` around the whole sequence; new `request-manage-if-queued`, defined here beside `leave-for-stop`, which also sends `manage_dirty`; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
+| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, drains the mailbox with `drain`, adopts only when not held, and calls `publish-state` then `request-manage-after-unwind` in the cleanup of an `unwind-protect` around the whole sequence; new `request-manage-after-unwind`, defined here beside `leave-for-stop`, which also sends `manage_dirty`; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
 | `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `report-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `build-restore`, `install-restore` |
 | `src/wm/context.lisp` | `place-in-context` gains `:focus`, so a quiet adoption keeps the anchor and remembers the window; a way to make a context with a given id, ordinal and cell |
 | `src/wm/cell.lisp` | a cell can be made with a given floating list; `cell-holds-window-p`, an iterative membership test for the publish cleanup |
@@ -1952,7 +1961,7 @@ Drafting changed these details. Each keeps its decision's intent.
 | record | change |
 |---|---|
 | ADR-002, REQ-027, SPEC-001 § Concerns | ADR-002 says the mailbox is the only shared state. Name the shared objects as they are: mailbox, gate, reply coordination, the handoff (immutable values only, DEC-197) and the saver's set-aside mark |
-| SPEC-001 § Manage sequence | add `settle-restore` at the start, `drain` for the mailbox, the condition on adoption, and `publish-state` and `request-manage-if-queued` at the exit of every sequence, however it ends |
+| SPEC-001 § Manage sequence | add `settle-restore` at the start, `drain` for the mailbox, the condition on adoption, and `publish-state` and `request-manage-after-unwind` at the exit of every sequence, however it ends |
 | SPEC-001 § Startup, § Shutdown | the read, the hold and its release; the saver's stop |
 | DEC-173 (proposed) | its "the feed broadcasts from the write funnel" consequence is superseded by DEC-196 |
 | DEC-085, DEC-090 | ids now cross a process boundary; the file is a second holder of the id format |
