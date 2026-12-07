@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a250e8-819c-79d3-9689-cd13fd058dd8"
+recorded_at = "2026-12-07T14:29:04.540625219Z"
+kind = "friction"
+summary = "just perturb flakes: SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE hits DELETE-FILE-ERROR on a vanished state.tmp file"
+detail = "SL-019 PHASE-03 gate (workspace .worktrees/sl-019, commit b79323e0): first `nix develop -c just perturb` failed only the cursor-theme perturbation: integration test SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE signalled SB-EXT:DELETE-FILE-ERROR, 'Could not delete .../runtime/orrery-wayland-1.state.tmp.J9GTcR: No such file or directory'. Rerun 19/19 green. Looks like a race between the state saver's temp-file rename and a cleanup/delete. PHASE-01 saw an uncaptured perturb failure too. Costs a rerun (~minutes) per occurrence and invites ignoring real failures."
+
+[facets.execution]
+schema_version = 1
+interface = "mcp"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation_record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

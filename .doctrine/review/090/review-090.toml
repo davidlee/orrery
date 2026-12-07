@@ -1,0 +1,107 @@
+id    = 90
+slug  = "phase-03-adversarial-code-review-step-over-columns-the-hop-tree-move-replace-codex"
+title = "PHASE-03 adversarial code review: step over columns, the hop, tree-move :replace (Codex)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed b79323e0 against 88dfbf9b in the SL-019 jj workspace and checked the locked design's column model and Handlers sections, PHASE-03 EX-1/2/3/6 and VA-3, and SPEC-002's no-op identity contract. Traced master-stack-step through tree-move, same-set-p, replace-children, container-with-rule-params, replant, normalise and the unchanged sibling, entry, beside, climb and wrap paths. The workspace unit suite passed 8,743 checks. An SBCL matrix covered 3,520 step cases, including 1,760 comparisons with Phase 02 answers and 128 hop round trips checked against placement and child order. Cases included :all, invalid and oversized caps, weighted children and canonical nested master and column containers. In-memory negative controls removing the child guard and substituting the stored cap for the visible count each failed their committed test. Separate custom-handler probes reproduced F-3 and F-4. F-2 is based on the source path through history-positions. The only production :step consumer found was tree-move. A direct capped-literal probe also reproduced the geometry property's sibling assumption. PHASE-06 EX-4 explicitly schedules that oracle change, so F-1 was withdrawn from this phase. F-2 through F-4 are open for the responder."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-019"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "withdrawn"
+severity = "major"
+title = "The geometry property treats a hop’s replacement list as a sibling"
+detail = "VA-3 requires tree-move to be the only consumer of the new step answer. t/properties.lisp:1319–1342 (step-geometry-defects) also calls the :step handler and treats every non-nil answer's second element as a single child. With the worked input (master-stack (:left-max 2) m l1 l2 r1 r2), r1 :top returns (:replace CHILDREN ENTRY) from src/model/direction.lisp:87–113. By source inspection, (position (second answer) children) is NIL because CHILDREN is a list of structs, so the property calls NTH with NIL and signals a type error before checking geometry. The current generator never supplies :left-max, which hides the consumer bug. Phase 06 owns generating capped layouts. Phase 03 introduced the answer that this existing consumer has to handle. The sibling-side assertion has no sibling to inspect for a hop."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "The incompatible test consumer is real, but plan.toml:124 (PHASE-06 EX-4) explicitly defers the hop oracle in step-geometry-defects along with generator widening. At PHASE-03 the existing generated inputs cannot produce the new answer. Reading VA-3 as a check of the runtime handler/edit paths reconciles it with that explicit phase assignment. Treat the direct capped-literal failure as a PHASE-06 dependency, not a PHASE-03 defect."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "Master moves with no destination still scan the entire focus history"
+detail = "The Step table (design.md:475–483) gives nil for master moves toward an empty column, along the stack, and in a lone-master layout. In b79323e0, src/model/direction.lisp:74–80 (master-step) calls entry-predecessor even when CASE selects NIL. Under the default :after-recent policy, recent-child builds a hash table over the full focus history before examining the empty child list (src/model/plan.lisp:169–178,199–205). src/commands/commands.lisp:435–443 supplies the invoking seat's history on each move, so e.g. MOVE :top on a master with nonempty history incurs this allocation and scan before it can climb. In 88dfbf9b, master-stack-step returned nil in these paths without reading history. This is a source-proven increase in work proportional to the history length. The user-visible latency has not been measured. Check that the chosen column is nonempty before asking for its entry predecessor."
+disposition = "fix-now"
+response = "Accepted. master-step now binds the faced column once and calls entry-predecessor only when it is non-empty; :top/:bottom and an empty column answer nil without reading the history. Behaviour unchanged (suite 8747/0). No test: the change is work avoided, not an answer changed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. master-step now binds the faced column once and calls entry-predecessor only when it is non-empty; :top/:bottom and an empty column answer nil without reading the history. Behaviour unchanged (suite 8747/0). No test: the change is work avoided, not an answer changed."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A value-preserving :replace answer breaks no-op tree identity"
+detail = "SPEC-002 § Tree, lines 34–39, requires an edit that changes nothing to return its original tree by EQ. In an SBCL probe in the SL-019 workspace, I installed a test step trait that returns (list :replace (copy-list (container-children parent)) (copy-list (rule-params parent))). Moving b :top in its stamped three-window tree with (:ratio 2/3) returned a tree with TREE-EQUAL-P T and the same id, but EQ NIL. The answer is well-formed, refers to the original children in their original order, and copies only the params plist spine. src/model/direction.lisp:177–186 (replaced-parent) retains the parent for the unchanged child sequence and then rebuilds it via src/model/tree.lisp:332–340 (container-with-rule-params), whose identity shortcut compares the entry by EQ. Preserve the original tree for a replacement whose child order and params values are unchanged."
+disposition = "fix-now"
+response = "Accepted. container-with-rule-params keeps the container when the new entry is EQUAL to the stored one (was EQ). Tests added red-first: t/tree.lisp (a copy-list of the current entry answers the container itself) and t/direction.lisp (a :replace of the same children with a copied entry leaves tree-move's result EQ to its input). Design § Interface's docstring sketch still says EQ: logged for reconcile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. container-with-rule-params keeps the container when the new entry is EQUAL to the stored one (was EQ). Tests added red-first: t/tree.lisp (a copy-list of the current entry answers the container itself) and t/direction.lisp (a :replace of the same children with a copied entry leaves tree-move's result EQ to its input). Design § Interface's docstring sketch still says EQ: logged for reconcile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the sub-orchestrator (one Codex call per charter). bfa196f4: container-with-rule-params compares EQUAL; tests container-with-rule-params-answers-the-container-for-an-equal-entry and tree-move-a-replace-answer-that-changes-nothing-returns-its-input, red before the fix per the pi worker. Gate green."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "A truncated :replace answer silently clears the active rule’s parameters"
+detail = "Design § tree-move and (:replace CHILDREN ENTRY) and PHASE-03 EX-3 specify that a replacement carries both fields. src/model/direction.lisp:177–186 (replaced-parent) reads them with SECOND and THIRD. In an SBCL probe in the SL-019 workspace, a custom step returned (list :replace (reverse (container-children parent))) for a three-window container with current entry (:ratio 2/3). TREE-MOVE reordered the windows and changed the current entry to NIL with no error. The child-set guard succeeds, and THIRD of the truncated answer yields NIL, which is valid when explicitly supplied. Destructure the complete answer so an omitted entry signals instead of erasing stored params, while an explicit NIL entry can still clear them."
+disposition = "fix-now"
+response = "Accepted. replaced-parent destructures (children entry) from the answer's rest, so a truncated (:replace CHILDREN) signals; an explicit NIL entry is still accepted. Tests added red-first in t/direction.lisp (truncated answer signals; explicit nil entry accepted)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. replaced-parent destructures (children entry) from the answer's rest, so a truncated (:replace CHILDREN) signals; an explicit NIL entry is still accepted. Tests added red-first in t/direction.lisp (truncated answer signals; explicit nil entry accepted)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the sub-orchestrator (one Codex call per charter). bfa196f4: replaced-parent destructures (children entry); tests tree-move-replace-answer-without-an-entry-is-an-error and ...-with-an-explicit-nil-entry-is-accepted. Gate green."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

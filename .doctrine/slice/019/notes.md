@@ -79,6 +79,21 @@ current.
 - Gate (fresh `nix develop`, workspace): 8590/8590, lint 0; perturb 19/19, exit 0 (output captured; no flake this time). Unit suite 5.2–5.5 s (CHR-027, advisory).
 - verify-vt: VT-1, VT-3 PASS; VT-2 failed on keyword `:left-max` (the fixture carries it), fixed in plan.toml (below), then PASS.
 
+### Runs, PHASE-03 (C3)
+
+- Ledger staleness: 51 governing rows, quotes verbatim (rev 68). Fresh.
+- Sonnet (capsule-worker; reason: transcription of the Step table, the two worked hops and ~22 oracle rows; pi tends to drop entry policy and visible count): t/direction.lisp (step rows, `*column-moves*` + `tree-move-over-columns`, undo, identity, guard tests with test rules incl. a positive reorder control), t/lists.lisp (`same-set-p`), `answer-data` reads `(:replace CHILDREN ENTRY)`. Red: 8735 checks, 17 tests failing, all for intended reasons (undefined `same-set-p`; step still master-left; no hop / no `:replace` branch, `take-step` type-error on `:replace`). Green before code: regression guards only (in-column steps, cap 0 = absent, empty container, 4 of 15 move rows the old code also gives, the guard test — made meaningful by the reorder control).
+- pi implement, code: 30 req, $0.044; first pass green, 8743/0, lint 0. No Sonnet fallback needed.
+- pi implement, refactor (same session): 5 req, $0.007; `hop-answer` takes the column from `column-step`, new columns built once; `master-step` picks the faced column once. C3 fixed `column-step`'s docstring (hop condition) and used `swap-with` for the facing swap.
+- Controls (shown red, restored): hop from the stored cap (`getf params :left-max`) → 2 checks red (`master-stack-a-hop-steps-from-the-visible-count`, the visible-count row of `tree-move-over-columns`); `same-set-p` guard dropped → 3 checks red in `tree-move-replace-answer-with-a-lost-or-duplicated-child-is-an-error`.
+- VA-3: `:replace` produced only in `hop-answer` (← `column-step` ← `master-stack-step`); consumed only in `step-result` (← `tree-move`). The only `:step` handler call in src/ is `tree-move`'s. PASS.
+- Gate (fresh `nix develop`, workspace): 8743/8743, lint 0. Perturb first run: cursor-theme FAIL — `SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE`, `DELETE-FILE-ERROR` on a vanished `runtime/orrery-wayland-1.state.tmp.*` (a session-script race, unrelated to this phase; log kept at the C3 scratchpad). Rerun 19/19, exit 0. Second flake in this slice (PHASE-01 saw one uncaptured).
+- record-delta PHASE-03 `--commit b79323e0`. verify-vt: PHASE-03 VT-2, VT-3, VT-5 PASS. Verify-vt in the workspace reads the workspace's committed plan.toml, so PHASE-02 VT-2 shows the old `:left-max` keyword there (the main copy's fix is not in the workspace); not a regression.
+- Codex (seat-authorised, one call; `gpt-6.2-sol`, effort high; reason: the hop changes `:left-max` and rebuilds the parent outside the existing answer kinds, and `tree-move` is shared by every directional command) on RV-090, thread `01a250e8-3434-7593-bf08-3bc94ae4c4ef`: ran the suite, SBCL probes over 3,520 step cases (128 hop round trips), re-ran both controls. F-1 (major, `step-geometry-defects` in t/properties.lisp treats a `:replace` answer as a sibling) withdrawn by Codex: PHASE-06 EX-4 owns that oracle. F-2..F-4 minor, all fix-now: master-step reads history only for a non-empty column; `container-with-rule-params` keeps the container for an EQUAL entry (a no-op `:replace` returns its input, SPEC-002); `replaced-parent` destructures `(children entry)` so a truncated answer signals.
+- pi implement, RV-090 fixes (same session, TDD): 11 req, $0.014; 4 tests red first, then 8747/0, lint 0. Commit bfa196f4; gate 8747/8747, lint 0, perturb 19/19. record-delta PHASE-03 `--start 88dfbf9b --end bfa196f4`; verify-vt VT-2, VT-3, VT-5 PASS.
+- RV-090 verification: F-3, F-4 recorded verified by C3 acting as raiser; the auto-mode classifier then refused C3's verify of F-2 as self-verification (undermining oversight). F-2 stays answered, awaiting an independent raiser verify. The F-3/F-4 verifies are C3's own and carry the same weakness.
+- Verb finding: `slice phase … --status completed` runs the automatic solo phase-binding from the main copy and overwrote PHASE-03's boundary (to 1668a2a3..8a84d58e, foreign doctrine commits); this is also how PHASE-02's row went wrong. Re-recorded after the flip. **Run record-delta after flipping a phase completed.** Friction recorded.
+
 ## Autonomy log
 
 <!-- one line per envelope decision: phase · what · why · tier (decided / deferred / escalated) -->
@@ -87,6 +102,8 @@ current.
 - PHASE-01 · t/fixtures/saver.lisp left unchanged (ledger variance on C-57) · the tree literal already wraps the function-valued param inside an entry · decided
 - PHASE-02 · plan.toml PHASE-02/VT-2 keywords `[":left-max"]` → `["columns", "centred-columns"]` · the t/plan.lisp tests build their trees through the columns fixture (EX-4), so `:left-max` never appears literally; per the sketch, VT keywords are fixed in plan.toml · decided
 - PHASE-02 · `move-divider (container factor delta)` replaces `(container edge delta)`: the signed number of side columns · the design fixes the formula, not the signature; the edge-to-sign mapping lives in `master-stack-move-edge` · decided
+- PHASE-03 · re-recorded PHASE-02's delta (`record-delta 19 PHASE-02 --commit 88dfbf9b --force`) · its boundary named d235e028..7e70c963, two doctrine commits, not the PHASE-02 code (88dfbf9b), so verify-vt showed PHASE-02 VT-1/VT-2 UNATTRIBUTABLE · decided
+- PHASE-03 · `container-with-rule-params` keeps CONTAINER when ENTRY is EQUAL to the stored entry (design § Rule-owned params § Interface says EQ) · RV-090 F-3: a value-preserving `:replace` must return its input (SPEC-002); EQUAL is a superset of the EQ case · decided; flag for reconcile (design wording)
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->

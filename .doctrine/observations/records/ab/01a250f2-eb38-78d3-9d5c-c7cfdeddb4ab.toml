@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a250f2-eb38-78d3-9d5c-c7cfdeddb4ab"
+recorded_at = "2026-12-07T14:40:26.936997609Z"
+kind = "friction"
+summary = "slice phase --status completed rebinds the phase's code boundary to the main copy's range, overwriting a record-delta made from a jj workspace"
+detail = "SL-019 runs in jj workspace .worktrees/sl-019; doctrine verbs run in the main copy. After record-delta 19 PHASE-03 --start 88dfbf9b --end bfa196f4 (workspace commits), 'slice phase 19 PHASE-03 --status completed' replaced boundaries.toml's PHASE-03 row with 1668a2a3..8a84d58e (main copy @- line: foreign SL-020/IMP-019 doctrine commits) and warned of a 6-commit span. PHASE-02's row had been clobbered the same way (d235e028..7e70c963), making its VTs UNATTRIBUTABLE until re-recorded. Workaround: run record-delta AFTER flipping completed."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
