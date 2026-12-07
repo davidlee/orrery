@@ -49,3 +49,7 @@ target = "REQ-013"
 [[relation]]
 label = "shapes"
 target = "IMP-101"
+
+[[relation]]
+label = "shapes"
+target = "SL-020"
