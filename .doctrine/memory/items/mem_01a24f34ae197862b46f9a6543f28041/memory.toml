@@ -1,0 +1,46 @@
+memory_uid = "mem_01a24f34ae197862b46f9a6543f28041"
+memory_key = "mem.pattern.orrery.variance-never-amends-plan-criteria"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A ledger variance can't amend a plan criterion; reconcile reads the criterion against it"
+summary = "When a post-run ruling changes what a plan criterion names, record a commitment variance and read the criterion against it at audit; write the variance's change without 'reconcile amends' for plan.toml"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["doctrine", "reconcile"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "744354be1a15d114c47c816e2980ec93442de339"
+ref_name = ""
+checkout_state_id = "a8a56049418020db45d017ba0c512dea0e8f626092626c467381c4ae8e952791"
+base_commit = "e599a6be513d67a84cfb6789418e8ee74f11bf0e"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-075"
+
