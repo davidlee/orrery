@@ -457,13 +457,13 @@ child, is the container the tests move; it holds :b :c :d :g in tree order.")
 
 (defun container-move-wm (&key (source-tree *moving-source*) source-focus
                             destination-tree destination-floating destination-focus
-                            (policy :last) (seats (list (make-seat :one))))
+                            (policy :last) (seats (list (make-seat :one))) minter)
   "A WM of two contexts, every window of *MOVING-WINDOWS* registered. The current
 context, the source, tiles SOURCE-TREE and the context named \"dest\", the
 destination, DESTINATION-TREE and floats the windows named in DESTINATION-FLOATING.
 The trees are literals of window names; SOURCE-FOCUS and DESTINATION-FOCUS name
 the windows the first seat focuses in each, the most recent last. The destination
-places an arriving window by POLICY (STD-001). SEATS as for MAKE-TEST-WM. The WM
+places an arriving window by POLICY (STD-001). SEATS and MINTER as for MAKE-TEST-WM. The WM
 is built with *RULES* bound, so its blank cells read no shipped rule order."
   (let ((by-name (apply #'windows-by-name *moving-windows*))
         (*rules* '(share-h share-v)))
@@ -471,6 +471,7 @@ is built with *RULES* bound, so its blank cells read no shipped rule order."
            (literal (form) (sublis by-name form)))
       (let ((wm (make-test-wm
                  :tree (literal source-tree) :focus (named source-focus) :seats seats
+                 :minter minter
                  :contexts (list (list :tree (literal destination-tree)
                                        :focus (named destination-focus)
                                        :floating (apply #'floats-in-box
@@ -509,6 +510,24 @@ destination."
         (loop for child in (tree-children tree)
               when (container-p (child-item child))
                 collect (container-id (child-item child)))))
+
+(defun stale-history-entries (wm)
+  "The history entries of WM's seats that name a window their cell does not
+hold, as (SEAT-PROXY CELL WINDOW-PROXY) lists: none when every entry is held
+\(DEC-095)."
+  (loop for seat in (wm-seats wm)
+        append (loop for occurrence in (seat-history seat)
+                     for cell = (occurrence-cell occurrence)
+                     for window = (occurrence-window occurrence)
+                     unless (cell-holds-window-p cell window)
+                       collect (list (seat-proxy seat) cell (window-proxy window)))))
+
+(defun seat-histories (wm)
+  "The history of each of WM's seats in each of its cells, as proxy names: what an unwind that
+changed nothing leaves equal."
+  (loop for seat in (wm-seats wm)
+        collect (mapcar (lambda (cell) (seat-history-names seat cell))
+                        (context-cells wm))))
 
 (defun seat-history-names (seat cell)
   "The proxy of each window SEAT has focused in CELL, most recent first."

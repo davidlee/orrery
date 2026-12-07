@@ -31,3 +31,28 @@ Predictable, so a test can state the ids a tree is stamped with."
                    (setf (char id position) (char +id-alphabet+ remainder)
                          rest quotient)))
         id))))
+
+(define-condition minter-fault (error)
+  ((call :initarg :call :reader minter-fault-call))
+  (:report (lambda (fault stream)
+             (format stream "the minter was made to fail on call ~D"
+                     (minter-fault-call fault))))
+  (:documentation "What a SIGNALLING-MINTER signals: distinct from any error the
+code under test could raise, so a test can tell its fault from another."))
+
+(defun signalling-minter (minter &key on)
+  "A minter that gives what MINTER gives, except that its ON-th call signals a
+MINTER-FAULT instead. Wrap an ALPHABET-MINTER: the restart codec decodes only
+ids of the minter's alphabet (VALID-ID-P), so a counting or string minter would
+make a round trip fail for the wrong reason."
+  (let ((calls 0))
+    (lambda ()
+      (when (= on (incf calls))
+        (error 'minter-fault :call calls))
+      (funcall minter))))
+
+(defun minter-fault-call-of (function)
+  "The call number of the MINTER-FAULT FUNCTION signals, or NIL when it signals
+none."
+  (handler-case (progn (funcall function) nil)
+    (minter-fault (fault) (minter-fault-call fault))))

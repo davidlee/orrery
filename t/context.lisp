@@ -1672,3 +1672,75 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
     (is (null (move-container wm :container foreign)))
     (is (null (move-container wm :destination (current-context wm))))
     (is (equal before (context-state wm)))))
+
+;;; A move that unwinds: the WM's minter, passed to MAKE-TEST-WM through
+;;; CONTAINER-MOVE-WM, signals. Both seats focus windows of the container in
+;;; the source, so the unwind has history to leave valid.
+
+(test a-fault-while-the-destination-tree-is-prepared-changes-neither-tree-nor-any-history
+  ;; Building the WM draws 10 ids (three contexts' ids and the stamped roots
+  ;; and containers of their cells); the :beside hint on :x makes prepare group
+  ;; :x with the container, which draws the 11th. The same move without the
+  ;; hint draws no id, so the 11th call is the grouping's; the unchanged state
+  ;; says it came before anything was stored.
+  (flet ((faulting-wm (hinted)
+           (let ((wm (container-move-wm
+                      :destination-tree '(share-h () :x :y) :destination-focus '(:x)
+                      :source-focus '(:d :a :b) :policy :last
+                      :seats (list (make-seat :one) (make-seat :two))
+                      :minter (signalling-minter (alphabet-minter) :on 11))))
+             (focus-in-order (second (wm-seats wm)) (current-cell wm)
+                             (registered-windows wm :c :a))
+             (when hinted
+               (hint-destination wm :x))
+             wm)))
+    (is (null (minter-fault-call-of (lambda () (move-container (faulting-wm nil)))))
+        "without the hint the move mints nothing")
+    (let* ((wm (faulting-wm t))
+           (trees (mapcar #'cell-proxy-form (context-cells wm)))
+           (ids (mapcar (lambda (cell) (tree-container-ids (cell-tree cell)))
+                        (context-cells wm)))
+           (histories (seat-histories wm))
+           (contexts (context-sequence wm)))
+      (is (eql 11 (minter-fault-call-of (lambda () (move-container wm)))))
+      (is (equal trees (mapcar #'cell-proxy-form (context-cells wm))))
+      (is (equal ids (mapcar (lambda (cell) (tree-container-ids (cell-tree cell)))
+                             (context-cells wm))))
+      (is (equal histories (seat-histories wm)))
+      (is (equal contexts (context-sequence wm))))))
+
+(test a-fault-in-the-final-tidy-leaves-the-container-moved-with-its-history-in-arrival-order
+  ;; The trailing context is the destination: the tidy that adds the next
+  ;; trailing context draws that context's id first, and that is the call that
+  ;; faults, the 11th after the build's 10 (the move draws nothing before it:
+  ;; its container keeps its ids). The cell's root would be the 12th.
+  (let* ((wm (container-move-wm
+              :source-focus '(:d :a :b)
+              :seats (list (make-seat :one) (make-seat :two))
+              :minter (signalling-minter (alphabet-minter) :on 11)))
+         (source (current-cell wm))
+         (trailing (trailing-context wm))
+         (destination (context-cell trailing))
+         (moved-ids (tree-container-ids (moving-container wm))))
+    (setf (context-new-window-policy trailing) :last)
+    (focus-in-order (second (wm-seats wm)) source (registered-windows wm :c :a))
+    (let ((contexts (context-sequence wm)))
+      (is (eql 11 (minter-fault-call-of
+                   (lambda () (move-container wm :destination trailing)))))
+      (is (equal contexts (context-sequence wm))
+          "the tidy added no context")
+      (is (equal `(share-h () ,*moved-form*) (cell-proxy-form destination)))
+      (is (equal moved-ids (tree-container-ids
+                            (child-item (first (container-children
+                                                (cell-tree destination)))))))
+      (is (equal '(share-h () :a :e) (cell-proxy-form source)))
+      (is (equal '(:b :d :c :g) (seat-history-names (current-seat wm) destination))
+          "recent first in the source, then the never-focused in tree order")
+      (is (null (stale-history-entries wm)))
+      (let ((ids (loop for cell in (context-cells wm)
+                       append (tree-container-ids (cell-tree cell)))))
+        (is (= (length ids) (length (remove-duplicates ids :test #'equal)))
+            "no id is in two trees"))
+      (multiple-value-bind (saved notes problem) (round-trip (state-snapshot wm))
+        (declare (ignore saved notes))
+        (is (null problem) "the restart codec encodes and decodes the state")))))
