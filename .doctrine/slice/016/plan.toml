@@ -85,6 +85,7 @@ exit_criteria = [
   { id = "EX-5", text = "drag-live-p, drag-live-in-p and drag-start-site pass the floating input to plan-current-p. A swap drag whose release shares a manage sequence with a change to what the drop checks (the tree, which a cleared mark replaces; the floating input; the history; the fresh layout) handled first swaps nothing; a request that only sets a flag lets the drop act (§ Membership, Liveness)." },
   { id = "EX-6", text = "The tests § The plan owes pass, except the headless focus-window-then-toggle test, which needs the toggle (PHASE-05/EX-9)." },
   { id = "EX-7", text = "just gate green; just lint zero warnings; just perturb green." },
+  { id = "EX-8", text = "Shared support moved from PHASE-02/EX-10 (C2, 2026-12-07): evaluated-plan gains :floating ((window box marks) ...), a rule plan with floats from literals, merged through show-floating; one helper with make-test-wm :floating's float specs where they fit (STD-003)." },
 ]
 verification = [
   { id = "VT-1", expects = "floating-tile worked example, maximised equivalence and its negative-padding exception, the four-edge clamp after insets, capped margins, empty-tree float plan, stacking order of floats, unsendable-float, proportional resize", test_file = "t/plan.lisp", keywords = ["show-floating", "floating-tile", "unsendable-float"], waived = false },
