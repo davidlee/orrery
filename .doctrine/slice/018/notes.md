@@ -76,6 +76,21 @@ Preflight:
   main copy and recorded its HEAD).
 - Not landed: stays on `sl-018` until the user says SL-017 PHASE-07 is done.
 
+### Landing PHASE-01; PHASE-02 setup (seat, 2026-12-07)
+
+- User: SL-017 PHASE-07 done (code 388d250f; SL-017 also at PHASE-08
+  e28129f5). PHASE-01 rebased onto the line tip `9198b23c` with no conflict:
+  now `00eff0a1` (bookmark `sl-018`); record-delta re-pointed. Undo point:
+  `jj op restore a6b4fd513c53`.
+- User ruling (2026-12-07): do NOT rebase SL-017's live `@` onto it now; that
+  waits until SL-017 is between phases or done. Until then the SL-018 chain
+  is a side head over the line; each phase's fork bases on its tip.
+- PHASE-02 fork: `.worktrees/sl-018-b`, branch `sl-018-b`, base `00eff0a1`.
+  Combined baseline there: `just gate` 7924 / 0, lint 0; `just perturb` 19
+  pass. The old fork `.worktrees/sl-018` is spent: its branch moved with the
+  rebase, so its checkout looks dirty. Leave it; never gc or delete it.
+- Codex models listed: tiers current (strong gpt-6.2-sol).
+
 ## Autonomy log
 
 - PHASE-01 · decided · control B changed from "reitem keeps marks for
