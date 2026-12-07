@@ -114,6 +114,7 @@ sequenceDiagram
 | pending restore | a saved state the WM holds until it applies it |
 | hold | `main`'s bar on applying the restore, and on adopting windows, until the init file has loaded |
 | handoff | the one-slot object that passes the newest snapshot to the saver |
+| drain | how `manage` runs the mailbox: one item at a time, so an item that unwinds loses only itself (§ The publish point) |
 
 ### Boundaries
 
@@ -509,13 +510,13 @@ subscribers exists. After this slice:
          (progn
            (clear-ended-drags wm)
            (settle-restore wm)        ; new, § Restore
-           (drain (wm-mailbox wm))    ; new: was (run-contained (take-all ...))
+           (drain (wm-mailbox wm))    ; new, below
            (case phase
              (:leaving ...)           ; unchanged
              (:stopped)               ; unchanged
              (t ... the ordinary steps ...)))   ; unchanged
       (publish-state wm)              ; new: every sequence, however it ends
-      (request-manage-if-queued wm))))  ; new: work left behind gets a sequence
+      (request-manage-if-queued wm))))  ; new, below
 ```
 
 **Why at the exit of every sequence.** A control command is acknowledged
@@ -564,14 +565,20 @@ replaces the pair:
   the items after it stay in the mailbox, ahead of anything posted since.
 
 Items posted while the drain runs wait for the next sequence, as they do
-today. `request-manage-if-queued`, the last step of the cleanup, sends
-`manage_dirty` when the mailbox is not empty and the stop has not been sent
-(`wm-stopping` is not `:stopped`). river then starts another sequence once
-this one ends (protocol, `manage_dirty`), as `leave-for-stop` already relies
-on. It runs inside `call-guarded`, like the publish. A poster already asks
-for a sequence, so this request matters only after an unwind; without it,
-the items left behind would wait for an unrelated event. `main`'s release
-relies on it (§ Restore).
+today. A poster always asks for a sequence, so only an unwind can leave work
+behind with no sequence to come. `request-manage-if-queued`, the last step of
+the cleanup, sends `manage_dirty` when all three hold:
+
+- the sequence did not return normally (`manage` sets a local flag as the
+  last form of its body);
+- it did not start `:stopped`, when river's stop has already been sent;
+- the mailbox is not empty.
+
+river then starts another sequence once this one ends (protocol,
+`manage_dirty`), as `leave-for-stop` already relies on. A sequence that
+returned normally never requests, so nothing follows `exit_session` or
+river's stop: each is the last thing its branch sends. It runs inside
+`call-guarded`, like the publish. `main`'s release relies on it (§ Restore).
 
 ### What it does
 
@@ -591,9 +598,13 @@ relies on it (§ Restore).
                            (lambda () (funcall subscriber old new))))))))))
 
 (defun call-guarded (what function)
-  "Call FUNCTION. A serious condition it signals is reported on *ERROR-OUTPUT*
-by FORMAT as WHAT and the condition's type name, never its text; the report
-is itself guarded: nothing escapes."
+  "Call FUNCTION. A serious condition it signals is reported by
+REPORT-GUARDED; nothing escapes."
+  ...)
+
+(defun report-guarded (what condition)
+  "Write one line on *ERROR-OUTPUT* by FORMAT: WHAT and CONDITION's type
+name, never its text. The write is itself guarded: nothing escapes."
   ...)
 ```
 
@@ -713,8 +724,9 @@ later slice that adds such a fact adds it to the snapshot and to
   (reported).
 - No publish while a restore is unsettled.
 - A mailbox item is lost only when it unwinds itself. The items after it
-  keep their order and run in a later sequence, which the cleanup requests
-  unless the stop has been sent.
+  keep their order and run in a later sequence. The cleanup requests that
+  sequence only after an unwind, and never in a sequence that started
+  `:stopped`.
 - `publish-state` never signals, runs no warning handler, and its
   control-stack use is bounded by a constant.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
@@ -781,6 +793,9 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   the cleanup sent `manage_dirty` once.
 - *no request after the stop is sent*: the same unwind in a sequence that
   started `:stopped` leaves the items queued and sends nothing.
+- *no request after a sequence that returned*: a sequence that sends
+  `exit_session` while an item is posted from another thread sends nothing
+  after it; nor does any sequence that returned normally.
 - *an occurrence in a cell of no context is dropped from the focus*.
 - *a snapshot does not change when the WM does*: after a later edit, the old
   snapshot still holds the old tree.
@@ -1179,11 +1194,11 @@ stateDiagram-v2
   [*] --> Held: main, no usable file
   [*] --> Pending: bare start, given a state
   [*] --> Settled: bare start
-  HeldPending --> Settled: release, restore applied or failed
+  HeldPending --> Settled: release, restore installed or build failed
   Held --> Settled: release
-  Pending --> Settled: first manage, restore applied or failed
-  HeldPending --> Stuck: release, something escaped the apply
-  Pending --> Stuck: first manage, something escaped the apply
+  Pending --> Settled: first manage, restore installed or build failed
+  HeldPending --> Stuck: release, the restore was interrupted
+  Pending --> Stuck: first manage, the restore was interrupted
   Settled --> [*]
   Stuck --> [*]: unsettled until the process ends
 ```
@@ -1248,7 +1263,7 @@ the init file must return.
     (setf (wm-held-p wm) nil)
     (settle-restore wm)))
 
-(defun settle-restore (wm)
+(defun settle-restore (wm)                     ; § Applying a restore
   "Apply the pending restore unless held or stopping; clear it once it has
 applied, or once its failure has been marked."
   ...)
@@ -1269,29 +1284,42 @@ applied, or once its failure has been marked."
 
 ### Applying a restore
 
-A restore has two halves. `build-restore` makes everything as new values and
-touches no WM state. `install-restore` writes them into the WM.
+A restore has two halves. `build-restore` makes everything as new values.
+The only WM state it touches is the minter: the new cells take ids from it,
+and a build that fails leaves those ids issued and unused, which is harmless.
+`install-restore` writes the built values into the WM.
 `settle-restore` runs them in order:
 
 ```lisp
-(setf (wm-pending-restore wm) :applying)
-(let ((built (handler-case (build-restore wm saved)
-               (serious-condition (condition)
-                 ;; on-restore-failed sets the saver's mark: first
-                 (let ((mark (wm-on-restore-failed wm)))
-                   (when mark (funcall mark)))
-                 (setf (wm-pending-restore wm) nil)
-                 ;; then the report, through call-guarded's writer
-                 (report-restore condition)
-                 nil))))
-  (when built
-    (install-restore wm built)                     ; outside the handler
-    (setf (wm-pending-restore wm) nil)))
+(defun settle-restore (wm)
+  (let ((saved (wm-pending-restore wm)))
+    ;; NIL: nothing to apply. :APPLYING: interrupted earlier; never again.
+    (when (and (typep saved 'saved-state)
+               (not (wm-held-p wm))
+               (not (wm-stopping wm)))
+      (setf (wm-pending-restore wm) :applying)
+      (handler-case (build-restore wm saved)
+        (serious-condition (condition)
+          ;; on-restore-failed sets the saver's mark: first
+          (let ((mark (wm-on-restore-failed wm)))
+            (when mark (funcall mark)))
+          (setf (wm-pending-restore wm) nil)
+          ;; then the report
+          (report-guarded "restoring the saved state" condition))
+        (:no-error (built)
+          ;; runs after the handler is gone: outside it
+          (install-restore wm built)
+          (setf (wm-pending-restore wm) nil))))))
 ```
+
+A `:no-error` clause runs once the build has returned and the handler is no
+longer in force, so the install is outside it, and the only way to the
+install is a build that returned. `on-restore-failed` must not signal: the
+one `main` passes is a slot write (`saver-set-aside`).
 
 **Only the build can fail cleanly.** The handler covers the build alone, so
 a build that exhausts the stack counts as a failed restore, as an error
-does, and a failed restore has written nothing. A condition from the
+does, and a failed restore has installed nothing. A condition from the
 install is not handled here: it leaves `settle-restore` like any other
 escape (below). No condition caught by this handler can come from a WM that
 the install has partly written.
@@ -1306,9 +1334,11 @@ a pending restore or a committed outcome.
 
 **No second attempt.** Before the build, `settle-restore` replaces the
 slot's saved state with the marker `:applying`, which still counts as
-unsettled and which `settle-restore` never applies. If anything leaves the
-install other than by returning (a condition, an interrupt, a throw), the
-slot keeps `:applying` for the rest of the process. Nothing is then
+unsettled and which `settle-restore` never applies. It is set before the
+build so that anything else that interrupts either half is covered: a
+nonlocal exit or an interrupt during the build, or any way out of the
+install but returning. The slot then keeps `:applying` for the rest of the
+process. Nothing is then
 published and the file is left as it was, so the next start restores from
 it. The saver's mark is not set: the file is good, and the failure is
 orrery's. A retry would be unsafe: once the install has cleared the matched
@@ -1324,6 +1354,7 @@ flowchart TB
   E -- yes --> G["install: window facts, contexts, primary seat's history"]
   G --> H["greet matched windows"]
   H --> I["mark the sequence's adoption quiet; clear the slot"]
+  C -. "a nonlocal exit or interrupt in the build" .-> X
   G -. "anything leaves the install unreturned" .-> X["slot keeps :applying: nothing published, file kept, no retry"]
 ```
 
@@ -1398,7 +1429,7 @@ as a new cell does, and is reported with the container's id.
     placed quietly too, and does not take the focus.
 
 Every report from the restore (an unresolved rule, a greeting that failed,
-a failed restore) goes through `call-guarded`'s writer, never `warn`. A
+a failed restore) goes through `report-guarded`, never `warn`. A
 `warn` here would run outer warning handlers. One that signals would carry
 an unresolved rule into the build's failure path and set aside a good file,
 or carry a contained greeting failure out of the install and leave the
@@ -1461,14 +1492,15 @@ and never again.
 - A restore applies at most once per process, on the WM thread, in a manage
   sequence, before any window is adopted.
 - After a `settle-restore` that was neither held nor stopped, `pending-restore`
-  is NIL; if anything left the install unreturned, it is `:applying` until
+  is NIL; if the restore was interrupted (anything but a return from the
+  install or a handled condition from the build), it is `:applying` until
   the process ends.
 - Publishing reopens after a restore only once the restore has installed or
   the saver's mark is set.
 - A saved tree whose every leaf matched and every rule resolved is installed
   exactly as saved, unnormalised.
 - A failed restore installs nothing: only the build is handled, and it
-  writes nothing. A partial install is never published, since it leaves the
+  writes nothing but ids taken from the minter. A partial install is never published, since it leaves the
   slot `:applying`, and never marks the file.
 - Every container id and context id in the WM after a restore came from the
   file or from the seeded minter; none appears twice.
@@ -1564,6 +1596,7 @@ DEC-199, DEC-202.
 | Another format | the header | fresh | replaced by the first save | once, with both numbers |
 | Another river session | the header | fresh | replaced by the first save | once |
 | The restore's build half signals | `settle-restore` | fresh, with the contexts made at construction | **set aside** as `.bad` | once, with the condition's type and the `.bad` path; the file is the evidence |
+| The restore is interrupted: a nonlocal exit or interrupt during the build, or anything that leaves the install unreturned | `settle-restore` | as far as the install got; nothing is published for the rest of the process, and the restore is not tried again | **kept** in place, not set aside: the next start restores from it | by whatever interrupted it (river's skipped-event report, say); orrery adds none |
 | river below protocol v4 | `build-restore` | partial: contexts, names, order and policies; every window joins as new | saved as usual | once |
 | A rule that does not resolve to a function | `tree-from-saved` | restored, that container under the default rule | saved as usual | once per container |
 | A write fails | the saver | not affected | the last good file stays | once, and once on recovery |
@@ -1609,8 +1642,8 @@ from `lstat` before the open, keeps the read itself to a known cost.
 
 ### Setting a file aside
 
-Two cases keep the file: an unreadable one, and a readable one whose restore
-failed. In both, orrery is at fault or the file is damaged, and its content
+Two cases keep the file as `.bad`: an unreadable one, and a readable one
+whose restore build failed. In both, orrery is at fault or the file is damaged, and its content
 is the evidence. The other bad cases are valid files for another session or
 version and are not kept.
 
@@ -1638,7 +1671,7 @@ Session code reports through one function, in the manner of
 
 Code on the WM thread (`settle-restore`, `build-restore`, `install-restore`) is below the
 session layer and cannot call it (ADR-003). It reports through
-`call-guarded`'s writer (§ The publish point) with the same prefix, never
+`report-guarded` (§ The publish point) with the same prefix, never
 `warn`, so no warning handler runs during a restore (§ Restore). A failed
 restore is reported after the saver's mark is set.
 
@@ -1706,6 +1739,7 @@ nothing else can: a real river, a real restart.
 |---|---|---|
 | pure, model | codec round trip, every malformed shape, the restricted reader, rule and window resolution, `snapshot-equal`, the header check | `t/restart-state.lisp` |
 | pure, model | the handoff | `t/handoff.lisp` |
+| pure, model | `drain`: items run oldest first, one at a time; an item that unwinds loses only itself and the rest stay queued in order; an item posted while the drain runs waits for the next drain | `t/mailbox.lisp` |
 | WM without river | `state-snapshot`, `publish-state`, subscribers, the hold, `settle-restore`, `build-restore`, `install-restore`, adoption after a restore | `t/restore.lisp` |
 | session, temporary directory | paths, session identity, `read-restart-state` outcomes, the saver's loop and write, set aside | `t/saver.lisp` |
 | integration, headless river | one restart, end to end; focus taken from a hidden window; a second river refuses the first one's file | `t/restart-headless.lisp` |
@@ -1762,7 +1796,7 @@ restore hides.
    step 7) leaves river's keyboard on the window and fails this check.
 
 *a kill recovers recent state* uses a separate orrery process, since only a
-process can die without the stop's drain. It follows
+process can die without the saver's final write. It follows
 `session-script-exits-when-river-dies` (`t/session-script.lisp`): river's
 init command runs `scripts/session`, so the orrery under test is `main` as
 shipped, with the production delay.
@@ -1775,7 +1809,7 @@ shipped, with the production delay.
    more than 5 s from the edit. REQ-039 asks for "at most a few seconds", and
    § The saver bounds the age at the delay plus two writes. A saver that
    ignores its delay, or one that writes only at stop, misses the deadline.
-4. Kill the orrery process with `SIGKILL`. Nothing drains.
+4. Kill the orrery process with `SIGKILL`. Nothing is written at exit.
 5. In the test image, call `start-restored` on the same path and release
    the hold. Check that the current context has the new name.
 
@@ -1839,8 +1873,8 @@ table is the index.
 | `src/foreign/statx.lisp` (new) | the `statx(2)` binding, following links: file type, device, inode, change time with nanoseconds |
 | `src/model/mailbox.lisp` | `drain`: runs the items present when it starts, one at a time, each leaving the mailbox as it starts, so an item that unwinds loses only itself; it and `run-contained` share one containment helper; `take-all` stays for tests |
 | `src/model/tree.lisp` | the type `new-window-policy`, beside `policy-position` |
-| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, drains the mailbox with `drain`, adopts only when not held, and calls `publish-state` then `request-manage-if-queued` in the cleanup of an `unwind-protect` around the whole sequence; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
-| `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `build-restore`, `install-restore` |
+| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, drains the mailbox with `drain`, adopts only when not held, and calls `publish-state` then the new `request-manage-if-queued` in the cleanup of an `unwind-protect` around the whole sequence; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
+| `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `report-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `build-restore`, `install-restore` |
 | `src/wm/context.lisp` | `place-in-context` gains `:focus`, so a quiet adoption keeps the anchor and remembers the window; a way to make a context with a given id, ordinal and cell |
 | `src/wm/cell.lisp` | a cell can be made with a given floating list; `cell-holds-window-p`, an iterative membership test for the publish cleanup |
 | `src/river/river.lisp` | the `identifier` event handler |
