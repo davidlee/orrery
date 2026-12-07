@@ -41,6 +41,13 @@ note = """
 Raiser follow-up against SL-017 design.md materialised at design-run revision 74 and the latest RV-074 responses for F-6, F-10, F-11 and F-14. Examined the guarded publisher and report, the iterative partial-placement lookup and both placement/greeting failure cases, the WAYLAND_SOCKET presence rule and both control inputs, and the save-time prune and restore criteria. Replayed the guarded report under SBCL with an outer warning handler and with a bounded built-in type-error diagnostic after stack exhaustion. A preconstructed condition's custom reporter bypassed those print bounds and exhausted the stack fatally in cleanup, so F-6 is contested. F-10 stays answered because the artefact now covers both failures after the tree write and uses actual membership. F-11 stays answered because the store gate and control cover both empty and descriptor-valued variables, matching the earlier installed-libwayland replay. F-14 stays answered because the encoder now applies the live removal operation on omission and the control compares against live reaping. Raised F-15 for the separate mutable-rule-traits dependency after a current-code SBCL probe reproduced different pruning results for the same tree and omitted leaf with a rule-trait change before the saver-thread read. The probes model current source and the proposed guard; the planned phase instruments and an end-to-end restart were not run.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Raiser follow-up against SL-017 design.md at materialised design-run revision 80 and the latest RV-074 responses for F-6, F-14 and F-15. F-6 remains answered pending its probe: an isolated SBCL replay of type-name-only formatting preserved CONTROL-STACK-EXHAUSTED across two sequences, ran the following subscriber, and invoked neither the recursing condition reporter nor the outer warning handler. F-14 remains answered pending its control: the text/schema/rebuild path retains :gone, reports the drop to the restore caller and runs conditional normalisation on the WM thread; the close-before-leaving comparison remains specified. F-15 remains answered pending its control: encoding no longer calls pruning or reads traits, and the same-snapshot text comparison explicitly varies transparency. Reviewed the restore report paths, held command documentation and witness, :applying sentinel and no-retry witness, and current mailbox, binding, River skip/finish, tree, trait and seat source. Raised F-16 after replaying loss of a queued release with the existing mailbox functions after an escaping serious condition. Raised F-17 after contrasting a nonlocal exit and a caught serious condition during an install-order replay: only the first kept publication gated. These are design-level checks and isolated witnesses, without execution of the planned instruments or a headless restart.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
@@ -637,6 +644,40 @@ response = """
 Accepted: normalise reads rule traits (collapsible-p, src/model/tree.lisp), which are mutable state, and the revision 74 encoder called it on the saver thread, against ADR-002. Repaired in design.md sec-state (revision 76): the encoder no longer prunes or normalises. A leaf without facts is written as :gone in place; the restore drops it and normalises on the WM thread with live traits (see the amended F-14). The encoder now reads no rule traits: it writes a rule only as its package and symbol names.
 Control. The incorrect candidate the check must reject: an encoder whose output depends on rule traits read after the snapshot. Criterion (sec-state tests): changing a rule's transparency after the snapshot is taken does not change the text it encodes to; and the :gone rebuild test from F-14. Host phase constraint: the phase that builds encode-restart-state.
 """
+
+[[finding]]
+id = "F-16"
+status = "open"
+severity = "major"
+title = "A skipped mailbox item can lose the one-shot release and leave startup held"
+detail = """
+design.md:1123–1126 promises that release-restore-hold must never be dropped and posts it as one mailbox item. The proposed manage at 1190–1211 uses the existing run-contained(take-all(...)); take-all destructively empties the whole queue before running any thunk and run-contained catches only ERROR (src/model/mailbox.lisp:15–27). Prior mailbox work need not be a call-in-wm wrapper: bindings are queued directly (src/river/river.lisp:187–197), and press-binding's thunk also catches ERROR only (src/wm/bindings.lisp:66–81). For an event-level escape, River's around method offers skip-event and manage_finish is sent in cleanup (src/river/river.lisp:6–12, 23–26; src/session/skipping.lisp:40–56).
+
+SBCL replay with the current mailbox functions: posted an earlier thunk that raised a non-ERROR serious condition and then a thunk clearing a held flag. The event's outer cleanup ran and its handler caught the condition. The result was held=T. The next event found work=NIL and held was still T. This was a queue and unwind probe, not a River integration run.
+
+Inference: if a binding or other earlier mailbox item exhausts the control stack in the drain containing the release, River can skip that event and continue with the only release discarded. The init has already returned, but ongoing sequences still adopt and publish nothing while held (design.md:1154–1164). This happens before apply-restore, so the :applying escape policy does not cover it. Make the release survive an unwind of earlier queued work, while retaining its ordering relative to successful edits. Exercise a prior mailbox escape, then a subsequent manage, and require exactly one release.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-17"
+status = "open"
+severity = "major"
+title = "A serious condition caught after install starts can reopen publishing on a partial restore"
+detail = """
+The :applying marker correctly protects an escape that bypasses the handler (design.md:1249–1256). But design.md:1234–1246 places all of apply-restore inside the serious-condition handler, then sets the .bad mark and clears the slot on failure. The install is several ordered writes to window facts, contexts, seat history and window new marks (1300–1317). The failure description covers only the build case (1354–1365), while the invariant says restore installs everything or nothing (1402–1412). Nothing specifies rollback or a different handler outcome for a serious condition caught after the first install write.
+
+Isolated SBCL replay of the specified handler and publish gate: after the first of two install writes, THROW past the handler left :APPLYING set, published nothing and did not retry. Replacing that injection with ERROR inside the same install step entered the handler, set the mark, cleared the slot, and published (:RESTORED :CONSTRUCTED); attempts remained one. This models the design's ordering, not an implemented restore. Current source permits a NIL primary seat (src/wm/seat.lisp:134–136), so the seat-history install also needs an explicit destination guard; publication already anticipates that case (design.md:626–630).
+
+Inference: a caught install failure can expose mixed WM state, including an installed context holding a window still marked new, and let the saver replace the previous arrangement. The no-retry test (design.md:1456–1458) only injects an escape past the handler. Distinguish a clean build failure from an interrupted install, and test a caught serious condition after the first install write as well as a nonlocal escape.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

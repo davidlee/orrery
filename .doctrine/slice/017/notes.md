@@ -6,25 +6,31 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-07 · reviewing (design run rev 64) · 09b20bec
+fresh-as-of: 2026-12-07 · reviewing (design run rev 80) · 05e380e4
 
 ### Produced
-- design.md — eight sections drafted and materialised through the design run; three informal Codex rounds folded in before the formal pass
+- design.md — eight sections; revised through design-run rev 80 by RV-074 responder rounds 1-4 and two pi verification rounds (commits 045e21f4..05e380e4)
 - DEC-201, DEC-202, DEC-203 — settled from the inquiry-map review (inq-10 to inq-12); amendment notes appended to DEC-193, DEC-195, DEC-196, DEC-197, DEC-199, DEC-200
-- RV-074 — formal adversarial pass by Codex, concluded; findings await the responder
+- DEC-204 (inq-13) — user decision: publish-state at the exit of every manage sequence; amends DEC-196 (note appended)
+- RV-074 — Codex formal pass plus four verify rounds: F-1..F-15 disposed (F-3, F-4, F-7, F-8, F-9 verified; rest answered on instrument routes); F-16, F-17 open
+- slice-017.md scope reconciled with DEC-201..DEC-204 (run step review.scope not yet discharged)
 - 23 design-target selectors recorded
 - no code changed; no gate run needed
 - `.doctrine` for SL-017 committed separately from code (see jj log); the working copy also holds another session's SL-016 source edits, left alone
 
 ### Learned
-- none recorded as memories: the SBCL reader and `sb-posix` facts found while drafting are stated in design.md § The restart state and § The file and the saver
+- the SBCL reader and `sb-posix` facts found while drafting are stated in design.md § The restart state and § The file and the saver
+- Codex companion runs can exit status 1 mid-turn with nothing recorded; resume recovers (memory: codex-exits-mid-turn)
 
 ### Open
-- RV-074 F-1 to F-9 — undisposed; F-3 and F-6 both turn on where `publish-state` runs and touch DEC-196's wording
+- RV-074 F-16, F-17 — open, await responder; both on the restore seam (release item lost to an earlier mailbox item's unwind; a caught serious condition after install clearing :applying)
+- RV-074 review_pass stale — design changed after Codex's conclude; a fresh conclude is needed before a `conducted` disposition
+- pi-found repairs (revs 76-80) are not on the ledger; Codex's rev-80 pass checked them
 - DEC-196 — design refines it (focus compared by value; late-subscriber call); needs the user's view at section review
-- DEC-194, DEC-195, DEC-197, DEC-198, DEC-200, DEC-202 — refinements listed in design.md § Code impact and governance, "Refinements of the decisions"; notes on the records are owed at reconcile
-- slice-017.md scope — not yet reconciled with DEC-201 to DEC-203 (design run step review.scope)
-- SL-016 — still in its first phase; the codec's cell shape rests on its locked design
+- DEC-194, DEC-195, DEC-197, DEC-198, DEC-199, DEC-200, DEC-202 — refinements listed in design.md § Code impact and governance, "Refinements of the decisions"; notes on the records are owed at reconcile
+- held control-socket edits replaced by the restore — documented limit; user not yet asked whether to refuse them instead
+- section review (adversarial then human), review disposition, design acceptance — none started
+- SL-016 — implementation in progress in another session; the codec's cell shape rests on its locked design
 
 ## 2026-12-07: design surface triage (exploring)
 
