@@ -305,3 +305,21 @@ logs its reason.
   Control: floats without `:top` → integration 943 / 2. Sonnet tests; no
   Opus; pi ~$0.11. For C8: give the shadow its own chrome key kind so
   `raise-operations` leaves it out; `hit-tile` uses planned rects only.
+- **C8 PHASE-08 (2026-12-07): completed.** Code 9d8fe507, doctrine
+  91d98e70. Gate in a fresh `nix develop`, run in a temporary jj workspace
+  at 9d8fe507 (since removed) because another writer's uncommitted edits in
+  src/commands/commands.lisp, src/packages.lisp (`#:pick-command`),
+  t/seat.lisp and t/layers.lisp failed perturb in the shared tree: test
+  6789 / 0, lint 0, integration 967 / 0 (+22), style pass, perturb 19 / 19.
+  The PHASE-08 commit excludes that writer's packages.lisp hunk (checked: no
+  `pick-command` in 9d8fe507); their edits remain uncommitted, untouched.
+  No protocol error. Opus review (user ruling): request order and the empty
+  input region before first commit confirmed against the XML; F-1..F-5
+  fixed. Controls red (4 / 3 / 3 / 2 + integration 965 / 2). Slice-wide
+  VA-1 (Sonnet): nothing in src/river, src/foreign, src/session; no impure
+  model function; one design-placed decision in src/wm (`start-drag` drops
+  the drag site for a float) and three borderline design-placed routings —
+  all logged for audit. verify-vt: every VT of PHASE-01..09 passes.
+- **Run halted before audit (seat, 2026-12-07).** 9 / 9 phases completed;
+  slice `started` (status shows "divergent: phases complete", expected until
+  /audit). Next: `/audit SL-016`.
