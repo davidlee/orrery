@@ -282,3 +282,15 @@ logs its reason.
   integration test's expectation corrected (ending fullscreen stores
   `:fullscreen :off`; it now asserts the layer). Sonnet tests + VA-1; pi
   ~$0.06; ~95 k context.
+- **C6 PHASE-06 (2026-12-07): completed.** Code 668bec29, doctrine
+  a4b5e4fb. Gate: test 6691 / 0, lint 0, integration 936 / 0, style pass,
+  perturb 19 / 19; PHASE-01..06, 09 VT pass. Tree-edit command table: every
+  command in design § Tree-edit commands on a float goes through one of the
+  five helpers. Review F-1 (major): three guard tests could not fail (the
+  model edits are already no-ops on a float) → two helper-contract tests
+  added. Controls red (split guard 1, plan-reading 2, layer rule 2, helper
+  guards 2). VA-1 pass; `Super+Shift+v` was free. Sonnet tests (one wrong
+  row corrected) + VA-1; no Opus; pi ~$0.18 (implement hit its request
+  ceiling wandering into jj/.doctrine). For the morning report: a new memory
+  (c48a96fc) says multi-modifier chords are hard on the user's keyboard;
+  DEC-181 names `Super+Shift+v`, so it was followed.
