@@ -1,0 +1,1132 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-overview"
+fingerprint = "21e4ce9445e1"
+
+[[extracted]]
+section = "sec-rule"
+fingerprint = "65155a5bfe08"
+
+[[extracted]]
+section = "sec-camera"
+fingerprint = "82d3b6cf792b"
+
+[[extracted]]
+section = "sec-guard"
+fingerprint = "df1fe058707c"
+
+[[extracted]]
+section = "sec-impact"
+fingerprint = "0330c7996856"
+
+[[extracted]]
+section = "sec-verification"
+fingerprint = "bb781e6165c8"
+
+# SL-020 commitment ledger. Authored by extraction from the locked design.md (sections above).
+# Not extracted, and why:
+#  - Terms, 'Where the work sits' (diagram), 'Decisions this design rests on', the sequence and
+#    flowchart diagrams: rationale and explanation; the DEC rulings they cite are restated in the rows.
+#  - Boundaries, 'For reconcile', 'Governance applied', 'Assumptions' bullets other than the river
+#    assumption (which the hand check proves) and the SL-019 ordering: out of scope, reconcile work, or
+#    restatements. ASM-004 (single output) is an assumption, not a commitment; IMP-102 carries it.
+#  - 'What reads the moved plan' rows other than the neighbour row: each restates the 'unchanged by
+#    translation' row; the explicit split-hint-wins sentence (DEC-025) is existing behaviour no code touches.
+#  - The camera's three properties in sec-camera and the integer-slide invariant: restated by the
+#    property in sec-verification and by the rounding row.
+#  - The sec-rule sentence on share-v in a column, the sec-guard set-rule/group/cycle behaviours, and the
+#    'new windows at the end' behaviour: each is a test row of 'Tests by module' and extracted once there.
+#  - The unbuilt ADR-005 output-loss graft warning: future work, no exit possible.
+# Review rows: RV-087 routes one finding to an instrument route, F-4 (control), the last row.
+# Gate exits (just gate / just perturb) are proved by running the gates: no [[proof]] row.
+# Exports (PHASE-01/EX-5, PHASE-02/EX-4) are proved by the suites compiling against orrery.model and by
+# the existing facade-exports-public-api test; no [[proof]] row.
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''Every child gets the same width, the root's `:width`
+   param (a fraction of the viewport, default 1/2), and the full height. It is
+   `share-h` without the share: weights are ignored.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-6"]
+how = "run-h's placement in EX-2; tests for widths, height and ignored weights in EX-6"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''It follows the most recently focused tile: when that tile is
+   not wholly on screen, the camera moves so it lands `:margin` pixels (a
+   root param, default 32) inside the edge it crossed. Columns that fit never
+   scroll. It teleports; there is no animation.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "camera-following moves only off-viewport and lands the margin inside; show-camera follows the recent tile; no animation is built"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''`set-rule` and `group` refuse it on any other
+   container, and `cycle-rule` never offers it there.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-6"]
+how = "root-only-refused-p guards set-rule and group; next-rule skips root-only rules below the root"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''4. **New windows at the end** of the strip by configuration: the context's
+   new-window policy `:last` (DEC-097). No new code.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-2"]
+how = "a test with the :last policy; run-h's docstring pairs it with :last; nothing else is built"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-05"
+kind = "implicit"
+source = { section = "sec-overview", heading = "What changes" }
+quote = '''Translation keeps every relative position, so everything that reads
+the plan (neighbours, render, chrome, hit-test, drag, float lifting) keeps
+reading screen coordinates and does not change.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "tiles and container entries are translated by one camera; only the neighbour consumer has a test"
+verdict = "weak"
+note = "Render, chrome, hit-test, drag and float lifting are unchanged by construction; chrome and render past the edge are checked by the river hand check (PHASE-03/EX-6). Accepted at planning."
+
+[[commitment]]
+id = "C-06"
+kind = "implicit"
+source = { section = "sec-overview", heading = "Compatibility" }
+quote = '''A saved `run-h` root restores as a rule symbol;
+  the camera starts at the origin and follows focus on the first plan.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "the cell's camera is the origin camera when made, and the first plan follows focus"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Compatibility" }
+quote = '''Start a fresh image once after SL-020 lands.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "the REPL docstring names the fresh-image requirement"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-08"
+kind = "implicit"
+source = { section = "sec-overview", heading = "Compatibility" }
+quote = '''Whichever slice lands second adapts
+  one read: the camera step's read of `:margin` from the root's params.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 reads :margin through the root's params accessor current on the line (container-params or rule-params); PHASE-01/EN-2 and the plan header cover the rule-traits merge"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Placement" }
+quote = '''`run-h` places child
+`i` (from 0) at `rect.x + i·w`, where `w` is `:width` of `rect`'s width, with
+`rect`'s y and full height. Columns past the right edge of `rect` are placed
+there too: the strip simply runs on.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-6"]
+how = "EX-2 states the placement formula; EX-6 tests widths, order, and columns past the edge"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-10"
+kind = "implicit"
+source = { section = "sec-rule", heading = "Placement" }
+quote = '''Gaps and rings are applied per leaf
+after rounding, as for every rule, so the rule adds none.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "run-h places bare rects; no gap or ring logic is added"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-11"
+kind = "implicit"
+source = { section = "sec-rule", heading = "Placement" }
+quote = '''`valid-placements-p` asks only for one sendable placement per child, so
+columns outside `rect` pass.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "EX-6: the past-the-edge row runs through evaluate, where valid-placements-p checks it"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Placement" }
+quote = '''"The width of a run's column as a fraction of the viewport, :width in
+PARAMS; 1/2 when unset."'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "run-width reads :width, default 1/2"
+verdict = "weak"
+note = "Accepted at planning: STD-001 and the project rule that no test depends on a default value forbid pinning the shipped default; the default is read by code review, not test."
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Placement" }
+quote = '''"How far inside the viewport's edge, in pixels, the camera lands a run's
+tile it moves, :margin in PARAMS; 32 when unset. Read by the camera step, not
+by the rule."'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-3"]
+how = "run-margin reads :margin, default 32; the camera step calls it"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "weak"
+note = "Accepted at planning: STD-001 and the project rule that no test depends on a default value forbid pinning the shipped default; the default is read by code review, not test."
+
+[[commitment]]
+id = "C-14"
+kind = "implicit"
+source = { section = "sec-rule", heading = "Params" }
+quote = '''Neither is checked, as `master-ratio`'s `:ratio` is not.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "run-width and run-margin are plain getf readers"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Params" }
+quote = '''`run-h` reads `:width`; the camera step reads
+`:margin` through `run-margin` from the root's `container-params`, the same
+accessor the evaluator uses to hand a rule its params.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-3"]
+how = "run-h reads :width (EX-2); show-camera reads :margin through run-margin from the root's params accessor (2/EX-3)"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Traits" }
+quote = '''(make-rule-traits :axis :horizontal :root-only-p t :move-edge 'run-move-edge)'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 lists the traits :axis :horizontal, :root-only-p t, :move-edge run-move-edge"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Traits" }
+quote = '''| `transparent-p` | unset | the root never collapses |'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2: transparent-p unset"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Traits" }
+quote = '''new slot, reader `rule-root-only-p`; the commands never apply the rule below the root (§ The root-only refusal); the camera step follows only on such a root (§ The camera)'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-3"]
+how = "EX-1 adds the slot and reader; show-camera tests the trait, not the name"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Traits" }
+quote = '''`run-move-edge` answers its own container for every edge: the edge exists and
+cannot move (DEC-028).'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-6"]
+how = "EX-3 defines it; EX-6 tests grow/shrink change nothing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Not in `*rules*`" }
+quote = '''`run-h` stays out of `*rules*`, the list `cycle-rule` steps through and
+whose first entry a new cell's root takes.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2: run-h is not added to *rules*; VA-1 greps"
+verdict = "proportionate"
+note = "Perturbation consequence (perturbed root never a strip) follows; proved by just perturb."
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-rule", heading = "Not in `*rules*`" }
+quote = '''`run-h` is exported beside `share-h`.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "the facade exports run-h and *facade-exports* gains it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-22"
+kind = "implicit"
+source = { section = "sec-rule", heading = "New windows at the end" }
+quote = '''This is
+configuration, paired with `run-h` in its docstring; no code reads the rule
+to choose a position.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "run-h's docstring pairs it with :last; nothing else"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Current and target" }
+quote = '''After this change one pure step, `show-camera`, runs between the two. It
+computes the new camera from the previous one and the recent tile, moves the
+tiles and container entries by it, and records it in the plan. Floats and the
+zoom come after and are not moved, so they stay fixed to the viewport.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-02/EX-5"]
+how = "show-camera moves tiles and entries and records the camera (2/EX-3; floats untouched, tested in 2/EX-5); evaluate-cell runs it after evaluate and before show-floating (3/EX-2)"
+needs = ["C-28"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The camera module" }
+quote = '''A new file, `src/model/camera.lisp`, loaded after `geometry`, owns the
+camera's shape (DEC-218).'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 creates the module; orrery.asd loads it after geometry"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The camera module" }
+quote = '''Nothing outside the file reads it; callers pass it
+through and compare cameras with `equalp`.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-1"]
+how = "EX-1: nothing outside the file reads a camera's slot (VA-1 greps camera-x); 3/EX-1: plan-current-p compares by equalp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The camera module" }
+quote = '''(defstruct (camera (:constructor camera (x)) (:copier nil) (:predicate nil))'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1: one read-only integer x, constructor camera, no copier or predicate"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The camera module" }
+quote = '''"RECT, in canvas coordinates, where CAMERA shows it."'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1: camera-rect is the rect moved left by the camera's x"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The camera module" }
+quote = '''CAMERA itself when it shows RECT, a canvas rect, wholly inside VIEWPORT.
+Otherwise the camera that lands RECT MARGIN pixels inside the edge it crossed,
+the margin capped at half the room RECT leaves and never below 0, so a rect
+that fits lands wholly inside; a rect wider than VIEWPORT lands with its left
+edge at VIEWPORT's.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
+how = "EX-1 states still, landing, cap and wide-rect cases; EX-5 runs the six camera rows"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The camera module" }
+quote = '''The viewport's edges are rounded inward and the margin
+floored, so an integer CAMERA and RECT give an integer camera.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 states the rounding; EX-5 adds an integer-answer row at a half-pixel viewport origin"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The camera module" }
+quote = '''The trigger is the viewport's edge, not the margin: columns that fit never
+scroll, and a first column whose window sits a gap and a ring inside the
+viewport stays flush.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-6", "PHASE-02/EX-7"]
+how = "camera-following triggers on the viewport edge; the margin-triggered rule fails the property (EX-7 control)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-31"
+kind = "implicit"
+source = { section = "sec-camera", heading = "The camera module" }
+quote = '''The camera is not clamped to the strip's ends
+(DEC-219): closing the last columns can leave empty canvas on screen until
+focus moves.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "camera-following has no strip-end clamp"
+verdict = "proportionate"
+note = "Absence of behaviour; no test, none needed."
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The step" }
+quote = '''| root rule not root-only | origin camera; entries unchanged |'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "EX-3 first case; EX-5 row: any other root has the origin camera and equals the unshown plan"
+needs = ["C-18"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The step" }
+quote = '''| root-only, no window of the history in the tree (none focused, or only floats) | `previous`, unchanged |'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "EX-3 second case; EX-5 row: no history window keeps the previous camera"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = "Table says 'unchanged' (the camera); docstring and EX-3 also move entries by PREVIOUS, per the 'moved by exactly one camera' invariant. Consistent in substance."
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The step" }
+quote = '''| root-only, recent tile present (hidden or not) | `camera-following previous` its canvas placement rect |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 third case, camera-following PREVIOUS the recent tile's placement rect"
+needs = ["C-28", "C-18", "C-13"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The step" }
+quote = '''The recent tile's placement rect is the window's rect after the leaf step
+(gaps and rings), so the margin is measured from what the user sees. A hidden
+tile (behind a tab) is followed by its rect.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 states it; EX-5 adds a row: a tab-hidden recent tile is followed by its rect after the leaf step"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "implicit"
+source = { section = "sec-camera", heading = "The step" }
+quote = '''The test "is this a strip" reads
+the root rule's `root-only-p` trait, not its name'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3: 'a root whose rule is not root-only'"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-camera", heading = "The step" }
+quote = '''Moving a window entry is `placement-with` its rect through `camera-rect`;
+moving a container entry is `container-entry-with` its rect, reserve (when
+present) and content through `camera-rect`. Both helpers are new copy
+functions in the `plan-with` style; `hidden-placement` and `hidden-entry`
+become one-line callers of them, so each struct's slots are still named for a
+copy in one place.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "EX-2 adds the helpers and rewires the hidden-* callers; EX-3 moves entries through them; EX-5 tests rect, reserve and content move"
+needs = ["C-38"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''| plan | `camera`, nil in the empty plan | `show-camera`, through `plan-with` | `replan`, `plan-current-p` |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3: plan camera slot, nil in the empty plan, written through plan-with"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''`plan-with` names the new slot, as its docstring requires.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3: named in plan-with and in the file header"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''| cell | `camera`, the origin camera when made | `replan` only, after a plan with a camera | `plan-inputs` |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2: cell camera slot, origin when made, reader"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''`plan-inputs` answers `(values area history style camera)`, the camera
+  being the cell's; it stays the one place plan inputs are chosen.
+  `evaluate-cell` and `replan` gain a `camera` parameter after `style`, so
+  `multiple-value-call` keeps working for `arrange` and `fresh-plan`.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "EX-2: evaluate-cell and replan take camera after style; EX-3: plan-inputs answers the fourth value"
+needs = ["C-23"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''`show-camera` runs only on an evaluated plan, inside `evaluate-cell`'s
+  handler, after `evaluate` succeeds. The empty plan (`(make-plan)`: no area,
+  a failed evaluation, or the interim plan `replan` and `expect-departure`
+  store) has camera nil.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2: show-camera inside the handler after evaluate; the empty plan keeps camera nil"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''`replan` stores the plan's camera in the cell when the plan has one. A
+  failed evaluation answers the empty plan, so the cell keeps its camera and
+  the strip does not jump to the origin'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "EX-2: replan stores the plan's camera when it has one; EX-4: failed-evaluation test"
+needs = ["C-23"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''`plan-current-p` gains a `camera` argument and compares it with
+  `plan-camera` by `equalp`. `drag-live-p` gains a `:camera` key, passed by
+  `drag-live-in-p` and by the test fixture `drag-live-under`;
+  `drag-start-site` calls `plan-current-p` directly. Both WM callers bind the
+  fourth value of `plan-inputs`.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 lists each signature change and caller"
+needs = ["C-38"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-45"
+kind = "implicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''The empty plan is never current: its tree is nil.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1: the empty plan is never current"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-46"
+kind = "implicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''The camera is per cell and in memory only (DEC-220): a context switch
+  keeps it; restart starts every cell at the origin camera.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "the camera lives in a cell slot, not in saved state"
+verdict = "proportionate"
+note = "No restart-state change is built; checked at audit by diff."
+
+[[commitment]]
+id = "C-47"
+kind = "implicit"
+source = { section = "sec-camera", heading = "Who holds the camera" }
+quote = '''Switching the
+  root away from `run-h` stores the origin camera, so switching back starts
+  from the origin and follows focus on the first plan, as after a restart.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2"]
+how = "a non-strip root records the origin camera (P2/EX-3) and replan stores the plan camera (P3/EX-2)"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "weak"
+note = "Derived from two tested parts; no row joins them. Accepted at planning."
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-camera", heading = "What reads the moved plan" }
+quote = '''compares centres of `visible-p` tiles; a translation keeps every comparison, and an off-screen tile is still `visible-p`, so navigation reaches it (REQ-013 criteria 1 and 2)'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "EX-5 includes the neighbour row: the right neighbour is reached off screen"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Invariants" }
+quote = '''A plan's tiles and container entries are moved by exactly one camera, the
+  one it records; floats and zoom are never moved.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "EX-3 moves tiles and entries by the recorded camera, floats and zoom untouched; EX-5 tests floats do not move"
+verdict = "proportionate"
+note = "Zoom is not tested here; show-zoom runs after and is unchanged."
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Invariants" }
+quote = '''A non-strip root has the origin camera, so every other layout is
+  unchanged rect for rect.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "EX-5 row: any other root equals the unshown plan"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-camera", heading = "Invariants" }
+quote = '''Only `replan` writes the cell's camera; a failed evaluation leaves it.'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+how = "EX-2 names replan the only writer in the header; EX-4 tests a failed evaluation"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-guard", heading = "Where a rule reaches a container" }
+quote = '''The user-facing paths guard; the model stays general (DEC-222).'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: tree-set-rule, tree-group and the container constructor stay unchecked; VA-1 greps"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-guard", heading = "Knowing the root" }
+quote = '''Each command reads that tree **once, before the edit**, and passes
+`root-p` down; nothing reads WM state inside the edit.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: set-rule and cycle-rule read the cell's tree once before the edit"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-guard", heading = "The refusal" }
+quote = '''True, after a warning, when RULE is root-only and the container it is aimed
+at is not a cell's root (ROOT-P false).'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: root-only-refused-p warns and answers true"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-guard", heading = "The refusal" }
+quote = '''**`set-rule`** binds `root` to the current cell's tree, then edits with
+  `(lambda (container) (if (root-only-refused-p rule (eq container root))
+  container (container-with-rule container rule)))`. An edit that returns
+  the same container changes nothing in the tree.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: set-rule leaves a non-root container unchanged when refused"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-guard", heading = "The refusal" }
+quote = '''**`group`** always makes a new container below the root, so it asks
+  `(root-only-refused-p rule nil)` before editing and does nothing when
+  refused.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: group asks (root-only-refused-p rule nil) before editing"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-guard", heading = "Cycling skips" }
+quote = '''Below the root (ROOT-P false), root-only rules are not offered.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: next-rule takes root-p and removes root-only rules below the root"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-guard", heading = "Cycling skips" }
+quote = '''`cycle-rule` reads the root as `set-rule` does.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4: cycle-rule reads the root once before the edit"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-59"
+kind = "implicit"
+source = { section = "sec-guard", heading = "Cycling skips" }
+quote = '''the camera step
+then sees a non-strip root and answers the origin camera, so the layout
+returns to the viewport in one plan.'''
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-5"]
+how = "after cycling away, the plan's root is not root-only and gets the origin camera"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = "Reached through 1/EX-6's cycle-rule test plus 2/EX-5's other-root row; no row joins them."
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''`camera` after `geometry` in the model module; `t/camera.lisp` in the unit tests'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1: orrery.asd loads camera after geometry and registers t/camera.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''`orrery.model` exports `run-h`, `run-width`, `run-margin`, `rule-root-only-p`, `origin-camera`, `camera-rect`, `camera-following`, `plan-camera`, `show-camera` (the test package uses `orrery.model`, as it does for `clamp-offset`)'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-4"]
+how = "1/EX-5 exports the first four; 2/EX-4 the camera five"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''the `orrery` facade exports `run-h` beside `share-h`; the REPL docstring names `run-h`, its params, `:last`, and the fresh-image line'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "EX-5: facade export, *facade-exports*, and the REPL docstring"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''callers of `plan-current-p`, `drag-live-p`, `evaluate-cell` and `plan-inputs` pass the camera'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "EX-1 covers plan-current-p and drag-live-p callers; EX-2 every evaluate-cell and plan-inputs caller in src/ and t/"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "implicit"
+source = { section = "sec-impact", heading = "Code impact" }
+quote = '''`*rules*`, the style, `scripts/perturb-defaults.lisp` and the restart-state
+format do not change.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-03/EX-5"]
+how = "negative commitment; the perturbation run and gate stay green"
+verdict = "deferred"
+note = "Verified at audit by diff: no change to *rules*, the style, scripts/perturb-defaults.lisp or the restart-state format."
+
+[[commitment]]
+id = "C-65"
+kind = "implicit"
+source = { section = "sec-rule", heading = "Params" }
+quote = '''No style value is added, so no perturbation row is added (POL-002).'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "run-h adds no style value; the perturbation gate stays green"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Fixtures" }
+quote = '''`gen-tree-literal` (`t/properties.lisp`) gains `:root-rule`. It applies
+  to the root container only; every container below draws its rule from
+  `:rules` as today, and when absent the root does too.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6: :root-rule applies at the root only; absent, the root draws as before"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Fixtures" }
+quote = '''The root's params
+  come from `random-params` for its rule, which gains a `run-h` case that
+  sometimes gives a `:width` in its domain (`0 < width <= 1`) and a
+  `:margin` from 0 to 64.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6: random-params gains a run-h case with :width and :margin in domain"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Fixtures" }
+quote = '''`run-h` does **not** join `*built-in-rules*` (`t/fixtures/rules.lisp`).'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-01/EX-2"]
+how = "EX-6: run-h does not join *built-in-rules*; PHASE-01/VA-1 greps it"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''`run-h` gives every child the same width, `:width` of the rect, and the full height, left to right from the rect's left edge'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-2"]
+how = "VT-1 in t/rules.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''`run-h` ignores weights; columns past the rect's right edge are placed, not dropped'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "VT-1 in t/rules.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''growing or shrinking a column of a `run-h` root changes nothing'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-3"]
+how = "VT-1 (run-move-edge)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''a `share-v` inside a column still trades its own vertical edges'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "VT-1 (nested share-v)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''a rect wholly inside the viewport leaves the camera where it is, even within the margin of an edge (two columns that fit never scroll)'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-1"]
+how = "VT-1 in t/camera.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''a rect off the left lands with its left edge the margin inside the viewport's left edge'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-1"]
+how = "VT-1 in t/camera.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''a rect off the right lands with its right edge the margin inside the viewport's right edge'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-1"]
+how = "VT-1 in t/camera.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''a rect that fits but has less room than two margins lands wholly inside, its margin half the spare room (a `:width 1` column fills the viewport)'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-1"]
+how = "VT-1 in t/camera.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''a rect wider than the viewport lands with its left edge at the viewport's'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-1"]
+how = "VT-1 in t/camera.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''the origin camera moves no rect'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-1"]
+how = "VT-1 in t/camera.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''on a `run-h` root, tiles and container entries (rect, reserve, content) move by the recorded camera; floats do not'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-3"]
+how = "VT-2 in t/plan.lisp"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''on any other root the camera is the origin and the plan equals the unshown plan'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-3"]
+how = "VT-2 in t/plan.lisp"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''with no window of the history in the tree, the previous camera is kept'''
+satisfied_by = ["PHASE-02/EX-5", "PHASE-02/EX-3"]
+how = "VT-2 in t/plan.lisp"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''`plan-current-p` is false for a plan recorded with another camera'''
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-1"]
+how = "P3 VT-1 in t/plan.lisp"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''from the focused column, the neighbour to the right is reached when it lies off screen'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "P2 VT-3 in t/neighbour.lisp"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''after `replan` with focus on an off-screen column, the next plan from `plan-inputs` is current for the stored one and the focused tile is in view'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "P3 VT-2 in t/cell.lisp"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''a failed evaluation between two good ones leaves the strip where it was, not at the origin'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "P3 VT-2 in t/cell.lisp"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''`set-rule 'run-h` on a non-root container warns and changes nothing; on the root it sets the rule'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-4"]
+how = "P1 VT-2 in t/commands.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''`group` with `run-h` warns and changes nothing'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-4"]
+how = "P1 VT-2"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''`cycle-rule` from a `run-h` root moves to the first rule of `*rules*` (bound by the test)'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "P1 VT-2"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''with a root-only rule bound into `*rules*`, `cycle-rule` below the root steps past it and keeps cycling; at the root it offers it'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-4"]
+how = "P1 VT-2"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Tests by module" }
+quote = '''with the context's policy `:last`, a new window becomes the root's last column'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "P1 VT-3 in t/cell.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The property" }
+quote = '''Over `run-h`-rooted trees from `gen-tree-literal :root-rule 'run-h
+:allow-empty nil` (so the tree holds a window), random areas and previous
+cameras, and a history that **leads with a window of the tree** (any other
+windows after it), three things hold after `show-camera`:'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6 states the generator, areas, cameras and the leading-window history"
+needs = ["C-34"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The property" }
+quote = '''**In view.** The recent tile's rect lies wholly inside the viewport, or
+   its left edge sits at the viewport's when it is wider.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6 (1)"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The property" }
+quote = '''**Still when in view.** When the recent tile already lay wholly inside
+   the viewport under the previous camera, the camera is unchanged.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6 (2)"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The property" }
+quote = '''**Idempotent.** Showing the same canvas plan from the answer's camera
+   gives the same camera.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "EX-6 (3)"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-verification", heading = "The property" }
+quote = '''Two wrong candidates must fail: a `show-camera` that never moves the camera
+fails (1) whenever the recent tile starts out of view, which the history
+leading with a tree window makes reachable; and the margin-triggered rule
+this design replaced fails (2) for a first column whose window sits within
+the margin of the viewport's edge.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "EX-7: each wrong candidate run once by hand against the property and recorded in the phase notes"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Gates" }
+quote = '''Unit and integration suites green; zero warnings (POL-001).'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-8", "PHASE-03/EX-5"]
+how = "each phase ends with just gate green"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Gates" }
+quote = '''The default-perturbation run green (POL-002).'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-8", "PHASE-03/EX-5"]
+how = "each phase ends with just perturb green"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Gates" }
+quote = '''**By hand on river** (VH, verified by the user): set a root `run-h` with
+  more columns than fit, one of them `tabbed`; walk focus off both edges;
+  the strip follows, and windows and the tab bar past the output edge are
+  placed without complaint.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6: the user runs VH-1 and it is recorded in the phase notes"
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { review = "RV-087", finding = "F-4" }
+quote = '''Confirmed. Control: a show-camera that never moves the camera must fail the property; so must the replaced margin-triggered rule. The criterion must draw trees that hold a window (allow-empty nil) and a history that leads with a window of the tree, and assert in-view, still-when-in-view and idempotence. Host phase constraint: the phase that adds the camera step and the gen-tree-literal root-rule hook. The design now states the hook (root-rule applies at the root only; root params from the run-h case of random-params, bounded to the param domain).
+'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-7"]
+how = "EX-6 is the property (trees that hold a window, history leading with a tree window, in-view, still-when-in-view, idempotence) and the :root-rule hook, on PHASE-02, the phase that adds the camera step; EX-7 runs the two controls; both cite RV-087 F-4"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-4", "PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-2", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VH-1"
+proves = ["PHASE-03/EX-6"]
