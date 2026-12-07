@@ -114,7 +114,7 @@ sequenceDiagram
 | pending restore | a saved state the WM holds until it applies it |
 | hold | `main`'s bar on applying the restore, and on adopting windows, until the init file has loaded |
 | handoff | the one-slot object that passes the newest snapshot to the saver |
-| drain | how `manage` runs the mailbox: one item at a time, so an item that unwinds loses only itself (§ The publish point) |
+| drain | how `manage` runs the mailbox: one item at a time, so an item that unwinds loses only itself; when an item's run leaves abnormally with items still queued, it calls `on-stranded`, which asks for one more sequence (§ The publish point) |
 
 ### Boundaries
 
@@ -572,7 +572,7 @@ today. Every post is followed by a sequence: `call-in-wm` and `main`'s
 release ask for one, and river follows each event whose handler posts with
 a `manage_start` (for a key binding, `river-xkb-bindings-v1.xml:153`). That
 is read from the protocol text; the headless binding tests already rely on
-it. Only a drain that leaves abnormally can leave items queued with no
+it. A drain that leaves abnormally can leave items queued with no
 sequence to come. So `drain` takes an `on-stranded` function and calls it
 once, as it unwinds, when control leaves an item's run abnormally and the
 mailbox is not empty. An item's run is the item and its containment, so
@@ -601,13 +601,17 @@ an event handler or on another thread (`src/river/river.lisp`,
 `src/session/session.lisp`). A fault that recurs in every sequence before
 the drain (in `clear-ended-drags`, say) requests nothing, so it does not
 spin the WM; the queued items wait for river's next sequence, as they do
-today. The drain runs before the branches that send `exit_session` and
+today. The same holds for the follow-up the drain requested: if it faults
+before its drain, the items it was meant to run wait for the next sequence
+that reaches the drain. The request buys one sequence, not a run of the
+items. The drain runs before the branches that send `exit_session` and
 river's stop, so nothing orrery sends follows either of them.
 
 **Not covered: a stop stranded by an unwind.** If a `:requested` or
 `:leaving` sequence unwinds before it sends its wakeup or river's stop, the
 stop waits for river's next sequence, as it does today. The drain's request
-covers queued items only. Recovering the stop needs its own shape (ISS-021).
+covers queued items only: when items remain queued, the sequence it brings
+also carries the stop on, but nothing promises that. Recovering the stop needs its own shape (ISS-021).
 
 ### What it does
 
@@ -756,10 +760,11 @@ later slice that adds such a fact adds it to the snapshot and to
   keep their order and run in a later sequence, unless the sequence started
   `:stopped`: river's stop has been sent, nothing is requested, and they
   never run.
-- A sequence requests another only from the drain, when an item's run
-  left abnormally and items remain queued, and never when it started `:stopped`.
-  Each request follows an item that left the mailbox, and no item posts to
-  the mailbox, so a recurring fault cannot spin the WM.
+- Apart from `leave-for-stop`'s wakeup in a stop, a sequence requests
+  another only from the drain, when an item's run left abnormally and items
+  remain queued, and never when it started `:stopped`. Each such request
+  follows an item that left the mailbox, and no item posts to the mailbox,
+  so a recurring fault cannot spin the WM.
 - `publish-state` never signals, runs no warning handler, and its
   control-stack use is bounded by a constant.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
@@ -831,9 +836,10 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
 - *a fault before the drain requests nothing*: with an item queued, a step
   before the drain unwinds in each of several sequences; none sends
   `manage_dirty`, and the item is still queued.
-- *no request after a drain that returned*: a sequence that sends
+- *no retry after a drain that returned*: a sequence that sends
   `exit_session` while an item is posted from another thread sends nothing
-  after it; nor does any sequence whose drain returned normally.
+  after it; a sequence whose drain returned normally sends no
+  `manage_dirty` unless it runs `leave-for-stop`.
 - *a report that escapes still requests*: with an outer `warning` handler
   that signals, an item signals an `error` and two items stay queued; the
   drain sends `manage_dirty` once.
@@ -1215,8 +1221,9 @@ calls the same function `main` does, with its own path. Inside it:
   a manage sequence. It does not go through `call-in-wm`, whose caller may
   abandon the call after a timeout; the release must never be dropped. If the
   WM has already stopped, it does nothing. It is posted once: if an earlier
-  item in the same drain unwinds, the release stays in the mailbox and runs
-  in the next sequence, which the drain requests (§ The publish point).
+  item in the same drain unwinds, the release stays in the mailbox, the
+  drain requests a sequence, and the release runs in the next sequence that
+  reaches the drain (§ The publish point).
 
 ### The hold
 
@@ -1790,7 +1797,7 @@ nothing else can: a real river, a real restart.
 |---|---|---|
 | pure, model | codec round trip, every malformed shape, the restricted reader, rule and window resolution, `snapshot-equal`, the header check | `t/restart-state.lisp` |
 | pure, model | the handoff | `t/handoff.lisp` |
-| pure, model | `drain`: items run oldest first, one at a time; an item that unwinds loses only itself and the rest stay queued in order; an item posted while the drain runs waits for the next drain; `on-stranded` is called once when an item's run (the item and its containment) leaves abnormally with items still queued, including through the containment's report, and not when none remain | `t/mailbox.lisp` |
+| pure, model | `drain`: items run oldest first, one at a time; an item that unwinds loses only itself and the rest stay queued in order; an item posted while the drain runs waits for the next drain; `on-stranded` is called once when an item's run (the item and its containment) leaves abnormally with items still queued, including through the containment's report, and not when none remain; a fault in the drain's own bookkeeping, outside any item's run, calls no `on-stranded` (tested with items queued and the fault before the first item starts: the queue is left as it was) | `t/mailbox.lisp` |
 | WM without river | `state-snapshot`, `publish-state`, subscribers, the hold, `settle-restore`, `build-restore`, `install-restore`, adoption after a restore | `t/restore.lisp` |
 | session, temporary directory | paths, session identity, `read-restart-state` outcomes, the saver's loop and write, set aside | `t/saver.lisp` |
 | integration, headless river | one restart, end to end; focus taken from a hidden window; a second river refuses the first one's file | `t/restart-headless.lisp` |

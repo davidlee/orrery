@@ -62,6 +62,17 @@ act = "conclude"
 role = "raiser"
 note = "Final raiser verification of SL-017 design revision 92 (c1d794be). Reviewed the revision 88–92 delta including revision 90, both manage sketches, the publish and restore invariants and tests, the interrupted-restore table, and the code-impact and spec-reconcile projections. Cross-checked the current mailbox, manage/stop, River event cleanup and debugger hook, the local River protocol and ISS-021. The isolated SBCL replay covered the last-item stop escape, the queued one-shot release after a preceding item escapes, the :stopped guard, and the recurring pre-drain escape with and without queued work. F-19 is verified. The stop-only recovery withdrawal in F-18 is acceptable, and the original F-16 case remains covered. F-18 is contested because the guard can repeatedly request sequences with the same queued work and no drain progress. No additional finding was opened. The prior probe/control routes remain for phase verification. Recommend holding lock pending adjudication of F-18."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Final F-18 pass on SL-017 design revision 98, comparing c1d794be to 949d28be. Checked the publish and restore sketches, mailbox and WM call order, River's manage_dirty and manage_finish contract, the session posting paths, ADR-003, and the invariants, tests and impact rows. F-18 is verified at design level, and F-16's original single-escape case remains covered. The direct-send callback is owned by the WM and adds no wakeup after a terminal send. ISS-021 stands.
+
+An isolated SBCL model loaded the current mailbox containment and session skip hook. With a queued item, repeated pre-drain fault injection recorded two requests under the revision-92 rule and zero at revision 98. Three consecutive escaping items generated two requests and emptied the queue. The injected storage-condition case sent one request, published and finished, then ran the release once before a later post. The escaping warning report requested once. Empty tail, drain bookkeeping, post-drain and :stopped cases generated no mailbox retry. When the follow-up itself faulted before drain, the release stayed queued with no second request. These are design-ordering observations. A real recursive stack-exhaustion probe terminated fatally even in the baseline debugger-hook control, so actual stack-exhaustion recovery was not verified here. No live River run was made.
+
+Raised F-20 for wording that contradicts the normal stop wakeup, F-21 for the unconditional restore-release timing promise, and F-22 for the missing negative bookkeeping-fault test. Recommend holding lock until those are reconciled and the design run's outstanding gate is satisfied. This targeted pass leaves other instrument-routed obligations to their existing routes.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
@@ -753,7 +764,7 @@ Inference from design.md:594–606, 1194–1199, 1255–1279 and 1340–1360: a 
 
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The new wakeup rule still strands a stop when the last item unwinds"
 detail = """
@@ -868,6 +879,15 @@ Pi verification (two rounds) refined this to design revision 98:
 - The test "no request after a drain that returned" replaces the one that named the removed `returned` flag.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified the drain-owned repair at SL-017 revision 98. The revision-92 counterexample queued work then repeatedly escaped before the drain. Both current sketches put clear-ended-drags and settle-restore ahead of the sole mailbox retry callback, and the outer cleanup only publishes (design.md:507–522, 1285–1303). An escape before or after the drain, a drain bookkeeping fault, a normal item run, an empty tail, and a sequence starting :stopped cannot trigger the retry. An escape from an item's run, including its WARN report, can request once and has already consumed that item (564–605). With a finite backlog and no replenishment, retries therefore cannot sustain themselves. The current post sites are River event handlers and the off-thread branch of call-in-wm (src/river/river.lisp:36–44, 135–137, 152–176, 187–216; src/session/session.lisp:186–219).
+
+F-16's original case still holds. The release remains queued ahead of later posts when an earlier item escapes. In a live session, a successful manage_dirty send requests a follow-up, and that follow-up runs the release once if it reaches the drain (design.md:567–594, 1214–1219, 1601–1604; src/river/river.lisp:23–26; river-window-management-v1.xml:199–205). The model owns dequeue and an optional callback, while the WM owns the guarded protocol send. The session's gated request-manage remains a separate off-thread path (ADR-003; src/session/session.lisp:140–150). The callback cannot add a send after either terminal request because it runs before those branches (src/wm/wm.lisp:249–274). The accepted ISS-021 residual stands. This verdict verifies the design repair by source inspection.
+"""
+
 [[finding]]
 id = "F-19"
 status = "verified"
@@ -905,6 +925,71 @@ Repair, design revision 90. The interrupted-restore row now reports by how contr
 act = "verify"
 role = "raiser"
 note = "Verified at SL-017 revision 92. The interrupted row (design.md:1629) distinguishes a release-item ERROR eligible for drain's warning, a condition that reaches the event debugger hook, and a bare THROW, which triggers neither diagnostic. Those boundaries agree with design.md:563–565, 1325–1337, 1704–1714 and src/model/mailbox.lisp:20–27, src/river/river.lisp:6–12, 23–26, and src/session/skipping.lisp:40–56 (the skipped-event diagnostic is best effort). The following paragraph (design.md:1634–1639) explicitly excludes interruption from saving, consistent with :applying suppressing every later publish (1360–1372)."
+
+[[finding]]
+id = "F-20"
+status = "answered"
+severity = "minor"
+title = "The wakeup invariant also forbids the normal two-sequence stop"
+detail = """
+Revision 98 says a sequence requests another only from the drain (design.md:759–762), and the new test at 834–836 says a sequence whose drain returned normally requests nothing. A normal stop supplies a counterexample. After an item marks :requested, the drain returns and leave-for-stop marks :leaving and sends manage_dirty to obtain the sequence that sends stop (src/wm/wm.lisp:222–259). The design keeps that send through the same new send-manage-dirty helper (design.md:585–594, 1927), and its own stop test depends on the two sequences (785–788). Scope the no-request invariant and test to mailbox retry, preserving the normal shutdown wakeup and the separate terminal-send ordering check. No change to ISS-021 is needed.
+"""
+disposition = "fix-now"
+response = "Confirmed: leave-for-stop sends its wakeup after the drain returns (src/wm/wm.lisp:229-238). Design revision 100: the invariant now reads 'Apart from leave-for-stop's wakeup in a stop, a sequence requests another only from the drain ...', and the test is 'no retry after a drain that returned': a sequence whose drain returned sends no manage_dirty unless it runs leave-for-stop; the exit_session ordering check is kept."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed: leave-for-stop sends its wakeup after the drain returns (src/wm/wm.lisp:229-238). Design revision 100: the invariant now reads 'Apart from leave-for-stop's wakeup in a stop, a sequence requests another only from the drain ...', and the test is 'no retry after a drain that returned': a sequence whose drain returned sends no manage_dirty unless it runs leave-for-stop; the exit_session ordering check is kept."
+
+[[finding]]
+id = "F-21"
+status = "answered"
+severity = "minor"
+title = "Restore promises the release runs during a follow-up that may never reach the drain"
+detail = """
+The restore section promises that a release queued behind an escaping item runs in the next sequence (design.md:1214–1219). The publish section also says only a drain that leaves abnormally can leave work queued without a sequence to come (575–576), and its invariant says the tail runs later except after :stopped (755–758). The new rule allows a counterexample in the running phase: item A escapes with release R behind it and requests one follow-up. That follow-up escapes from clear-ended-drags before entering the drain and sends no new manage_dirty (507–522, 596–604, 831–833; src/wm/wm.lisp:249–251). Inference from River's manage_dirty contract (river-window-management-v1.xml:199–205): in a quiet session R can remain queued and startup held until another event or request yields a sequence that reaches the drain. No stop is involved.
+
+Qualify the release promise and the publish-point summary to match the selected behavior. The first escape preserves R in order and requests a follow-up. R runs in the next sequence that reaches it. The existing one-fault test (1601–1604) exercises a healthy follow-up. The pre-drain case can keep its zero-request expectation. This is a prose reconciliation of the chosen bounded retry rule, with no request for a second recovery mechanism.
+"""
+disposition = "fix-now"
+response = "Confirmed: a follow-up that faults before its drain leaves the release queued. Design revision 100: the release paragraph says the drain requests a sequence and the release runs in the next sequence that reaches the drain; the publish point says a drain that leaves abnormally can (not only it can) leave items queued, and that the request buys one sequence, not a run of the items: if the follow-up faults before its drain, the items wait for the next sequence that reaches it. No second recovery mechanism. Swept 'next sequence' promises: the remaining ones are tests with a healthy follow-up."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed: a follow-up that faults before its drain leaves the release queued. Design revision 100: the release paragraph says the drain requests a sequence and the release runs in the next sequence that reaches the drain; the publish point says a drain that leaves abnormally can (not only it can) leave items queued, and that the request buys one sequence, not a run of the items: if the follow-up faults before its drain, the items wait for the next sequence that reaches it. No second recovery mechanism. Swept 'next sequence' promises: the remaining ones are tests with a healthy follow-up."
+
+[[finding]]
+id = "F-22"
+status = "answered"
+severity = "minor"
+title = "The tests do not distinguish drain bookkeeping faults from item escapes"
+detail = """
+Revision 98 makes faults in the drain's own bookkeeping ineligible for retry (design.md:577–583). The negative case at 831–833 injects the fault before calling drain. The model verification row at 1793 exercises item and report escapes, an empty queue, order and late posts. None of those cases catches an implementation that wraps the entire drain body in unwind-protect and calls on-stranded after any abnormal exit with a nonempty queue. Inference: a recurring fault while determining the drain's entry batch could then trigger a new sequence each time without dequeuing an item, reproducing the no-progress loop one frame deeper. Add a negative verification case with work queued and a bookkeeping escape before the first dequeue, requiring no callback and the same FIFO contents. The published behavior already states that outcome.
+"""
+disposition = "fix-now"
+response = "Confirmed. Design revision 100: the drain verification row adds the negative case: a fault in the drain's own bookkeeping before the first item starts, with items queued, calls no on-stranded and leaves the queue as it was."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed. Design revision 100: the drain verification row adds the negative case: a fault in the drain's own bookkeeping before the first item starts, with items queued, calls no on-stranded and leaves the queue as it was."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
