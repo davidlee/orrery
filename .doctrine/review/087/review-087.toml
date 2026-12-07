@@ -1,0 +1,161 @@
+id    = 87
+slug  = "design-review-of-sl-020"
+title = "design review of SL-020"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-020"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "blocker"
+title = "Margin rule scrolls a strip that already fits, and never lets it sit flush"
+detail = "design.md:284-307 (camera-following) with plan.lisp:249-263 (leaf-insets). The camera moves unless the recent tile lies within [vx+m, vx+vw-m]. A first column's tile starts at vx + gap share + ring, so whenever that is under m (default 32) the first plan slides the strip right and a margin-wide band shows at the left. With the default :width 1/2, two columns fill the viewport exactly: focusing b gives camera 32-g/2 and pushes a partly off the left; focusing a gives g/2-32 and pushes b partly off the right. Every focus change between two columns that both fit scrolls. Arithmetic from the design's formula and leaf-insets (INFERRED, not run). Needs a user ruling: DEC-218/219 fixed this formula. Candidate: move only when the tile is not wholly inside the viewport [vx, vx+vw], then land it m inside."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "container-with-allowed-rule cannot tell whether its container is the root"
+detail = "design.md:440-444. Root-p is 'container eq the current cell's tree', but the helper takes (container rule) and the edit function edit-command-container / edit-container passes it only a container (commands.lisp:317-334). An implementor would read (current-cell) inside a tree edit, a hidden WM dependency, wrong for edits of a non-current cell. Fix: pass the tree the edit lambda already has (edit-tree's lambda receives it), e.g. (container-with-allowed-rule tree container rule). READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "cycle-rule sticks on a root-only rule listed in *rules* below the root"
+detail = "design.md:448-449 says the shared check covers a user who lists a root-only rule in *rules*. It does not: next-rule (commands.lisp:45-47) is computed from the container's current rule, so at a non-root container the step to run-h is refused, nothing changes, and the next press computes run-h again. cycle-rule stalls there for good. Fix: next-rule skips root-only rules when the target is not the root, or state the stall as accepted. READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "The property can pass vacuously"
+detail = "design.md:528-530, 561-567. If the generated history holds no window of the tree, show-camera answers PREVIOUS and both halves of the property (in view, idempotent) hold trivially. The fixture change is also under-specified: container-form (t/properties.lisp:69-82) draws a rule and (random-params rule) per container, so the design must say :root-rule applies at the root only and that the root's params come from the run-h case of random-params. Fix: require the generated history to lead with a tree window (or split into two properties), and state the hook. READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "major"
+title = "Impact table omits t/layers.lisp, whose facade export list is exact"
+detail = "design.md:473-475. t/layers.lisp:194-263 (*facade-exports*, test facade-exports-public-api) asserts ORRERY's external symbols are exactly the curated list, which today names share-h, set-rule, tree-set-param. Adding run-h and the other exports fails it until the list is edited. Also say which camera functions the camera tests call and from which package (the test package uses orrery.model; precedent clamp-offset, round-rect). READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = "drag-start-site does not call drag-live-p"
+detail = "design.md:377-379 says drag-live-p's two callers are drag-live-in-p and drag-start-site. drag-start-site calls plan-current-p directly (src/wm/drag.lisp:55-57); drag-live-p's callers are drag-live-in-p and the fixture drag-live-under (t/fixtures/drags.lisp). The impact table's wm/drag.lisp row is right; the prose is not. READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "A test pins the shipped :width default (STD-001)"
+detail = "design.md:542 'run-h with no :width uses half the rect' exists only to pin a default; STD-001 deletes such tests ('a default is config, not behaviour'), and design.md:492/523 say tests pass :width and :margin explicitly. Fix: drop the row. READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "Domain of :width and :margin unstated"
+detail = "design.md:135-143. :width <= 0 makes rect signal a type error in the rule, so evaluate-cell warns and answers the empty plan, hiding every window of the cell (cell.lisp:226-238); :width > 1 overlaps columns; a negative :margin lets the focus sit partly off screen. master-ratio has the same shape and no check (builtin-rules.lisp:36-38), so precedent says no check; the design should state the domain (0 < :width <= 1, :margin >= 0) and that out-of-domain values take the existing failed-evaluation path, and bound random-params to it. READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = "Lifting an off-viewport tile to a float clamps it, not 'where it was on screen'"
+detail = "design.md:394. lifted-box takes the placement as a fraction of the padded area (plan.lisp:394-412) and floating-tile clamps the result onto the output (clamp-offset, geometry.lisp). A tile translated outside the viewport (a non-recent tile, or a fresh-plan made with the previous camera in the same drain) lifts to a float clamped back on screen, and that box is stored on the window. Acceptable behaviour, but the row should say so. READ (reachability INFERRED)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "minor"
+title = "Empty-plan camera and plan-current-p's nil case unstated"
+detail = "design.md:364, 372-380, 401-407. The empty plan (no area, failed evaluation, replan's and expect-departure's interim (make-plan)) has camera nil while the cell keeps its camera, so 'a stored plan's camera equals its cell's by construction' holds only for evaluated plans. State that show-camera runs only on an evaluated plan inside evaluate-cell's handler, and that an empty plan is never current (its tree is nil). READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "open"
+severity = "minor"
+title = "REPL snippet's tree-set-param stores nothing"
+detail = "design.md:180-184. tree-set-param answers a new tree; the cell's tree is written only through edit-tree (cell.lisp:104-121). Show the edit-tree form, or name the command path; otherwise the 'change the width at the REPL' story has no writer as shown. READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "open"
+severity = "minor"
+title = "Rule switch away and back resets the camera; chrome also overhangs"
+detail = "design.md:381-383, 451-453, 507-509. (1) Leaving run-h stores the origin camera, so returning starts from the origin and re-follows focus; say so beside DEC-220's restart line. (2) Tab bars and the selection outline are placed with the same set-position request (wm/chrome.lisp:216-227) and also land past the output edge; extend the river assumption and the hand check to chrome. READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-13"
+status = "open"
+severity = "nit"
+title = "replan-stores-camera test reads back what it wrote (STD-002)"
+detail = "design.md:555. Asserting cell-camera equals plan-camera compares two stored values. Assert the observable instead: after replan, the next plan from plan-inputs equals the stored plan (plan-current-p true) and tiles sit where the camera puts them. READ."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
