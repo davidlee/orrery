@@ -8,9 +8,281 @@ title = "Plan review of SL-019 — commitments"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "commitments"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All findings verified after one revision round; pi threads stood in for the reviewers (Codex unavailable)."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-019"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "shape-mode's new keys unpinned against its existing Super+period/comma bindings"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. C-164 / PHASE-04/EX-5. The design says the bare keys are free because the mode binds only Super+period and Super+comma (src/commands/commands.lisp:848-849, sibling focus). EX-5 said only 'binds period and comma', so a Super+ binding that silently replaces sibling focus would satisfy it."
+disposition = "fix-now"
+response = "EX-5 now pins the bare keys period and comma and states the Super+ sibling-focus bindings are unchanged; PHASE-04/VA-1 checks the keymap; the ledger gains a row for the 'Both keys are free there' sentence."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-5 now pins the bare keys period and comma and states the Super+ sibling-focus bindings are unchanged; PHASE-04/VA-1 checks the keymap; the ledger gains a row for the 'Both keys are free there' sentence."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Values inside an entry held by reference is not required"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. C-30 / PHASE-01/EX-1 required copying the outer plist and each entry's spine, but not that values stay by reference; a deep copy would satisfy EX-1 and break the quote."
+disposition = "fix-now"
+response = "PHASE-01/EX-1 now states values inside an entry are held by reference, not copied."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-1 now states values inside an entry are held by reference, not copied."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The closed set of :left-max writers is unclaimed"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. C-65: the stored value changes only by adjust-left-max, a hop, a mirror or tree-set-param. No criterion forbade another writer."
+disposition = "fix-now"
+response = "PHASE-04/VA-1 greps the writers of :left-max; C-65 cites PHASE-03/EX-2, PHASE-04/EX-2, EX-3 and VA-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/VA-1 greps the writers of :left-max; C-65 cites PHASE-03/EX-2, PHASE-04/EX-2, EX-3 and VA-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Facing side is not defined in any criterion"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. The design defines facing side as :right in the left column and :left in the right column; no ledger row, and PHASE-03/EX-2 used the bare term."
+disposition = "fix-now"
+response = "PHASE-03/EX-2 restates the mapping; the ledger gains a row for the definition."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-2 restates the mapping; the ledger gains a row for the definition."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "ADR-004 governance row has no commitment"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. Every other Governance applied row has a ledger row; ADR-004's (nothing new stored but :left-max) did not."
+disposition = "fix-now"
+response = "Ledger row added, cited to PHASE-02/EX-1 and EX-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Ledger row added, cited to PHASE-02/EX-1 and EX-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = ":ratio's 1/2 default is unrowed"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. The Placement passage says :ratio defaults to 1/2 as today; no criterion or row carried it."
+disposition = "fix-now"
+response = "PHASE-02/EX-1 states the default; ledger row added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-1 states the default; ledger row added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "PHASE-03/EX-2 omitted the step table's two nil rows"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. 'any, no stack' and 'master, any other' rows were cited to EX-2 but not stated in it."
+disposition = "fix-now"
+response = "PHASE-03/EX-2 states both."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-2 states both."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Hop sign unstated"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. EX-2 said plus or minus one without direction."
+disposition = "fix-now"
+response = "PHASE-03/EX-2: +1 into the left column, −1 out of it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-2: +1 into the left column, −1 out of it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "C-137 cited a gate criterion as proof"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. A green gate does not prove 'every answer equals today's except entry travelling :left'."
+disposition = "fix-now"
+response = "C-137 now cites PHASE-03/EX-2 (step answers equal today's at :left-max 0) and PHASE-06/EX-3 (the three named changed expectations)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-137 now cites PHASE-03/EX-2 (step answers equal today's at :left-max 0) and PHASE-06/EX-3 (the three named changed expectations)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Ledger how/note text still pointed at criteria the split removed"
+detail = "Raised from the pi verify pass (Codex unavailable). After the PHASE-03 split, C-04, C-56, C-62, C-64, C-77 and several property rows' how strings cited 3/4 or 3/7, and three notes said P4/EN-1 names PHASE-03."
+disposition = "fix-now"
+response = "Every how and note re-pointed to PHASE-06 (6/1, 6/3, 6/4); a grep for the removed ids is empty; references recheck clean."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Every how and note re-pointed to PHASE-06 (6/1, 6/3, 6/4); a grep for the removed ids is empty; references recheck clean."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Mechanical repair checked by the planner: grep and reference recheck clean."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "PHASE-03/VT-5 keyword would not reach t/rules.lisp"
+detail = "Raised from the pi verify pass (Codex unavailable). master-stack-step tests sit in t/direction.lisp's answer tables, which use :step."
+disposition = "fix-now"
+response = "VT-5 now targets t/direction.lisp with keywords :step and :left-max."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "VT-5 now targets t/direction.lisp with keywords :step and :left-max."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Mechanical repair checked by the planner: grep and reference recheck clean."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

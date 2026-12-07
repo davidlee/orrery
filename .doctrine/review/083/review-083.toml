@@ -8,9 +8,257 @@ title = "Plan review of SL-019 — sequencing"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "sequencing"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All findings verified after one revision round; pi threads stood in for the reviewers (Codex unavailable)."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-019"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "PHASE-01 breaks the curated facade-exports test"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. t/layers.lisp facade-exports-public-api asserts ORRERY's external symbols are exactly *facade-exports*; PHASE-01/EX-2 adds three facade exports without naming the list, so the gate goes red."
+disposition = "fix-now"
+response = "PHASE-01/EX-2 now adds the three names to *facade-exports*; t/layers.lisp joins EN-2. PHASE-04/EX-1 does the same for rule-traits-mirror, which joins its sibling trait accessors on the facade."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-2 now adds the three names to *facade-exports*; t/layers.lisp joins EN-2. PHASE-04/EX-1 does the same for rule-traits-mirror, which joins its sibling trait accessors on the facade."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "blocker"
+title = "PHASE-03 named one changed :left-entry expectation; there are three"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. t/direction.lisp master-stack-entry-is-first-towards-the-right-and-last-otherwise, master-stack-lone-child-has-no-step-and-is-beside-as-the-master (:entry nil :left :last), and the tree-move-enters-along-the-targets-axis-by-the-side-it-travels row moving a :left into (master-stack () m s1)."
+disposition = "fix-now"
+response = "The new PHASE-06/EX-3 names all three with their new expectations and states no other existing expectation changes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The new PHASE-06/EX-3 names all three with their new expectations and states no other existing expectation changes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "PHASE-01/EX-5 misses four files that pass flat params"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. t/tree.lisp:35, 55; t/restart-state.lisp:215, 430, 437; t/selection.lisp:32 (marked helper), 318; t/restore.lisp:1520. The constructor's type error would surface them, but EN-2 did not gate them for concurrency."
+disposition = "fix-now"
+response = "EX-5 enumerates every file; EN-2 lists them; the decoder's existing malformed-params rows are stated to stay refused."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-5 enumerates every file; EN-2 lists them; the decoder's existing malformed-params rows are stated to stay refused."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "Concurrency map wrong: SL-018's uncommitted files differ from plan.md"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. jj st shows SL-018 holding flake.nix, src/packages.lisp, src/wm/*.lisp, t/restore.lisp, t/fixtures/ids.lisp; plan.md named t/context.lisp. PHASE-01 must edit t/restore.lisp, and flake.nix is the gate's environment."
+disposition = "fix-now"
+response = "plan.toml header and plan.md corrected; PHASE-01/EN-2 adds t/restore.lisp, t/selection.lisp, t/layers.lisp and requires flake.nix to have no uncommitted edit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "plan.toml header and plan.md corrected; PHASE-01/EN-2 adds t/restore.lisp, t/selection.lisp, t/layers.lisp and requires flake.nix to have no uncommitted edit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "PHASE-03 is two sittings"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. It carried the hop, (:replace) and its guard, same-set-p, step/entry/beside rewrites, master-and-stack retirement, generator widening, reach counts and three new properties."
+disposition = "fix-now"
+response = "Split: PHASE-03 keeps step, the hop, tree-move's (:replace) branch and same-set-p; new PHASE-06, run before PHASE-04, takes column-top, entry, beside, master-and-stack's removal and the generator widening. Ids stay immutable; the header notes the gaps."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Split: PHASE-03 keeps step, the hop, tree-move's (:replace) branch and same-set-p; new PHASE-06, run before PHASE-04, takes column-top, entry, beside, master-and-stack's removal and the generator widening. Ids stay immutable; the header notes the gaps."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "master-and-stack's export removal not stated"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. src/packages.lisp:85 exports master-and-stack; the grep check fails until the export goes."
+disposition = "fix-now"
+response = "PHASE-06/EX-2 removes it from orrery.model's exports too."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-2 removes it from orrery.model's exports too."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "PHASE-01/VA-1's container-params caller list incomplete"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. rebuild-container's identity check (src/model/tree.lisp:273) is a legitimate caller."
+disposition = "fix-now"
+response = "EX-2 and VA-1 name rebuild-container under the tree's value comparison."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-2 and VA-1 name rebuild-container under the tree's value comparison."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Two VT keywords would not reach their files"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. PHASE-04/VT-4 keyword rule-mirrored in t/commands.lisp (the command test calls mirror); PHASE-02/VT-3 master-columns in t/properties.lisp only if sharing-weights reads it."
+disposition = "fix-now"
+response = "PHASE-04/VT-4 uses mirror; PHASE-02/EX-6 states sharing-weights reads master-columns for a master-stack."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/VT-4 uses mirror; PHASE-02/EX-6 states sharing-weights reads master-columns for a master-stack."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "plan.md's parallel-candidate claim for PHASE-05 understated shared files"
+detail = "Raised from a pi judgement thread (Codex unavailable), verified against the tree by the planner. PHASE-05 shares t/tree.lisp and t/restart-state.lisp with PHASE-01 and PHASE-04."
+disposition = "fix-now"
+response = "plan.md now states it runs serially because of those shared files."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "plan.md now states it runs serially because of those shared files."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by the same pi judgement thread on its follow-up pass against the revised plan.toml and commitment-ledger.toml."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Two PHASE-03 step rows depend on the container's entry handler"
+detail = "Raised from the pi verify pass (Codex unavailable). 'a move towards a container master enters it' and 'a master that enters a column's container hands over' route through enter-container; with a master-stack inside, the expectation changes between PHASE-03 and PHASE-06."
+disposition = "fix-now"
+response = "PHASE-03/EX-6 pins the container to a share-v in both rows, as in the design's examples."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-6 pins the container to a share-v in both rows, as in the design's examples."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Mechanical repair checked by the planner: grep and reference recheck clean."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

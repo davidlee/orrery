@@ -77,8 +77,8 @@ source = { section = "sec-overview", heading = "What changes" }
 quote = '''2. **The four direction handlers** (step, beside, entry, move-edge) are
    written once over the columns. A window at the top or bottom of a side
    column can hop to the same end of the other column.'''
-satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-03/EX-4"]
-how = "move-edge (2/3), step and hop (3/2), entry and beside (3/4) over columns"
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-06/EX-1"]
+how = "move-edge (2/3), step and hop (3/2), entry and beside (6/1) over columns"
 verdict = "proportionate"
 
 [[commitment]]
@@ -159,7 +159,7 @@ id = "C-12"
 kind = "explicit"
 source = { section = "sec-overview", heading = "Where the work sits" }
 quote = '''`src/packages.lisp` exports the new names.'''
-satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-1", "PHASE-03/EX-1", "PHASE-03/EX-4", "PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3"]
+satisfied_by = ["PHASE-01/EX-2", "PHASE-02/EX-1", "PHASE-03/EX-1", "PHASE-06/EX-1", "PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3"]
 how = "each new name is exported by the exit criterion that defines it"
 verdict = "proportionate"
 
@@ -241,7 +241,7 @@ entering from one side, or placed beside the master on one side, joins that
 side's column if the column will exist once the window is in; otherwise it
 becomes the master. § Handlers states it in full, with the place in the
 column the window takes.'''
-satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
 how = "column-top; entry and beside tests"
 verdict = "proportionate"
 
@@ -356,7 +356,7 @@ reference, as flat values are today, under the tree's rule that stored
 values are never modified. `container-with-rule-params` goes through the
 constructor, so the same holds for an entry a handler writes.'''
 satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
-how = "constructor copies both levels; cwrp goes through it"
+how = "constructor copies both levels and holds entry values by reference (EX-1); cwrp goes through it (EX-2)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -636,8 +636,8 @@ literals, the property generators included, produces the flat plist of the
 form; wrapping it before the reader does stores
 `(:master-stack (:master-stack (:ratio 2/5)))`, a well-formed value whose
 rule reads only defaults.'''
-satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-03/EX-7"]
-how = "random-params keeps writing flat plists (1/6), gains :left-max in them (3/7)"
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-06/EX-4"]
+how = "random-params keeps writing flat plists (1/6), gains :left-max in them (6/4)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -676,9 +676,9 @@ quote = '''Everything else in this design reads the columns through the two func
 in this section. Handlers ask about structure (which column, which end), not
 about rectangles, so geometry stays a consequence of the model and an oracle
 for tests (DEC-022).'''
-satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-03/EX-4"]
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-06/EX-1"]
 how = "move-edge, step, entry and beside read master-columns"
-gated_by = ["PHASE-03/EN-1"]
+gated_by = ["PHASE-03/EN-1", "PHASE-06/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -720,8 +720,8 @@ empty master-stack, and a command with no focus resolves to that root. So
 `master-columns` answers three nils for it and never signals. Everything
 built on it follows: the rule returns no placements, every handler answers
 nil, and the mirror and `adjust-left-max` answer the container itself.'''
-satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-03/EX-6", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-6"]
-how = "three nils (2/1), no placements (2/2), nothing signals tests (3/6, 4/6)"
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-03/EX-6", "PHASE-06/EX-3", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-6"]
+how = "three nils (2/1), no placements (2/2), nothing signals tests (3/6, 6/3, 4/6)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -733,20 +733,20 @@ that does not exist yet or a cap that is not stored yet: the entry and beside
 handlers ask whether a column will exist after an insertion, and
 `adjust-left-max`, the hop and the mirror compute a new cap from the visible
 count.'''
-satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-04/EX-2", "PHASE-04/EX-3"]
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-2", "PHASE-06/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3"]
 how = "left-count exported separately; callers use it"
 needs = ["C-60"]
-gated_by = ["PHASE-03/EN-1", "PHASE-04/EN-1"]
+gated_by = ["PHASE-03/EN-1", "PHASE-06/EN-1", "PHASE-04/EN-1"]
 verdict = "proportionate"
-note = "P4/EN-1 names PHASE-03 completion only; left-count is delivered by PHASE-02 (transitive)."
+note = "P4/EN-1 names PHASE-06 completion only; left-count is delivered by PHASE-02 (transitive)."
 
 [[commitment]]
 id = "C-64"
 kind = "explicit"
 source = { section = "sec-columns", heading = "`left-count` and `master-columns`" }
 quote = '''`master-and-stack` goes; `master-columns` replaces it.'''
-satisfied_by = ["PHASE-03/EX-5"]
-how = "removed in PHASE-03 (kept until then by 2/1)"
+satisfied_by = ["PHASE-06/EX-2"]
+how = "removed in PHASE-06 (kept until then by 2/1)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -757,8 +757,8 @@ quote = '''`:left-max` is a cap, not a count. It is never repaired when windows 
 `:left-max 2` with one stack window shows a side layout, and the centred
 layout returns when more windows arrive. The stored value changes only by
 `adjust-left-max`, a hop, a mirror, or `tree-set-param`.'''
-satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5"]
-how = "cap never repaired; test: a cap survives a shrinking stack"
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-5", "PHASE-03/EX-2", "PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "cap never repaired; written only by hop, mirror, adjust-left-max, tree-set-param (PHASE-04/VA-1 greps writers); test: a cap survives a shrinking stack"
 verdict = "proportionate"
 
 [[commitment]]
@@ -783,6 +783,15 @@ quote = '''The columns that hold a window share the width; an empty side column 
 none.'''
 satisfied_by = ["PHASE-02/EX-2"]
 how = "split-weighted over the columns that hold a window"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-columns", heading = "Placement" }
+quote = '''With `r` the `:ratio` (default 1/2, as today)'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "ratio default 1/2 in placement"
 verdict = "proportionate"
 
 [[commitment]]
@@ -914,8 +923,8 @@ source = { section = "sec-columns", heading = "Invariants" }
 quote = '''- The left column followed by the right column is the stack, in order; the
   master is the first child. Columns are a reading of the child list and are
   never stored.'''
-satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-7"]
-how = "master-columns (2/1); columns partition the stack property (3/7)"
+satisfied_by = ["PHASE-02/EX-1", "PHASE-06/EX-4"]
+how = "master-columns (2/1); columns partition the stack property (6/4)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -1098,10 +1107,20 @@ a newcomer placed on a side of this child go), *entry* (where does a window
 arriving from outside go) and *move-edge* (§ The column model). This section
 gives master-stack's answers to the first three, and its mirror. All of them
 read `master-columns` and nothing else about the layout.'''
-satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-03/EX-4"]
+satisfied_by = ["PHASE-02/EX-3", "PHASE-03/EX-2", "PHASE-06/EX-1"]
 how = "handlers read master-columns"
 needs = ["C-61"]
-gated_by = ["PHASE-03/EN-1"]
+gated_by = ["PHASE-03/EN-1", "PHASE-06/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-219"
+kind = "implicit"
+source = { section = "sec-handlers", heading = "Handlers" }
+quote = '''"Facing side" is the side of a column window that faces the
+master: `:right` in the left column, `:left` in the right column.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 states the facing side per column"
 verdict = "proportionate"
 
 [[commitment]]
@@ -1203,10 +1222,10 @@ source = { section = "sec-handlers", heading = "A step that names a container en
 quote = '''So a move that enters a container, like one that climbs out of the
 master-stack, takes a child away, and the columns are read again from what
 is left. Such a move can empty a column and can change the master.'''
-satisfied_by = ["PHASE-03/EX-7"]
+satisfied_by = ["PHASE-06/EX-4"]
 how = "properties restricted to master-stacks of windows"
 verdict = "proportionate"
-note = "Statement of what is not guaranteed; EX-7 scopes the local-step properties accordingly."
+note = "Statement of what is not guaranteed; PHASE-06/EX-4 scopes the local-step properties accordingly."
 
 [[commitment]]
 id = "C-106"
@@ -1326,7 +1345,7 @@ kind = "explicit"
 source = { section = "sec-handlers", heading = "Entry and beside the master: one rule" }
 quote = '''> It joins the top of S's column if that column will hold a window once the
 > newcomer is in. Otherwise it becomes the master.'''
-satisfied_by = ["PHASE-03/EX-4"]
+satisfied_by = ["PHASE-06/EX-1"]
 how = "column-top and its callers"
 verdict = "proportionate"
 
@@ -1338,7 +1357,7 @@ quote = '''(defun column-top (container side)
   "The container position that puts a newcomer at the top of CONTAINER's
 column on SIDE (:left or :right) of the master, or nil when that column
 will not exist once it is in.")'''
-satisfied_by = ["PHASE-03/EX-4"]
+satisfied_by = ["PHASE-06/EX-1"]
 how = "column-top defined"
 verdict = "proportionate"
 
@@ -1352,10 +1371,10 @@ quote = '''With `a′ = (left-count left-max (1+ n))`, the left count after the 
 |---|---|---|
 | `:left` | `a′ ≥ 1` | after the master (stack index 0) |
 | `:right` | `a′ < n + 1` | after the child at index `a′` of the children (stack index `a′`) |'''
-satisfied_by = ["PHASE-03/EX-4"]
+satisfied_by = ["PHASE-06/EX-1"]
 how = "a′ and the two positions"
 needs = ["C-60"]
-gated_by = ["PHASE-03/EN-1"]
+gated_by = ["PHASE-06/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -1366,8 +1385,8 @@ quote = '''- **Entry.** A window travelling `:right` arrives on the master's lef
   one travelling `:left` on its right. The answer is `(column-top …)`, else
   `:first` (it becomes the master). A window travelling `:top` or `:bottom`
   lands `:last`, as today. An empty container answers `:first`.'''
-satisfied_by = ["PHASE-03/EX-4"]
-how = "master-stack-entry per EX-4 (states the travel-to-side mapping)"
+satisfied_by = ["PHASE-06/EX-1"]
+how = "master-stack-entry per PHASE-06/EX-1 (states the travel-to-side mapping)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -1377,8 +1396,8 @@ source = { section = "sec-handlers", heading = "Entry and beside the master: one
 quote = '''- **Beside the master**, `:left` or `:right`: `(column-top …)`, else
   `(:before m)`. `:top` and `:bottom` answer nil, so the master and the
   newcomer are grouped and the master slot holds a container, as today.'''
-satisfied_by = ["PHASE-03/EX-4"]
-how = "master-stack-beside per EX-4"
+satisfied_by = ["PHASE-06/EX-1"]
+how = "master-stack-beside per PHASE-06/EX-1"
 verdict = "proportionate"
 
 [[commitment]]
@@ -1392,8 +1411,8 @@ quote = '''| layout | from the left (travelling `:right`, or beside `m` `:left`)
 | master-right, `:all`, `(m a b)` | top of the stack: `(m x a b)` | `x` becomes master: `(x m a b)` |
 | lone master `(m)`, integer `k` | `x` becomes master: `(x m)` | `(m x)` |
 | `k` 1, one stack window `(m a)` | left column appears: `(m x a)` | `(m a x)`: `x` on the right, `a` moves left to fill the cap |'''
-satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
-how = "EX-6 names the 'What each layout gives' table, every row"
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "PHASE-06/EX-3 names the layout table, every row"
 verdict = "proportionate"
 
 [[commitment]]
@@ -1404,8 +1423,8 @@ quote = '''**One answer differs from today's.** A window travelling `:left` into
 master-left stack lands at the top of the stack; today it lands at the
 bottom. The top is the same rule for both columns and makes master-right the
 exact mirror of master-left.'''
-satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
-how = "EX-4 names the changed answer; EX-6 updates the one existing test"
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "PHASE-06/EX-1 names the changed answer; EX-3 updates the existing tests"
 verdict = "proportionate"
 
 [[commitment]]
@@ -1414,7 +1433,7 @@ kind = "explicit"
 source = { section = "sec-handlers", heading = "Beside a column window" }
 quote = '''`:top` answers `(:before s)` and `:bottom` `(:after s)`; `:left` and `:right`
 answer nil, so the two are grouped. This is today's answer.'''
-satisfied_by = ["PHASE-03/EX-4"]
+satisfied_by = ["PHASE-06/EX-1"]
 how = "beside a column window unchanged"
 verdict = "proportionate"
 
@@ -1425,7 +1444,7 @@ source = { section = "sec-handlers", heading = "The cap decides, not the positio
 quote = '''Beside and entry answer positions only; they never change `:left-max`. The
 columns are then read from the new child list, so two effects follow. Both
 are consequences of `:left-max` being a cap, and both are intended.'''
-satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-6"]
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
 how = "neither changes :left-max; test: overflow keeps the cap"
 verdict = "proportionate"
 
@@ -1437,7 +1456,7 @@ quote = '''- **A full column overflows.** Inserting into a left column that is a
   cap pushes its bottom window to the top of the right column. A newcomer
   placed *below* the bottom window of a full left column is therefore itself
   the window that overflows.'''
-satisfied_by = ["PHASE-03/EX-6"]
+satisfied_by = ["PHASE-06/EX-3"]
 how = "test: overflow keeps the cap"
 verdict = "proportionate"
 
@@ -1450,7 +1469,7 @@ quote = '''- **A cap with room fills first.** When the cap exceeds the visible l
   next insertion anywhere grows the left column by one: the stack child that
   lands at the boundary moves left. The last row of the table above is this
   case.'''
-satisfied_by = ["PHASE-03/EX-6"]
+satisfied_by = ["PHASE-06/EX-3"]
 how = "last row of the layout table"
 verdict = "proportionate"
 
@@ -1513,7 +1532,7 @@ how = "mirror table as EX-2"
 needs = ["C-61"]
 gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
-note = "P4/EN-1 names PHASE-03 completion only; master-columns is delivered by PHASE-02 (transitive)."
+note = "P4/EN-1 names PHASE-06 completion only; master-columns is delivered by PHASE-02 (transitive)."
 
 [[commitment]]
 id = "C-131"
@@ -1531,7 +1550,7 @@ id = "C-132"
 kind = "explicit"
 source = { section = "sec-handlers", heading = "Invariants" }
 quote = '''- Swap, in-column step, hop and mirror keep the set of children.'''
-satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-7", "PHASE-04/EX-7"]
+satisfied_by = ["PHASE-03/EX-3", "PHASE-06/EX-4", "PHASE-04/EX-7"]
 how = "hop guard (same-set-p); edits keep the windows"
 verdict = "weak"
 note = "Holds because the local-steps property runs only on master-stacks whose children are all windows; the property keeps the window set, and the hop guard covers (:replace)."
@@ -1542,7 +1561,7 @@ kind = "explicit"
 source = { section = "sec-handlers", heading = "Invariants" }
 quote = '''- A hop and a mirror keep the master. A swap with the master exchanges it
   with one child and moves nothing else.'''
-satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-7", "PHASE-04/EX-6", "PHASE-04/EX-7"]
+satisfied_by = ["PHASE-03/EX-6", "PHASE-06/EX-4", "PHASE-04/EX-6", "PHASE-04/EX-7"]
 how = "EX-6 swap moves nothing else; local-step property and mirror test"
 verdict = "proportionate"
 
@@ -1552,7 +1571,7 @@ kind = "explicit"
 source = { section = "sec-handlers", heading = "Invariants" }
 quote = '''- A step between window children (swap, in-column step, hop) never changes
   the number of columns that hold a window.'''
-satisfied_by = ["PHASE-03/EX-7"]
+satisfied_by = ["PHASE-06/EX-4"]
 how = "local steps keep the number of columns property"
 verdict = "proportionate"
 
@@ -1563,18 +1582,18 @@ source = { section = "sec-handlers", heading = "Invariants" }
 quote = '''- A move that takes a child out of the container, by entering a child
   container or by climbing, guarantees none of the three above: the columns
   and the master are whatever the remaining children give.'''
-satisfied_by = ["PHASE-03/EX-7"]
+satisfied_by = ["PHASE-06/EX-4"]
 how = "property scoped to master-stacks whose children are all windows"
 verdict = "proportionate"
-note = "Negative statement; EX-7's scoping is the only trace."
+note = "Negative statement; PHASE-06/EX-4 scoping is the only trace."
 
 [[commitment]]
 id = "C-136"
 kind = "explicit"
 source = { section = "sec-handlers", heading = "Invariants" }
 quote = '''- Only `(:replace …)` and the mirror write `:left-max` here.'''
-satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-04/EX-2"]
-how = "hop and mirror write it; entry and beside do not"
+satisfied_by = ["PHASE-03/EX-2", "PHASE-06/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3"]
+how = "hop (3/2), column-top/entry/beside leave it (6/1), mirror (4/2), left-max-adjusted (4/3)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -1583,8 +1602,8 @@ kind = "explicit"
 source = { section = "sec-handlers", heading = "Invariants" }
 quote = '''- With `:left-max` absent or 0, every answer equals today's except entry
   travelling `:left` (top, not bottom).'''
-satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-03/EX-6", "PHASE-03/EX-8"]
-how = "EX-6: existing master-stack handler tests stay green except the :left entry"
+satisfied_by = ["PHASE-03/EX-2", "PHASE-06/EX-3"]
+how = "PHASE-06/EX-3: existing entry/beside tests change only for :left entry; step answers equal today's (3/2)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -1700,7 +1719,7 @@ id = "C-150"
 kind = "explicit"
 source = { section = "sec-handlers", heading = "Tests this section owes" }
 quote = '''| entry from each side, in each layout | the rows of the table above |'''
-satisfied_by = ["PHASE-03/EX-6"]
+satisfied_by = ["PHASE-06/EX-3"]
 how = "row listed in the EX-6 test set"
 verdict = "proportionate"
 
@@ -1709,7 +1728,7 @@ id = "C-151"
 kind = "explicit"
 source = { section = "sec-handlers", heading = "Tests this section owes" }
 quote = '''| entry and beside-the-master agree | for every layout and side, the newcomer's place is the same by either route |'''
-satisfied_by = ["PHASE-03/EX-6"]
+satisfied_by = ["PHASE-06/EX-3"]
 how = "row listed in the EX-6 test set"
 verdict = "proportionate"
 
@@ -1718,7 +1737,7 @@ id = "C-152"
 kind = "explicit"
 source = { section = "sec-handlers", heading = "Tests this section owes" }
 quote = '''| the master slot may hold a container | beside the master `:bottom` groups it; the group is the first child and is placed as the master |'''
-satisfied_by = ["PHASE-03/EX-6"]
+satisfied_by = ["PHASE-06/EX-3"]
 how = "row listed in the EX-6 test set"
 verdict = "proportionate"
 
@@ -1727,7 +1746,7 @@ id = "C-153"
 kind = "explicit"
 source = { section = "sec-handlers", heading = "Tests this section owes" }
 quote = '''| overflow keeps the cap | inserting into a full left column moves its bottom window to the top of the right column; `:left-max` is unchanged |'''
-satisfied_by = ["PHASE-03/EX-6"]
+satisfied_by = ["PHASE-06/EX-3"]
 how = "row listed in the EX-6 test set"
 verdict = "proportionate"
 
@@ -1763,7 +1782,7 @@ id = "C-157"
 kind = "explicit"
 source = { section = "sec-handlers", heading = "Tests this section owes" }
 quote = '''| nothing signals on an empty container | step, beside, entry and mirror on a blank cell's root |'''
-satisfied_by = ["PHASE-03/EX-6", "PHASE-04/EX-6"]
+satisfied_by = ["PHASE-03/EX-6", "PHASE-06/EX-3", "PHASE-04/EX-6"]
 how = "row listed in the EX-6 test set"
 verdict = "proportionate"
 
@@ -1790,7 +1809,7 @@ how = "left-max-adjusted defined as given"
 needs = ["C-60"]
 gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
-note = "P4/EN-1 names PHASE-03 completion only; left-count is delivered by PHASE-02 (transitive)."
+note = "P4/EN-1 names PHASE-06 completion only; left-count is delivered by PHASE-02 (transitive)."
 
 [[commitment]]
 id = "C-160"
@@ -2134,11 +2153,20 @@ how = "left-max-adjusted pure; command resolves a target and applies it"
 verdict = "proportionate"
 
 [[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Governance applied" }
+quote = '''| ADR-004 (stored tree with rules, derived geometry) | columns are derived from the child list and one param; nothing new is stored but `:left-max` |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "columns derived from the child list and one param"
+verdict = "proportionate"
+
+[[commitment]]
 id = "C-194"
 kind = "explicit"
 source = { section = "sec-impact", heading = "Governance applied" }
 quote = '''| DEC-022 (handlers read structure, not rects) | handlers read `master-columns`; rects appear only in placement and tests |'''
-satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-4"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-06/EX-1"]
 how = "handlers read master-columns"
 verdict = "proportionate"
 
@@ -2165,7 +2193,7 @@ id = "C-197"
 kind = "explicit"
 source = { section = "sec-impact", heading = "Governance applied" }
 quote = '''| POL-001 (zero warnings), POL-002 (default-perturbation run green) | gates in § Verification |'''
-satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-7", "PHASE-03/EX-8", "PHASE-04/EX-8", "PHASE-05/EX-3"]
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-7", "PHASE-03/EX-8", "PHASE-06/EX-5", "PHASE-04/EX-8", "PHASE-05/EX-3"]
 how = "gate exits"
 verdict = "proportionate"
 
@@ -2195,7 +2223,7 @@ source = { section = "sec-impact", heading = "Assumptions and open points" }
 quote = '''- The entry answer for a window travelling `:top` or `:bottom` stays `:last`.
   With columns that is the bottom of the right column (of the left, under
   `:all`).'''
-satisfied_by = ["PHASE-03/EX-4"]
+satisfied_by = ["PHASE-06/EX-1"]
 how = ":last for :top/:bottom"
 verdict = "proportionate"
 
@@ -2209,7 +2237,7 @@ section owes" in §§ Rule-owned params, The column model, Handlers, and
 Commands and the new-window policy. They assert outcomes a user could see
 (which column a window is in, which window is the master, what a rule
 reads), not the shape of an answer (STD-002).'''
-satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-5", "PHASE-03/EX-6", "PHASE-04/EX-6", "PHASE-05/EX-2"]
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-5", "PHASE-03/EX-6", "PHASE-06/EX-3", "PHASE-04/EX-6", "PHASE-05/EX-2"]
 how = "owed tests are unit tests over trees"
 verdict = "proportionate"
 
@@ -2219,7 +2247,7 @@ kind = "explicit"
 source = { section = "sec-verification", heading = "Unit tests" }
 quote = '''Geometry is the oracle where it is the behaviour (placement, edge moves) and
 the columns are the oracle elsewhere.'''
-satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-6"]
+satisfied_by = ["PHASE-02/EX-5", "PHASE-03/EX-6", "PHASE-06/EX-3"]
 how = "placement and edge tests use geometry; handler tests use columns"
 verdict = "proportionate"
 
@@ -2231,8 +2259,8 @@ quote = '''Four properties over generated master-stack trees. `random-params` in
 `t/properties.lisp` gains `:left-max` values, including `:all` and caps above
 the stack size. It still writes the flat plist of a tree literal, which the
 literal reader wraps (§ Rule-owned params).'''
-satisfied_by = ["PHASE-01/EX-6", "PHASE-03/EX-7"]
-how = "random-params flat plist (1/6); :left-max values (3/7)"
+satisfied_by = ["PHASE-01/EX-6", "PHASE-06/EX-4"]
+how = "random-params flat plist (1/6); :left-max values (6/4)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -2242,7 +2270,7 @@ source = { section = "sec-verification", heading = "Properties" }
 quote = '''Each property that generates
 master-stack trees counts its trials that place a centred layout, and the
 step property its hops, and fails when either count is zero.'''
-satisfied_by = ["PHASE-03/EX-7"]
+satisfied_by = ["PHASE-06/EX-4"]
 how = "centred-trial and hop counts fail on zero"
 verdict = "proportionate"
 
@@ -2271,8 +2299,8 @@ a sibling and hands the rule the raw `container-params`. Both change: the
 rule gets `rule-params`, and a `(:replace CHILDREN ENTRY)` answer is checked
 by its result: placed with those children and that entry, the moved window's
 tile is in the other column, at the end the move was made towards.'''
-satisfied_by = ["PHASE-01/EX-6", "PHASE-03/EX-7"]
-how = "rule-params (1/6); (:replace) checked by result (3/7)"
+satisfied_by = ["PHASE-01/EX-6", "PHASE-06/EX-4"]
+how = "rule-params (1/6); (:replace) checked by result (6/4)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -2280,7 +2308,7 @@ id = "C-207"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Properties" }
 quote = '''| columns partition the stack | left then right is the stack, in order, for every cap and size |'''
-satisfied_by = ["PHASE-03/EX-7"]
+satisfied_by = ["PHASE-06/EX-4"]
 how = "new property"
 verdict = "proportionate"
 
@@ -2289,8 +2317,8 @@ id = "C-208"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Properties" }
 quote = '''| edits keep the windows | any sequence of directional moves, `adjust-left-max` and mirror keeps the tree's set of windows |'''
-satisfied_by = ["PHASE-03/EX-7", "PHASE-04/EX-7"]
-how = "directional moves (3/7); adjust-left-max and mirror added (4/7)"
+satisfied_by = ["PHASE-06/EX-4", "PHASE-04/EX-7"]
+how = "directional moves (6/4); adjust-left-max and mirror added (4/7)"
 needs = ["C-203"]
 gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
@@ -2300,8 +2328,8 @@ id = "C-209"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Properties" }
 quote = '''| local steps keep the master and the columns | in a master-stack whose children are all windows, a hop or a mirror keeps the master, and a swap, in-column step or hop keeps the number of columns that hold a window |'''
-satisfied_by = ["PHASE-03/EX-7", "PHASE-04/EX-7"]
-how = "hop and steps (3/7); mirror (4/7)"
+satisfied_by = ["PHASE-06/EX-4", "PHASE-04/EX-7"]
+how = "hop and steps (6/4); mirror (4/7)"
 needs = ["C-203"]
 gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
@@ -2311,8 +2339,8 @@ id = "C-210"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Properties" }
 quote = '''| the floor holds | after any edge move every column that holds a window has at least `*minimum-share*`, or has not shrunk (the existing property, now measuring through `rule-params`; its predicate `below-floor-p` changes from "was above the floor, is below it" to "is below both the floor and its old value", so a shrink from the floor or from under it fails) |'''
-satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-6", "PHASE-03/EX-7"]
-how = "rule-params (1/6); below-floor-p (2/6); centred trees (3/7)"
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-6", "PHASE-06/EX-4"]
+how = "rule-params (1/6); below-floor-p (2/6); centred trees (6/4)"
 verdict = "proportionate"
 
 [[commitment]]
@@ -2329,7 +2357,7 @@ id = "C-212"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Gates" }
 quote = '''- `just` test suite green, run in a fresh `nix develop`.'''
-satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-7", "PHASE-03/EX-8", "PHASE-04/EX-8", "PHASE-05/EX-3"]
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-7", "PHASE-03/EX-8", "PHASE-06/EX-5", "PHASE-04/EX-8", "PHASE-05/EX-3"]
 how = "gate exit in every phase"
 verdict = "proportionate"
 
@@ -2338,7 +2366,7 @@ id = "C-213"
 kind = "explicit"
 source = { section = "sec-verification", heading = "Gates" }
 quote = '''- Zero compiler warnings in orrery's own code (POL-001).'''
-satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-7", "PHASE-03/EX-8", "PHASE-04/EX-8", "PHASE-05/EX-3"]
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-7", "PHASE-03/EX-8", "PHASE-06/EX-5", "PHASE-04/EX-8", "PHASE-05/EX-3"]
 how = "gate exit in every phase"
 verdict = "proportionate"
 
@@ -2348,7 +2376,7 @@ kind = "explicit"
 source = { section = "sec-verification", heading = "Gates" }
 quote = '''- The default-perturbation run green (POL-002): the new bindings and the new
   policy value must not make any test depend on a shipped default.'''
-satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-7", "PHASE-03/EX-8", "PHASE-04/EX-8", "PHASE-05/EX-3"]
+satisfied_by = ["PHASE-01/EX-8", "PHASE-02/EX-7", "PHASE-03/EX-8", "PHASE-06/EX-5", "PHASE-04/EX-8", "PHASE-05/EX-3"]
 how = "gate exit in every phase"
 verdict = "proportionate"
 
@@ -2418,10 +2446,6 @@ criterion = "PHASE-02/VA-1"
 proves = ["PHASE-02/EX-6"]
 
 [[proof]]
-criterion = "PHASE-03/VT-1"
-proves = ["PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-03/EX-6"]
-
-[[proof]]
 criterion = "PHASE-03/VT-2"
 proves = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-6"]
 
@@ -2430,16 +2454,32 @@ criterion = "PHASE-03/VT-3"
 proves = ["PHASE-03/EX-1", "PHASE-03/EX-6"]
 
 [[proof]]
-criterion = "PHASE-03/VT-4"
-proves = ["PHASE-03/EX-7"]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-6"]
 
 [[proof]]
-criterion = "PHASE-03/VA-1"
-proves = ["PHASE-03/EX-7"]
+criterion = "PHASE-03/VA-3"
+proves = ["PHASE-03/EX-3"]
 
 [[proof]]
-criterion = "PHASE-03/VA-2"
-proves = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-2"]
 
 [[proof]]
 criterion = "PHASE-04/VT-1"
@@ -2460,6 +2500,10 @@ proves = ["PHASE-04/EX-5", "PHASE-04/EX-6"]
 [[proof]]
 criterion = "PHASE-04/VT-5"
 proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-03/EX-2", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-5"]
 
 [[proof]]
 criterion = "PHASE-05/VT-1"
