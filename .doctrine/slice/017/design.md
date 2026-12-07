@@ -114,7 +114,7 @@ sequenceDiagram
 | pending restore | a saved state the WM holds until it applies it |
 | hold | `main`'s bar on applying the restore, and on adopting windows, until the init file has loaded |
 | handoff | the one-slot object that passes the newest snapshot to the saver |
-| drain | how `manage` runs the mailbox: one item at a time, so an item that unwinds loses only itself; when an item's run leaves abnormally with items still queued, it calls `on-stranded`, which asks for one more sequence (§ The publish point) |
+| drain | how `manage` runs the mailbox: one item at a time, so an item that unwinds loses only itself; when an item's run leaves abnormally with items still queued, it calls `on-stranded` if it was given one; `manage` gives one that asks for one more sequence, except in a sequence that started `:stopped` (§ The publish point) |
 
 ### Boundaries
 
@@ -567,7 +567,7 @@ replaces the pair:
 - An item leaves the mailbox when it starts. If it unwinds, it is gone, and
   the items after it stay in the mailbox, ahead of anything posted since.
 
-Items posted while the drain runs wait for the next sequence, as they do
+Items posted while the drain runs wait for a later sequence, as they do
 today. Every post is followed by a sequence: `call-in-wm` and `main`'s
 release ask for one, and river follows each event whose handler posts with
 a `manage_start` (for a key binding, `river-xkb-bindings-v1.xml:153`). That
@@ -602,9 +602,9 @@ an event handler or on another thread (`src/river/river.lisp`,
 the drain (in `clear-ended-drags`, say) requests nothing, so it does not
 spin the WM; the queued items wait for river's next sequence, as they do
 today. The same holds for the follow-up the drain requested: if it faults
-before its drain, the items it was meant to run wait for the next sequence
-that reaches the drain. The request buys one sequence, not a run of the
-items. The drain runs before the branches that send `exit_session` and
+before its drain, or another item ahead of them unwinds, the items it was
+meant to run keep their place and wait for a later drain to reach them. The
+request buys one sequence, not a run of the items. The drain runs before the branches that send `exit_session` and
 river's stop, so nothing orrery sends follows either of them.
 
 **Not covered: a stop stranded by an unwind.** If a `:requested` or
@@ -757,9 +757,9 @@ later slice that adds such a fact adds it to the snapshot and to
   (reported).
 - No publish while a restore is unsettled.
 - A mailbox item is lost only when it unwinds itself. The items after it
-  keep their order and run in a later sequence, unless the sequence started
-  `:stopped`: river's stop has been sent, nothing is requested, and they
-  never run.
+  keep their order and run when a later drain reaches them. In a sequence
+  that started `:stopped`, river's stop has been sent, nothing is
+  requested, and they never run.
 - Apart from `leave-for-stop`'s wakeup in a stop, a sequence requests
   another only from the drain, when an item's run left abnormally and items
   remain queued, and never when it started `:stopped`. Each such request
@@ -1221,9 +1221,10 @@ calls the same function `main` does, with its own path. Inside it:
   a manage sequence. It does not go through `call-in-wm`, whose caller may
   abandon the call after a timeout; the release must never be dropped. If the
   WM has already stopped, it does nothing. It is posted once: if an earlier
-  item in the same drain unwinds, the release stays in the mailbox, the
-  drain requests a sequence, and the release runs in the next sequence that
-  reaches the drain (§ The publish point).
+  item in the same drain unwinds, the release keeps its place in the
+  mailbox, and the drain requests one more sequence. The release runs when
+  a later drain reaches it; another fault ahead of it can delay that
+  (§ The publish point).
 
 ### The hold
 
@@ -1929,7 +1930,7 @@ table is the index.
 | `src/model/attributes.lisp` | new `attribute-record-p`; `attribute-value-p` restated over the shared string and list checks |
 | `src/model/handoff.lisp` (new) | the handoff |
 | `src/foreign/statx.lisp` (new) | the `statx(2)` binding, following links: file type, device, inode, change time with nanoseconds |
-| `src/model/mailbox.lisp` | `drain`: runs the items present when it starts, one at a time, each leaving the mailbox as it starts, so an item that unwinds loses only itself; calls its `on-stranded` function when an item's run leaves abnormally with items still queued; it and `run-contained` share one containment helper; `take-all` stays for tests |
+| `src/model/mailbox.lisp` | `drain`: runs the items present when it starts, one at a time, each leaving the mailbox as it starts, so an item that unwinds loses only itself; calls its `on-stranded` function, if it was given one, when an item's run leaves abnormally with items still queued; it and `run-contained` share one containment helper; `take-all` stays for tests |
 | `src/model/tree.lisp` | the type `new-window-policy`, beside `policy-position` |
 | `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, drains the mailbox with `drain`, adopts only when not held, passes `drain` a function that calls `send-manage-dirty` inside `call-guarded`, unless the sequence started `:stopped`, and calls `publish-state` in the cleanup of an `unwind-protect` around the whole sequence; new `send-manage-dirty`, which sends `manage_dirty` directly, as manage steps do (distinct from the session's `request-manage`), and which `leave-for-stop` now uses; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
 | `src/wm/restore.lisp` (new) | `state-snapshot`, `call-guarded`, `report-guarded`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `build-restore`, `install-restore` |

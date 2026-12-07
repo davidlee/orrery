@@ -73,6 +73,13 @@ An isolated SBCL model loaded the current mailbox containment and session skip h
 Raised F-20 for wording that contradicts the normal stop wakeup, F-21 for the unconditional restore-release timing promise, and F-22 for the missing negative bookkeeping-fault test. Recommend holding lock until those are reconciled and the design run's outstanding gate is satisfied. This targeted pass leaves other instrument-routed obligations to their existing routes.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Revision 102 follow-up on F-20 through F-22, using the design diff from 949d28be to 7015552b and current stop ordering in src/wm/wm.lisp:222–259. Verified F-20: normal leave-for-stop wakeup remains permitted alongside the mailbox retry restriction. Verified F-22: the model test obligation now distinguishes an escape in drain bookkeeping before the first item from an item-run escape. Contested F-21: the pre-drain limitation is documented, but the restore paragraph still promises execution on the next sequence that enters drain and the invariant still guarantees later execution. An isolated SBCL model using the existing mailbox and containment showed A escaping, B escaping in the next drain, and the release still queued. An injected bookkeeping fault added no retry. A subsequent healthy drain ran the release once. This is evidence of the specified control flow, not a River integration run. Raised F-23 because the new glossary entry omits that no callback is supplied in :stopped. ISS-021's accepted residual stands. Hold design lock for the remaining release wording and the existing design gate.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-017"
 
@@ -928,7 +935,7 @@ note = "Verified at SL-017 revision 92. The interrupted row (design.md:1629) dis
 
 [[finding]]
 id = "F-20"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The wakeup invariant also forbids the normal two-sequence stop"
 detail = """
@@ -947,6 +954,13 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed: leave-for-stop sends its wakeup after the drain returns (src/wm/wm.lisp:229-238). Design revision 100: the invariant now reads 'Apart from leave-for-stop's wakeup in a stop, a sequence requests another only from the drain ...', and the test is 'no retry after a drain that returned': a sequence whose drain returned sends no manage_dirty unless it runs leave-for-stop; the exit_session ordering check is kept."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified against revision 102. The invariant (design.md:763–767) and the normal-drain test (839–842) expressly allow leave-for-stop's wakeup. An ordinary stop can therefore return from the drain, mark :leaving and send manage_dirty, then send stop in the following manage (src/wm/wm.lisp:222–259). The test still checks the separate exit_session send ordering. This closes the original contradiction.
+"""
+
 [[finding]]
 id = "F-21"
 status = "answered"
@@ -958,7 +972,7 @@ The restore section promises that a release queued behind an escaping item runs 
 Qualify the release promise and the publish-point summary to match the selected behavior. The first escape preserves R in order and requests a follow-up. R runs in the next sequence that reaches it. The existing one-fault test (1601–1604) exercises a healthy follow-up. The pre-drain case can keep its zero-request expectation. This is a prose reconciliation of the chosen bounded retry rule, with no request for a second recovery mechanism.
 """
 disposition = "fix-now"
-response = "Confirmed: a follow-up that faults before its drain leaves the release queued. Design revision 100: the release paragraph says the drain requests a sequence and the release runs in the next sequence that reaches the drain; the publish point says a drain that leaves abnormally can (not only it can) leave items queued, and that the request buys one sequence, not a run of the items: if the follow-up faults before its drain, the items wait for the next sequence that reaches it. No second recovery mechanism. Swept 'next sequence' promises: the remaining ones are tests with a healthy follow-up."
+response = "Contest upheld: entering the drain is not enough (another item ahead of the release can unwind first, or the drain's bookkeeping can fault). Design revision 104 commits to FIFO retention only. Release paragraph: the release keeps its place, the drain requests one more sequence, and the release runs when a later drain reaches it; another fault ahead of it can delay that. Invariant: the items after an unwinding item keep their order and run when a later drain reaches them (never, after :stopped). Publish prose: if the follow-up faults before its drain, or another item ahead unwinds, the items keep their place and wait for a later drain. The healthy-follow-up test is unchanged: it controls the follow-up. No new retry path; ISS-021 unchanged."
 
 [[finding.turn]]
 act = "raise"
@@ -970,9 +984,24 @@ role = "responder"
 disposition = "fix-now"
 response = "Confirmed: a follow-up that faults before its drain leaves the release queued. Design revision 100: the release paragraph says the drain requests a sequence and the release runs in the next sequence that reaches the drain; the publish point says a drain that leaves abnormally can (not only it can) leave items queued, and that the request buys one sequence, not a run of the items: if the follow-up faults before its drain, the items wait for the next sequence that reaches it. No second recovery mechanism. Swept 'next sequence' promises: the remaining ones are tests with a healthy follow-up."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Revision 102 resolves the original single pre-drain example in the publish prose (design.md:601–607), but the restore contract still promises that the release runs in the next sequence that reaches the drain (1220–1226). Entering the drain is insufficient. Queue A, B, then the release R in the running phase. A escapes, leaving B and R and requesting a follow-up. That very next sequence reaches the drain, B escapes, and R still does not run. A bookkeeping fault before the first item is a second counterexample: the next sequence enters drain, R remains queued, and no additional request is sent (577–583, 1800). The invariant (759–762) also still promises eventual execution unless the sequence started :stopped. A quiet River session after a bookkeeping or pre-drain escape can leave R queued with no future sequence owed (inference from river-window-management-v1.xml:199–205).
+
+Make the shared commitment FIFO retention. The callback can ask for one more sequence after a qualifying escape, and a subsequent drain runs the release once it advances to that item. Qualify the normal healthy-follow-up test accordingly if needed. This is the remaining timing overclaim from F-21 and requires no extra retry path or change to ISS-021.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest upheld: entering the drain is not enough (another item ahead of the release can unwind first, or the drain's bookkeeping can fault). Design revision 104 commits to FIFO retention only. Release paragraph: the release keeps its place, the drain requests one more sequence, and the release runs when a later drain reaches it; another fault ahead of it can delay that. Invariant: the items after an unwinding item keep their order and run when a later drain reaches them (never, after :stopped). Publish prose: if the follow-up faults before its drain, or another item ahead unwinds, the items keep their place and wait for a later drain. The healthy-follow-up test is unchanged: it controls the follow-up. No new retry path; ISS-021 unchanged."
+
 [[finding]]
 id = "F-22"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The tests do not distinguish drain bookkeeping faults from item escapes"
 detail = """
@@ -990,6 +1019,34 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Confirmed. Design revision 100: the drain verification row adds the negative case: a fault in the drain's own bookkeeping before the first item starts, with items queued, calls no on-stranded and leaves the queue as it was."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified against revision 102. The model verification row (design.md:1800) requires an abnormal exit inside drain before the first item starts, with work queued, zero on-stranded calls, and an unchanged queue. This distinguishes the specified per-item cleanup (577–583) from a cleanup wrapped around the entire drain, which would notify on this exact input. The separate manage-level pre-drain test (836–838) exercises the caller side of the boundary. This verifies the test obligation in the design.
+"""
+
+[[finding]]
+id = "F-23"
+status = "answered"
+severity = "nit"
+title = "The drain glossary omits the absent callback in a stopped sequence"
+detail = """
+The new glossary entry (design.md:117) says drain calls on-stranded and asks for one more sequence whenever an item leaves abnormally with work still queued. In the same design, manage passes NIL when the sequence started :stopped (513–517, 585–591). The stopped-phase test is that exact abnormal-exit and nonempty-tail case and expects no send (832–833). Describe on-stranded as an optional callback in the glossary so its summary agrees with the sketch and test. The same qualification can appear at the model callback's main definition (575–583). The implementation intent is already clear.
+"""
+disposition = "fix-now"
+response = "Fixed at revision 104: the drain glossary entry says drain calls on-stranded if it was given one, and manage gives one except in a sequence that started :stopped. The main definition already says manage passes NIL then."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed at revision 104: the drain glossary entry says drain calls on-stranded if it was given one, and manage gives one except in a sequence that started :stopped. The main definition already says manage passes NIL then."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
