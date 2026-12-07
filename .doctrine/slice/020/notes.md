@@ -6,13 +6,29 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-08 · design drafting (run rev 21) · f4157744
 
 ### Produced
 
+IMP-101, DEC-217, DEC-218, DEC-219, DEC-220, DEC-221, DEC-222;
+research/research.md (gitignored).
+
 ### Learned
 
+- Plan already records its area (`plan-area`); IMP-052 contributes only
+  the camera slot here.
+- Camera as translation leaves neighbours, render, chrome, hit-test, drag
+  and `lifted-box` unchanged (research.md cross-thread finding 1).
+- Property generators place `*built-in-rules*` at any depth, so a
+  root-only rule cannot join them (inq-8).
+
 ### Open
+
+- Drafting checks: off-screen tab bar translation; switcher preview focus.
+- Revision candidates at reconcile: ADR-004 §2 run row and §6, CPT-003,
+  SPEC-002, DEC-018 "Offscreen" wording, DEC-192 pointer.
+- SL-019 (DEC-206 per-rule params) vs SL-020 ordering: second to land
+  adapts the camera step's param read (DEC-221).
 
 ## Design triage (2026-12-07, exploring)
 
