@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 204
+slug = "publish-every-sequence"
+title = "publish-state runs at the exit of every manage sequence, however it ends"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-196 publishes at the end of manage's ordinary steps and never in stop phases. manage drains the mailbox before it branches on the stop phase, and call-in-wm acknowledges an item when it returns, before the ordinary steps (src/wm/wm.lisp:249-261, src/session/session.lisp:205-219). An edit run in the :leaving sequence, or in a sequence whose later step fails (river's handler skips the event, src/session/skipping.lisp), is acknowledged and never published. Under a fault that fails every sequence the saved file falls behind without limit (RV-074 F-3, F-6)."
+choice = "manage wraps the whole sequence in unwind-protect and calls publish-state in the cleanup: every sequence publishes after its mailbox, in every stop phase, whether or not a later step failed. publish-state never signals: a failure to build the snapshot is warned and nothing is published in that sequence. state-snapshot is total over any state a failed step can leave (an occurrence whose cell belongs to no context is dropped). DEC-202 stands: nothing is published while a restore is unsettled. render never publishes."
+alternatives = ["Refuse control edits once a stop is requested: closes F-3 only; F-6 still needs a capture-on-failure rule, which is most of this choice", "Accept both as known limits: under a recurring fault the file is arbitrarily stale, against REQ-039's crash criterion", "Publish after the mailbox as well as at the end: two publish points, and the earlier one sees state before the steps"]
+rationale = "An acknowledged edit ran in some sequence; publishing as every sequence exits ties the publish to acknowledgement by construction, at one point and with no case per phase. A command that arrives after the last sequence never runs and is never acknowledged (call-in-wm abandons it)."
+consequences = ["DEC-196: 'never in stop phases' is replaced; its other terms stand", "A snapshot may come from a sequence whose later steps did not run (untidied state); it is the live state, and the restore drops unknown identifiers and the next process tidies", "The saver decodes each text before it writes it, so a state the decoder refuses is never written (design.md § The file and the saver)", "publish-state follows send-exit-session in the last sequence; it sends nothing to river, so nothing orrery sends follows the exit request", "IMP-008's feed sees edits made in the stop's last sequence and in failed sequences"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-017"

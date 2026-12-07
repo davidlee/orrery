@@ -230,6 +230,10 @@ All the types live in `orrery.model`. Every slot is read-only.
 
 **Text.** One file, two forms: a header, then the body. Both are plain data:
 lists, strings, integers, ratios, finite floats, keywords, `t` and `nil`.
+Two bounds hold for every file: at most `+restart-state-max-bytes+` (16 MiB)
+of text, and trees at most `+restart-state-max-depth+` (64) containers deep.
+Live state stays far inside both; they exist so that reading a file has a
+known cost (§ The codec, Reading).
 
 ```lisp
 (:orrery-restart-state :format 1 :session (38 1042 1796629000 512000000))
@@ -311,36 +315,60 @@ standard one in which `#`, quote, backquote and comma signal a reader error.
 The standard reader would otherwise run a structure's constructor for `#S`
 and build a circular list for `#n=`, even with `*read-eval*` nil; a
 validating walk over a circular list would not end. The encoder writes none
-of these characters outside strings, so every file it writes reads back.
+of these characters outside strings.
+
+The standard reader still recurses once per level of list nesting. A file
+nested a few hundred thousand levels deep exhausts the control stack inside
+`read`, and the condition SBCL signals then is a `storage-condition`, not a
+reader error. So the session's reader (§ Degraded starts) refuses a file over
+the size bound before it reads, and treats any `serious-condition` signalled
+while reading or decoding as an unreadable file. The codec does not try to
+bound the reader's recursion itself.
+
+**One domain, two users.** What may be written and what is accepted on
+reading are one set of predicates in the codec: `restart-datum-p` (a plain
+datum, as above), `param-entry-p` (a keyword key and a plain datum value),
+and the bounds. The encoder filters with them and the decoder checks with
+them, so the two cannot drift apart.
 
 **Encoding** runs on the saver thread. It is total, and it says what it
 leaves out:
 
 - A window with no facts (river gave it no identifier) has no key. Its
   leaves, its floating entries and its focus entries are left out.
-- A param value that is not plain data (a function, an infinite float, a
-  symbol that is not a keyword) is left out with its key, and noted.
+- A param entry that fails `param-entry-p` (a function value, an infinite
+  float, a symbol value that is not a keyword, or a key that is not a
+  keyword, such as a user rule's `cl-user::gap`) is left out, and noted with
+  its key.
 - A rule that has no home package cannot be named. It is written as `nil`,
   which restores as the default rule, and noted.
 
-**Decoding** never signals past the reader. `main` wraps the read in
-`handler-case` for stream and reader errors; the decoder itself checks what
-was read and returns a saved state or a problem string. It checks:
+What the encoder cannot filter entry by entry (a tree deeper than the bound,
+a text over the size bound, a state that some step left inconsistent) is
+caught by the saver, which decodes each text before it writes it
+(§ The file and the saver). Every file the saver writes therefore decodes.
+
+**Decoding** never signals past the reader. The session's reader wraps the
+read in `handler-case` for `serious-condition` (§ Degraded starts); the
+decoder itself checks what was read and returns a saved state or a problem
+string. It checks:
 
 - *atoms*: any symbol other than a keyword, `t` or `nil` is a problem;
 - *contexts*: at least one; each has a string id, a positive integer
   ordinal, a string or nil name, and a policy that is nil or satisfies the
-  type `new-window-policy`; no two share an id, an ordinal or a name;
+  type `new-window-policy`; no two share an id or an ordinal, and no two
+  named ones share a name (any number may be unnamed);
 - *trees*: each is a `:container` list with a string id, a rule that is nil
-  or two strings, a params plist with keyword keys, and well-formed
-  children; each weight is a positive rational; marks satisfy `marks-p`;
+  or two strings, a params plist whose every entry passes `param-entry-p`,
+  and well-formed children, at most `+restart-state-max-depth+` deep; each
+  weight is a positive rational; marks satisfy `marks-p`;
 - *membership*: within one context, no identifier appears twice across the
   tree and the floating list; every identifier in a tree or a floating list
   has window facts; every identifier in a floating list has a box;
 - *windows*: each has a string identifier and id, a box that is nil or four
-  rationals with positive width and height, attributes that pass the
-  attribute record's own check, and boolean flags; no two share an
-  identifier or an id;
+  rationals with positive width and height, attributes that pass
+  `attribute-record-p`, and boolean flags; no two share an identifier or an
+  id;
 - *ids*: each is a string in the minter's alphabet (the decoder is the
   second holder of the id format, DEC-090), and no id appears twice across
   contexts, containers and windows;
@@ -349,6 +377,16 @@ was read and returns a saved state or a problem string. It checks:
 `new-window-policy` is a new type, `(member :first :last :after-focused)`,
 defined beside `policy-position` (`src/model/tree.lisp:351`), which is the
 one place that lists the policies today.
+
+`attribute-record-p` is new, in `src/model/attributes.lisp`, because no
+existing check fits a record. `attribute-value-p` checks the wire form, where
+an array is a vector, so it refuses a record's list value.
+`within-record-bounds-p` checks only the size. The new predicate takes a
+record as the window holds it: an alist whose keys pass `attribute-key-p`
+and are distinct, whose values are a string or a list of strings within the
+same length bounds, and which passes `within-record-bounds-p`.
+`attribute-value-p` is restated over the shared string and list checks, so
+the grammar keeps one home.
 
 One problem makes the whole file a problem. The decoder does not repair. A
 focus entry that names a context or window the state does not hold is not a
@@ -384,7 +422,8 @@ data. Every change to the shapes above bumps the number.
   plain data and every rule has a package: `decode` of `encode`, rebuilt with
   a one-to-one window mapping, gives equal contexts, trees (ids, rules,
   params, weights, marks, order), floating lists, window facts and focus.
-- Every file `encode` writes, `decode` accepts.
+- The encoder's filter and the decoder's checks are the same predicates.
+- Every file the saver writes, `decode` accepts, whatever the snapshot was.
 - The codec shares no code with `src/model/control.lisp`. The socket's JSON is
   a public, lossy view; this is a private, exact one.
 
@@ -394,13 +433,19 @@ Pure, in `t/restart-state.lisp`, over literals built by a `saved-state`
 fixture builder and a snapshot builder (`t/fixtures/`):
 
 - *a snapshot round-trips*: nested containers, every built-in rule, ratio
-  and float params, ratio weights, marks on tiles and floats, a named and an
-  unnamed context, a per-context policy, `visited-p` both ways.
+  and float params, ratio weights, marks on tiles and floats, named contexts
+  and two unnamed ones, a per-context policy, `visited-p` both ways.
 - *window facts round-trip*: box, attributes with a list value, both request
   flags, true and false.
 - *a window without an identifier is left out*: leaf, float, facts and focus.
-- *a param that is not plain data is left out and noted*; *a rule with no
-  package is written as nil and noted*.
+- *a param entry outside the domain is left out and noted, and the text
+  decodes*: one case each for a function value, an infinite float, a
+  non-keyword symbol value, and a non-keyword key with a ratio value (a user
+  rule's private key). *A rule with no package is written as nil and noted*.
+- *attribute records*: `attribute-record-p` accepts a list value and refuses
+  a bad key, a duplicate key, an empty list, an over-long string and a record
+  over the bounds; `attribute-value-p` still accepts and refuses what it does
+  today.
 - *an unknown rule falls back to the default rule and is noted*; membership
   and order are kept.
 - *a leaf with an unknown identifier is dropped*; the rest of the tree stands.
@@ -408,6 +453,8 @@ fixture builder and a snapshot builder (`t/fixtures/`):
   a truncated file.
 - *the reader refuses `#` forms*: `#S(...)`, `#1=`, `#.` each give a problem
   and run nothing.
+- *a tree one level deeper than the bound is a problem*; one at the bound
+  decodes.
 - *the ids of a saved state* include every context, container and window id.
 
 <!-- doctrine:section sec-publish -->
@@ -416,7 +463,7 @@ fixture builder and a snapshot builder (`t/fixtures/`):
 Every change to WM state happens inside a manage sequence (ADR-002). So one
 step at the end of the sequence sees every change, whichever code made it.
 That step is `publish-state`. Persistence is its first subscriber; the state
-feed (IMP-008) will be the second. Decisions: DEC-196, DEC-202.
+feed (IMP-008) will be the second. Decisions: DEC-196, DEC-202, DEC-204.
 
 ### Current and target
 
@@ -425,22 +472,49 @@ subscribers exists. After this slice:
 
 ```lisp
 (defun manage (wm)
-  ...
-  (case phase
-    (:leaving ...)                    ; unchanged: no publish
-    (:stopped)                        ; unchanged: no publish
-    (t                                ; NIL or :REQUESTED
-     ... the ordinary steps ...
-     (send-focus wm)
-     (publish-state wm)               ; new
-     (when (wm-exit-requested wm)
-       (send-exit-session wm)))))
+  (let ((phase (wm-stopping wm)))
+    (unwind-protect                   ; new
+         (progn
+           (clear-ended-drags wm)
+           (settle-restore wm)        ; new, § Restore
+           (run-contained (take-all (wm-mailbox wm)))
+           (case phase
+             (:leaving ...)           ; unchanged
+             (:stopped)               ; unchanged
+             (t ... the ordinary steps ...)))   ; unchanged
+      (publish-state wm))))           ; new: every sequence, however it ends
 ```
 
-`publish-state` runs in a sequence that started in phase NIL or `:requested`.
-The `:requested` sequence is the last one that can change state, so the stop
-path publishes the final state without a step of its own. The `:leaving` and
-`:stopped` sequences, and `render`, never publish.
+**Why at the exit of every sequence.** A control command is acknowledged
+when its mailbox item returns (`call-in-wm`, `src/session/session.lisp:205`).
+The steps after the mailbox may then not reach an ordinary end:
+
+- In the `:leaving` sequence, a command that arrived after the `:requested`
+  sequence still runs, and no ordinary step follows.
+- A step after the mailbox can fail. river's handler skips the failed event
+  and the session goes on (`src/session/skipping.lisp`), and a fault that
+  recurs (a keymap that `reconcile-bindings` refuses, say) fails every
+  sequence the same way.
+
+If the publish sat after the ordinary steps, either case would acknowledge an
+edit that no subscriber sees, and under a recurring fault the file would fall
+behind without limit. In the cleanup of `unwind-protect` it runs after every
+sequence's mailbox, in every stop phase, and whether or not a later step
+failed. So every acknowledged edit reaches the subscribers in the sequence
+that ran it (DEC-204). A command that arrives after the last sequence never
+runs and is never acknowledged. `render` still never publishes.
+
+**What such a snapshot holds.** A sequence that failed, or a `:leaving` one,
+publishes state that later steps did not tidy: a closed window not yet
+reaped, a context that `tidy-contexts` would drop, or what a failed step left
+part done. That is the WM's live state, and the restore already copes with
+each case: unknown identifiers are dropped, the next process tidies, and a
+state the decoder refuses is never written (the saver's check, § The file and
+the saver).
+
+The publish now follows `send-exit-session` in the last sequence. It sends
+nothing to river, so `request-exit`'s rule that nothing orrery sends follows
+the exit request still holds.
 
 ### What it does
 
@@ -449,14 +523,20 @@ path publishes the final state without a step of its own. The `:leaving` and
   "Hand subscribers the old and new snapshot when the state changed."
   (unless (restore-unsettled-p wm)
     (let ((old (wm-published-state wm))
-          (new (state-snapshot wm)))
-      (unless (and old (snapshot-equal old new))
+          (new (contained-snapshot wm)))   ; NIL, warned, when the build fails
+      (unless (or (null new) (and old (snapshot-equal old new)))
         (setf (wm-published-state wm) new)
         (run-contained
          (mapcar (lambda (subscriber)
                    (lambda () (funcall subscriber old new)))
                  (wm-state-subscribers wm)))))))
 ```
+
+`publish-state` signals nothing. It runs in a cleanup, often while another
+condition is unwinding the sequence, and a signal from it would replace that
+condition. So building the snapshot is contained like a subscriber: a
+`serious-condition` is reported as a warning and nothing is published in that
+sequence.
 
 - **`restore-unsettled-p`** is true while the WM holds a pending restore or
   `main`'s hold is on (§ Restore). Nothing is published then: the state before
@@ -468,7 +548,9 @@ path publishes the final state without a step of its own. The `:leaving` and
   - one `window-facts` entry per window in `wm-windows` that is adopted, not
     closed, and has an identifier, found in one pass over that list;
   - the primary seat's stored history, each occurrence's cell replaced by its
-    context's id. With no live seat the focus is empty.
+    context's id. With no live seat the focus is empty. An occurrence whose
+    cell belongs to no context (one a failed step left behind) is dropped,
+    so the build is total over any state a step can leave.
 - **`snapshot-equal`** (in `src/model/`) compares two snapshots: trees
   and floating lists with `eq`; context scalars, window facts and the focus
   list by value.
@@ -523,8 +605,13 @@ later slice that adds such a fact adds it to the snapshot and to
 
 ### Invariants
 
-- At most one publish per manage sequence, after every state-changing step.
+- Exactly one call of `publish-state` per manage sequence, after every step
+  the sequence ran, in every stop phase, whether or not a step failed.
+- A sequence that ran an acknowledged edit publishes the state it ends
+  with, unless a restore is unsettled or the snapshot could not be built
+  (warned).
 - No publish while a restore is unsettled.
+- `publish-state` never signals.
 - `wm-published-state` is the last snapshot handed out, or NIL before the
   first. Only `publish-state` writes it.
 - A subscriber's failure never reaches `manage`.
@@ -545,8 +632,19 @@ On a WM without river (`t/fixtures/wm.lisp`), driving `manage`:
   sequence completes.
 - *nothing is published while a restore is unsettled*; the first publish
   after it carries the restored state.
-- *the `:leaving` and `:stopped` sequences publish nothing*; the `:requested`
-  one does.
+- *an edit in the stop's last sequence is published*: request a stop and run
+  the `:requested` sequence; post a rename; run the `:leaving` sequence. The
+  subscriber sees the new name. A `:leaving` or `:stopped` sequence that ran
+  no edit publishes nothing.
+- *an edit in a failing sequence is published*: make every sequence fail
+  after the mailbox, as `inject-keymap-failure` (`t/headless.lisp:897`) does
+  under river; post a rename; run a sequence and let it signal.
+  The subscriber sees the new name, and the condition that reaches the
+  caller is the step's, not one from the publish.
+- *a snapshot that fails to build is contained*: with the build made to
+  signal, the sequence ends as it would have, one warning is given, and
+  nothing is published.
+- *an occurrence in a cell of no context is dropped from the focus*.
 - *a snapshot does not change when the WM does*: after a later edit, the old
   snapshot still holds the old tree.
 
@@ -597,12 +695,22 @@ identity names the session.
 
 ```lisp
 (defun session-identity (xdg-runtime-dir wayland-display) ...)
-;; => (device inode seconds nanoseconds) of DIR/DISPLAY, not following a
-;; link, from one statx(2) call; or NIL
+;; => (device inode seconds nanoseconds) of the socket DIR/DISPLAY names,
+;; following links, from one statx(2) call; NIL when the call fails or what
+;; it finds is not a socket
 ```
 
 - The header's `:session` holds these four integers. At start, `main`
   compares them with the socket's current values using `equal`.
+- **The identity is the socket's, as `connect` reaches it.** libwayland
+  connects to `DIR/DISPLAY` by path (`src/session/session.lisp:59`), and
+  `connect` follows symbolic links. So the identity follows them too, and
+  requires the file it ends at to be a socket (`stx_mode`). Read without
+  following, a stable link `DIR/DISPLAY` to river's socket keeps its own
+  device, inode and ctime while one river replaces another behind it, and a
+  file from the first river would be restored under the second.
+- With no identity there is no usable store: `restart-store` reports why and
+  runs without the feature, as for a missing path (§ Degraded starts).
 - The change time has nanoseconds (DEC-198). `sb-posix` exposes only whole
   seconds, and a socket unlinked and bound again within one second can keep
   its device, inode and second. So all four values come from one alien call
@@ -702,7 +810,15 @@ as the last success, and the failure has been reported.
 (defun write-restart-state (snapshot session path) ...)
 ```
 
-1. Encode the header and the snapshot to a string (the codec).
+1. Encode the header and the snapshot to a string (the codec). **Check it:**
+   the text must be within the size bound, and must read back, through the
+   same restricted reader, `read-restart-header` and `decode-restart-state`,
+   to a saved state, inside `handler-case` for `serious-condition`. A text
+   that fails is not written. It is reported like a failing write (once, and
+   once on recovery, with the decoder's problem), and the last good file
+   stays. This is what makes "every file the saver writes decodes" hold for
+   any snapshot, including one a failed sequence published (§ The publish
+   point).
 2. Make a temporary file beside `PATH` with `mkstemp` (`PATH.tmp.XXXXXX`).
    It is new, unique to this write, and has mode 0600. No two writers can
    share it: not two orrery processes that overlap for a moment, and not two
@@ -725,7 +841,8 @@ The saver reads the mark after it has taken the snapshot to write. A mark
 set on the WM thread before a publish is therefore seen by the write of that
 publish.
 
-**Failures.** Any error in a write is caught in the loop. It is reported on
+**Failures.** Any `serious-condition` in a write is caught in the loop. It
+is reported on
 `*error-output*` once when writes start failing and once when they succeed
 again, through one function, `report-restart-state`, shared with the reader.
 The saver keeps running; the WM thread never learns of it. The codec's notes
@@ -738,8 +855,10 @@ Only `main` (DEC-203). The order, shown in full in § Restore:
 1. `start-restored`, which `main` calls, starts the saver and then the WM,
    which is made with `saver-subscriber` among its subscribers. If the WM
    fails to start, `start-restored` stops the saver before it signals.
-2. When the WM thread has ended, `main` calls `stop-saver`. The last
-   `:requested` sequence has already put the final snapshot.
+2. When the WM thread has ended, `main` calls `stop-saver`. Every sequence
+   publishes as it ends (§ The publish point), so the last one, the
+   `:leaving` or `:stopped` sequence included, has already put the final
+   snapshot, and the saver's final write writes it.
 3. The call sits in `main`'s existing `unwind-protect`, before the control
    socket's stop. If `main` unwinds while the WM thread is still alive (a
    SIGTERM), the saver writes the newest snapshot it has at that moment.
@@ -753,6 +872,8 @@ A bare `start` starts no saver and reads no file.
 - The WM thread does one `handoff-put` per publish and never waits for a
   write.
 - `PATH` always holds a complete file or does not exist.
+- Every file the saver writes decodes, within both bounds.
+- A write replaces `PATH` by rename. It never opens `PATH` for writing.
 - The file's mode is 0600 from the moment its bytes exist.
 - Only the saver thread writes or renames inside the runtime directory for
   this feature.
@@ -774,6 +895,16 @@ Pure, paths and identity:
   display name with a slash; *the socket path is unchanged* by the shared
   helper.
 
+Session identity, in a temporary directory with real Unix listeners:
+
+- *a listener replaced behind a stable link changes the identity*: bind a
+  listener at a target, link `DISPLAY` to it, take the identity; close and
+  unlink the listener, bind a new one at the target; the identity differs.
+  The same steps read without following the link give equal identities,
+  which is the incorrect candidate this test rejects.
+- *a path that is not a socket has no identity*: a regular file, a
+  directory, a dangling link.
+
 The saver, in a temporary directory with a short delay
 (`t/saver.lisp`, fixture `with-saver` taking a per-test path):
 
@@ -790,6 +921,14 @@ The saver, in a temporary directory with a short delay
 - *a failed write is retried*: after one failure and no further put, the
   file appears once the directory is back.
 - *stop writes an unwritten snapshot* left by a failed write.
+- *a write replaces the file*: after a write, `PATH` has a new inode, and a
+  descriptor opened on the old file before the write still reads the old
+  bytes whole. A writer that truncates and rewrites `PATH` in place fails
+  both checks.
+- *a snapshot whose text does not decode is not written*: given a snapshot
+  that encodes to a text the decoder refuses (a tree one level past the
+  depth bound), the old file stays, the failure is reported once, and a
+  later good snapshot is written and reported as recovery.
 
 <!-- doctrine:section sec-restore -->
 ## Restore
@@ -929,18 +1068,21 @@ the init file must return.
 ```lisp
 (defun manage (wm)
   (let ((phase (wm-stopping wm)))
-    (clear-ended-drags wm)
-    (settle-restore wm)                        ; new: before the mailbox
-    (run-contained (take-all (wm-mailbox wm)))
-    (case phase
-      ...
-      (t
-       ...
-       (reap-closed-windows wm)
-       (unless (wm-held-p wm)                  ; new condition
-         (adopt-new-windows wm))
-       (tidy-contexts wm)
-       ...))))
+    (unwind-protect                            ; § The publish point
+         (progn
+           (clear-ended-drags wm)
+           (settle-restore wm)                 ; new: before the mailbox
+           (run-contained (take-all (wm-mailbox wm)))
+           (case phase
+             ...
+             (t
+              ...
+              (reap-closed-windows wm)
+              (unless (wm-held-p wm)           ; new condition
+                (adopt-new-windows wm))
+              (tidy-contexts wm)
+              ...)))
+      (publish-state wm))))
 
 (defun release-restore (wm)                    ; the mailbox item main posts
   (unless (wm-stopping wm)
@@ -969,8 +1111,9 @@ it applied."
 ### Applying a restore
 
 `settle-restore` takes the pending state out of the slot first, then calls
-`apply-restore` inside a handler. Whatever happens, the slot is empty
-afterwards, so publishing resumes.
+`apply-restore` inside `handler-case` for `serious-condition`, so a build
+that exhausts the stack counts as a failed restore, as an error does.
+Whatever happens, the slot is empty afterwards, so publishing resumes.
 
 `apply-restore` has two halves. The first builds everything as new values and
 touches no WM state. The second installs them.
@@ -1097,11 +1240,6 @@ and never again.
   but a second seat has no key that is known to survive (DEC-195).
 - **An id of a window that closed before the restart may be reissued**, since
   the minter is seeded only with ids in the file (DEC-193).
-- **An edit that runs in the stop's last sequence is not saved.** `manage`
-  drains the mailbox before it branches on the stop phase, so a command that
-  arrives after the `:requested` sequence still runs, in the `:leaving`
-  sequence, which does not publish (DEC-196). The window is the few
-  milliseconds between the two sequences of a stop.
 
 ### Invariants
 
@@ -1134,7 +1272,9 @@ On a WM without river (`t/fixtures/wm.lisp`), with windows made by
 - *a saved orphan stays an orphan* and keeps its id.
 - *focus is as before*: the focused window, and the active child of a tabbed
   container, in the current and in a hidden context.
-- *a restore into an empty current context clears the seat's focus at river*.
+- *a restore into an empty current context requests `clear_focus`* for the
+  seat. That river then takes the keyboard from the hidden window is checked
+  in the integration test.
 - *an unknown or unbound rule falls back to the default rule*, reported, with
   membership and order kept. The test binds `*rules*` (STD-001).
 - *a rule defined after the WM starts and before the release resolves*: the
@@ -1165,9 +1305,9 @@ DEC-199, DEC-202.
 
 | case | found by | orrery starts | the file | reported |
 |---|---|---|---|---|
-| No usable path: a variable unset, or a runtime directory that is missing or fails the ownership check | `restart-store` | as today: no restore, no saving | none | once, with the reason |
+| No usable store: a variable unset, a runtime directory that is missing or fails the ownership check, or a display that names no socket | `restart-store` | as today: no restore, no saving | none | once, with the reason |
 | No file | `read-restart-state` | fresh | written by the first save | once |
-| Unreadable: not a regular file, an I/O error, a reader error, a malformed header or body | `read-restart-state` | fresh | **set aside** as `.bad` | once, with the reason |
+| Unreadable: not a regular file, over the size bound, an I/O error, a reader error, any other `serious-condition` while reading or decoding (nesting deep enough to exhaust the stack), a malformed header or body | `read-restart-state` | fresh | **set aside** as `.bad` | once, with the reason |
 | Another format | the header | fresh | replaced by the first save | once, with both numbers |
 | Another river session | the header | fresh | replaced by the first save | once |
 | The restore's build half signals | `settle-restore` | fresh, with the contexts made at construction | **set aside** as `.bad` | once, with the condition |
@@ -1184,10 +1324,12 @@ say), the saver reports that as a failing write.
 
 ```mermaid
 flowchart TB
-  P{"usable path?"} -- no --> N["report; run without the feature"]
+  P{"usable path and identity?"} -- no --> N["report; run without the feature"]
   P -- yes --> F{"file exists?"}
   F -- no --> X["report; fresh"]
-  F -- yes --> H{"header reads?"}
+  F -- yes --> Z{"regular file, within the size bound?"}
+  Z -- no --> B
+  Z -- yes --> H{"header reads?"}
   H -- no --> B["report; mark set aside; fresh"]
   H -- yes --> V{"format matches?"}
   V -- no --> X
@@ -1200,6 +1342,17 @@ flowchart TB
 
 The format is checked before the session, and both before the body is read.
 A file from another version or another session is never decoded.
+
+**No file stops a start.** Everything from the open to the decoded state runs
+inside one `handler-case` for `serious-condition` in `read-restart-state`.
+`main` catches only stream and reader errors today, and a file nested deeply
+enough exhausts the control stack inside `read`, which signals a
+`storage-condition`, neither of those. Escaping, it would end the start
+before the file was marked, and the session's restart loop (README) would
+read the same file again on every restart. Caught, it is an unreadable file:
+reported, set aside, and a fresh start. `call-in-wm` already handles stack
+exhaustion this way (`src/session/session.lisp:208`). The size bound, checked
+from `lstat` before the open, keeps the read itself to a known cost.
 
 ### Setting a file aside
 
@@ -1260,8 +1413,18 @@ Session, in a temporary directory:
 - *no file*: fresh, one line.
 - *an unreadable file is set aside*: after the first save, `.bad` holds the
   old bytes and the path holds a valid file.
+- *a file that exhausts the stack is unreadable*: a valid header, then a
+  body nested deeply enough to exhaust the control stack while it stays
+  inside the size bound. `read-restart-state` returns, never signals; the
+  file is reported, set aside after the first save, and a second read finds
+  the new valid file. The test catches any `serious-condition` that escapes
+  and fails on it: a `storage-condition` is not an `error`, and the test
+  framework would not catch it.
+- *a file over the size bound is unreadable* and is not opened.
 - *a path that is not a regular file* is reported and does not block the
   start.
+- *a display that names no socket*: no store, one line, nothing read or
+  written.
 - *a file of another format or session is replaced*, and no `.bad` appears.
 - *a failed restore sets the file aside* (the WM half is in § Restore).
 
@@ -1282,7 +1445,8 @@ nothing else can: a real river, a real restart.
 | pure, model | the handoff | `t/handoff.lisp` |
 | WM without river | `state-snapshot`, `publish-state`, subscribers, the hold, `settle-restore`, `apply-restore`, adoption after a restore | `t/restore.lisp` |
 | session, temporary directory | paths, session identity, `read-restart-state` outcomes, the saver's loop and write, set aside | `t/saver.lisp` |
-| integration, headless river | one restart, end to end; a second river refuses the first one's file | `t/restart-headless.lisp` |
+| integration, headless river | one restart, end to end; focus taken from a hidden window; a second river refuses the first one's file | `t/restart-headless.lisp` |
+| integration, a separate orrery process | recent state within a deadline at the production delay; recovery after a kill | `t/session-script.lisp` |
 
 ### The integration test
 
@@ -1303,8 +1467,9 @@ stops and starts orrery under one headless river.
    the focused window's identifier, so the check does not rest on the codec
    alone.
 4. **Before any stop**, wait for the file and check that it decodes to the
-   recorded state. This is the witness that state reaches disk while orrery
-   runs, which REQ-039's crash criterion needs.
+   recorded state. This shows that state reaches disk while orrery runs.
+   It does not show how soon, or recovery after a kill: those are the
+   process test's (below).
 5. Stop orrery and the saver.
 6. Call `start-restored` again with the same path; release the hold.
 7. Check that the same recordings, taken again, are equal.
@@ -1316,9 +1481,40 @@ the first identity, that under the second `start-restored` reports another
 session and starts fresh. This is the check on the assumption that a new
 river's socket differs.
 
-What the integration test does not show: that river applies a `clear_focus`
-by taking the keyboard from a hidden window. The WM-level test shows the
-request is sent.
+*a restart into an empty context takes the keyboard from the hidden window*.
+This is the case a crash produces when the file lags the session: the saved
+current context is empty, and river's keyboard is on a window that the
+restore hides.
+
+1. Under one headless river, with a restored orrery as above, make a named
+   context with no window current. Wait for the file and copy it aside.
+2. Switch to a context holding a recording window (`spawn-recording-window`,
+   `t/headless.lisp:996`) and focus it. Type a line and check it reaches the
+   window's file: the window has the keyboard.
+3. Stop orrery and the saver. Copy the saved file back over the path, so the
+   file says the empty context is current.
+4. Start again on that path and release the hold. Type a second line.
+5. Check that the second line never reaches the recording window's file. A
+   restore that does not state the focus (no `sent-focus` reset, § Restore,
+   step 7) leaves river's keyboard on the window and fails this check.
+
+*a kill recovers recent state* uses a separate orrery process, since only a
+process can die without the stop's drain. It follows
+`session-script-exits-when-river-dies` (`t/session-script.lisp`): river's
+init command runs `scripts/session`, so the orrery under test is `main` as
+shipped, with the production delay.
+
+1. Launch a headless river with a session whose init file writes orrery's
+   pid, with `XDG_RUNTIME_DIR` set to the test's directory so the state file
+   lands there. Wait for the pid.
+2. Make an edit through the control socket (rename the current context).
+3. Wait for the state file to decode with the new name. Fail if that takes
+   more than 5 s from the edit. REQ-039 asks for "at most a few seconds", and
+   § The saver bounds the age at the delay plus two writes. A saver that
+   ignores its delay, or one that writes only at stop, misses the deadline.
+4. Kill the orrery process with `SIGKILL`. Nothing drains.
+5. In the test image, call `start-restored` on the same path and release
+   the hold. Check that the current context has the new name.
 
 ### Shared support
 
@@ -1330,7 +1526,9 @@ Under `t/fixtures/`, one helper per idea (STD-003):
 - **`with-state-path`**: a per-test path in a fresh temporary directory;
 - **`with-saver`**: a saver on that path with a short delay, stopped on exit;
 - **`with-restored-orrery`**: `start-restored` and its stop, for the
-  integration test.
+  integration test;
+- a **session config home** (`t/fixtures/config-homes/`) whose init file
+  writes orrery's pid, for the kill test.
 
 `identified-window` (`t/fixtures/wm.lisp:237`) already makes a window with
 an identifier.
@@ -1353,7 +1551,11 @@ an identifier.
 - `just perturb` green;
 - a zero-warning build;
 - the existing context-switch timing witness (`t/context-headless.lisp`)
-  run with a saver subscribed, still inside REQ-023's bound;
+  run with a saver subscribed, still inside its existing bound. That
+  witness measures orrery's share only, from river's key event to orrery's
+  `render_finish`. It is a lower bound and does not verify REQ-023 end to
+  end, which DEC-107 assigns to IMP-050. Here it shows only that orrery's
+  share stays within that bound with a publish and a put in every sequence;
 - the layers check (`scripts/layers.lisp`) passing with the new files;
 - by hand, once: in the daily session, `(orrery:stop)` and observe the
   arrangement return (REQ-039's own scenario).
@@ -1368,12 +1570,13 @@ table is the index.
 
 | path | change |
 |---|---|
-| `src/model/restart-state.lisp` (new) | the types (`context-facts`, `window-facts`, `snapshot`, `live-context`, `saved-state`, `saved-context`), `encode-restart-state`, `read-restart-header`, `decode-restart-state`, `saved-state-ids`, `tree-from-saved`, `floating-from-saved`, `snapshot-equal`, the restricted readtable |
+| `src/model/restart-state.lisp` (new) | the types (`context-facts`, `window-facts`, `snapshot`, `live-context`, `saved-state`, `saved-context`), `encode-restart-state`, `read-restart-header`, `decode-restart-state`, `saved-state-ids`, `tree-from-saved`, `floating-from-saved`, `snapshot-equal`, the restricted readtable; the shared domain: `restart-datum-p`, `param-entry-p`, `+restart-state-max-bytes+`, `+restart-state-max-depth+` |
+| `src/model/attributes.lisp` | new `attribute-record-p`; `attribute-value-p` restated over the shared string and list checks |
 | `src/model/handoff.lisp` (new) | the handoff |
-| `src/foreign/statx.lisp` (new) | the `statx(2)` binding: device, inode, change time with nanoseconds |
+| `src/foreign/statx.lisp` (new) | the `statx(2)` binding, following links: file type, device, inode, change time with nanoseconds |
 | `src/model/tree.lisp` | the type `new-window-policy`, beside `policy-position` |
-| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore` and `publish-state` and adopts only when not held; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
-| `src/wm/restore.lisp` (new) | `state-snapshot`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `apply-restore` |
+| `src/wm/wm.lisp` | window slot `identifier`; the id slot gains its one writer, `restore-window-id`; WM slots `pending-restore`, `held-p`, `on-restore-failed`, `quiet-adoption-p`, `published-state`, `state-subscribers`; `manage` calls `settle-restore`, adopts only when not held, and calls `publish-state` in the cleanup of an `unwind-protect` around the whole sequence; `greet-window` taken out of `adopt-new-windows`, which skips closed windows and honours a quiet adoption |
+| `src/wm/restore.lisp` (new) | `state-snapshot`, `contained-snapshot`, `publish-state`, `add-state-subscriber`, `remove-state-subscriber`, `restore-unsettled-p`, `release-restore`, `settle-restore`, `apply-restore` |
 | `src/wm/context.lisp` | `place-in-context` gains `:focus`, so a quiet adoption keeps the anchor and remembers the window; a way to make a context with a given id, ordinal and cell |
 | `src/wm/cell.lisp` | a cell can be made with a given floating list |
 | `src/river/river.lisp` | the `identifier` event handler |
@@ -1384,7 +1587,9 @@ table is the index.
 | `src/session/main.lisp` | `start-restored`; `main` calls it, releases the hold after the init file, and stops the saver |
 | `src/packages.lisp`, `orrery.asd` | the new files and names |
 | `README.md` | the restart paragraph no longer says the layout is lost; the init-file section says its WM-state changes are replaced by a restore and that it must return; the state file's path, the `.bad` file, and how to start fresh |
-| `t/` | per § Verification |
+| `t/` | per § Verification; new files `t/restart-state.lisp`, `t/handoff.lisp`, `t/restore.lisp`, `t/saver.lisp`, `t/restart-headless.lisp` |
+| `t/session-script.lisp`, `t/fixtures/config-homes/` | the kill test, and a session config home whose init file writes orrery's pid |
+| `t/context-headless.lisp` | the timing witness starts orrery through `start-restored`, so a saver is subscribed while it measures |
 
 Nothing in `src/commands/` changes. No command, query or key binding is
 added.
@@ -1398,8 +1603,8 @@ added.
 | ADR-003: pure decisions below, thin appliers above | codec, equality, tree building and the handoff are model code; `src/wm/restore.lisp` gathers and installs; files and threads are session code |
 | ADR-004: a stored tree, derived geometry | only stored state is saved; no geometry; a rule is saved by name and resolved late |
 | ADR-005: a window in many cells | membership is saved per cell; a window's facts are saved once |
-| REQ-039 | § The restart state (criteria 1 to 3), § Restore (criterion 4), § Degraded starts (5), § The file and the saver (6, 7) |
-| REQ-023: key paths under 50 ms | a publish is one pass over contexts, windows and history, and one slot write; encoding and I/O are on the saver thread |
+| REQ-039 | § The restart state (criteria 1 to 3), § Restore (criterion 4), § Degraded starts (5), § The file and the saver (6, 7); criterion 6 is shown by the kill test (§ Verification) |
+| REQ-023: key paths under 50 ms | a publish is one pass over contexts, windows and history, and one slot write; encoding and I/O are on the saver thread. The evidence is orrery's share only (§ Verification); the end-to-end check stays with IMP-050 (DEC-107) |
 | REQ-021: bad input is reported, the session goes on | § Degraded starts |
 | POL-001, POL-002, STD-001 to STD-003 | § Verification |
 
@@ -1418,9 +1623,10 @@ Drafting changed these details. Each keeps its decision's intent.
 | DEC-194 | a fallback rule keeps shape and membership | membership and order; normalisation may collapse the container |
 | DEC-195 | unmatched leaves pruned with the existing removal | dropped while the tree is built: an unmatched leaf has no window to remove |
 | DEC-196 | leaves read off-thread through `window-id` | no window slot is read off the WM thread; facts are copied into the snapshot |
-| DEC-197 | writes a temporary file, renames it | the temporary file is made by `mkstemp`; a failed write is retried |
+| DEC-197 | writes a temporary file, renames it | the temporary file is made by `mkstemp`; a failed write is retried; a text is written only if it decodes |
+| DEC-199 | every bad case becomes a fresh start | a file over the size bound, and any `serious-condition` while reading, are unreadable files |
 | DEC-197, DEC-203 | a SIGTERM is covered by the final write | the saver writes the newest snapshot it has when `main` unwinds; later publishes are lost |
-| DEC-198 | the socket file's identity | read by one `statx` call |
+| DEC-198 | the socket file's identity | read by one `statx` call that follows links; only a socket has an identity, and without one there is no store |
 | DEC-202 | with no file, publishing starts at the first manage | `main` always holds, so publishing starts at the release |
 | DEC-200 | the restore applies on release | not once a stop has been requested; the file is then left as it was |
 | DEC-202 | a kept file is renamed to `.bad` | it is hard-linked to `.bad`, so the path is never absent |
@@ -1431,11 +1637,12 @@ Drafting changed these details. Each keeps its decision's intent.
 | record | change |
 |---|---|
 | ADR-002, REQ-027, SPEC-001 § Concerns | ADR-002 says the mailbox is the only shared state. Name the shared objects as they are: mailbox, gate, reply coordination, the handoff (immutable values only, DEC-197) and the saver's set-aside mark |
-| SPEC-001 § Manage sequence | add `settle-restore` at the start, the condition on adoption, and `publish-state` at the end |
+| SPEC-001 § Manage sequence | add `settle-restore` at the start, the condition on adoption, and `publish-state` at the exit of every sequence, however it ends |
 | SPEC-001 § Startup, § Shutdown | the read, the hold and its release; the saver's stop |
 | DEC-173 (proposed) | its "the feed broadcasts from the write funnel" consequence is superseded by DEC-196 |
 | DEC-085, DEC-090 | ids now cross a process boundary; the file is a second holder of the id format |
 | DEC-193 to DEC-203 | the refinements above, as notes |
+| DEC-196 | note that DEC-204 replaces "never in stop phases": every sequence publishes as it ends |
 | PRD-001 § 6 Startup and Failure | the restore step and its degraded cases |
 | IMP-008 | subscribe to `publish-state`; build no seam of its own |
 | REQ-039 | status, with its coverage evidence |
@@ -1445,9 +1652,6 @@ Drafting changed these details. Each keeps its decision's intent.
 - **A zoom request in the gap** between announcement and restore is
   overwritten by the saved one (§ Restore, Known limits). Accepted as a
   limit; no backlog item.
-- **An edit in the stop's last sequence** is not saved (§ Restore, Known
-  limits). Publishing in the `:leaving` sequence would close it, against
-  DEC-196's wording; left for the review to decide.
 - **A second seat's history** is not restored (IMP-075's scope).
 - **Persistence at the nested REPL**: a non-exiting use of `start-restored`
   already gives it; no command is added for it.

@@ -40,22 +40,30 @@ In scope:
 2. A persisted form of the WM's state (DEC-193): per context its id, ordinal,
    name, new-window policy, `visited-p` and MRU place; each cell's tree and
    SL-016 floating list (leaves naming windows by identifier); per window its
-   identifier, orrery id, floating box and (once SL-015 lands) attributes;
-   the primary seat's focus history. Encoded by a pure, versioned
-   s-expression codec (DEC-194).
+   identifier, orrery id, floating box, attributes and the client's
+   fullscreen and maximise requests (DEC-201); the primary seat's focus
+   history. Encoded by a pure, versioned s-expression codec (DEC-194), whose
+   encoder and decoder share one domain and its size and depth bounds.
 3. A saver thread that writes that form atomically to
    `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.state`, about 1 s after a
-   change, and at stop (DEC-197, DEC-198).
+   change, and at stop (DEC-197, DEC-198). It writes only a text that
+   decodes. Only `main` reads the file and runs the saver; a bare `start`
+   neither restores nor saves (DEC-203).
 4. Restoring at startup: decode and seed the minter at start; apply at the
    first manage after `main` releases its hold once the init file has loaded
    (DEC-195, DEC-200); place each announced window by its identifier; prune
    unmatched leaves.
-5. A publish point at the end of each manage that hands subscribers the old
-   and new immutable snapshot when it changed (DEC-196). Persistence is its
-   first subscriber; the state feed (IMP-008) subscribes later.
+5. A publish point as each manage sequence ends, in every stop phase and
+   whether or not a step failed, that hands subscribers the old and new
+   immutable snapshot when it changed (DEC-196, DEC-204); nothing is
+   published while a restore is pending (DEC-202). Persistence is its first
+   subscriber; the state feed (IMP-008) subscribes later.
 6. Graceful degradation: a missing, unreadable or incompatible file, or one
-   from another river session (by the Wayland socket's identity), means a
-   fresh start, reported, never a failed startup (DEC-199).
+   from another river session (by the identity of the socket the Wayland
+   display names, links followed), means a fresh start, reported, never a
+   failed startup (DEC-199). Any condition while reading, stack exhaustion
+   included, counts as unreadable. An unreadable file, or one whose restore
+   failed, is kept as `.bad` (DEC-202).
 
 ## Non-Goals
 
@@ -80,7 +88,9 @@ In scope:
 - `src/wm/context.lisp`, `src/wm/cell.lisp`: building contexts and cells from
   restored state.
 - `src/model/`: the codec and the one-slot handoff, pure (ADR-003); not
-  shared with `control.lisp` (DEC-194).
+  shared with `control.lisp` (DEC-194). `attributes.lisp` gains a record
+  check.
+- `src/foreign/statx.lisp`: the `statx(2)` binding for the socket identity.
 - `src/session/`: the saver thread; reading at start; `main` holds and
   releases the restore around the init file (DEC-200).
 - `README.md`: drop "their layout is lost"; note init forms that change WM
@@ -90,7 +100,8 @@ In scope:
 ### Risks, assumptions, open questions
 
 - **Q1 Codec sharing.** Settled: not shared (DEC-194).
-- **Q8 Publish point.** Settled: DEC-196.
+- **Q8 Publish point.** Settled: DEC-196, amended by DEC-202 (no publish
+  before the restore) and DEC-204 (every sequence publishes as it ends).
 - **Q2 Write cadence.** Settled: about 1 s after a change, and at stop
   (DEC-197).
 - **Q3 Thread.** Settled: a saver thread; the WM thread only hands off an
@@ -118,7 +129,10 @@ In scope:
   fresh.
 - Integration: under one river, start orrery, build named contexts with
   layouts, stop it, start it again; contexts, names, order, trees and
-  membership are as before.
+  membership are as before. A restart into an empty context takes the
+  keyboard from the hidden window.
+- Integration, a separate orrery process: an edit reaches the file within a
+  few seconds at the production delay, and survives a `SIGKILL`.
 - POL-001 (zero warnings) and POL-002 (default-perturbation run green).
 
 ## Follow-Ups

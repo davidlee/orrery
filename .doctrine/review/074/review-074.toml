@@ -22,7 +22,7 @@ ref   = "SL-017"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "blocker"
 title = "Malformed state can keep the session in a restart loop"
 detail = """
@@ -31,14 +31,32 @@ REQ-039 requires a bad file to be reported and a fresh WM to start. The reader a
 Reproduction on the installed SBCL with the session launcher's noninteractive flags: read a body comprising 200,000 nested lists under with-standard-io-syntax, KEYWORD, *read-eval* nil and the specified restricted readtable. An outer serious-condition handler observed CONTROL-STACK-EXHAUSTED escaping the inner reader-error and stream-error clauses. This is separate from the dispatch macros already excluded. src/session/session.lisp:205–213 explicitly handles the same condition for WM calls.
 
 Inference: a matching header and that body can abort startup before the file is marked or the WM runs. The documented restart loop then tries the same file indefinitely (README.md:201–212). Establish a resource bound and failure containment that classify this as malformed and still reach a fresh start. Include this negative case in the degraded-start check."""
+disposition = "fix-now"
+route = "probe"
+response = """
+Observation accepted: main and the decoder caught only stream and reader errors, and the standard reader recurses per nesting level, so a deep body escapes as a storage-condition before the file is marked. Repaired in design.md (sec-degraded, sec-state): read-restart-state runs everything from the open to the decoded state inside one handler-case for serious-condition, so any such condition is an unreadable file: reported, set aside, fresh start. A size bound (16 MiB, from lstat, before the open) keeps the read to a known cost. settle-restore's handler and the saver loop also catch serious-condition. The degraded-start tests gain the deep-nesting case (valid header, body nested to exhaust the stack within the size bound) and the oversized case.
+Probe. Must hold against any bytes at the state path within the session's runtime directory: deep nesting, oversize, hash forms, truncation, a non-regular file. Need not hold against a writer that changes the file while it is being read, or against heap exhaustion from outside orrery.
+Criterion: read-restart-state on the deep-nesting file returns without signalling, the file is set aside at the first save, and the next read finds a valid file; the test itself catches and fails on any escaping serious-condition. Host phase constraint: the phase that builds read-restart-state, with the degraded-start tests.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Observation accepted: main and the decoder caught only stream and reader errors, and the standard reader recurses per nesting level, so a deep body escapes as a storage-condition before the file is marked. Repaired in design.md (sec-degraded, sec-state): read-restart-state runs everything from the open to the decoded state inside one handler-case for serious-condition, so any such condition is an unreadable file: reported, set aside, fresh start. A size bound (16 MiB, from lstat, before the open) keeps the read to a known cost. settle-restore's handler and the saver loop also catch serious-condition. The degraded-start tests gain the deep-nesting case (valid header, body nested to exhaust the stack within the size bound) and the oversized case.
+Probe. Must hold against any bytes at the state path within the session's runtime directory: deep nesting, oversize, hash forms, truncation, a non-regular file. Need not hold against a writer that changes the file while it is being read, or against heap exhaustion from outside orrery.
+Criterion: read-restart-state on the deep-nesting file returns without signalling, the file is set aside at the first save, and the next read finds a valid file; the test itself catches and fails on any escaping serious-condition. Host phase constraint: the phase that builds read-restart-state, with the degraded-start tests.
+"""
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A stable display symlink can admit state from a different river"
 detail = """
@@ -47,28 +65,62 @@ REQ-039 and DEC-198 require the saved identity to describe the compositor the cl
 Reproduction in /tmp: bind a Unix listener at a pathname and connect via a stable sibling symlink. Close and unlink the listener, bind a second listener at the target, then connect again via the alias. The connections received distinct markers from the two listeners. Device, inode and nanosecond ctime from lstat of the alias were unchanged. A single statx call with no-follow semantics observes the same alias inode.
 
 Inference: all four values compare equal across complete compositor replacements, even with no race between stat and connect. The saved named contexts from river A can be applied under river B even when none of the window identifiers match. The direct-socket test at design.md:1312–1317 cannot distinguish this case. Define whether an alias disables persistence or is identified via the actual socket, and test that contract."""
+disposition = "fix-now"
+route = "probe"
+response = """
+Observation accepted: libwayland connects to DIR/DISPLAY by path, connect follows symbolic links, and a no-follow statx describes the link, which a stable alias keeps across a replaced river. Repaired in design.md (sec-saver, sec-degraded): session-identity follows links, as connect does, and requires the file it ends at to be a socket (stx_mode); with no identity there is no store and restart-store reports why and runs without the feature. DEC-198's refinement row records it.
+Probe. Must hold against a stable link at DIR/DISPLAY whose target socket is unlinked and bound again by a new river between sessions, and against a DISPLAY that names a regular file, a directory or a dangling link. Need not hold against a river replaced between the identity read and the connect, which the design already accepts.
+Criterion: with real Unix listeners, a listener replaced behind a stable link changes the identity, and the same steps read without following give equal identities (the incorrect candidate the test must reject); a non-socket path has no identity. Host phase constraint: the phase that builds session-identity and the statx binding.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Observation accepted: libwayland connects to DIR/DISPLAY by path, connect follows symbolic links, and a no-follow statx describes the link, which a stable alias keeps across a replaced river. Repaired in design.md (sec-saver, sec-degraded): session-identity follows links, as connect does, and requires the file it ends at to be a socket (stx_mode); with no identity there is no store and restart-store reports why and runs without the feature. DEC-198's refinement row records it.
+Probe. Must hold against a stable link at DIR/DISPLAY whose target socket is unlinked and bound again by a new river between sessions, and against a DISPLAY that names a regular file, a directory or a dangling link. Need not hold against a river replaced between the identity read and the connect, which the design already accepts.
+Criterion: with real Unix listeners, a listener replaced behind a stable link changes the identity, and the same steps read without following give equal identities (the incorrect candidate the test must reject); a non-socket path has no identity. Host phase constraint: the phase that builds session-identity and the statx binding.
+"""
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "answered"
 severity = "major"
 title = "Clean shutdown can acknowledge an edit that the restart loses"
 detail = """
 The design calls the requested sequence the last sequence that can change state and promises its snapshot is final (.doctrine/slice/017/design.md:440–443, 738–742). It separately acknowledges that the leaving sequence still executes queued edits after the final publish (design.md:1100–1104, 1448–1450). Current manage drains the mailbox before branching on the captured stop phase (src/wm/wm.lisp:249–261). The control server runs registered commands through call-in-wm and returns the outcome (src/session/control.lisp:32–54), and rename-context mutates saved state (src/commands/commands.lisp:541–546, src/wm/context.lisp:198–210).
 
 Inference: enqueue a rename after the requested sequence publishes and before the leaving sequence drains its mailbox. The client can receive success during a clean shutdown, yet the next process loads the old name. This is an acknowledged mutation under REQ-039. The protocol round trip defines the exposure and carries no milliseconds bound. Preserve the mutation or refuse it before acknowledging success while retaining DEC-196's stop protocol ordering. Exercise the two-phase mailbox schedule in the shutdown test."""
+disposition = "fix-now"
+route = "review"
+response = """
+Observation accepted, verified in src/wm/wm.lisp:249-261: the mailbox drains before the stop-phase branch, and the leaving branch did not publish. Settled by a user decision: DEC-204 (the user chose to publish after the mailbox in every sequence, over refusing edits once a stop is requested). manage now wraps the whole sequence in unwind-protect and calls publish-state in the cleanup, so the leaving sequence publishes the edit and stop-saver's final write writes it. DEC-196 carries the amendment note. Repaired in sec-publish, sec-saver (who stops it), sec-restore (the known limit is removed, the manage sketch aligned) and sec-impact.
+The shutdown test runs the two-phase schedule: request a stop, run the requested sequence, post a rename, run the leaving sequence, and the subscriber sees the new name. F-6 attacks the same publish point and is settled by the same decision; it is routed probe for the failure case.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Observation accepted, verified in src/wm/wm.lisp:249-261: the mailbox drains before the stop-phase branch, and the leaving branch did not publish. Settled by a user decision: DEC-204 (the user chose to publish after the mailbox in every sequence, over refusing edits once a stop is requested). manage now wraps the whole sequence in unwind-protect and calls publish-state in the cleanup, so the leaving sequence publishes the edit and stop-saver's final write writes it. DEC-196 carries the amendment note. Repaired in sec-publish, sec-saver (who stops it), sec-restore (the known limit is removed, the manage sketch aligned) and sec-impact.
+The shutdown test runs the two-phase schedule: request a stop, run the requested sequence, post a rename, run the leaving sequence, and the subscriber sees the new name. F-6 attacks the same publish point and is settled by the same decision; it is routed probe for the failure case.
+"""
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A valid custom rule parameter can make the next save unreadable"
 detail = """
@@ -77,80 +129,168 @@ The encoder drops a parameter entry based on its value, while the decoder requir
 Concrete counterexample: a packaged user rule reads a private CL-USER::GAP key set to 3/5. SBCL reads that key as the intended ordinary symbol with the stated reader bindings. The ratio passes the proposed value filter, while the resulting key fails the proposed decoder.
 
 Inference: the saver can successfully replace the last restoreable file with text its own decoder refuses, resetting the whole arrangement on restart. Define the supported key and value domain at the encoding boundary, including how an out-of-domain entry is reported, and check a user rule with a finite value and non-keyword key. The existing function-valued parameter case does not exercise this seam (design.md:396–407)."""
+disposition = "fix-now"
+route = "dedupe"
+response = """
+Observation accepted: tree-set-param stores any key, the encoder filtered only by value, and the decoder required keyword keys, so the saver could replace the last good file with one its decoder refuses. The defect is two accounts of one domain.
+Dedupe. The encoder's own value filter goes; the surviving owner is one set of codec predicates (restart-datum-p, param-entry-p, and the size and depth bounds) that the encoder filters with and the decoder checks with. An out-of-domain param entry, a non-keyword key included, is left out and noted with its key. Class swept in design.md: attribute records (F-8, now attribute-record-p, shared with the decoder), duplicate names (the decoder no longer counts two unnamed contexts as sharing a name, which live state allows), tree depth and text size (bounds on both sides). For what the encoder cannot filter entry by entry, the saver decodes each text before it writes it and does not write one that fails, so every file it writes decodes for any snapshot. Tests added: a non-keyword key with a ratio value is left out, noted, and the text decodes; two unnamed contexts round-trip; a snapshot whose text does not decode is not written.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "dedupe"
+response = """
+Observation accepted: tree-set-param stores any key, the encoder filtered only by value, and the decoder required keyword keys, so the saver could replace the last good file with one its decoder refuses. The defect is two accounts of one domain.
+Dedupe. The encoder's own value filter goes; the surviving owner is one set of codec predicates (restart-datum-p, param-entry-p, and the size and depth bounds) that the encoder filters with and the decoder checks with. An out-of-domain param entry, a non-keyword key included, is left out and noted with its key. Class swept in design.md: attribute records (F-8, now attribute-record-p, shared with the decoder), duplicate names (the decoder no longer counts two unnamed contexts as sharing a name, which live state allows), tree depth and text size (bounds on both sides). For what the encoder cannot filter entry by entry, the saver decodes each text before it writes it and does not write one that fails, so every file it writes decodes for any snapshot. Tests added: a non-keyword key with a ratio value is left out, noted, and the text decodes; two unnamed contexts round-trip; a snapshot whose text does not decode is not written.
+"""
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "answered"
 severity = "major"
 title = "The pre-stop file check does not establish bounded crash recovery"
 detail = """
 The revised integration test waits for a matching on-disk snapshot while the WM is running. That is a useful witness for periodic saving. It deliberately uses a short delay and then stops both orrery and the saver cleanly (.doctrine/slice/017/design.md:1292–1310). The closure scenario likewise uses orrery:stop (design.md:1349–1359). Neither specifies an elapsed ceiling for a previously unsaved edit under the production cadence or observes recovery after an unclean process exit, as REQ-039 requires.
 
 Negative control: a saver that waits eight seconds with the production delay but follows the short test delay can satisfy the proposed equality checks. Likewise a writer that corrupts the previous file during an interrupted write can pass the clean test. Exercise a separate orrery process under the same live river, observe a recent edit with a bounded deadline, terminate without the stop drain, and verify the recovered state. A controlled interruption around the write boundary should distinguish atomic replacement from an in-place writer. The pre-stop equality test should stay as its own check."""
+disposition = "fix-now"
+route = "control"
+response = """
+Observation accepted: the in-image test proves that state reaches disk while orrery runs, not how soon at the production delay, and not recovery from an unclean exit.
+Control. The incorrect candidates the checks must reject: a saver that ignores its production delay (writes after 8 s, or only at stop), and a writer that truncates and rewrites the path in place. Repaired in design.md (sec-verification, sec-saver): a process test under headless river (t/session-script.lisp), where river's init command runs scripts/session so the orrery under test is main as shipped with the production delay; an edit through the control socket must reach a decodable file within 5 s; the process is then killed with SIGKILL and a new orrery on the same path restores the edit. The saver tests gain an atomic-replacement check: after a write the path has a new inode, and a descriptor opened on the old file still reads the old bytes whole. The pre-stop equality check stays, described as what it shows.
+Host phase constraint: the kill test needs the saver, main's composition and the control socket in place; the replacement test belongs with write-restart-state.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Observation accepted: the in-image test proves that state reaches disk while orrery runs, not how soon at the production delay, and not recovery from an unclean exit.
+Control. The incorrect candidates the checks must reject: a saver that ignores its production delay (writes after 8 s, or only at stop), and a writer that truncates and rewrites the path in place. Repaired in design.md (sec-verification, sec-saver): a process test under headless river (t/session-script.lisp), where river's init command runs scripts/session so the orrery under test is main as shipped with the production delay; an edit through the control socket must reach a decodable file within 5 s; the process is then killed with SIGKILL and a new orrery on the same path restores the edit. The saver tests gain an atomic-replacement check: after a write the path has a new inode, and a descriptor opened on the old file still reads the old bytes whole. The pre-stop equality check stays, described as what it shows.
+Host phase constraint: the kill test needs the saver, main's composition and the control socket in place; the replacement test belongs with write-restart-state.
+"""
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "answered"
 severity = "major"
 title = "A skipped manage sequence can strand an acknowledged edit without a save"
 detail = """
 The draft claims one publish point sees every WM state change, but places it after all ordinary manage steps and send-focus (.doctrine/slice/017/design.md:414–443). In current code, mailbox items run before reconciliation, arrange and focus (src/wm/wm.lisp:249–272). call-in-wm already signals completion of the item before those steps (src/session/session.lisp:205–219). The test helper inject-keymap-failure deliberately makes every later manage fail before arrange (t/headless.lisp:894–903). The river handler can skip the failed event and still sends manage_finish (src/river/river.lisp:6–12, 23–26, src/session/skipping.lisp:40–56).
 
 Inference: establish a good save, inject that failure, then rename a context via the mailbox. The caller receives success, while repeated skipped manage sequences never reach publish or give the saver the rename. A later crash recovers arbitrarily old state even with a healthy filesystem. This is an independent ordinary-sequence case from the stop-only branch. State the capture or rejection policy when a manage fails after mutating the arrangement, and exercise it with the existing fault injection."""
+disposition = "fix-now"
+route = "probe"
+response = """
+Observation accepted, verified: call-in-wm signals completion when the item returns (src/session/session.lisp:205-219), before the ordinary steps, and a failed step is skipped by river's handler, so the sequence never reached publish-state. Settled by the same user decision as F-3, DEC-204: publish-state runs in the cleanup of every sequence, whether or not a step failed. publish-state never signals: building the snapshot is contained, so it cannot replace the step's condition, and state-snapshot drops an occurrence whose cell belongs to no context, so it is total over what a failed step leaves. A snapshot of untidied or part-done state is the live state; a text the decoder would refuse is never written (the saver's read-back check, F-4).
+Probe. Must hold against a step after the mailbox that fails once, and one that fails in every sequence (inject-keymap-failure). Need not hold against a fault inside the mailbox item itself, which run-contained already contains, or against the WM thread being killed.
+Criterion: with every sequence failing after the mailbox, a posted rename reaches the subscriber, and the condition reaching the caller is the step's; a snapshot build made to signal gives one warning and no publish. Host phase constraint: the phase that adds publish-state to manage.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = """
+Observation accepted, verified: call-in-wm signals completion when the item returns (src/session/session.lisp:205-219), before the ordinary steps, and a failed step is skipped by river's handler, so the sequence never reached publish-state. Settled by the same user decision as F-3, DEC-204: publish-state runs in the cleanup of every sequence, whether or not a step failed. publish-state never signals: building the snapshot is contained, so it cannot replace the step's condition, and state-snapshot drops an occurrence whose cell belongs to no context, so it is total over what a failed step leaves. A snapshot of untidied or part-done state is the live state; a text the decoder would refuse is never written (the saver's read-back check, F-4).
+Probe. Must hold against a step after the mailbox that fails once, and one that fails in every sequence (inject-keymap-failure). Need not hold against a fault inside the mailbox item itself, which run-contained already contains, or against the WM thread being killed.
+Criterion: with every sequence failing after the mailbox, a posted rename reaches the subscriber, and the condition reaching the caller is the step's; a snapshot build made to signal gives one warning and no publish. Host phase constraint: the phase that adds publish-state to manage.
+"""
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "The timing witness measures only orrery’s context-switch contribution"
 detail = """
 The binding-rules table claims REQ-023 is met, and the closure item describes the context-switch witness as still inside REQ-023's bound (.doctrine/slice/017/design.md:1392–1403, 1349–1357). The existing timing line explicitly calls it a lower bound that does not verify REQ-023 (t/context-headless.lisp:156–162). It starts at receipt of river's pressed event and ends at orrery's render_finish request (t/headless.lisp:586–592, 673–681). DEC-107 assigns end-to-end context and focus timing to IMP-050.
 
 Keep the saver-enabled regression measurement and its negative controls, and describe the evidence as the narrower context-switch interval. Also make the existing timing test or fixture change visible in code impact, so the new run actually enables persistence."""
+disposition = "fix-now"
+response = """
+Accepted. design.md (sec-verification, sec-impact) now describes the witness as orrery's share only, from river's key event to render_finish, a lower bound that does not verify REQ-023 end to end (DEC-107 assigns that to IMP-050); the REQ-023 row in the binding-rules table says the same. The code-impact table now lists t/context-headless.lisp: the timing witness starts orrery through start-restored, so a saver is subscribed while it measures.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. design.md (sec-verification, sec-impact) now describes the witness as orrery's share only, from river's key event to render_finish, a lower bound that does not verify REQ-023 end to end (DEC-107 assigns that to IMP-050); the REQ-023 row in the binding-rules table says the same. The code-impact table now lists t/context-headless.lisp: the timing witness starts orrery through start-restored, so a saver is subscribed while it measures.
+"""
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "The saved attribute validator has no matching existing checker"
 detail = """
 The decoder delegates saved attributes to the attribute record's own check (.doctrine/slice/017/design.md:340–343), and the code-impact table names no new validation in src/model/attributes.lisp (design.md:1369–1387). The record uses an alist with strings or lists of strings, while the wire-domain value predicate accepts strings and JSON arrays (src/model/attributes.lisp:23–31, 69–79, 103–111). The only record-level check computes byte and key-count bounds by encoding the map (src/model/attributes.lisp:116–118). It does not validate the grammar or key uniqueness.
 
 Inference: reusing the wire check can reject a valid list-valued attribute, and reusing only the bounds check can admit malformed keys or duplicate names. Identify the shared record-domain validator or the adaptation seam, and exercise both the valid saved list value and bounded but invalid entries."""
+disposition = "fix-now"
+response = """
+Accepted, verified in src/model/attributes.lisp: attribute-value-p takes the wire form, where an array is a vector, and within-record-bounds-p checks only size. design.md (sec-state, sec-impact) adds attribute-record-p in attributes.lisp: an alist with keys passing attribute-key-p and distinct, values a string or a list of strings within the same bounds, and within-record-bounds-p. attribute-value-p is restated over the shared string and list checks, so the grammar keeps one home. The decoder uses attribute-record-p. Tests: a list value is accepted; a bad key, a duplicate key, an empty list, an over-long string and a record over the bounds are refused; attribute-value-p is unchanged in behaviour.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted, verified in src/model/attributes.lisp: attribute-value-p takes the wire form, where an array is a vector, and within-record-bounds-p checks only size. design.md (sec-state, sec-impact) adds attribute-record-p in attributes.lisp: an alist with keys passing attribute-key-p and distinct, values a string or a list of strings within the same bounds, and within-record-bounds-p. attribute-value-p is restated over the shared string and list checks, so the grammar keeps one home. The decoder uses attribute-record-p. Tests: a list value is accepted; a bad key, a duplicate key, an empty list, an over-long string and a record over the bounds are refused; attribute-value-p is unchanged in behaviour.
+"""
+
 [[finding]]
 id = "F-9"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "The focus check stops at a protocol request rather than delivered input"
 detail = """
 The real restart integration compares orrery's stored focus and expressly leaves actual clear_focus delivery unverified (.doctrine/slice/017/design.md:1298–1321). The WM-only row claims an empty restored context clears focus at river (design.md:1135–1137). Those checks can pass when local state and the outbound request are correct but a previously focused client still receives key events. River retains keyboard focus across WM teardown (river/Seat.zig:1016–1037) and applies focus requests during its manage finish with separate lock and layer-focus conditions (river/Seat.zig:1116–1152).
 
 Add a real client-side focus witness for the empty-context restart case or narrow the coverage claim. t/headless.lisp:987–1035 already provides recording-window helpers that can witness keyboard delivery independently of the stored history."""
+disposition = "fix-now"
+response = """
+Accepted. The WM-level test is narrowed to what it shows (the restore requests clear_focus). An integration scenario is added (sec-verification): save a file while an empty named context is current, then focus a recording window and show it receives typed text, stop, put the earlier file back, restart, type again, and check the recording window never receives the second line. A restore that does not reset sent-focus leaves river's keyboard on the window and fails the check. The paragraph saying the integration test does not show this is removed.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The WM-level test is narrowed to what it shows (the restore requests clear_focus). An integration scenario is added (sec-verification): save a file while an empty named context is current, then focus a recording window and show it receives typed text, stop, put the earlier file back, restart, type again, and check the recording window never receives the second line. A restore that does not reset sent-focus leaves river's keyboard on the window and fails the check. The paragraph saying the integration test does not show this is removed.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
