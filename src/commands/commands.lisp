@@ -862,6 +862,8 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+g" group-mode)
   ("Super+r" resize-mode)
   ("Super+o" shape-mode)
+  ("Super+z" promote)
+  ("Super+Shift+z" demote)
   ("Super+b" toggle-bar)
 
   ("Super+Next" next-context)
@@ -903,8 +905,6 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+MouseLeft" drag-swap)
   ("Super+MouseRight" drag-resize)
   ("Super+Shift+q" close-window)
-  ("Super+Shift+Return" promote)
-  ("Super+Ctrl+Return" demote)
   ("Super+Escape" *passthrough-keymap*)
 
   ("XF86AudioRaiseVolume" raise-volume)
