@@ -52,7 +52,7 @@ WM, and the commands on top.
 | model | `src/model/focus-history.lisp` | `recent-first`, the arrival order |
 | model | `src/model/selection.lisp` | `arrived-selection`, the outline after carry |
 | WM | `src/wm/context.lisp` | `leave-cell`, `move-container-to-context` |
-| commands | `src/commands/commands.lisp` | `item-to-adjacent`, `move-item`, `carry-item` |
+| commands | `src/commands/commands.lisp` | `item-to-adjacent`, `move-item`, `carry-item`, `outline-arrived` |
 
 The tree already accepts a container wherever it accepts a window:
 `tree-insert` places any item, and removing every window of a container
@@ -106,7 +106,7 @@ what stands in the destination:
 |---|---|
 | two or more children, or a rule that is not transparent | the container, as one child at weight 1 |
 | one child, a window, and a transparent rule | that window alone, at weight 1, keeping its marks |
-| one child, a container, and a transparent rule | that inner container, at weight 1; the outer container and its id are gone |
+| one child, a container, and a transparent rule | what that inner container arrives as, by these same rows, at weight 1; the outer container and its id are gone |
 
 The container's own child carries no marks (`reitem`). Marks of the windows
 inside travel on their children. Weights inside the container travel; the
@@ -160,8 +160,8 @@ lineage, whose windows are all among WINDOWS. Nil when there is none."
 It lives in `src/model/selection.lisp`. Why this finds the arrived item:
 the arriving windows enter as one child, and `tree-insert` always places
 that child in the root or next to an existing item. So every container above
-it holds a window that did not arrive, except the root of an empty
-destination, which is excluded.
+it, below the root, holds a window that did not arrive. The root is never a
+candidate: `butlast` drops it from the lineage.
 
 It gives nil, so no outline, in the two cases DEC-214 names: the windows
 arrived as one window (no container qualifies), and `window` did not arrive
@@ -203,7 +203,7 @@ In `t/selection.lisp`:
 - `arrived-selection` stands for the container the windows arrived as, when
   it is placed in the root, after an anchor inside a nested container, and
   grouped beside a target
-- in an otherwise empty tree it stands for the container, not the root
+- in a tree that held nothing else, it stands for the container
 - nil when the windows arrived as one window
 - nil when the window is not among the arrived windows
 
@@ -423,15 +423,21 @@ MOVE-WINDOW."
 was focused, and keep a moved container outlined (DEC-214)."
   (let ((focus (focused-window))
         (arrived (move-item item context)))
-    (focus-in-context focus context)
-    (when (container-p item)
-      (outline-arrived arrived focus context))))
+    (when (cell-holds-p (context-cell context) focus)
+      (focus-in-context focus context)
+      (when (container-p item)
+        (outline-arrived arrived focus context)))))
 ```
 
 `focused-window` is read before the move. For a window item it is the item,
 so the window path is what `carry-window` does today. For a container it is a
 window inside the container, by construction of the outline. A window the
 destination already held is focused where it is (DEC-213).
+
+The user follows only when the destination holds the focused window
+afterwards. A refused move (a window that is not attachable) leaves it in the
+source, and then carry neither switches nor focuses. `carry-window` has no
+such guard today; `carry-item` adds it for both kinds of item.
 
 | command | calls |
 |---|---|
@@ -465,7 +471,7 @@ What is outlined, by case:
 | what arrived | outline |
 |---|---|
 | the container | the container |
-| an inner container, the outer one having collapsed | the inner container: it is the unit that moved |
+| an inner container, every container above it having collapsed | the inner container: it is the unit that moved |
 | one window | none (DEC-214) |
 | anything, when the focused window was overlap | none (DEC-214) |
 
@@ -492,6 +498,8 @@ on the default keymap or on default variable values (STD-001).
 - after carry when the focused window was overlap, it is focused where it
   was and nothing is outlined
 - with the root outlined, move and carry change nothing and do not switch
+- when the move is refused (a window that is not attachable), carry does not
+  switch, for a container and for a window
 - with a float focused, move and carry act on the float, as before
 - with no outline, move and carry act on the focused window, as before
 - with a container outlined, `attach-to-next-context` attaches the focused
