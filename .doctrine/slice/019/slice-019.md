@@ -45,10 +45,12 @@ From the IMP-080 sketch (each settled with the user unless marked):
    other column (a ring), changing k by one; a hop that would empty its
    column climbs instead, so directional moves never change the number of
    columns. Either master edge moves `:ratio`; both side columns stay equal.
-3. **Entry.** A window entering a centred container moving `:right` lands at
-   the top of the left column, k unchanged (a full column overflows its
-   bottom window to the top of the right column); moving `:left`, it joins
-   the right column. Side layouts keep today's entry.
+3. **Entry.** A window entering from one side joins the top of that side's
+   column if the column will hold a window once it is in, k unchanged (a
+   full column overflows its bottom window to the top of the right column);
+   otherwise it becomes the master (design inq-11). One answer differs from
+   today's: moving `:left` into a master-left stack lands at the top of the
+   stack, not the bottom.
 4. **Master slot may hold a container**, not necessarily an empty one.
    Already possible through `:beside` grouping; pinned by a test.
 5. **Lone master** fills the area, as today.
@@ -89,10 +91,12 @@ and DEC-073 follow at reconcile.
 
 ## Risks, assumptions, open questions
 
-- **SL-017 (locked, planning).** Its codec accepts keyword-keyed,
-  plain-data params, so DEC-206's nested entries need no format change. Its
-  saved new-window-policy type must admit `:first-in-focused`: CHR-024,
-  done by whichever slice lands second.
+- **SL-017.** DEC-206's per-rule entries change the saved shape of params,
+  so this slice bumps the restart-state format number (SL-017's rule for
+  every shape change), filters unsaveable params inside an entry, and checks
+  the entry shape on decode. The saved new-window-policy check reads the
+  `new-window-policy` type, so adding `:first-in-focused` there covers it;
+  this slice adds the round-trip test and closes CHR-024.
 - **Handler vocabulary.** Settled by DEC-205: a tagged `(:replace C)`,
   guarded by `same-members-p`, distinct from DEC-028's move-edge convention.
 - **Entry overflow** is the user's pick "for now"; it may change.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 206
+slug = "rule-owned-params"
+title = "Rule-owned params: a container holds one params entry per rule; a rule sees only its own"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-07"
+updated = "2026-12-07"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-023: tree-set-rule keeps a container's flat params plist across rule switches (so master-stack's :ratio survives overlay), but unrelated rules then read each other's keys (a :ratio 2 left by one rule breaks master-stack). SL-019 adds :left-max, widening the hazard. SL-017's locked codec accepts params whose entries are a keyword key and a plain-data value (param-entry-p)."
+choice = "A container's params are a plist of per-rule entries, (:master-stack (:ratio 1/3 :left-max 2) :tabbed (:bar-height 20)), keyed by a keyword naming the rule (mapping: inq-3). One accessor, rule-params, gives the entry for the container's current rule; the rule function, its handlers and reserve function receive that entry as their params, so the rule signature (children params rect active) and every (getf params ...) reader are unchanged. tree-set-param (key value) writes into the current rule's entry. A rule switch touches no entry, so switching back finds its params intact."
+alternatives = ["Rule-prefixed flat keys (:master-stack-ratio): protection by naming convention only; every key repeats its rule"]
+rationale = "Isolation by construction, not convention; survival across rule switches is free; readers and the rule signature (REQ-034) do not change. The nested entries are plain data to SL-017's codec, but the saved shape of params changes, so the restart-state format number goes up (SL-017's rule for every shape change); see SL-019's design, Rule-owned params."
+consequences = ["Entries of rules no longer in use persist until the container dies (bounded by the number of rules)", "Params deliberately shared across rules need a separate mechanism later; none exist today", "plan.lisp passes rule-params, not container-params, to rules and reserve functions"]
+decided_by = "user"
+decided_on = "2026-12-07"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-019"
