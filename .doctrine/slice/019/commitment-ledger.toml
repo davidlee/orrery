@@ -2516,3 +2516,21 @@ proves = ["PHASE-05/EX-2"]
 [[proof]]
 criterion = "PHASE-05/VA-1"
 proves = ["PHASE-05/EX-4"]
+
+[[variance]]
+commitment = "C-23"
+class = "realisation"
+change = "rule-params-key, rule-params and container-with-rule-params (C-23..C-25) are defined in src/model/tree.lisp beside the params type, not src/model/rule.lisp: rule.lisp compiles before tree.lisp (tree.lisp inlines rule-traits accessors), and calling container's struct accessors before its defstruct draws SBCL's not-inlined style warning (POL-001). They remain the only code that knows the entry layout (VA-1 grep)."
+basis = "sub-orchestrator C1 decision, notes § Autonomy log PHASE-01"
+phase = "PHASE-01"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-57"
+class = "realisation"
+change = "t/fixtures/saver.lisp is unchanged: left-out-params stays the flat plist (:ratio 3/5 :hook #'car) because windows-snapshot splices it into a tree literal, which wraps it under :share-h. The function-valued param already sits inside an entry and reaches the encoder's per-param filter; only header-literal in t/fixtures/restart-state.lisp needed the format change."
+basis = "PHASE-01 migration run (pi), checked by C1"
+phase = "PHASE-01"
+retires = false
+successor = ""
