@@ -1402,7 +1402,7 @@ attached to another enters that one's tree, unmarked, as today.
 Three things read what is under the pointer: the press that starts a drag,
 the swap drag's target outline, and the swap's drop. They read one function,
 today `hit-tile`. It keeps its name, and "tile" keeps its meaning in the
-plan: a window entry's placement rect, a float's included.
+plan: a window entry's rect in the plan, a float's included.
 
 ```lisp
 (hit-tile plan point)
@@ -1413,13 +1413,22 @@ plan: a window entry's placement rect, a float's included.
   ;;      PLAN's history, then the earliest in plan order (as today).
 ```
 
-**The boundary is the planned rect.** A hit is decided on the placement rect
-the plan gave, for a float as for a tile, and never on what the client drew.
+**The boundary is the drawn rect.** A hit is decided on what orrery draws for
+the window — `hit-rect`: the placement rect the plan gave, grown by every ring
+the style draws around it, reserved or not, the placement itself under no style
+— for a float as for a tile, and never on what the client drew (IMP-112). What
+is not drawn is not hit. The rings lie outside the placement, so a press on a
+window's own border is a press on the window, which is where a resize is
+grabbed and, on a float at its floor, much of what is left of it. The gap
+between the window and its tile's edge is drawn by nothing and stays dead; the
+shadow lies below the window and outside the drawn border, and is nobody's.
+
 River lets a client take a size other than the one proposed. A smaller
-client is centred in its rect, and the space around it still hits. A larger
-one is put at the rect's origin and overflows it; a point on the overflow,
-outside the rect, does not hit the float, and reaches whatever the plan has
-beneath. A float therefore blocks a drag exactly over its planned rect.
+client is centred in its rect, and the space around it still hits, since the
+drawn rect holds the placement. A larger one is put at the rect's origin and
+overflows it; a point on the overflow, outside the drawn rect, does not hit the
+float, and reaches whatever the plan has beneath. A float therefore blocks a
+drag over everything drawn for it and nothing more.
 The drags on floats (IMP-109, IMP-111) inherit this boundary as it is.
 
 Rule 2 is today's rule, kept as it is. Taking the last entry in plan order
@@ -1627,7 +1636,7 @@ It differs from `:window` in two places, both in `give-chrome-role`;
 
 A shadow is therefore outside the float for the pointer on both sides: river
 sends its pixels to whatever lies beneath, and orrery's own hit test reads
-the planned rect (§ The pointer).
+the drawn rect, the border box, which the shadow lies outside (§ The pointer).
 
 Below the window is the right place for three reasons. The shadow can never
 cover the window's own content, even where a client overflows its rect. A
@@ -1698,9 +1707,9 @@ this table is the index.
 | Path | Change |
 |---|---|
 | `src/model/geometry.lisp` | new `scale-rect`, `rect-fraction`, `clamp-offset` |
-| `src/model/style.lisp` | new style values `float-offset`, `float-margin`, `float-shadow`, with their checks; `style-with` carries all three, so `set-style` of another value keeps them |
+| `src/model/style.lisp` | new `rings-width` (IMP-112); new style values `float-offset`, `float-margin`, `float-shadow`, with their checks; `style-with` carries all three, so `set-style` of another value keeps them |
 | `src/model/tree.lisp` | new `floated`, `unfloated`, `floating-windows`, `floating-entry`, `occurrence-marks`, `with-occurrence-marks`, `without-windows`, `recent-tile` |
-| `src/model/plan.lisp` | plan slots `tree` and `floating`; `plan-with`, `plan-current-p`; new `padded-area`, `item-entries`, `leaf-insets`, `leaf-outset`, `floating-tile`, `show-floating`, `unsendable-float`, `plan-layer`, `active-occurrence`, `lifted-box`; `show-zoom`, `zoom-placement` and `hit-tile` changed; `render-operations` loses `:top` |
+| `src/model/plan.lisp` | plan slots `tree` and `floating`; `plan-with`, `plan-current-p`; new `padded-area`, `item-entries`, `leaf-insets`, `leaf-outset`, `floating-tile`, `show-floating`, `unsendable-float`, `plan-layer`, `active-occurrence`, `lifted-box`, `hit-rect`; `show-zoom`, `zoom-placement` and `hit-tile` changed; `render-operations` loses `:top` |
 | `src/model/neighbour.lisp` | `plan-neighbour` keeps to the starting window's layer |
 | `src/model/drag.lisp` | `drag-live-p` passes the floating input; `drag-target` answers nil on a float |
 | `src/model/chrome.lisp` | new `shadow-key`, `shadow-strip-rects`, `shadow-strips`, `raise-operations`; `desired-chrome` and `chrome-key-window` extended |

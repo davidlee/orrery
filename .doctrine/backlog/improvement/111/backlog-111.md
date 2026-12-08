@@ -150,6 +150,29 @@ places, plus the insets the tile spends around it — and `resized-tile` and
 default style. The floor is still a resize's; a box stored smaller is displayed
 as stored, and SL-016's design (§ Sizing and moving a float) says so.
 
+### The floor, as reported and as verified (2026-12-08)
+
+After `rpxqwlvu`, the user reports a squeezed float is "still the same", with a
+crop showing a window about 94 by 81 px inside a 3 px ring — a tile about 108 by
+95, well above the floor, not a window at its least. No repro so far.
+
+What is verified here:
+
+- the model, by both paths. Thirty `shrink-right` then thirty `shrink-down` on a
+  float under a 7 px-inset style leaves a placement of 10 by 10, visible;
+  `a-dragged-edge-shrinks-the-float-no-further-than-the-floor` walks the
+  pointer's own path (`resized-box` → `floating-tile` → `leaf-placement`) to the
+  same 10 px window.
+- that a floor is a resize's: a box stored smaller shows as stored.
+
+So either the running build predates the change, or the repro is other than a
+drag to the floor. Open until the repro is in hand.
+
+A neighbouring defect, found in the same test: a press on the float's *border* —
+the part most visible once it is small — hit nothing at all, since `hit-tile`
+read the placement and not the drawn rect (IMP-112, resolved). A border press now
+starts the drag, so a small float is grabbable by its ring.
+
 ## After this
 
 IMP-091 keeps: resize (now done here), the parent rule, dialogs floating by

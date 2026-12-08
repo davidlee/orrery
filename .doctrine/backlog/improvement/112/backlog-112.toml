@@ -1,0 +1,26 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 112
+slug = "the-pointers-hit-area-is-the-drawn-rect-a-windows-own-rings-are-pressable"
+title = "The pointer's hit area is the drawn rect: a window's own rings are pressable"
+kind = "improvement"
+status = "resolved"
+resolution = "fixed"
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = ["area:input"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "SL-016"
