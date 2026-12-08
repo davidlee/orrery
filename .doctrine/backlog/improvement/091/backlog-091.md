@@ -1,5 +1,9 @@
 # IMP-091: Floating interaction: modifier-drag move and resize, dialogs and parented windows float by default
 
+Criterion 2's pointer resize and the keyboard move/grow commands have
+moved to IMP-111, which is the next step here; what stays is criterion
+3, the initial placement and the dimension hints below.
+
 Slice B of the floating split agreed on 2026-12-07. Slice A is SL-016, which
 adds the floating model, plan entries and the toggle. This item covers what is
 left of PRD-001 REQ-016:

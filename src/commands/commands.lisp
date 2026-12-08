@@ -984,7 +984,8 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+f" toggle-fullscreen)
   ("Super+m" toggle-maximized)
   ("Super+v" toggle-floating)
-  ("Super+Alt+v" focus-other-layer)
+  ("Super+Shift+v" focus-other-layer)
+  ("Super+Alt+v" focus-other-layer) ; easier because home row mods
   ("Super+w" cycle-rule)
   ("Super+Shift+w" cycle-root-rule)
   ("Super+i" select-parent)
