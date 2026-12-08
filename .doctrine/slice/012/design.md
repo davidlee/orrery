@@ -38,7 +38,7 @@ flowchart TB
     AD[post work to the mailbox]
   end
   subgraph l5["L5 commands"]
-    CMD[drag-resize · drag-swap · swap-last]
+    CMD[drag-resize · drag-under-pointer · swap-last]
   end
   subgraph l2["L2 wm"]
     SEAT[seat: drag · pointer-position]
@@ -78,7 +78,8 @@ sequenceDiagram
   participant O as orrery (manage)
   U->>R: Super + press left button over window A
   R->>O: pointer_position(x, y), pressed (binding)
-  O->>O: run drag-swap: guards pass, hit A in the rendered plan
+  O->>O: run drag-under-pointer: guards pass, A hit in the rendered plan
+  O->>O: the press takes focus A; the drag holds a fresh plan of that state
   O->>R: op_start_pointer
   loop pointer moves
     R->>O: op_delta(dx, dy)
@@ -107,6 +108,12 @@ drops across cells, focus-follows-mouse, touch, and client-requested moves.
 A grab that is already active when the session locks lasts until unlock: river
 holds back pointer-operation requests while locked (DEC-134, ISS-012).
 
+Amended after the slice landed (IMP-109, dragging floats): the drag gained the
+`:move` kind, a press over a window takes the focus whether or not a drag
+follows it, `drag-swap` became `drag-under-pointer`, and the drag holds a plan
+re-evaluated after that press rather than the one render drew. The sections
+below say how it works now.
+
 <!-- doctrine:section sec-governance -->
 ## Governing rules
 
@@ -129,7 +136,7 @@ repeated here.
 | DEC-020 Absent window changes nothing | Every drag edit and `swap-last` is a no-op when its window is gone. |
 | DEC-023, DEC-024 Lineage edits; weights within a container | `tree-swap-items` is three `replant`s through a placeholder. `tree-swap` keeps DEC-024's weight-travels rule; the place-and-weight swap is new and separate (DEC-124). |
 | DEC-028 Edge climb, delta as a fraction | Drag resize calls `tree-move-edge` unchanged; pixels are divided by the extent of the container that owns the edge (DEC-123). |
-| DEC-032 Fresh plans for key commands | Unchanged for keys. Pointer input reads the stored plan as rendered, a recorded exception (DEC-128). |
+| DEC-032 Fresh plans for key commands | Unchanged for keys. The pointer's hit test reads the stored plan as rendered, a recorded exception (DEC-128); the drag it starts then keeps a fresh plan (§ The pointer target). |
 | DEC-058 Pending switch | A click during a pending switch discards it first (DEC-132). |
 | CON-001 Pointer actions have keys | Resize: `grow-*`, `shrink-*`. Swap: `swap-last`. Click focus: focus keys now also reclaim the keyboard (DEC-129). |
 | POL-001 Zero warnings | Applies as usual. |
@@ -188,11 +195,11 @@ The drag itself is an immutable L1 value (`src/model/drag.lisp`, new):
 
 ```lisp
 (defstruct (drag (:copier nil))
-  (kind nil :read-only t)        ; :resize or :swap
+  (kind nil :read-only t)        ; :resize, :swap or :move
   (cell nil :read-only t)        ; the cell it acts on, compared with EQ only
   (window nil :read-only t)      ; the grabbed window
   (start nil :read-only t)       ; (x . y) where the button went down
-  (plan nil :read-only t)        ; the rendered plan at the grab, with its inputs
+  (plan nil :read-only t)        ; the plan of the state the grab leaves, with its inputs
   (edges '() :read-only t)       ; resize only: see § Drag resize
   (last-tree nil :read-only t)   ; the tree the drag last wrote (initially the plan's)
   (point nil :read-only t))      ; start + latest delta, for the swap outlines
@@ -201,14 +208,16 @@ The drag itself is an immutable L1 value (`src/model/drag.lisp`, new):
 Updates return a new value (`drag-moved drag dx dy`, `drag-wrote drag tree`);
 the seat slot is replaced. The start tree and every other plan input (area,
 focus history, style) come from `drag-plan`, so the geometry the drag reads
-and the inputs it checks against are the same by construction (DEC-133).
+and the inputs it checks against are the same by construction (DEC-133). The
+slot's plan is not the rendered one: the grab re-evaluates it after the press
+takes the focus, for the reason § The pointer target gives.
 
 ### Lifecycle
 
 ```mermaid
 stateDiagram-v2
   [*] --> Idle
-  Idle --> Running: drag-resize / drag-swap, all guards pass<br/>→ send op_start_pointer
+  Idle --> Running: drag-resize / drag-under-pointer, guards pass<br/>press takes focus → send op_start_pointer
   Idle --> Idle: a guard fails → nothing (guard 1: refused)
   Idle --> Ending: op_delta with no drag<br/>(river still holds an earlier grab)
   Running --> Running: op_delta, drag live<br/>resize: write the tree · swap: move the outlines
@@ -219,8 +228,8 @@ stateDiagram-v2
   Ending --> [*]: seat removed
 ```
 
-**Start.** `drag-resize` and `drag-swap` are commands of no arguments. They
-start a drag only when every guard holds; otherwise they do nothing:
+**Start.** `drag-resize` and `drag-under-pointer` are commands of no arguments.
+They start a drag only when every guard holds; otherwise they do nothing:
 
 1. The command runs from a **button** binding's press (DEC-126). `run-target`
    binds a new special `*press*` to the key or button that fired, beside
@@ -245,23 +254,53 @@ start a drag only when every guard holds; otherwise they do nothing:
 5. A visible tile of that plan contains the position. Its window is the
    grabbed window.
 
-Then the seat's slot gets a fresh `drag` and orrery sends `op_start_pointer`.
-Both happen in the same manage sequence, because the press closure runs there.
+Guards 4 and 5 are what the hit test answers, so a press that passes them is a
+press on a window of the plan on screen; one that fails them names no window,
+so there is nothing to focus either.
+
+**The press takes the focus.** A drag command is a binding, and river reports
+`window_interaction` only for a press no binding claims (§ Click focus and
+take-focus). The press is nonetheless a press on the grabbed window, so
+`click-focus` runs once the site has found it, before the kind decides whether
+a drag follows: an unfocused float comes forward, and a press the gesture has
+nothing for is not a dead one.
+
+**The site gives the kind.** Each command carries a request, `:resize` or
+`:swap`; the site decides what that request can do there (`site-drag`). A tiled
+window gives the request, with the edges its resize would move
+(`resize-edges`), or nothing when no edge can move. A float is dragged rather
+than swapped, so a `:swap` request over one gives a `:move`, and it has no edge
+a resize could move, so a `:resize` request over one gives nothing. The drag's
+`kind` is what the site gave, never the raw request; a site that gives nothing
+stores no drag and sends nothing.
+
+**A `:move` step** writes the grabbed float's box (`move-float`): the box
+`drag-plan` shows it in, moved by the total delta and clamped to keep the
+style's float margin inside the step's area (`moved-box`), so the float follows
+the pointer and stops at the margin without changing size.
+
+When the site gives a kind, the seat's slot gets the fresh `drag`, and orrery
+sends `op_start_pointer` for it. Both happen in the same manage sequence,
+because the press closure runs there.
 
 **Liveness.** One pure predicate decides whether the drag's premises still
 hold (DEC-127, DEC-130, DEC-131, DEC-133):
 
 ```lisp
-(defun drag-live-p (drag &key cell tree area history style locked-p window-closed-p)
-  "True when DRAG may still act: CELL is DRAG's cell, TREE is EQ the tree it
-last wrote, AREA, HISTORY and STYLE equal the plan's, the WM is not LOCKED-P
-and its window is neither WINDOW-CLOSED-P nor absent from TREE.")
+(defun drag-live-p (drag &key cell tree floating area history style camera
+                                 locked-p window-closed-p)
+  "True when DRAG may still act: CELL is DRAG's cell, the WM is not LOCKED-P
+and its window is neither WINDOW-CLOSED-P nor gone. A move's premise is its
+float, in FLOATING, which every step rewrites; a resize's and a swap's is the
+plan they were evaluated with: TREE is EQ the tree it last wrote, FLOATING,
+AREA, HISTORY, STYLE and CAMERA equal the plan's, and its window is in that
+tree.")
 ```
 
-The L2 caller passes the current cell, that cell's tree, the other plan
-inputs exactly as `plan-inputs` chooses them (`wm-area`, the primary seat's
-focus history in the cell, `*style*`), `wm-locked-p` and the window's
-`closed-p`. Each fails for a reason found in
+The L2 caller passes the current cell, that cell's tree and floating input,
+the other plan inputs exactly as `plan-inputs` chooses them (`wm-area`, the
+primary seat's focus history in the cell, `*style*`, the cell's camera),
+`wm-locked-p` and the window's `closed-p`. Each fails for a reason found in
 review:
 
 | Fails when | Because |
@@ -272,6 +311,12 @@ review:
 | the focus history differs from the plan's (`equal`) | it picks each container's active child, which decides which tab is visible and may decide a rule's rects (SPEC-002), so tiles, the hit tie-break and resize extents could all change with the tree untouched |
 | `locked-p` | no drag may outlive a lock (its `op_end` waits for unlock) |
 | the window is closed or gone | `closed` arrives before the mailbox; reap runs after it |
+| the float is gone from the floating input (a move) | the move's only premise: another edit took the float away, and a move rewrites only its box |
+
+The kinds read different premises. A `:resize` or `:swap` needs the tree it last
+wrote and the plan inputs it was evaluated with; a `:move` rewrites its float's
+box on every step, so its premise is only that the float is still in the cell's
+floating input.
 
 **Where liveness is checked.** Before every edit, in the `op_delta` and
 `op_release` work, and in a new manage step, `settle-drags`. That step runs
@@ -366,8 +411,10 @@ headless gesture test checks it.
 - At most one drag per seat. `op_start_pointer` is sent only from Idle, never
   in the manage sequence that sent that seat's `op_end`, and never in a
   sequence in which river reported an operation for the seat.
-- Every drag edit is a function of `drag-plan`'s tree and the total delta, so
-  replaying the same deltas gives the same tree.
+- A resize edit is a function of `drag-plan`'s tree and the total delta, so
+  replaying the same deltas gives the same tree. A move is a function of
+  `drag-plan`'s box, the total delta and the area and style the step is shown
+  in (its clamp), so the same deltas replay the same boxes.
 - A drag never edits a cell other than its own, nor a tree it did not write.
 
 <!-- doctrine:section sec-buttons -->
@@ -554,6 +601,21 @@ The work runs in the mailbox, so the current cell is the one current when the
 sequence starts. `take-focus` writes the focus history, which voids the
 selection (DEC-104), exactly as a focus key does.
 
+### The press over a window
+
+river reports `window_interaction` only for a press **no binding claims**. A
+press over a window with Super held is claimed by `drag-under-pointer` or
+`drag-resize`, so no interaction arrives for it and the click path above never
+runs. Since the press is still a press on that window, `start-drag` calls the
+same `click-focus`, once the site has found the window and before the kind
+decides whether a drag follows (§ The drag session, Start). Two consequences:
+
+- A press the gesture has nothing for still focuses. A `:resize` over a float
+  starts no drag and still brings the float forward; the press is not dead
+  merely because no drag acts on it.
+- A float comes to the front by taking the focus, because floats stack by focus
+  recency. The raise needs no ordering code.
+
 <!-- doctrine:section sec-target -->
 ## The pointer target
 
@@ -562,14 +624,24 @@ hits, which plan the hit reads, and when that plan may be trusted. One rule
 serves the grab, the swap outlines on each `op_delta`, and the drop (DEC-128,
 DEC-133).
 
-### Why the stored plan, not a fresh one
+### Why the hit reads the stored plan
 
 Key commands evaluate a fresh plan (DEC-032), because they act on the layout
 as it is now. The pointer acts on what the user sees, which is the plan last
-rendered. Pointer input therefore reads the cell's stored plan (`cell-plan`),
-a recorded exception to DEC-032. The stored plan may be stale: a manage step
-may have changed the tree, the area or the style since render. So the grab
-checks that it is current first.
+rendered. The hit test therefore reads the cell's stored plan (`cell-plan`), a
+recorded exception to DEC-032. The stored plan may be stale: a manage step may
+have changed the tree, the area or the style since render. So the grab checks
+that it is current first.
+
+What the drag *keeps* is a fresh plan. The press takes the focus
+(§ Click focus and take-focus) and the focus history is one of the inputs
+`plan-current-p` compares, so a drag carrying the rendered plan would be dead
+at its first step: `settle-drags` runs after the next `arrange`, finds the
+history it was evaluated with changed, and ends the drag the press just
+started. So `drag-plan` is `(fresh-plan wm cell)`, evaluated after the focus
+moved: the plan of the state the grab leaves, which `arrange` stores later in
+the same sequence. The hit test reads what the user saw; the drag reads the
+inputs it will be compared against.
 
 ### A plan records its inputs
 
@@ -632,17 +704,23 @@ translation is needed.
 The overlap rule is a deliberate tie-break, not a model of river's stacking.
 It reads the focus from the plan's own inputs, never live focus, so one plan
 and one point always give one window. No built-in rule produces overlapping
-visible tiles, but a configured rule may (SPEC-002). Revisit it when
-floating windows arrive (IMP-053).
+visible tiles, but a configured rule may (SPEC-002).
+
+A float hits before any tile, and the topmost float hits first: `plan-tiles`
+keeps floats after the tiles, least recently focused first, so the last float
+holding the point is the one in front (IMP-109). A float covers the tile under
+it, which is what the user sees.
 
 ### Where each use reads the plan
 
 | Use | Plan | Point |
 |---|---|---|
-| grab (drag start) | the cell's stored plan, after the currency checks; it becomes `drag-plan` | seat's `pointer-position` |
+| grab hit test | the cell's stored plan, after the currency checks | seat's `pointer-position` |
+| `drag-plan` | `fresh-plan` of the current cell, read after the press takes the focus | — |
 | swap outlines (render) | `drag-plan` | `drag-point` |
-| drop (`op_release`) | `drag-plan` | `drag-point` |
+| drop (`op_release`) | `drag-plan`, checked against `fresh-plan` | `drag-point` |
 | resize extents | `drag-plan`'s container entries | — |
+| a float's move | `drag-plan`'s box for the float, in the step's area and style | `drag-point` |
 
 After the grab, every use reads `drag-plan`. While the drag is live, every
 input of `drag-plan` except the tree is unchanged, so its tiles are what render
@@ -778,9 +856,11 @@ accepted risk (IMP-054), revisited only if live use shows it.
 <!-- doctrine:section sec-swap -->
 ## Drag swap and swap-last
 
-`Super+MouseLeft` and a drag picks a window up. Nothing moves until release.
-Meanwhile two outlines show the grabbed window and the window under the
-pointer. Releasing over another window exchanges the two (DEC-122, DEC-124).
+`Super+MouseLeft` and a drag takes what is under the pointer. Over a tiled
+window it picks the window up: nothing moves until release, and meanwhile two
+outlines show the grabbed window and the window under the pointer. Releasing
+over another window exchanges the two (DEC-122, DEC-124). Over a float the
+same press drags the float with the pointer (§ The drag session, Start).
 `swap-last` is the key twin.
 
 ### The edit
@@ -931,7 +1011,7 @@ The root keymap (`src/commands/commands.lisp`, `*root-keymap*`) gains three
 bindings (DEC-125):
 
 ```lisp
-("Super+MouseLeft" drag-swap)
+("Super+MouseLeft" drag-under-pointer)
 ("Super+MouseRight" drag-resize)
 ("Super+Shift+Tab" swap-last)
 ```
@@ -974,12 +1054,12 @@ holds state, adapters only post, L5 commands are thin.
 | `src/model/chrome.lisp` | L1 | `rect-outline` from `selection-outline`; `swap-outlines`; `desired-chrome` takes `drag` |
 | `src/wm/seat.lisp` | L2 | seat slots `pointer-position`, `drag`, `sent-cursor-theme`; `take-focus`, `click-focus` |
 | `src/wm/wm.lisp` | L2 | slots `locked-p`, `rendered-cell`; `manage` clears `:ending` slots first, runs `settle-drags` right after `arrange`, and `reconcile-cursor-themes`; `render` records the cell; `wm-desired-chrome` passes the running swap drag, whichever seat holds it |
-| `src/wm/drag.lisp` (new) | L2 | `start-drag`, `drag-step`, `drag-finish`, `settle-drags`, `end-drag` (sends `op_end`, slot `:ending`) |
+| `src/wm/drag.lisp` (new) | L2 | `start-drag`, `drag-start-site`, `site-drag`, `move-float`, `drag-step`, `drag-finish`, `settle-drags`, `end-drag` (sends `op_end`, slot `:ending`) |
 | `src/wm/cell.lisp` | L2 | `*cursor-theme*` |
 | `src/wm/bindings.lisp` | L2 | `*press*`; `run-target` binds it; object creation and destruction dispatch on key or button |
 | `src/wm/mode.lisp` | L2 | a committing `leave-mode` forgets the sent focus |
 | `src/river/river.lisp` | adapter | `pointer_position`, `op_delta`, `op_release`, `window_interaction`, `session_locked`, `session_unlocked`, `river_pointer_binding_v1.pressed`; shared `post-press` |
-| `src/commands/commands.lisp` | L5 | `drag-resize`, `drag-swap`, `swap-last`; focus commands call `take-focus`; three root bindings |
+| `src/commands/commands.lisp` | L5 | `drag-resize`, `drag-under-pointer`, `swap-last`; focus commands call `take-focus`; three root bindings |
 | `src/session/session.lisp` | session | `*cursor-theme*`; `spawn` exports `XCURSOR_THEME`, `XCURSOR_SIZE` |
 | `src/packages.lisp` | — | exports for the above |
 | `orrery.asd` | — | `drag` files; new test files; the test system's generated `unstable/wlr-virtual-pointer-unstable-v1` protocol |
@@ -1087,8 +1167,8 @@ The session tests drive `manage` with fixture WMs and recorded requests
 ### Headless tests (real river)
 
 Gestures run inside `with-held-modifiers`. They use the real bindings,
-`Super+MouseRight` → `drag-resize` and `Super+MouseLeft` → `drag-swap`, which
-each test binds itself (STD-001).
+`Super+MouseRight` → `drag-resize` and `Super+MouseLeft` → `drag-under-pointer`,
+which each test binds itself (STD-001).
 
 The observer (`*observer*`) records `op_delta`, `op_release` and each
 `manage_start`. Each gesture's final waypoint changes the outcome. That

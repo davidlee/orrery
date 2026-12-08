@@ -36,7 +36,7 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    button is its own type beside `key` (DEC-113); only object creation
    dispatches on type (DEC-114).
 3. **Drag session (DEC-120).** A per-seat drag slot. Bindable commands
-   `drag-resize` and `drag-swap` start it in manage, at the seat's pointer
+   `drag-resize` and `drag-under-pointer` start it in manage, at the seat's pointer
    position (a new seat slot fed by `pointer_position`), and send
    `op_start_pointer`. Each `op_delta` recomputes the edit from the start tree.
    If the cell's tree is no longer the one the drag last wrote, the drag ends
@@ -72,7 +72,7 @@ CON-001 (every pointer action has a key binding) applies. Resize already has
    Lisp variable (name and size), so the cursor river draws during a drag
    matches the user's theme (the user's choice, from umbriel's `input.toml`).
    `spawn` exports `XCURSOR_THEME`/`XCURSOR_SIZE` when it is set (DEC-116).
-7. **Default bindings (DEC-125).** Root keymap: `Super+MouseLeft` drag-swap,
+7. **Default bindings (DEC-125).** Root keymap: `Super+MouseLeft` drag-under-pointer,
    `Super+MouseRight` drag-resize, `Super+Shift+Tab` swap-last (provisional,
    to be tried live). DEC-011 is amended.
 

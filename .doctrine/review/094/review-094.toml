@@ -22,7 +22,7 @@ ref   = "IMP-109"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The drag carries a fresh plan, and SL-012's design still says the rendered one"
 detail = """
@@ -54,9 +54,14 @@ Accepted, and it is the design that is wrong, not the code. The fresh plan is wh
 
 Route: refresh — a design revision on SL-012 must state the new premise. Not verified yet: the design has not been revised, and that is a governance act for the user to approve, not something to slip into an IMP-109 commit. § Why the stored plan, the struct listing (design.md:195) and the liveness table all need it; the hit-test half of the section stands unchanged."""
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "SL-012's design refreshed (direct edit; `design adopt` refuses on a locked run and directs a direct edit at reconcile). § The drag session: the `plan` slot reads 'the plan of the state the grab leaves', with a paragraph on why the slot's plan is not the rendered one. § The pointer target: retitled 'Why the hit reads the stored plan', followed by 'What the drag keeps is a fresh plan' naming `(fresh-plan wm cell)` and the `settle-drags` failure a rendered plan would cause; the where-each-use table splits the grab hit test from `drag-plan` and adds the move row; the hit-test section carries the floats-first rule. DEC-128 got a matching note (its choice is the hit test, still true). Checked against `src/wm/drag.lisp` `start-drag` (click-focus, then :plan (fresh-plan wm cell))."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "SL-012's design still names `drag-swap` and `:resize or :swap`, and never states the press-focus rule"
 detail = """
@@ -87,6 +92,11 @@ response = """
 Accepted on both counts. The code took the rename and the new rule because it had to (a package name conflict, and river's claimed presses must focus themselves); the design was never brought along.
 
 Route: refresh, same revision as F-1. The rename through design.md:41, 81, 211, 222, 934, 982, 1090; the kind set at :191; and a paragraph under § Click focus for the rule that makes the whole delta work — a press a binding claims focuses the window, then the gesture decides, and a press with nothing to follow is not a dead one. Not verified until that revision lands."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "SL-012's design refreshed. `drag-swap` → `drag-under-pointer` in the context and sequence diagrams, the lifecycle, Start, the bindings block, the code-impact row, headless verification, and the scope doc `slice-012.md` § 3/§ 7; the § Boundaries amendment line records the rename. Kinds are `:resize`, `:swap` or `:move` in the struct listing, and Start gains 'The site gives the kind' (site-drag's request→kind mapping, float gives :move for :swap and nothing for :resize) and 'A `:move` step'. The press-focus rule is stated in Start ('The press takes the focus', with guards 4-5 explaining why a press naming no window focuses nothing) and in the new § Click focus and take-focus subsection 'The press over a window' (river's unclaimed-press rule, refused presses still focus, floats raise by focus recency)."
 
 [[finding]]
 id = "F-3"

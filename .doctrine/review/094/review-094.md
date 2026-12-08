@@ -44,3 +44,25 @@ design except where this delta makes it false.
 6. *Governance drift.* SL-012's design is the accepted pointer design; a delta
    that changes the plan a drag carries, the kinds a drag has, or the name of a
    binding must leave that design true or amend it.
+
+## Reconciliation Outcome
+
+Direct edits to SL-012's per-slice artefacts (design refresh; no REV — the
+engine refuses `design adopt` on a locked run and directs a direct edit at
+reconcile):
+
+- **F-1** — § The drag session (the `drag` struct listing, and the paragraph on
+  what the slot holds) and § The pointer target (§ *Why the hit reads the stored
+  plan*, the "Where each use reads the plan" table, the hit-test tie-break) now
+  state the two rules separately: the hit test reads the rendered plan; the drag
+  keeps `(fresh-plan wm cell)`, evaluated after the press takes focus, with the
+  liveness reason given once. DEC-128 got a matching note, since its choice is
+  about the hit test and stays true.
+- **F-2** — `drag-swap` → `drag-under-pointer` throughout (context and sequence
+  diagrams, lifecycle, Start, the bindings block, code impact, headless
+  verification, and the scope doc `slice-012.md`); kinds are `:resize`, `:swap`
+  or `:move`; Start gains *The site gives the kind* and *A `:move` step*; the
+  press-focus rule is stated in Start (*The press takes the focus*) and in the
+  new § Click focus and take-focus subsection *The press over a window*; §
+  Boundaries carries one amendment line naming all three, plus the DEC-032 row
+  in § Governing rules.
