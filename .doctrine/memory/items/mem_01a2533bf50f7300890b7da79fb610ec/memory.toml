@@ -1,0 +1,45 @@
+memory_uid = "mem_01a2533bf50f7300890b7da79fb610ec"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Landing a workspace slice by rebase strands its recorded phase change sets"
+summary = "After rebasing a jj-workspace slice onto the line, re-record every phase's source delta on the rebased commits; single-commit phases need --force"
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine slice record-delta", "doctrine slice conformance"]
+tags = ["doctrine", "jj", "record-delta"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "a7b26ad5b06ebc97fdac327159c68e4a1c1e4b65"
+ref_name = ""
+checkout_state_id = "48c6e6cd10d263c6a0cd9006ba71dfad1194a7d4d8a5941f7dc0b884d3bf22a2"
+base_commit = "a9b691cf1e1d074173bd646637fae7529045bc79"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-092"
+

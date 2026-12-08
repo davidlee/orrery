@@ -1,0 +1,384 @@
+id    = 92
+slug  = "reconciliation-review-of-sl-019"
+title = "reconciliation review of SL-019"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-019 on main at 4efb24cd (six phases rebased, plus the SL-020 merge fix-up). Checked: the gate on the tip (unit 9412/0, lint 0, perturb 19/19); slice verify-vt (all pass); slice conformance (6 undeclared, 1 undelivered, each dispositioned); design.md section by section against src/ and t/ (two read-only pi passes, spot-checked); the commitment ledger's variances; the implementing session's logged deviations; the recorded change sets (re-recorded on main, F-9); the property-seed change (F-1, routed to ISS-024 by the user's ruling).
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-019"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Expected the property seed to change only for a defect in the old one; observed it moved to 20260102 to get past a pre-existing failure"
+detail = """
+Expected: `*property-seed*` (t/properties.lisp:15) changes only when the old seed is shown to be bad data.
+Observed: PHASE-06 widened the random generators, `chrome-fills-do-not-overlap` then failed at 20260101, and the seed moved to 20260102, a seed at which it passes.
+
+Evidence (seed sweep on 4efb24cd, 2026-12-08, recorded in ISS-024):
+- At 300 trials (the suite's count) the test passes at 3 of 10 seeds; at the rest its reach guard "no trial had a window top inside a bar's outer band" fails.
+- At 1000 trials the overlap oracle itself is falsified at seeds 20260101, 1, 2: a nested `tabbed` bar dropped to its parent bar's lower edge overlaps a window's top ring (`giving-way-edge`, src/model/chrome.lisp).
+- Not SL-019's: the failure stands with `:left-max` generation disabled (ISS-024).
+
+User ruling (2026-12-08): a bad-reason change; record it as a finding, do not accept it.
+"""
+disposition = "follow-up"
+response = """
+Owned future work: ISS-024, to be sliced (user agreed 2026-12-08). The fix needs the give-way rule for nested, dropped bars designed: a naive patch to giving-way-edge removed these overlaps and caused new ones at seven seeds. The seed stays at 20260102 until then; putting 20260101 back now only turns the suite red with the same pre-existing fault. The ISS-024 slice must put back 20260101 and make both reach guards pass at any seed. Not follow-up for size: the defect is outside SL-019's design (it reproduces with :left-max generation off).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Owned future work: ISS-024, to be sliced (user agreed 2026-12-08). The fix needs the give-way rule for nested, dropped bars designed: a naive patch to giving-way-edge removed these overlaps and caused new ones at seven seeds. The seed stays at 20260102 until then; putting 20260101 back now only turns the suite red with the same pre-existing fault. The ISS-024 slice must put back 20260101 and make both reach guards pass at any seed. Not follow-up for size: the defect is outside SL-019's design (it reproduces with :left-max generation off).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Expected Code impact to name every path the slice edits; observed six undeclared paths"
+detail = """
+Expected: design § Code impact (and the design-target selectors) cover every edited path.
+Observed (`doctrine slice conformance SL-019`): undeclared README.md, t/fixtures/answers.lisp, t/layers.lisp, t/lists.lisp, t/plan.lisp, t/restore.lisp.
+
+Each edit is a consequence of designed work, none is scope creep:
+- t/layers.lisp: export-layer lists gain rule-params*, adjust-left-max, rule-traits-mirror (PHASE-01, -04).
+- t/restore.lisp: saved forms move to nested params (PHASE-01).
+- t/plan.lisp: column placement tests (PHASE-02).
+- t/fixtures/answers.lisp: the answer reader learns (:replace CHILDREN ENTRY) (PHASE-03).
+- t/lists.lisp: tests for `same-set-p` (PHASE-03).
+- README.md: key docs for mirror and . / , (PHASE-04).
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation brief: add design-target selectors for the six paths (`slice selector add`) and the matching § Code impact rows. All six edits follow from designed work.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation brief: add design-target selectors for the six paths (`slice selector add`) and the matching § Code impact rows. All six edits follow from designed work.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Expected t/fixtures/saver.lisp to change; observed it unchanged (undelivered selector)"
+detail = """
+Expected: design § Rule-owned params and § Code impact: the saver fixture's flat params move to the nested form.
+Observed: unchanged. `left-out-params` is spliced into a tree literal by `windows-snapshot`; the literal wraps it under :share-h, so the function-valued param already sits inside an entry and `the-codecs-notes-are-reported-when-their-set-changes` passes.
+The commitment ledger records this as a realisation variance on C-57 (PHASE-01). The design text is what is wrong.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation brief: remove the t/fixtures/saver.lisp selector (`slice selector rm`) and its § Code impact / § Rule-owned params mentions; the C-57 variance already records why.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation brief: remove the t/fixtures/saver.lisp selector (`slice selector rm`) and its § Code impact / § Rule-owned params mentions; the C-57 variance already records why.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Expected container-with-rule-params to answer the container when the entry is EQ; observed EQUAL"
+detail = """
+Expected: design § Rule-owned params → Interface: "CONTAINER itself when ENTRY is the entry it has (EQ)".
+Observed: src/model/tree.lisp:336 compares with EQUAL.
+Basis: RV-090 F-3 (verified): an equal-valued fresh entry from a :replace answer broke no-op tree identity. EQUAL is the intended behaviour; the design text is stale.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § Rule-owned params → Interface docstring says EQUAL (value), citing RV-090 F-3.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § Rule-owned params → Interface docstring says EQUAL (value), citing RV-090 F-3.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Expected the params accessors in rule.lisp and left-max-adjusted in tree.lisp; observed tree.lisp and builtin-rules.lisp"
+detail = """
+Expected: design § Code impact puts rule-params-key, rule-params and container-with-rule-params in src/model/rule.lisp, and left-max-adjusted in src/model/tree.lisp.
+Observed: the three accessors are at src/model/tree.lisp:318,327,332, with a fourth helper `current-rule-params-key` (:323); left-max-adjusted is at src/model/builtin-rules.lisp:52.
+Reason (build order, POL-001): rule.lisp compiles before tree.lisp, and calling struct accessors before their defstruct draws a style warning; left-count is defined in builtin-rules.lisp. Behaviour matches the design (left-max-adjusted: v' = clamp(v+delta, 0, n), :all when v' = n).
+Commitment ledger: a realisation variance covers C-23 (accessors); no variance covers left-max-adjusted's placement.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § Code impact rows for rule.lisp, tree.lisp and builtin-rules.lisp move the accessors (plus current-rule-params-key) to tree.lisp and left-max-adjusted to builtin-rules.lisp, with the build-order reason; append a realisation variance to the commitment ledger for left-max-adjusted's placement.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § Code impact rows for rule.lisp, tree.lisp and builtin-rules.lisp move the accessors (plus current-rule-params-key) to tree.lisp and left-max-adjusted to builtin-rules.lisp, with the build-order reason; append a realisation variance to the commitment ledger for left-max-adjusted's placement.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Expected Code impact to state the changed internal signatures; observed move-divider and selection-in-tree changed unmentioned"
+detail = """
+Expected: design § Code impact names each changed function.
+Observed:
+- move-divider (src/model/resize.lisp:64) went from (container edge delta) to (container factor delta): a signed column factor, with master-stack-move-edge (:99) choosing side and sign. The design describes the clamp over columns but no signature.
+- selection-in-tree (src/model/selection.lisp:123-127) answers SELECTION itself when its stored tree is already TREE. The design names only edit-through-selection's optional predicate.
+- A new delta parameter type in commands (adjust-left-max's argument), not in the design. (Confirmed by the implementing session's log; see pi thread B for file:line.)
+All are internal; tests cover them; gate green.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § Code impact states move-divider (container factor delta), selection-in-tree's identity answer, and the new `delta` command parameter type.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § Code impact states move-divider (container factor delta), selection-in-tree's identity answer, and the new `delta` command parameter type.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Expected one answer for an empty master-stack's handlers; observed the design says both nil and :first"
+detail = """
+Expected: the design states one behaviour for handlers over an empty container.
+Observed: design § The column model → left-count and master-columns says "every handler answers nil" for a container with no children; § Handlers → Entry and beside says "An empty container answers :first". The code (src/model/direction.lisp:157-161, master-stack-entry) answers :first, which is right: a window entering an empty master-stack becomes its master.
+The general sentence is the error.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § The column model's empty-container sentence says handlers answer nil except entry, which answers :first (as § Handlers states).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § The column model's empty-container sentence says handlers answer nil except entry, which answers :first (as § Handlers states).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Expected the design's caller enumerations to be complete; observed three are stale"
+detail = """
+- § Rule-owned params → Interface: "only these three functions, the tree's value comparison and the restart codec call [container-params]". rebuild-container (src/model/tree.lisp:302,308,311) also does, and current-rule-params-key is a fourth layout function.
+- § Who reads and who writes / Code impact: plan.lisp has three rule-params call sites, not two. show-camera (src/model/plan.lisp:450) reads run-h's :margin through it, since the SL-020 merge fix-up (4efb24cd).
+- § The column model: "adjust-left-max, the hop and the mirror compute a new cap from" left-count. The hop and the mirror read the column lengths (src/model/direction.lisp:97,180). Same value, different route.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation brief: correct the three enumerations (container-params callers incl. rebuild-container and current-rule-params-key; plan.lisp's three rule-params sites incl. show-camera; hop and mirror read column lengths).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation brief: correct the three enumerations (container-params callers incl. rebuild-container and current-rule-params-key; plan.lisp's three rule-params sites incl. show-camera; hop and mirror read column lengths).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Expected the phase change sets to name commits on main; observed every one names a pre-rebase workspace commit"
+detail = """
+Expected: the source-delta registry (.doctrine/state/slice/019/boundaries.toml), which `slice conformance` reads, records each phase against commits on the line.
+Observed: every code_end_oid (86833ec5, 88dfbf9b, bfa196f4, 5c9ed708, be8586a9, 67ae6b31) is a sl-019 workspace commit that is not an ancestor of main. Landing rebased them to 035a49af, f04256a6, 11a2c48a+a5ce108a, 5b343ee9, 8df90aa5, cf0b45f2. The merge fix-up 4efb24cd sits in no phase's set.
+Risk: the recorded commits are unreachable once the workspace goes, so conformance reads evidence that can vanish; the fix-up's edits are never checked.
+"""
+disposition = "fix-now"
+response = """
+Fixed in this audit: re-recorded every phase on main's commits — PHASE-01 c8a9f675..035a49af, PHASE-02 035a49af..f04256a6, PHASE-03 f04256a6..a5ce108a, PHASE-06 ..5b343ee9, PHASE-04 ..8df90aa5, PHASE-05 8df90aa5..4efb24cd. The merge fix-up 4efb24cd rides with PHASE-05, the last phase. Single-commit phases needed --force: the refusal compared against phase-sheet stamps from before the rebase. All ends are ancestors of main; conformance and verify-vt read as before.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in this audit: re-recorded every phase on main's commits — PHASE-01 c8a9f675..035a49af, PHASE-02 035a49af..f04256a6, PHASE-03 f04256a6..a5ce108a, PHASE-06 ..5b343ee9, PHASE-04 ..8df90aa5, PHASE-05 8df90aa5..4efb24cd. The merge fix-up 4efb24cd rides with PHASE-05, the last phase. Single-commit phases needed --force: the refusal compared against phase-sheet stamps from before the rebase. All ends are ancestors of main; conformance and verify-vt read as before.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Expected left-max-adjusted to store clamp(v+delta) every time; observed it keeps the stored cap when the visible count does not move"
+detail = """
+Expected: design § Commands → adjust-left-max: v' = clamp(v + delta, 0, n), stored as :all when v' = n, else v'; "CONTAINER itself when nothing changes".
+Observed: src/model/builtin-rules.lisp:60-64 answers CONTAINER when v' = v, so the stored :left-max is kept. Example: cap 5, stack of 2 (v = 1), delta 0: the code keeps 5; the formula would store 1.
+Reachability: by the keys (±1) the two agree except at the 0 clamp with a stored non-integer, and visible layout is the same. A delta of 0 is reachable through the command line: the `delta` parameter type admits any integer.
+The code honours the design's own rule that :left-max is a cap and is never repaired (§ The column model). The formula should state the no-op case.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § adjust-left-max formula gains the no-op line: when v' = v the container is answered unchanged and the stored cap kept, per "a cap is never repaired".
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § adjust-left-max formula gains the no-op line: when v' = v the container is answered unchanged and the stored cap kept, per "a cap is never repaired".
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "Expected the design to state the (:replace CHILDREN ENTRY) and delta-argument edge cases; observed code-only behaviour"
+detail = """
+- tree-move's (:replace CHILDREN ENTRY) (src/model/direction.lisp:269-294) signals on a missing ENTRY (destructuring-bind) and accepts an explicit nil ENTRY. Only tests pin this (t/direction.lisp:814, 818); § tree-move and (:replace …) is silent.
+- The `delta` parameter type (src/commands/commands.lisp:396-403) parses any integer: 0 and large values pass through to left-max-adjusted, which clamps them. Harmless, unstated.
+"""
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § tree-move and (:replace …) states ENTRY may be nil and is required; § adjust-left-max states the delta argument is any integer, clamped.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Reconciliation brief: § tree-move and (:replace …) states ENTRY may be nil and is required; § adjust-left-max states the delta argument is any integer, clamped.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

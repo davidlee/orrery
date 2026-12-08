@@ -1,9 +1,9 @@
 id = 19
 slug = "centred-master-stack"
 title = "Centred master-stack: left/right/centre columns by :left-max, with rule-owned params"
-status = "started"
+status = "reconcile"
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-08"
 tags = []
 
 [relationships]

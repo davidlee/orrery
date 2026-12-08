@@ -161,10 +161,19 @@ current.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-08 · audit (RV-092) · 4efb24cd
 
 ### Produced
+- PHASE-01..06 landed on main — rule-owned params, the column model, step and hop, entry and beside, mirror and adjust-left-max, :first-in-focused (commits 035a49af..cf0b45f2; SL-020 merge fix-up 4efb24cd)
+- RV-090 — PHASE-03 Codex review, every finding settled
+- RV-092 — audit; reconciliation brief for design.md, selectors and the commitment ledger
+- ISS-024 — chrome-fills-do-not-overlap: a nested dropped bar overlaps a window's top ring; the reach guards hang on the seed (seed 20260102 rides on it)
+- ISS-023 — perturb session-script flake (s.sock as well as state.tmp)
+- CHR-027 — unit suite over its 5 s advisory budget
 
 ### Learned
+- mem_01a2533bf50f7300890b7da79fb610ec — landing by rebase strands recorded phase change sets; re-record on the line
+- mem_01a250a8f2d97863a0f9ff29a146685e — re-check a phase's delta after its completed flip
 
 ### Open
+- DEC-205..DEC-209 — the design's decisions (:replace answers, rule-owned params and their keys, adjust-left-max's target, the mirror trait), unchanged by the audit
