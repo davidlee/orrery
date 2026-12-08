@@ -1,6 +1,6 @@
 ;;;; Evidence that no test depends on shipped config (SL-007, design § Test
-;;;; independence): change each shipped default to another legal value and run
-;;;; both suites. Not part of any ASDF system, nor of the suite.
+;;;; independence): change every shipped default to another legal value and run
+;;;; both suites once. Not part of any ASDF system, nor of the suite.
 ;;;;
 ;;;;   just perturb [NAME]
 ;;;;
@@ -8,12 +8,11 @@
 ;;;; needs; a bare `sbcl --script scripts/perturb-defaults.lisp [NAME]` must
 ;;;; set it itself.
 ;;;;
-;;;; Each perturbation runs in a fresh child sbcl, all at once: each child's
-;;;; integration suite starts its own headless river on its own socket. One
-;;;; child loads orrery first, so the others find the fasl cache warm and do not
-;;;; compile into it together. The parent never loads orrery; it prints a line
-;;;; per perturbation, the failed test names, and the child's log file, and
-;;;; exits non-zero when any perturbation fails. NAME runs that one only.
+;;;; One fresh child sbcl makes every perturbation, then runs both suites
+;;;; (ISS-027: a child per perturbation, all at once, overloaded the host). A
+;;;; failed test names what it read; NAME perturbs that one default only, to
+;;;; tell which. The parent never loads orrery; it prints the result, the failed
+;;;; test names and the child's log file, and exits non-zero on a failure.
 ;;;;
 ;;;; The suites run through run-suite, not asdf:test-system: test-system
 ;;;; reloads the sources, which would redefine what was perturbed.
@@ -79,15 +78,21 @@ the value of FORM, in which OLD is the variable's shipped value.")
   '("(require :asdf)" "(asdf:load-system \"orrery/integration\")")
   "The --eval strings that load orrery and both suites into a child.")
 
-(defun child-forms (variable form)
-  "The --eval strings of a child that perturbs VARIABLE to FORM's value, checks
-that it changed, and runs both suites."
+(defun perturbation-form (variable form)
+  "The --eval string that sets VARIABLE to FORM's value and checks that it
+changed."
+  (format nil "(let* ((old (symbol-value '~A)) (new ~A))
+                 (setf (symbol-value '~0@*~A) new)
+                 (when (equalp old new) (error \"Perturbing ~0@*~A changed nothing.\")))"
+          variable form))
+
+(defun child-forms (perturbations)
+  "The --eval strings of a child that makes PERTURBATIONS, (NAME VARIABLE FORM)
+entries, and runs both suites."
   (append *load-forms*
-          (list (format nil "(let* ((old (symbol-value '~A)) (new ~A))
-                       (setf (symbol-value '~0@*~A) new)
-                       (when (equalp old new) (error \"The perturbation changed nothing.\")))"
-                        variable form)
-                "(uiop:quit (if (every (lambda (suite)
+          (loop for (nil variable form) in perturbations
+                collect (perturbation-form variable form))
+          (list "(uiop:quit (if (every (lambda (suite)
                                 (handler-case (progn (orrery/tests:run-suite suite) t)
                                   (error (condition) (format t \"~&~A~%\" condition) nil)))
                               '(:unit :integration))
@@ -123,51 +128,27 @@ that it changed, and runs both suites."
            when name collect name)
      :test #'string= :from-end t)))
 
-(defun start-child (forms log)
-  "Start a child sbcl that evaluates FORMS, the --eval strings, writing its
-output to LOG; return its process without waiting."
+(defun run-child (forms log)
+  "Run a child sbcl that evaluates FORMS, the --eval strings, writing its output
+to LOG; true when it exits with status zero."
   (let ((registry (format nil "~A:~Avendor//" (namestring *root*) (namestring *root*))))
-    (sb-ext:run-program
-     "env" `(,(format nil "CL_SOURCE_REGISTRY=~A" registry)
-             "sbcl" "--noinform" "--non-interactive"
-             ,@(loop for form in forms append (list "--eval" form)))
-     :search t :wait nil :input nil :output log :if-output-exists :supersede
-     :error :output)))
-
-(defun succeeded-p (process)
-  "Wait for PROCESS; true when it exited with status zero."
-  (zerop (sb-ext:process-exit-code (sb-ext:process-wait process))))
-
-(defun warm-cache ()
-  "Load orrery once, so the perturbations do not compile it together. Exit
-when the load fails: every perturbation would fail the same way."
-  (let ((log (log-file "load")))
-    (unless (succeeded-p (start-child (append *load-forms* '("(uiop:quit 0)")) log))
-      (format t "~&Loading orrery failed; log: ~A~%" log)
-      (sb-ext:exit :code 1 :abort t))))
-
-(defun start-perturbation (name variable form)
-  "Start perturbation NAME's child; return (NAME LOG PROCESS)."
-  (let ((log (log-file name)))
-    (list name log (start-child (child-forms variable form) log))))
-
-(defun finish-perturbation (started)
-  "Wait for STARTED, a START-PERTURBATION result, print its line, and return
-true when both suites passed."
-  (destructuring-bind (name log process) started
-    (let ((passed (succeeded-p process)))
-      (format t "~&~A: ~:[FAIL~;pass~]~%" name passed)
-      (unless passed
-        (format t "  failed tests: ~{~A~^, ~}~%  log: ~A~%" (failed-tests log) log))
-      passed)))
+    (zerop (sb-ext:process-exit-code
+            (sb-ext:run-program
+             "env" `(,(format nil "CL_SOURCE_REGISTRY=~A" registry)
+                     "sbcl" "--noinform" "--non-interactive"
+                     ,@(loop for form in forms append (list "--eval" form)))
+             :search t :input nil :output log :if-output-exists :supersede
+             :error :output)))))
 
 (let* ((only (second sb-ext:*posix-argv*))
        (selected (remove-if-not (lambda (entry) (or (null only) (string= only (first entry))))
-                                *perturbations*)))
+                                *perturbations*))
+       (log (log-file (or only "all"))))
   (when (null selected)
     (format t "~&No perturbation named ~S.~%" only)
     (sb-ext:exit :code 2 :abort t))
-  (warm-cache)
-  (let ((started (mapcar (lambda (entry) (apply #'start-perturbation entry)) selected)))
-    (sb-ext:exit :code (if (every #'identity (mapcar #'finish-perturbation started)) 0 1)
-                 :abort t)))
+  (let ((passed (run-child (child-forms selected) log)))
+    (format t "~&~A: ~:[FAIL~;pass~]~%" (or only "all") passed)
+    (unless passed
+      (format t "  failed tests: ~{~A~^, ~}~%  log: ~A~%" (failed-tests log) log))
+    (sb-ext:exit :code (if passed 0 1) :abort t)))

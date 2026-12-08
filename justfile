@@ -22,8 +22,8 @@ integration:
     {{suite-env}} {{sbcl}} --eval '(asdf:test-system "orrery/integration")'
 
 # Evidence that no test depends on shipped config (STD-001, POL-002): run
-# scripts/perturb-defaults.lisp, every shipped default perturbed in turn (IMP-063:
-# in parallel, about a minute), or only the one NAME. Use this recipe, not a bare
+# scripts/perturb-defaults.lisp, every shipped default perturbed at once in one
+# run of both suites (ISS-027), or only the one NAME. Use this recipe, not a bare
 # `sbcl --script`: the integration suite needs suite-env.
 perturb name="":
     {{suite-env}} sbcl --script scripts/perturb-defaults.lisp {{name}}
