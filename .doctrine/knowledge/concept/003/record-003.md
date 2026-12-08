@@ -27,3 +27,7 @@ Optional traits, declared on the rule symbol and read by generic operations:
 - *move-edge*: the edge-move handler. The default trades weight with the
   sibling on the rule's axis; `master-stack` moves its `:ratio` divider;
   `overlay` ignores edge moves.
+
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+Traits gain `mirror`: the container mirrored, by default its children reversed (DEC-209). `master-stack` now has three columns (left stack, master, right stack); `:left-max` caps the left one, and its edge handler moves the `:ratio` divider over the columns, both dividers at once when centred.

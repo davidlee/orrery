@@ -12,3 +12,7 @@ unrelated rules then share key names: `:ratio 2` left by one rule makes
 master-stack compute a negative stack width (verified by execution). Before
 more rules take params (IMP-009), adopt rule-owned keys (e.g. prefixed) or
 per-rule saved params, keeping the round-trip test.
+
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+Done by SL-019: a container keeps one params entry per rule (DEC-206, DEC-207); ADR-004 and SPEC-002 amended by REV-024.

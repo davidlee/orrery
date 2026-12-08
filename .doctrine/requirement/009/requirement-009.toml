@@ -4,7 +4,7 @@ version = 1
 id = 9
 slug = "master-stack-layout"
 title = "Master-stack layout"
-status = "in-progress"
+status = "active"
 kind = "functional"
 
 # description — the requirement statement (structured, queryable; `show` renders

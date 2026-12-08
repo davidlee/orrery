@@ -12,3 +12,7 @@ rejected on decode.
 
 Whichever of SL-017 and SL-019 lands second adds the value to that type, with a
 round-trip test. No format bump: the value is a keyword.
+
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+Done by SL-019: the `new-window-policy` type admits `:first-in-focused`; `the-first-in-focused-policy-survives-a-restart` (t/restore.lisp) covers the round trip.

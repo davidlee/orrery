@@ -27,3 +27,7 @@ Note 2026-12-07 (SL-012 reconcile, RV-064 F-9; user reply "agreed"): the default
 
 
 Note 2026-12-07 (SL-010 reconcile, RV-046 F-4; user reply "agreed"; discharges CHR-018): SL-010 (DEC-103) gave Super+Prior / Super+Next to previous-context / next-context, Super+Shift+Prior / Super+Shift+Next to move-to-previous-context / move-to-next-context, and Super+Ctrl+Prior / Super+Ctrl+Next to attach-to-previous-context / attach-to-next-context. focus-next / focus-previous moved to Super+n / Super+p, and swap-next / swap-previous to Super+Shift+n / Super+Shift+p (932aa28a). The keymap source is authoritative for the full list.
+
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+`shape-mode` binds `period` and `comma` to `adjust-left-max` +1 and −1 (master one column rightwards or leftwards).

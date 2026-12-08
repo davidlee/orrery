@@ -31,3 +31,6 @@ deferred" (REQ-016 asks for pointer resize of floating windows only). IMP-054
 re-priced the deferral; SL-012 built T2. The edge-move definition,
 `*minimum-share*` and the grow/shrink keys stand. User assent at reconcile,
 2026-12-07.
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+master-stack's divider edges are the ones facing the master: the master's `:left` or `:right` towards a column that holds a window, and a column window's inner edge. When centred, one move shifts both dividers, so the side columns stay equal.

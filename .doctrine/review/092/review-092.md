@@ -108,3 +108,57 @@ expect `--force` for single-commit phases.
 
 - None. REQ-009's criteria are met as designed; no ADR, policy or standard is
   contradicted. (Reconcile still checks REQ-009's status per its own process.)
+
+## Reconciliation Outcome
+
+### Direct edits applied
+
+All edits are in `.doctrine/slice/019/design.md` unless stated otherwise.
+The design run is locked, so the file was edited directly, with no adopt.
+
+- F-2: design-target selectors added for README.md, t/fixtures/answers.lisp,
+  t/layers.lisp, t/lists.lisp, t/plan.lisp and t/restore.lisp. Matching
+  § Code impact rows added.
+- F-3: the t/fixtures/saver.lisp selector removed. § Code impact and § Rule-owned params →
+  Tests this section owes (the brief said Boundary conditions; the mention
+  was here) now say the saver fixture needs no change, and why.
+- F-4: § Interface: `container-with-rule-params` compares with EQUAL,
+  citing RV-090 F-3.
+- F-5: § Interface, § Where the work sits, § adjust-left-max and § Code
+  impact: the accessors and `current-rule-params-key` are in tree.lisp, and
+  `left-max-adjusted` is in builtin-rules.lisp. Each placement gives the
+  build-order reason (POL-001). Commitment ledger: a realisation variance on
+  C-159 (PHASE-04).
+- F-6: § Code impact: `move-divider (container factor delta)`, the identity
+  answer from `selection-in-tree`, and the `delta` parameter type (also in
+  § adjust-left-max).
+- F-7: § The column model: entry answers `:first` and the other handlers
+  answer nil.
+- F-8: the `container-params` callers now include `rebuild-container` and
+  four layout functions. plan.lisp has three `rule-params` sites, including
+  `show-camera`. The hop and the mirror read column lengths.
+- F-10: § adjust-left-max: the formula gains the no-op line. When v′ = v
+  the container is unchanged and the cap is kept.
+- F-11: § tree-move: ENTRY is required and may be nil. § adjust-left-max:
+  DELTA may be any integer, and the clamp bounds it.
+
+`doctrine slice conformance SL-019`: 0 undeclared, 0 undelivered.
+
+### REVs completed
+
+- REV-024 (`reconcile-sl-019`) is done. It amends ADR-004 (per-rule params,
+  the `mirror` trait, three-column master-stack), SPEC-002 (params, the
+  `(:replace …)` step answer, the master-stack row and paragraph, tree
+  edits) and REQ-035 (a `(:replace …)` criterion), and moves REQ-009 to
+  active. Source: SL-019 design § For reconcile, which this brief left out;
+  the user chose to reconcile it in this pass (2026-12-08). Notes on CPT
+  and DEC records, SL-017's design and backlog items are recorded in
+  revision-024.md.
+
+### Not reconciled here
+
+- F-1 (property seed) belongs to SL-021 (ISS-024). `*property-seed*` stays
+  at 20260102.
+- F-9 was already fixed during the audit.
+
+Reconcile pass complete; hand off to /close.

@@ -9,3 +9,6 @@ An edge-move handler returns nil when its container has no such edge for the chi
 At each ancestor the handler is called with the child of that ancestor that holds the window (the lineage pair, DEC-023). delta is a fraction of the extent of the container whose edge moves; the floor is measured against the same extent. At the root, with every level answering nil, the tree is returned unchanged.
 
 Rejected: reading the direction handler's step answer as 'has this edge' (B), wrong for overlay, whose children have steps and no edges; comparing rects from the rule's placements (C), the probing set aside in DEC-022.
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+master-stack's nil cases are now per column (SL-019 design § Moving an edge): the master's edge towards an empty column, `:top` and `:bottom`, and a column window's outer edge. Answering the container itself stays move-edge's only; `(:replace …)` is a step answer.

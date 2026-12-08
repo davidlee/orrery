@@ -14,8 +14,11 @@ model with one tree per cell.
 ## The layout tree
 
 A layout tree has a root container. Each container has an ordered list of
-children, a rule that places them, and a property list of rule settings
-called params. A child holds a window or another container and a positive
+children, a rule that places them, and its params: one property list of
+settings per rule the container has used, keyed by the rule's name as a
+keyword (DEC-206, DEC-207). A rule, its reserve function and its handlers
+see only the current rule's entry, read by `rule-params` and written by
+`container-with-rule-params`. A child holds a window or another container and a positive
 rational weight. The container's rule interprets each weight relative to
 the weights of its siblings.
 
@@ -26,7 +29,8 @@ item      = window | container
 ```
 
 Tree values have read-only slots. The container constructor copies its
-params and children lists. Readers return the stored lists, which callers
+params two levels deep (the outer list and each entry) and its children
+list. Readers return the stored lists, which callers
 must treat as immutable. Edits rebuild the affected paths and share the
 rest. A path to a window is its *lineage*, ordered from the window back to
 the root. A window can occur at most once in a tree.
@@ -84,7 +88,7 @@ An invalid result signals `invalid-placements` with the rule's name.
 
 Traits live on the rule symbol. The share rules and default handlers use
 the axis, and normalisation uses the transparency flag. Traits can also
-name custom handlers and a reserve function. A rule symbol with no traits
+name custom handlers, a mirror function and a reserve function. A rule symbol with no traits
 has no axis or reserve, keeps single-child containers and uses the default
 handlers. A share rule needs its axis to place children.
 
@@ -95,7 +99,7 @@ between containers (REQ-035).
 | Handler | Arguments | Answer |
 |---|---|---|
 | `move-edge` | `(container child edge delta)` | The replacement container. Returning the original container claims the edge and stops the move. `nil` passes the edge up. |
-| `step` | `(container child side &rest inputs)` | `(:swap sibling)`, `(:before sibling)` or `(:after sibling)`. `nil` means there is no step here. |
+| `step` | `(container child side &rest inputs)` | `(:swap sibling)`, `(:before sibling)` or `(:after sibling)`. `nil` means there is no step here. `(:replace CHILDREN ENTRY)` reorders the container: CHILDREN are its children in a new order and ENTRY, which may be nil, is the rule's new params entry (DEC-205). `tree-move` builds the container itself and signals an error unless CHILDREN are the container's children, each once. |
 | `beside` | `(container child side &rest inputs)` | `(:before child)` or `(:after child)`. `nil` means this container has no place on that side. |
 | `entry` | `(container side &rest inputs)` | A container position: `:first`, `:last`, `(:before child)` or `(:after child)`. |
 
@@ -114,15 +118,21 @@ active child.
 |---|---|---|
 | `share-h` | Side by side, with widths by weight | Horizontal, transparent |
 | `share-v` | Top to bottom, with heights by weight | Vertical, transparent |
-| `master-stack` | First child on the left at `:ratio` of the width (default 1/2). The rest share the right-hand stack by weight. A lone child fills the rect. | No single axis, transparent |
+| `master-stack` | Three columns: a left stack, the master, a right stack. `:left-max` (default 0) caps how many stack children sit left of the master; `:all` puts all of them there. The master takes `:ratio` of the width (default 1/2); the side columns share the rest equally, and each shares its height by weight. A lone child fills the rect. | No single axis, transparent |
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar | No axis, keeps one child |
 
-`master-stack` supplies all four handlers. Its horizontal step swaps the
-master with a stack child, using the entry policy to pick a child when
-starting from the master. Entry travelling right makes the newcomer
-the master. Its edge handler adjusts the divider or trades height inside
-the stack (DEC-022, DEC-024). An edge move on an `overlay` or `tabbed`
+`master-stack` supplies all four handlers and a mirror, written once over
+its columns. A column window's step towards the master swaps with it; the
+master's step towards a column swaps with that column's entry predecessor.
+A step off the top or bottom of a side column hops to the same end of the
+other column when that column holds a window and its own holds two,
+answering `(:replace …)` with the new order and cap. Entry, and beside the
+master, put a newcomer at the top of the column on its side if that column
+will exist once it is in; otherwise the newcomer becomes the master. Its
+edge handler moves the divider (both dividers when centred) or trades
+height inside a column (DEC-022, DEC-024). Its mirror swaps the columns and
+keeps the master (DEC-209). An edge move on an `overlay` or `tabbed`
 child can pass through to the parent.
 
 ### Reserve functions
@@ -141,12 +151,13 @@ The cell calls these pure edits through `edit-tree`, or, for a move between two 
 
 | Edit | Effect |
 |---|---|
-| `tree-insert` | Add an item (a window, or a container with its structure, inner weights and id) with weight 1. Tree positions are `:first`, `:last`, `(:before window)`, `(:after window)` and `(:beside window side)`. An absent reference uses `:last`. An item already in the tree leaves the tree as it was. The result is normalised, so a container that arrives with one child under a transparent rule collapses to that child. |
+| `tree-insert` | Add an item (a window, or a container with its structure, inner weights and id) with weight 1. Tree positions are `:first`, `:last`, `(:before window)`, `(:after window)`, `(:beside window side)` and `(:first-in window)`, the first child of the window's container (the `:first-in-focused` new-window policy). An absent reference uses `:last`. An item already in the tree leaves the tree as it was. The result is normalised, so a container that arrives with one child under a transparent rule collapses to that child. |
 | `remove-item` | Remove any item, a window or a container; not normalised. The tree itself when the item is absent. |
 | `tree-remove-windows` | Remove the named windows and normalise once. Other weights stay as they were. |
 | `tree-swap`, `tree-to-end` | Reorder within one container, keeping the children's weights; the item may be a window or a container. A swap at an end moves the item to the other end, the others keeping their order. `tree-to-end` moves it to `:first` or `:last`, or, already there, swaps it with the one child beside it. |
-| `container-rotated`, `container-mirrored`, `container-equalised` | Container functions: rotate the children one place (the far end wraps round), reverse them, or set every child's weight to 1. |
-| `tree-set-rule`, `tree-set-param` | Set the container's rule symbol or a param. A rule change carries the params and children into normalisation. `tree-set-rule` applies `container-with-rule`. |
+| `container-rotated`, `container-mirrored`, `container-equalised` | Container functions: rotate the children one place (the far end wraps round), reverse them, or set every child's weight to 1. `rule-mirrored` mirrors as the container's rule says: its `mirror` trait, else `container-mirrored`. |
+| `tree-set-rule`, `tree-set-param` | Set the container's rule symbol, or a param in the current rule's entry. A rule change keeps every rule's entry, so a rule finds its params intact when the container returns to it. `tree-set-rule` applies `container-with-rule`. |
+| `left-max-adjusted` | A master-stack with its visible left count moved by a delta, clamped to the stack and stored as `:left-max` (`:all` at the top); the container itself when the count does not move. The `adjust-left-max` command applies it to the nearest master-stack at or above the selection's container (DEC-208). |
 | `tree-group` | Replace the anchor's place with a container holding the members in the supplied order. Move the other members there from their former containers. |
 | `tree-move` | Take one directional step within, into or out of a container. |
 | `tree-move-edge` | Move an edge in the nearest container that can answer for it. |

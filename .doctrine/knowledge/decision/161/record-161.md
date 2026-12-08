@@ -3,3 +3,6 @@ Decided in SL-014 design (inq-4; user assent 2026-12-06). Correction to the SL-0
 
 
 Amended by DEC-166 (2026-12-06): the rotations are rotate-next ([a b c] -> [c a b]) and rotate-previous ([a b c] -> [b c a]); the rotate-forward / rotate-backward names above are replaced.
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+Amended by DEC-209: `mirror` applies `rule-mirrored`. master-stack's mirror swaps its columns and keeps the master, so mirror is now a route to master-right; every other rule still reverses its children.

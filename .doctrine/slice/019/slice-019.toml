@@ -123,8 +123,34 @@ selector = "t/fixtures/restart-state.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/fixtures/saver.lisp"
+selector = "README.md"
 intent = "design-target"
+note = "RV-092 F-2: edited as a consequence of designed work"
+
+[[selector]]
+selector = "t/fixtures/answers.lisp"
+intent = "design-target"
+note = "RV-092 F-2: edited as a consequence of designed work"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+note = "RV-092 F-2: edited as a consequence of designed work"
+
+[[selector]]
+selector = "t/lists.lisp"
+intent = "design-target"
+note = "RV-092 F-2: edited as a consequence of designed work"
+
+[[selector]]
+selector = "t/plan.lisp"
+intent = "design-target"
+note = "RV-092 F-2: edited as a consequence of designed work"
+
+[[selector]]
+selector = "t/restore.lisp"
+intent = "design-target"
+note = "RV-092 F-2: edited as a consequence of designed work"
 
 [[relation]]
 label = "fulfils"

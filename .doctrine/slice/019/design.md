@@ -69,11 +69,11 @@ decisions below, thin appliers above). No protocol code changes.
 
 | file | what it gains |
 |---|---|
-| `src/model/rule.lisp` | the `mirror` trait; the params entry accessors |
-| `src/model/builtin-rules.lisp` | `left-count`, `master-columns`, the three-column placement |
+| `src/model/rule.lisp` | the `mirror` trait |
+| `src/model/builtin-rules.lisp` | `left-count`, `master-columns`, the three-column placement; `left-max-adjusted` |
 | `src/model/resize.lisp` | edge moves over columns |
 | `src/model/direction.lisp` | step, beside and entry over columns; the hop; `tree-move`'s `(:replace …)` branch |
-| `src/model/tree.lisp` | the params writer, the mirror dispatch, `:first-in-focused` |
+| `src/model/tree.lisp` | the params entry accessors and writer, the mirror dispatch, `:first-in-focused` |
 | `src/model/plan.lisp` | rules and reserve functions receive their own entry |
 | `src/model/restart-state.lisp` | the saved format number goes up; the encoder filters inside an entry |
 | `src/commands/commands.lisp` | `adjust-left-max`; `mirror` through the trait; two `shape-mode` bindings |
@@ -140,8 +140,11 @@ The key is the rule symbol's name interned as a keyword (DEC-207):
 
 ### Interface
 
-Three functions in `src/model/rule.lisp`, beside the traits. They are the
-only code that knows the entry layout.
+Three functions in `src/model/tree.lisp`, beside the `params` type, with a
+helper `current-rule-params-key`. They are the only code that knows the entry
+layout. They sit in tree.lisp, not rule.lisp, for build order (POL-001):
+rule.lisp compiles before tree.lisp, and calling the container's struct
+accessors before its `defstruct` draws a style warning.
 
 ```lisp
 (defun rule-params-key (rule)
@@ -153,12 +156,16 @@ rule has none.")
 
 (defun container-with-rule-params (container entry)
   "CONTAINER with ENTRY as its current rule's params entry; CONTAINER itself
-when ENTRY is the entry it has (EQ).")
+when ENTRY is EQUAL to the entry it has.")
 ```
 
+The comparison is EQUAL, not EQ (RV-090 F-3): a `(:replace …)` answer builds
+a fresh entry, and an equal-valued one must leave the tree identical.
+
 `container-params` stays the accessor of the whole stored value. After this
-change only these three functions, the tree's value comparison and the
-restart codec call it.
+change only these four layout functions (the three above and
+`current-rule-params-key`), `rebuild-container`, the tree's value comparison
+and the restart codec call it.
 
 ### The stored shape, checked where it enters
 
@@ -222,10 +229,11 @@ flowchart LR
   adjust["adjust-left-max"] --> write
 ```
 
-- **Rules and reserve functions** keep their signatures (REQ-034). The two
+- **Rules and reserve functions** keep their signatures (REQ-034). The
   call sites in `src/model/plan.lisp` (`container-reserve`,
   `rule-placements`) pass `(rule-params container)` where they pass
-  `(container-params container)` today. Every `(getf params …)` inside a rule
+  `(container-params container)` today. A third site, `show-camera`, reads
+  run-h's `:margin` through `rule-params` (added by the SL-020 merge). Every `(getf params …)` inside a rule
   is unchanged.
 - **Handlers** receive the container, as today, and call `rule-params` on it.
   `move-divider` in `src/model/resize.lisp` is the one existing handler that
@@ -295,10 +303,12 @@ rule reads only defaults.
 
 Code that hands flat params straight to `container`, or writes a saved tree
 form by hand, moves to the nested form; the constructor's type error finds
-each one. Today those are in `t/context.lisp`, `t/chrome.lisp`,
-`t/fixtures/restart-state.lisp` and `t/fixtures/saver.lisp`. The saver
-fixture's unsaveable param (a function) moves inside an entry, so the
-per-param filter test reaches the encoder.
+each one. Today those are in `t/context.lisp`, `t/chrome.lisp` and
+`t/fixtures/restart-state.lisp`. The saver fixture (`t/fixtures/saver.lisp`)
+needs no change: `windows-snapshot` splices its params into a tree literal,
+which stores them under the rule's key, so its unsaveable param (a function)
+already sits inside an entry and the per-param filter test reaches the
+encoder.
 
 One existing oracle must change with the code, or it stops measuring
 anything: `divider-shares` in `t/properties.lisp` reads `:ratio` from the
@@ -338,14 +348,17 @@ master child. All three nil when CHILDREN is empty."
 A container with no children is a normal state: a blank cell's root is an
 empty master-stack, and a command with no focus resolves to that root. So
 `master-columns` answers three nils for it and never signals. Everything
-built on it follows: the rule returns no placements, every handler answers
-nil, and the mirror and `adjust-left-max` answer the container itself.
+built on it follows: the rule returns no placements, the entry handler
+answers `:first` (a window entering an empty master-stack becomes its
+master; § Handlers), every other handler answers nil, and the mirror and
+`adjust-left-max` answer the container itself.
 
 `left-count` is separate because three callers need the count for a stack
 that does not exist yet or a cap that is not stored yet: the entry and beside
 handlers ask whether a column will exist after an insertion, and
-`adjust-left-max`, the hop and the mirror compute a new cap from the visible
-count. `master-and-stack` goes; `master-columns` replaces it.
+`adjust-left-max` computes a new cap from the visible count. The hop and the
+mirror reach the same value through the column lengths of
+`master-columns`. `master-and-stack` goes; `master-columns` replaces it.
 
 `:left-max` is a cap, not a count. It is never repaired when windows close:
 `:left-max 2` with one stack window shows a side layout, and the centred
@@ -583,6 +596,9 @@ order. A hop reorders, so the ordered comparison `same-members-p` would
 refuse every hop; the guard is a new list helper, `same-set-p`, beside it in
 `src/model/lists.lisp`. A failure is an error: the handler has a bug.
 
+ENTRY is required: an answer without it signals. It may be nil, which
+gives the rule an empty entry.
+
 `(:replace …)` is valid only as a step answer. `take-step`, beside and entry
 never see it.
 
@@ -744,13 +760,21 @@ through every centred split and ends at master-right.
 as :left-max; CONTAINER itself when nothing changes or it has no stack.")
 ```
 
+It lives in `src/model/builtin-rules.lisp`, beside `left-count`, which it
+uses and which tree.lisp cannot see (build order, POL-001).
+
 With `v` the visible left count and `n` the stack size:
 
 ```
 v′ = clamp(v + delta, 0, n)
-:left-max ← :all  when v′ = n      (n > 0)
-          ← v′    otherwise
+CONTAINER unchanged  when v′ = v   (the stored cap is kept)
+:left-max ← :all     when v′ = n   (n > 0)
+          ← v′       otherwise
 ```
+
+When v′ = v the stored cap stays, whatever it is: a cap is never repaired
+(§ The column model). DELTA may be any integer, 0 included; the clamp
+bounds it.
 
 Stepping from the visible count means a stored cap larger than the stack
 never needs several presses. Storing `:all` at the top keeps the master on
@@ -771,7 +795,8 @@ does. The selection is kept by the existing rule. `adjust-left-max` passes
 "the rule is master-stack"; every other command passes nothing and behaves as
 today.
 
-**The command** takes the delta; `shape-mode` binds `period` to `+1` (master
+**The command** takes the delta, parsed by a new `delta` parameter type in
+`src/commands/commands.lisp` that admits any integer; `shape-mode` binds `period` to `+1` (master
 rightwards) and `comma` to `−1`. Both keys are free there: the mode binds
 only `Super+period` and `Super+comma`.
 
@@ -835,21 +860,26 @@ reads the shipped keymap or the default `*new-window-policy*`.
 
 | path | change |
 |---|---|
-| `src/model/rule.lisp` | `rule-traits` gains `mirror`; `rule-mirror`; `rule-params-key`, `rule-params`, `container-with-rule-params` |
+| `src/model/rule.lisp` | `rule-traits` gains `mirror`; `rule-mirror` |
 | `src/model/lists.lisp` | `same-set-p` |
-| `src/model/builtin-rules.lisp` | `left-count`, `master-columns` replace `master-and-stack`; `master-stack` places three columns; master-stack's traits name its mirror |
-| `src/model/resize.lisp` | `move-divider` over columns with the clamp of § The column model, through the params accessors; `move-stack-edge` trades within a column |
+| `src/model/builtin-rules.lisp` | `left-count`, `master-columns` replace `master-and-stack`; `master-stack` places three columns; master-stack's traits name its mirror; `left-max-adjusted` (beside `left-count`, for build order) |
+| `src/model/resize.lisp` | `move-divider (container factor delta)`, a signed column factor (`master-stack-move-edge` chooses side and sign), over columns with the clamp of § The column model, through the params accessors; `move-stack-edge` trades within a column |
 | `src/model/direction.lisp` | `master-stack-step` with the hop; `column-top`; `master-stack-beside`, `master-stack-entry`; `master-stack-mirror`; `tree-move`'s `(:replace …)` branch |
-| `src/model/tree.lisp` | the `params` type, checked and copied two levels deep by the `container` constructor; `tree-set-param` writes the current rule's entry; `rule-mirrored`; `left-max-adjusted`; `new-window-policy`, `policy-position`, `tree-insert` for `:first-in-focused` |
-| `src/model/selection.lisp` | `edit-through-selection` takes an optional predicate |
-| `src/model/plan.lisp` | `container-reserve` and `rule-placements` pass `rule-params` |
+| `src/model/tree.lisp` | the `params` type, checked and copied two levels deep by the `container` constructor; `rule-params-key`, `current-rule-params-key`, `rule-params`, `container-with-rule-params` (here, not rule.lisp, for build order: POL-001); `tree-set-param` writes the current rule's entry; `rule-mirrored`; `new-window-policy`, `policy-position`, `tree-insert` for `:first-in-focused` |
+| `src/model/selection.lisp` | `edit-through-selection` takes an optional predicate; `selection-in-tree` answers SELECTION itself when its tree is already TREE |
+| `src/model/plan.lisp` | `container-reserve`, `rule-placements` and `show-camera` read through `rule-params` |
 | `src/model/restart-state.lisp` | `+restart-state-format+` goes up; `encode-params` filters inside an entry; `params-problem` requires each entry to be a plist |
-| `src/commands/commands.lisp` | `adjust-left-max`; `mirror` applies `rule-mirrored`; two `shape-mode` bindings |
+| `src/commands/commands.lisp` | `adjust-left-max` and its `delta` parameter type; `mirror` applies `rule-mirrored`; two `shape-mode` bindings |
 | `src/wm/cell.lisp` | `*new-window-policy*` docstring |
 | `src/packages.lisp` | exports; the REPL docstring states the params shape and the fresh-image line |
 | `t/rules.lisp`, `t/direction.lisp`, `t/tree.lisp`, `t/commands.lisp`, `t/properties.lisp`, `t/restart-state.lisp`, `t/selection.lisp` | the tests each section owes; flat params given to `container` move to the nested form (tree literals do not change); `divider-shares` reads through `rule-params`; `below-floor-p` fails any share that ends under both its old value and the floor |
 | `t/tree-literal.lisp` | the literal's plist is stored under its rule's key; `tree-form` prints the current rule's entry |
-| `t/context.lisp`, `t/chrome.lisp`, `t/fixtures/restart-state.lisp`, `t/fixtures/saver.lisp` | flat params given to `container`, or written in a saved form, move to the nested form |
+| `t/context.lisp`, `t/chrome.lisp`, `t/fixtures/restart-state.lisp`, `t/restore.lisp` | flat params given to `container`, or written in a saved form, move to the nested form |
+| `t/layers.lisp` | export-layer lists gain `rule-params`, `adjust-left-max`, the mirror trait |
+| `t/plan.lisp` | column placement tests |
+| `t/lists.lisp` | `same-set-p` tests |
+| `t/fixtures/answers.lisp` | the answer reader learns `(:replace CHILDREN ENTRY)` |
+| `README.md` | keys for `mirror` and `.` / `,` |
 | `t/fixtures/rules.lisp` | a helper that builds a master-stack from its three columns, so tests state columns and not child lists with a cap |
 
 The fixture is the one new shared helper (STD-003: one helper per idea). It

@@ -20,3 +20,7 @@ child     = (container | window, weight)
 - Because a transparent single-child container cannot exist, "split this
   window, then open the next one beside it" is a pending insertion hint on
   the cell, consumed by the next insert (ADR-004 §4).
+
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+A container's params are one entry per rule it has used, keyed by the rule's name as a keyword. A rule sees only its own entry, so a rule change loses no params (DEC-206, DEC-207).

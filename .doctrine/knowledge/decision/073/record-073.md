@@ -11,3 +11,7 @@ cycle-root-rule passes :root explicitly, does not act through the selection, and
 ## Note (2026-12-08, SL-018 reconcile, RV-086 F-4; user reply "agreed")
 
 When the acted-on item leaves the cell (a container moved or carried to another context, SL-018), DEC-214 says what keeping the selection means: carry outlines the item where it arrived; a move that stays leaves no outline.
+
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+`adjust-left-max` is an exception (DEC-208): it acts on the nearest master-stack at or above the selection's container, because with a container in the master slot the selected container is that inner one.

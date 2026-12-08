@@ -2534,3 +2534,12 @@ basis = "PHASE-01 migration run (pi), checked by C1"
 phase = "PHASE-01"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-159"
+class = "realisation"
+change = "left-max-adjusted is defined in src/model/builtin-rules.lisp beside left-count, not src/model/tree.lisp as design § Code impact first said: it calls left-count, which builtin-rules.lisp defines and which compiles after tree.lisp, so tree.lisp cannot call it without a forward-reference warning (POL-001). Behaviour matches the design."
+basis = "RV-092 F-5 (verified, design-wrong); design.md § adjust-left-max reconciled"
+phase = "PHASE-04"
+retires = false
+successor = ""

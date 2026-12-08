@@ -23,3 +23,7 @@ PHASE-02 single-sourced it (DEC-021): `share-h` and `share-v` place by
 `rule-axis`, and the default handlers read the same trait. F-21 (axis rect
 accessors, `master-stack` via `split-weighted`) and F-22 (`:minimum` for
 `clamp-transfer`) remain.
+
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+F-21 is half done by SL-019: `master-stack` now places its columns through one `split-weighted` call (src/model/builtin-rules.lisp). The axis rect accessors (`rect-span` / `rect-with-span`) are not built and remain open, with F-22.

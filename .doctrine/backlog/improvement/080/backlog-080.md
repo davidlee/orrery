@@ -101,3 +101,7 @@ container (extends DEC-024's vocabulary); the `:mirror` trait (amends
 DEC-161). Prerequisite: IMP-023 (rule params share keys across rule
 switches). Slice-sized: rule, four handlers, entry, mirror trait, new-window
 policy, command.
+
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+Done by SL-019: master left, centred or right by `:left-max` (criterion 1), and the `:first-in-focused` new-window policy (criterion 3). REQ-009 → active (REV-024).

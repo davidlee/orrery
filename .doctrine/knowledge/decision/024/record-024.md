@@ -62,3 +62,7 @@ means the `:last` entry policy. Handler answers are *container positions*
 (they name children of one container), and `tree-insert` takes *tree
 positions* (they name windows), in PRD-002's terms (DEC-063). Behaviour is
 unchanged.
+
+## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
+
+The step answer vocabulary gains `(:replace CHILDREN ENTRY)` (DEC-205). The master-stack line above ("stays flat, one master, no new params") is superseded: master-stack has three columns and a `:left-max` param; SL-019 design § Handlers holds its handler tables.

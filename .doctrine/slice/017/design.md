@@ -310,6 +310,8 @@ nothing above the model and opens no file.
 (defun snapshot-equal (a b) ...)   ; § The publish point
 ```
 
+> Note (2026-12-08, SL-019 reconcile, REV-024): SL-019 bumped `+restart-state-format+` to 2: params became one entry per rule.
+
 **Printing.** Inside `with-standard-io-syntax`, with `*package*` bound to
 the `KEYWORD` package. A keyword then prints as `:RATIO`, and `nil` and `t`
 print as `COMMON-LISP:NIL` and `COMMON-LISP:T`. (The example above writes
@@ -379,6 +381,12 @@ string. It checks:
   and well-formed children, at most `+restart-state-max-depth+` deep; each
   child's item is an identifier string, `:gone`, or a container; each
   weight is a positive rational; marks satisfy `marks-p`;
+
+  > Note (2026-12-08, SL-019 reconcile, REV-024): since SL-019, params are nested, a plist of
+  per-rule entries: `params-problem` requires the `params` type and, per
+  entry, keyword keys and plain-data values. The encoder filters per param
+  inside each entry, reporting a dropped param with its rule's key.
+
 - *membership*: within one context, no identifier appears twice across the
   tree and the floating list; every identifier in a tree or a floating list
   has window facts; every identifier in a floating list has a box;
@@ -394,6 +402,8 @@ string. It checks:
 `new-window-policy` is a new type, `(member :first :last :after-focused)`,
 defined beside `policy-position` (`src/model/tree.lisp:351`), which is the
 one place that lists the policies today.
+
+> Note (2026-12-08, SL-019 reconcile, REV-024): SL-019 adds `:first-in-focused` to the type (CHR-024).
 
 `attribute-record-p` is new, in `src/model/attributes.lisp`, because no
 existing check fits a record. `attribute-value-p` checks the wire form, where
