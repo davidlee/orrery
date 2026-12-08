@@ -41,7 +41,7 @@ default-perturbation run green (POL-002).
 — if one has to be, that is a behaviour change to justify in the notes, not a
 test to edit quietly.
 
-## 5. Human probe (VH) — **with the user**
+## 5. Human probe (VH) — **done**
 
 With the `accordion` prototype loaded: a terminal in a folded strip stays
 inside its strip; the open child is no longer covered. Then click the
@@ -51,7 +51,7 @@ clipped-away part of a trimmed window and say what received it.
 as a memory — it decides whether a strip can be clipped client content or must
 be orrery's own chrome surface.
 
-## 6. Close the loop
+## 6. Close the loop — **done**
 
 IMP-115 resolved by SL-022; IDE-021 unblocked; note on IMP-052/102/103 what
 this does and does not give them. Harvest into `notes.md`.

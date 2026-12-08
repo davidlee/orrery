@@ -197,3 +197,30 @@ fresh-as-of: 2026-12-09 · started (steps 1-4 done; step 5 probe and the review 
 - IMP-115 — started; prototype result recorded on the item
 - IDE-021 — second eyes-on pass recorded; the bar is the next unit
 - the keep-or-re-slice decision is the user's, after code review
+
+## Review, patch and probe (2026-12-09)
+
+- **Review.** RV-096 had two pi reviewers with separate briefs: protocol
+  correctness against river's source, and fit and tests. It raised 12 findings,
+  none blocker or major. The verdict was to patch in place. The code was patched
+  by pi from a brief in `00d366f1`, and the slice documents in `e46bc8c5`. All
+  findings are verified and the review is concluded.
+- **Probe (step 5).** On the patched build, with the accordion folded: strips
+  stay in their bands, nothing covers the open child, and the rings survive the
+  clip. Presses in the gaps between columns and between folded strips hit
+  nothing. So river's hit test follows the content clip. **QUE-011 is
+  answered**, against `mem.river.clip-boxes`' expectation, which is now
+  corrected.
+- **Hit test moved onto the placement (`8d844296`).** DEC-226 had kept
+  `hit-tile` on the client's committed extent, on the assumption QUE-011 has
+  now falsified. With the user's assent, the fix was done in this slice:
+  `window-client-rect` is removed, and `size-of` leaves `hit-tile`,
+  `drag-target` and `swap-outlines`. The test went red first, with an
+  oversized reported size taking the neighbour's press. DEC-226 is revised and
+  retitled.
+- **Gates.** 9597/9597 unit tests; lint 0 warnings. pi's perturb run was 18/18
+  on `00d366f1`, but it is not re-run since the hit-test change. Its parallel
+  fan-out exhausted host memory: ISS-027.
+- **Step 6.** IMP-115 is resolved. IDE-021 is unblocked: strips may be clipped
+  content, and bars must take presses. Notes were added to IMP-052, IMP-102
+  and IMP-103.

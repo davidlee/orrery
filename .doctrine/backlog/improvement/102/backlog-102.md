@@ -20,3 +20,12 @@ skips hidden windows, so navigation would lose off-screen columns (REQ-013
 criterion 1) unless "hidden off-camera" is told apart from "hidden as a tab
 sibling". A partly visible column bleeds either way. Likely lands with
 ADR-005's multi-output work.
+
+## From SL-022 (2026-12-09)
+
+SL-022 gives the mechanism and not the fix. Render clips each window's content
+to its placement (DEC-226), and river's hit test follows the clip (QUE-011). So
+clipping an off-strip window to the part of it on the laid-out output would stop
+the bleed. It would stop both the paint and the pointer input on the other
+output, including for a partly visible column. What is still missing is
+computing that on-output rect. Today the clip box is always the whole placement.

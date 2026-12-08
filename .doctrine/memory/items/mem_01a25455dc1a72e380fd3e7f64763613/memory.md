@@ -12,12 +12,11 @@ decorations (`mem.river.clip-boxes`). Consequences:
 
 - Anything drawn round a window — rings, shadows, the swap outline — reads
   `placement-rect`, never the client's size. `window-drawn-rect` is gone.
-- What still reads the client's size is the *input* extent,
-  `orrery.model::window-client-rect` (`RECT`, or the reported size at its origin
-  when larger). River hit-tests the scene node, which is the size the client
-  committed, and a clip box is rendering state: clipped-away pixels are expected
-  to still take a press. That expectation is unverified — SL-022's remaining
-  probe. A window therefore paints to its placement and may take input over more.
+- Input reads the placement too. River's hit test follows the content clip
+  (QUE-011, answered by the user's probe on 2026-12-09), so a clipped-away
+  pixel takes no press. `hit-tile` reads the placement grown by its rings, and
+  `window-client-rect` is gone. A window paints to, and takes input in, its
+  placement and nothing more.
 - `size-of` is still asked per window per render, for the client origin of every
   chrome item, which is window-relative.
 

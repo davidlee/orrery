@@ -297,3 +297,16 @@ strip takes a press.
 
 The code from SL-022 is under review before either half is promoted: patch it in
 place, or make it the basis of a full slice.
+
+## Unblocked by SL-022 (2026-12-09)
+
+A folded strip may be clipped client content. Render clips each client to its
+placement (DEC-226), and river's hit test follows the clip (QUE-011, answered).
+So a strip takes presses only within its own band, and a press in a seam
+reaches nothing. This was confirmed by eye with the accordion prototype.
+
+The user's note for the bar half: **bars must take presses.** Tab bars take
+none today, because bar chrome has an empty input region
+(`mem.orrery.chrome.roles`). A bar that selects or folds on a press is chrome
+that has to be built with an input region and a press handler. Clipping cannot
+provide that. Revisit hit testing once bars exist.

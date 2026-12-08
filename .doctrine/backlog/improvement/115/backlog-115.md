@@ -119,3 +119,15 @@ Visible on screen: a client bigger than its tile is trimmed, and its ring hugs
 the tile. Functionally a success on the accordion — strips hold their band, the
 seam no longer follows focus. What a folded strip still lacks is a bar, which is
 IDE-021's per-child chrome problem and not this item's.
+
+## Resolved (2026-12-09)
+
+Kept and patched in place after review (RV-096: 12 findings, no blocker or
+major). Commits:
+
+- `00d366f1`: version gate, tidy-ups, and a property test that the clip is in
+  the window's own frame
+- `8d844296`: the hit test reads the placement
+
+The user's probe answered QUE-011: river's hit test follows the content clip.
+DEC-226 is revised to match. IDE-021 is unblocked.

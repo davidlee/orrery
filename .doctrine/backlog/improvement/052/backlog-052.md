@@ -58,3 +58,13 @@ Trigger: REQ-013's design; also checked by IDE-009.
 - References REQ-013, DEC-018, RSK-001, SPEC-002, ADR-004.
 - Blocks IMP-051's scrolling preset from being expressible; neither is a hard
   prerequisite of the other, but they are designed together.
+
+## From SL-022 (2026-12-09)
+
+Render now sends a content clip with every visible placement:
+`set_content_clip_box`, the placement in the window's own frame (DEC-226).
+River's hit test follows that clip (QUE-011, answered). So a clipped-away
+region takes no press as well as showing nothing. A "clipped" placement in this
+item's sense is therefore one request: the same clip aimed at the on-screen
+part of the rect. What SL-022 does not give: the classification itself, the
+evaluated area on the plan, and the direction-query rule.

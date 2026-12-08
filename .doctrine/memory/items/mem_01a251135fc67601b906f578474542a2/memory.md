@@ -13,7 +13,7 @@ Consequences worth remembering:
 - There is no clip on `river_shell_surface_v1`, layer surfaces or node objects. WM-drawn chrome is clipped by drawing less of it.
 - Popups escape: river clips the xdg subsurface tree, but `popup_tree` is a sibling and stays unclipped.
 - Because the box is anchored to the window, masking a window against some other rect means sending `(rect − window origin)` each frame.
-- The clip is a render-time property, so pointer hit-testing does not follow it: clipped-away pixels are expected to still take input. Verify before treating a clip as an input mask.
+- The content clip trims input as well as paint: a press on a clipped-away pixel does not reach the window (QUE-011, answered by eye on 2026-12-09 with the accordion prototype: presses in the seams between folded strips and columns hit nothing). Likely mechanism, unchecked in source: `wlr_scene_subsurface_tree_set_clip` crops each surface buffer node, so the scene hit test sees the cropped node.
 
 Because the box is window-local, it also expresses "clip this window to its cell (or the on-strip rect)" — the honest fix for off-strip bleed (IMP-102) and the on-screen/clipped classification in IMP-052. See IMP-103.
 

@@ -235,3 +235,13 @@ scrolling read correctly.
 - IDE-001 — WM-drawn chrome and overlays (the surfaces that animate cheaply).
 - ADR-002, ADR-003, ADR-004 — the threading, layering and plan invariants this
   design leans on.
+
+## From SL-022 (2026-12-09)
+
+Render already sends `:show`, `:position` and a `:clip` (the content clip box)
+for every visible window, each frame, with no stored state (DEC-226). A motion
+layer that hands render an in-between plan gets a correct clip on every frame
+for free. A reveal sweep is the same request with a growing rect. Input follows
+the clip (QUE-011), so a half-revealed window takes presses only where it shows.
+The clip is a hard edge: no feathering and no rounded corners
+(`mem.river.clip-boxes`).

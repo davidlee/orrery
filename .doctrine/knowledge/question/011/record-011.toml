@@ -5,7 +5,7 @@ id = 11
 slug = "does-a-content-clip-trim-rivers-pointer-hit-test"
 title = "Does a content clip trim river's pointer hit test, or does a clipped-away pixel still take the press?"
 record_kind = "question"
-status = "open"
+status = "answered"
 created = "2026-12-08"
 updated = "2026-12-08"
 tags = ["river", "clip", "input", "hit-test"]
@@ -13,9 +13,9 @@ tags = ["river", "clip", "input", "hit-test"]
 [facet]                         # every field typed; seeded empty (captured later)
 question    = "SL-022 clips every visible window's content to its placement (DEC-226). River hit-tests the scene node, which is the size the client committed, and a clip box is rendering state — so a press on a pixel the clip removed is expected to reach the window anyway. Nobody has looked: is that true?"
 why_matters = "IDE-021's concertina turns on it: a folded strip may be clipped client content only if the strip is still the thing that takes the press — otherwise a strip swallows presses meant for the open child next to it, and folded strips must be orrery's own chrome (which today takes none, so IDE-021 needs a bar that does). The same answer decides IMP-052's on-screen/clipped classification and IMP-103's reveal: whether a clipped-away region is a region or just invisible paint."
-answer      = ""
-answered_by = ""
-answered_on = ""
+answer = "Yes: the content clip trims the hit test. Probed by the user on 2026-12-09 with the accordion prototype on the patched build (00d366f1): presses in the gaps between columns and between folded strips, where an overgrown client would extend unclipped, hit nothing; presses land exactly on visible content. So a clipped-away pixel takes no press. Consequence: orrery's own hit-tile, which still uses the client's committed extent (window-client-rect, per DEC-226), now disagrees with river; a strip may be clipped client content; a bar that takes a press is still chrome that must be built (tab bars take none today)."
+answered_by = "user"
+answered_on = "2026-12-08"
 
 [evidence]                      # free-text citations (supports / contradicts / notes)
 supports    = []
