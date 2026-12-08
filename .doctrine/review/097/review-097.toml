@@ -1,0 +1,168 @@
+id    = 97
+slug  = "reconciliation-review-of-sl-022"
+title = "reconciliation review of SL-022"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "auditor"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-022 at 8d844296: design.md and slice-022.md against the landed code and DEC-226; manual path conformance over the five code commits (registry unavailable); doctrine check gate (9597/9597, lint 0); POL-002 per-row evidence; RV-096 outcomes."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-022"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "design §4 and scope item 4 state the falsified hit-test model"
+detail = "design.md §4 ('Hit-testing keeps the client's extent', lines 89-99) and §'Input masking' (line 132: not expressible in the protocol), slice-022.md scope item 4 (lines 58-65) and line 84 (window-drawn-rect narrowed to hit-testing), and the Open questions section (line 103) all describe the hit test on the client's committed extent. QUE-011 is answered the other way, DEC-226 is revised, and 8d844296 moved hit-tile onto the placement and removed window-client-rect. Canon contradicts the code."
+disposition = "design-wrong"
+response = "The code is right (user-probed, user-assented fix). Reconcile design.md §4 and the input-masking line, and slice-022.md scope item 4, line 84 and Open questions, to the placement hit test. Brief: per-slice direct edit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "The code is right (user-probed, user-assented fix). Reconcile design.md §4 and the input-masking line, and slice-022.md scope item 4, line 84 and Open questions, to the placement hit test. Brief: per-slice direct edit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; the reconciliation brief entry exists."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "design does not state the content-clip version gate"
+detail = "design.md lines 32-33: 'the manager global is bound at the version river offers, so a v3 request is there'. 00d366f1 added *content-clip-since* and content-clip-supported-p (RV-096 F-1): below v3 render skips the clip. The generated bindings would otherwise signal on a request newer than the bound version (vendor/cl-wayland-client/codegen.lisp:120). The design should say so."
+disposition = "design-wrong"
+response = "Reconcile design.md's protocol paragraph to state the gate and why. Brief: per-slice direct edit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Reconcile design.md's protocol paragraph to state the gate and why. Brief: per-slice direct edit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; the reconciliation brief entry exists."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "selector registry misses the drag files and names an untouched one"
+detail = "Manual conformance (doctrine slice conformance is unavailable, see next finding) over the code commits c55c724b, 706e9818, 4ac3f341, 00d366f1, 8d844296: undeclared src/model/drag.lisp and src/wm/drag.lisp (the hit-test fix took size-of out of drag-target and hit-tile's callers); undelivered src/model/geometry.lisp (design-target, never edited)."
+disposition = "design-wrong"
+response = "Registry is the load-bearing fix: slice selector add src/model/drag.lisp src/wm/drag.lisp (design-target), slice selector rm src/model/geometry.lisp; design.md's target list mirrors it. Brief: per-slice direct edit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Registry is the load-bearing fix: slice selector add src/model/drag.lisp src/wm/drag.lisp (design-target), slice selector rm src/model/geometry.lisp; design.md's target list mirrors it. Brief: per-slice direct edit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed; the reconciliation brief entry exists."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "no recorded source deltas: conformance unavailable"
+detail = "doctrine slice conformance 22 reports 'unavailable — no recorded source deltas'. The prototype ran outside the plan machinery: plan.md is prose steps, there is no plan.toml and no PHASE ids to record a delta against. Code commits are interleaved with doctrine commits and one foreign commit (6325f484, PROTOTYPE.md, another session)."
+disposition = "tolerated"
+response = "Deliberate: SL-022 was the first prototype run (PROTOTYPE.md), built without phases. There is no phase to record a delta against, and inventing one after the fact would misstate how the work ran. The manual conformance in F-3 covers the same ground for this slice. A prototype that becomes a slice should record its deltas from its first code commit; that belongs in PROTOTYPE.md's guide, not here."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Deliberate: SL-022 was the first prototype run (PROTOTYPE.md), built without phases. There is no phase to record a delta against, and inventing one after the fact would misstate how the work ran. The manual conformance in F-3 covers the same ground for this slice. A prototype that becomes a slice should record its deltas from its first code commit; that belongs in PROTOTYPE.md's guide, not here."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "no integration test observes the clip"
+detail = "The clip box is covered by unit tests (t/plan.lisp render suite), a property (render-clips-each-visible-window-to-its-placement, t/properties.lisp) and the request-level test (t/cell.lisp render-sends-each-operation). The integration invariant render-defect checks :show/:hide only, so no test sees a wrong clip on a real WM. The hit-test behaviour against river (QUE-011) is evidenced only by the user's VH probe."
+disposition = "tolerated"
+response = "The box is pinned at three levels below integration, and the request is seen by name in t/cell.lisp. The integration harness cannot observe pixels or river's hit test; adding the clip to render-defect would re-check what the property already checks. The input behaviour rests on the VH probe recorded in QUE-011. Revisit when IDE-021's bars add press handling, which needs real-input tests anyway."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The box is pinned at three levels below integration, and the request is seen by name in t/cell.lisp. The integration harness cannot observe pixels or river's hit test; adding the clip to render-defect would re-check what the property already checks. The input behaviour rests on the VH probe recorded in QUE-011. Revisit when IDE-021's bars add press handling, which needs real-input tests anyway."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "POL-002 met only per row; the full parallel run is not green on this host"
+detail = "The full just perturb run failed 5 of 18 rows on timing/load after the leaked foot clients were killed (an earlier run was OOM-killed). Each failing row passed alone at 8d844296; the other 13 passed in the full run. ISS-027 (unbounded fan-out) and ISS-028 (leaked foot clients) own the causes."
+disposition = "tolerated"
+response = "Every row has passed, with evidence recorded in notes.md. The failures are host load and a test-client leak, not SL-022's code, and ISS-027 and ISS-028 own them."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Every row has passed, with evidence recorded in notes.md. The failures are host load and a test-client leak, not SL-022's code, and ISS-027 and ISS-028 own them."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale accepted."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
