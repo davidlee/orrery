@@ -66,3 +66,39 @@ outside the band's layout). This slice's overlap oracle and its DEC-225 exemplar
 are the baseline the prototype measures itself against; do not re-baseline
 `research/` for it (the probes reach `chrome.lisp`, which the bar unit changes
 only afterwards).
+
+## The overlap oracle moves into the fixtures (2026-12-10; design amendment)
+
+**What forced it.** The design's Test 1 asserts "no fill overlap", but the only
+oracle that can say so — `fill-overlap-defect` with `rects-intersect-p` — lived in
+`t/properties.lisp`, which the system loads *after* `t/chrome.lisp`
+(`orrery.asd:143` vs `:148`). FiveAM compiles a test body when its file loads, so
+a call from a pure test is an undefined-function warning at compile: `just test`
+green, `just lint` at one warning, POL-001 broken at a boundary that reads green.
+Found by plan review RV-099 F-1; the user answered **A** (move the oracle) rather
+than reading the design's promise down, and kept the row-28 assertion as well —
+it pins the original defect as geometry while the oracle checks every rendered
+fill of the exemplar.
+
+**The split was half-made already**: `fill-overlap-defect` calls `screen-fill-rects`
+and `visible-chrome`, both fixtures. So `rects-intersect-p` and
+`fill-overlap-defect` move beside them, `t/properties.lisp` keeps the property and
+its counters, and nothing duplicates (STD-003).
+
+**Engine ordering, learned the hard way** (see the memory recorded with this
+note): a locked design cannot be amended by editing `design.md` and calling
+`design adopt` — adopt refuses against a locked run, and `design apply` refuses
+once the document diverges from the run's watermark. The lawful sequence is:
+revert `design.md` → `design apply` a `stage` regression to `reviewing` → re-apply
+the edits → `design adopt --expect <fingerprint>` → `declare` one `att-` per
+reviewed section → `checkpoint_act review-disposed` naming the pass →
+`checkpoint_act design-accepted` → `stage` to `locked`. Ten acts for one row, but
+each records a real fact: the content moved, and the coverage moved with it.
+
+**Plan and ledger consequences.** PHASE-01 gains `EX-8` (both names in the
+fixtures, neither left in `t/properties.lisp`) and `VT-2` proves it; `EX-6`/`VA-3`
+widen to `t/properties.lisp`; the ledger gains C-22 and re-extracts C-12/C-14
+after the amendment (quotes are verbatim, so a design edit is a re-extraction, not
+an edit of the quote). Plan review RV-099's other three findings — VT-1's keywords
+pre-existing so EX-2 was unprovable, the `*property-seed*` docstring turning false,
+and a lone `gated_by` — are fixed in the same revision.
