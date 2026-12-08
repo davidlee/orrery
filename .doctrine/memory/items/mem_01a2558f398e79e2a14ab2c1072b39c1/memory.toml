@@ -1,0 +1,43 @@
+memory_uid = "mem_01a2558f398e79e2a14ab2c1072b39c1"
+memory_key = "mem.fact.orrery.rules.config-rule"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "fact"
+status = "active"
+title = "A config-defined layout rule needs no private access, and its symbol is package-sensitive"
+summary = "Registering a rule from the config uses four exported names (placement, make-rule-traits, rule-traits, *rules*); the rule symbol must be interned in ORRERY, since set-rule reads it there."
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = ["src/model/rule.lisp", "src/model/plan.lisp", "src/wm/cell.lisp", "src/commands/commands.lisp"]
+globs = []
+commands = []
+tags = ["rules", "layout", "config", "dec-223"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "d28246f93bc00802ed935167f0642eedb3a62406"
+ref_name = ""
+checkout_state_id = "dafff0991c498091514556471fae3205c87de1d9be821e2f29660390d8a561b8"
+base_commit = "1d1ac903fd59938be3578f585ab402924909bf92"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
