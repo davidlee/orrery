@@ -14,3 +14,31 @@ tags = []
 # Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
 superseded_by = []   # reverse link is derived (REV→RFC originates_from)
 
+[[relation]]
+label = "related"
+target = "IMP-113"
+
+[[relation]]
+label = "related"
+target = "IMP-114"
+
+[[relation]]
+label = "related"
+target = "IDE-024"
+
+[[relation]]
+label = "related"
+target = "IMP-093"
+
+[[relation]]
+label = "related"
+target = "IMP-004"
+
+[[relation]]
+label = "related"
+target = "IDE-015"
+
+[[relation]]
+label = "related"
+target = "IDE-017"
+

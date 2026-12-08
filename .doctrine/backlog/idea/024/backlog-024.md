@@ -1,0 +1,65 @@
+# IDE-024: Tiled composition: a tree leaf that names a whole context
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+Raised 2026-12-08 from the RFC-003 interrogation (its Outcome section).
+Agreed by the user as the shape for tiled composition when that work is taken
+up; not scheduled. It replaces RFC-003's cell-level mounts.
+
+```
+RFC-003   cell -- mounts [ {root, rect, mode, order} ... ]     a list beside the trees
+this      tree -- container -- [ window, window, -> context K ]  a leaf inside a tree
+```
+
+A leaf says "render that context's tree, here". Its floats are not shown:
+composition is tree-only (user, 2026-12-08).
+
+## What it buys
+
+- The host tree's rule gives the embedded context its rect, weight, tab or
+  strip position. No list of mounts and no second layout engine.
+- No workspace entity: a composite workspace is a context whose tree holds
+  such leaves. Two adjacent contexts on a scrolling layout are a strip with
+  two of them.
+- Nesting is allowed. The user expects that embedding whole contexts in
+  several places makes partial-tree composition unnecessary.
+
+## Rules proposed
+
+- A leaf names a whole context, not an inner container: normalising never
+  removes a root but does collapse inner containers, so an inner reference
+  could dangle.
+- Cycles are refused where a tree is stored (`edit-tree`,
+  `store-edited-trees`), again when a saved state is decoded, and guarded by a
+  visited set in evaluation. RFC-003 excluded recursion by construction; the
+  user judged the check sufficient.
+- A context may be embedded in any number of hosts. Reached twice by one shown
+  host, its second appearance is refused or hidden: river shows a window in
+  one place.
+
+## Costs recorded
+
+1. The leaf holds a name, not the tree object: an edit stores a new root, so a
+   held object goes stale. Evaluation takes a lookup, and `plan-current-p`
+   must compare the looked-up trees.
+2. One window in host and target gives two entries in one plan
+   (`plan-placement` looks up by window); the second is hidden at evaluation.
+3. Commands find the focused window in the current cell's tree; under a leaf
+   it is in another tree. IMP-113 is the seam. A move across the boundary is a
+   two-tree edit.
+4. Strip rules are root-only and `show-camera` reads only the plan's root
+   (`src/model/plan.lisp:443`); an embedded strip is not at the root.
+5. A third kind of item: `container-p` is tested at 49 source sites, 31 in
+   `src/model/tree.lisp`.
+6. RFC-001 advises against context composition for now; this answers its
+   reason (a tree referencing a tree is a graph) with the cycle check, not
+   with a demonstrated need.
+
+## Workspace protocol
+
+Embedding is not expressible in river-workspace-v1 and need not be. The host
+is the active workspace. Whether an embedded context is also marked active is
+open; the state is per workspace, so several active ones in a group are
+representable.

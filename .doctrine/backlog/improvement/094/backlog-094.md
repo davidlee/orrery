@@ -25,3 +25,9 @@ Open points:
   for one window. Needs a rule.
 - Floating containers (IMP-093) need a box on the entry in any case; do the
   two together if both are wanted.
+
+## Note, 2026-12-08 (RFC-003 Outcome)
+
+The pinned-window open point changes shape: a pinned window is held by one
+pinned context per display (IMP-114), not shown in every context, so it has
+one occurrence and one box there.

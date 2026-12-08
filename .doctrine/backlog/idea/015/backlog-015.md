@@ -13,3 +13,9 @@ A pad is a set of windows hidden until toggled, then shown floating over the
 current context, wherever the user is. Questions: is a pad a context shown as
 an overlay (ADR-005's contexts × outputs), or its own kind? Floating geometry
 (IMP-053). Assigning apps to pads needs window rules (IMP-033).
+
+## Note, 2026-12-08 (RFC-003 Outcome)
+
+Answer pencilled in to "is a pad a context shown as an overlay, or its own
+kind?": a context outside the sequence, shown through its floats only, in the
+display's one pad slot. Mechanism: IMP-114.

@@ -31,3 +31,13 @@ containers a cell holds its tiled tree plus one tree per floating container: a
 forest, not a DAG, since a window still occurs at most once per cell. RFC-001
 (§ What to resist) warns against a tree that references another cell's tree;
 this does not do that, but ADR-004's and ADR-005's wording needs a REV.
+
+## Note, 2026-12-08 (RFC-003 Outcome)
+
+A pad shows no tree (IMP-114), so a pad holding a group needs this item. It
+also replaces RFC-003's "floating mount": there is one mechanism, the floating
+container. What refuses a container today is `add-floating`
+(`src/wm/cell.lisp:194`) and the box being a window slot
+(`window-floating-box`); `floating-windows`, `floating-entry` and
+`window-layer` are already item-generic. The user wants the container treated
+as a first-class common element here, not a special case.

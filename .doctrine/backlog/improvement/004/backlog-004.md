@@ -49,3 +49,19 @@ Floating (SL-016), for the graft and restore design, as RFC-001's outcome asks
 - Stacking and the active layer are derived from the seat's occurrence history
   (DEC-181, DEC-182), so a graft that merges cells must say what happens to
   the history entries of the vanished cell.
+
+## From RFC-003's Outcome (2026-12-08)
+
+- **A pad across displays.** ADR-005 gives a context one cell per output. A
+  pad (IMP-114) toggled on a second display should show the same windows, so
+  a pad wants one floating layer whichever display shows it. Decide whether
+  some contexts have one cell for every output.
+- **Where a focus was shown.** Focus history entries are `(cell . window)`
+  (DEC-095). With several outputs an entry may also need the place it was
+  shown, so that "what has focus on this display" and "this context's focused
+  output" (DEC-093) are filters over one list. The user's direction: keep the
+  history global, record what a filter could need, read it through named
+  filters.
+- **Workspace groups.** One group over every output fits a single current
+  context. A per-output current context means a group per output and, since
+  river-workspace-v1 puts a workspace in one group, a workspace per cell.
