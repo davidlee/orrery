@@ -23,7 +23,10 @@ At the end of *every* turn, print a short line with the ID of the relevant Doctr
 # Style
 The point of Lisp is to build a compact, expressive DSL. Write less code! Write it better. Refactor! And do NOT tolerate duplication or ill-fitting abstractions.
 
-## Prototype in config first
+## Prototyping process options
+
+For work whose success depends on rendering, or where unknowns may be driven out
+more efficiently by engaging with code than design, consider a [prototype](./PROTOTYPE.md).
 
 Before reaching for a slice or a backlog item, ask whether the thing can be
 tried in the user's config (`~/.config/orrery/init.lisp`, loaded live from the

@@ -4,7 +4,7 @@ For a change whose real risk is "does it read on screen?" or "is this the right
 shape?", a slice is poor value: drafting, design review, planning and plan
 review cost several sessions, all spent before anyone has looked at the thing.
 
-A **prototype run** is the middle path. Code goes into the real tree, against
+A **prototype run** is the middle path. Code goes into a jj workspace, against
 the real model, with real tests and the real gate — but the governance shrinks
 to a design note and a step list that live in a slice folder. It ends in
 *evidence*, not in a landed feature. Whether the code is kept is a later
