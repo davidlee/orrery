@@ -88,3 +88,29 @@ Standing risks:
 
 None. DEC-226 has already been revised in place (`ade21de8`), and no ADR, spec
 or requirement is contradicted.
+
+## Reconciliation Outcome
+
+### Direct edits applied (user agreed, 2026-12-09)
+
+- **F-1.** `design.md` §4 is rewritten as "Hit-testing reads the placement"
+  (QUE-011 answered, `window-drawn-rect` removed, `size-of` no longer passed
+  to the drag path). `design.md`'s Deferred section: input masking is now
+  covered by the content clip. `slice-022.md`: scope item 4 is marked
+  superseded, the affected surface names the removal and the two drag files,
+  and open question 1 is answered.
+- **F-2.** `design.md`'s protocol paragraph states the version gate, below v3,
+  and why it is needed.
+- **F-3.** Selector registry: `src/model/drag.lisp` and `src/wm/drag.lisp` are
+  added as design targets, and `src/model/geometry.lisp` is removed.
+
+### REVs completed
+
+None needed. DEC-226 was revised in place (`ade21de8`).
+
+### Tolerated
+
+F-4 (no phase deltas, prototype run), F-5 (no integration-level clip check),
+F-6 (POL-002 met per row). Rationales are in the dispositions.
+
+Reconcile pass complete. Handoff to /close.

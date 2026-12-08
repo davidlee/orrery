@@ -30,7 +30,10 @@ a placement wants: the content is trimmed, the chrome that goes round it is not.
 The protocol's other clause for it — compositor borders re-placed around the
 intersection of content and box — is a no-op here, since orrery never calls
 `set_borders`. `set_content_clip_box` is `since="3"` (`set_clip_box` is 2); the
-manager global is bound at the version river offers, so a v3 request is there.
+manager global is bound at the version river offers, and river makes each
+window at its manager's version. Below version 3, render skips the clip, and
+the client draws unclipped as it did before (`content-clip-supported-p`).
+Otherwise the generated bindings would refuse the request.
 
 Not a mask: `river_shell_surface_v1` has none, so orrery's chrome cannot be
 clipped — it is clipped by drawing less of it. Popups escape too (`popup_tree`
@@ -86,21 +89,20 @@ Each of the three sites already holds the placement as `rect`:
 window-relative (`(- x ax) (- y ay)`) and the origin is where the client sits.
 Only the growth goes.
 
-## 4. Hit-testing keeps the client's extent
+## 4. Hit-testing reads the placement
 
-River hit-tests through the scene node, which is the size the client committed —
-so a click on the clipped-away part is expected to reach the window anyway
-(`mem.river.clip-boxes` records this, unverified). Orrery's own `hit-tile`
-should agree with where input actually lands, so it keeps the client's extent.
+River's hit test follows the content clip: a press on a pixel the clip removed
+does not reach the window. QUE-011 asked this. The user answered it by probing
+the accordion prototype on 2026-12-09, against `mem.river.clip-boxes`' earlier
+expectation. So orrery's `hit-tile` reads the same rect that paint and chrome
+read: the placement, grown by the rings drawn around it.
 
-Therefore `window-drawn-rect` is renamed **`window-client-rect`**: the rect the
-client occupies from the placement's origin, `RECT` or the reported size when
-larger. That is the input extent; the placement is the painted extent. Its one
-remaining caller is `hit-tile` (`plan.lisp:747`).
+`window-drawn-rect` is removed, not renamed. The client's reported size is no
+longer passed to `hit-tile`, `drag-target` or `swap-outlines` (`8d844296`).
+Paint, input and chrome now read one rect.
 
-The disagreement this leaves — the window paints to its placement but takes
-input over its whole client extent — is stated in both docstrings and in
-IMP-115, not papered over.
+The first version of this section kept the hit test on the client's committed
+extent, on the opposite assumption. DEC-226 records the revision.
 
 ## 5. Tests
 
@@ -129,4 +131,5 @@ What the tests cannot state: that the compositor actually trims. That is the
   later decision about *which* rect, not a second mechanism.
 - **Popups.** Escaping by construction; a popup from a trimmed window paints
   past it.
-- **Input masking.** Not expressible in the protocol as it stands.
+- **Input masking.** Not deferred, and not a separate mechanism: the content
+  clip masks input as well as paint (§4).

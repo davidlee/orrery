@@ -59,7 +59,9 @@ neither. Both are **rendering** state, so they belong in the render path beside
    through the scene (`river/Cursor.zig:417`), and whether wlroots honours a
    surface-tree clip in the hit test is unverified. `hit-rect` keeps reading
    `window-drawn-rect` with a comment naming the clip, so the known limitation
-   is stated rather than silently assumed away.
+   is stated rather than silently assumed away. *Superseded:* the probe
+   (item 5) showed the clip trims input, so `hit-tile` now reads the
+   placement (design §4).
 5. **Probe the input question once, in a session, and record the answer** on
    IMP-115 and as a memory: clip a window small, click the clipped-away area,
    and see who receives the press. The accordion's strip model turns on it — a
@@ -81,7 +83,10 @@ neither. Both are **rendering** state, so they belong in the render path beside
 ## Affected surface
 
 - `src/model/plan.lisp` — `window-render-operations` (the `:clip` op),
-  `window-drawn-rect` (narrowed to hit-testing), `render-operations` docstring.
+  `window-drawn-rect` (removed; the hit test reads the placement),
+  `render-operations` docstring.
+- `src/model/drag.lisp`, `src/wm/drag.lisp` — `drag-target` and `hit-tile`'s
+  callers no longer pass a client size.
 - `src/model/chrome.lisp` — rings, shadows, selection outline read the
   placement.
 - `src/wm/wm.lisp` — `send-operation` gains the `:clip` case.
@@ -103,7 +108,8 @@ neither. Both are **rendering** state, so they belong in the render path beside
 ## Open questions
 
 1. Does a clip box trim input? (Probe; `mem.river.clip-boxes` says it does not,
-   but that entry is unverified.)
+   but that entry is unverified.) **Answered (QUE-011):** yes, the content clip
+   trims input.
 2. Are popups worth clipping? They escape the window's clip by construction
    (`popup_tree` is a sibling); a popup from a trimmed window will paint past
    it. Out of scope, worth a line in the design.

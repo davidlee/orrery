@@ -19,10 +19,6 @@ selector = "src/model/chrome.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "src/model/geometry.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "src/wm/wm.lisp"
 intent = "design-target"
 
@@ -32,6 +28,14 @@ intent = "design-target"
 
 [[selector]]
 selector = "t/fixtures/*.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
 intent = "design-target"
 
 [[relation]]
