@@ -69,7 +69,7 @@ Both go through `resized-box` and `moved-box`. No second geometry path.
   the tile's width grows by the pointer's travel. (IMP-109's `:move` has no
   such case yet; write the fixture so both can share it.)
 
-## Choices to settle
+## Choices, as sketched
 
 CH-1 **Floor.** A float resized to nothing is RSK-001: a zero-area window can
 hold focus unseen. Either a new `style-float-min` (a minimum side in pixels,
@@ -81,3 +81,59 @@ float's presses small.
 CH-3 **Movement keys on a float.** Proposed: the box moves, because CON-001
 binds the pointer's move to a key. The alternative is to leave `move-*`
 refusing, which satisfies CON-001 for resize only.
+
+## Choices settled
+
+CH-1 **Floor.** A module constant: `+float-min-side+`, 10 px, in
+`src/model/plan.lisp` ("don't care heaps", the user). A style value is the only
+place a user could change it, and nothing asked to; promoting it to
+`style-float-min` is the move if that changes.
+CH-2 **Key step.** `*resize-step*` of the float's own extent, as proposed.
+CH-3 **Movement keys on a float.** The box moves, as proposed: CON-001 binds
+the pointer's move to a key, and a card that titles itself "the movement and
+magnitude keys" cannot leave half of them inert.
+
+## Landed
+
+Change `lyzrzwms`, 2026-12-08. 9531 unit checks and 1070 integration checks
+green, `lint: 0 warnings`.
+
+What the sketch got right: one pure resize, one drag kind, one command choke
+point, the clamp and the floor.
+
+What it got wrong, and what replaced it:
+
+- **One step writer, not two twins.** `move-float` and the sketched
+  `resize-float` would have been the same three lines twice; they are
+  `write-float-box` in `src/wm/wm.lisp`, a writer of a float's box from the
+  area and style the step is displayed with. `drag-step-live` picks the box
+  function, `moved-box` or `resized-box`, by kind.
+- **`move-*` needed the same geometry**, so "SHARE of its own extent, that way"
+  is read once, in `side-extent` and `side-offset`, and the key twins are
+  `stretched-box` (one side out) and `nudged-box` (the whole box across), each
+  a thin call on the pointer's function.
+- **The clamp needed its own room.** A tile resize clamps to the plan's
+  containers; a float's own sides clamp to `float-room`, the area inset by the
+  style's float margin and capped so an area too small for that margin still
+  leaves `+float-min-side+` on each side.
+
+Files: `src/model/plan.lisp` (`float-room`, `resized-tile`, `resized-box`,
+`stretched-box`, `nudged-box`, `side-extent`, `side-offset`,
+`+float-min-side+`), `src/model/drag.lisp` (the `:grow` kind, its premise),
+the `src/wm/drag.lisp` step, `src/wm/wm.lisp` (`write-float-box`),
+`src/commands/commands.lisp` (`edit-float-box`, `stretch-float`, `nudge-float`,
+`move-edge`, `move`), and SL-016's design (§ Sizing and moving a float, § The
+pointer).
+
+Tests: `t/plan.lisp` (a dragged edge, a corner, the margin, the floor, a
+motion of nothing, a key's share, a nudge), `t/drag-session.lisp` (the `:grow`
+site, its steps, the release, the unfloat, the margin), `t/commands.lisp` (the
+eight size and move keys, the tree untouched), `t/drag-headless.lisp` (a real
+river grows a float by the pointer's travel, and moves one — IMP-109's missing
+case, on the fixture the two now share).
+
+## After this
+
+IMP-091 keeps: resize (now done here), the parent rule, dialogs floating by
+default, `dimensions_hint` placement, `window-center`, whether the clamped box
+is stored, and whether a float is told it is not tiled.

@@ -704,8 +704,54 @@ Two commands change what they do, not whether they act:
   test.
 - `split` on a float sets no hint, so a hint always names a tile.
 
-The move and grow keys are thereby left free for slice B to give them a
-meaning on a float: moving and resizing its box (CON-001).
+The move and grow keys are the ones slice B gives a meaning on a float
+(§ Sizing and moving a float).
+
+### Sizing and moving a float
+
+`grow-*`, `shrink-*` and `move-*` are the exceptions: those commands reach the
+tree through `move-edge` and `move`, not through `edit-focused-window`, so on a
+focused float they write its box instead (IMP-111, IMP-109). The keys share the
+pointer's geometry: one choke point on the way to the box, and one clamp.
+
+```lisp
+(stretched-box box area style edge share)
+  ;; → the float's new box: EDGE (:left, :right, :top or :bottom) of its tile
+  ;;   moved out by SHARE of that tile's own extent on the edge's axis,
+  ;;   positive growing; the side opposite stays; clamped as below
+```
+
+`SHARE` is a share of the float's own width (or height), not of a
+container's: a float has no container whose extent the tree's DELTA could be,
+so the step is relative to the window being resized, and `*resize-step*` a
+press is the same proportion of it. The pointer's step is its motion in
+pixels, and the two meet in one clamp, so a key press and a drag of the same
+total motion land on the same box.
+
+The clamp is `float-room`'s, the area inset by the style's `float-margin` —
+the same room a float's position is held in — and a floor,
+`+float-min-side+` (10 px), so no edge can close on the one opposite: a float
+resized to nothing is RSK-001, a window holding the focus with nothing to
+see. Both are applied to the moved edge, whether it went out or in, and a
+step the clamp holds back moves nothing; the next reads the stored box, so
+no motion is lost.
+
+`move-*` on a float moves the box rather than an item among siblings: a float
+has no container whose extent its DELTA could be a share of either, so the
+step is the same share of the float's own extent, and `moved-box` — the box the
+pointer's move drag writes — carries it. One reading of "SHARE of its own
+extent, that way" serves both keys, in `side-extent` and `side-offset`.
+
+```lisp
+(nudged-box box area style side share)
+  ;; → the float's new box: its tile moved towards SIDE (:left, :right, :top
+  ;;   or :bottom) by SHARE of that tile's own extent on that axis, the size
+  ;;   unchanged, clamped as a moved box is
+```
+
+A nudge is therefore the key twin of `drag-under-pointer`, as a grow is of
+`drag-resize` (CON-001). Both keys meet their pointer twin on one box: the
+same function the step writes, from the box the grab or the last press left.
 
 ### Losing the focused window
 
@@ -738,6 +784,13 @@ Through a headless session:
 - `focus-last` from a float returns to the tile focused before it
 - each family of tree-edit command leaves the tree, the floating list and the
   selection unchanged while a float has the focus: one test per helper
+- each grow and shrink key moves the side it names of the focused float's
+  box, by `*resize-step*` of the float's own extent, and no other side
+- a float grown past the margin stops at it, and one shrunk to the floor
+  stops at `+float-min-side+`
+- each move key moves the focused float's whole box that way, by the same
+  share of the same extent, and its size is unchanged
+- a grow or a move key on a float leaves the cell's tree alone
 - `cycle-root-rule` still changes the root's rule while a float has the focus
 - with no focus, and with no seat, `cycle-rule`, `set-rule` and `rotate-next`
   still edit the root (the existing tests, unchanged)
@@ -1356,8 +1409,7 @@ client is centred in its rect, and the space around it still hits. A larger
 one is put at the rect's origin and overflows it; a point on the overflow,
 outside the rect, does not hit the float, and reaches whatever the plan has
 beneath. A float therefore blocks a drag exactly over its planned rect.
-Slice B, which adds drags on floats, inherits this boundary or changes it
-there.
+The drags on floats (IMP-109, IMP-111) inherit this boundary as it is.
 
 Rule 2 is today's rule, kept as it is. Taking the last entry in plan order
 for every window would have changed which of two overlapping tiles a drag
@@ -1368,19 +1420,28 @@ from river's stack where a custom rule overlaps visible tiles (§ Stacking).
 The same gap exists today whenever the focused tile is not under the
 pointer; it is not widened here.
 
-**Drags.** Moving and resizing a float by pointer is slice B. Until then:
+**Drags.** A float is dragged, and nothing beneath it is:
 
 | The pointer is over | A press bound to a drag | A swap drag passing over or dropped |
 |---|---|---|
 | a tile | starts the drag, as today | targets the tile, as today |
-| a float | starts nothing | no target: no outline, and a drop does nothing |
-| a float lying over a tile | starts nothing | no target; the float blocks the tile beneath it |
+| a float | a swap binding starts a move of the float; a resize binding starts a grow of the float's sides | no target: no outline, and a drop does nothing |
+| a float lying over a tile | a move or a grow of the float | no target; the float blocks the tile beneath it |
 
-Both come from one test on the hit, made where each drag reads it:
+All of it comes from one test on the hit, made in `site-drag`, which answers
+what a press over the hit starts:
 
-- `start-drag` starts nothing when the window `drag-start-site` answers is a
-  float.
-- `drag-target` answers nil when the hit is a float.
+- a `:swap` request over a float gives `:move` of that float, and
+  `drag-target` answers nil for one, so a drop does nothing. A press bound to
+  `drag-resize` gives `:grow`, with the sides `grid-edges` picks from the
+  float's own rect, as `resize-edges` picks a tile's from the plan.
+- a `:move` and a `:grow` step rewrite the float's box, so their premise is
+  the float's membership in the floating input, not the tree or the plan the
+  grab found (`drag-live-p`): a drag may not read its own write as a foreign
+  change. The swap keeps the tree's premise.
+- every step is a function of the total motion since the grab, applied to the
+  box the grab held: a step the clamp holds back leaves no blind zone, and
+  the release's motion is the one the user saw last.
 
 A press on a float still focuses it when the button is bound to
 `click-focus`, since that reads membership and not the hit test.
@@ -1423,6 +1484,8 @@ Pure, on plans written as literals:
   order, with and without a float in the plan
 - `drag-target` is nil for a point over a float, with a tile beneath it or
   not
+- `site-drag` answers `:grow` for a resize request over a float and `:move`
+  for a swap request over one
 - `same-tiles-p` is false after a float entry is added and after one's rect
   changes
 
@@ -1441,7 +1504,12 @@ Through a headless session, each supplying its own keymap and style:
   next window of the history
 - a click on a float focuses it
 - a swap drag started on a tile and released over a float swaps nothing
-- a press bound to a drag, over a float, starts no drag
+- a move drag on a float follows the pointer, and the tile it was lifted from
+  keeps its rect
+- a swap drag over a float starts a move, and the float comes to the front
+- a grow drag on a float widens it by the release frame's motion, the
+  opposite side staying
+- a drag that unfloats its window ends, and its later motion does nothing
 
 <!-- doctrine:section sec-shadow -->
 ## The shadow
