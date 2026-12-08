@@ -5,10 +5,10 @@ id = 12
 slug = "quick-click-on-a-drag-binding-can-leave-a-stuck-pointer-grab-no-op-release"
 title = "Quick click on a drag binding can leave a stuck pointer grab (no op_release)"
 kind = "risk"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-08"
 tags = []
 
 [facet]                         # risk only — every field typed; seeded empty

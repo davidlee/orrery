@@ -51,3 +51,13 @@ on this host. This does not refute the risk: the window in the source
 reading is the WM's manage sequence finishing after river processed the
 release (orrery slow: GC, busy mailbox), which one client flush does not
 force. Not measured: a delayed manage_finish (would need a WM-side stall).
+
+## Hands-on attempt (2026-12-08)
+
+The user tried to provoke it in a live session by hand and could not: no stuck
+drag, no state where every drag is refused. Consistent with the flush
+measurement above rather than new evidence — the window needs the WM's manage
+sequence to finish *after* river has handled the release (a stall: GC, a busy
+mailbox), and a human hand cannot time that. The risk stands, unrefuted and
+unreproduced by anyone; what would settle it is a way to delay `manage_finish`
+on demand.
