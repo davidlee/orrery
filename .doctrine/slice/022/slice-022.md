@@ -43,10 +43,12 @@ neither. Both are **rendering** state, so they belong in the render path beside
    Sent with `:show`/`:position` on every render, so no staleness bookkeeping
    is needed: the state is recomputed from the plan each time, and a clip
    derived from the same values cannot go stale.
-2. **`set_clip_box`, not `set_content_clip_box`.** River truncates its own
-   border edges by intersecting them with the clip box (`drawBorders`), which
-   is the behaviour a tile wants; content-only would leave server-side
-   decorations poking past the tile.
+2. **`set_content_clip_box`, not `set_clip_box`.** River trims a window's
+   decoration surfaces by its window clip box, and the rings and shadows drawn
+   round a placement are decorations, so a window clip cuts away the chrome (the
+   first cut did exactly that: no focus rings anywhere). Only the client's
+   content is trimmed. Orrery draws no compositor borders, so the border clause
+   of the content clip never applies.
 3. **Reconcile chrome with the clip.** Rings, shadows and the selection outline
    currently read `window-drawn-rect` and grow past the tile when a client
    reports a larger size. With a clip, the painted extent is the placement, so

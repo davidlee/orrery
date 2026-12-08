@@ -4,8 +4,11 @@ and river clips nothing of itself. So `placement-rect` is *proposed* space.
 
 **Since SL-022 (IMP-115) render trims that.** `window-render-operations`
 (`src/model/plan.lisp`) emits `(:clip window …)` with every visible
-`:show`/`:position`: the placement in the window's own frame, recomputed from
-the plan each render, so the painted extent *is* the placement. Consequences:
+`:show`/`:position`, sent as `set_content_clip_box`: the placement in the
+window's own frame, recomputed from the plan each render, so the painted extent
+*is* the placement. Content, not window: river clips a window's decoration
+surfaces by its *window* clip box, and the rings round a placement are
+decorations (`mem.river.clip-boxes`). Consequences:
 
 - Anything drawn round a window — rings, shadows, the swap outline — reads
   `placement-rect`, never the client's size. `window-drawn-rect` is gone.

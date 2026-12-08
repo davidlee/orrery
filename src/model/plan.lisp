@@ -827,8 +827,8 @@ plan order, for every entry with area, visible or not."
 
 (defun window-render-operations (window placed size-of)
   "The operations that show WINDOW at PLACED, or hide it: :show, the :position
-its client is drawn at, and the :clip that trims it back to PLACED. SIZE-OF
-maps a window to the (values width height) it reported.
+its client is drawn at, and the :clip that trims the client's content back to
+PLACED. SIZE-OF maps a window to the (values width height) it reported.
 
 The clip is needed because river draws a window at the size its client
 committed, whatever size was proposed, and masks nothing of itself. Its box is
@@ -836,7 +836,12 @@ the placement in the window's own frame -- negative where a smaller client is
 centred in its tile -- and is sent with every visible placement, so it is
 recomputed from the plan each render and cannot go stale. River ignores it
 while the window is fullscreen; a box with no area would disable it, which a
-visible placement, having area, never gives."
+visible placement, having area, never gives.
+
+The content clip, not the window clip: river trims a window's decoration
+surfaces by its window clip box, and the rings and shadows drawn round a
+placement are decorations. A window clip would cut away the chrome that frames
+the window."
   (let ((rect (sendable-rect placed)))
     (if (placement-visible-p placed)
         (multiple-value-bind (width height) (funcall size-of window)

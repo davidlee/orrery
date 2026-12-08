@@ -16,3 +16,13 @@ Consequences worth remembering:
 - The clip is a render-time property, so pointer hit-testing does not follow it: clipped-away pixels are expected to still take input. Verify before treating a clip as an input mask.
 
 Because the box is window-local, it also expresses "clip this window to its cell (or the on-strip rect)" — the honest fix for off-strip bleed (IMP-102) and the on-screen/clipped classification in IMP-052. See IMP-103.
+
+
+**A window clip also trims the window's decoration surfaces** — river hands
+`requested.clip` to every `Decoration` (`Window.renderFinish`), and
+`Decoration.renderFinish` translates it by the decoration's offset before
+clipping its surface tree. `set_content_clip_box` excludes "borders and
+decoration surfaces". So a WM that draws chrome as a decoration (orrery's rings
+are `get_decoration_above`, shadows `get_decoration_below`) must use the
+*content* clip to trim a client: `set_clip_box` cuts its own chrome away. Cost:
+one user's first look, SL-022.

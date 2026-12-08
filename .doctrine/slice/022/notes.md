@@ -26,6 +26,24 @@ green.
   entirely: the outline is the tile, and nothing else in it asked for sizes.
   `swap-outlines` keeps its own `size-of` for `drag-target`.
 
+### Corrected on the user's first look: the window clip ate the chrome
+
+`set_clip_box` was wrong and the screenshot said so — "not seeing focus rects
+any more". River hands a window's clip box to every **decoration** surface
+(`Window.renderFinish` → `decoration.renderFinish(&clip)`, and
+`Decoration.renderFinish` translates it by the decoration's offset and clips its
+surface tree). Orrery's rings are `get_decoration_above` and its shadows
+`get_decoration_below` (`src/wm/chrome.lisp`), so the window clip trimmed away
+every ring and shadow outside the placement — that is, all of them. The design
+had reasoned from `drawBorders` (river truncating its own border edges) and
+never asked who else is a decoration.
+
+Now `set_content_clip_box`, which the protocol defines as clipping "the content
+of the window, excluding borders and decoration surfaces": the client's surface
+tree is trimmed, the chrome round it is untouched. Its border clause is a no-op
+(orrery never calls `set_borders`). It is `since="3"`; the manager global binds
+at the version river offers.
+
 ### Corrected while writing (design.md § 2 had it wrong)
 
 `align` clamps: a client *larger* than its tile is drawn from the tile's origin,

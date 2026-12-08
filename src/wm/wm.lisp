@@ -586,7 +586,12 @@ it once sent."
       (:show (river-window-v1-show (window-proxy window)))
       (:hide (river-window-v1-hide (window-proxy window)))
       (:position (apply #'river-node-v1-set-position (window-node window) arguments))
-      (:clip (apply #'river-window-v1-set-clip-box (window-proxy window) arguments))
+      ;; Content, not the window: river clips a window's decoration surfaces by
+      ;; its window clip box (Window.renderFinish hands it to every Decoration),
+      ;; and orrery's rings and shadows are decorations above and below it. A
+      ;; window clip would trim away the chrome that goes round the placement.
+      (:clip (apply #'river-window-v1-set-content-clip-box
+                    (window-proxy window) arguments))
       (:top (river-node-v1-place-top (window-node window)))
       (:inform-maximized (river-window-v1-inform-maximized (window-proxy window)))
       (:inform-unmaximized (river-window-v1-inform-unmaximized (window-proxy window)))

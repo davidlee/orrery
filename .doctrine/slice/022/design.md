@@ -14,9 +14,23 @@ the intersection. Coordinates are window-local, `x`/`y` may be negative, `w`/`h`
 must be ≥ 0, a zero `w` or `h` disables the box, and both are ignored while the
 window is fullscreen (river substitutes the output's box).
 
-Use `set_clip_box`. River truncates its own border edges by intersecting each of
-the four rect nodes with the clip (`drawBorders`), so the border follows the
-tile; content-only would leave server-side decorations poking past it.
+Use **`set_content_clip_box`**, and leave the window clip empty.
+
+The first cut sent `set_clip_box`, for the border reason above. It cut away the
+chrome. River hands a window's clip box to every one of its **decoration
+surfaces** (`Window.renderFinish`, `decoration.renderFinish(&clip)`;
+`Decoration.renderFinish` translates that box by the decoration's own offset and
+clips its surface tree to it). Orrery's rings and shadows *are* decorations —
+`get_decoration_above` / `get_decoration_below`, `src/wm/chrome.lisp` — so the
+window clip trimmed away every ring and shadow lying outside the placement,
+which is all of them. The user's first look: "not seeing focus rects anymore".
+
+The content box clips the client's surface tree and nothing else, which is what
+a placement wants: the content is trimmed, the chrome that goes round it is not.
+The protocol's other clause for it — compositor borders re-placed around the
+intersection of content and box — is a no-op here, since orrery never calls
+`set_borders`. `set_content_clip_box` is `since="3"` (`set_clip_box` is 2); the
+manager global is bound at the version river offers, so a v3 request is there.
 
 Not a mask: `river_shell_surface_v1` has none, so orrery's chrome cannot be
 clipped — it is clipped by drawing less of it. Popups escape too (`popup_tree`

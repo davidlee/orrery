@@ -6,7 +6,7 @@ status = "active"
 title = "river clip boxes are per-window, window-local, hard-edged rect clips; both intersect, and popups, shell surfaces and input are not clipped"
 summary = "set_clip_box clips content+borders+decorations, set_content_clip_box clips content only and re-places borders; x/y may be negative, w/h 0 disables, both ignored while fullscreen; wlroots applies the clip at render time only, so hit-testing does not follow it"
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-08"
 
 [scope]
 paths = ["src/wm", "src/model"]
