@@ -250,5 +250,40 @@ The rule ("followed by its rect, hidden or not") is defensive and cheap; the han
 act = "verify"
 role = "raiser"
 
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "blocker"
+title = "The camera scrolls past the strip's ends; columns that fit scroll on every focus change"
+detail = """
+Expected: design § The camera / DEC-218: "Columns that fit never scroll"; the strip never shows space before its first column or after its last.
+Observed (river, user 2026-12-08): context 5, a two-column run-h root (½ width each, fits) at camera −25.
+Reproduced in the model (orrery/tests fixtures: strip-style, area 1000×600, run-h :width 1/2 :margin 32):
+  3 columns: focus c → camera 505; then focus a → camera −25 (a drawn at x 52, canvas 27).
+  2 columns (fit): focus a → −25, b → +25, a → −25 … — scrolls on every focus change.
+Cause: camera-following lands a tile crossing an edge the capped margin inside that edge, with no bound at the strip's extent. The first tile sits gap+ring (7 px) inside the canvas, so landing it 32 px inside the left edge gives 7 − 32 = −25; symmetrically +25 at the right. Once non-zero, a fitting strip ping-pongs. The design's formula produces this (not a transcription error); the property's three clauses (in view, still when in view, idempotent) all hold, so nothing caught it.
+"""
+disposition = "fix-now"
+response = """
+User ruling 2026-12-08 ("a"): clamp at the ends, flush. Commit 1d1825ad: camera-within (src/model/camera.lisp) keeps the followed camera within run-extent (src/model/builtin-rules.lisp); show-camera composes them; bounds round outward (a half-pixel case the property found). DEC-218 amended (choice, body). Tests: camera-within unit rows; plan rows show-camera-keeps-a-strip-that-fits-still-whatever-the-focus and show-camera-lands-a-strip-end-flush-with-the-viewport (the user's two observations); property clause 4. Control: before the clamp the property failed (camera −536 outside 0..0) and the plan rows failed. Gate 9437/9437, lint 0; perturb 19/19. Design § The camera's formula and § Verification need the clamp: reconcile (## Reconciliation Brief).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User ruling 2026-12-08 ("a"): clamp at the ends, flush. Commit 1d1825ad: camera-within (src/model/camera.lisp) keeps the followed camera within run-extent (src/model/builtin-rules.lisp); show-camera composes them; bounds round outward (a half-pixel case the property found). DEC-218 amended (choice, body). Tests: camera-within unit rows; plan rows show-camera-keeps-a-strip-that-fits-still-whatever-the-focus and show-camera-lands-a-strip-end-flush-with-the-viewport (the user's two observations); property clause 4. Control: before the clamp the property failed (camera −536 outside 0..0) and the plan rows failed. Gate 9437/9437, lint 0; perturb 19/19. Design § The camera's formula and § Verification need the clamp: reconcile (## Reconciliation Brief).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Commit 1d1825ad; gate 9437/9437, perturb 19/19; brief entry written. River confirmation of the clamp rides on F-1."
+
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

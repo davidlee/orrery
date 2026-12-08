@@ -51,6 +51,16 @@ Lines of attack:
   exports; add `t/fixtures/plans.lisp` (`camera-at`, the strip fixtures)
   and `t/direction.lisp` (strip moves); drop `t/drag-session.lisp` from the
   callers row (its callers go through `drag-live-under`).
+- design.md § The camera (F-9): after the follow formula, add the clamp
+  `camera'' = clamp(camera', ⌊x0 − vx⌋, max(lo, ⌈x0 + n·w − (vx+vw)⌉))`
+  (`camera-within` over `run-extent`): the strip's ends sit flush with the
+  padded edge, the margin applies only between columns, a strip that fits
+  stays at 0. § The camera module: `camera-within`, `viewport-edges`;
+  § The step: show-camera clamps in both branches; § Code impact:
+  `run-column-width`, `run-extent`, `camera-within` exported. § Verification:
+  the property's fourth clause (camera within the strip's ends; clause 2
+  holds from a camera in bounds); the fixtures `*strip*` (five columns)
+  and `strip-wm` (six); `camera-slide` in t/fixtures/plans.lisp.
 - Selector registry (F-5), the load-bearing fix for conformance:
   `doctrine slice selector add 20 t/chrome-applier.lisp t/direction.lisp
   t/fixtures/plans.lisp t/fixtures/wm.lisp t/layers.lisp` as
