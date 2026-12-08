@@ -735,9 +735,10 @@ focus with nothing to see. Both are applied to the moved edge, whether it went
 out or in, and a step the clamp holds back moves nothing; the next reads the
 stored box, so no motion is lost.
 
-The floor is the *window's*, `+float-min-side+`, not the tile's: `float-min-tile`
-adds the leaf insets the tile spends on the gap and the reserved ring around the
-window (7 px a side under the default style), and the tile's sides keep that. A
+The floor is the *window's*, the least extent its client will take (§ the
+client's floor, below), not the tile's: `float-min-tile` adds the leaf insets the
+tile spends on the gap and the reserved ring around the window (7 px a side under
+the default style), and the tile's sides keep that. A
 floor on the tile alone leaves no window inside the insets, so the float places
 nothing and vanishes while keeping the focus — the very thing the floor was for
 (a user report on the first build, 2026-12-08). `float-room` caps its margin by
@@ -749,18 +750,30 @@ a style that changed) is displayed as stored, and a float whose insets leave its
 placement no area is hidden, as the leaf step hides any window without area
 (§ show-floating).
 
-**The value is a placeholder.** `+float-min-side+` is 100 px a side: generous
-rather than precise, so a float stops well before showing nothing of itself. The
-least extent a *client* will take comes from one channel,
-`river_window_v1.dimensions_hint` (`min_width`/`min_height`, content pixels, 0
-meaning no preference — river's reading of `xdg_toplevel.set_min_size`, or of
-`WM_NORMAL_HINTS` `PMinSize` for an Xwayland client), which orrery does not
-handle yet; IMP-091 owns it. What the floor must *not* be fed is the size the
+**The floor is the client's, where it gives one.** Exactly one channel says what
+the least extent is: `river_window_v1.dimensions_hint`, whose `min_width` and
+`min_height` are content pixels in the compositor's logical space (no scale
+conversion; the insets are added on top) and 0 for an axis the client has no
+preference on — river's reading of `xdg_toplevel.set_min_size`, or of
+`WM_NORMAL_HINTS`' `PMinSize` for an Xwayland client. It arrives before the
+window is managed and again whenever the client changes its mind, and
+`river.lisp`'s handler records it on the window; `window-min-size` reads it.
+`float-min-tile` raises it to `+float-min-side+`, 100 px a side: a client that
+says nothing, or nothing on one axis, is still stopped well short of showing
+nothing of itself. A hint below that placeholder is raised to it too — a window
+narrower than the ring drawn round it is not one to show.
+
+A floor below the client's own would be worse than none: the client enforces its
+minimum whatever is proposed, and a window is not clipped to its placement, so
+the stored box would go on shrinking while the window kept drawing large — a
+stretch of dead pointer travel on the way back out, and a float restored from
+its box smaller than it was. What the floor must *not* be fed is the size the
 client last reported: that is a sample of where it is drawn, not the least it
 will take, so a pane popped to floating while nearly fullscreen would pin the
 floor there and the float could never be made small again (a user report,
-2026-12-08, on the first cut of this floor). `float-min-tile` therefore takes no
-client size at all.
+2026-12-08, on the first cut of this floor). `float-min-tile` takes the hint and
+nothing else. The event's `max_width`/`max_height` are recorded by no one yet:
+they matter when a client refuses to grow (IMP-091).
 
 `move-*` on a float moves the box rather than an item among siblings: a float
 has no container whose extent its DELTA could be a share of either, so the

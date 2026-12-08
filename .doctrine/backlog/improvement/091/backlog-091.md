@@ -98,6 +98,28 @@ long as the difference, and a float restored from its box would show smaller tha
 it was. That is what the hint removes — it stops the *stored box* where the
 client stops, instead of leaving the two to disagree.
 
+### Landed: the plumbing (2026-12-08)
+
+- `window-min-width`/`window-min-height` on the window object, written by
+  `river-window-v1-dimensions-hint` (`src/river/river.lisp`) and read through
+  `window-min-size` (`src/wm/wm.lisp`). The slot names are accessors, exported
+  the way `window-width` is. `max_width`/`max_height` are taken and ignored:
+  nothing wants them until a client refuses to grow.
+- `float-min-tile` takes `:min-width`/`:min-height` — the client's hint, 0 for an
+  axis it says nothing about — and raises it to `+float-min-side+`. A hint below
+  the placeholder is raised to it too: a window narrower than the ring drawn
+  round it is not one to show. `float-room`, `resized-tile`, `resized-box` and
+  `stretched-box` thread them, so the room's margin cap and the floor agree.
+- Both call sites go through one pair of edits in the WM layer,
+  `resized-float-box` and `stretched-float-box`, so the floor reaches the
+  geometry one way rather than two.
+- Tests: `a-dimensions-hint-records-the-least-the-client-will-take` (the adapter,
+  and that a hint is not a size), `a-grow-step-stops-where-the-client-says-it-
+  will-shrink-no-further` (a grow drag held at 300 px and no dead travel back
+  out), `a-least-float-tile-takes-the-least-the-client-will-take` (the 0 case and
+  the placeholder raising a smaller hint), and the same floor through
+  `resized-tile` and `stretched-box`.
+
 ### The acceptance test this owes
 
 Not written here: it needs a real client that reports a minimum, and the jail has
