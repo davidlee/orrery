@@ -738,7 +738,12 @@ stored box, so no motion is lost.
 The floor is the *window's*, `+float-min-side+` (10 px), not the tile's:
 `float-min-tile` adds the leaf insets the tile spends on the gap and the
 reserved ring around the window (7 px a side under the default style), and the
-tile's sides keep that. A floor of 10 on the tile alone left no window inside
+tile's sides keep that. The floor is also the *client's*: `float-min-tile` takes
+the size the window reports and keeps the larger of the two, so a side stops at
+the client's own minimum plus the insets, not below it (a user report,
+2026-12-08: a terminal that will not shrink below about 10 px of text). A drag
+past a client's minimum would otherwise write a box the window cannot follow,
+leaving a stretch of pointer travel that moves nothing on the way back out. A floor of 10 on the tile alone left no window inside
 the insets — the float placed nothing and vanished while keeping the focus,
 which is the very thing the floor was for (a user report on the first build,
 2026-12-08). `float-room` caps its margin by the same least tile, so an area too
@@ -799,6 +804,9 @@ Through a headless session:
   box, by `*resize-step*` of the float's own extent, and no other side
 - a float grown past the margin stops at it, and one shrunk to the floor keeps
   a window of `+float-min-side+` inside a tile of `float-min-tile`
+- a dragged side stops at the size the window reports when that is larger than
+  `+float-min-side+`, and the ring, the shadow and the press follow a client
+  drawn larger than its placement
 - each move key moves the focused float's whole box that way, by the same
   share of the same extent, and its size is unchanged
 - a grow or a move key on a float leaves the cell's tree alone
@@ -1426,10 +1434,19 @@ shadow lies below the window and outside the drawn border, and is nobody's.
 River lets a client take a size other than the one proposed. A smaller
 client is centred in its rect, and the space around it still hits, since the
 drawn rect holds the placement. A larger one is put at the rect's origin and
-overflows it; a point on the overflow, outside the drawn rect, does not hit the
-float, and reaches whatever the plan has beneath. A float therefore blocks a
-drag over everything drawn for it and nothing more.
+overflows it: the window *drawn* is then the size the client reports, so the
+drawn rect is that size, and a point on the overflow is a point on the window.
+A float therefore blocks a drag over everything drawn for it and nothing more.
 The drags on floats (IMP-109, IMP-111) inherit this boundary as it is.
+
+**The drawn rect is what the client draws.** `hit-rect` and the chrome read one
+function, `window-drawn-rect`, `(placement-rect, size-of window)` → the
+placement where the client reports no larger a size, else the reported size at
+the placement's origin — river puts a larger client at the rect's origin, so the
+reported size alone places it. So the ring goes round the window drawn, not the
+space proposed (a user report, 2026-12-08: a float squeezed to its floor showed
+the border cutting through the terminal that would not shrink to match), and the
+shadow follows it. `size-of` is the caller's, so the plan stays free of river.
 
 Rule 2 is today's rule, kept as it is. Taking the last entry in plan order
 for every window would have changed which of two overlapping tiles a drag

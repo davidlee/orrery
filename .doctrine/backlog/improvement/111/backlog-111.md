@@ -173,6 +173,44 @@ the part most visible once it is small — hit nothing at all, since `hit-tile`
 read the placement and not the drawn rect (IMP-112, resolved). A border press now
 starts the drag, so a small float is grabbable by its ring.
 
+### The floor, resolved: the client's own minimum (2026-12-08)
+
+Change `60da0a7f`. The user found the repro by restarting onto the build: the
+squeezed float "stops at a square about 5-10 px wide", so it *is* the floor, and
+the observation that settles it is theirs — the tile stops at 10 px while the
+terminal will not shrink below its own minimum, so ghostty keeps drawing a window
+wider than the placement the ring is drawn round. The border cut through the
+window because chrome went round the space *proposed*, not the space the window
+actually draws in.
+
+Two rules, one cause:
+
+- **Chrome follows the window drawn.** `window-drawn-rect` is the placement, or
+the size the client reports when that is larger: a client is not clipped to its
+placement. `ring-strips`, `shadow-strips`, `swap-tile-outline` and `hit-tile`
+all read it, so the border sits outside the window wherever the window went, and
+with `hit-tile` (IMP-112) the press follows the border it can see.
+- **The floor is the client's too.** `float-min-tile` takes `:width`/`:height`,
+the size the window reports, so a side stops at its own reported minimum plus
+the leaf insets instead of at `+float-min-side+` alone. Without it a drag would
+keep shrinking the stored box under a window that cannot follow, leaving a blind
+zone the size of the client's minimum on the way back out. The drag step reads
+it per step (`window-size` of the dragged window), the keys read it
+(`stretch-float`), and both go through the one `resized-tile`.
+
+`+float-min-side+` still sets the floor for a window that reports nothing, and
+`float-room`'s margin cap still works in the policy floor: the room is about
+where a float may sit, and a client larger than the room cannot be helped by a
+clamp.
+
+Tests: `a-larger-client-is-ringed-where-it-draws`,
+`a-client-bigger-in-one-axis-alone-extends-only-that-axis`,
+`a-press-where-a-window-outgrows-its-placement-hits-it`,
+`a-dragged-edge-shrinks-no-further-than-the-window-itself`; the hit-tile rule
+that a client-less plan reads the placement alone is unchanged and still stated
+(`a-tile-is-the-placement-rect-whatever-the-client`). 9566 unit checks, 1070
+integration checks, `lint: 0 warnings`.
+
 ## After this
 
 IMP-091 keeps: resize (now done here), the parent rule, dialogs floating by
