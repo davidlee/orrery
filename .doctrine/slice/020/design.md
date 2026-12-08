@@ -90,8 +90,8 @@ the plan recorded and hands it back as the next plan's input.
 | record | ruling |
 |---|---|
 | DEC-217 | scrolling is a rule allowed only at a cell's root, over a camera the cell owns |
-| DEC-218 | the camera is an opaque value owned by one module, applied as a pure step after evaluation; the plan records it |
-| DEC-219 | the camera follows the recent tile and is not clamped to the strip's ends |
+| DEC-218 | the camera is an opaque value owned by one module, applied as a pure step after evaluation; the plan records it; it stays within the strip's ends (amended, RV-093 F-9) |
+| DEC-219 | the camera follows the recent tile (its "not clamped" part superseded by DEC-218's amendment) |
 | DEC-220 | the camera lives in the cell, in memory only; restart does not save it |
 | DEC-221 | column width and margin are params of the `run-h` root, not style values |
 | DEC-222 | root-only is a trait, guarded by `set-rule`, `cycle-rule` and `group`; the model stays general |
@@ -175,8 +175,8 @@ Example, a 1000 px wide viewport at x 0, `:width 1/2`, three windows:
 Both knobs live on the `run-h` root container (DEC-221). `run-width` and
 `run-margin` sit beside each other in `builtin-rules.lisp`, after
 `master-ratio`'s pattern. `run-h` reads `:width`; the camera step reads
-`:margin` through `run-margin` from the root's `container-params`, the same
-accessor the evaluator uses to hand a rule its params.
+`:margin` through `run-margin` from the root's `rule-params` (DEC-206,
+SL-019), the same accessor the evaluator uses to hand a rule its params.
 
 | param | domain | default |
 |---|---|---|
@@ -298,6 +298,10 @@ Read only through this file's functions; compare cameras with EQUALP."
   "RECT, in canvas coordinates, where CAMERA shows it."
   (rect-moved rect (- (camera-x camera)) 0))
 
+(defun viewport-edges (viewport)
+  "VIEWPORT's left and right edges, rounded inward to whole pixels."
+  …)
+
 (defun camera-following (camera rect viewport margin)
   "CAMERA itself when it shows RECT, a canvas rect, wholly inside VIEWPORT.
 Otherwise the camera that lands RECT MARGIN pixels inside the edge it crossed,
@@ -316,7 +320,18 @@ floored, so an integer CAMERA and RECT give an integer camera."
                   ((or (< (- left x) start) (> width (- end start)))
                    (- left start inset))
                   (t (- (+ left width) (- end inset)))))))
+
+(defun camera-within (camera extent viewport)
+  "CAMERA moved the least that shows no space before EXTENT, a canvas rect,
+nor after it while EXTENT is wider than VIEWPORT: an extent that fits is seen
+from its left edge. The viewport's edges are rounded inward and the bounds
+outward, so a tile rounded past a half-pixel end of EXTENT stays in reach, and
+an integer CAMERA gives an integer camera."
+  …)
 ```
+
+`camera-following` reads the viewport's edges through `viewport-edges`; the
+sketch above inlines them.
 
 In screen terms (`vx`, `vw` the viewport's x and width, `m` the margin,
 `left`, `right` and `width` the tile's canvas edges and width):
@@ -327,7 +342,16 @@ m'      = max(0, min(m, ⌊(vw − width)/2⌋))    the margin the tile has room
 camera' = camera               the tile lies wholly within [vx, vx+vw]
         = left  − (vx + m')    it lies off the left, or is wider than vw (m' = 0)
         = right − (vx+vw − m') it lies off the right
+
+lo      = ⌊x0 − vx⌋                 the strip's first column flush left
+hi      = max(lo, ⌈x0 + n·w − (vx+vw)⌉) its last column flush right
+camera''= clamp(camera', lo, hi)    kept within the strip (camera-within)
 ```
+
+where `x0` is the strip's left edge, `n` its column count and `w` the column
+width (`run-extent`). The bounds round outward. The
+strip's ends sit flush with the padded edge; the margin applies only between
+columns; a strip that fits stays at 0 (DEC-218, amended on RV-093 F-9).
 
 The trigger is the viewport's edge, not the margin: columns that fit never
 scroll, and a first column whose window sits a gap and a ring inside the
@@ -336,7 +360,7 @@ sliver of the neighbour the camera moved towards. The cap, the same capping
 `clamp-offset` applies, keeps a column that fits (a `:width 1` column)
 wholly in view instead of pushing its far edge off screen.
 
-Two properties follow and are tested (§ Verification):
+Four properties follow and are tested (§ Verification):
 
 - **Still when in view.** A tile wholly inside the viewport leaves the
   camera where it is.
@@ -345,10 +369,9 @@ Two properties follow and are tested (§ Verification):
 - **Idempotent.** Following the same tile from the answer gives the answer.
   A stored plan, a fresh plan and the next replan therefore agree while
   focus and tree stay put.
-
-The camera is not clamped to the strip's ends
-(DEC-219): closing the last columns can leave empty canvas on screen until
-focus moves.
+- **Within the strip.** The camera never shows space before the strip's
+  first column, nor after its last while the strip is wider than the
+  viewport. Closing the last columns pulls the strip back to its end.
 
 ### The step
 
@@ -361,8 +384,10 @@ focus moves.
 entries moved by its camera, and the camera recorded. On a root whose rule is
 root-only, a strip, the camera follows the recent tile of PLAN's history from
 PREVIOUS (CAMERA-FOLLOWING, in the padded area, with the root's RUN-MARGIN),
-and is PREVIOUS when the tree holds no window of the history. On any other
-root it is the origin camera, and no entry moves."
+and is PREVIOUS when the tree holds no window of the history; either way it
+then stops at the strip's ends (CAMERA-WITHIN the root's RUN-EXTENT), so a
+strip that fits never scrolls. On any other root it is the origin camera, and
+no entry moves."
   …)
 ```
 
@@ -371,8 +396,8 @@ Its decisions, in order:
 | case | camera |
 |---|---|
 | root rule not root-only | origin camera; entries unchanged |
-| root-only, no window of the history in the tree (none focused, or only floats) | `previous`, unchanged |
-| root-only, recent tile present (hidden or not) | `camera-following previous` its canvas placement rect |
+| root-only, no window of the history in the tree (none focused, or only floats) | `previous`, within the strip (`camera-within` the root's `run-extent`) |
+| root-only, recent tile present (hidden or not) | `camera-following previous` its canvas placement rect, then within the strip |
 
 The recent tile's placement rect is the window's rect after the leaf step
 (gaps and rings), so the margin is measured from what the user sees. A hidden
@@ -455,10 +480,12 @@ Every consumer below reads screen coordinates from the plan and is unchanged.
 | `set-rule` | command | refused with a warning |
 | `group` | command | refused with a warning |
 | `cycle-rule` (and `cycle-root-rule`, which calls it on the root) | command | skipped: never offered |
+| `tree-move`'s root wrap (`wrap-root`) | model | not wrapped: a move across the strip with no place does nothing (DEC-222, amended) |
 | `tree-set-rule`, `tree-group`, the `container` constructor | model | not checked |
 
-The user-facing paths guard; the model stays general (DEC-222). Code that
-calls the model directly can still build a nested `run-h`; none ships. The
+The user-facing paths guard; the model stays general (DEC-222), except in
+`wrap-root`, the one model path a shipped command reaches that would nest the
+root. No shipped command nests a `run-h`. The
 one known unguarded path is ADR-005's output-loss graft, which is unbuilt and
 must not nest a strip root when it is built (DEC-220).
 
@@ -524,21 +551,23 @@ returns to the viewport in one plan.
 
 | path | change |
 |---|---|
-| `src/model/camera.lisp` (new) | the `camera` struct, `origin-camera`, `camera-rect`, `camera-following` |
+| `src/model/camera.lisp` (new) | the `camera` struct, `origin-camera`, `camera-rect`, `viewport-edges`, `camera-following`, `camera-within` |
 | `orrery.asd` | `camera` after `geometry` in the model module; `t/camera.lisp` in the unit tests |
 | `src/model/rule.lisp` | `rule-traits` gains `root-only-p` and `rule-root-only-p`; `placement-with`; `hidden-placement` calls it |
-| `src/model/builtin-rules.lisp` | `run-width`, `run-margin`, `run-h`; `run-h`'s traits |
+| `src/model/builtin-rules.lisp` | `run-width`, `run-margin`, `run-column-width`, `run-extent`, `run-h`; `run-h`'s traits |
+| `src/model/direction.lisp` | `wrap-root` refuses a root-only root (DEC-222, amended; RV-093 F-2) |
 | `src/model/resize.lisp` | `run-move-edge` |
-| `src/model/plan.lisp` | the plan's `camera` slot, named in `plan-with`; `container-entry-with`, with `hidden-entry` calling it; `show-camera`; `plan-current-p` compares the camera; the header lists the new slot |
+| `src/model/plan.lisp` | the plan's `camera` slot, named in `plan-with`; `container-entry-with`, with `hidden-entry` calling it; `show-camera`, which keeps the camera within the strip in both branches; `plan-current-p` compares the camera; the header lists the new slot |
 | `src/model/drag.lisp` | `drag-live-p` takes `:camera` and passes it on |
 | `src/wm/cell.lisp` | the cell's `camera` slot and reader; `evaluate-cell` and `replan` take the camera and run `show-camera`; `replan` writes the cell's camera; the header names `replan` as its only writer |
 | `src/wm/wm.lisp` | `plan-inputs` answers the cell's camera as its fourth value |
 | `src/wm/drag.lisp` | `drag-live-in-p` and `drag-start-site` bind and pass the camera |
 | `src/commands/commands.lisp` | `root-only-refused-p`, used by `set-rule` and `group`; `next-rule` takes `root-p` and skips root-only rules below the root; `set-rule` and `cycle-rule` read the root once before the edit |
-| `src/packages.lisp` | `orrery.model` exports `run-h`, `run-width`, `run-margin`, `rule-root-only-p`, `origin-camera`, `camera-rect`, `camera-following`, `plan-camera`, `show-camera` (the test package uses `orrery.model`, as it does for `clamp-offset`); the `orrery` facade exports `run-h` beside `share-h`; the REPL docstring names `run-h`, its params, `:last`, and the fresh-image line |
-| `t/camera.lisp` (new), `t/rules.lisp`, `t/plan.lisp`, `t/neighbour.lisp`, `t/commands.lisp`, `t/cell.lisp`, `t/properties.lisp` | the tests of § Verification |
+| `src/packages.lisp` | `orrery.model` exports `run-h`, `run-width`, `run-margin`, `run-extent`, `rule-root-only-p`, `rule-traits-root-only-p`, `run-move-edge`, `origin-camera`, `camera-rect`, `camera-following`, `camera-within`, `plan-camera`, `show-camera` (the test package uses `orrery.model`, as it does for `clamp-offset`); `orrery.wm` exports `cell-camera`; the `orrery` facade exports `run-h` beside `share-h`; the REPL docstring names `run-h`, its params, `:last`, and the fresh-image line |
+| `t/camera.lisp` (new), `t/rules.lisp`, `t/plan.lisp`, `t/neighbour.lisp`, `t/commands.lisp`, `t/cell.lisp`, `t/properties.lisp`, `t/direction.lisp` | the tests of § Verification; `t/direction.lisp` holds the strip moves, the root-wrap row among them |
+| `t/fixtures/plans.lisp` | `camera-at`, `camera-slide`, `*strip-area*`, `strip-style`, `*strip*`, `strip-plan` |
 | `t/layers.lisp` | `*facade-exports*` gains `run-h`: `facade-exports-public-api` asserts the facade exports exactly that list |
-| `t/drag.lisp`, `t/drag-session.lisp`, `t/fixtures/drags.lisp`, `t/plan.lisp`, `t/cell.lisp`, `t/commands.lisp` | callers of `plan-current-p`, `drag-live-p`, `evaluate-cell` and `plan-inputs` pass the camera |
+| `t/drag.lisp`, `t/fixtures/drags.lisp`, `t/fixtures/wm.lisp` (`outline-wm`), `t/chrome-applier.lisp`, `t/plan.lisp`, `t/cell.lisp`, `t/commands.lisp` | callers of `plan-current-p`, `drag-live-p`, `evaluate-cell` and `plan-inputs` pass the camera |
 
 `*rules*`, the style, `scripts/perturb-defaults.lisp` and the restart-state
 format do not change.
@@ -599,6 +628,11 @@ passes the params and policy it relies on (STD-001) and states behaviour
   come from `random-params` for its rule, which gains a `run-h` case that
   sometimes gives a `:width` in its domain (`0 < width <= 1`) and a
   `:margin` from 0 to 64.
+- `t/fixtures/plans.lisp` holds the camera helpers `camera-at` and
+  `camera-slide` (the camera constructor is not exported) and `*strip*`: five
+  columns of a third of the viewport, the fourth a tab group, under
+  `strip-style`. `t/cell.lisp`'s `strip-wm` is a WM whose cell is a six-column
+  strip.
 - `run-h` does **not** join `*built-in-rules*` (`t/fixtures/rules.lisp`).
   That list fans generic tests out over rules at any depth, and its
   properties assert that no two tiles share a pixel, which a nested strip
@@ -618,11 +652,14 @@ passes the params and policy it relies on (STD-001) and states behaviour
 | camera | a rect that fits but has less room than two margins lands wholly inside, its margin half the spare room (a `:width 1` column fills the viewport) |
 | camera | a rect wider than the viewport lands with its left edge at the viewport's |
 | camera | the origin camera moves no rect |
+| camera | `camera-within` leaves a camera inside the strip's ends, pulls one past them back, and holds a strip that fits at 0 |
 | plan | on a `run-h` root, tiles and container entries (rect, reserve, content) move by the recorded camera; floats do not |
 | plan | on any other root the camera is the origin and the plan equals the unshown plan |
 | plan | with no window of the history in the tree, the previous camera is kept |
 | plan | `plan-current-p` is false for a plan recorded with another camera |
 | neighbour | from the focused column, the neighbour to the right is reached when it lies off screen |
+| direction | a horizontal move on a `run-h` root swaps columns along the strip |
+| direction | a vertical move across a `run-h` root never wraps it (RV-093 F-2) |
 | cell | after `replan` with focus on an off-screen column, the next plan from `plan-inputs` is current for the stored one and the focused tile is in view |
 | cell | a failed evaluation between two good ones leaves the strip where it was, not at the origin |
 | commands | `set-rule 'run-h` on a non-root container warns and changes nothing; on the root it sets the rule |
@@ -636,20 +673,25 @@ passes the params and policy it relies on (STD-001) and states behaviour
 Over `run-h`-rooted trees from `gen-tree-literal :root-rule 'run-h
 :allow-empty nil` (so the tree holds a window), random areas and previous
 cameras, and a history that **leads with a window of the tree** (any other
-windows after it), three things hold after `show-camera`:
+windows after it), four things hold after `show-camera`:
 
 1. **In view.** The recent tile's rect lies wholly inside the viewport, or
    its left edge sits at the viewport's when it is wider.
 2. **Still when in view.** When the recent tile already lay wholly inside
-   the viewport under the previous camera, the camera is unchanged.
+   the viewport under the previous camera, and that camera was within the
+   strip's ends, the camera is unchanged.
 3. **Idempotent.** Showing the same canvas plan from the answer's camera
    gives the same camera.
+4. **Within the strip.** The camera lies within the strip's ends, bounds
+   rounded outward: a strip that fits stays at 0.
 
 Two wrong candidates must fail: a `show-camera` that never moves the camera
 fails (1) whenever the recent tile starts out of view, which the history
 leading with a tree window makes reachable; and the margin-triggered rule
 this design replaced fails (2) for a first column whose window sits within
-the margin of the viewport's edge.
+the margin of the viewport's edge. Clause 4 was added in the audit (RV-093
+F-9): without the clamp, an end column landed the margin inside the edge and
+the strip scrolled past its ends.
 
 ### Gates
 

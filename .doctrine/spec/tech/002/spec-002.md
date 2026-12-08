@@ -90,7 +90,8 @@ Traits live on the rule symbol. The share rules and default handlers use
 the axis, and normalisation uses the transparency flag. Traits can also
 name custom handlers, a mirror function and a reserve function. A rule symbol with no traits
 has no axis or reserve, keeps single-child containers and uses the default
-handlers. A share rule needs its axis to place children.
+handlers. A share rule needs its axis to place children. The `root-only-p`
+trait marks a rule allowed only at a cell's root (DEC-217, DEC-222).
 
 A rule handler answers for its own container. It names children of that
 container. The tree edit interprets the answer and handles movement
@@ -121,6 +122,7 @@ active child.
 | `master-stack` | Three columns: a left stack, the master, a right stack. `:left-max` (default 0) caps how many stack children sit left of the master; `:all` puts all of them there. The master takes `:ratio` of the width (default 1/2); the side columns share the rest equally, and each shares its height by weight. A lone child fills the rect. | No single axis, transparent |
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar | No axis, keeps one child |
+| `run-h` | Columns left to right from the rect's left edge, each `:width` of the rect's width (default 1/2) and its full height; weights are ignored. The strip may run past the rect's right edge. `:margin` (default 32 px) is read by the camera step, not by the rule. | Horizontal, keeps one child, root only |
 
 `master-stack` supplies all four handlers and a mirror, written once over
 its columns. A column window's step towards the master swaps with it; the
@@ -134,6 +136,9 @@ edge handler moves the divider (both dividers when centred) or trades
 height inside a column (DEC-022, DEC-024). Its mirror swaps the columns and
 keeps the master (DEC-209). An edge move on an `overlay` or `tabbed`
 child can pass through to the parent.
+
+`run-h` names one handler, `run-move-edge`, which claims every edge between
+its columns: an edge move never resizes them (DEC-028).
 
 ### Reserve functions
 

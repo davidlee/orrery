@@ -119,11 +119,27 @@ selector = "t/drag.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/drag-session.lisp"
+selector = "t/fixtures/drags.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "t/fixtures/drags.lisp"
+selector = "t/chrome-applier.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/direction.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/plans.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
 intent = "design-target"
 
 [[relation]]

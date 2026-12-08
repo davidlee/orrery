@@ -132,3 +132,32 @@ From design § For reconcile (F-6):
 
 DEC-222 was amended directly (knowledge record, user ruling) during the
 audit; no REV needed.
+
+## Reconciliation Outcome
+
+### Direct edits applied
+- design.md § Where a rule reaches a container, § Code impact: `wrap-root`
+  row and prose; `src/model/direction.lisp` row (F-2).
+- design.md § Params: `container-params` → `rule-params` (F-3).
+- design.md § Code impact: callers, exports, fixtures rows; `t/drag-session.lisp`
+  dropped (F-4). Variance from the brief: `run-column-width` is not exported
+  (only `run-extent`, `camera-within`); `strip-wm` lives in `t/cell.lisp`.
+- design.md § Decisions, § The camera, § The step, § Code impact,
+  § Verification: the strip clamp (`camera-within`, `viewport-edges`,
+  `run-extent`), property clause 4, strip fixtures (F-9).
+- Selector registry: five `design-target` selectors added,
+  `t/drag-session.lisp` removed; `doctrine slice conformance 20` reads
+  0 undeclared, 0 undelivered, 26 conformant (F-5).
+
+### REVs completed
+- REV-025 (`reconcile-sl-020`): done — ADR-004 §2/§6/§7, SPEC-002 rule
+  table/traits/`run-move-edge`, REQ-013 → in-progress with a note on
+  criteria 1–2 (F-6). Rationale in revision-025.md.
+- Outside the REV: dated notes on CPT-003, DEC-018, DEC-192; and DEC-219,
+  whose "not clamped" clause contradicted amended DEC-218 — not in the brief,
+  raised at reconcile, user agreed.
+
+### Withdrawn / tolerated
+- F-1 (river check passed), F-7 (ISS-026, open), F-8 (tolerated): no writes.
+
+Reconcile pass complete — handoff to /close.
