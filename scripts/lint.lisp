@@ -1,8 +1,11 @@
-;;;; Compile orrery and its tests from scratch; exit non-zero on any compiler
-;;;; warning, style warnings included, in orrery's own files. Dependencies are
-;;;; built first and not counted, nor are load-time redefinition notices.
+;;;; Compile orrery and its tests from scratch and load them; exit non-zero on
+;;;; any compiler warning, style warnings included, in orrery's own files.
+;;;; Dependencies are built first and not counted, nor are load-time
+;;;; redefinition notices.
 ;;;; Undefined names are reported once, after the whole compilation, with no
-;;;; file to blame: they count, wherever they come from.
+;;;; file to blame: they count, wherever they come from. A name a test body
+;;;; reads before its definition is reported that way, since FiveAM compiles
+;;;; each body when its fasl loads (IMP-110): search t/ for it.
 ;;;; Layer violations (an upward package reference or qualified name) count
 ;;;; like warnings. See design § The layer check.
 
@@ -23,7 +26,7 @@ vendored code, which is not counted."
 
 (defparameter *own-systems*
   '("orrery" "orrery/layers" "orrery/tests" "orrery/integration")
-  "The systems compiled from scratch and counted.")
+  "The systems loaded, compiled from scratch and counted.")
 
 ;; Build their other dependencies first, outside the count. On a cold fasl
 ;; cache vendored code compiles here, so an undefined name it leaves, reported
@@ -42,6 +45,10 @@ vendored code, which is not counted."
                             (when (and source
                                        (not (typep c 'sb-kernel:redefinition-warning)))
                               (push (format nil "~A: ~A" source c) *warnings*))))))
+  ;; Load before compiling from scratch: it is what compiles a test body, and
+  ;; it cannot follow, because compiling integration loads orrery/tests on the
+  ;; way, which leaves the later load with nothing to do.
+  (asdf:load-system "orrery/integration")
   (asdf:compile-system "orrery/integration" :force *own-systems*))
 
 ;; The layer checker is loaded only after compiling, so this script reads fine
