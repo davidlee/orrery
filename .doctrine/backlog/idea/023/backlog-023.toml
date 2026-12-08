@@ -1,0 +1,36 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 23
+slug = "extensibility-as-a-design-goal-orrery-as-part-product-part-sdk"
+title = "Extensibility as a design goal: orrery as part product, part SDK"
+kind = "idea"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = ["area:api", "area:config", "scope:v1"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "extends the live-edit and config-is-code principles to an extension surface"
+target = "PRD-001"
+
+[[relation]]
+label = "related"
+target = "ADR-003"
+
+[[relation]]
+label = "related"
+target = "IMP-097"

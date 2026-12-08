@@ -1,0 +1,67 @@
+# IDE-023: Extensibility as a design goal: orrery as part product, part SDK
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+## The idea (user, 2026-12-08)
+
+Make it a design goal for orrery to be as extensible as possible through the
+user config, the REPL and similar entry points. What that means is not yet
+thought through. The direction:
+
+- Export everything likely to be useful.
+- Treat orrery as part product, part SDK.
+- Describe what config should be able to define, and what it should not be
+  expected to define. For example, config should be able to:
+  - define policy;
+  - define a custom layout, and register it with a binding that cycles
+    through layouts;
+  - set or override default behaviours;
+  - set up contexts with a custom layout or bindings.
+- Think about layering.
+- To consider: rapid prototyping in config, without the usual weight of
+  tests and governance, then pulling in what works.
+
+## Where it stands (evidence, 2026-12-08)
+
+- PRD-001 already states the principles "Live by default" and "Configuration
+  is code", and REQ-001 (live edits from a REPL) and REQ-002 (Lisp init file).
+  It says nothing of an extension surface: which names are public, which
+  extension points are stable, or how config relates to the layers.
+- `src/packages.lisp`: six layer packages (`orrery.foreign`, `.model`, `.wm`,
+  `.river`, `.session`, `.commands`) under ADR-003's layering. The `orrery`
+  facade uses all of them and exports a curated subset (session, command
+  authoring, keymaps, modes, …). IMP-097 (re-export the float style readers
+  through the facade) is one gap of this kind.
+- The live init file (`~/.config/orrery/init.lisp`) runs
+  `(in-package #:orrery)`, so config reaches facade internals as well as
+  exports: no boundary is enforced today. It already defines commands
+  (`defcommand`), rebinds `*rules*` to define a share toggle, and defines
+  shell commands and bindings.
+- Defining forms today: `defcommand`, `defquery`, `defkeymap`,
+  `define-shell-commands`, `define-side-commands`, `define-window-query`,
+  `define-parameter-type`. There is no defining form for a rule (layout) or a
+  policy: `*rules*` is exported, but a new rule cannot be declared from
+  config.
+- Struct layout changes force a fresh image (`orrery` package docstring),
+  a cost to live extension that an SDK boundary might contain.
+
+## Questions to work through
+
+- Product altitude: is this a PRD-001 principle and requirements, or a PRD
+  of its own? A tech spec for the extension surface (public API, extension
+  points, stability promise)?
+- Which extension points are first-class: rules (layouts), policies (e.g.
+  new-window policy), commands, keymaps, contexts, chrome/style, hooks?
+- Registration: how a user-defined layout joins `*rules*` and the
+  cycle-rule set, and how a context gets its own layout or keymap.
+- Layering: does config sit above L5 (`orrery.commands`) only, or may it
+  reach lower layers through named extension points? Does ADR-003 need an
+  amendment?
+- Stability: what may change without notice, and what is a promise?
+- Prototyping in config: how a config-born feature is promoted into orrery
+  (tests, governance), and how that path is kept cheap.
+
+Suggested next step: `/spec-coverage-assessment` on the extension surface,
+to decide where it is governed (PRD-001 amendment, new PRD, tech spec).
