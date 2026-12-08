@@ -65,3 +65,32 @@ thought through. The direction:
 
 Suggested next step: `/spec-coverage-assessment` on the extension surface,
 to decide where it is governed (PRD-001 amendment, new PRD, tech spec).
+
+## To-do (2026-12-08)
+
+Product intent: PRD-003 (`doctrine show PRD-003`). Extension-point model:
+DEC-223 (supersedes DEC-019). Spec coverage map:
+`.doctrine/state/coverage-map-extension-surface.md` (gitignored, working file).
+
+Order top to bottom; CHR-030 can run any time. "Light slice" = design
+reviewed by the user, no adversarial round.
+
+- [ ] CHR-029 — Extension API tech spec under SPEC-001 (session, no slice)
+- [ ] CHR-030 — config in its own package; file each `::` reach as a gap
+- [ ] IMP-104 — stability marks + REPL listing (REQ-046, REQ-044)
+- [ ] IMP-105 — rule kind: defining form, registration (REQ-040)
+- [ ] IMP-106 — restore with a missing rule or policy (PRD-003 invariant)
+- [ ] IMP-107 — policy kind: policies as functions (REQ-041) — light slice
+- [ ] IMP-108 — context setups: per-context rule and keymap (REQ-043) — light slice
+- REQ-042 (every default overridable) needs no item: CHR-029's inventory of
+  defaults finds the gaps.
+- Open: PRD-003 OQ-1 (what a "release" is: deferred to the first stable
+  name), OQ-4 (whether to fork river).
+
+```
+CHR-029 ──┬─> IMP-104
+          ├─> IMP-105 ──> IMP-106
+          ├─> IMP-107 ──> IMP-108
+          └─> IMP-108
+CHR-030 (any time; its gaps feed CHR-029)
+```

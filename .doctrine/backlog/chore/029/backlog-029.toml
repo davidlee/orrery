@@ -1,0 +1,34 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 29
+slug = "extension-api-tech-spec"
+title = "Author the Extension API tech spec under SPEC-001 (PRD-003 gap 3)"
+kind = "chore"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = ["area:api", "area:config", "scope:v1"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "PRD-003"
+
+[[relation]]
+label = "related"
+target = "IMP-035"
+
+[[relation]]
+label = "related"
+target = "IMP-097"

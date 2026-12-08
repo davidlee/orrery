@@ -1,0 +1,26 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 106
+slug = "restore-missing-extension"
+title = "Restore a saved tree whose rule or policy is no longer defined: fall back to a built-in and report (PRD-003 invariant)"
+kind = "improvement"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = ["area:api", "area:config", "scope:v1"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = [{ to = "IMP-105", rank = 0 }]                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "PRD-003"
