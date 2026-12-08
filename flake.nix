@@ -156,6 +156,11 @@
               to = "~/.config/orrery";
               mode = "rw";
             }
+            {
+              from = "$HOME/.local/src/river";
+              to = "/workspace/river";
+              mode = "ro";
+            }
           ];
         };
       };
