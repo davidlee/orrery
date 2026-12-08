@@ -532,8 +532,8 @@ client's own least arrives in river_window_v1's dimensions_hint (IMP-091).")
 (defun float-min-tile (style &optional (least +no-least+))
   "The least extent, in pixels, of a float's tile on each axis under STYLE, as
 (values width height): the leaf insets the tile spends on the gap and the
-reserved ring, plus the window's floor, LEAST being the least extent that window's
-client will take -- its extent, 0 on an axis it has no preference on. Where LEAST
+reserved ring, plus the window's floor, LEAST being the least extent that
+window's client will take -- 0 on an axis it has no preference on. Where LEAST
 gives nothing on an axis, or less than +FLOAT-MIN-SIDE+, that placeholder stands
 there: a window narrower than the ring around it is not one to show. The tile is
 the outer box a resize moves, so this, and not the floor alone, is what it keeps."

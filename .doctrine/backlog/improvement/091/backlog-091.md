@@ -105,20 +105,36 @@ client stops, instead of leaving the two to disagree.
   `window-min-size` (`src/wm/wm.lisp`). The slot names are accessors, exported
   the way `window-width` is. `max_width`/`max_height` are taken and ignored:
   nothing wants them until a client refuses to grow.
-- `float-min-tile` takes `:min-width`/`:min-height` — the client's hint, 0 for an
-  axis it says nothing about — and raises it to `+float-min-side+`. A hint below
-  the placeholder is raised to it too: a window narrower than the ring drawn
-  round it is not one to show. `float-room`, `resized-tile`, `resized-box` and
-  `stretched-box` thread them, so the room's margin cap and the floor agree.
-- Both call sites go through one pair of edits in the WM layer,
-  `resized-float-box` and `stretched-float-box`, so the floor reaches the
-  geometry one way rather than two.
+- `float-min-tile` takes LEAST — the client's hint as a rect, `+no-least+` for a
+  client that says nothing, 0 on an axis it has no preference on — and raises it
+  to `+float-min-side+`. A hint below the placeholder is raised to it too: a
+  window narrower than the ring drawn round it is not one to show. `float-room`,
+  `resized-tile`, `resized-box` and `stretched-box` thread the one value, so the
+  room's margin cap and the floor agree, and no level takes two keywords an
+  argument could transpose.
+- `window-least` is the one place a window is read for it; both call sites go
+  through one pair of edits in the WM layer, `resized-float-box` and
+  `stretched-float-box`, so the floor reaches the geometry one way rather than
+  two. `box-of-tile` is the tail a move and both resizes share.
 - Tests: `a-dimensions-hint-records-the-least-the-client-will-take` (the adapter,
   and that a hint is not a size), `a-grow-step-stops-where-the-client-says-it-
-  will-shrink-no-further` (a grow drag held at 300 px and no dead travel back
-  out), `a-least-float-tile-takes-the-least-the-client-will-take` (the 0 case and
-  the placeholder raising a smaller hint), and the same floor through
+  will-shrink-no-further` (a grow drag held at 300 px, and a hint arriving after
+  the box was stored rewriting nothing), `a-least-float-tile-takes-the-least-the-
+  client-will-take` (the 0 case and the placeholder raising a smaller hint),
+  `a-shrink-key-stops-at-the-least-the-client-will-take` (the stretch keys, per
+  axis, and a step grown out of the floor at once), and the same floor through
   `resized-tile` and `stretched-box`.
+
+Reviewed (an adversarial pass over the plumbing, 2026-12-08). The findings that
+held were test gaps, and are closed above: the stretch-key path carried the floor
+with no test that could see it (a keyword dropped or transposed there passed the
+suite), the drag test's "no dead stretch" assertion could not observe one — a
+drag step is the grab box plus total motion, so it is the same on the old code —
+and the no-rewrite rule had no test. Taken as tidying: one `least` value rather
+than two forwarded keywords, `window-min-size` moved beside the pair that reads
+it, `window-least` and `box-of-tile` to remove the doubled computation, and three
+docstrings that claimed more than they did. Recording `max_width`/`max_height`
+stays unwanted until a client refuses to grow.
 
 ### The acceptance test this owes
 
@@ -134,9 +150,8 @@ and stays open. To write it:
 - or, cheaper, an Xwayland client with `WM_NORMAL_HINTS` `PMinSize`, which needs
   no GTK size request to be inferred.
 
-What is testable without a client, and should be written with the plumbing: the
-adapter's write of the two slots (the event carries four ints, opcode 1), the
-fallback to `+float-min-side+` on a 0 hint, and the floor reaching
+What was testable without a client is written (above): the adapter's write of the
+two slots, the fallback to `+float-min-side+` on a 0 hint, and the floor reaching
 `resized-box` from both call sites.
 
 Settled here, so it need not be reopened: **a hint that arrives after the box

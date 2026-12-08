@@ -757,8 +757,11 @@ conversion; the insets are added on top) and 0 for an axis the client has no
 preference on — river's reading of `xdg_toplevel.set_min_size`, or of
 `WM_NORMAL_HINTS`' `PMinSize` for an Xwayland client. It arrives before the
 window is managed and again whenever the client changes its mind, and
-`river.lisp`'s handler records it on the window; `window-min-size` reads it.
-`float-min-tile` raises it to `+float-min-side+`, 100 px a side: a client that
+`river.lisp`'s handler records it on the window; `window-min-size` reads it, and
+`window-least` threads it through the resize geometry as one rect — `+no-least+`
+where a client has said nothing — so no level of that geometry takes two
+keywords an argument could transpose. `float-min-tile` raises it to
+`+float-min-side+`, 100 px a side: a client that
 says nothing, or nothing on one axis, is still stopped well short of showing
 nothing of itself. A hint below that placeholder is raised to it too — a window
 narrower than the ring drawn round it is not one to show.
