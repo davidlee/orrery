@@ -28,6 +28,11 @@ as for BOXED-FLOATING-INPUT, the plan SHOW-FLOATING makes of it."
 AREA with STYLE, as (x y width height)."
   (rect-form (floating-tile (apply #'rect box) area style)))
 
+(defun client-least (width height)
+  "The least extent a float's geometry threads for a client that will take no
+less than WIDTH by HEIGHT: a zero origin and that extent (IMP-091)."
+  (rect 0 0 width height))
+
 (defparameter *wide-area* (rect 0 0 1000 600)
   "The area of the leaf step's worked case.")
 

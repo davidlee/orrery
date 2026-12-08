@@ -830,12 +830,15 @@ third, the tile being (250 150 500 300)."
 
 (test a-grow-step-stops-where-the-client-says-it-will-shrink-no-further
   ;; f's tile is (250 150 500 300), its right side grabbed at 720, so a floor of
-  ;; 300 wide stops that side at 550 -- not at the 100 placeholder. Growing out
-  ;; again passes the hint at once: there is no dead stretch of travel.
+  ;; 300 wide stops that side at 550 -- not at the 100 placeholder. A step out
+  ;; again is the grab box's 500 plus the pointer's total motion, 130.
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float*))
            (seat (first (wm-seats wm)))
            (window (window-in wm 'f)))
+      ;; The hint written straight to the slots: a fixture window's proxy is a
+      ;; keyword, so river's event cannot dispatch on it. The event itself is
+      ;; A-DIMENSIONS-HINT-RECORDS-THE-LEAST-THE-CLIENT-WILL-TAKE's business.
       (setf (window-min-width window) 300)
       (a-grow-drag wm seat)
       (moved-sent wm seat (cons 0 (cdr *right-of-the-float*)))
@@ -843,7 +846,10 @@ third, the tile being (250 150 500 300)."
           "the side stopped where the client says it stops, not at the placeholder")
       (moved-sent wm seat (cons 850 (cdr *right-of-the-float*)))
       (is (equal '(250 150 630 300) (placement-form (float-placement wm 'f)))
-          "growing out again passed the hint at once"))))
+          "the float did not follow the pointer's total motion")
+      (setf (window-min-width window) 900)
+      (is (equal '(250 150 630 300) (window-form (fresh-plan wm) window))
+          "a hint arriving after the box was stored rewrote the float"))))
 
 (test a-grow-drag-stays-live-through-its-own-steps-and-ends-on-release
   ;; Its premise is membership in the floating input, not the tree the start plan

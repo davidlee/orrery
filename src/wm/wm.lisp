@@ -519,17 +519,31 @@ both a moving and a resizing of a float's box go through."
 ;;; client will take. Both of the calls that resize -- a grow drag and the
 ;;; stretch keys -- go through these, so the floor reaches the geometry one way.
 
+(defun window-size (window)
+  "The size WINDOW last reported: (values width height)."
+  (values (window-width window) (window-height window)))
+
+(defun window-min-size (window)
+  "The least extent WINDOW's client will take, as (values width height), from the
+hint river sends it: 0 on an axis the client has no preference on, and before it
+has said anything. The size it reports is a different question -- where it is
+drawn, not how small it may be (IMP-111, IMP-091)."
+  (values (window-min-width window) (window-min-height window)))
+
+(defun window-least (window)
+  "The least extent WINDOW's client will take, as the rect a float's geometry
+threads: a zero origin and WINDOW-MIN-SIZE's extent."
+  (multiple-value-call #'rect 0 0 (window-min-size window)))
+
 (defun resized-float-box (window box area style edges dx dy)
   "The box WINDOW's float lands in when its EDGES moved by DX and DY: RESIZED-BOX,
-holding the sides where the client itself draws its line (WINDOW-MIN-SIZE)."
-  (multiple-value-bind (min-width min-height) (window-min-size window)
-    (resized-box box area style edges dx dy :min-width min-width :min-height min-height)))
+holding the sides where the client itself draws its line (WINDOW-LEAST)."
+  (resized-box box area style edges dx dy (window-least window)))
 
 (defun stretched-float-box (window box area style edge share)
   "The box WINDOW's float lands in when EDGE moved out by SHARE of its extent:
 STRETCHED-BOX, to the same floor RESIZED-FLOAT-BOX keeps."
-  (multiple-value-bind (min-width min-height) (window-min-size window)
-    (stretched-box box area style edge share :min-width min-width :min-height min-height)))
+  (stretched-box box area style edge share (window-least window)))
 
 (defun wm-zoom-inputs (wm)
   "What a plan's zoom is resolved from in WM: a ZOOM-INPUTS of
@@ -589,17 +603,6 @@ nothing."
     (:raise-chrome (raise-chrome wm (second operation)))))
 
 ;;; Render sequence: rendering state.
-
-(defun window-size (window)
-  "The size WINDOW last reported: (values width height)."
-  (values (window-width window) (window-height window)))
-
-(defun window-min-size (window)
-  "The least extent WINDOW's client will take, as (values width height), from the
-hint river sends it: 0 on an axis the client has no preference on, and before it
-has said anything. The size it reports is a different question -- where it is
-drawn, not how small it may be (IMP-111, IMP-091)."
-  (values (window-min-width window) (window-min-height window)))
 
 (defun wm-desired-chrome (wm)
   "The chrome the current cell's stored plan asks for: for the primary seat its

@@ -2355,11 +2355,11 @@ it."
   ;; drawn at. An axis the client says nothing about (0) keeps the placeholder.
   (let ((style (worked-float-style)))
     (is (equal '(314 214) (multiple-value-list
-                           (float-min-tile style :min-width 300 :min-height 200))))
+                           (float-min-tile style (client-least 300 200)))))
     (is (equal '(314 114) (multiple-value-list
-                           (float-min-tile style :min-width 300))))
+                           (float-min-tile style (client-least 300 0)))))
     (is (equal '(114 114) (multiple-value-list
-                           (float-min-tile style :min-width 40 :min-height 40)))
+                           (float-min-tile style (client-least 40 40))))
         "a floor below the placeholder's is raised to it")))
 
 (test a-dragged-edge-shrinks-no-further-than-the-least-the-client-will-take
@@ -2369,10 +2369,10 @@ it."
          (tile (floating-tile (apply #'rect *worked-box*) *worked-area* style)))
     (is (equal '(482 294 314 522)
                (rect-form (resized-tile tile *worked-area* style '(:right) -1000 0
-                                        :min-width 300))))
+                                        (client-least 300 200)))))
     (is (equal '(482 294 956 214)
                (rect-form (resized-tile tile *worked-area* style '(:bottom) 0 -1000
-                                        :min-height 200))))))
+                                        (client-least 300 200)))))))
 
 (test the-float-room-caps-the-margin-to-leave-a-least-tile
   ;; An area 150 by 150: the least tile is 114, so the margin caps at 18, not 32.
@@ -2407,7 +2407,7 @@ it."
       (is (equal '(482 294 414 522)
                  (rect-form (floating-tile
                              (stretched-box (rect 1/4 1/4 1/2 1/2) *worked-area* style
-                                            :right -1 :min-width 400)
+                                            :right -1 (client-least 400 0))
                              *worked-area* style)))
           "a squeeze out stops at the least the client will take (IMP-091)"))))
 
