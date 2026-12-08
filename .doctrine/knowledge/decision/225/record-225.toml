@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 225
+slug = "chrome-fills-do-not-overlap-reaches-its-rare-shapes-through-fixed-exemplars-fed-to-the-same-oracle"
+title = "chrome-fills-do-not-overlap reaches its rare shapes through fixed exemplars fed to the same oracle"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-021. chrome-fills-do-not-overlap asserts positive reach counts for 'window top inside a bar's outer band' and 'a bar dropped by a bar above it'. At the suite's 300 trials they are reached at 4/10 and 6/10 seeds, so the guards hang on *property-seed*. CHR-027 keeps the unit suite at its 5 s budget, ruling out more trials."
+choice = "The property runs a short list of fixed exemplars through the same oracle (fill-overlap-defect) before its random trials; reach counts accumulate across both, so each guard is reached on every seed. Random trials stay for discovery. *property-seed* returns to 20260101, undoing SL-019's bad-reason change (RV-092 F-1, user 2026-12-08). The exemplar list is SL-021 inq-6's."
+alternatives = ["Separate pure unit tests for the rare shapes and drop the property's rare-shape guards (property prose outruns its guards; setup duplicated)", "A dedicated generator biased towards tabbed-in-tabbed with a reserved outer band (more generator code, shifts every property's stream, still probabilistic; a prior bias attempt made reach worse)", "More trials (breaks CHR-027's budget)", "Re-pin *property-seed* to a seed that happens to reach (the defect itself)"]
+rationale = "Deterministic reach at almost no runtime cost; one oracle; satisfies the prose-invariant pattern (every clause a guard asserted positive) without seed luck."
+consequences = ["SL-019's seed change to 20260102 is undone (RV-092 F-1)", "inq-6 chooses the exemplars: the dropped-bar counterexample (seed 2 trial 919); ISS-006's 1-px tile; ASM-005's cut-above-chosen-bar-top shape"]
+decided_by = "user"
+decided_on = "2026-12-08"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-021"

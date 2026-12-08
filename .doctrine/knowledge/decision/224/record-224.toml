@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 224
+slug = "an-item-gives-way-to-the-placed-bars-the-lowest-lower-edge-among-those-that-hold-it-and-reach-past"
+title = "An item gives way to the placed bars: the lowest lower edge among those that hold it and reach past its first painted row"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-021. giving-way-edge tested an item's top against each bar's seam band [seam, seam+O) computed from the reserve, first match wins. It never read the placed box, so a bar dropped by another bar was invisible: at seed 2 (trial 919 of 1000) window 6's top strip (rows 67-73) was cut to (:bar 1)'s lower edge 70 and painted rows 70-72 over (:bar 3), dropped to 70. The same function sets a nested bar's own drop."
+choice = "An item (window or container) starts painting at the lowest lower edge among the placed bars whose container holds it and whose painted box ends below the item's first painted row; nil when none. Seam, band and style drop out of the test; bar-seam becomes dead code and is removed. bar-drop uses the same rule."
+alternatives = ["Seam plus drop with the lowest matching band edge (ISS-024's naive patch: removed three overlaps and caused new ones at seven seeds)", "Repeat the band test against placed bands until nothing matches (fails when the top lies in a gap above a dropped bar; a loop)", "First-match band test on placed boxes instead of seams (still cuts to 70 at the reproduction)", "Placed-bar rule plus 'the bar starts at or above the item's first row' (leaves 1; 2; 1 defects at seeds 20260101; 1; 2)"]
+rationale = "Only candidate measured at zero overlap defects (10 seeds x 1000 trials) with all 9577 unit checks unchanged; least code; removes the seam concept rather than extending it."
+consequences = ["The cut can fall above a chosen bar's own box top; whether rows go unpainted is SL-021 inq-3", "SL-005 design § 'What is under a bar gives way' must be reworded against placed bars (inq-5)"]
+decided_by = "user"
+decided_on = "2026-12-08"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-021"

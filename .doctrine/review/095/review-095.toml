@@ -1,0 +1,292 @@
+id    = 95
+slug  = "design-review-of-sl-021"
+title = "design review of SL-021"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Design of SL-021 (319 lines) read in full against src/model/chrome.lisp, t/chrome.lisp, t/properties.lisp, t/fixtures/, plus an isolated copy of the tree carrying research/raw/give-way-rule.patch. Checks run: the full unit suite with rule A landed (9577 checks, single failure = the property's top-inside-band guard at 20260101, no chrome test changed); the two exemplar trees measured (geometry, drops, reach predicates, overlap oracle); a 1000-trial scan for old/new rule disagreements; research/raw/probe-sl021-sweep.lisp across the ten seeds the design names; research/raw/probe-sl021-holes.lisp run against the landed rule. Findings: two majors on Verification (a reach claim the named probe falsifies; a holes probe that cannot run and a comparison that would be vacuous), four minors (the clamped-bar precondition of the equivalence with the old predicate, a suite-budget check already red, *sliver-tile-tree* marked 'moved' though new, and the seam surviving in the property's reach helpers despite Terms saying no code computes it). The rule itself, its boundary conditions and its exemplar measurements checked out."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified F-1..F-6 against the revised design text and, where measurable, against the code (throwaway tree with give-way-rule.patch): exemplar reach positivity, the adapted holes probe at 10 seeds x 1000 trials, inset-rect's second-share argument order, the ISS-006 literal, t/properties.lisp's seam helpers. Raised F-7 for the remaining gap between the specified probe adaptation and a landed tree."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Re-ran the committed holes probe unmodified against the landing shape of the tree (patch applied, bar-seam removed) and reconciled its output with research.md Thread 2 and the verification row's wording."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All five SL-021 design sections; F-1..F-7 fix-now, verified. Re-concluded after the route-only redispose of F-1/F-2 required by the lock gate."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-021"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "The per-seed reach claim in Verification is falsified by the probe it names"
+detail = """
+Verification row: "Prototype and landed code agree ... seeds 20260101, 20260102, 1-7 and 99, 1000 trials each: 0 overlaps, 0 unpainted rows, both rare shapes reached at every seed".
+
+Ran research/raw/probe-sl021-sweep.lisp on a tree carrying research/raw/give-way-rule.patch (rule A as landed). 0 defects at all ten seeds, but "band" (a window top inside a bar's outer band) is reached 0 times at seeds 3 and 7:
+  seed 20260101 defects 0 reach (bars seam band dropped) (155 133 1 5)
+  seed 3        defects 0 reach (bars seam band dropped) (144 123 0 3)
+  seed 7        defects 0 reach (bars seam band dropped) (164 149 0 5)
+
+That is DEC-225's own premise - the generator's band reach is seed-dependent (its context: 4/10 seeds at 300 trials). So the row cannot pass as written at the suite's count either, and it invites an audit either to record a false pass or to scramble.
+
+Fix: split the row. (a) "0 overlaps at those seeds" from probe-sl021-sweep.lisp; (b) reach: "each of the four counters is positive on every seed because the exemplars reach the shapes deterministically; the random trials' own reach varies by seed and is not asserted" (DEC-225)."""
+disposition = "fix-now"
+response = "Unchanged from the verified answer: the fix is design text in sec-verification (and sec-rule's citation), checked by the raiser's verify turn. Route: review."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. sec-verification's audit row split: the sweep asserts 0 overlaps only; its per-seed reach varies (seeds 3 and 7 reach no band shape) and is not asserted — suite reach comes from DEC-225's exemplars."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the revised text and re-measured the exemplars under rule A: dropped tree reach dropped/seam/band all positive, sliver band positive — so the counters are positive on every seed from the exemplars alone, independent of the random trials' seed-dependent reach. The sweep row now claims overlaps only and says its reach is not asserted (matching the falsified seeds 3 and 7). top-inside-band-p is strict (< seam top seam+band); the sliver's top 27 against seam 25, band 22, so the named guard really is the one that fires."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Procedural: reopened only to attach a route the lock gate requires; content unchanged, raiser's verification stands (recorded by the orchestrator at the user's 'agreed, lock it')."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Unchanged from the verified answer: the fix is design text in sec-verification (and sec-rule's citation), checked by the raiser's verify turn. Route: review."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-verify after the route-only redispose; the raiser's earlier verification of the content stands."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "probe-sl021-holes.lisp cannot run against the landed rule, and after adaptation the comparison is vacuous"
+detail = """
+The row says "at audit, one run of research/raw/probe-sl021-sweep.lisp and probe-sl021-holes.lisp against the landed code ... 0 overlaps, 0 unpainted rows".
+
+1. Unexecutable. probe-sl021-holes.lisp defines new-edge as a 4-arity function (item top bars style) and setf's it over orrery.model::giving-way-edge (probe line 30). Against the landed 3-arity rule with callers at 3 arguments, the run dies immediately:
+   invalid number of arguments: 3   (0: (NEW-EDGE 0 -320 NIL))
+2. Vacuous after adaptation. new-edge is a copy of rule A; once rule A is the code, the probe compares the landed rule with itself. "Prototype and landed code agree" was already established by the research round; post-landing the probe measures the landed code, which is worth running but is a different check.
+3. Misattributed measurement. The sweep measures overlaps (defects) only - its counters are bars/seam/band/dropped. "0 unpainted rows" comes from the holes probe, which is the one that cannot run.
+
+Fix: state the row as "the landed rule leaves 0 overlaps at those seeds (sweep) and 0 unpainted rows (holes probe, adapted: drop its new-edge override)"."""
+disposition = "fix-now"
+response = "Unchanged from the verified answer: the fix is design text in sec-verification (and sec-rule's citation), checked by the raiser's verify turn. Route: review."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The holes probe gets its own row: adapted to the landed code (new-edge override removed) so it measures the landed rule; 0 unpainted rows. The sweep row claims overlaps only."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rows are split: sweep -> overlaps only, holes probe -> unpainted rows, with its new-edge override removed. Verified by running the adaptation on a throwaway tree carrying give-way-rule.patch: 0 overlaps, 0 new holes, 0 pre-existing holes at all ten seeds x 1000 trials. So the claim is now measurable and true. Remaining defect in the adaptation instruction: see F-7."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Procedural: reopened only to attach a route the lock gate requires; content unchanged, raiser's verification stands (recorded by the orchestrator at the user's 'agreed, lock it')."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Unchanged from the verified answer: the fix is design text in sec-verification (and sec-rule's citation), checked by the raiser's verify turn. Route: review."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-verify after the route-only redispose; the raiser's earlier verification of the content stands."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The equivalence with the old predicate is asserted without its clamping precondition"
+detail = """
+Target behaviour: "the old and new predicates accept the same bars, and the change is the maximum in place of the first match". The old edge is seam + O; the new edge is the placed box's bottom. They coincide unless bar-box's clamp bites: box-overlap (chrome.lisp:186-197) clips the box to the container inset by the gap shares, so a clamped bar's lower edge is above seam + O. There the two rules differ in both acceptance and edge.
+
+With the shipped styles this is unobservable: O <= before + after (barred-style O = 2, gap shares 5 + 5), so any container tall enough to hold content is tall enough not to clamp. My 1000-trial scan on the patched tree found a single disagreement, the intended one: top 385, old edge 391 (first match, bar box (…365 1946 26)), new edge 395 (lowest lower edge, bar box (…391 1946 4)). For a style with O > before + after the clamped case does arise and the rules diverge - old accepts and clips below the container, new declines.
+
+Fix: say "they accept the same bars wherever the box is not clamped, which every shipped style guarantees because O <= before + after", and generalise the "Bar clamped short" bullet from the no-content extreme (bar-box's bottom is min(seam + O, the container inset bottom))."""
+disposition = "fix-now"
+response = "Accepted. sec-rule states the equivalence only where bar-box does not clamp, says how the rules differ where it does (old accepted and cut below the container; new declines), cites the 1000-trial scan, and generalises 'Bar clamped short' to bottom = min(seam + O, container bottom inset by after). Did not adopt 'every shipped style guarantees it': unproven, and not needed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. sec-rule states the equivalence only where bar-box does not clamp, says how the rules differ where it does (old accepted and cut below the container; new declines), cites the 1000-trial scan, and generalises 'Bar clamped short' to bottom = min(seam + O, container bottom inset by after). Did not adopt 'every shipped style guarantees it': unproven, and not needed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Text now states the equivalence under the no-clamp precondition, describes the divergence in both directions, cites the 1000-trial scan, and generalises 'Bar clamped short' to min(seam + O, container bottom inset by the gap's second share). I checked the second-share claim against inset-rect's argument order (top right bottom left) and box-overlap's call — bottom = after is correct. Dropping my 'every shipped style guarantees it' was right: unproven."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The suite-budget verification check is red before the slice starts"
+detail = """
+Verification row: "Suite budget | the unit suite stays within its time budget (CHR-027): no trials added | test".
+
+The unmodified tree reports "unit: 5.1 s, over its 5 s budget" (with the patch, 5.2 s); IMP-087 makes that report, not fail, and CHR-027 is an open chore about it. So "stays within its time budget" is a check that cannot pass, and a reader will read the row as a promise the suite is at budget.
+
+Fix: "no trials added (CHR-027); the reported time stays at its baseline, which already reports over (5.1 s)"."""
+disposition = "fix-now"
+response = "Accepted. Suite-budget row now: no trials added (CHR-027); reported time stays at its baseline, already over (5.1 s vs 5 s)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Suite-budget row now: no trials added (CHR-027); reported time stays at its baseline, already over (5.1 s vs 5 s)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Row now reads: no trials added (CHR-027); the reported time stays at its baseline, already over (5.1 s vs 5 s). Matches the measured baseline report."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "*sliver-tile-tree* is marked (moved) but no such fixture exists"
+detail = """
+The fixture table marks *sliver-tile-tree* "(moved)" with tree (tabbed () (share-v () (a 1) (b 999))). There is nothing to move: the tree is an inline literal in the ISS-006 test (t/chrome.lisp:627-629), and no *sliver-tile-tree* exists anywhere. It is a new fixture extracted from that test. barred-plan ("moved") is accurate - it lives at t/chrome.lisp:384.
+
+Fix: mark it "(new; extracted from the ISS-006 test)"."""
+disposition = "fix-now"
+response = "Accepted. *sliver-tile-tree* marked new, extracted from the ISS-006 test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. *sliver-tile-tree* marked new, extracted from the ISS-006 test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "*sliver-tile-tree* is marked new, extracted from the ISS-006 test; the literal at t/chrome.lisp:627 is exactly (tabbed () (share-v () (a 1) (b 999))), and barred-plan does take :history, so give-way-exemplar-plans builds."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Terms says no code computes the seam, but the property's reach helper does"
+detail = """
+Terms: "seam | ... After this design no code computes it."
+
+t/properties.lisp:1020-1030 (window-top-under-bar-p) computes exactly the seam: (+ (rect-y reserve) (rect-height reserve) (gap-shares style)), and top-on-seam-p / top-inside-band-p classify the four reach counters against it. So after this design the seam survives as a test-side concept, and two of the four guards continue to describe a band the rule no longer consults (DEC-225 keeps them as shape descriptors).
+
+That is defensible, but the design should say so: either "src computes it nowhere; the property's reach helpers still derive it, deliberately, as the shape descriptors DEC-225 keeps", or make the helpers say why they are not the rule. As written, a reconciler rewriting SL-005 to "the seam is prose only" will contradict t/properties.lisp."""
+disposition = "fix-now"
+response = "Accepted. Terms: src computes the seam nowhere; the property's reach helpers still derive it, deliberately, as DEC-225's shape descriptors. sec-impact's SL-005 rewording says the same, so reconcile will not contradict t/properties.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Terms: src computes the seam nowhere; the property's reach helpers still derive it, deliberately, as DEC-225's shape descriptors. sec-impact's SL-005 rewording says the same, so reconcile will not contradict t/properties.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Terms says src/ computes the seam nowhere and the property's reach helpers still derive it deliberately as DEC-225's shape descriptors; sec-impact's SL-005 rewording says the same. t/properties.lisp:1019-1030 is consistent with both. The restored DEC-040 wording also holds: SL-005's 'when the top lies on the seam, one inner-ring line separates the two' is a statement about the seam, and rule A gives the same edge for a top on the seam when O > 0."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The specified holes-probe adaptation is insufficient on a landed tree, and the committed probe still overrides the rule"
+detail = """
+F-2 fixed the verification row but not the artefact or invariant 2's inline citation.
+
+1. Insufficient adaptation. The row says "adapted to the landed code (its `new-edge` override removed)". Removing the override leaves `old-edge` (probe line 10-18), which calls `orrery.model::bar-seam` — and this slice deletes `bar-seam`. Measured: on the patched tree with `bar-seam` removed (as the slice lands), the adapted probe dies at once:
+     The function ORRERY.MODEL::BAR-SEAM is undefined.
+   So the audit step as written cannot run. The adaptation must also recompute the seam locally in `old-edge` (reserve bottom plus the gap's first share, as the property's helpers do per F-6), or drop the reg/pre split and stop referring to the old rule at all.
+
+2. The committed probe still installs rule A over the landed rule: `(setf (fdefinition 'orrery.model::giving-way-edge) #'new-edge)` with a 4-arity copy. Post-landing that either dies on arity (measured: `invalid number of arguments: 3`) or, if someone "fixes" it by making the override 3-arity, silently substitutes a copy of the rule for the rule.
+
+3. Invariant 2 cites the probe plainly: "Measured: 0 unpainted rows at 10 seeds x 1000 trials (`research/raw/probe-sl021-holes.lisp`)". Only the verification row mentions adaptation, so the ASM-005 anchor points at a file that cannot be run as cited.
+
+I ran the fully adapted version (override removed, `old-edge`'s seam recomputed, landed rule called at 3 arguments) on the patched tree and the claim holds: seeds 20260101, 20260102, 1-7, 99 at 1000 trials each give 0 overlaps, 0 rows the old rule painted and the new one leaves bare, 0 rows neither painted. So the number stands; what is wrong is the recipe for reproducing it.
+
+Fix: commit the adapted probe (drop the `new-edge` defun and the setf; call `giving-way-edge` at 3 arguments; recompute the seam inline in `old-edge`), and cite invariant 2 against that file so the citation and the row agree. I can make that edit if wanted."""
+disposition = "fix-now"
+response = "Accepted. probe-sl021-holes.lisp now measures the landed rule: new-edge and the fdefinition override removed, giving-way-edge called at 3 arguments, old-edge computes the seam inline (reserve bottom + gap's first share). Header says it is the post-landing re-run and that the design-time figure came from the same probe with rule A installed. sec-rule invariant 2 cites research.md Thread 2 for the design-time measurement and the committed probe for the audit re-run; sec-verification's row says 'as committed'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. probe-sl021-holes.lisp now measures the landed rule: new-edge and the fdefinition override removed, giving-way-edge called at 3 arguments, old-edge computes the seam inline (reserve bottom + gap's first share). Header says it is the post-landing re-run and that the design-time figure came from the same probe with rule A installed. sec-rule invariant 2 cites research.md Thread 2 for the design-time measurement and the committed probe for the audit re-run; sec-verification's row says 'as committed'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Ran the committed probe unmodified on a landing-shaped tree (give-way-rule.patch applied, bar-seam removed as the slice lands): it loads and completes, calling orrery.model::giving-way-edge directly and computing the old rule's seam inline in old-edge. Result identical to the design's figure - 0 overlaps, 0 new holes, 0 pre-existing, at all ten seeds x 1000 trials, with 284 cuts and 4 cuts above the chosen bar's own box top, which matches research.md Thread 2's '4 of 284 cuts'. Citations agree: invariant 2 credits the design-time number to research.md Thread 2 and the committed file to the audit re-run; the verification row says 'as committed'. The sweep probe references no deleted src symbol, so it needed no adaptation."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

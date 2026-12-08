@@ -39,52 +39,61 @@ seeds 3, 5, 6, 7, 99, 20260101 and 20260102.
 
 ## Scope & Objectives
 
-- Decide the give-way rule for nested and dropped bars: which bar a
-  descendant gives way to, and where a dropped bar's band lies. Then implement
-  it in `src/model/chrome.lisp`, with pure tests that state the counterexample
-  shapes.
-- Make the property's reach guards pass at any seed. Either bias the
-  generator toward the rare shapes, or add fixed examples that always contain
-  them.
-- Put `*property-seed*` back to 20260101.
+- Implement the give-way rule for nested and dropped bars decided in DEC-224:
+  an item starts painting at the lowest lower edge among the placed bars that
+  hold it and reach past its first painted row. It replaces the seam-band test
+  in `src/model/chrome.lisp`, for windows and bars alike, with pure tests that
+  state the counterexample shapes (inq-6).
+- Make the property's reach guards pass at any seed with fixed exemplars fed
+  through the same oracle before the random trials (DEC-225).
+- Put `*property-seed*` back to 20260101 (RV-092 F-1, DEC-225).
+- At reconcile, reword SL-005's design § "What is under a bar gives way"
+  around placed bars, naming nested and dropped bars (inq-5). DEC-040 is
+  unchanged.
 
 ## Non-Goals
 
 - Other chrome: ring colours, tab content, the selection frame, floats.
 - Changes to how tab bars look beyond where they start and what gives way.
-- The perturb flake (ISS-023) and the unit-suite time budget (CHR-027).
+- The perturb flake (ISS-023). The unit-suite time budget (CHR-027) is not
+  addressed, but binds: the slice adds no random trials.
+- A no-gap property. ASM-005 is pinned by one fixed exemplar instead.
+- A floor on bar or tile size. Rule A makes the shape harmless (DEC-224).
 
 ## Affected surface
 
-- `src/model/chrome.lisp`: placed bars, `giving-way-edge`, `bar-drop`,
-  `window-ring-strips`.
-- `t/properties.lisp`: `chrome-fills-do-not-overlap`, its generators
-  (`sliver-weight`, `gen-chrome-style`, `gen-tree-literal` weights), reach
-  guards, `*property-seed*`.
-- `t/chrome.lisp`: pure tests for the decided rule.
-- Possibly `t/fixtures/plans.lisp` (chrome helpers).
+- `src/model/chrome.lisp`: `giving-way-edge` (over placed boxes, no style),
+  `bar-drop`, `ring-strips`; `bar-seam` removed.
+- `t/properties.lisp`: `chrome-fills-do-not-overlap` (exemplars, reach
+  guards), `*property-seed*`. Generators unchanged.
+- `t/chrome.lisp`: two pure tests under "Nested bars"; the give-way section
+  comment reworded.
+- `t/fixtures/plans.lisp`: the exemplar tree forms, named once, and
+  `barred-plan`, moved from `t/chrome.lisp` so the property can build them.
+- `.doctrine/slice/005/design.md` § "What is under a bar gives way", at
+  reconcile.
 
 ## Risks, assumptions, open questions
 
-- **Open: fix the geometry, or rule out the shape?** ISS-006's user ruling
-  (2026-12-05) preferred making degenerate tiles "impossible or harmless"
-  before changing DEC-040's give-way wording. Here the trigger is a nested
-  reserve only a few pixels high, below a parent bar. Design must weigh
-  (a) a give-way rule that is correct for nested drops against (b) a floor
-  that stops a bar or tile being that small, which would make the shape
-  unreachable.
+- **Settled: fix the geometry.** ISS-006's user ruling (2026-12-05) asked
+  for degenerate tiles to be "impossible or harmless". DEC-224 makes them
+  harmless; no floor.
+- **Assumption (ASM-005):** the cut DEC-224 allows above a chosen bar's own
+  top leaves no row unpainted, because nested bars stack without gaps.
+  Measured at 10 seeds × 1000 trials (0 gaps); pinned by a fixed exemplar.
 - **Risk:** the naive patch regressed widely, so the rule interacts with the
   window-ring clipping and the bar box clamp. Design should state the rule as
   a geometric invariant before choosing code.
-- **Assumption:** all three counterexamples share one mechanism. Checked
-  against seeds 2, 1 and 20260101; other overlap shapes may appear once the
-  generator reaches more cases.
+- **Confirmed:** all three counterexamples share one mechanism. With DEC-224
+  in place, 10 seeds × 1000 trials show no overlaps (research.md).
 
 ## Verification / closure intent
 
-- `chrome-fills-do-not-overlap` passes at 10 seeds × 1000 trials (20260101,
-  20260102 and 1–7 and 99, or a fixed set the design names), with every reach
-  guard satisfied at each seed.
+- `chrome-fills-do-not-overlap` passes in the suite, its reach guards
+  satisfied by the exemplars, and every existing pure chrome test is unchanged.
+- At audit, a one-off re-run of `research/raw/probe-sl021-sweep.lisp` and
+  `probe-sl021-holes.lisp` against the landed code (seeds 20260101, 20260102,
+  1–7 and 99, 1000 trials each) shows 0 overlaps and 0 unpainted rows (inq-2).
 - Pure tests state each counterexample shape and the decided behaviour.
 - `*property-seed*` is 20260101. Gate green (unit, lint 0), perturb 19/19.
 
@@ -96,5 +105,4 @@ then put the original seed back.
 
 ## Follow-Ups
 
-- If design chooses to rule out the shape, the floor it sets may need a
-  backlog item for rules other than `tabbed` that reserve chrome.
+- None. No floor was chosen, so no follow-up for other rules is needed.

@@ -1,0 +1,34 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 5
+slug = "dec-224s-cut-leaves-no-row-unpainted-nested-bars-stack-without-gaps"
+title = "DEC-224's cut leaves no row unpainted: nested bars stack without gaps"
+record_kind = "assumption"
+status = "held"
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+claim = "Under DEC-224 an item's top strip may be cut above the chosen bar's own box top; those rows always lie inside an ancestor bar, because a nested bar starts on its parent's content top or is dropped to its parent's placed lower edge, so the bars in an ancestor chain stack without gaps."
+confidence = "high"
+basis = "observation"
+validation_plan = "A fixed exemplar of the cut-above-the-chosen-bar-top shape, asserting the cut rows are covered by a bar and no fills overlap; it doubles as one of SL-021 inq-4's fixed exemplars. Evidence: .doctrine/slice/021/research/raw/probe-sl021-holes.lisp, 10 seeds x 1000 trials: 0 overlaps, 0 unpainted rows, 4 of 284 cuts above the chosen bar's top, each covered by an ancestor bar."
+validated_by    = ""
+validated_on    = ""
+invalidated_by  = ""
+invalidated_on  = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-021"

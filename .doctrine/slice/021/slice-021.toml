@@ -1,7 +1,7 @@
 id = 21
 slug = "nested-bar-give-way"
 title = "Nested tab bars give way without overlap; chrome property seed-independent"
-status = "proposed"
+status = "plan"
 created = "2026-12-08"
 updated = "2026-12-08"
 tags = []
@@ -12,19 +12,19 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/model/chrome.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/properties.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/chrome.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/fixtures/plans.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"
