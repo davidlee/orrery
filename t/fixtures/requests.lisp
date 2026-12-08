@@ -26,11 +26,11 @@ window fullscreen, by the keyword REQUESTS-SENT records them under.")
 records them under: the six of a plan's windows and the six of a zoom.")
 
 (defun without-clip-requests (requests)
-  "REQUESTS without its :set-content-clip-box ones. A clip is derived from a placement
-and the size its client reports, so it is the same request in every arrangement
-and every context switch: it is stated where it is computed (T/PLAN.LISP's
-render tests) and sent (its SEND-OPERATION test), and dropped where a test
-states an arrangement instead."
+  "REQUESTS without its :set-content-clip-box ones. A clip is derived from a
+placement and the size its client reports, so it is the same request in every
+arrangement and every context switch: it is stated where it is computed
+(T/PLAN.LISP's render tests) and sent (its SEND-OPERATION test), and dropped
+where a test states an arrangement instead."
   (remove :set-content-clip-box requests :key #'first))
 
 (defparameter *xkb-requests*
