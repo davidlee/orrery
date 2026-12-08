@@ -168,3 +168,36 @@ Working tree for the bar unit: the jj workspace `stack-tabs`
 (`.worktrees/stack-tabs`), created 2026-12-09. `jj` on this jail's PATH is
 tidwall's JSON editor, not jujutsu — the colocated workspace was made from the
 user's own shell.
+
+## Sketch probes (2026-12-09) — what the band shape actually touches
+
+Four facts checked against `src/`, because the sketch asserts them and a reviewer
+will ask. All four hold; one adds a rule the sketch did not state.
+
+1. **Only the plan knows the style's insets.** `leaf-placement`
+   (`plan.lisp:271`) rounds a tile then insets it by `leaf-insets`; a rule hands
+   back a raw tile and never sees the style. So a bar carved from a child's tile
+   must be carved in `item-entries`, before the leaf step — not by the rule. The
+   sketch's "item-entries does the rect work" is correct, and this is why.
+2. **Three things read the bar's container, not just its labels.** In
+   `bar-item`/`bar-tab-steps` (`chrome.lisp:428-470`): the key (container id),
+   the label set (`(container-children (container-entry-container entry))`) and
+   the focus colour (`inside-p focused container`). A band carrying (rect, owner
+   entry, subjects) supplies all three: key from `subjects`, labels from
+   `subjects` (`tab-spans` already takes a count), colour from the owner entry.
+   `tab-colours` keeps the entry; `bar-key` already takes an id (`chrome.lisp:36`,
+   `check-type` not-null), so keying by a child id needs no new form.
+3. **Only three consumers of `placed-bars`.** `desired-chrome`
+   (`chrome.lisp:592`), `chrome-fills-do-not-overlap` (`t/properties.lisp:1058`),
+   and one test fixture (`t/chrome.lisp:410`). The blast radius is what the
+   sketch claims, and the property can stay rect-only.
+4. **Carving must come before insetting, or rings repaint the band.** Rings are
+   drawn outside the placement, in `leaf-insets`' reserved space; carve the band
+   from the tile first and the window's top ring lands in the space below the
+   band. Carve after, and the ring crosses into it — ISS-006's original fault at
+   1px scale.
+
+Not yet probed, and deliberately left to the design: whether `tabbed` and a
+per-child band can both be produced by one trait (a band producer) without each
+rule declaring it, and what `show-mode`/DEC-146 does to bands under fullscreen
+(it hides container chrome; a band is not a container entry).
