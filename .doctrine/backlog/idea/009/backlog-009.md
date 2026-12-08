@@ -42,3 +42,22 @@ form here; do not invent a second naming scheme beside the ids.
   containers ids that a tree display can name.
 - IDE-010 depends on this: once structure is visible, auto-collapse may not
   be needed.
+
+## Prototype in config: `show-tree` (2026-12-08)
+
+The "on demand" form exists as a config prototype in the user's
+`~/.config/orrery/init.lisp` (PRD-003, "Prototype in config, promote what
+works"). `(show-tree)` prints the current context's tree from the REPL, and
+`(show-tree 5)` prints the fifth context's. Each container shows its rule,
+params and weight. Each window shows its app id, title and id, and `*` marks
+the focused one. It is read-only and runs on the WM thread through
+`call-in-wm`.
+
+It reaches into `orrery.model` with `::` four times. Three of those names
+(`container-rule`, `rule-params`, `container-children`) are already exported
+by the facade, so those qualifications are unnecessary. One is a real gap
+(DEC-223): `container-p`, which the facade does not export. With a public way
+to walk a context's tree, it is an input to CHR-030 and CHR-029.
+
+It shows ids in full. The display-form decision above (what is drawn and
+typed) is still open.

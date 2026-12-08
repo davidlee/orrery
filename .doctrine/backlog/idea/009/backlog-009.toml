@@ -24,3 +24,11 @@ triggers = []                   # watched source globs: { globs, note? }
 [[relation]]
 label = "related"
 target = "IDE-001"
+
+[[relation]]
+label = "related"
+target = "PRD-003"
+
+[[relation]]
+label = "related"
+target = "CHR-030"
