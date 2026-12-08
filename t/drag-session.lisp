@@ -389,6 +389,18 @@ FORM, steps to POINT and is released; and, second, the tree before."
         (is (eq (window-in wm 'f) (hit-tile (cell-plan cell) overlap))
             "the grabbed float did not come to the front")))))
 
+(test a-refused-press-over-a-float-still-takes-the-focus
+  ;; The press is a press on that window whatever follows it: the secondary drag
+  ;; has nothing for a float, so nothing starts, and the press is not a dead one.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(b)))
+           (seat (first (wm-seats wm))))
+      (is (null (calls-named :op-start-pointer (grab-sent wm seat #'drag-resize)))
+          "fixture: the press over the float starts a resize")
+      (is (null (seat-drag seat)))
+      (is (eq (window-in wm 'f) (primary-focus wm))
+          "a press over a float left the focus where it was"))))
+
 (test a-press-of-drag-under-pointer-starts-a-swap-drag-on-the-window-under-the-pointer
   (with-drag-session
     (let* ((wm (grab-ready-wm))

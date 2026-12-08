@@ -82,10 +82,11 @@ no seat of the WM holds a running drag, and SEAT's pointer is over a window of
 the current rendered plan. What kind of drag it is follows the pointer: a float
 moves, so a :swap request over one is a :move and it has no edge a :resize can
 take; a tiled window gives whichever drag the plan has something for, an edge
-for a resize and a window alone for a swap. The grab is a press on that window,
-so it takes the focus, as a click does: a float comes to the front, since floats
-stack by focus recency. A call no button press began, from a key or the control
-socket, can never start one: it is refused."
+for a resize and a window alone for a swap. The press is a press on that window,
+so it takes the focus, as a click does, whether or not a drag follows it: a
+float comes to the front, since floats stack by focus recency, and a press the
+gesture has nothing to do with is not a dead one. A call no button press began,
+from a key or the control socket, can never start one: it is refused."
   (let ((wm *wm*))
     (when (and (or (button-p *press*)
                    (refuse "orrery: a ~(~A~) drag starts only from a button binding."
@@ -98,12 +99,12 @@ socket, can never start one: it is refused."
                (kind (site-kind kind float-p))
                (edges (and (eq :resize kind) (not float-p)
                            (resize-edges plan window position))))
+          (click-focus seat window)
           (when (if (eq :resize kind) edges window)
-            (click-focus seat window)
             (setf (seat-drag seat)
                   (make-drag :kind kind :cell cell :window window :start position
-                             ;; The grab took the focus, so the rendered plan
-                             ;; is stale in the way the drag just made it: the
+                             ;; The press took the focus, so the rendered
+                             ;; plan is stale in the way this grab made it: the
                              ;; drag holds a fresh plan of the state it leaves,
                              ;; which ARRANGE stores later in this sequence.
                              :plan (fresh-plan wm cell)
