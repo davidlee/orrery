@@ -1,0 +1,10 @@
+{
+  "smut_id": "q2-2",
+  "body": "Settled 2026-12-08 (user): the context owns its floating layer; floating does not change membership. Composition, if it comes, is tree-only.",
+  "part-of": {
+    "smut_id": "q2"
+  },
+  "status": "settled",
+  "title": "Q2.2 Does the ordinary floating layer stay with the context, or move to the workspace?",
+  "type": "question"
+}

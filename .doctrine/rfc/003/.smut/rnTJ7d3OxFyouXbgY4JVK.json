@@ -1,0 +1,10 @@
+{
+  "smut_id": "q6",
+  "body": "Dissolved: an overlay shows no tiles under Y.",
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "status": "rejected",
+  "title": "Q6 When the overlay has tiles, what happens to the context underneath: hidden, or left visible through the gaps?",
+  "type": "question"
+}

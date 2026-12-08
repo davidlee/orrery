@@ -1,0 +1,13 @@
+{
+  "smut_id": "q2-1-y",
+  "answers": {
+    "smut_id": "q2-1"
+  },
+  "body": "Reinstated 2026-12-08 after Z was set aside. A pad is shown through its floating layer only.",
+  "part-of": {
+    "smut_id": "q2-1"
+  },
+  "status": "settled",
+  "title": "Y: layer overlay: an overlay is a reference to a floating layer shown over the whole area; each item keeps its own box; groups are floating containers (IMP-093)",
+  "type": "option"
+}

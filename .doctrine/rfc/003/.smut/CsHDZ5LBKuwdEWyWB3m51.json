@@ -1,0 +1,13 @@
+{
+  "smut_id": "q1-b",
+  "answers": {
+    "smut_id": "q1"
+  },
+  "body": "Subsumed by D.",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "status": "rejected",
+  "title": "B: (root . window), plus a per-cell recency order of mounted roots",
+  "type": "option"
+}

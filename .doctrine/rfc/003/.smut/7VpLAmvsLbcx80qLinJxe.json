@@ -1,0 +1,10 @@
+{
+  "smut_id": "q1",
+  "body": "Settled 2026-12-08 (user: yes). Option D with four limits: store only window, root, cell; a recency list, not a log; the WM layer filters and the pure layer still receives a window list; the read feeding evaluation constrains by root.",
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "status": "settled",
+  "title": "Q1 Focus key: does focus history follow the structure (root) or the presentation space (cell)?",
+  "type": "question"
+}

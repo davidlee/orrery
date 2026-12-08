@@ -1,0 +1,16 @@
+{
+  "smut_id": "c27",
+  "basis": "read",
+  "bears-on": [
+    {
+      "smut_id": "q4"
+    }
+  ],
+  "body": "river origin/workspace, protocol/river-workspace-v1.xml: a workspace is in one group; a group has a set of outputs; state is a set of active, urgent, hidden. Sequence contexts stay the published workspaces; pads and the pinned context are not published; overlays and embedding are not expressible and need not be.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "title": "The outcome is concordant with river-workspace-v1",
+  "type": "claim"
+}

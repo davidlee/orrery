@@ -1,0 +1,19 @@
+{
+  "smut_id": "c14",
+  "basis": "stated",
+  "bears-on": [
+    {
+      "smut_id": "q2-1"
+    },
+    {
+      "smut_id": "q2-2"
+    }
+  ],
+  "body": "User, 2026-12-08, offered as one version. The context owns the floating layer; toggling floating does not alter context membership. If context composition arrives it is tree-only and the composed context floats are ignored. A scratchpad is a different context shown above the current one(s) with its floating layer; usually its tree is empty; it may carry metadata if it is not in the list of normal contexts. The same mechanism gives a tile-overlaid terminal, and dialling up another context as scratch to select tiles and attach them to the current context.",
+  "by": "user",
+  "part-of": {
+    "smut_id": "q2"
+  },
+  "title": "A scratchpad is another context shown above the current one",
+  "type": "claim"
+}

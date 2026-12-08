@@ -1,0 +1,9 @@
+{
+  "smut_id": "q1-2",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "status": "open",
+  "title": "Q1.2 What happens to entries when their cell is disposed but their root lives on?",
+  "type": "question"
+}

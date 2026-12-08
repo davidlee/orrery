@@ -1,0 +1,16 @@
+{
+  "smut_id": "c13",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q2-2"
+    }
+  ],
+  "body": "Membership today is a tree leaf or a floating entry of the context cell (DEC-096 as widened, DEC-180). If the workspace owns the floats, floating a tile takes the window out of its context; context-blank-p, window-contexts and showing a context elsewhere all lose its floats. It also requires the workspace entity now.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q2"
+  },
+  "title": "A workspace-owned floating layer makes floating a change of owner",
+  "type": "claim"
+}

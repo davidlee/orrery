@@ -1,0 +1,16 @@
+{
+  "smut_id": "c2",
+  "basis": "read",
+  "bears-on": [
+    {
+      "smut_id": "q1"
+    }
+  ],
+  "body": "src/model/focus-history.lisp: an occurrence is (cons cell window), the cell is an opaque value compared with equal. The pure layer does not care what the key is.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "title": "The history key is opaque to the model",
+  "type": "claim"
+}

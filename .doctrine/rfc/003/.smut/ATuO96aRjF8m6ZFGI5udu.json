@@ -1,0 +1,16 @@
+{
+  "smut_id": "c22",
+  "basis": "read",
+  "bears-on": [
+    {
+      "smut_id": "q7"
+    }
+  ],
+  "body": "(1) One window in host and target gives two entries in one plan; plan-windows is an alist by window, so it needs elision at evaluation. (2) Structural commands find the window in the current cell tree (tree-child, lineage); under a ref it is in another tree, so every such command needs the plan to say which tree. (3) Strip rules are root-only and show-camera reads only the plan root (src/model/plan.lisp:443, src/model/rule.lisp:55); a mounted strip is not at the root. (4) Item kind is tested with container-p at 49 source sites, 31 of them in src/model/tree.lisp; a third kind touches them.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q7"
+  },
+  "title": "Costs that do not depend on where the mount record lives",
+  "type": "claim"
+}

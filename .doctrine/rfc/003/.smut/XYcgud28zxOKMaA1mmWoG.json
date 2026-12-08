@@ -1,0 +1,10 @@
+{
+  "smut_id": "q3",
+  "body": "Follows from Q2 and Q7: cell keeps its ADR-005 meaning.",
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "status": "settled",
+  "title": "Q3 Which half keeps the name cell: the structure or the presentation space?",
+  "type": "question"
+}

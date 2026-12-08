@@ -1,0 +1,16 @@
+{
+  "smut_id": "c19",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q7"
+    }
+  ],
+  "body": "A tree enters a cell at two points only (src/wm/cell.lisp header: EDIT-TREE and STORE-EDITED-TREES). A reachability check there, one at restore decode, and a visited set in evaluation suffice; evaluate-cell already turns an evaluation error into the empty plan. The RFC exclusion by construction buys little.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q7"
+  },
+  "title": "Cycles are the easy part",
+  "type": "claim"
+}

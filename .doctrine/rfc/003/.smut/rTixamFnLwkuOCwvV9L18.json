@@ -1,0 +1,21 @@
+{
+  "smut_id": "q4",
+  "body": "Settled 2026-12-08 (user: I think so, provided it is concordant with the workspace protocol; write it into the RFC and backlog). Roots, cell-level mounts, the workspace entity and the nested save format are dropped. Outcome written to RFC-003; items IMP-113, IMP-114, IDE-024; notes on IMP-093, IMP-004, IMP-094, IDE-015, IDE-017.",
+  "needs": [
+    {
+      "smut_id": "q2"
+    },
+    {
+      "smut_id": "q2-2"
+    },
+    {
+      "smut_id": "q7"
+    }
+  ],
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "status": "settled",
+  "title": "Q4 Does the workspace-per-output layer wait for IMP-004?",
+  "type": "question"
+}

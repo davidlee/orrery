@@ -1,0 +1,16 @@
+{
+  "smut_id": "c23",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q7"
+    }
+  ],
+  "body": "normalise never removes the root but collapses or removes inner containers, so a ref to an inner container can dangle after an unrelated edit.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q7"
+  },
+  "title": "Refs to a whole context are robust; refs to an inner container are not",
+  "type": "claim"
+}

@@ -1,0 +1,16 @@
+{
+  "smut_id": "c6",
+  "basis": "stated",
+  "bears-on": [
+    {
+      "smut_id": "q1"
+    }
+  ],
+  "body": "User, 2026-12-08: keep history global, record as much as a filter might ever need, read it through optional named arguments. One may want history by display, context, workspace, window, or container and its children. Possibly not warranted by one feature; chosen for long-term flexibility.",
+  "by": "user",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "title": "Keep history as global as possible; filter at the read",
+  "type": "claim"
+}

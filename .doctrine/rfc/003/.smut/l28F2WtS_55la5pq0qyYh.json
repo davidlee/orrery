@@ -1,0 +1,16 @@
+{
+  "smut_id": "c8",
+  "basis": "read",
+  "bears-on": [
+    {
+      "smut_id": "q1-d"
+    }
+  ],
+  "body": "plan-current-p compares plan-history with equal (src/model/plan.lisp:687). Passing the whole global history into a plan would make any focus change anywhere mark every plan stale. The filter must run before evaluation.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "title": "A plan records its history and is compared by it",
+  "type": "claim"
+}

@@ -1,0 +1,16 @@
+{
+  "smut_id": "c18",
+  "basis": "stated",
+  "bears-on": [
+    {
+      "smut_id": "q7"
+    }
+  ],
+  "body": "User, 2026-12-08. With history storage sorted out, such mounts seem simple. Invalid states need not be impossible to construct; ensuring no recursive mounts looks solvable.",
+  "by": "user",
+  "part-of": {
+    "smut_id": "q7"
+  },
+  "title": "A mount can be a ref to a subtree: render that, here",
+  "type": "claim"
+}

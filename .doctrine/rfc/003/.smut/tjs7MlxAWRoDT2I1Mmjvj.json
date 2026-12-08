@@ -1,0 +1,16 @@
+{
+  "smut_id": "c15",
+  "basis": "read",
+  "bears-on": [
+    {
+      "smut_id": "q2-1-z"
+    }
+  ],
+  "body": "fresh-plan and evaluate-cell take any cell (src/wm/wm.lisp:556, src/wm/cell.lisp:238). Float boxes stay fractions of the same padded area (DEC-184). What is single-valued today: render draws one cell and records wm-rendered-cell (src/wm/wm.lisp:626).",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q2"
+  },
+  "title": "Evaluating any context in the display area already exists",
+  "type": "claim"
+}

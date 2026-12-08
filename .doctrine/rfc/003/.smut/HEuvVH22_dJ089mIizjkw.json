@@ -1,0 +1,19 @@
+{
+  "smut_id": "c11",
+  "basis": "stated",
+  "bears-on": [
+    {
+      "smut_id": "q2-1"
+    },
+    {
+      "smut_id": "q2-2"
+    }
+  ],
+  "body": "User, 2026-12-08. Per display: one fixed pinned layer (pin and unpin swap membership); at most one active scratchpad layer (pads have separate identities and share one slot, showing one hides the others). Plus the floating layer, which toggling a tile or container swaps membership with the tree; the user thinks it belongs to the workspace, since ownership by the context falls apart with more than one context on a workspace. Layers instead of per-entity flags avoid boolean state and its transitions. Empirical test: what survives a pad change and a workspace change is pinned. Agrees floating layers should admit containers, with the container as a first-class common element. Distrusts the RFC framed overlay: unclear which invisible layer a drag acts on once mounts are scaled or composed. States this is the simplest model, not necessarily the ideal one, and that it is not yet a decision.",
+  "by": "user",
+  "part-of": {
+    "smut_id": "q2"
+  },
+  "title": "Three layers above the tiles, told apart by lifetime",
+  "type": "claim"
+}

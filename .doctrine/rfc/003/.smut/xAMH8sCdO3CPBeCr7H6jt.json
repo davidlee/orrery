@@ -1,0 +1,10 @@
+{
+  "smut_id": "q5",
+  "body": "Reduced under Y. New windows enter a tree and an overlay shows no tree, so admission goes to the current context unless a rule names a pad. Proposed: a command on a window acts on the context holding it; anything about tiles acts on the current context; unfloating a pad window moves it to the current context tree. Not yet confirmed by the user.",
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "status": "open",
+  "title": "Q5 With an overlay open, which context does each command act on: the base (current) context or the focused one?",
+  "type": "question"
+}

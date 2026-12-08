@@ -45,6 +45,16 @@ Kept per `quotient help leash`. Tune later briefs from these.
   a strip that fits); the soundness run saw half of it. Do the domain
   arithmetic yourself.
 
+- **Proposal vs canon and code, two lanes (RFC-003, 2026-12-08).** Parallel
+  `research` (governance conflicts, vocabulary, overlapping backlog,
+  omissions) and `judgement` (verify each code claim; list unallocated
+  state), `requests: 45/50`. 39 and 40 requests, about 140 s each, $0.12 in
+  all. Asking "which state does the proposal NOT allocate an owner for" and
+  "which named helpers are the wrong ones" gave the best leads. Eight
+  spot-checked citations were accurate. Neither lane drew the modelling
+  conclusions (focus-history key, where the overlay list lives); those came
+  from reading `cell.lisp`, `context.lisp` and `plan.lisp` directly.
+
 ## Traps
 
 - **pi's sandbox has the project's dev tools on PATH** (sbcl from the

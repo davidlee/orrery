@@ -1,0 +1,16 @@
+{
+  "smut_id": "c1",
+  "basis": "read",
+  "bears-on": [
+    {
+      "smut_id": "q1"
+    }
+  ],
+  "body": "plan-inputs passes (seat-focus-history primary-seat cell) to every plan (src/wm/wm.lisp:500). It picks each container active child (item-entries), float stacking (show-floating, DEC-182), the camera target (show-camera), the zoomed window (active-occurrence) and the entry position (entry-position, src/wm/context.lisp:235).",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "title": "History is an evaluation input",
+  "type": "claim"
+}

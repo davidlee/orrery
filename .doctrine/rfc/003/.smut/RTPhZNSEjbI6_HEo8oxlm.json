@@ -1,0 +1,16 @@
+{
+  "smut_id": "c4",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q1-a"
+    }
+  ],
+  "body": "W is a tab in root A and in pad root B, both mounted. Focus on W through B raises (cell . W). A is evaluated from the same history, so W becomes A active tab, W is elided there, A shows a hole.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "title": "Cell key feeds elision back into evaluation",
+  "type": "claim"
+}

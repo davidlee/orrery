@@ -1,0 +1,19 @@
+{
+  "smut_id": "c24",
+  "basis": "stated",
+  "bears-on": [
+    {
+      "smut_id": "q5"
+    },
+    {
+      "smut_id": "q7"
+    }
+  ],
+  "body": "User, 2026-12-08: start by replacing the places that say tree for command resolution with resolve-tree.",
+  "by": "user",
+  "part-of": {
+    "smut_id": "q7"
+  },
+  "title": "Start by replacing tree lookups in command resolution with a resolver",
+  "type": "claim"
+}

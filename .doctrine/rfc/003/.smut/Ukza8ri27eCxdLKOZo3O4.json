@@ -1,0 +1,10 @@
+{
+  "smut_id": "q7",
+  "body": "Settled 2026-12-08 (user: yeah). Tiled composition, when taken up, is a leaf in a tree that names a whole context. The user expects this to cover at least half the uses and possibly make partial-tree composition unnecessary, by embedding the same context in several places.",
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "status": "settled",
+  "title": "Q7 Should a mount be a leaf in a tree that names another structure, instead of an entry in a cell?",
+  "type": "question"
+}

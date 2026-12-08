@@ -1,0 +1,13 @@
+{
+  "smut_id": "q1-a",
+  "answers": {
+    "smut_id": "q1"
+  },
+  "body": "Rejected by the user 2026-12-08: a context should encompass the history of several displays.",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "status": "rejected",
+  "title": "A: (cell . window), cell = presentation space (RFC-003 and audit)",
+  "type": "option"
+}

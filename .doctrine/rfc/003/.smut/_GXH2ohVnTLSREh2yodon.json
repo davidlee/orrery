@@ -1,0 +1,15 @@
+{
+  "smut_id": "q2",
+  "body": "Settled 2026-12-08 (user): B. Open pads are listed on the output and persist across workspace switches; a scratchpad is pinned while open. Not the workspace cell (A), not the session (C). The user qualified this as the answer for a traditional scratchpad store.",
+  "needs": [
+    {
+      "smut_id": "q1"
+    }
+  ],
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "status": "settled",
+  "title": "Q2 Where does the overlay (pad) list live: workspace cell, output, or session?",
+  "type": "question"
+}

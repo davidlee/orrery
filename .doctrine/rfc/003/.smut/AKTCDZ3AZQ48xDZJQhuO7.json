@@ -1,0 +1,13 @@
+{
+  "smut_id": "q1-d",
+  "answers": {
+    "smut_id": "q1"
+  },
+  "body": "Storage of C, generalised reads. Store only facts that cannot be derived later: the window, the root the focus went through, the cell it was shown in. Context, workspace, output and container are derived at read time from current structure. The WM layer filters and hands the pure layer a window list, as now. Constraint: the read that feeds evaluation always constrains by root, or elision feeds back into layout (c4).",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "status": "settled",
+  "title": "D: one per-seat recency list of (window root cell) entries; every read is a named filter",
+  "type": "option"
+}

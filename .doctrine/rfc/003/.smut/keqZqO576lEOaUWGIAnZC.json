@@ -1,0 +1,10 @@
+{
+  "smut_id": "q2-1",
+  "body": "Pencilled in 2026-12-08: Y. A pad and the pinned layer are shown through floats only; the context owns its floating layer (q2-2). The user wants to move forward on this basis and has not called it final.",
+  "part-of": {
+    "smut_id": "q2"
+  },
+  "status": "settled",
+  "title": "Q2.1 What does an overlay show: a root laid out in its own rect, or a floating layer over the whole area?",
+  "type": "question"
+}

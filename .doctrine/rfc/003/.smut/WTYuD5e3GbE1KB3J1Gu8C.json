@@ -1,0 +1,16 @@
+{
+  "smut_id": "c20",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q7"
+    }
+  ],
+  "body": "The host tree rule gives the mount its rect, weight, tab or strip position. No list of mounts per cell, no second layout engine (RFC-003 s4), no workspace entity: a composite workspace is a context whose tree holds refs. Adjacent contexts are a strip with two ref children.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q7"
+  },
+  "title": "A ref leaf lets existing rules arrange mounts",
+  "type": "claim"
+}

@@ -1,0 +1,19 @@
+{
+  "smut_id": "c9",
+  "basis": "stated",
+  "bears-on": [
+    {
+      "smut_id": "q2"
+    },
+    {
+      "smut_id": "q2-1"
+    }
+  ],
+  "body": "User, opening the thread that produced RFC-003. Uses: one pad per app toggled over any context (mail, chat, music); sweeping apps into a holding pen; a pop-over browser or terminal; collecting orphans; moving windows and tree fragments between contexts. Ideas: pinned is a special floating layer shown above the others on all contexts, so pinning is a move between two floating layers; a scratchpad may be an overlay of part of another context, or the floating layer may be a slot filled with a pad or a generic layer; floating layers will admit containers; a tiled pad may exist; two contexts adjacent on a scrolling layout. Later reply in that thread: scratchpads and pinning could be user-definable behaviours over windows, occurrences, containers, contexts and mounts.",
+  "by": "user",
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "title": "Origin of the RFC: a context is a tree plus a floating layer",
+  "type": "claim"
+}

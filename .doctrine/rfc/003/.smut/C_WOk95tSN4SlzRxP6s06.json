@@ -1,0 +1,16 @@
+{
+  "smut_id": "c21",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q7"
+    }
+  ],
+  "body": "Trees are immutable values; an edit stores a new root object. A ref holding the target object goes stale at the next edit of the target. So a ref names its target by id and evaluation takes a resolver. plan-current-p must then compare the resolved trees too.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q7"
+  },
+  "title": "The ref must be a name, not the object",
+  "type": "claim"
+}

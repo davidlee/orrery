@@ -1,0 +1,16 @@
+{
+  "smut_id": "c7",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q1-d"
+    }
+  ],
+  "body": "A window changes container, a root could change owner. A stored container or context goes stale. Container history is already derived: each container picks its most recent child from a window list (active-child, src/model/plan.lisp:222).",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "title": "Derived facts must not be stored in an entry",
+  "type": "claim"
+}

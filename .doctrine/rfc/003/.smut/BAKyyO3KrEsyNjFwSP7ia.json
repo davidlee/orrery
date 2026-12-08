@@ -1,0 +1,16 @@
+{
+  "smut_id": "c12",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q2-1"
+    }
+  ],
+  "body": "tiles < floating < pad < pinned. Within a layer, stacking stays by focus recency (DEC-182 unchanged). A window held in two layers is shown in the higher one. RFC-003 s5 precedence rules and s6 stacking groups reduce to this.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q2"
+  },
+  "title": "A fixed layer order replaces mount order and elision precedence",
+  "type": "claim"
+}

@@ -1,0 +1,6 @@
+{
+  "smut_id": "vocab",
+  "body": "type: session|question|claim|option|vocab. status: open|settled|rejected (questions, options); claims carry basis: read|inferred and by: whose claim. part-of: child -> container. bears-on: claim -> question or option. answers: option -> question. needs: question -> question that must settle first.",
+  "title": "Labels in use",
+  "type": "vocab"
+}

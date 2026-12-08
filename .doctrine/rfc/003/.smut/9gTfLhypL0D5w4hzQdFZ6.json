@@ -1,0 +1,16 @@
+{
+  "smut_id": "c17",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q4"
+    }
+  ],
+  "body": "ADR-005 gives a context one cell per output. A pad toggled on display B should show the same windows as on display A, so a pad context wants one cell regardless of output. This is the one place the RFC idea (a context owns structures not bound to outputs) has a concrete use. It is a question for IMP-004, not a reason to build roots now.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "title": "A pad wants one floating layer whichever display shows it",
+  "type": "claim"
+}

@@ -1,0 +1,16 @@
+{
+  "smut_id": "c10",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q2-1"
+    }
+  ],
+  "body": "One overlay that is always listed on the output is the pinned layer. Pin = move the window from the context floats to that layer; unpin = move it back to the current context. No activation scope and no new verb.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q2"
+  },
+  "title": "Pinning under B is the existing move operation",
+  "type": "claim"
+}

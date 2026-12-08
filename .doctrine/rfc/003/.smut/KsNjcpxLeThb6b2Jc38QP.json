@@ -1,0 +1,15 @@
+{
+  "smut_id": "q1-1",
+  "body": "Root alone is the default filter for evaluation (user: yes, 2026-12-08). Root-and-cell stays available without a storage change.",
+  "needs": [
+    {
+      "smut_id": "q1-d"
+    }
+  ],
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "status": "settled",
+  "title": "Q1.1 Which filter does evaluation use by default: root alone, or root and cell?",
+  "type": "question"
+}

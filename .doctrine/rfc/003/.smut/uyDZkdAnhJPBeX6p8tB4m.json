@@ -1,0 +1,16 @@
+{
+  "smut_id": "c5",
+  "basis": "read",
+  "bears-on": [
+    {
+      "smut_id": "q1"
+    }
+  ],
+  "body": "src/model/restart-state.lisp:62. With one root per context this is already a root-scoped key. RFC-003 s10 expects to translate it to workspace/cell identities.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "title": "Saved focus key is (context-id . identifier)",
+  "type": "claim"
+}

@@ -1,0 +1,19 @@
+{
+  "smut_id": "c16",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q3"
+    },
+    {
+      "smut_id": "q4"
+    }
+  ],
+  "body": "Every holder of windows is a context with its cell. The display holds a pinned context and one pad slot, both shown floats-only. Cell keeps its ADR-005 meaning. No format 3 nesting.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "rfc003"
+  },
+  "title": "Under Y the RFC root, mount and workspace entities are not needed yet",
+  "type": "claim"
+}

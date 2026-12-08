@@ -1,0 +1,13 @@
+{
+  "smut_id": "q2-1-x",
+  "answers": {
+    "smut_id": "q2-1"
+  },
+  "body": "The user distrusts framed overlays (c11). Tiled composition is a separate later question.",
+  "part-of": {
+    "smut_id": "q2-1"
+  },
+  "status": "rejected",
+  "title": "X: framed overlay (RFC): mount = root + rect + mode; the tree is laid out inside the rect",
+  "type": "option"
+}

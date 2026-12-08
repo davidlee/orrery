@@ -1,0 +1,16 @@
+{
+  "smut_id": "c26",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q7"
+    }
+  ],
+  "body": "river shows a window in one place. A context may be embedded in any number of hosts. Within everything one shown host reaches it may appear once, or its second appearance is hidden.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q7"
+  },
+  "title": "Same context in several hosts is fine; twice in one shown plan is not",
+  "type": "claim"
+}

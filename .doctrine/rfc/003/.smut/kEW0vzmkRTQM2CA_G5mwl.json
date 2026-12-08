@@ -1,0 +1,16 @@
+{
+  "smut_id": "c3",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q1"
+    }
+  ],
+  "body": "Todays cell object is the structure (tree, floats). Keeping the word cell in the key while RFC-003 moves the word to the presentation space changes what the key means; it is not a no-change option.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q1"
+  },
+  "title": "Todays cell key is already the structural key",
+  "type": "claim"
+}

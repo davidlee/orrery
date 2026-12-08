@@ -1,0 +1,19 @@
+{
+  "smut_id": "c25",
+  "basis": "inferred",
+  "bears-on": [
+    {
+      "smut_id": "q5"
+    },
+    {
+      "smut_id": "q4"
+    }
+  ],
+  "body": "A focused pad or pinned window is held by a context other than the current one, so commands already need: which cell holds the window as shown. Refs later reuse it. It must return the cell, not the tree (commands also need floats, hint and the tree writer), and read it from the plan that shows the window, since a window can be in several contexts. Today the answer is always the current cell, so introducing it changes no behaviour. current-cell has 35 source sites; each is classified as shown, acted-on, or sequence.",
+  "by": "claude",
+  "part-of": {
+    "smut_id": "q7"
+  },
+  "title": "The resolver is needed by pads first, and should answer a cell from the plan",
+  "type": "claim"
+}
