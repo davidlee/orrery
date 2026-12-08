@@ -43,3 +43,26 @@ Two separate faults, both pre-existing:
 
 Probe script: run `chrome-fills-do-not-overlap` with `*property-seed*` and
 `*property-trials*` rebound; print each `test-failure` reason.
+
+## Diagnosis (2026-12-08)
+
+The three 1000-trial counterexamples share one mechanism (`src/model/chrome.lisp`,
+§ placed bars, ISS-006 give-way rule):
+
+- An outer `tabbed` bar and an inner `tabbed` bar directly below it. The inner
+  bar's reserve is tiny (3–4 px). It gives way to the outer bar, so its box is
+  *dropped* to the outer bar's lower edge.
+- A window inside the inner container has its top in the outer bar's band.
+  `giving-way-edge` returns the *first* matching bar (the outer one) and
+  computes seams from the reserve, ignoring `placed-bar-drop`. So the
+  window's top ring strip starts at the outer bar's edge, exactly where the
+  dropped inner bar now paints.
+- Seed 2: ring `(:ring 6 :top)` at `(-809 70 1165 3)` overlaps
+  `(:bar 3)` at `(-809 70 6 3)`; outer bar box `(-809 40 1165 30)`, inner
+  bar box `(-809 70 1165 3)` against its reserve at y 64.
+  Seeds 1 and 20260101: the same shape.
+
+A naive patch (seam includes drop; give way to the lowest matching edge)
+removes these three and introduces new overlaps at seeds 6, 7, 3, 5, 99,
+20260101, 20260102. So the give-way rule for nested, dropped bars needs
+designing, not a one-line fix. Slice-sized.
