@@ -708,21 +708,6 @@ already global logical coordinates."
         collect (list window (placement-rect placed)
                       (placement-visible-p placed))))
 
-(defun window-client-rect (window rect size-of)
-  "The rect the client of WINDOW, placed at RECT, occupies: RECT, or the extent
-SIZE-OF reports for it from RECT's origin when that is larger. A client that
-will not shrink below its own minimum keeps the size it committed, so this is
-the rect a press on the window is assumed to land in: that river hit-tests the
-node at the size the client committed, and takes no notice of a clip box there,
-is the assumption QUE-011 records, as yet unprobed. What a window paints is
-RECT, since render clips it to its placement. SIZE-OF is nil when the caller
-knows no client sizes, and RECT stands."
-  (multiple-value-bind (width height)
-      (if size-of (funcall size-of window) (values 0 0))
-    (rect (rect-x rect) (rect-y rect)
-          (max (rect-width rect) width)
-          (max (rect-height rect) height))))
-
 (defun hit-rect (rect style)
   "The rect a window drawn at RECT under STYLE is hit in: RECT grown by the rings
 STYLE draws around it, reserved or not, or RECT itself under no style. The space
@@ -732,23 +717,21 @@ between it and its tile's edge is drawn by nothing, and hits nothing."
         rect
         (inset-rect rect (- ring) (- ring) (- ring) (- ring)))))
 
-(defun hit-tile (plan point &optional size-of)
+(defun hit-tile (plan point)
   "The window under POINT, (x . y), in PLAN, or nil: the visible float whose
-client rect holds POINT that is last in plan order, the topmost; else, of the
+HIT-RECT holds POINT that is last in plan order, the topmost; else, of the
 visible tiles holding POINT, the focused window of PLAN's own history, then the
-earlier in plan order. A window is hit in HIT-RECT: what its client occupies
-(WINDOW-CLIENT-RECT of its placement for the size SIZE-OF reports), the space
-around a smaller client included, grown by the rings drawn around it, so that a
-press on a window's own border is a press on the window. The clip that trims a
-larger client to its placement is assumed not to reach river's hit test
-(QUE-011), so the client's whole rect still takes a press. Never on a shadow,
-which lies outside. Hidden entries never hit."
+earlier in plan order. A window is hit in its placement grown by the rings drawn
+around it, so that a press on a window's own border is a press on the window.
+A client larger than its placement is clipped to it, and river's hit test
+follows the clip (QUE-011), so the part clipped away takes no press. Never on a
+shadow, which lies outside. Hidden entries never hit."
   (let ((focused (first (plan-history plan)))
         (style (plan-style plan))
         (floats '())                   ; reversed: the first is the topmost
         (tiles '()))                   ; reversed: the first is the earliest
     (loop for (window rect visible-p) in (plan-tiles plan)
-          for drawn = (hit-rect (window-client-rect window rect size-of) style)
+          for drawn = (hit-rect rect style)
           when (and visible-p (rect-holds-point-p drawn point))
             do (if (eq :floating (plan-layer plan window))
                    (push window floats)

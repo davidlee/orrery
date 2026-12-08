@@ -1604,18 +1604,16 @@ read them with the plan literals."
                                               :style (test-style))))
     (is (eq 'a (hit-tile plan '(99 . 99))))))
 
-(test a-press-where-a-window-outgrows-its-placement-hits-it
-  ;; a client that will not shrink below its own minimum commits a larger size
-  ;; than its placement: render paints it clipped to the placement, but the press
-  ;; follows the client's committed extent, which assumes river's hit test takes
-  ;; no notice of the content clip (QUE-011). A 60 by 40 client in a 10 by 10
-  ;; placement at (10 20), ringed 3 wide, takes a press from (7 17) to (72 62).
-  (let ((plan (tiled-plan '((a 10 20 10 10)) :style (ringed-style)))
-        (sizes (lambda (window) (declare (ignore window)) (values 60 40))))
-    (is (eq 'a (hit-tile plan '(50 . 50) sizes)) "inside the client's extent")
-    (is (eq 'a (hit-tile plan '(72 . 62) sizes)) "its far corner, and its ring")
-    (is (null (hit-tile plan '(73 . 50) sizes)) "past the drawn border")
-    (is (null (hit-tile plan '(50 . 50))) "no reported size: the placement alone")))
+(test a-press-where-a-client-outgrows-its-placement-goes-to-the-neighbour
+  ;; a client that will not shrink below its own minimum is clipped to its
+  ;; placement, and river's hit test follows the clip (QUE-011): a press on the
+  ;; part clipped away belongs to whatever is drawn there. A 10 by 10 tile at (10
+  ;; 20), ringed 3 wide, takes a press from (7 17) to (22 32), and the tile beside
+  ;; it takes the rest, however large A's client
+  (let ((plan (tiled-plan '((a 10 20 10 10) (b 30 20 50 10)) :style (ringed-style))))
+    (is (eq 'a (hit-tile plan '(22 . 32))) "A's far corner, and its ring")
+    (is (eq 'b (hit-tile plan '(50 . 25))) "where A's client would reach")
+    (is (null (hit-tile plan '(23 . 50))) "past A's ring, over nothing")))
 
 ;;; plan-tiles
 

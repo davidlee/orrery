@@ -541,14 +541,13 @@ for WINDOW."
                       (:target +swap-target-colour+))
                     (lambda (edge) (swap-key role edge))))))
 
-(defun swap-outlines (drag &optional size-of)
+(defun swap-outlines (drag)
   "Chrome items outlining DRAG's window and the window HIT-TILE finds at
-DRAG-POINT for the size SIZE-OF reports, in two colours; NIL for no drag or a
-:resize drag. The target outline is absent on a gap, on no window and on the
-grabbed window itself."
+DRAG-POINT, in two colours; NIL for no drag or a :resize drag. The target
+outline is absent on a gap, on no window and on the grabbed window itself."
   (when (and drag (eq :swap (drag-kind drag)))
     (let ((plan (drag-plan drag))
-          (target (drag-target drag size-of)))
+          (target (drag-target drag)))
       (append (swap-tile-outline plan (drag-window drag) :grabbed)
               (and target (swap-tile-outline plan target :target))))))
 
@@ -595,7 +594,7 @@ FOCUSED is the focused window or nil."
             (shadow-strips plan size-of)
             (tab-bars plan label-of focused bars)
             (selection-outline plan selected)
-            (swap-outlines drag size-of))))
+            (swap-outlines drag))))
 
 ;;; The stack
 

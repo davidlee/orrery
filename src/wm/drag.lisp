@@ -60,7 +60,7 @@ rendered cell is not the current one, the stored plan is stale or shows a zoom
           (when (and (plan-current-p plan (cell-tree cell) (floating-input cell)
                                      area history style camera)
                      (null (plan-zoom plan)))
-            (let ((window (hit-tile plan position #'window-size)))
+            (let ((window (hit-tile plan position)))
               (when window
                 (values window cell plan position)))))))))
 
@@ -182,7 +182,7 @@ TREE-SWAP-ITEMS. Focus stays where it was."
       (when (and (eq :swap (drag-kind drag))
                  (drag-live-in-p *wm* drag)
                  (same-tiles-p (drag-plan drag) (fresh-plan)))
-        (let ((target (drag-target drag #'window-size)))
+        (let ((target (drag-target drag)))
           (when (and target (not (window-closed-p target)))
             (edit-tree (drag-cell drag)
                        (lambda (tree)
