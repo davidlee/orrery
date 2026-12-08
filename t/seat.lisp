@@ -1163,7 +1163,8 @@ a reconcile of SEAT in its mode creates none; return SEAT."
 (defun wm-with-new-window (seat)
   "A WM with SEAT, an output river has sized, and one window river has just
 announced, so the ordinary steps of a manage sequence adopt the window, size it
-and send its focus on SEAT."
+and send its focus on SEAT. Those steps read the manage config: call it, and run
+the sequences, inside WITH-MANAGE-CONFIG."
   (let ((wm (make-test-wm :seats (list seat) :area '(0 0 100 50))))
     (push (make-window :window :window-node) (wm-windows wm))
     wm))
@@ -1218,29 +1219,30 @@ and send its focus on SEAT."
 
 (test stop-takes-two-sequences
   (with-test-root ((test-keymap "Super+x" 'focus-next))
-    (let* ((*test-keymap* (test-keymap))
-           (seat (armed-seat))
-           (wm (wm-with-new-window seat)))
-      (is (null (requests-sent *manage-requests* (lambda () (end-session wm))))
-          "end-session sent a request")
-      (is (eq :requested (wm-stopping wm)))
-      ;; first sequence: the cancel before any ordinary step's request, then the
-      ;; request for the next sequence, and no stop. Then the ordinary steps in
-      ;; their order: adopt the new window, make the seat's root key, size the
-      ;; window, send the seat's focus on it. Reconcile of the bindings-seat sends
-      ;; nothing: the seat is at root and not eating.
-      (is (equal '(:cancel-eaten :manage-dirty
-                   :set-tiled :use-ssd :set-capabilities :get-binding
-                   :enable-binding :propose-dimensions :focus)
-                 (kinds (manage-sent wm))))
-      (is (eq :leaving (wm-stopping wm)))
-      (is (eq '*root-keymap* (seat-keymap seat)))
-      (is (not (seat-eating-p seat)))
-      ;; second sequence: stop and nothing after it
-      (is (equal '(:stop) (kinds (manage-sent wm))))
-      (is (eq :stopped (wm-stopping wm)))
-      ;; third: nothing
-      (is (null (manage-sent wm))))))
+    (with-manage-config
+      (let* ((*test-keymap* (test-keymap))
+             (seat (armed-seat))
+             (wm (wm-with-new-window seat)))
+        (is (null (requests-sent *manage-requests* (lambda () (end-session wm))))
+            "end-session sent a request")
+        (is (eq :requested (wm-stopping wm)))
+        ;; first sequence: the cancel before any ordinary step's request, then the
+        ;; request for the next sequence, and no stop. Then the ordinary steps in
+        ;; their order: adopt the new window, make the seat's root key, size the
+        ;; window, send the seat's focus on it. Reconcile of the bindings-seat sends
+        ;; nothing: the seat is at root and not eating.
+        (is (equal '(:cancel-eaten :manage-dirty
+                     :set-tiled :use-ssd :set-capabilities :get-binding
+                     :enable-binding :propose-dimensions :focus)
+                   (kinds (manage-sent wm))))
+        (is (eq :leaving (wm-stopping wm)))
+        (is (eq '*root-keymap* (seat-keymap seat)))
+        (is (not (seat-eating-p seat)))
+        ;; second sequence: stop and nothing after it
+        (is (equal '(:stop) (kinds (manage-sent wm))))
+        (is (eq :stopped (wm-stopping wm)))
+        ;; third: nothing
+        (is (null (manage-sent wm)))))))
 
 (test stop-undoes-later-mode-message
   (with-test-root ((test-keymap))
@@ -1258,22 +1260,23 @@ and send its focus on SEAT."
 
 (test stopping-sequence-sends-only-stop
   (with-test-root ((test-keymap "Super+x" 'focus-next))
-    (let* ((*test-keymap* (test-keymap))
-           (seat (make-seat :seat-proxy))
-           (wm (wm-with-new-window seat)))
-      (setf (seat-xkb-seat seat) (fresh-xkb-seat))
-      (post-end-session wm)
-      (manage-sent wm)
-      (is (eq :leaving (wm-stopping wm)))
-      (is (seat-focus seat (current-cell wm))
-          "the seat focuses no window, so no step would send")
-      ;; a message may change the seat in the stopping sequence, but no ordinary
-      ;; step runs, so nothing reaches river but the stop: no binding, no size,
-      ;; no focus
-      (post (wm-mailbox wm) (lambda () (enter-mode seat '*test-keymap*)))
-      (is (equal '(:stop) (kinds (manage-sent wm))))
-      (is (eq '*test-keymap* (seat-keymap seat)) "the message did not run")
-      (is (eq :stopped (wm-stopping wm))))))
+    (with-manage-config
+      (let* ((*test-keymap* (test-keymap))
+             (seat (make-seat :seat-proxy))
+             (wm (wm-with-new-window seat)))
+        (setf (seat-xkb-seat seat) (fresh-xkb-seat))
+        (post-end-session wm)
+        (manage-sent wm)
+        (is (eq :leaving (wm-stopping wm)))
+        (is (seat-focus seat (current-cell wm))
+            "the seat focuses no window, so no step would send")
+        ;; a message may change the seat in the stopping sequence, but no ordinary
+        ;; step runs, so nothing reaches river but the stop: no binding, no size,
+        ;; no focus
+        (post (wm-mailbox wm) (lambda () (enter-mode seat '*test-keymap*)))
+        (is (equal '(:stop) (kinds (manage-sent wm))))
+        (is (eq '*test-keymap* (seat-keymap seat)) "the message did not run")
+        (is (eq :stopped (wm-stopping wm)))))))
 
 (test contained-stop-failure
   ;; (a) the cancel fails: a warning, still :leaving, the ordinary steps still run
@@ -1310,16 +1313,17 @@ and send its focus on SEAT."
 
 (test clear-focus-is-sent-once-when-the-last-window-is-reaped
   (with-test-root ((test-keymap "Super+x" 'focus-next))
-    (let* ((seat (make-seat :seat-proxy))
-           (wm (wm-with-new-window seat))
-           (window (first (wm-windows wm))))
-      (is (member :focus (kinds (manage-sent wm))) "the seat never focused the window")
-      (setf (window-closed-p window) t)
-      (is (equal '(:clear-focus) (remove-if-not (lambda (kind) (eq :clear-focus kind))
-                                                (kinds (manage-sent wm))))
-          "the focus went to nil and river was not told once")
-      (is (null (seat-focus seat (current-cell wm))))
-      (is (null (manage-sent wm)) "a later sequence sent again"))))
+    (with-manage-config
+      (let* ((seat (make-seat :seat-proxy))
+             (wm (wm-with-new-window seat))
+             (window (first (wm-windows wm))))
+        (is (member :focus (kinds (manage-sent wm))) "the seat never focused the window")
+        (setf (window-closed-p window) t)
+        (is (equal '(:clear-focus) (remove-if-not (lambda (kind) (eq :clear-focus kind))
+                                                  (kinds (manage-sent wm))))
+            "the focus went to nil and river was not told once")
+        (is (null (seat-focus seat (current-cell wm))))
+        (is (null (manage-sent wm)) "a later sequence sent again")))))
 
 ;;; *PRESS*: the key or button whose binding is running its target (SL-012).
 
