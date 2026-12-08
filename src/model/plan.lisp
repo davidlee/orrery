@@ -514,27 +514,34 @@ back leaves the box where the float was shown."
   "The least extent, in pixels, that a float's window keeps on each axis: a
 window sized to nothing can hold the focus while nothing of it shows (RSK-001).
 A placeholder, deliberately generous, for the least extent a client will take:
-the client's own minimum arrives in river_window_v1's dimensions_hint and no
-client reports one to us yet (IMP-091). Until then a float stops well short of
-no window rather than at the size one client happens to be drawn at. The size a
-client reports is NOT its floor -- a window is not clipped to its placement, so
-a client that will not shrink keeps drawing whatever it last took, and a pane
-popped to floating at near fullscreen would pin the floor there.")
+where a client has not said, or says nothing on an axis, a float stops well short
+of no window there rather than at the size one client happens to be drawn at.
+The size a client reports is NOT its floor -- a window is not clipped to its
+placement, so a client that will not shrink keeps drawing whatever it last took,
+and a pane popped to floating at near fullscreen would pin the floor there. The
+client's own least arrives in river_window_v1's dimensions_hint (IMP-091).")
 
-(defun float-min-tile (style)
+(defun float-min-tile (style &key (min-width 0) (min-height 0))
   "The least extent, in pixels, of a float's tile on each axis under STYLE, as
 (values width height): the leaf insets the tile spends on the gap and the
-reserved ring, plus +FLOAT-MIN-SIDE+. The tile is the outer box a resize moves,
-so this, and not +FLOAT-MIN-SIDE+, is what it keeps."
-  (let ((tile (leaf-outset (rect 0 0 +float-min-side+ +float-min-side+) style)))
+reserved ring, plus the window's floor. The tile is the outer box a resize moves,
+so this, and not the floor alone, is what it keeps. MIN-WIDTH and MIN-HEIGHT are
+the least the window's client will take, as it hints them; 0 is no preference, and
+where either is 0, or less than +FLOAT-MIN-SIDE+, that placeholder stands -- a
+window narrower than the ring around it is not one to show."
+  (let ((tile (leaf-outset (rect 0 0 (max +float-min-side+ min-width)
+                                  (max +float-min-side+ min-height))
+                           style)))
     (values (rect-width tile) (rect-height tile))))
 
-(defun float-room (area style)
+(defun float-room (area style &key (min-width 0) (min-height 0))
   "The rect a float keeps its sides inside under STYLE: AREA inset by STYLE's
 float margin, that margin capped on each axis so an AREA too small for it still
-leaves room for a tile at its least extent (FLOAT-MIN-TILE). The area the
-position clamp holds a float in, told as the room its edges are held in."
-  (multiple-value-bind (least-width least-height) (float-min-tile style)
+leaves room for a tile at its least extent (FLOAT-MIN-TILE, with MIN-WIDTH and
+MIN-HEIGHT the window's own). The area the position clamp holds a float in, told
+as the room its edges are held in."
+  (multiple-value-bind (least-width least-height)
+      (float-min-tile style :min-width min-width :min-height min-height)
     (flet ((capped (extent least)
              (max 0 (min (style-float-margin style)
                          (floor (- extent least) 2)))))
@@ -542,16 +549,20 @@ position clamp holds a float in, told as the room its edges are held in."
             (y (capped (rect-height area) least-height)))
         (inset-rect area y x y x)))))
 
-(defun resized-tile (tile area style edges dx dy)
+(defun resized-tile (tile area style edges dx dy
+                     &key (min-width 0) (min-height 0))
   "TILE, a float's tile in AREA with STYLE, with each edge in EDGES moved by the
 total motion DX DY: a moved edge stops where FLOAT-ROOM does, and no side the
-motion shortens falls below FLOAT-MIN-TILE, so the side keeps a window. An edge
-not in EDGES stays where it is, so the side opposite a dragged one never moves,
-and a motion of nothing changes nothing."
+motion shortens falls below FLOAT-MIN-TILE, so the side keeps a window. MIN-WIDTH
+and MIN-HEIGHT are the least extent that window's client will take. An edge not
+in EDGES stays where it is, so the side opposite a dragged one never moves, and a
+motion of nothing changes nothing."
   (if (and (zerop dx) (zerop dy))
       tile
-      (multiple-value-bind (least-width least-height) (float-min-tile style)
-        (let* ((room (float-room area style))
+      (multiple-value-bind (least-width least-height)
+          (float-min-tile style :min-width min-width :min-height min-height)
+        (let* ((room (float-room area style :min-width min-width
+                                              :min-height min-height))
                (x0 (rect-x tile))
                (y0 (rect-y tile))
                (x1 (+ x0 (rect-width tile)))
@@ -570,12 +581,15 @@ and a motion of nothing changes nothing."
                           (min y1 (+ y0 least-height)))))
           (rect x0 y0 (- x1 x0) (- y1 y0))))))
 
-(defun resized-box (box area style edges dx dy)
+(defun resized-box (box area style edges dx dy
+                    &key (min-width 0) (min-height 0))
   "The box a float lands in when the pointer moved the edges EDGES of its tile
 from BOX's by DX and DY, as MOVED-BOX reads a move back: the tile AREA and STYLE
-display, resized by RESIZED-TILE, as fractions of the padded area."
+display, resized by RESIZED-TILE, as fractions of the padded area. MIN-WIDTH and
+MIN-HEIGHT are the least extent that window's client will take."
   (rect-fraction (resized-tile (floating-tile box area style)
-                               area style edges dx dy)
+                               area style edges dx dy
+                               :min-width min-width :min-height min-height)
                  (padded-area area style)))
 
 (defun side-extent (tile side)
@@ -595,15 +609,18 @@ side of a rect whose length is EXTENT, rounded, positive out that way."
       (:top (values 0 (- delta)))
       (:bottom (values 0 delta)))))
 
-(defun stretched-box (box area style edge share)
+(defun stretched-box (box area style edge share
+                     &key (min-width 0) (min-height 0))
   "The box a float lands in when EDGE of its tile, from BOX's, moves out by SHARE
 of that tile's own extent on the edge's axis: positive grows the float, and the
 edge opposite stays where it is. The key twin of RESIZED-BOX, sharing its
-geometry."
+geometry and its MIN-WIDTH by MIN-HEIGHT floor -- the least extent that window's
+client will take."
   (let ((tile (floating-tile box area style)))
     (multiple-value-bind (dx dy)
         (side-offset edge (side-extent tile edge) share)
-      (resized-box box area style (list edge) dx dy))))
+      (resized-box box area style (list edge) dx dy
+                   :min-width min-width :min-height min-height))))
 
 (defun nudged-box (box area style side share)
   "The box a float lands in when it is moved towards SIDE by SHARE of its own

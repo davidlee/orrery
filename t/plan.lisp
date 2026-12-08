@@ -2349,6 +2349,31 @@ it."
   (is (equal '(100 100)
              (multiple-value-list (float-min-tile (test-style :padding '(0 0 0 0)))))))
 
+(test a-least-float-tile-takes-the-least-the-client-will-take
+  ;; IMP-091: the client's own minimum, where it gives one, is the floor the
+  ;; resize holds -- not +FLOAT-MIN-SIDE+, and not the size it happens to be
+  ;; drawn at. An axis the client says nothing about (0) keeps the placeholder.
+  (let ((style (worked-float-style)))
+    (is (equal '(314 214) (multiple-value-list
+                           (float-min-tile style :min-width 300 :min-height 200))))
+    (is (equal '(314 114) (multiple-value-list
+                           (float-min-tile style :min-width 300))))
+    (is (equal '(114 114) (multiple-value-list
+                           (float-min-tile style :min-width 40 :min-height 40)))
+        "a floor below the placeholder's is raised to it")))
+
+(test a-dragged-edge-shrinks-no-further-than-the-least-the-client-will-take
+  ;; The same squeeze as above, with the client's own floor: its right side stops
+  ;; 300 short of the left edge, not 100, and its bottom 200 short of its top.
+  (let* ((style (worked-float-style))
+         (tile (floating-tile (apply #'rect *worked-box*) *worked-area* style)))
+    (is (equal '(482 294 314 522)
+               (rect-form (resized-tile tile *worked-area* style '(:right) -1000 0
+                                        :min-width 300))))
+    (is (equal '(482 294 956 214)
+               (rect-form (resized-tile tile *worked-area* style '(:bottom) 0 -1000
+                                        :min-height 200))))))
+
 (test the-float-room-caps-the-margin-to-leave-a-least-tile
   ;; An area 150 by 150: the least tile is 114, so the margin caps at 18, not 32.
   ;; An area of 100 has no margin left to take.
@@ -2378,7 +2403,13 @@ it."
       (is (equal '(482 294 908 522) (stretch :right -1/20)))
       (is (equal '(434 294 1004 522) (stretch :left 1/20)))
       (is (equal '(482 120 956 696) (stretch :top 1/3)))
-      (is (equal '(482 294 956 696) (stretch :bottom 1/3))))))
+      (is (equal '(482 294 956 696) (stretch :bottom 1/3)))
+      (is (equal '(482 294 414 522)
+                 (rect-form (floating-tile
+                             (stretched-box (rect 1/4 1/4 1/2 1/2) *worked-area* style
+                                            :right -1 :min-width 400)
+                             *worked-area* style)))
+          "a squeeze out stops at the least the client will take (IMP-091)"))))
 
 (test a-key-on-a-float-at-the-margin-moves-nothing
   ;; The tile's right edge is already where FLOAT-ROOM stops it.

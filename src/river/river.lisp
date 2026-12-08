@@ -62,6 +62,19 @@
     (setf (window-width window) width
           (window-height window) height)))
 
+;;; The least extent the client will take, in logical pixels of its content, sent
+;;; when it is new and again whenever it changes its mind (a font zoom, a mode
+;;; switch). Zero on an axis is no preference, and indistinguishable from not
+;;; having said yet. Max is the same event and nothing reads it yet: a client that
+;;; refuses to grow is where it will be wanted (IMP-091).
+
+(defmethod river-window-v1-dimensions-hint ((proxy river-window-v1) min-width
+                                            min-height max-width max-height)
+  (declare (ignore max-width max-height))
+  (let ((window (window-of proxy)))
+    (setf (window-min-width window) min-width
+          (window-min-height window) min-height)))
+
 ;;; Title and app id arrive as events; they request no manage sequence, as
 ;;; river follows each event with one. A null title arrives as NIL.
 

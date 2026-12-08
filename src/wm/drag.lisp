@@ -144,7 +144,8 @@ that changes nothing leaves the tree EQ, so a resize drag stays live."
        (write-box (lambda (box area style) (moved-box box area style dx dy))))
       (:grow
        (write-box (lambda (box area style)
-                    (resized-box box area style (drag-edges drag) dx dy))))
+                    (resized-float-box (drag-window drag) box area style
+                                       (drag-edges drag) dx dy))))
       (:swap nil)))
   (setf (seat-drag seat) (drag-moved drag dx dy)))
 

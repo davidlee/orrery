@@ -276,11 +276,14 @@ mailbox and gate locks."))
    #:set-hint #:fresh-plan
    ;; windows
    #:make-window #:announce-window #:window-by-id #:window-id #:window-proxy
-   #:window-width #:window-height #:window-size
+   #:window-width #:window-height #:window-size #:window-min-size
+   #:window-min-width #:window-min-height
    #:window-closed-p #:window-title #:window-app-id #:window-label
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-zoom-requested-p
    #:window-attributes #:write-window-attributes #:window-identifier
+   ;; the float box edits a resize goes through, and the floor they keep
+   #:resized-float-box #:stretched-float-box
    ;; the client requests orrery honours, and the state they record
    #:*client-maximize* #:client-requests #:record-lost-fullscreen
    ;; seats and their focus

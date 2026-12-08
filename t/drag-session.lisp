@@ -814,6 +814,37 @@ third, the tile being (250 150 500 300)."
       (is (equal '(250 150 100 300) (placement-form (float-placement wm 'f)))
           "the side kept the least float window, not the size the client reports"))))
 
+;;; The least extent the client will take (IMP-091): river sends it in
+;;; dimensions_hint, before it manages the window and again whenever it changes,
+;;; and a grow drag holds its side there.
+
+(test a-dimensions-hint-records-the-least-the-client-will-take
+  (let* ((window (proxied-window :node))
+         (wm (register-windows (make-test-wm) window)))
+    (is (equal '(0 0) (multiple-value-list (window-min-size window)))
+        "fixture: the client has said nothing")
+    (deliver-window-event wm 'rwm:river-window-v1-dimensions-hint window 300 200 0 0)
+    (is (equal '(300 200) (multiple-value-list (window-min-size window))))
+    (is (equal '(0 0) (multiple-value-list (window-size window)))
+        "a hint is not a size: the client reports where it is drawn, separately")))
+
+(test a-grow-step-stops-where-the-client-says-it-will-shrink-no-further
+  ;; f's tile is (250 150 500 300), its right side grabbed at 720, so a floor of
+  ;; 300 wide stops that side at 550 -- not at the 100 placeholder. Growing out
+  ;; again passes the hint at once: there is no dead stretch of travel.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (window (window-in wm 'f)))
+      (setf (window-min-width window) 300)
+      (a-grow-drag wm seat)
+      (moved-sent wm seat (cons 0 (cdr *right-of-the-float*)))
+      (is (equal '(250 150 300 300) (placement-form (float-placement wm 'f)))
+          "the side stopped where the client says it stops, not at the placeholder")
+      (moved-sent wm seat (cons 850 (cdr *right-of-the-float*)))
+      (is (equal '(250 150 630 300) (placement-form (float-placement wm 'f)))
+          "growing out again passed the hint at once"))))
+
 (test a-grow-drag-stays-live-through-its-own-steps-and-ends-on-release
   ;; Its premise is membership in the floating input, not the tree the start plan
   ;; held: the step rewrites the box, and must not mistake that for a replan.
