@@ -10,13 +10,26 @@ raiser    = "commitments"
 responder = "plan-author"
 rounds_base = 0
 contests_base = 0
-concluded = false
+concluded = true
 
 [[review.turn]]
 act = "conclude"
 role = "raiser"
 note = """
 Examined, in this order: lib:reference/commitment-ledger.md (Plan review + Authoring procedure + Variances/Refresh); design.md in full (all five sections, lines 1-340, including the revision-60 sec-tests/sec-impact text); commitment-ledger.toml (22 commitments, 5 [[extracted]], 13 [[proof]]); plan.toml (PHASE-01 EN-1..3/EX-1..8/VT-1..3/VA-1..4, PHASE-02 EN-1..3/EX-1..7/VT-1/VA-1..5). Checked: quote fidelity mechanically (every quote tested for verbatim occurrence in design.md; all 22 exact, C-01's blockquote markers stripped as permitted -- no finding); coverage mechanically (all 15 exit criteria claimed by at least one satisfied_by; all 13 verification criteria appear in exactly one [[proof]] and every proved criterion exists; all needs/gated_by targets exist; needs acyclic); [[extracted]] fingerprints compared against `doctrine design show 21 --format prompt` -- all five sections current at revision 60, so the ledger is not stale (no finding); criterion wording against quote row by row; verdicts and notes. 13 findings raised (F-1..F-13), 5 major, 8 minor. Could not check, and did not: whether pre-existing tests in t/chrome.lisp actually exercise giving-way-edge's nil/empty-match path and the one-bar boundary geometry (I grepped only for the name `giving-way-edge` in t/chrome.lisp -- no hits, so the tests reach the rule only indirectly; I did not read the tests' assertions), so F-5's and F-1's strength rests on the criteria's and proofs' wording rather than on test content; the truth of the design's measured numbers and design-time scans; whether `barred-plan`/`barred-style` and `screen-fill-rects`/`visible-chrome` sit where the design says; phase order, phase sizing, and whether each VERIFICATION test_file can reach what it needs (sequencing reviewer's charter); and rust-side CLI behaviour beyond the raise/conclude verbs. Test and source files were not read beyond the one grep, and no file was edited: my only writes are these findings.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Two rounds. The commitments reviewer read design.md section by section, plan.toml and the ledger, and raised thirteen findings: six unrowed design statements (the drop bound, the call sites' arguments, the no-floor ruling, "Empty is nil", the accepted non-claims, the reach helpers); five proofs weaker than their quote (VT-3 standing in for EX-1/EX-2's behaviour, no absence check for bar-seam, EX-4's unmodified half, C-12 binding test 2 by name, C-18 claiming standards no criterion mentions); one fragment quote; one ledger-internal forward needs edge. All thirteen were fixed in the plan and ledger (3155f604) and disposed.
+
+A second, independent context then verified each disposition against the files and contested three. F-14: my F-3 response claimed the design's target code block was quoted, which it is not — withdrawn, the block is illustrative and its semantics are bound by C-01's quote of the rule, EX-1, C-26 and EX-9. F-15: C-04 and C-28 carried a trailing newline the source lacks. F-16: C-23..C-26 carried gated_by for a phase they never reach. All three are fixed: every one of the 28 quote literals is now an exact substring of design.md, with C-01 matching once its blockquote markers are stripped.
+
+Checked mechanically: 41 criteria; every satisfied_by, proves, needs and gated_by target resolves phase-qualified; every exit criterion claimed by at least one commitment; each of the 17 verification rows in exactly one proof row; needs acyclic and never pointing forward; no duplicate ids.
+
+Read by me: the ledger itself and plan.md's section on what the new criteria deliberately pin. Not checked by me: whether the two named existing tests actually fail without the change — that is PHASE-01's VA-1 and VA-7 work.
 """
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
