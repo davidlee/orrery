@@ -1,0 +1,27 @@
+schema = "doctrine.spec.product"
+version = 1
+
+id = 3
+slug = "extending-and-integrating"
+title = "Extending and integrating orrery"
+status = "draft"
+kind = "product"
+product_level = "capability"
+parent = "PRD-001"
+category = "extensibility"
+tags = ["extensibility", "config", "sdk", "integration", "platform"]
+responsibilities = [
+  "Let user config and the REPL define, register and override behaviour through named extension points.",
+  "State what orrery promises at each boundary: which names are stable, which may change.",
+  "Let external programs integrate with a running orrery without loading Lisp.",
+  "State orrery's platform dependencies and what each costs the user to install and keep working.",
+  "Give a feature prototyped in config a cheap path into orrery itself.",
+]
+
+# product_level — closed product ladder: domain | capability | feature. `feature` is
+#   the floor and may parent another feature — decomposition without a new altitude.
+#   Add as:
+#   product_level = "capability"
+# parent — single decomposition parent (PRD-NNN, product→product); the tree must
+#   stay acyclic. Add as:
+#   parent = "PRD-001"

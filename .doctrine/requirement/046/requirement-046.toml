@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 46
+slug = "every-public-name-states-its-stability"
+title = "Every public name states its stability"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Every name orrery offers to config, the REPL or external programs is clearly marked stable or provisional. Provisional is the default while orrery is personal (PRD-003 OQ-5). A name marked stable does not change or disappear without a deprecation period in which the old name still works and warns."
+tags = ["surface:all"]
+acceptance_criteria = [
+  "Each exported name carries a stability mark the REPL can show; an unmarked name counts as a defect, not as stable.",
+  "Marking a name stable is a deliberate act, recorded with the name.",
+  "Renaming or removing a stable name keeps the old name working, with a warning, for at least one release.",
+  "A provisional name may change without notice; its documentation says so.",
+]

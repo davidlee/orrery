@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 42
+slug = "every-default-is-overridable-from-config"
+title = "Every default is overridable from config"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Every default orrery ships (keymaps and bindings, style, policies, the rule cycle, default commands) can be set or replaced from config, without editing orrery's source."
+tags = ["surface:in-process"]
+acceptance_criteria = [
+  "Each default listed in the extension-point inventory has a documented way to replace it from the init file.",
+  "Replacing a default at the REPL takes effect without restarting orrery, river or clients (REQ-001).",
+  "A config that replaces no defaults yields orrery's shipped behaviour.",
+]

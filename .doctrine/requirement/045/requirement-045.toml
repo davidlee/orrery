@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 45
+slug = "orrery-runs-on-upstream-river-fork-only-features-are-optional"
+title = "orrery runs on mainline river; fork-only features are optional"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "orrery runs on mainline river. A feature that needs a river fork or an unreleased protocol is optional: on mainline river it is absent and reported, and nothing else is lost."
+tags = ["surface:platform"]
+acceptance_criteria = [
+  "On mainline river, orrery starts and every feature not marked fork-only works.",
+  "A fork-only feature on mainline river reports that it is unavailable and why, once, rather than failing silently or ending the session.",
+  "Bindings to an unavailable feature are refused with a warning, not silently dropped.",
+]

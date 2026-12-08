@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 43
+slug = "a-context-can-carry-its-own-layout-and-bindings"
+title = "A context can carry its own layout and bindings"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A user can configure a context, by name or as a template for new contexts, with its own default layout rule and its own key bindings, which apply while that context is current."
+tags = ["surface:in-process"]
+acceptance_criteria = [
+  "A context configured with a layout rule starts new containers in that rule.",
+  "Bindings configured for a context apply while it is current and stop applying when another context becomes current.",
+  "A binding not configured for the context falls through to the global keymap.",
+]

@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 44
+slug = "extension-points-and-their-registrations-are-discoverable-at-the-repl"
+title = "Extension points and their registrations are discoverable at the REPL"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "From the REPL, a user can list the extension points, see what is registered at each (built-in and user), and read each one's documentation."
+tags = ["surface:in-process"]
+acceptance_criteria = [
+  "The REPL lists every extension point with a one-line description.",
+  "For each point, the REPL lists the registered entries and marks which came from config.",
+  "Every registered entry has documentation the REPL can show.",
+]

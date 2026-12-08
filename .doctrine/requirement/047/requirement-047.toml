@@ -1,0 +1,20 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 47
+slug = "platform-dependencies-are-declared-with-their-install-cost"
+title = "Platform dependencies are declared with their install cost"
+status = "pending"
+kind = "quality"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "Each platform dependency (river version or fork, protocols, external programs, Nix) is declared, with what it costs a user to install and keep working, and which features need it."
+tags = ["surface:platform"]
+acceptance_criteria = [
+  "The project states the river version it targets and each protocol it needs.",
+  "Each dependency beyond mainline river names the features that need it and how a user installs it.",
+  "Installing orrery with its required dependencies alone gives a working session.",
+]

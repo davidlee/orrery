@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 40
+slug = "a-layout-rule-defined-in-config-joins-the-rule-cycle"
+title = "A layout rule defined in config joins the rule cycle"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A user can define a new layout rule in the init file or at the REPL and register it, so that the rule-cycling command offers it alongside the built-in rules, with no change to orrery's source."
+tags = ["surface:in-process"]
+acceptance_criteria = [
+  "A rule defined and registered in the init file is offered by the rule-cycling command after startup.",
+  "A rule defined and registered at the REPL is offered on the next press of the cycling key, with no restart.",
+  "A user rule answers the same direction and placement questions as a built-in rule, through the same contract (REQ-035).",
+  "Removing a rule from the cycle stops it being offered; containers already using it keep their arrangement.",
+]

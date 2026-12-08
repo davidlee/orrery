@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 41
+slug = "placement-policy-is-definable-in-config"
+title = "Placement policy is definable in config"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A user can define a placement policy (where a new or attached window lands) in config, as a function under a stated contract, and select it globally or per context. The built-in policies are entries of the same kind."
+tags = ["surface:in-process"]
+acceptance_criteria = [
+  "A policy defined in the init file can be selected as the global new-window policy.",
+  "Each built-in policy is a named entry under the same contract, selectable the same way.",
+  "A context can select a user-defined policy, overriding the global one for that context only.",
+  "A policy that signals an error leaves the window placed by the built-in default policy, and the error is reported (PRD-001 failure principle).",
+]

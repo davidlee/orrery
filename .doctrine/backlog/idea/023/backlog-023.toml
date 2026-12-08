@@ -34,3 +34,7 @@ target = "ADR-003"
 [[relation]]
 label = "related"
 target = "IMP-097"
+
+[[relation]]
+label = "related"
+target = "PRD-003"
