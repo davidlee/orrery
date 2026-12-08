@@ -141,3 +141,9 @@ user's config (STD-001). So:
     the expected rects.
   Still to be judged by eye (the five exit criteria on the card), and one that
   only a real session can show: the restart round-trip.
+- 2026-12-09: first eyes-on pass. Three findings, all recorded on the card:
+  the plan partitions exactly (nothing wrong with the rule); a tile does not
+  trim its window, so a client that refuses a small proposal paints over its
+  neighbours and focus-on-top picks the seam (filed as IMP-115); and the leaf
+  step insets 7 a side, so any strip under 15 pixels is invisible and its
+  window hidden. Config gained `call-in-wm` in both commands.

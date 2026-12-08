@@ -8,7 +8,7 @@ kind = "idea"
 status = "started"
 resolution = ""
 created = "2026-12-07"
-updated = "2026-12-08"
+updated = "2026-12-09"
 tags = ["area:chrome", "area:rules", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
@@ -17,7 +17,7 @@ tags = ["area:chrome", "area:rules", "scope:v1"]
 # `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
 # them. The dep/seq axes below stay typed (they carry per-edge payloads).
 [relationships]
-needs    = []                   # item→item hard prerequisite
+needs    = ["IMP-115"]                   # item→item hard prerequisite
 after    = []                   # item→item soft sequence: { to, rank? }
 triggers = []                   # watched source globs: { globs, note? }
 

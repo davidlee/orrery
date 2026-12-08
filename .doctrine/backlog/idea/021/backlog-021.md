@@ -202,6 +202,9 @@ By eye, in a running session. The exit criteria:
 4. A one-child accordion collapses.
 5. It survives a session restart (params round-trip; the rule symbol decodes).
 
+**Verdict so far (2026-12-09): the geometry passes, the reading does not —
+because a tile does not trim its window. See the next section and IMP-115.**
+
 The prototype also yields, free, the **rules-kind gap**: not reach, but shape.
 A config author can already do the whole thing through exported names; what
 nothing provides is a name, a documented contract, a stability mark, or a
@@ -214,3 +217,48 @@ this card's scope.
 Whatever v0 proves, plus the bar model decision (the card's "Correction: the
 strips are new chrome"), the reserve-vs-per-child-bars question, and the
 production tests v0 deliberately does not have.
+
+## First eyes-on pass (2026-12-09)
+
+The user loaded it in a live session and looked. What was right: the container
+geometry, child order, focus following, `cycle-rule` leaving cleanly, a nested
+`share-h` laying out inside the open child.
+
+What was wrong, and why — three separate causes, none of them the rule's maths:
+
+1. **The layout plan is exact.** Evaluated headlessly against the shipped
+   style, both the flat case and `[A, share-h(B1 B2), C]` partition cleanly:
+   `A` 978×14 at y 11, the open child 922 high, `C` 978×14 at y 975, no
+   overlaps, no inversions. Nothing to fix in `accordion`.
+2. **A tile does not trim its window — orrery sends no clip box.** River draws a
+   window at the size its *client* committed (`river/Window.zig:974`); a resize
+   is a proposal, and a terminal that snaps to cells or a client with a minimum
+   size stays bigger than its strip and paints over its neighbours. With no
+   clip (`applySurfaceClip`, `river/Window.zig:1108`) and
+   `raise-operations` raising the focused tile (`chrome.lisp:609`), the seam
+   follows focus — the "z-order wrong for a sibling" the user saw. This cannot
+   be fixed in config: a clip box is rendering state, refused outside a render
+   sequence, so it has to come from the plan. Filed as **IMP-115**.
+3. **The style insets 7 a side, so a strip under 15 has no area at all.**
+   `inner-gap 8` shares 4/4 and the reserved ring adds 3, and `leaf-placement`
+   marks a placement with no area invisible — the window is *hidden*. Measured:
+   strip 8, 12, 13, 14 → hidden; 16 → 2 pixels of content; 20 → 6; 28 → 14. So
+   `:strip-height 14` is `:fold :hide` in disguise, and a fold that looks like
+   empty bands is doing what it was told. A rule cannot know this: it never
+   sees the style (a DEC-223 gap — rules want the insets, or the leaf step
+   wants to report them).
+
+Two config fixes went in with this pass: both commands now wrap their body in
+`call-in-wm` (safe from SLY as well as from a key — `call-in-wm` short-circuits
+on the WM thread, `session.lisp:222`), and the block documents the inset floor
+and the untrimmed-window behaviour. The rule symbol's package sensitivity still
+bites anyone who pastes the block into a REPL outside `ORRERY`.
+
+**What this changes about the plan:** the prototype cannot answer its own
+question until a window can be trimmed to its placement. So IMP-115 comes
+first — it is small, it is the only thing standing between the user's eye and
+the concertina, and it unblocks scrolling (IMP-101) and IMP-052's clipped state
+as well. Then the accordion slice is strips and bars over a plan that already
+holds, with one open boundary question: whether a clip trims *input* too
+(no wlroots source here to check) — which decides whether a strip may be
+clipped client content or must be our own chrome surface.
