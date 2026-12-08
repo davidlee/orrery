@@ -139,3 +139,78 @@ hides its folded children and switching resizes the newly open one, which is
 the entire point — and it could not do otherwise.
 
 Parked by the user as a backlog item for now; slice when picked up.
+
+## Prototype plan (2026-12-08)
+
+Slicing is expensive: drafting, review, planning, plan review, for a layout rule
+whose whole risk is "does a concertina read?". So prototype first, in the
+cheapest place that can answer that, and slice only what the prototype proves.
+Notes live beside this card in `notes.md` (the code map, the river findings, the
+progress log).
+
+**The split.** The rule has two halves and they cost wildly different amounts:
+
+- **Geometry — cheap, and config can hold it.** A rule is a symbol with a
+  function and traits (`rule-placements` calls `(container-rule container)`);
+  `*rules*` is a `defvar`. Registration needs four names — `placement`,
+  `make-rule-traits`, `rule-traits`, `*rules*` — and **all four are already
+  exported by `ORRERY`**: a config rule needs no private access at all.
+- **The bar model — expensive, and config cannot touch it.** A container entry
+  carries one `reserve` rect and `placed-bars` derives one bar per container;
+  a concertina needs one strip per folded child. Either the reserve becomes a
+  list of bands or bars are placed per child. That is a change inside
+  `plan.lisp` and `chrome.lisp`, and it is the slice.
+
+So **v0 is a config prototype** (PRD-003), answering one question: does the
+concertina read on screen? v1 is the slice, and the workspace belongs there.
+
+### v0 — what it is
+
+In `~/.config/orrery/init.lisp`, hot-loadable, no workspace, no tests (STD-001
+forbids a test reading the user's config):
+
+- `accordion`, a rule: children before the active one take strips above it,
+  those after take strips below it; the active child takes the remainder.
+  Strip height is a param, `:strip-height`, clamped so the open child always
+  keeps room.
+- A param `:fold`, `:slice` (default) or `:hide`, so both presentations can be
+  seen live: `:slice` leaves folded children visible at strip height, `:hide`
+  hides them and leaves the strip band empty — which is what the slice will do
+  once there is chrome to put there.
+- Traits `:axis :vertical :transparent-p t`. The axis makes directional focus
+  and edge-move work top to bottom; transparency gives question 3's "collapses"
+  free — a one-child accordion folds away.
+- A command to apply it, and one to set the strip height, so the user can work
+  it from keys while looking at it.
+
+Known rough edges of v0, accepted:
+
+- Folded children are **resized to strip height**, which most clients meet
+  grudgingly: a terminal snaps to character cells, a client with a minimum size
+  ignores the proposal. What appears in a strip is window content, not a title.
+- No bars, no labels, so the strips are unlabelled. That is v1's job.
+- `:hide` leaves visible gaps where strips will be.
+
+### v0 — how it is judged
+
+By eye, in a running session. The exit criteria:
+
+1. Focusing a child of the container expands it and folds the one that was
+   open, with the strips reading in child order top to bottom.
+2. Focus walking (directional) moves onto a strip and expands it.
+3. `rotate-next` visibly reorders the strips.
+4. A one-child accordion collapses.
+5. It survives a session restart (params round-trip; the rule symbol decodes).
+
+The prototype also yields, free, the **rules-kind gap**: not reach, but shape.
+A config author can already do the whole thing through exported names; what
+nothing provides is a name, a documented contract, a stability mark, or a
+validation that the symbol names a function — `set-rule` will happily store a
+symbol that cannot lay out a rect. That goes on DEC-223's consequences, not into
+this card's scope.
+
+### v1 — what the slice inherits
+
+Whatever v0 proves, plus the bar model decision (the card's "Correction: the
+strips are new chrome"), the reserve-vs-per-child-bars question, and the
+production tests v0 deliberately does not have.

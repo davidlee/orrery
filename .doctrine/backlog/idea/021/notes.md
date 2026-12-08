@@ -1,0 +1,143 @@
+# IDE-021 working notes — accordion prototype
+
+Scratch that outlives one context window. The card (`backlog-021.md`) holds the
+settled answers and the plan; this holds the map of the code, the findings, and
+where the prototype stands. Date-stamped; append, do not rewrite history.
+
+## 2026-12-08 — research round
+
+Pinned river `dba7e0e` (wlroots 0.20.3) at `/workspace/river`; orrery checked out
+at `/workspace/orrery`. jj is **not installed** in this jail (`~/.local/src/*`
+is absent too), so a jj workspace is not available here — see "the workspace
+question" below.
+
+### River: what a window can be made to look like
+
+`river-window-management-v1` v7, `protocol/river-window-management-v1.xml`:
+
+| interface | requests |
+|---|---|
+| `river_node_v1` | `set_position`, `place_top`, `place_bottom`, `place_above`, `place_below` |
+| `river_window_v1` | the node set + `set_borders` (RGBA + width), `set_tiled`, `set_capabilities`, `set_clip_box` (v2), `set_content_clip_box` (v3), `set_dimension_bounds` (v4), `hide` |
+| `river_shell_surface_v1` | our own surfaces with their own node; `sync_next_commit` |
+
+**No scale, no transform, no alpha anywhere.** The only RGBA in the protocol is
+`set_borders`. `river_output_v1` has `set_scale` (fractional-scale-v1, rounded
+to 1/120) but that scales an *output*, not a window.
+
+Mechanically a per-window content scale *would* be reachable inside river —
+everything is a wlroots scene tree, and `wlr.SceneBuffer` carries `setDestSize`
+and `setFilter` (`river/Scene.zig:185` copies `dst_width/dst_height` when
+saving/restoring surfaces for `sync_next_commit`). But river never sets a dest
+size other than the buffer's own, and exposes nothing. It is a compositor
+feature, not a switch.
+
+Consequences are recorded on the card under "The fold is a cut, not a
+compression"; the summary is **slide and cut, not morph** (IMP-103).
+
+### orrery: where a rule plugs in
+
+- `src/model/plan.lisp:323` `rule-placements` → `(funcall (container-rule
+  container) children (rule-params container) rect active)`. A rule is a
+  **symbol with a function**. No registry, no validation of the symbol beyond
+  the placement shape (`valid-placements-p`).
+- `active` is a **child struct** (`tree.lisp:91`), not a window;
+  `active-child` (`plan.lisp:222`) → `recent-child` off focus history. So
+  expand-follows-focus is free, and `overlay` is literally
+  `(placement rect (eq child active))`.
+- Traits (`src/model/rule.lisp:23`): `:axis`, `:transparent-p`, `:root-only-p`,
+  `:move-edge`, `:step`, `:beside`, `:entry`, `:mirror`, `:reserve`. Settable per
+  symbol via `(setf (rule-traits 'sym) (make-rule-traits ...))`.
+- `*rules*` is a `defvar` in `src/wm/cell.lisp:25`
+  (`'(master-stack share-h share-v overlay tabbed)`), the cycle list for
+  `cycle-rule`, read by `set-rule`/`cycle-rule` in `src/commands/commands.lisp`.
+
+### orrery: the bar model, and why the concertina is expensive
+
+- A container entry carries **one** `reserve` rect (`plan.lisp:108-117`).
+  `container-reserve` (`plan.lisp:310`) applies the rule's `:reserve` function →
+  `(values reserve content)`. `tab-reserve` (`builtin-rules.lisp`) is the only
+  user: `tabbed`.
+- `placed-bars` (`chrome.lisp:202`) walks `visible-entries` — **visible**
+  containers — and derives **one bar per container entry**. `bar-seam`,
+  `giving-way-edge`, `bar-drop`, `bar-box` all follow from that one rect, and
+  `bar-key` (`chrome.lisp:36`) keys chrome by container id.
+- A concertina needs one strip **per folded child**, above *and* below the open
+  one. Either the reserve becomes a list of bands (throwing through
+  `bar-seam`/`bar-drop`/`bar-box`/`bar-key`/`rect-box`/restart-state validity) or
+  bars are placed per child (throwing through chrome identity and the
+  `chrome-operations` diff). **This is the slice's work, and the card's open
+  design question.**
+- Folded children are *invisible* placements, so they leave `visible-entries`
+  entirely — the current bar machinery cannot see them even in principle.
+
+### orrery: what config can reach, and what that costs
+
+The config seam (`~/.config/orrery/init.lisp`, loaded by `load-init-file` in
+`src/session/main.lisp`) already reaches internals for prototypes (`show-tree`
+reaches `orrery.model::`). A config-defined rule needs four names, and **all
+four are exported by `ORRERY`** — verified in the image, `find-symbol` status
+`EXTERNAL` for each:
+
+| name | why |
+|---|---|
+| `placement` | a rule returns placements |
+| `make-rule-traits` | declare axis/transparency |
+| `rule-traits` (setf) | register those traits |
+| `*rules*` | join the cycle list |
+
+So a config rule needs **no `::` reach**. Corrected mid-prototype: the first
+version of the block used four `::` reaches on the assumption that they were
+private, and the check script's `find-symbol` probe showed them external. What
+DEC-223's *rules* kind (accepted 2026-12-08) therefore adds is **shape, not
+ability**: a name, a documented contract, a stability mark, and a check that
+the symbol names a function at all (`set-rule` stores any symbol).
+
+**Package footgun.** The rule symbol is package-sensitive: `set-rule
+'accordion` inside an `ORRERY`-package command reads `ORRERY::ACCORDION`, so
+the `defun` must be in `ORRERY` too — which the config's `(in-package #:orrery)`
+gives it, and which also matches `encode-rule`'s `("ORRERY" "ACCORDION")`.
+
+
+### Restart-state: a config rule survives a restart
+
+- `param-entry-p` (`restart-state.lisp:98`) validates params only as *plain
+  data* — keyword + datum. No per-rule schema, so `:strip-height 36` round-trips
+  untouched.
+- `encode-rule` (`restart-state.lisp:606`) writes `(package-name symbol-name)`,
+  so `("ORRERY" "ACCORDION")` decodes back to the symbol.
+- `main` (`src/session/main.lisp`) loads the init file **before**
+  `release-restore-hold`, so the function exists before any adopted window is
+  evaluated. Safe — but only if the rule symbol is interned in a package that
+  exists at start, which `ORRERY` is.
+
+### The workspace question
+
+The task said "a jj workspace". jj is absent in this jail, `doctrine worktree`
+is excluded by AGENTS.md, and git worktrees are explicitly *not* the house tool.
+More to the point, PRD-003 and AGENTS.md say **prototype in config first**: the
+geometry half of this rule needs no workspace at all, and no test may read the
+user's config (STD-001). So:
+
+- **v0 (now): rule geometry in `~/.config/orrery/init.lisp`.** No workspace, no
+  tests, live reload. Answers "does the concertina read?" and nothing else.
+- **v1 (the slice): the bar model.** Cannot be prototyped in config — it is a
+  change inside `chrome.lisp` and `plan.lisp`. That is where "doing it right"
+  starts, and where the workspace belongs.
+
+## Progress log
+
+- 2026-12-08: research above; card updated with the no-scale constraint and the
+  prototype plan.
+- 2026-12-08: v0 written into `~/.config/orrery/init.lisp` — `accordion` (a
+  rule), its traits, its place in `*rules*`, and commands `fold` / `fold-root`.
+  Verified headlessly on both paths, since this jail has no compositor:
+  - geometry, as a pure function — active first/middle/last, the 28 default,
+    `:fold :hide`, one child, clamping at ten children (9-pixel strips, 19-pixel
+    open child from a 40 request), `:strip-height 0` degenerating to `share-v`;
+  - integration, through `evaluate` into a plan — the block loads, `*rules*`
+    gains `accordion` after `tabbed`, the traits read back `:vertical` + `t`,
+    both commands publish in the command table, and a three-child plan gives
+    the expected rects.
+  Still to be judged by eye (the five exit criteria on the card), and one that
+  only a real session can show: the restart round-trip.
