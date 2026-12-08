@@ -260,11 +260,45 @@ transparent unfocused."
                  (:window a 96 -5))
                (mapcar #'chrome-item-origin
                        (strips-of plan :reports '((a 91 40))))))
-    ;; a client larger than its rect sits at the rect's origin
-    (is (equal '((:window a -2 -2) (:window a -2 50) (:window a -2 0)
-                 (:window a 100 0))
+    ;; a client larger than its rect is not clipped to it: it sits at the
+    ;; rect's origin and the ring follows it out (A-LARGER-CLIENT below)
+    (is (equal '((:window a -2 -2) (:window a -2 60) (:window a -2 0)
+                 (:window a 120 0))
                (mapcar #'chrome-item-origin
                        (strips-of plan :reports '((a 120 60))))))))
+
+(test a-larger-client-is-ringed-where-it-draws
+  ;; a client that will not shrink below its own minimum keeps drawing past its
+  ;; placement, and is not clipped: the ring goes round the window drawn, not
+  ;; the space proposed. 120 by 60 in a 100 by 50 placement from (10 20) makes
+  ;; the drawn window (10 20 120 60), ringed 2 wide from (8 18).
+  (let* ((plan (one-ring-plan '(a 10 20 100 50)))
+         (strips (strips-of plan :reports '((a 120 60)))))
+    (is (equal '(124 124 2 60)
+               (list (chrome-item-width (first strips))
+                     (chrome-item-width (second strips))
+                     (chrome-item-width (third strips))
+                     (chrome-item-height (third strips))))
+        "the top and bottom strips span the drawn window, the left its height")
+    (is (equal '(2 60)
+               (list (chrome-item-width (fourth strips))
+                     (chrome-item-height (fourth strips))))
+        "and its right strip runs down it")
+    (is (equal '(:top :bottom :left :right)
+               (mapcar (lambda (item) (third (chrome-item-key item))) strips)))))
+
+(test a-client-bigger-in-one-axis-alone-extends-only-that-axis
+  ;; a client 100 wide and 90 tall in a 100 by 50 placement: only the vertical
+  ;; strips grow, so the ring stays flush left and right
+  (let* ((plan (one-ring-plan '(a 10 20 100 50)))
+         (strips (strips-of plan :reports '((a 100 90)))))
+    (is (equal '((:window a -2 -2) (:window a -2 90) (:window a -2 0)
+                 (:window a 100 0))
+               (mapcar #'chrome-item-origin strips)))
+    (is (equal '(104 2 90)
+               (list (chrome-item-width (first strips))
+                     (chrome-item-width (third strips))
+                     (chrome-item-height (third strips)))))))
 
 (test a-hidden-window-origins-follow-its-client-too
   (let ((plan (one-ring-plan '(a 10 20 100 50 :hidden))))

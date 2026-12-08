@@ -276,7 +276,7 @@ mailbox and gate locks."))
    #:set-hint #:fresh-plan
    ;; windows
    #:make-window #:announce-window #:window-by-id #:window-id #:window-proxy
-   #:window-width #:window-height
+   #:window-width #:window-height #:window-size
    #:window-closed-p #:window-title #:window-app-id #:window-label
    #:window-fullscreen-requested-p #:window-maximize-requested-p
    #:window-informed-zoom #:window-zoom-requested-p

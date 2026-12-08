@@ -1579,6 +1579,18 @@ read them with the plan literals."
                                               :style (test-style))))
     (is (eq 'a (hit-tile plan '(99 . 99))))))
 
+(test a-press-where-a-window-outgrows-its-placement-hits-it
+  ;; a client that will not shrink below its own minimum keeps drawing past its
+  ;; placement, and is not clipped: the press follows the window drawn. A 60 by
+  ;; 40 client in a 10 by 10 placement at (10 20), ringed 3 wide, is drawn from
+  ;; (7 17) to (72 62).
+  (let ((plan (tiled-plan '((a 10 20 10 10)) :style (ringed-style)))
+        (sizes (lambda (window) (declare (ignore window)) (values 60 40))))
+    (is (eq 'a (hit-tile plan '(50 . 50) sizes)) "well inside the drawn window")
+    (is (eq 'a (hit-tile plan '(72 . 62) sizes)) "its far corner, and its ring")
+    (is (null (hit-tile plan '(73 . 50) sizes)) "past the drawn border")
+    (is (null (hit-tile plan '(50 . 50))) "no reported size: the placement alone")))
+
 ;;; plan-tiles
 
 (test plan-tiles-tell-layouts-apart-by-rect-and-by-visibility
@@ -2314,6 +2326,34 @@ it."
               (leaf-placement (resized-worked-tile edges dx dy) t
                               (worked-float-style)))))
 
+(defun resized-tile-with-client (edges dx dy width height)
+  "The tile of the worked float's box after its EDGES moved by DX and DY, with
+its client reporting WIDTH by HEIGHT."
+  (floating-tile (resized-box (apply #'rect *worked-box*) *worked-area*
+                              (worked-float-style) edges dx dy
+                              :width width :height height)
+                 *worked-area* (worked-float-style)))
+
+(test a-dragged-edge-shrinks-no-further-than-the-window-itself
+  ;; A window is not clipped to its placement: a client that will not shrink
+  ;; below its own minimum keeps drawing, so a side stops at the size the client
+  ;; reports (300 by 200) plus the 7 a side the tile spends -- 314 by 214 -- and
+  ;; not at the 24 of the policy floor alone. The edge opposite stays put.
+  (is (equal '(482 294 314 522)
+             (rect-form (resized-tile-with-client '(:right) -1000 0 300 200))))
+  (is (equal '(482 294 956 214)
+             (rect-form (resized-tile-with-client '(:bottom) 0 -1000 300 200))))
+  (is (equal '(1124 294 314 522)
+             (rect-form (resized-tile-with-client '(:left) 1000 0 300 200))))
+  (is (equal '(482 602 956 214)
+             (rect-form (resized-tile-with-client '(:top) 0 1000 300 200))))
+  ;; growing is the client's problem, not the floor's
+  (is (equal '(482 294 1056 522)
+             (rect-form (resized-tile-with-client '(:right) 100 0 300 200))))
+  ;; a client smaller than the least window leaves the policy floor in charge
+  (is (equal '(482 294 24 522)
+             (rect-form (resized-tile-with-client '(:right) -1000 0 4 4)))))
+
 (test a-dragged-edge-shrinks-the-float-no-further-than-the-floor
   ;; The floor is the window's, +FLOAT-MIN-SIDE+ pixels: the tile keeps those ten
   ;; plus the leaf insets it spends around the window (7 a side), so a squeezed
@@ -2331,7 +2371,11 @@ it."
 (test a-least-float-tile-is-the-windows-floor-plus-the-insets-around-it
   (is (equal '(24 24) (multiple-value-list (float-min-tile (worked-float-style)))))
   (is (equal '(10 10)
-             (multiple-value-list (float-min-tile (test-style :padding '(0 0 0 0)))))))
+             (multiple-value-list (float-min-tile (test-style :padding '(0 0 0 0))))))
+  ;; the window's own floor when it reports one: 300 by 200 plus 7 a side
+  (is (equal '(314 214)
+             (multiple-value-list
+              (float-min-tile (worked-float-style) :width 300 :height 200)))))
 
 (test the-float-room-caps-the-margin-to-leave-a-least-tile
   ;; An area 40 by 40: the least tile is 24, so the margin caps at 8, not 32. An

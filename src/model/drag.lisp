@@ -71,15 +71,15 @@ its window is in that tree."
                                  style camera)
                  (lineage tree (drag-window drag))))))))
 
-(defun drag-target (drag)
-  "The window HIT-TILE finds in DRAG's plan at DRAG's point, unless it is the
-grabbed window or a float: NIL for a gap, no window, the grabbed window, a
-float, a point outside the plan, or a drag that is no swap. A move targets
-nothing and a float is never a target. The one reading the outlines and the
-drop share."
+(defun drag-target (drag &optional size-of)
+  "The window HIT-TILE finds in DRAG's plan at DRAG's point, for the size SIZE-OF
+reports, unless it is the grabbed window or a float: NIL for a gap, no window,
+the grabbed window, a float, a point outside the plan, or a drag that is no
+swap. A move targets nothing and a float is never a target. The one reading the
+outlines and the drop share."
   (when (eq :swap (drag-kind drag))
     (let* ((plan (drag-plan drag))
-           (target (hit-tile plan (drag-point drag))))
+           (target (hit-tile plan (drag-point drag) size-of)))
       (unless (or (eq target (drag-window drag))
                   (and target (eq :floating (plan-layer plan target))))
         target))))

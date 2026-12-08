@@ -427,10 +427,13 @@ through."
 (defun stretch-float (window edge share)
   "Move EDGE (:left, :right, :top or :bottom) of WINDOW's float tile out by
 SHARE of that tile's own extent on the edge's axis; positive grows the window and
-the edge opposite stays. The key twin of a resize drag (CON-001)."
-  (edit-float-box window
-                  (lambda (box area style)
-                    (stretched-box box area style edge share))))
+the edge opposite stays, and the side stops where the window's client stops
+shrinking. The key twin of a resize drag (CON-001)."
+  (multiple-value-bind (width height) (window-size window)
+    (edit-float-box window
+                    (lambda (box area style)
+                      (stretched-box box area style edge share
+                                     :width width :height height)))))
 
 (defun nudge-float (window side share)
   "Move WINDOW's float box towards SIDE (:left, :right, :top or :bottom) by SHARE
