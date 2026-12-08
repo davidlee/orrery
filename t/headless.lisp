@@ -19,17 +19,31 @@ for XDG_RUNTIME_DIR instead of the caller's."
            (list "river" "-no-xwayland" "-log-level" "info" "-c" init-command))
    :output log-file :error-output :output :if-output-exists :supersede))
 
+(defun live-children ()
+  "The live child processes this image started with run-program."
+  (remove-if-not #'sb-ext:process-alive-p (copy-list sb-impl::*active-processes*)))
+
 (defun write-display-command (socket-file)
   "An init command that writes river's display name to SOCKET-FILE."
   (format nil "printf %s \"$WAYLAND_DISPLAY\" > '~A'"
           (uiop:native-namestring socket-file)))
 
+(defun end-children-since (before)
+  "Kill every live child process not in BEFORE, and reap it. SIGKILL: foot
+ignores SIGTERM once its compositor is gone (ISS-028)."
+  (dolist (process (set-difference (live-children) before))
+    (sb-ext:process-kill process 9)
+    (sb-ext:process-wait process)))
+
 (defun call-with-headless-river (function &key xdg-runtime-dir)
   "Call FUNCTION with the Wayland display name of a fresh headless river. Given
 XDG-RUNTIME-DIR, river runs in that directory and FUNCTION gets the absolute
-path of its socket, which a client connects to as it would to a name."
+path of its socket, which a client connects to as it would to a name. The
+river's teardown ends every client started meanwhile: clients do not exit when
+their compositor does."
   (uiop:with-temporary-file (:pathname socket-file)
-    (let* ((log-file (uiop:tmpize-pathname
+    (let* ((before (live-children))
+           (log-file (uiop:tmpize-pathname
                       (uiop:merge-pathnames* "orrery-river.log" (uiop:temporary-directory))))
            (river (launch-headless-river (write-display-command socket-file) log-file
                                          :xdg-runtime-dir xdg-runtime-dir)))
@@ -44,7 +58,8 @@ path of its socket, which a client connects to as it would to a name."
                           (uiop:native-namestring (uiop:merge-pathnames* name xdg-runtime-dir))
                           name)))
         (uiop:terminate-process river)
-        (uiop:wait-process river)))))
+        (uiop:wait-process river)
+        (end-children-since before)))))
 
 (defmacro with-headless-river ((display &key xdg-runtime-dir) &body body)
   "Run BODY with DISPLAY bound as CALL-WITH-HEADLESS-RIVER gives it."

@@ -181,3 +181,15 @@ a layer-shell seat, and releases the global at teardown, after stop."
                                        entries))))
       (is (= 1 (length (requests-named 'layer-shell:river-layer-shell-v1-destroy
                                        entries)))))))
+
+;;; ISS-028: foot outlives its compositor, so a session's clients pile up
+;;; across runs unless the river's teardown ends them.
+
+(test river-teardown-ends-the-clients-its-session-started
+  (let ((started nil))
+    (with-session ()
+      (let ((before (live-children)))
+        (spawn-windows 1)
+        (setf started (set-difference (live-children) before))))
+    (is (plusp (length started)))
+    (is (notany #'sb-ext:process-alive-p started))))
