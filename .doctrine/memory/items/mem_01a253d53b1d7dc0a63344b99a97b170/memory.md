@@ -1,12 +1,10 @@
-`scripts/lint.lisp` *compiles* `orrery`, `orrery/layers`, `orrery/tests` and `orrery/integration` — it never loads them. FiveAM's `test` macro compiles each test body at load time (`ALEXANDRIA:NAMED-LAMBDA ... %TEST-NAME`), so a warning raised inside a test body is invisible to `just lint` and therefore to `just gate`.
+`scripts/lint.lisp` loads `orrery/integration` (and so `orrery/tests`) under its warning handler, **before** the from-scratch compile. FiveAM keeps a test body as data — `register-test` evals `(ALEXANDRIA:NAMED-LAMBDA %TEST-NAME () ...)` — so a body is compiled when its fasl loads, and the load pass is the only thing that ever sees it.
 
-Measured (RV-094 F-8): with `*middle-float*` read at t/drag-session.lisp:396 and defined at :623, loading the suite prints
+Order is the trap. Compiling `orrery/integration` loads `orrery/tests` on the way, so a `load-system` placed *after* the compile cascade is a no-op (`asdf:component-loaded-p` is already T). Measured while fixing IMP-110: that order still reported `lint: 0 warnings` with the defect deliberately reintroduced.
 
-    ; caught WARNING: undefined variable: ORRERY/TESTS::*MIDDLE-FLOAT*
-
-while `just lint` — and `just gate` — still report "lint: 0 warnings". The test passes too, because the whole file loads before any suite runs.
+A body warning lands in the `:deferred` bucket with no file to blame — SBCL reports an undefined name at the end of the compilation unit, and the body compile is its own unit. Search `t/` for the name.
 
 Practical rules:
-- A warning-free `just gate` does not mean the tests are warning-free; `just test`'s own output is the only witness to test-body warnings.
-- A forward reference to a `defparameter` in a test file is the usual cause: put the fixture in t/fixtures/ (STD-003), which loads first.
-- If the gate ever needs to cover this, it must load `orrery/tests` under the same warning handler the script already installs.
+- A forward reference to a `defparameter` in a test file is the usual cause: the fixture belongs in `t/fixtures/` (STD-003), which loads first.
+- `just test` loads every body too, so its output shows such warnings as well; `just lint` is where they now fail the gate (POL-001).
+- Cost of the load pass, warm fasl cache: `just lint` 4.5 s → 6.1 s.

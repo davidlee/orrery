@@ -30,3 +30,38 @@ hold, and `just test` runs the integration suite too.
 The usual cause of such a warning is a forward reference to a `defparameter`
 in a test file — a fixture that belongs in `t/fixtures/` (STD-003), which
 loads first. Worth a line in the lint docstring either way.
+
+## Fixed: `nyvnxqns`
+
+The first shape, done properly: `scripts/lint.lisp` loads `orrery/integration`
+(which pulls `orrery/tests`) inside its existing warning handler.
+
+Order is the whole trick, and it is not obvious. My first attempt put the load
+*after* the from-scratch compile and it counted nothing — with the defect
+deliberately reintroduced it still said `lint: 0 warnings`. Compiling
+`orrery/integration` loads `orrery/tests` on the way, so ASDF has nothing left
+to do by the time the load line is reached: `asdf:component-loaded-p` is
+already T. Loading first is also what makes a body compile at all, since FiveAM
+keeps a body as data (`register-test`) until its fasl loads.
+
+Verified by measurement, both directions:
+
+- added `(test late-probe (is (eq *late-probe* nil)))` at the top of
+  `t/drag-session.lisp` with `(defparameter *late-probe* nil)` at the bottom:
+  `DEFERRED: undefined variable: ORRERY/TESTS::*LATE-PROBE*`, `lint: 1
+  warning`, exit 1;
+- removed: `lint: 0 warnings`, `just gate` 9472 checks, 0 failures, and the
+  load pass costs no extra warning anywhere in the tree.
+
+The warning is *deferred* — no file to blame — because SBCL reports an
+undefined name at the end of the compilation unit, and FiveAM's body compile is
+its own unit. The header docstring says so, and says to search `t/`.
+
+Cost: `just lint` 4.5 s → 6.1 s on a warm fasl cache.
+
+No test in `t/` for this: the linter is a script, the check is the measured
+red above, and a test would need a second SBCL in the gate to be worth
+anything. `just test` loads every body too, so the shape not taken — fail on a
+warning in `just test`'s own output — would have covered it at no cost; the
+load pass in `lint` is where "zero warnings" is meant to hold (POL-001), and it
+now says what `just test` was quietly showing us.
