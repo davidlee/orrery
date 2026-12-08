@@ -1,0 +1,309 @@
+id    = 94
+slug  = "imp-109-the-floating-window-move-drag-drag-under-pointer-grab-takes-focus"
+title = "IMP-109: the floating-window move drag (drag-under-pointer, grab takes focus)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed the IMP-109 delta against SL-012's design and its own claims, reading the code, the design, and the tests, and breaking each property to see whether a test carries it. Eight findings: one real regression in the delta (a press over no tile read geometry with a NIL plan and reported a type error on every such press; measured, then fixed and pinned), one cohesion defect that caused it (one rule split across three places), one missing test for the property the fresh-plan change exists to preserve, a stale slot docstring, an export used only inside its own file, a test-body warning the gate cannot see, and two design-drift findings on SL-012 (the fresh-plan premise, and the renamed command plus the press-focus rule) which are answered design-wrong and remain unverified until a design revision lands. Six fixed in-tree and verified; gate 9472 checks green, lint 0 warnings."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "IMP-109"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "The drag carries a fresh plan, and SL-012's design still says the rendered one"
+detail = """
+Expected: SL-012's design is the accepted account of the pointer path, and IMP-109 changes which plan a drag carries, so the design must still tell the truth. A defect of that kind is reconciled in the design artifact, not papered over in code (review-ledger §4, design-wrong).
+
+Observed: src/wm/drag.lisp:102 now calls click-focus on the press, and :110 stores :plan (fresh-plan wm cell) — a plan evaluated AFTER the press wrote the focus. .doctrine/slice/012/design.md:195 still declares `(plan nil :read-only t) ; the rendered plan at the grab, with its inputs`, and § Why the stored plan, not a fresh one (design.md:565-572) still says "Pointer input therefore reads the cell's stored plan (`cell-plan`), a recorded exception to DEC-032. The stored plan may be stale: a manage step may have changed the tree, the area or the style since render. So the grab checks that it is current first." The liveness section (design.md:250-283) lists "the focus history differs from the plan's" as a premise, with the rationale that a focus change decides the active child; with a plan evaluated after the press focused, that clause can no longer catch the event the design cites ("a focus change queued in the mailbox ahead of the press") — it now catches only a focus change AFTER the grab.
+
+Assessment: the code's reading is the better one, and it keeps the design's intent. The hit test still reads the rendered plan, and it must be current — unchanged. The drag then describes the state the press leaves, which is the arrangement the user gets as the press lands; the rendered plan is stale in exactly the way the press made it. What is now stale is the design's letter, and a reader (or a /design-following agent) would take cell-plan as the drag's plan and be wrong.
+
+Remedy (design-wrong): a revision on SL-012's design. § Why the stored plan, the struct listing, and the liveness table say that the grab hit-tests the rendered plan (unchanged) and that the drag carries a plan re-evaluated after the press takes focus, with the reason."""
+disposition = "design-wrong"
+route = "refresh"
+response = """
+Accepted, and it is the design that is wrong, not the code. The fresh plan is what this delta means: the press takes the focus, so the rendered plan is stale in the way the press made it, and a drag that held it could not be live for a step. Putting cell-plan back would break A-GRAB-TAKES-FOCUS.
+
+Route: refresh — a design revision on SL-012 must state the new premise. Not verified yet: the design has not been revised, and that is a governance act for the user to approve, not something to slip into an IMP-109 commit. § Why the stored plan, the struct listing (design.md:195) and the liveness table all need it; the hit-test half of the section stands unchanged."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "refresh"
+response = """
+Accepted, and it is the design that is wrong, not the code. The fresh plan is what this delta means: the press takes the focus, so the rendered plan is stale in the way the press made it, and a drag that held it could not be live for a step. Putting cell-plan back would break A-GRAB-TAKES-FOCUS.
+
+Route: refresh — a design revision on SL-012 must state the new premise. Not verified yet: the design has not been revised, and that is a governance act for the user to approve, not something to slip into an IMP-109 commit. § Why the stored plan, the struct listing (design.md:195) and the liveness table all need it; the hit-test half of the section stands unchanged."""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "SL-012's design still names `drag-swap` and `:resize or :swap`, and never states the press-focus rule"
+detail = """
+Expected: a dispatched command's name and the drag's kind set are part of the accepted pointer design, as is the rule that decides what a claimed press does.
+
+Observed: src/commands/commands.lisp:560-564 defines drag-under-pointer (drag-window collides with the model's drag-struct reader, so the command could not take that name), and src/model/drag.lisp:13 documents kinds :resize, :swap and :move. The design still names drag-swap at design.md:41, 81, 211, 222, 934, 982 and 1090, and its struct comment (design.md:191) still says `; :resize or :swap`. The design also has no statement of the rule this delta adds — a press a binding claims takes the window's focus, drag or no drag (src/wm/drag.lisp:85-88 and :102). § Click focus (design.md:483-513) covers clicks only, because river reports window_interaction only for presses no binding claims, so a claimed press must focus itself.
+
+Consequence: an agent or reader following the design binds a command that does not exist, and finds no account of why a claimed press focuses, or that a refused press (a resize over a float) still does.
+
+Remedy (design-wrong): the same revision as F-1 — the rename through the diagram, prose, keymap listing and file map; the kind set in the struct listing; and a paragraph under § Click focus stating that the press focuses, then the gesture decides."""
+disposition = "design-wrong"
+route = "refresh"
+response = """
+Accepted on both counts. The code took the rename and the new rule because it had to (a package name conflict, and river's claimed presses must focus themselves); the design was never brought along.
+
+Route: refresh, same revision as F-1. The rename through design.md:41, 81, 211, 222, 934, 982, 1090; the kind set at :191; and a paragraph under § Click focus for the rule that makes the whole delta work — a press a binding claims focuses the window, then the gesture decides, and a press with nothing to follow is not a dead one. Not verified until that revision lands."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "refresh"
+response = """
+Accepted on both counts. The code took the rename and the new rule because it had to (a package name conflict, and river's claimed presses must focus themselves); the design was never brought along.
+
+Route: refresh, same revision as F-1. The rename through design.md:41, 81, 211, 222, 934, 982, 1090; the kind set at :191; and a paragraph under § Click focus for the rule that makes the whole delta work — a press a binding claims focuses the window, then the gesture decides, and a press with nothing to follow is not a dead one. Not verified until that revision lands."""
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "A Super+MouseRight press over no tile signs a type error inside the manage sequence"
+detail = """
+Expected: a press with nothing under it does nothing. SL-012 design.md:242-244 (the grab requires a tile under the pointer), and the existing test a-press-without-a-pointer-position-or-over-no-tile-starts-nothing.
+
+Observed: src/wm/drag.lisp:98-101. When drag-start-site finds no window it returns no values, so window and plan are both NIL. float-p is NIL, so (not float-p) holds, and (resize-edges plan window position) is called as (resize-edges nil nil nil). That reaches plan-placement → plan-windows on NIL and signs: "The value NIL is not of type ORRERY.MODEL:PLAN". Measured, not recalled — one recorded press over a point outside the output (the same fixture the test uses):
+
+  (:WARNING "orrery: #<FUNCTION (LAMBDA NIL :IN ORRERY/TESTS::PRESS-WORK)> failed: The value NIL is not of type ORRERY.MODEL:PLAN")
+
+So every Super+MouseRight press over a gap, the padding, or outside the output now costs a call-guarded report on stderr, where it used to cost nothing. The guard that prevented it was `(and window (resize-edges ...))` in the pre-delta code, dropped when the kinds were split.
+
+Why the suite did not catch it: the test asserts only that no grab started, and the harness's requests-sent records the escaped error as a (:warning ...) entry and carries on. A warning nobody asserts on is invisible.
+
+Remedy (fix-now): decide the site before any geometry is read (F-4), and extend a-press-without-a-pointer-position-or-over-no-tile-starts-nothing to assert the manage sequence reported nothing — no :warning and no :error among the recorded requests. Verified by that assertion failing on the pre-fix code."""
+disposition = "fix-now"
+response = """
+Confirmed and fixed. The press is decided at the site before any geometry is read: site-drag (src/wm/drag.lisp:69-82) starts from (when window ...), so a site with no window returns NIL and resize-edges is never reached with a NIL plan. click-focus still runs for a NIL window, which click-focus already tolerates.
+
+Verification, both directions:
+- Red: with the pre-delta body restored (jj file show -r ytvuusq src/wm/drag.lisp), the extended test reports 9 checks, 2 failing — the two quiet-p assertions for drag-resize. This is the regression the old (and window ...) guard had hidden.
+- Green: just gate — 9472 checks, 0 failures; lint 0 warnings. The test now asserts quiet-p for both commands at both bad pointer positions, so a report about a press over nothing fails the suite."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Confirmed and fixed. The press is decided at the site before any geometry is read: site-drag (src/wm/drag.lisp:69-82) starts from (when window ...), so a site with no window returns NIL and resize-edges is never reached with a NIL plan. click-focus still runs for a NIL window, which click-focus already tolerates.
+
+Verification, both directions:
+- Red: with the pre-delta body restored (jj file show -r ytvuusq src/wm/drag.lisp), the extended test reports 9 checks, 2 failing — the two quiet-p assertions for drag-resize. This is the regression the old (and window ...) guard had hidden.
+- Green: just gate — 9472 checks, 0 failures; lint 0 warnings. The test now asserts quiet-p for both commands at both bad pointer positions, so a report about a press over nothing fails the suite."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Saw the red run (2 failing quiet-p checks on ytvuusq's drag.lisp) and the green gate (9472 checks, lint 0). The site is decided before any geometry is read."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "One rule — a float takes no resize — is split across site-kind and two conditions in start-drag"
+detail = """
+Expected: one place decides what a pressed site offers the gesture — the kind and its edges, or nothing at all. site-kind's own docstring claims the fact ("a resize request stays one and dies for want of an edge"), so the rule belongs there.
+
+Observed: src/wm/drag.lisp:76-81 site-kind returns :resize unchanged over a float and states in prose that it dies later. start-drag:100 separately suppresses the edges with (and (eq :resize kind) (not float-p) ...) — which is the actual death. start-drag:104 then decides with (when (if (eq :resize kind) edges window) ...), where the `window` arm only looks meaningful: drag-start-site either returns a window and a plan or nothing at all, so the condition is really "did anything follow". Reading the float rule correctly needs both places; and the split is what let a NIL site reach resize-edges (F-3), because "(not float-p)" is true when there is no window either.
+
+Remedy (fix-now): one function from (plan, window, position, requested kind) to (values kind edges), or NIL when the site has nothing for the request; start-drag stores a drag only when it returns one, and click-focus stays outside, because the press focuses whether or not a drag follows. The four site behaviours are already pinned by a-button-press-over-a-tile-starts-a-resize-drag, a-resize-press-over-a-float-starts-nothing, a-press-of-the-pointer-drag-over-a-float-starts-a-move and the swap tests; F-3 adds the no-tile case."""
+disposition = "fix-now"
+response = """
+Accepted. site-kind, which answered only the kind, is replaced by site-drag (src/wm/drag.lisp:69-82), which answers the whole question: (values kind edges) or NIL. The float rule — a float is dragged, so it has no edge a resize can move — is now written once, and the (if (eq :resize kind) edges window) condition that only looked three-way is gone: start-drag stores a drag (when kind ...). start-drag's second parameter is named request, which is what a binding asks; kind is what the site grants, so the two are no longer one word.
+
+Verified by the four site behaviours, unchanged and green: a-button-press-over-a-tile-starts-a-resize-drag, a-resize-press-over-a-float-starts-nothing, a-press-of-the-pointer-drag-over-a-float-starts-a-move, and the swap tests; plus F-3's no-site case, which is now the same early return."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. site-kind, which answered only the kind, is replaced by site-drag (src/wm/drag.lisp:69-82), which answers the whole question: (values kind edges) or NIL. The float rule — a float is dragged, so it has no edge a resize can move — is now written once, and the (if (eq :resize kind) edges window) condition that only looked three-way is gone: start-drag stores a drag (when kind ...). start-drag's second parameter is named request, which is what a binding asks; kind is what the site grants, so the two are no longer one word.
+
+Verified by the four site behaviours, unchanged and green: a-button-press-over-a-tile-starts-a-resize-drag, a-resize-press-over-a-float-starts-nothing, a-press-of-the-pointer-drag-over-a-float-starts-a-move, and the swap tests; plus F-3's no-site case, which is now the same early return."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read the code: one site function answers kind and edges or nothing; the float rule appears once; the four site behaviours pass."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "No test pins that a focus change after the grab ends a swap drag"
+detail = """
+Expected: the stated justification for F-1's fresh plan is that the premise stays whole — the grab's own focus write must not end the drag, and a FOREIGN focus change still must. With the fresh plan, the history clause of plan-current-p is the only thing that ends a swap drag on focus, so it carries the whole property.
+
+Observed: the three focus tests added with this delta (t/drag-session.lisp:359 a-grab-takes-focus, :372 a-grab-of-a-float-takes-focus-and-raises-it, :392 a-refused-press-over-a-float-still-takes-the-focus) all assert the first half — the grab's own write leaves the drag running. Nothing asserts the second half: no test changes the focus between the grab and a step or a release. A later simplification that drops :history from drag-live-p's premise would pass the entire suite.
+
+Remedy (fix-now): one test. Grab a :swap drag on the tiled plan at *GRAB-POINT*, then focus b in a later sequence, then release with a drop over b: the drop swaps nothing, because the drag was no longer live in the sequence that changed the focus."""
+disposition = "fix-now"
+response = """
+Accepted; the gap was real. Added a-focus-change-after-the-grab-ends-the-swap-drag (t/drag-session.lisp:378-391): a swap drag grabbed in a, b focused in the same batch, the release over b. The drop swaps nothing and op_end is sent.
+
+That the test carries the property was checked by breaking the property: with the (equal (plan-history plan) history) clause of plan-current-p temporarily replaced by t, the test reports 3 checks with 1 failure — "the drop swapped after the focus moved". So the suite now fails if the history premise is dropped, which is exactly what it could not do before.
+
+Note the focus is written by click-focus, the same call river's interaction makes; a drag cannot be ended by a floating-window raise either, since floats stack by focus and a raise is a focus change — that case is covered by the same premise."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted; the gap was real. Added a-focus-change-after-the-grab-ends-the-swap-drag (t/drag-session.lisp:378-391): a swap drag grabbed in a, b focused in the same batch, the release over b. The drop swaps nothing and op_end is sent.
+
+That the test carries the property was checked by breaking the property: with the (equal (plan-history plan) history) clause of plan-current-p temporarily replaced by t, the test reports 3 checks with 1 failure — "the drop swapped after the focus moved". So the suite now fails if the history premise is dropped, which is exactly what it could not do before.
+
+Note the focus is written by click-focus, the same call river's interaction makes; a drag cannot be ended by a floating-window raise either, since floats stack by focus and a raise is a focus change — that case is covered by the same premise."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The new test fails when the history clause of plan-current-p is neutered (1 of 3 checks), and passes with it. It pins the property the delta claims."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "make-drag's docstring still promises the rendered plan"
+detail = """
+Expected: the slot's own documentation says what the slot holds; a reader of the model should not need the WM layer to learn its contract.
+
+Observed: src/model/drag.lisp:13-18 — "PLAN is the rendered plan at the grab, with its inputs" — while start-drag now passes (fresh-plan wm cell), evaluated after the grab took the focus. The true contract lives in a comment at the call site (src/wm/drag.lisp:106-109), which is the one place that is not the slot's contract; the model file, its tests and the design's struct listing all still describe the old one.
+
+Remedy (fix-now): state the slot as the plan the grab found, re-evaluated after the press takes focus, so a drag's premise survives the focus the grab itself writes. F-1 carries the same correction into SL-012's design."""
+disposition = "fix-now"
+response = 'Fixed at src/model/drag.lisp:13-18: PLAN is now "the plan of the state the grab leaves: the one it found, re-evaluated after the press took the focus the drag must survive". The reasoning stays at the call site, where the sequence that matters is (the same comment now reads without the old "the rendered plan is stale in the way this grab made it" contradiction).'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Fixed at src/model/drag.lisp:13-18: PLAN is now "the plan of the state the grab leaves: the one it found, re-evaluated after the press took the focus the drag must survive". The reasoning stays at the call site, where the sequence that matters is (the same comment now reads without the old "the rendered plan is stale in the way this grab made it" contradiction).'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """The model's docstring now states the plan the drag holds; the stale "rendered plan at the grab" phrase is gone."""
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "clamped-tile is exported from orrery but used only inside plan.lisp"
+detail = """
+Expected: the model's exported surface is what another layer, or the tests, actually names. The other two functions this delta exports are (moved-box, read from src/wm/drag.lisp, and plan-box, read from src/model/plan.lisp and src/wm/drag.lisp).
+
+Observed: src/packages.lisp:105 exports #:clamped-tile, whose only callers are src/model/plan.lisp:501 (floating-tile) and :509 (moved-box), both inside the defining file. It is an implementation step of two public readers, not a contract with another layer, and every export is a promise someone may rely on.
+
+Remedy (fix-now): drop #:clamped-tile from the export list."""
+disposition = "fix-now"
+response = "Dropped: src/packages.lisp:105 now reads #:lifted-box #:floating-tile #:moved-box. Nothing outside src/model/plan.lisp names it; the compile is clean and the suite green."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Dropped: src/packages.lisp:105 now reads #:lifted-box #:floating-tile #:moved-box. Nothing outside src/model/plan.lisp names it; the compile is clean and the suite green."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Export list read; clamped-tile gone and nothing outside its file names it."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "A test reads *middle-float* before it is defined, so the test system compiles with an undefined-variable warning"
+detail = """
+Expected: orrery's own code compiles with zero warnings (POL-001), and the test system is orrery's own code.
+
+Observed: t/drag-session.lisp:396 (a-refused-press-over-a-float-still-takes-the-focus) reads *middle-float* at compile time; the defparameter is at t/drag-session.lisp:623. Compiling the suite reports:
+
+  ; caught WARNING:
+  ;   undefined variable: ORRERY/TESTS::*MIDDLE-FLOAT*
+
+The test still passes at run time only because the whole file is loaded before any suite runs. The gate is blind to it: just lint compiles the orrery system, not orrery/tests, so a warning in the suites costs nothing until it becomes a failure.
+
+Remedy (fix-now): define the float before its first use — move the defparameter above the swap-drag section that names it (or into t/fixtures/drags.lisp, which is where STD-003 puts shared test support)."""
+disposition = "fix-now"
+response = """
+Accepted, and moved rather than duplicated: *middle-float* now lives in t/fixtures/drags.lisp beside *grab-point*, since it is a fixture of GRAB-READY-WM that two sections of the drag suite name (STD-003's home for shared test support). t/drag-session.lisp's float section keeps its two uncovered-point parameters. The suite loads with no undefined-variable warning.
+
+One correction to my own detail: scripts/lint.lisp does compile orrery/tests — but compile only, never load, and FiveAM compiles each test body (the %TEST- lambdas) when the fasl loads. That is where the warning was raised, so the gate never saw it. Measured: with the forward reference put back, just gate still reports "lint: 0 warnings". The gap is real, and it is in the load half of the gate, not in the lint's system list — so a test-body warning can reach a commit unchecked."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted, and moved rather than duplicated: *middle-float* now lives in t/fixtures/drags.lisp beside *grab-point*, since it is a fixture of GRAB-READY-WM that two sections of the drag suite name (STD-003's home for shared test support). t/drag-session.lisp's float section keeps its two uncovered-point parameters. The suite loads with no undefined-variable warning.
+
+One correction to my own detail: scripts/lint.lisp does compile orrery/tests — but compile only, never load, and FiveAM compiles each test body (the %TEST- lambdas) when the fasl loads. That is where the warning was raised, so the gate never saw it. Measured: with the forward reference put back, just gate still reports "lint: 0 warnings". The gap is real, and it is in the load half of the gate, not in the lint's system list — so a test-body warning can reach a commit unchecked."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The fixture moved to t/fixtures/drags.lisp; the suite loads warning-free. The refinement about where the lint is blind is checked by experiment (forward reference restored, gate still 0 warnings) — worth a separate backlog item for the gate itself."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
