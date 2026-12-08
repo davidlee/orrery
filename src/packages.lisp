@@ -44,7 +44,7 @@ caller-owned memory, shared memory, and statx."))
    #:style-tab-inactive #:style-font-family #:style-font-size
    #:style-selection-width #:style-selection-colour #:style-float-offset
    #:style-float-margin #:style-float-shadow
-   #:colour #:gap-shares #:reserved-width #:style-with
+   #:colour #:gap-shares #:reserved-width #:rings-width #:style-with
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:hidden-placement
    #:rule-traits #:make-rule-traits #:rule-traits-axis

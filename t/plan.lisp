@@ -1548,6 +1548,31 @@ read them with the plan literals."
         (is (eq 'a (hit-with-history '(a b))))
         (is (eq 'a (hit-with-history '())) "no history: plan order")))))
 
+(test a-point-on-a-windows-drawn-border-hits-it
+  ;; the rings are drawn outside the placement: with ringed-style reserving 3, a
+  ;; tile (10 20 10 10) is drawn from (7 17) to (22 32), and pressable there
+  (let ((plan (tiled-plan '((a 10 20 10 10)) :style (ringed-style))))
+    (is (eq 'a (hit-tile plan '(7 . 17))) "the drawn rect's own corner")
+    (is (eq 'a (hit-tile plan '(8 . 25))) "in the ring")
+    (is (eq 'a (hit-tile plan '(22 . 32))) "its far corner, included")
+    (is (null (hit-tile plan '(23 . 25))) "past the outer ring")
+    (is (null (hit-tile plan '(6 . 25))) "short of it")))
+
+(test an-unreserved-ring-is-drawn-and-hit-outside-the-border-box
+  ;; a ring not reserved is drawn outside the border box, over the shadow: the
+  ;; window owns every pixel of its border, whichever rings it is made of
+  (let ((plan (tiled-plan '((a 10 20 10 10))
+                          :style (test-style :rings '((1 0 0) (2 0 0 nil))))))
+    (is (eq 'a (hit-tile plan '(8 . 25))) "in the unreserved ring alone")
+    (is (eq 'a (hit-tile plan '(9 . 25))))
+    (is (null (hit-tile plan '(6 . 25))) "past the whole border")))
+
+(test the-drawn-border-of-a-float-takes-the-press-not-what-it-covers
+  (let ((plan (tiled-plan '((t 0 0 100 100) (f 40 40 20 20))
+                          :style (ringed-style) :floating '(f))))
+    (is (eq 'f (hit-tile plan '(38 . 50))) "two pixels left of the placement")
+    (is (eq 't (hit-tile plan '(30 . 50))) "well outside it")))
+
 (test a-tile-is-the-placement-rect-whatever-the-client
   ;; the plan knows no client sizes: the far corner of a 100x100 tile hits
   (let ((plan (evaluated-plan '(share-h () a) :area (rect 0 0 100 100)
@@ -1946,18 +1971,22 @@ active window, showing ZOOM."
                           append (loop for y from -10 to 700 by 40
                                        collect (cons x y)))))))))
 
-(test a-point-outside-the-zoom-rect-hits-nothing
+(test a-point-beyond-the-zoomed-windows-drawn-border-hits-nothing
+  ;; the rings around a zoom rect are drawn outside it, and are the window's own
+  ;; to press: the boundary the pointer reads is the drawn rect
   (multiple-value-bind (plan shown) (zoom-plans :maximized)
     (let ((zoom-rect (zoomed-b-rect shown)))
       ;; fixture: the zoom rect's corner is a point the rule plan hits
       (is (eq 'c (hit-tile plan (first (inside-corners zoom-rect)))))
       (dolist (point (outside-edges zoom-rect))
+        (is (eq 'b (hit-tile shown point)) "~a, in the border" point))
+      (dolist (point (outside-edges (border-box zoom-rect (padded-style))))
         (is (null (hit-tile shown point)) "~a" point))))
   (multiple-value-bind (plan shown) (zoom-plans :fullscreen)
     (let ((corner (cons (rect-x *output-rect*) (rect-y *output-rect*))))
       (is (null (hit-tile plan corner)) "fixture: outside the rule plan")
       (is (eq 'b (hit-tile shown corner)))
-      (dolist (point (outside-edges *output-rect*))
+      (dolist (point (outside-edges (border-box *output-rect* (padded-style))))
         (is (null (hit-tile shown point)) "~a" point)))))
 
 (test a-shown-plan-is-current-for-the-inputs-its-rule-plan-was-evaluated-from

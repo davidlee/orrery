@@ -271,7 +271,7 @@ reports for it, aligned in RECT. A strip offsets its origin from it."
 origins follow the size the client reports through SIZE-OF. BAR-EDGE is nil, or
 the lower edge of the tab bar above that the window gives way to: its top strip
 keeps, of the outer band, only the rows from that edge down."
-  (let ((total (reduce #'+ (style-rings style) :key #'ring-width))
+  (let ((total (rings-width style))
         (bands (ring-bands style focused-p))
         (size (list (rect-width rect) (rect-height rect))))
     (when (and (plusp total) (has-area-p rect))

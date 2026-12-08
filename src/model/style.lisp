@@ -201,3 +201,8 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
   "The summed widths of STYLE's reserved rings."
   (loop for ring in (style-rings style)
         when (ring-reserved-p ring) sum (ring-width ring)))
+
+(defun rings-width (style)
+  "The summed widths of every ring STYLE's draws, reserved or not: how far its
+border reaches out from the rect it is drawn around."
+  (loop for ring in (style-rings style) sum (ring-width ring)))
