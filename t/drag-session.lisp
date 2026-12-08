@@ -798,6 +798,22 @@ third, the tile being (250 150 500 300)."
       (is (equal '(250 150 600 300) (placement-form (float-placement wm 'f)))
           "the float did not grow by 100 to the right, its left edge staying"))))
 
+(test a-grow-step-stops-at-the-floor-whatever-size-the-client-reports
+  ;; The size a client reports is where it is drawn, not the least it will take
+  ;; (IMP-091): a pane popped to floating while nearly fullscreen goes on being
+  ;; drawn that large, and the floor must not follow it, or the float can never be
+  ;; made small again.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (window (window-in wm 'f)))
+      (setf (window-width window) 1900
+            (window-height window) 1000)
+      (a-grow-drag wm seat)
+      (moved-sent wm seat (cons 0 (cdr *right-of-the-float*)))
+      (is (equal '(250 150 100 300) (placement-form (float-placement wm 'f)))
+          "the side kept the least float window, not the size the client reports"))))
+
 (test a-grow-drag-stays-live-through-its-own-steps-and-ends-on-release
   ;; Its premise is membership in the floating input, not the tree the start plan
   ;; held: the step rewrites the box, and must not mistake that for a replan.

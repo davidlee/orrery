@@ -1806,7 +1806,7 @@ primary seat focusing f."
         (*resize-step* 1))
     (multiple-value-bind (wm f) (float-resize-wm)
       (run-command wm #'shrink-right)
-      (is (equal '(200 150 10 300) (float-tile-form wm f))))))
+      (is (equal '(200 150 100 300) (float-tile-form wm f))))))
 
 ;;; Layers (SL-016 PHASE-06): the tiles and the floats are two layers. Focus
 ;;; keeps to the focused window's layer, FOCUS-OTHER-LAYER crosses, and the

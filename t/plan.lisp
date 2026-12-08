@@ -2326,64 +2326,36 @@ it."
               (leaf-placement (resized-worked-tile edges dx dy) t
                               (worked-float-style)))))
 
-(defun resized-tile-with-client (edges dx dy width height)
-  "The tile of the worked float's box after its EDGES moved by DX and DY, with
-its client reporting WIDTH by HEIGHT."
-  (floating-tile (resized-box (apply #'rect *worked-box*) *worked-area*
-                              (worked-float-style) edges dx dy
-                              :width width :height height)
-                 *worked-area* (worked-float-style)))
-
-(test a-dragged-edge-shrinks-no-further-than-the-window-itself
-  ;; A window is not clipped to its placement: a client that will not shrink
-  ;; below its own minimum keeps drawing, so a side stops at the size the client
-  ;; reports (300 by 200) plus the 7 a side the tile spends -- 314 by 214 -- and
-  ;; not at the 24 of the policy floor alone. The edge opposite stays put.
-  (is (equal '(482 294 314 522)
-             (rect-form (resized-tile-with-client '(:right) -1000 0 300 200))))
-  (is (equal '(482 294 956 214)
-             (rect-form (resized-tile-with-client '(:bottom) 0 -1000 300 200))))
-  (is (equal '(1124 294 314 522)
-             (rect-form (resized-tile-with-client '(:left) 1000 0 300 200))))
-  (is (equal '(482 602 956 214)
-             (rect-form (resized-tile-with-client '(:top) 0 1000 300 200))))
-  ;; growing is the client's problem, not the floor's
-  (is (equal '(482 294 1056 522)
-             (rect-form (resized-tile-with-client '(:right) 100 0 300 200))))
-  ;; a client smaller than the least window leaves the policy floor in charge
-  (is (equal '(482 294 24 522)
-             (rect-form (resized-tile-with-client '(:right) -1000 0 4 4)))))
-
 (test a-dragged-edge-shrinks-the-float-no-further-than-the-floor
-  ;; The floor is the window's, +FLOAT-MIN-SIDE+ pixels: the tile keeps those ten
-  ;; plus the leaf insets it spends around the window (7 a side), so a squeezed
-  ;; tile is 24 wide or tall and the window it shows is 10. Less than that and
-  ;; the float would show no window at all while holding the focus (RSK-001).
-  (is (equal '(24 522) (let ((tile (resized-worked-tile '(:right) -1000 0)))
-                         (list (rect-width tile) (rect-height tile))))
-      "the right side is squeezed: the tile keeps 10 and 14")
-  (is (equal '(489 301 10 508) (placed-rect-form '(:right) -1000 0)))
-  (is (equal '(489 301 942 10) (placed-rect-form '(:bottom) 0 -1000)))
-  (is (equal '(1421 301 10 508) (placed-rect-form '(:left) 1000 0))
-      "the left side stops 24 short of the tile's right edge, 1438")
-  (is (equal '(489 799 942 10) (placed-rect-form '(:top) 0 1000))))
+  ;; The floor is the window's, +FLOAT-MIN-SIDE+ pixels: the tile keeps those
+  ;; hundred plus the leaf insets it spends around the window (7 a side), so a
+  ;; squeezed tile is 114 wide or tall and the window it shows is 100. Less than
+  ;; that and the float would show too little of itself to be its own focus
+  ;; (RSK-001). The size a client happens to report is no floor of its own: a
+  ;; window is not clipped to its placement, so a client that will not shrink
+  ;; keeps drawing whatever it last took (IMP-111, IMP-091).
+  (is (equal '(114 522) (let ((tile (resized-worked-tile '(:right) -1000 0)))
+                          (list (rect-width tile) (rect-height tile))))
+      "the right side is squeezed: the tile keeps 100 and 14")
+  (is (equal '(489 301 100 508) (placed-rect-form '(:right) -1000 0)))
+  (is (equal '(489 301 942 100) (placed-rect-form '(:bottom) 0 -1000)))
+  (is (equal '(1331 301 100 508) (placed-rect-form '(:left) 1000 0))
+      "the left side stops 114 short of the tile's right edge, 1438")
+  (is (equal '(489 709 942 100) (placed-rect-form '(:top) 0 1000))))
 
 (test a-least-float-tile-is-the-windows-floor-plus-the-insets-around-it
-  (is (equal '(24 24) (multiple-value-list (float-min-tile (worked-float-style)))))
-  (is (equal '(10 10)
-             (multiple-value-list (float-min-tile (test-style :padding '(0 0 0 0))))))
-  ;; the window's own floor when it reports one: 300 by 200 plus 7 a side
-  (is (equal '(314 214)
-             (multiple-value-list
-              (float-min-tile (worked-float-style) :width 300 :height 200)))))
+  (is (equal '(114 114)
+             (multiple-value-list (float-min-tile (worked-float-style)))))
+  (is (equal '(100 100)
+             (multiple-value-list (float-min-tile (test-style :padding '(0 0 0 0)))))))
 
 (test the-float-room-caps-the-margin-to-leave-a-least-tile
-  ;; An area 40 by 40: the least tile is 24, so the margin caps at 8, not 32. An
-  ;; area of 20 has no margin left to take.
-  (is (equal '(8 8 24 24)
-             (rect-form (float-room (rect 0 0 40 40) (worked-float-style)))))
-  (is (equal '(0 0 20 20)
-             (rect-form (float-room (rect 0 0 20 20) (worked-float-style))))))
+  ;; An area 150 by 150: the least tile is 114, so the margin caps at 18, not 32.
+  ;; An area of 100 has no margin left to take.
+  (is (equal '(18 18 114 114)
+             (rect-form (float-room (rect 0 0 150 150) (worked-float-style)))))
+  (is (equal '(0 0 100 100)
+             (rect-form (float-room (rect 0 0 100 100) (worked-float-style))))))
 
 (test a-motion-that-moves-no-edge-changes-no-tile
   ;; A drag's first step is often a motion of nothing, and a tile larger than
