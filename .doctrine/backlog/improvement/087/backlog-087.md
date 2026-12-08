@@ -98,3 +98,9 @@ Gate: unit 5765/0, integration 876/0, lint 0, perturb 17/17 + 2 new rows.
 Not done: session startup (60-90 ms per test; sharing a river saves ≤ 7 s,
 not worth the coupling); SWITCH-TIMING (a p95 measurement needs its
 samples); session-script's fresh SBCL (inherent).
+
+## Later (2026-12-09)
+
+`just perturb` now runs both suites once, with every default perturbed
+(ISS-027): about 90 s wall, about one `just integration` run. `just
+integration` 81.5 s against its 75 s budget on that day.

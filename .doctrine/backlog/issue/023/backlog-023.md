@@ -22,3 +22,8 @@ The perturbation run starts one child per row at once (IMP-063). Tests that
 start processes or river and wait on wall-clock deadlines are likely sensitive
 to that load. Not yet reproduced; needs the failing row's log kept (or the
 assertion message) to tell a timeout from a logic fault.
+
+## Obsolete (2026-12-09)
+
+Seen only under the parallel perturbation run, which ISS-027 replaced with
+one combined child. Three combined runs since: green. Reopen if it recurs.

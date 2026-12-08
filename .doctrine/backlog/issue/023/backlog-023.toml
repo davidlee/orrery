@@ -5,10 +5,10 @@ id = 23
 slug = "session-script-starts-orrery-then-loads-the-init-file-failed-once-in-the-parallel-perturbation-run"
 title = "SESSION-SCRIPT-STARTS-ORRERY-THEN-LOADS-THE-INIT-FILE failed once in the parallel perturbation run, then passed"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "obsolete"
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-08"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

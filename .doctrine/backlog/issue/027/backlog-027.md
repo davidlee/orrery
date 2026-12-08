@@ -63,3 +63,23 @@ The integration suite ran 97 s against its 75 s budget. Each failing row passed
 when run alone (`just perturb <name>`, run one after another). So the full
 parallel run is not a reliable gate on this host even with memory to spare.
 Bounding the parallelism serves both cases.
+
+## Done (2026-12-09, no slice; sketch agreed in session)
+
+Not the bound proposed above: one child perturbs every default at once and
+runs both suites once. That loads the host like one `just integration`, so
+there is no parallelism to bound. `just perturb NAME` still perturbs one
+default, to tell which one a failed test read.
+
+- `scripts/perturb-defaults.lisp`: `child-forms` takes the selected entries;
+  `perturbation-form` per entry; `run-child` waits; the warm-cache child and
+  the per-row start/finish are gone.
+- The first combined run found a dependency no single row could:
+  `STOP-TAKES-TWO-SEQUENCES` (`t/seat.lisp`) failed under `rules` + `style`
+  together (reversed rules make the root tabbed; the perturbed bar then
+  leaves the window no size to propose). Each passes alone. Fix: the three
+  tests that use `wm-with-new-window` run under `with-manage-config`.
+- POL-002's statement now names the combined run (user agreed, 2026-12-09).
+- Evidence: three consecutive combined runs green, 94 s, 89 s, 90 s wall;
+  `just style-independence` pass; gate: unit 9597/0, lint 0. No foot
+  processes left behind (ISS-028 fixed first).

@@ -37,3 +37,8 @@ its children.
 
 Related: IMP-063 (parallel run), ISS-015 (tests leaking sockets into the
 real runtime dir).
+
+## Obsolete (2026-12-09)
+
+The perturbation run no longer starts children in parallel (ISS-027): one
+child runs the suites, so it uses socket names as `just integration` does.
