@@ -752,6 +752,31 @@ of this file uses symbols: arranging records each window's informed zoom."
                            (:place-top :w2-node)))
                  (requests-sent *render-requests* (lambda () (arrange wm) (render wm))))))))
 
+;;; set_content_clip_box is since version 3, and river makes each window object
+;;; at the version its manager is bound at (RV-096 F-1). The tests below bind the
+;;; manager's version, never *CONTENT-CLIP-SINCE*, as the exit-session ones do.
+
+(defun content-clip-boxes-sent (river-version)
+  "The set-content-clip-box requests one arrange and render send to a river whose
+window manager global is bound at RIVER-VERSION, with one window tiling the
+output."
+  (with-zero-style
+    (let* ((w (sized-window :w :w-node 800 600))
+           (wm (make-test-wm :tree (list 'overlay nil w)
+                             :focus (list w)
+                             :manager (river-manager river-version)
+                             :area '(100 50 800 600))))
+      (calls-named :set-content-clip-box
+                   (requests-sent *render-requests*
+                                  (lambda () (arrange wm) (render wm)))))))
+
+(test render-trims-a-client-on-a-river-at-the-version-that-offers-the-content-clip
+  (is (equal '((:set-content-clip-box :w 0 0 800 600))
+             (content-clip-boxes-sent 3))))
+
+(test render-lets-a-client-draw-unclipped-on-a-river-below-that-version
+  (is (null (content-clip-boxes-sent 2))))
+
 (test adopt-new-windows-sends-use-ssd-and-capabilities-once-beside-set-tiled
   (let* ((a (make-window :a-proxy :a-node))
          (b (make-window :b-proxy :b-node))

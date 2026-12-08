@@ -261,12 +261,6 @@ strip cuts each band of STYLE's outer band."
                    (clip-fills fills giving-way-box)
                    fills)))
 
-(defun client-origin (window rect size-of)
-  "The (values x y) at which WINDOW's client sits in RECT, its placement: the
-size SIZE-OF reports for it, aligned in RECT. A strip offsets its origin from
-it."
-  (multiple-value-call #'align rect (funcall size-of window)))
-
 (defun window-ring-strips (window rect style focused-p size-of bar-edge)
   "The ring strips of WINDOW placed at RECT under STYLE, as chrome items. The
 strips go round RECT, the placement: render clips the window to it, so a client

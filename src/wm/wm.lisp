@@ -569,29 +569,45 @@ it once sent."
                  (current-cell wm) (plan-inputs wm)
                  :zoom (wm-zoom-inputs wm)))
          (output (laid-out-output wm)))
-    (mapc #'send-operation (arrange-operations plan))
-    (mapc #'send-operation
-          (zoom-operations plan #'window-informed-zoom
-                           (and output (output-proxy output))))
+    (send-operations wm (arrange-operations plan))
+    (send-operations wm (zoom-operations plan #'window-informed-zoom
+                                         (and output (output-proxy output))))
     (loop for (window) in (plan-windows plan)
           do (setf (window-informed-zoom window) (plan-zoom-of plan window)))))
 
 ;;; Appliers: the river requests a plan's operations stand for.
 
-(defun send-operation (operation)
-  "Send the river request for OPERATION, a plan operation."
+(defparameter *content-clip-since* 3
+  "The version of river_window_manager_v1 from which its windows offer
+set_content_clip_box: river makes each window object at the version its manager
+is bound at.")
+
+(defun content-clip-supported-p (wm)
+  "True when WM's window manager global is bound at the version that offers
+set_content_clip_box (*CONTENT-CLIP-SINCE*), and so are the windows river made
+with it."
+  (version-at-least-p (wm-manager wm) *content-clip-since*))
+
+(defun send-operations (wm operations)
+  "Send the river request for each of OPERATIONS, a plan's operations."
+  (dolist (operation operations)
+    (send-operation wm operation)))
+
+(defun send-operation (wm operation)
+  "Send the river request for OPERATION, a plan operation. A :clip is dropped for
+a river too old to offer set_content_clip_box: the client draws unclipped, as it
+did before render clipped it."
   (destructuring-bind (kind window &rest arguments) operation
     (ecase kind
       (:propose (apply #'river-window-v1-propose-dimensions (window-proxy window) arguments))
       (:show (river-window-v1-show (window-proxy window)))
       (:hide (river-window-v1-hide (window-proxy window)))
       (:position (apply #'river-node-v1-set-position (window-node window) arguments))
-      ;; Content, not the window: river clips a window's decoration surfaces by
-      ;; its window clip box (Window.renderFinish hands it to every Decoration),
-      ;; and orrery's rings and shadows are decorations above and below it. A
-      ;; window clip would trim away the chrome that goes round the placement.
-      (:clip (apply #'river-window-v1-set-content-clip-box
-                    (window-proxy window) arguments))
+      ;; See WINDOW-RENDER-OPERATIONS for why the content clip and not the window
+      ;; clip.
+      (:clip (when (content-clip-supported-p wm)
+               (apply #'river-window-v1-set-content-clip-box
+                      (window-proxy window) arguments)))
       (:top (river-node-v1-place-top (window-node window)))
       (:inform-maximized (river-window-v1-inform-maximized (window-proxy window)))
       (:inform-unmaximized (river-window-v1-inform-unmaximized (window-proxy window)))
@@ -605,7 +621,7 @@ it once sent."
 :top through SEND-OPERATION, :raise-chrome through RAISE-CHROME. It decides
 nothing."
   (ecase (first operation)
-    (:top (send-operation operation))
+    (:top (send-operation wm operation))
     (:raise-chrome (raise-chrome wm (second operation)))))
 
 ;;; Render sequence: rendering state.
@@ -638,8 +654,8 @@ in chrome.lisp. Records the cell drawn in RENDERED-CELL."
   (let* ((cell (current-cell wm))
          (plan (cell-plan cell))
          (focused (seat-focus (primary-seat wm) cell)))
-    (mapc #'send-operation (render-operations plan (live-windows wm)
-                                              #'window-size))
+    (send-operations wm (render-operations plan (live-windows wm)
+                                           #'window-size))
     (setf (wm-rendered-cell wm) cell)
     (destroy-unmapped-chrome wm)
     (let ((desired (wm-desired-chrome wm)))

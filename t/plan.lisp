@@ -1087,17 +1087,13 @@ has reported no size: 0 by 0."
                  (render-operations (plan-from-literal '((a 0 0 100 60))) nil
                                     (sizes-of '(a 100 40)))))
 
-(test render-clips-nothing-under-a-hidden-window
-  ;; a hidden window draws nowhere, so it needs no mask; a client it reported
-  ;; earlier is no reason to shape one
-  (is-operations '((:hide b))
-                 (render-operations (plan-from-literal '((b 100 0 100 50 :hidden))) nil
-                                    (sizes-of '(b 300 300)))))
-
-(test render-hides-a-hidden-window-with-area
-  (is-operations '((:hide b))
-                 (render-operations (plan-from-literal '((b 100 0 100 50 :hidden))) nil
-                                    (sizes-of))))
+(test render-hides-a-hidden-window-whatever-size-its-client-reported
+  ;; a hidden window draws nowhere, so it needs no clip, and the size its client
+  ;; reported earlier is no reason to shape one
+  (dolist (sizes (list (sizes-of '(b 300 300)) (sizes-of)))
+    (is-operations '((:hide b))
+                   (render-operations (plan-from-literal '((b 100 0 100 50 :hidden)))
+                                      nil sizes))))
 
 (test render-hides-a-zero-area-window
   (is-operations '((:hide c))
@@ -1609,13 +1605,14 @@ read them with the plan literals."
     (is (eq 'a (hit-tile plan '(99 . 99))))))
 
 (test a-press-where-a-window-outgrows-its-placement-hits-it
-  ;; a client that will not shrink below its own minimum keeps drawing past its
-  ;; placement, and is not clipped: the press follows the window drawn. A 60 by
-  ;; 40 client in a 10 by 10 placement at (10 20), ringed 3 wide, is drawn from
-  ;; (7 17) to (72 62).
+  ;; a client that will not shrink below its own minimum commits a larger size
+  ;; than its placement: render paints it clipped to the placement, but the press
+  ;; follows the client's committed extent, which assumes river's hit test takes
+  ;; no notice of the content clip (QUE-011). A 60 by 40 client in a 10 by 10
+  ;; placement at (10 20), ringed 3 wide, takes a press from (7 17) to (72 62).
   (let ((plan (tiled-plan '((a 10 20 10 10)) :style (ringed-style)))
         (sizes (lambda (window) (declare (ignore window)) (values 60 40))))
-    (is (eq 'a (hit-tile plan '(50 . 50) sizes)) "well inside the drawn window")
+    (is (eq 'a (hit-tile plan '(50 . 50) sizes)) "inside the client's extent")
     (is (eq 'a (hit-tile plan '(72 . 62) sizes)) "its far corner, and its ring")
     (is (null (hit-tile plan '(73 . 50) sizes)) "past the drawn border")
     (is (null (hit-tile plan '(50 . 50))) "no reported size: the placement alone")))

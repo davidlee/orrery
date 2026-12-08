@@ -259,10 +259,7 @@ transparent unfocused."
     (is (equal '((:window a -6 -7) (:window a -6 45) (:window a -6 -5)
                  (:window a 96 -5))
                (mapcar #'chrome-item-origin
-                       (strips-of plan :reports '((a 91 40))))))
-    ;; a client larger than its rect sits at the rect's origin and is clipped
-    ;; to it, so its ring stays on the rect: A-LARGER-CLIENT below
-    ))
+                       (strips-of plan :reports '((a 91 40))))))))
 
 (test a-larger-client-is-ringed-where-it-is-placed
   ;; A client that will not shrink below its own minimum draws past its

@@ -95,7 +95,6 @@ SECOND-CONTEXT a further context holds c and d. Run under WITH-DRAG-SESSION."
                            :floating (sublis windows floating)
                            :focus (sublis windows focus)
                            :seats seats :area '(0 0 1000 600)
-                           :manager (make-instance 'rwm:river-window-manager-v1)
                            :contexts (and second-context
                                           (list (list :tree (sublis windows '(share-h () c d))
                                                       :focus (sublis windows '(c))))))))
@@ -153,7 +152,14 @@ check, when it posts none or several."
     (is (= 1 posted) "expected one posted message, got ~S" messages)
     (and (= 1 posted) (first messages))))
 
+(defun a-river-manager ()
+  "A river_window_manager_v1 proxy for river's own event handlers: they dispatch
+on the proxy of the object the event names and post to the WM thread's mailbox,
+so a test needs no manager of its own to deliver one."
+  (make-instance 'rwm:river-window-manager-v1))
+
 (defun session-event-work (wm handler)
   "The items river's session lock event HANDLER, a function of the manager
-proxy, posts to WM, built with a river_window_manager_v1 manager."
-  (posted-by-river wm (lambda () (funcall handler (wm-manager wm)))))
+proxy, posts to WM, built with A-RIVER-MANAGER: the handler dispatches on the
+proxy it is handed, not on WM's own."
+  (posted-by-river wm (lambda () (funcall handler (a-river-manager)))))

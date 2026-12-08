@@ -11,6 +11,18 @@
           (output-height output) height)
     output))
 
+(defclass versioned-proxy ()
+  ((version :initarg :version
+            :reader com.andrewsoutar.cl-wayland-client/core:version))
+  (:documentation "A global proxy stand-in that answers VERSION, for the steps
+that ask what the compositor's protocol offers before sending a request."))
+
+(defun river-manager (&optional (version 6))
+  "A window manager global stand-in river bound at VERSION, by default the one the
+protocol in this tree declares, high enough for every versioned request the WM
+sends. A test of a gate passes the version the gate turns on."
+  (make-instance 'versioned-proxy :version version))
+
 (defun sized-window (proxy node width height)
   "A window whose proxy is PROXY and node NODE, sized WIDTH by HEIGHT."
   (let ((window (make-window proxy node)))
@@ -94,7 +106,8 @@ policy, and the style a plan is evaluated in (STD-001)."
      ,@body))
 
 (defun make-test-wm (&key tree plan (seats (list (make-seat :seat))) focus area
-                       (manager :manager) (xkb-bindings :xkb-bindings) layer-shell
+                       (manager (river-manager)) (xkb-bindings :xkb-bindings)
+                       layer-shell
                        workspace-manager contexts minter floating
                        subscribers pending-restore held-p on-restore-failed)
   "A WM built by hand. TREE is its first context's tree, a tree or a tree literal
@@ -109,12 +122,12 @@ contexts, most recently used first after the first: a list of plists, one per
 context, whose keys are all optional, :TREE, :PLAN and :FOCUS as above for that
 context's cell, :FLOATING as above for the cell's floats, and :NAME its name. The sequence rules apply, so a further context
 that is blank, unnamed and not last is collected, and a trailing blank one is
-added. MANAGER and XKB-BINDINGS are the global proxies, by default keyword
-stand-ins that the request recorders ignore; LAYER-SHELL the
-river_layer_shell_v1 proxy and WORKSPACE-MANAGER the river_workspace_manager_v1
-proxy, each by default NIL: not bound. SUBSCRIBERS, PENDING-RESTORE, HELD-P and
-ON-RESTORE-FAILED are the WM's initargs of those names (state subscribers, the
-restore it waits for, whether the hold is on, and what its failure calls), by
+added. MANAGER is the window manager global, by default a stand-in bound at an
+up-to-date version (RIVER-MANAGER); XKB-BINDINGS a keyword stand-in the request
+recorders ignore; LAYER-SHELL the river_layer_shell_v1 proxy and
+WORKSPACE-MANAGER the river_workspace_manager_v1 proxy, each by default NIL: not
+bound. SUBSCRIBERS, PENDING-RESTORE, HELD-P and ON-RESTORE-FAILED are the WM's
+initargs of those names (state subscribers, the restore it waits for, whether the hold is on, and what its failure calls), by
 default none. The WM and its cells share
 one new counting minter, or MINTER when given. A cell stores its tree stamped, a copy whenever the tree
 has a container without an id: read the tree back with CELL-TREE, and evaluate a
@@ -435,15 +448,9 @@ WM's current cell, or NIL when the selection stands for no container."
     (outlined-container (seat-selection seat) (cell-tree cell)
                         (seat-focus seat cell) (seat-stored-history seat))))
 
-(defclass versioned-proxy ()
-  ((version :initarg :version
-            :reader com.andrewsoutar.cl-wayland-client/core:version))
-  (:documentation "A global proxy stand-in that answers VERSION, for the steps
-that ask what the compositor's protocol offers before sending a request."))
-
 (defun session-wm (river-version)
   "A WM whose window manager global river bound at RIVER-VERSION."
-  (make-test-wm :manager (make-instance 'versioned-proxy :version river-version)))
+  (make-test-wm :manager (river-manager river-version)))
 
 ;;; A WM for moving a container between contexts: the current context is the
 ;;; source, a context named "dest" the destination.

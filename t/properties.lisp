@@ -917,6 +917,59 @@ each (A B DISTANCE AXIS)."
               form area style (style-inner-gap style) defects)))
       (is (plusp pairs-checked) "no trial had two windows with area sharing an edge"))))
 
+;;; Render clips a visible window to its placement, and no hidden one
+
+(defun clip-trims-to-p (clip position rect)
+  "True when CLIP, the :clip box of a window at POSITION, trims the window to RECT:
+the box moved by the position is RECT's box."
+  (destructuring-bind (x y) (cddr position)
+    (destructuring-bind (clip-x clip-y width height) (cddr clip)
+      (equal (list (+ x clip-x) (+ y clip-y) width height)
+             (list (rect-x rect) (rect-y rect) (rect-width rect)
+                   (rect-height rect))))))
+
+(defun clip-defects (plan size-of)
+  "The entries of PLAN that render does not clip as it must, as (WINDOW CLIP
+POSITION PLACEMENT): a visible window's :clip, moved by the :position beside it,
+is its placement rect, and a hidden one has neither. An area away from the origin
+tells a box in the window's own frame from one in the output's."
+  (let* ((operations (render-operations plan nil size-of))
+         (clips (calls-named :clip operations))
+         (positions (calls-named :position operations)))
+    (loop for (window . placed) in (plan-windows plan)
+          for rect = (placement-rect placed)
+          for clip = (find window clips :key #'second)
+          for position = (find window positions :key #'second)
+          unless (if (placement-visible-p placed)
+                     (and clip position (clip-trims-to-p clip position rect))
+                     (not clip))
+            collect (list window clip position rect))))
+
+(test render-clips-each-visible-window-to-its-placement
+  ;; a client draws at the size it committed, whatever size was proposed, so
+  ;; render trims it back to the tile it was placed in
+  (with-fixed-random-state
+    (let ((visible 0) (hidden 0) (away 0))
+      (for-all ((form (gen-tree-literal :rules *built-in-rules*))
+                (area (gen-area))
+                (style (gen-style))
+                (history (gen-history)))
+        (let* ((plan (evaluate (stamped form) area history style))
+               (defects (clip-defects plan (random-size-reporter plan))))
+          (is (null defects)
+              "the tree ~S in ~S under ~S: not clipped to its placement: ~S"
+              form area style defects)
+          (loop for (window . placed) in (plan-windows plan)
+                for rect = (placement-rect placed)
+                if (placement-visible-p placed)
+                  do (incf visible)
+                     (when (or (plusp (rect-x rect)) (plusp (rect-y rect)))
+                       (incf away))
+                else do (incf hidden))))
+      (is (plusp visible) "no trial had a visible window")
+      (is (plusp hidden) "no trial had a hidden window")
+      (is (plusp away) "no trial placed a window away from the origin"))))
+
 ;;; A tab switch proposes nothing new
 
 (defun tab-switch-changed-p (before after)
