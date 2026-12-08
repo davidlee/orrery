@@ -17,7 +17,7 @@ names the shape the design fixes.
 ## 2. Green: emit and send — **done**
 
 `:clip` from `window-render-operations`, its case in `send-operation`
-(`river-window-v1-set-clip-box`).
+(`river-window-v1-set-content-clip-box`; the first cut sent `set-clip-box`, DEC-226).
 
 *Green when:* step 1 passes and the request path compiles with no warnings
 (POL-001).

@@ -20,7 +20,7 @@ green.
   the reason in the docstring (river hit-tests the node, not the clip).
   `hit-tile` reads it and its docstring names the disagreement.
 - `src/wm/wm.lisp` — `send-operation`'s `:clip` case sends
-  `river-window-v1-set-clip-box` on the window proxy, beside `:position`.
+  `river-window-v1-set-content-clip-box` on the window proxy, beside `:position`.
 - `src/model/chrome.lisp` — `window-ring-strips` and `window-shadow-strips` read
   `rect`, the placement. `swap-tile-outline` lost its `size-of` parameter
   entirely: the outline is the tile, and nothing else in it asked for sizes.
@@ -54,7 +54,7 @@ corrected there.
 
 ### A test-side decision worth knowing about
 
-`*render-requests*` grew `:set-clip-box`, so every full request stream in the
+`*render-requests*` grew `:set-content-clip-box` (`:set-clip-box` in the first cut), so every full request stream in the
 suite grew an entry. New fixture `without-clip-requests` (t/fixtures/requests.lisp)
 drops it where a test states an arrangement (t/cell.lisp's render test states it
 instead, once per alignment direction; t/context.lisp's three context-switch
@@ -97,9 +97,11 @@ unverified was the compositor, not the protocol.
 
 ## Decisions
 
-- `set_clip_box`, not `set_content_clip_box`: river truncates its border edges
+- ~~`set_clip_box`, not `set_content_clip_box`: river truncates its border edges
   against the clip box, and content-only would leave server-side decorations
-  outside the tile.
+  outside the tile.~~ Superseded by DEC-226: the window clip also trims
+  decoration surfaces, so it cut away the rings and shadow. Render sends
+  `set_content_clip_box`.
 - Emit the clip with every visible placement instead of tracking what was sent:
   it is a pure function of two values already in hand, so statelessness is free
   and staleness is impossible.

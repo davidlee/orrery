@@ -115,7 +115,7 @@ neither. Both are **rendering** state, so they belong in the render path beside
   that fits yields the same box (a no-op clip, by construction); a hidden
   placement yields `:hide` and no clip. Chrome for a client that outgrows its
   tile hugs the tile.
-- **By agent:** the request log of a headless render shows one `set_clip_box`
+- **By agent:** the request log of a headless render shows one `set_content_clip_box`
   per visible window.
 - **By human:** with the accordion prototype loaded, a terminal in a folded
   strip stays inside its strip; the open child is no longer covered.

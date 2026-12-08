@@ -55,7 +55,7 @@ content, a no-op clip). An outgrown axis gives 0: `align` centres only a client
 that fits, and places a larger one at the tile's origin.
 
 `send-operation` (`src/wm/wm.lisp:581`) gains its case beside `:position`:
-`(:clip (apply #'river-window-v1-set-clip-box (window-proxy window) arguments))`.
+`(:clip (apply #'river-window-v1-set-content-clip-box (window-proxy window) arguments))`.
 
 **Always emitted, never tracked.** `:show`/`:position`/`:clip` for a visible
 placement, `:hide` alone for a hidden one. The clip is a pure function of the
@@ -114,7 +114,7 @@ builders), with the existing fixtures (`t/fixtures/`: `plan-from-literal`,
    clip by construction, and the reason no clamp is needed).
 3. A hidden placement yields `:hide` and no `:clip`.
 4. A ring round a client that outgrows its tile hugs the tile, not the client.
-5. `send-operation` sends `set_clip_box` for `:clip` (the request layer, if the
+5. `send-operation` sends `set_content_clip_box` for `:clip` (the request layer, if the
    fixture can record it without a connection; otherwise the op list is the
    contract and this is a `VA` check).
 
