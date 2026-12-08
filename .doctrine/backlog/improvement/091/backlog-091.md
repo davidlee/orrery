@@ -84,6 +84,39 @@ What to write:
   (`src/wm/drag.lisp:148`) and `stretch-float`
   (`src/commands/commands.lisp:432`). Both go through `resized-box`.
 
+### As it stands on the placeholder (2026-12-08, the user's own trial)
+
+The user tried the placeholder build against three clients that do set a minimum
+— ghostty, firefox, spotify — and reports it "works as I'd expect it to work".
+Worth recording why, because it is not the floor doing it: the floor stops the
+box at 100 px a side and the client then refuses to go below its own minimum, so
+what is *drawn* stays large. `window-drawn-rect` puts the ring and the shadow
+round the drawn window and `hit-rect` makes it pressable there, so nothing looks
+wrong. What is wrong is underneath: the stored box shrinks past the client's
+minimum, so growing the float back up has a dead stretch of pointer travel as
+long as the difference, and a float restored from its box would show smaller than
+it was. That is what the hint removes — it stops the *stored box* where the
+client stops, instead of leaving the two to disagree.
+
+### The acceptance test this owes
+
+Not written here: it needs a real client that reports a minimum, and the jail has
+none. Leave it here rather than in a separate item — this card owns the hint work
+and stays open. To write it:
+
+- a client that calls `xdg_toplevel.set_min_size` (foot and ghostty both do, from
+  a cell grid), announced to headless river, driven by a grow drag and by
+  `shrink-right`, asserting the stored box stops at the hinted extent plus the
+  insets — the same shape as `a-grow-step-stops-at-the-floor-whatever-size-the-
+  client-reports`, which stands in for it today with a synthetic floor;
+- or, cheaper, an Xwayland client with `WM_NORMAL_HINTS` `PMinSize`, which needs
+  no GTK size request to be inferred.
+
+What is testable without a client, and should be written with the plumbing: the
+adapter's write of the two slots (the event carries four ints, opcode 1), the
+fallback to `+float-min-side+` on a 0 hint, and the floor reaching
+`resized-box` from both call sites.
+
 Settled here, so it need not be reopened: **a hint that arrives after the box
 was stored rewrites nothing.** The float is displayed as stored, and the floor
 applies to the next resize — the same rule IMP-111 states for a box stored
