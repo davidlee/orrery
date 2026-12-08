@@ -20,10 +20,25 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-08 · design locked (stage plan) · ec3e0bcf
 
 ### Produced
 
+- DEC-224, DEC-225 (amended: seed 20260101), ASM-005; RV-095 (concluded);
+  design.md (run dr-01a25550…, locked rev 54).
+
 ### Learned
 
+- Lock gate refuses severe findings verified without a route; fix is
+  reopen → dispose `--route` → verify → re-conclude. Set `--route` on the
+  first dispose.
+- research.md Thread 1's first reproduction was wrong (seed/rings); design
+  cites seed 2 trial 919 (`research/raw/probe-sl021-review.lisp`).
+
 ### Open
+
+- ASM-005 held: validated by pure test 2 / `*dropped-bar-tree*` exemplar.
+- Reconcile: SL-005 design § "What is under a bar gives way" rewording
+  (design § Code impact).
+- Audit: re-run `research/raw/probe-sl021-sweep.lisp` and
+  `probe-sl021-holes.lisp` against landed code (design § Verification).
