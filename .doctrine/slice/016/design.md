@@ -729,12 +729,23 @@ pixels, and the two meet in one clamp, so a key press and a drag of the same
 total motion land on the same box.
 
 The clamp is `float-room`'s, the area inset by the style's `float-margin` —
-the same room a float's position is held in — and a floor,
-`+float-min-side+` (10 px), so no edge can close on the one opposite: a float
-resized to nothing is RSK-001, a window holding the focus with nothing to
-see. Both are applied to the moved edge, whether it went out or in, and a
-step the clamp holds back moves nothing; the next reads the stored box, so
-no motion is lost.
+the same room a float's position is held in — and a floor, so no edge can close
+on the one opposite: a float resized to nothing is RSK-001, a window holding the
+focus with nothing to see. Both are applied to the moved edge, whether it went
+out or in, and a step the clamp holds back moves nothing; the next reads the
+stored box, so no motion is lost.
+
+The floor is the *window's*, `+float-min-side+` (10 px), not the tile's:
+`float-min-tile` adds the leaf insets the tile spends on the gap and the
+reserved ring around the window (7 px a side under the default style), and the
+tile's sides keep that. A floor of 10 on the tile alone left no window inside
+the insets — the float placed nothing and vanished while keeping the focus,
+which is the very thing the floor was for (a user report on the first build,
+2026-12-08). `float-room` caps its margin by the same least tile, so an area too
+small for the margin still leaves room for one. The floor is a resize's: a box
+stored smaller (from a config, or left behind by a style that changed) is
+displayed as stored, and a float whose insets leave its placement no area is
+hidden, as the leaf step hides any window without area (§ show-floating).
 
 `move-*` on a float moves the box rather than an item among siblings: a float
 has no container whose extent its DELTA could be a share of either, so the
@@ -786,8 +797,8 @@ Through a headless session:
   selection unchanged while a float has the focus: one test per helper
 - each grow and shrink key moves the side it names of the focused float's
   box, by `*resize-step*` of the float's own extent, and no other side
-- a float grown past the margin stops at it, and one shrunk to the floor
-  stops at `+float-min-side+`
+- a float grown past the margin stops at it, and one shrunk to the floor keeps
+  a window of `+float-min-side+` inside a tile of `float-min-tile`
 - each move key moves the focused float's whole box that way, by the same
   share of the same extent, and its size is unchanged
 - a grow or a move key on a float leaves the cell's tree alone

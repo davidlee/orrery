@@ -87,7 +87,9 @@ refusing, which satisfies CON-001 for resize only.
 CH-1 **Floor.** A module constant: `+float-min-side+`, 10 px, in
 `src/model/plan.lisp` ("don't care heaps", the user). A style value is the only
 place a user could change it, and nothing asked to; promoting it to
-`style-float-min` is the move if that changes.
+`style-float-min` is the move if that changes. It is the least extent of the
+*window*; `float-min-tile` gives the tile's floor by adding the leaf insets (see
+below).
 CH-2 **Key step.** `*resize-step*` of the float's own extent, as proposed.
 CH-3 **Movement keys on a float.** The box moves, as proposed: CON-001 binds
 the pointer's move to a key, and a card that titles itself "the movement and
@@ -117,7 +119,8 @@ What it got wrong, and what replaced it:
   style's float margin and capped so an area too small for that margin still
   leaves `+float-min-side+` on each side.
 
-Files: `src/model/plan.lisp` (`float-room`, `resized-tile`, `resized-box`,
+Files: `src/model/plan.lisp` (`float-room`, `float-min-tile`, `resized-tile`,
+`resized-box`,
 `stretched-box`, `nudged-box`, `side-extent`, `side-offset`,
 `+float-min-side+`), `src/model/drag.lisp` (the `:grow` kind, its premise),
 the `src/wm/drag.lisp` step, `src/wm/wm.lisp` (`write-float-box`),
@@ -125,12 +128,27 @@ the `src/wm/drag.lisp` step, `src/wm/wm.lisp` (`write-float-box`),
 `move-edge`, `move`), and SL-016's design (§ Sizing and moving a float, § The
 pointer).
 
-Tests: `t/plan.lisp` (a dragged edge, a corner, the margin, the floor, a
-motion of nothing, a key's share, a nudge), `t/drag-session.lisp` (the `:grow`
+Tests: `t/plan.lisp` (a dragged edge, a corner, the margin, the floor as a
+window's, the least tile, the room's cap, a motion of nothing, a key's share, a
+nudge), `t/drag-session.lisp` (the `:grow`
 site, its steps, the release, the unfloat, the margin), `t/commands.lisp` (the
 eight size and move keys, the tree untouched), `t/drag-headless.lisp` (a real
 river grows a float by the pointer's travel, and moves one — IMP-109's missing
 case, on the fixture the two now share).
+
+### The floor, corrected
+
+Change `rpxqwlvu` (2026-12-08), after the user tried the build: a float Sized
+down past the margin lost its window before it lost its tile. The tile stopped
+at 10 px, but the leaf insets spend 7 px a side, so the placement inside it was
+0 wide and the leaf step hid it: the focus sat on a float showing nothing, which
+is what RSK-001's floor was meant to prevent. The floor was on the wrong box.
+
+`float-min-tile` now answers it — `+float-min-side+` of the *window* the tile
+places, plus the insets the tile spends around it — and `resized-tile` and
+`float-room`'s cap both work in that: 24 px of tile and 10 px of window under the
+default style. The floor is still a resize's; a box stored smaller is displayed
+as stored, and SL-016's design (§ Sizing and moving a float) says so.
 
 ## After this
 
