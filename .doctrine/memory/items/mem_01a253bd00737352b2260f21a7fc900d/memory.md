@@ -20,3 +20,10 @@ Consequences, all seen at once in IMP-109:
   of the state the grab leaves, which `arrange` stores later in the same
   sequence — rather than the rendered plan.
 - Only `presses` are handled on the binding interface (DEC-010).
+
+- Only `presses` are handled on the binding interface (DEC-010).
+- **A binding that refuses still swallows the press.** River would have focused
+  the window (and offered the click); a claimed press that starts nothing is
+  dead instead. So focus at the *press*, before deciding whether the gesture
+  has anything to do — `Super+MouseRight` over a float refuses a resize and
+  must still focus it (IMP-109, third pass).
