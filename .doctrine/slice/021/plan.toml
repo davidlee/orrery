@@ -1,0 +1,87 @@
+# Implementation plan for SL-021 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-021"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# Two phases, because the design divides in two: the rule and the shapes that
+# state it (§ The rule, § Tests → pure tests), then the property's reach and the
+# evidence taken beyond the suite's own trials (§ The property, § Verification
+# rows 6–7). The design's audit rows are re-run at audit; PHASE-02 runs them once
+# against its own tip so a defect surfaces before audit, when it is cheap.
+#
+# Inline tables are single-line: TOML 1.0 forbids newlines inside them.
+[[phase]]
+id        = "PHASE-01"
+name      = "The rule, its shapes, and the seam's retirement"
+objective = "Replace the seam-band test with DEC-224's lowest-lower-edge rule read off placed boxes, name the give-way shapes once in `t/fixtures/plans.lisp`, and state them as pure tests — so `giving-way-edge` reads boxes only, `bar-seam` is gone, and PHASE-02's property has fixed plans to build."
+
+entrance_criteria = [
+  { id = "EN-1", text = "The design run is at `locked` with RV-095 concluded and no outstanding finding (`doctrine design show 21 --format prompt`, `doctrine review show RV-095`)." },
+  { id = "EN-2", text = "The phase's start commit is green: the unit suite passes and lint reports zero warnings (POL-001)." },
+  { id = "EN-3", text = "`t/fixtures/styles.lisp` supplies `barred-style`, and `t/fixtures/plans.lisp` exists to receive `barred-plan` (STD-003)." },
+]
+
+exit_criteria = [
+  { id = "EX-1", text = "`bar-lower-edge` in `src/model/chrome.lisp` returns the row just below a placed bar's box, and `giving-way-edge (item top bars)` returns the lowest lower edge among the bars that hold ITEM and whose box reaches below TOP, or nil when none matches — edges collected, then reduced, so an empty match yields nil and no bar drops (design § The rule, \"Empty is nil\")." },
+  { id = "EX-2", text = "`bar-seam` is gone from `src/`; `bar-drop` and `ring-strips` no longer take a style argument; nothing else reads either (`rg`)." },
+  { id = "EX-3", text = "`*dropped-bar-tree*`, `*sliver-tile-tree*` and `give-way-exemplar-plans` are in `t/fixtures/plans.lisp`, each named once (STD-003), `barred-plan` has moved there from `t/chrome.lisp` with one definition remaining, and the ISS-006 test reads `*sliver-tile-tree*`." },
+  { id = "EX-4", text = "Two pure tests under `;;; Nested bars` in `t/chrome.lisp` state the design's shapes — `a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge` (cut to row 28, outer band gone, no fill overlap) and `a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted` (ASM-005's pinned example) — and every pre-existing pure chrome test passes unmodified (invariant 4)." },
+  { id = "EX-5", text = "The prose says what the code does: the `;;; Placed bars` comment, `placed-bar`, `bar-drop`, `ring-strips` and `window-ring-strips`' BAR-EDGE are restated against placed boxes, and the `t/chrome.lisp` section comment reads \"Giving way is for descendants that a bar holding them reaches below\"." },
+  { id = "EX-6", text = "No path outside `src/model/chrome.lisp`, `t/chrome.lisp` and `t/fixtures/plans.lisp` changed: the appliers and every other rule read the same chrome items as before (design § Code impact, \"Nothing outside the model layer and its tests changes\")." },
+  { id = "EX-7", text = "The phase ends green: unit suite passes, lint zero warnings (POL-001), and the default-perturbation run is green (POL-002)." },
+]
+
+verification = [
+  { id = "VT-1", expects = "both new pure tests exist under the nested-bars section and pass", test_file = "t/chrome.lisp", keywords = ["a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge", "a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted"], waived = false },
+  { id = "VT-2", expects = "the exemplar trees and the helper are named once in the shared fixtures, with `barred-plan` beside them", test_file = "t/fixtures/plans.lisp", keywords = ["*dropped-bar-tree*", "*sliver-tile-tree*", "give-way-exemplar-plans", "barred-plan"], waived = false },
+  { id = "VT-3", expects = "the rule is a function of a placed bar's box and a three-argument giving-way test: no style, no seam", test_file = "src/model/chrome.lisp", keywords = ["bar-lower-edge", "giving-way-edge"], patterns = ['^\(defun giving-way-edge \(item top bars\)'], waived = false },
+  { id = "VA-1", expects = "the test's assertions match the design's measured geometry for `*dropped-bar-tree*` — boxes (5 5 990 22) and (5 27 990 1), drop 2, b's first row 26, cut to 28 — and the old rule's 27 survives only as the defect the test pins" },
+  { id = "VA-2", expects = "the prose reads against placed boxes: no comment or docstring in the changed functions still describes a seam band, and the section comment carries the design's wording" },
+  { id = "VA-3", expects = "the phase's diff touches `src/model/chrome.lisp`, `t/chrome.lisp` and `t/fixtures/plans.lisp` and nothing else" },
+  { id = "VA-4", expects = "the unit suite and lint are green at the phase's tip (POL-001), and the default-perturbation run is green (POL-002)" },
+]
+
+[[phase]]
+id        = "PHASE-02"
+name      = "The property's reach, and the evidence beyond its trials"
+objective = "Make `chrome-fills-do-not-overlap` reach the give-way shapes on every seed by running the exemplars through its own oracle before the random trials, put `*property-seed*` back to 20260101 with no trial added (CHR-027), and take the design's beyond-the-suite evidence once against this phase's tip."
+
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 is complete and green, and `give-way-exemplar-plans` builds both exemplars under `barred-style` (`PHASE-01/EX-3`)." },
+  { id = "EN-2", text = "`t/properties.lisp` still supplies the four reach counters (`trials-with-bars`, `trials-with-giving-way`, `trials-with-top-inside-band`, `trials-with-dropped-bar`) and the shape predicates `some-bar-dropped-p`, `window-top-under-bar-p`, `top-inside-band-p`." },
+  { id = "EN-3", text = "The phase's start commit is green (unit, lint)." },
+]
+
+exit_criteria = [
+  { id = "EX-1", text = "The per-plan check of `chrome-fills-do-not-overlap` is one local function, called first for each plan from `give-way-exemplar-plans` and then for each random trial, so the four counters sum across both (design § The property)." },
+  { id = "EX-2", text = "Each exemplar asserts the shape it exists for by name — `some-bar-dropped-p` on the dropped-bar tree, `window-top-under-bar-p` with `top-inside-band-p` on the sliver tile — so an exemplar that stops reaching its shape fails by its own name rather than passing silently." },
+  { id = "EX-3", text = "`*property-seed*` is 20260101 (RV-092 F-1, DEC-225) and the random trial count is unchanged: no trial added, no generator changed (CHR-027)." },
+  { id = "EX-4", text = "All four counters are asserted positive and are satisfied at every seed the suite runs, because the exemplars supply the shapes the seed used to." },
+  { id = "EX-5", text = "Both probes run against this phase's tip at seeds 20260101, 20260102, 1–7 and 99, 1000 trials each, with their printed summary recorded in the slice's notes: 0 overlapping fills, 0 unpainted rows (design § Verification, rows 6–7). The probes are already written against the landed rule (`probe-sl021-holes.lisp` calls the three-argument `giving-way-edge`), so this is a run, not an edit." },
+  { id = "EX-6", text = "The phase ends green: the property passes at 20260101, the unit suite passes, lint zero warnings (POL-001), and the default-perturbation run is green (POL-002)." },
+  { id = "EX-7", text = "The slice's notes record the one obligation the design leaves to reconcile — SL-005's § \"What is under a bar gives way\" rewritten around placed bars, naming nested and dropped bars (design § Code impact, Governance; § Verification, last row) — so the handoff carries it." },
+]
+
+verification = [
+  { id = "VT-1", expects = "the property runs the exemplars before its trials and pins the seed the slice restores", test_file = "t/properties.lisp", keywords = ["give-way-exemplar-plans", "some-bar-dropped-p", "top-inside-band-p"], patterns = ['^\(defvar \*property-seed\* 20260101'], waived = false },
+  { id = "VA-1", expects = "the property passes at seeds 20260101, 20260102 and 1–7 in a run recorded in the slice's notes, since reach no longer depends on the seed" },
+  { id = "VA-2", expects = "the reported unit-suite time stays at its baseline — it already reports over budget (5.1 s against 5 s) and this phase adds no trials (CHR-027)" },
+  { id = "VA-3", expects = "both probes ran against this phase's tip and their own printed summary is cited in notes.md — 0 overlaps, 0 unpainted rows — not numbers restated from research.md" },
+  { id = "VA-4", expects = "the property, the unit suite and lint are green at the phase's tip (POL-001), and the default-perturbation run is green (POL-002)" },
+  { id = "VA-5", expects = "notes.md records the SL-005 reconcile obligation and what the rewritten paragraph must say, so the handoff carries it" },
+]

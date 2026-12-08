@@ -1,0 +1,390 @@
+# Commitment ledger for SL-021 — see `lib:reference/commitment-ledger.md`.
+#
+# Authored, committed and reviewed with the plan. Quotes are verbatim from
+# `.doctrine/slice/021/design.md`; change after extraction is a variance, never
+# an edit. Section ids and headings come from `doctrine design show 21 --format
+# prompt` (run dr-01a25550, revision 54, locked).
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-overview"
+fingerprint = "a76db74b6ded"
+
+[[extracted]]
+section = "sec-rule"
+fingerprint = "6a5b09028dea"
+
+[[extracted]]
+section = "sec-tests"
+fingerprint = "7cd6d70aadb2"
+
+[[extracted]]
+section = "sec-impact"
+fingerprint = "cc466f7bc584"
+
+[[extracted]]
+section = "sec-verification"
+fingerprint = "16eba33814d0"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''
+An item starts painting at the lowest lower edge among the placed bars that
+hold it and whose box reaches below its first painted row. (DEC-224)
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the rule is the function body: `giving-way-edge (item top bars)` returns the maximum lower edge over the bars that hold the item and reach below its top"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''
+The seam, the band and the style leave the test. The same rule places a
+nested bar and clips a window's top strip.
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-4"]
+how = "EX-1 removes the seam test, EX-2 removes the style argument and `bar-seam`, EX-4 states the nested-bar and window cases through the one rule"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''
+The overlap property `chrome-fills-do-not-overlap` also changes. It reaches
+the rare shapes that exercise this rule through a short list of fixed
+exemplars, so its reach guards no longer depend on the random seed, and
+`*property-seed*` returns to 20260101 (DEC-225, RV-092 F-1).
+'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "EX-1 runs the exemplars through the oracle before the trials, EX-3 pins the seed, EX-4 makes the counters seed-independent"
+needs = ["C-11"]
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-04"
+kind = "implicit"
+source = { section = "sec-overview", heading = "Overview" }
+quote = '''
+and `ring-strips` change only their calls. Nothing the appliers read changes
+shape. The tests, the property's exemplars and seed, the docstrings that
+'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "EX-6 bounds the phase to the model layer and the two test files, so the appliers read the same items"
+verdict = "proportionate"
+note = "entailed by \"Nothing the appliers read changes shape\""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+Arrows are calls. `placed-bars` walks the container entries in pre-order, so
+every bar that can hold a nested bar is placed before it and is among the
+bars `bar-drop` passes. The order matters only for that: the new rule takes a
+maximum, so unlike today's first match it does not depend on the order of
+the bars it is given.
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the collected-then-reduced shape takes a maximum, so the result cannot depend on the order of the bars"
+needs = ["C-01"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+- **No style.** The test reads boxes only; `bar-drop` and `ring-strips` stop
+  passing it. `bar-seam` has no other caller and is removed.
+'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "EX-2 removes `bar-seam` and the style argument from both callers"
+needs = ["C-01"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+1. **No overlap.** No row of an item that gives way is painted by a bar that
+   holds it: the item starts at or below every such bar's lower edge.
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "the rule starts the item at or below every holding bar's lower edge; EX-4 asserts no fill overlap on the pinned shape"
+needs = ["C-01"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+2. **No gap (ASM-005).** The rows a cut removes lie inside some bar that
+   holds the item. By induction on placement order: a bar that does not drop
+   starts on its first row; a bar that drops starts at the lower edge of an
+   earlier bar that holds it and reaches below its first row, so that bar's
+   box covers the rows between. Each bar's box therefore continues, without
+   a gap, the boxes of the bars above it that hold it. The bar whose lower
+   edge an item is cut to is one of these, so the rows from the item's first
+   row to that edge lie in that bar's box or in a bar above it. Measured at
+   design time with rule A installed over the old rule: 0 unpainted rows at
+   10 seeds × 1000 trials (research.md, Thread 2). `research/raw/
+   probe-sl021-holes.lisp` now measures the landed rule and is re-run at
+   audit (§ Verification). Pinned by a fixed exemplar (§ Tests).
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-5"]
+how = "EX-4 states ASM-005 as the second pure test; EX-5 runs the holes probe against the tip, beyond the suite's trials"
+needs = ["C-07", "C-05"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+3. **Only descendants give way.** An item outside a bar's container never
+   gives way to it, whatever its row (unchanged; `inside-p`).
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the rule keeps its `inside-p` guard, so an item outside a bar's container never gives way to it"
+needs = ["C-01"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+4. **One bar, unchanged.** With one bar above, the rule gives the same edge
+   as the seam band whenever the item's top lies in that band, and nil when
+   the top lies on or below the lower edge. Every existing pure chrome test
+   passes unchanged.
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 requires every pre-existing pure chrome test to pass unmodified"
+needs = ["C-01"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-tests", heading = "Tests" }
+quote = '''
+The give-way shapes are named once and used twice: by the pure tests that
+state their geometry, and by the overlap property, which runs them through
+its oracle before its random trials (DEC-225, STD-003).
+'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-1"]
+how = "EX-3 names each fixture once in the shared file; EX-1 calls the same helper from the property"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-tests", heading = "Tests" }
+quote = '''
+1. **`a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge`**
+   on `*dropped-bar-tree*`: the two bars' geometry as above, b's top strip
+   picture with its outer band cut to row 28 (only the inner ring and what
+   lies below it), and no fill overlap.
+2. **`a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted`** on the same
+   tree: with `rows-covered`, the rows from the outer bar's top to b's inner
+   ring are all painted in a column through the bars, none missing (ASM-005's
+   pinned example).
+
+The existing give-way tests (`t/chrome.lisp:535–670`) do not change. The
+ISS-006 test reads its tree from `*sliver-tile-tree*`. The section comment
+";;; Giving way is for descendants whose top lies in the outer band" becomes
+";;; Giving way is for descendants that a bar holding them reaches below".
+'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5"]
+how = "EX-3 reads the ISS-006 tree from the shared fixture, EX-4 adds both tests by name, EX-5 rewords the section comment"
+needs = ["C-11"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-tests", heading = "Tests" }
+quote = '''
+- The counters add up across both, so "a window top inside a bar's outer
+  band" and "a bar gives way to a bar above it" are reached on every seed.
+- Each exemplar also asserts the shape it is there for (`some-bar-dropped-p`,
+  `window-top-under-bar-p … #'top-inside-band-p`), so an exemplar that stops
+  reaching its shape fails by name instead of silently.
+- The random trials and their count are unchanged (CHR-027).
+- `*property-seed*` returns to 20260101 (DEC-225, RV-092 F-1).
+'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "EX-1 is the one local check, EX-2 the per-exemplar shape assertion by name, EX-3 the unchanged trial count and the seed, EX-4 the positive counters"
+needs = ["C-11"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact and governance" }
+quote = '''
+| `src/model/chrome.lisp` | `bar-lower-edge` added. `giving-way-edge (item top bars)` replaces the seam-band test (§ The rule). `bar-seam` removed. `bar-drop` and `ring-strips` drop the style argument from their calls. |
+| `src/model/chrome.lisp`, prose | Docstrings and comments that describe the seam band are restated against placed bars: the ";;; Placed bars" comment above `placed-bar`, the `placed-bar` struct, `bar-drop`, `ring-strips`, and `window-ring-strips`' BAR-EDGE. |
+| `t/fixtures/plans.lisp` | `barred-plan` moved in; `*dropped-bar-tree*`, `*sliver-tile-tree*`, `give-way-exemplar-plans` added. |
+| `t/chrome.lisp` | Two new pure tests; the ISS-006 test reads `*sliver-tile-tree*`; the give-way section comment reworded. |
+| `t/properties.lisp` | `chrome-fills-do-not-overlap` checks the exemplars before its random trials; `*property-seed*` 20260101. |
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "the table restates C-01 to C-13 per file; each row is claimed by the exit criterion named for it"
+needs = ["C-01", "C-06", "C-11", "C-13"]
+verdict = "proportionate"
+note = "a summary of commitments already extracted, not a new one"
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact and governance" }
+quote = '''
+- **ADR-003.** The rule stays a pure function below the appliers.
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the rule stays a pure function of its arguments in the model layer, below the appliers"
+needs = ["C-01"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact and governance" }
+quote = '''
+- **SL-005 design, § "What is under a bar gives way"** (`.doctrine/slice/005/
+  design.md:597`). At reconcile, rewritten around placed bars: a bar's lower
+  edge is the row below its placed box; a descendant gives way when a bar
+  holding it reaches below its first row and starts at the lowest such edge
+  (DEC-224, ISS-006); nested and dropped bars are named; the bars above fill
+  the rows it leaves (ASM-005); the seam stays as prose locating DEC-040's
+  inner-ring separator, and as the test-side term the property's reach
+  helpers use; it is no longer part of the rule. The paragraph from "With a zero-width inner
+  ring" on is unchanged.
+'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "EX-7 records the reconcile obligation and what it must say; reconcile performs it"
+verdict = "deferred"
+note = "reconcile writes SL-005's paragraph; the design's § Verification names it as the last row, agent mode"
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact and governance" }
+quote = '''
+- **DEC-040.** Unchanged: its "lower edge" reads as the placed bar's.
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "the rule reads the placed box, which is what DEC-040's \"lower edge\" now names"
+needs = ["C-01"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-impact", heading = "Code impact and governance" }
+quote = '''
+- **POL-001, POL-002, STD-001–003, CHR-027.** Zero warnings, the
+  perturbation run green, tests that supply their own style and read no
+  config, shared fixtures in `t/fixtures/`, and no added trials.
+'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-3", "PHASE-02/EX-6"]
+how = "EX-7 and EX-6 carry lint zero and the perturbation run; EX-3 carries no added trials; both phases' tests supply their own style and read no config (STD-001, STD-002) with shared fixtures (STD-003)"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Verification" }
+quote = '''
+| No overlap beyond the suite's trials | at audit, `research/raw/probe-sl021-sweep.lisp` against the landed code, seeds 20260101, 20260102, 1–7 and 99, 1000 trials each: 0 overlaps. Its reach counts vary by seed and are not asserted; the suite's reach comes from the exemplars (DEC-225) | agent |
+'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "EX-5 runs the sweep probe at the design's seeds against the phase tip and records the count"
+needs = ["C-13"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Verification" }
+quote = '''
+| No unpainted rows beyond the suite's trials | at audit, `research/raw/probe-sl021-holes.lisp` as committed (it calls the landed `giving-way-edge` and computes the old rule's seam itself), same seeds and trials: 0 unpainted rows | agent |
+'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "EX-5 runs the holes probe, which already calls the landed three-argument `giving-way-edge`, at the same seeds"
+needs = ["C-08"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-verification", heading = "Verification" }
+quote = '''
+| Suite budget | no trials added (CHR-027); the reported unit-suite time stays at its baseline, which already reports over budget (5.1 s against 5 s) | test |
+'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 fixes the trial count; VA-2 reads the reported suite time against its baseline, so the budget claim rests on the same criterion"
+needs = ["C-13"]
+verdict = "proportionate"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VA-3"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-3"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-4"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VA-4"
+proves = ["PHASE-02/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VA-5"
+proves = ["PHASE-02/EX-7"]
