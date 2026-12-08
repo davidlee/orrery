@@ -101,3 +101,35 @@ that it shows RECT with its left edge at EXPECTED-LEFT, as integer pixels."
     (follows-to 0 '(800 0 200 100) 32 33 767 :viewport viewport)
     ;; a rect inside the rounded edges stays
     (follows-to 0 '(1 0 200 100) 32 0 1 :viewport viewport)))
+
+(defun kept-within (from extent expected-x &key (viewport *viewport*))
+  "Check that the camera at X = FROM, kept within EXTENT (a canvas rect, given
+as (x y width height)) in VIEWPORT, is the camera at EXPECTED-X."
+  (is (equalp (camera-at expected-x)
+              (camera-within (camera-at from) (apply #'rect extent) viewport))
+      "from ~D, extent ~S: expected the camera at ~D" from extent expected-x))
+
+(test a-camera-never-shows-space-before-or-after-a-strip
+  ;; viewport 0..1000; strip 0..2000: the camera ranges over 0..1000
+  (kept-within -25 '(0 0 2000 800) 0)
+  (kept-within 0 '(0 0 2000 800) 0)
+  (kept-within 500 '(0 0 2000 800) 500)
+  (kept-within 1000 '(0 0 2000 800) 1000)
+  (kept-within 1025 '(0 0 2000 800) 1000)
+  ;; in a viewport at x 20, a strip from 20 starts at camera 0
+  (kept-within -25 '(20 0 2000 800) 0 :viewport (rect 20 0 1000 800))
+  (kept-within 1100 '(20 0 2000 800) 1000 :viewport (rect 20 0 1000 800)))
+
+(test a-strip-that-fits-is-seen-from-its-left-edge
+  ;; strip 0..800 inside 0..1000: whatever the camera, it is 0
+  (kept-within -25 '(0 0 800 800) 0)
+  (kept-within 25 '(0 0 800 800) 0)
+  ;; a strip exactly as wide as the viewport
+  (kept-within 25 '(0 0 1000 800) 0))
+
+(test a-half-pixel-strip-end-keeps-the-camera-an-integer
+  ;; strip 0..1500.5: the camera stops at 501, rounded outward, so a tile
+  ;; rounded to 1501 can still be shown
+  (kept-within 600 '(0 0 3001/2 800) 501)
+  ;; strip from 1/2 in a viewport at 1/2 (edges 1..): the camera may reach -1
+  (kept-within -5 '(1/2 0 3000 800) -1 :viewport (rect 1/2 0 999 800)))

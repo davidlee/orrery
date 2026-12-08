@@ -2534,6 +2534,15 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
                (viewport (padded-area area style))
                (start (ceiling (rect-x viewport)))
                (end (floor (+ (rect-x viewport) (rect-width viewport))))
+               ;; the strip: as many columns as the root has children, each
+               ;; :width of the viewport, from the viewport's left edge
+               (strip-end (+ (rect-x viewport)
+                             (* (length (container-children tree))
+                                (rect-width viewport)
+                                (getf (second form) :width 1/2))))
+               ;; bounds rounded outward (CAMERA-WITHIN)
+               (low (floor (- (rect-x viewport) start)))
+               (high (max low (ceiling (- strip-end end))))
                (shown (show-camera canvas previous))
                (camera (plan-camera shown))
                (seen (placement-rect (plan-placement shown leader))))
@@ -2548,12 +2557,17 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
                        (= start (rect-x seen))))
               "~S in ~S, history ~S: the tile ~S is out of view ~D..~D"
               form area history (rect-form seen) start end)
-          ;; 2. still when it was in view already
-          (when (within-p (camera-rect previous tile) start end)
+          ;; 2. still when it was in view already, from a camera in bounds
+          (when (and (within-p (camera-rect previous tile) start end)
+                     (<= low (camera-slide previous) high))
             (incf still)
             (is (equalp previous camera)
                 "~S in ~S, history ~S: a tile in view moved the camera"
                 form area history))
+          ;; 4. never past the strip's ends: a strip that fits is still at 0
+          (is (<= low (camera-slide camera) high)
+              "~S in ~S, history ~S: camera ~D outside ~D..~D"
+              form area history (camera-slide camera) low high)
           ;; 3. idempotent
           (is (equalp camera (plan-camera (show-camera canvas camera)))
               "~S in ~S, history ~S: following again moved the camera"

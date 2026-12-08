@@ -15,6 +15,11 @@ Read only through this file's functions; compare cameras with EQUALP."
   "RECT, in canvas coordinates, where CAMERA shows it."
   (rect-moved rect (- (camera-x camera)) 0))
 
+(defun viewport-edges (viewport)
+  "VIEWPORT's left and right edges, rounded inward to whole pixels."
+  (values (ceiling (rect-x viewport))
+          (floor (+ (rect-x viewport) (rect-width viewport)))))
+
 (defun camera-following (camera rect viewport margin)
   "CAMERA itself when it shows RECT, a canvas rect, wholly inside VIEWPORT.
 Otherwise the camera that lands RECT MARGIN pixels inside the edge it crossed,
@@ -22,14 +27,24 @@ the margin capped at half the room RECT leaves and never below 0, so a rect
 that fits lands wholly inside; a rect wider than VIEWPORT lands with its left
 edge at VIEWPORT's. The viewport's edges are rounded inward and the margin
 floored, so an integer CAMERA and RECT give an integer camera."
-  (let* ((x (camera-x camera))
-         (start (ceiling (rect-x viewport)))
-         (end (floor (+ (rect-x viewport) (rect-width viewport))))
-         (left (rect-x rect))
-         (width (rect-width rect))
-         (inset (max 0 (floor (min margin (/ (- end start width) 2))))))
-    (camera (cond ((and (<= start (- left x)) (<= (+ left width (- x)) end))
-                   x)
-                  ((or (< (- left x) start) (> width (- end start)))
-                   (- left start inset))
-                  (t (- (+ left width) (- end inset)))))))
+  (multiple-value-bind (start end) (viewport-edges viewport)
+    (let* ((x (camera-x camera))
+           (left (rect-x rect))
+           (width (rect-width rect))
+           (inset (max 0 (floor (min margin (/ (- end start width) 2))))))
+      (camera (cond ((and (<= start (- left x)) (<= (+ left width (- x)) end))
+                     x)
+                    ((or (< (- left x) start) (> width (- end start)))
+                     (- left start inset))
+                    (t (- (+ left width) (- end inset))))))))
+
+(defun camera-within (camera extent viewport)
+  "CAMERA moved the least that shows no space before EXTENT, a canvas rect,
+nor after it while EXTENT is wider than VIEWPORT: an extent that fits is seen
+from its left edge. The viewport's edges are rounded inward and the bounds
+outward, so a tile rounded past a half-pixel end of EXTENT stays in reach, and
+an integer CAMERA gives an integer camera."
+  (multiple-value-bind (start end) (viewport-edges viewport)
+    (let* ((low (floor (- (rect-x extent) start)))
+           (high (max low (ceiling (- (+ (rect-x extent) (rect-width extent)) end)))))
+      (camera (max low (min (camera-x camera) high))))))

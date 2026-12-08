@@ -2422,11 +2422,11 @@ or NIL."
                (entry-rects shown)))))
 
 (test show-camera-does-not-move-floats
-  (let* ((floating (boxed-floating-input '((f (0 0 1/2 1/2)))))
+  (let* ((floating (boxed-floating-input '((z (0 0 1/2 1/2)))))
          (unshown (strip-plan *strip* '(d c)))
          (shown (show-camera unshown (camera-at 0))))
-    (is (equal (window-form (show-floating unshown floating) 'f)
-               (window-form (show-floating shown floating) 'f)))
+    (is (equal (window-form (show-floating unshown floating) 'z)
+               (window-form (show-floating shown floating) 'z)))
     (is (equalp (camera-at 329) (plan-camera (show-floating shown floating))))))
 
 (test show-camera-on-a-root-that-is-not-a-strip-records-the-origin-camera
@@ -2446,13 +2446,12 @@ or NIL."
       (is (equal '(567 17 306 566) (window-form shown 'e)) "history ~S" history))))
 
 (test show-camera-follows-the-recent-tile-by-its-rect-after-the-leaf-step
-  ;; d's window is 987..1293 while its tile is 980..1300. From camera 1000 it
-  ;; shows at -13, off the left of 20: camera = 987 - 20 - 16 = 951. The tile
-  ;; would give 980 - 20 - 16 = 944. c, the tab behind it, goes with it.
-  (let ((shown (show-camera (strip-plan *strip* '(d c)) (camera-at 1000))))
-    (is (equalp (camera-at 951) (plan-camera shown)))
-    (is (equal '(36 37 306 546) (window-form shown 'd)))
-    (is (equal '(36 37 306 546 :hidden) (window-form shown 'c)))))
+  ;; e's window is 667..973 while its tile is 660..980. From camera 700 it
+  ;; shows at -33, off the left of 20: camera = 667 - 20 - 16 = 631. The tile
+  ;; would give 660 - 20 - 16 = 624.
+  (let ((shown (show-camera (strip-plan *strip* '(e)) (camera-at 700))))
+    (is (equalp (camera-at 631) (plan-camera shown)))
+    (is (equal '(36 17 306 566) (window-form shown 'e)))))
 
 (test show-camera-lands-by-the-root-margin
   ;; *STRIP* with :margin 0: d's window 987..1293 lands flush with the
@@ -2474,14 +2473,14 @@ or NIL."
 
 (test show-camera-follows-a-recent-tile-hidden-behind-a-tab
   ;; evaluated with d the active tab, then shown with c, hidden behind it, as
-  ;; the history's only window: c's window 987..1293 shows at -13 from camera
-  ;; 1000, off the left of 20, so camera = 987 - 20 - 16 = 951
+  ;; the history's only window: c's window 987..1293 is off the right of 980,
+  ;; so camera = 1293 - (980 - 16) = 329, c shown at 658, still hidden
   (let* ((canvas (orrery.model::plan-with (strip-plan *strip* '(d c))
                                           :history '(c)))
-         (shown (show-camera canvas (camera-at 1000))))
+         (shown (show-camera canvas (camera-at 0))))
     (is (equal '(987 37 306 546 :hidden) (window-form canvas 'c)))
-    (is (equalp (camera-at 951) (plan-camera shown)))
-    (is (equal '(36 37 306 546 :hidden) (window-form shown 'c)))))
+    (is (equalp (camera-at 329) (plan-camera shown)))
+    (is (equal '(658 37 306 546 :hidden) (window-form shown 'c)))))
 
 (test plan-current-p-is-true-only-for-the-camera-the-plan-records
   ;; the strip of *STRIP* focused on d, its recent tile, shown from the origin
@@ -2502,3 +2501,31 @@ or NIL."
     (is-false (plan-current-p shown tree '() *strip-area* history style
                               (camera-at 951))
               "current for another camera")))
+
+;;; The camera stops at the strip's ends (RV-093 F-9). *STRIP-AREA*'s padded
+;;; area is 20..980; columns of 1/2 are 480 wide, windows 7 inside their tiles.
+
+(defparameter *two-columns* '(run-h (:width 1/2 :margin 32) a b)
+  "Two columns that fit: 20..500 and 500..980.")
+
+(defparameter *three-columns* '(run-h (:width 1/2 :margin 32) a b c)
+  "Three columns, 20..1460: the camera ranges over 0..480.")
+
+(test show-camera-keeps-a-strip-that-fits-still-whatever-the-focus
+  (dolist (previous '(-25 0 25))
+    (dolist (history '((a) (b)))
+      (is (equalp (camera-at 0)
+                  (plan-camera (show-camera (strip-plan *two-columns* history)
+                                            (camera-at previous))))
+          "from ~D, history ~S" previous history))))
+
+(test show-camera-lands-a-strip-end-flush-with-the-viewport
+  ;; c's window 987..1453 is off the right: following would land it at 948,
+  ;; camera 505; the strip ends at 1460, so the camera stops at 480 (c at 507)
+  (let ((shown (show-camera (strip-plan *three-columns* '(c)) (camera-at 0))))
+    (is (equalp (camera-at 480) (plan-camera shown)))
+    (is (equal '(507 17 466 566) (window-form shown 'c))))
+  ;; back to a from there: following would give -25; the strip starts at 20
+  (let ((shown (show-camera (strip-plan *three-columns* '(a)) (camera-at 480))))
+    (is (equalp (camera-at 0) (plan-camera shown)))
+    (is (equal '(27 17 466 566) (window-form shown 'a)))))

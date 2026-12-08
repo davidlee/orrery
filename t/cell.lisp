@@ -1013,12 +1013,12 @@ cell half is placed (11 11 382 578).")
 ;;; replan and the camera (SL-020)
 
 (defun strip-wm (&key focus)
-  "A WM whose cell is a run-h of five of *STRIP-AREA*'s columns, the first
-seat's focus history FOCUS. Five columns of 320 fill more than the viewport
-20..980: the windows a b e sit at x 27, 347 and 667, in view, f and g at 987 and
-1307, out of it (see STRIP-STYLE). Read the plan inputs under STRIP-STYLE: bind
-*STYLE* to it."
-  (make-test-wm :tree '(run-h (:width 1/3 :margin 16) a b e f g)
+  "A WM whose cell is a run-h of six of *STRIP-AREA*'s columns, the first
+seat's focus history FOCUS. Six columns of 320 fill more than the viewport
+20..980: the windows a b e sit at x 27, 347 and 667, in view, f g h at 987, 1307
+and 1627, out of it (see STRIP-STYLE); the strip ends at 1940, so the camera
+ranges over 0..960. Read the plan inputs under STRIP-STYLE: bind *STYLE* to it."
+  (make-test-wm :tree '(run-h (:width 1/3 :margin 16) a b e f g h)
                 :focus focus :area (rect-form *strip-area*)))
 
 (test replan-follows-the-focus-off-screen-and-plan-inputs-are-current-for-what-it-stored
@@ -1053,9 +1053,10 @@ seat's focus history FOCUS. Five columns of 320 fill more than the viewport
 
 (test evaluate-cell-moves-a-strip-and-not-its-floats
   ;; following g, whose window is 987..1293, moves every tile 329 left
-  ;; (1293 - (980 - 16)); f floats where it floats from the origin camera
+  ;; (1293 - (980 - 16); h keeps the strip running past it); f floats where it
+  ;; floats from the origin camera
   (destructuring-bind (f) (adopted-windows :f)
-    (let* ((cell (cell-with-floats '(run-h (:width 1/3 :margin 16) a b e g)
+    (let* ((cell (cell-with-floats '(run-h (:width 1/3 :margin 16) a b e g h)
                                    (floats-in-box f)))
            (still (evaluate-cell cell *strip-area* '() (strip-style) (origin-camera)))
            (moved (evaluate-cell cell *strip-area* '(g) (strip-style) (origin-camera))))

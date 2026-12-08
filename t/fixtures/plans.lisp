@@ -160,9 +160,14 @@ B, which are of one type."
 
 (defun camera-at (x)
   "The camera that has slid the canvas X pixels left. The camera constructor is
-not exported, so tests build one here; they compare cameras with EQUALP and
-never read one."
+not exported, so tests build one here; they compare cameras with EQUALP, or
+read one through CAMERA-SLIDE."
   (orrery.model::camera x))
+
+(defun camera-slide (camera)
+  "The pixels CAMERA slides the canvas left, read through what it does to a
+rect: the inverse of CAMERA-AT."
+  (- (rect-x (camera-rect camera (rect 0 0 1 1)))))
 
 ;;; The strip of the camera rows: a run of columns wider than its viewport, so
 ;;; the camera has somewhere to slide. A 1000x600 area padded (top right bottom
@@ -179,9 +184,10 @@ never read one."
   (test-style :padding '(10 20 10 20) :inner-gap 10 :rings '((2 0 0))))
 
 (defparameter *strip*
-  '(run-h (:width 1/3 :margin 16) a b e (tabbed (:bar-height 20) c d))
-  "Four columns, the last a tab group: tiles at x 20, 340, 660 and 980. The
-windows a b e are at x 27, 347 and 667; c and d are at x 987, y 37.")
+  '(run-h (:width 1/3 :margin 16) a b e (tabbed (:bar-height 20) c d) f)
+  "Five columns, the fourth a tab group: tiles at x 20, 340, 660, 980 and 1300.
+The windows a b e f are at x 27, 347, 667 and 1307; c and d are at x 987, y 37.
+The strip ends at 1620, so the camera ranges over 0..640.")
 
 (defun strip-plan (&optional (form *strip*) history (style (strip-style)))
   "The rule plan of FORM in *STRIP-AREA* under STYLE, STRIP-STYLE by default."

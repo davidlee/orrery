@@ -85,7 +85,7 @@ caller-owned memory, shared memory, and statx."))
    #:selected-item #:selection-of #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
-   #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin
+   #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
    ;; direction
@@ -99,7 +99,7 @@ caller-owned memory, shared memory, and statx."))
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-camera
-   #:plan-current-p #:origin-camera #:camera-rect #:camera-following
+   #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:floating-tile
    #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window

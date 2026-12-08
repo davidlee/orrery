@@ -435,20 +435,29 @@ recorded."
 entries moved by its camera, and the camera recorded. On a root whose rule is
 root-only, a strip, the camera follows the recent tile of PLAN's history from
 PREVIOUS (CAMERA-FOLLOWING, in the padded area, with the root's RUN-MARGIN),
-and is PREVIOUS when the tree holds no window of the history. On any other
-root it is the origin camera, and no entry moves."
+and is PREVIOUS when the tree holds no window of the history; either way it
+then stops at the strip's ends (CAMERA-WITHIN the root's RUN-EXTENT), so a
+strip that fits never scrolls. On any other root it is the origin camera, and
+no entry moves."
   (let* ((root (plan-tree plan))
          (strip-p (rule-root-only-p (container-rule root)))
          (recent (and strip-p (recent-tile (plan-history plan) root))))
     (if (null strip-p)
         (plan-with plan :camera (origin-camera))
-        (moved-plan plan (if recent
-                             (camera-following
-                              previous
-                              (placement-rect (plan-placement plan recent))
-                              (padded-area (plan-area plan) (plan-style plan))
-                              (run-margin (rule-params root)))
-                             previous)))))
+        (let ((viewport (padded-area (plan-area plan) (plan-style plan)))
+              (params (rule-params root)))
+          (moved-plan plan
+                      (camera-within
+                       (if recent
+                           (camera-following
+                            previous
+                            (placement-rect (plan-placement plan recent))
+                            viewport
+                            (run-margin params))
+                           previous)
+                       (run-extent params viewport
+                                   (length (container-children root)))
+                       viewport))))))
 
 ;;; Floating: a box placed as a tile
 
