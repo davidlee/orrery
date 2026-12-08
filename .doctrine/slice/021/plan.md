@@ -90,3 +90,38 @@ coverage with shapes rather than trials.
   it so the handoff carries it.
 - ISS-023's perturbation flake is out of scope and still binds the gate: the
   perturbation run must be green at both phase ends.
+
+## What the criteria deliberately pin
+
+Plan review RV-098 (commitments) found six design statements that bound the work
+but appeared in no row, and two criteria proving less than their quote binds. All
+are now carried:
+
+- **`EX-9`** pins the shapes the rule's *inputs* depend on, because every
+  criterion about the rule's output would pass while they broke. `bar-box` keeps
+  setting a bar's bottom at the reserve bottom plus `before` plus `O`, so a drop
+  moves a bar's top and never its lower edge — "a dropped bar is shorter, not
+  lower". An implementer reading "drop" as "shift the box down" satisfies every
+  other criterion; the exemplar's bar 2 box `(5 27 990 1)` is the witness. The
+  same criterion fixes what each call site passes: `bar-drop` the reserve top
+  plus `before` and the bars placed so far, `ring-strips` the border box top and
+  every placed bar.
+- **`EX-10`** forbids a floor. ISS-006 is fixed by stating giving way against
+  placed boxes, not by clamping a minimum, and a floor would be the obvious
+  alternative fix that nothing else would fail.
+- **`EX-4`** now states test 2's no-gap assertions (`rows-covered`, the range,
+  one column, none missing) instead of citing an invariant by name, names the two
+  existing tests that pin the rule's agreement with the seam band at and below its
+  lower edge, and requires each pure test to supply the style it reads (STD-001).
+- **`EX-2`** gains `VA-6`, an absence check: `rg -n bar-seam src` empty. A
+  leftover unused `defun` compiles warning-free, so "the seam is gone" needed a
+  criterion that fails when it is not.
+- **`PHASE-02/EX-8`** holds the property's reach helpers still deriving the seam
+  as the test-side term — a must-not-change on a file PHASE-02 actively edits.
+- **`C-27`** records the design's accepted non-claim (a skipped level, a bar
+  clamped to nothing) as a non-claim, so audit reads it as deliberate rather than
+  as an extraction gap.
+
+`VA-1`, `VA-5`, `VA-6`, `VA-7` and `PHASE-02/VA-6` are the proofs that make those
+read rather than asserted: measured geometry, the three shapes read in place, the
+absence grep, and a diff check that no pre-existing test moved.

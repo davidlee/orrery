@@ -72,8 +72,8 @@ id = "C-04"
 kind = "implicit"
 source = { section = "sec-overview", heading = "Overview" }
 quote = '''
-and `ring-strips` change only their calls. Nothing the appliers read changes
-shape. The tests, the property's exemplars and seed, the docstrings that
+Nothing the appliers read changes
+shape.
 '''
 satisfied_by = ["PHASE-01/EX-6"]
 how = "EX-6 bounds the phase to the model layer and the two test files, so the appliers read the same items"
@@ -170,7 +170,7 @@ quote = '''
    passes unchanged.
 '''
 satisfied_by = ["PHASE-01/EX-4"]
-how = "EX-4 requires every pre-existing pure chrome test to pass unmodified"
+how = "EX-4 requires every pre-existing pure chrome test to pass unmodified and names the two that pin the boundary — a-nested-bar-on-the-seam-gives-way-to-the-outer-bar and a-descendant-window-off-the-seam-does-not-give-way — with VA-7 proving the file is otherwise byte-identical"
 needs = ["C-01"]
 verdict = "proportionate"
 
@@ -211,7 +211,7 @@ ISS-006 test reads its tree from `*sliver-tile-tree*`. The section comment
 '''
 satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5"]
 how = "EX-3 reads the ISS-006 tree from the shared fixture, EX-4 adds both tests by name, EX-5 rewords the section comment"
-needs = ["C-11"]
+note = "No needs edge: C-11 and this row are both satisfied by PHASE-01/EX-3, so the fixtures it reads are the same criterion, not an earlier commitment."
 verdict = "proportionate"
 
 [[commitment]]
@@ -246,10 +246,9 @@ quote = '''
 '''
 satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-02/EX-1", "PHASE-02/EX-3"]
 how = "the table restates C-01 to C-13 per file; each row is claimed by the exit criterion named for it"
-needs = ["C-01", "C-06", "C-11", "C-13"]
 gated_by = ["PHASE-02/EN-1"]
+note = "A summary of commitments already extracted, not a new one, so it carries no needs edges: the dependencies live on C-01, C-06, C-11 and C-13 themselves."
 verdict = "proportionate"
-note = "a summary of commitments already extracted, not a new one"
 
 [[commitment]]
 id = "C-15"
@@ -278,7 +277,7 @@ quote = '''
   helpers use; it is no longer part of the rule. The paragraph from "With a zero-width inner
   ring" on is unchanged.
 '''
-satisfied_by = ["PHASE-02/EX-7"]
+satisfied_by = ["PHASE-02/EX-7", "PHASE-02/EX-8"]
 how = "EX-7 records the reconcile obligation and what it must say; reconcile performs it"
 verdict = "deferred"
 note = "reconcile writes SL-005's paragraph; the design's § Verification names it as the last row, agent mode"
@@ -304,7 +303,7 @@ quote = '''
   perturbation run green, tests that supply their own style and read no
   config, shared fixtures in `t/fixtures/`, and no added trials.
 '''
-satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-3", "PHASE-02/EX-6"]
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-7", "PHASE-02/EX-3", "PHASE-02/EX-6"]
 how = "EX-7 and EX-6 carry lint zero and the perturbation run; EX-3 carries no added trials; both phases' tests supply their own style and read no config (STD-001, STD-002) with shared fixtures (STD-003)"
 gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
@@ -320,6 +319,7 @@ satisfied_by = ["PHASE-02/EX-5"]
 how = "EX-5 runs the sweep probe at the design's seeds against the phase tip and records the count"
 needs = ["C-13"]
 gated_by = ["PHASE-02/EN-1"]
+note = "PHASE-02/EX-5 runs both probes against this phase tip; the design obligation is an audit-time re-run against the landed code, which audit repeats and records — this row is what tells it to."
 verdict = "proportionate"
 
 [[commitment]]
@@ -333,6 +333,7 @@ satisfied_by = ["PHASE-02/EX-5"]
 how = "EX-5 runs the holes probe, which already calls the landed three-argument `giving-way-edge`, at the same seeds"
 needs = ["C-08"]
 gated_by = ["PHASE-02/EN-1"]
+note = "PHASE-02/EX-5 runs both probes against this phase tip; the design obligation is an audit-time re-run against the landed code, which audit repeats and records — this row is what tells it to."
 verdict = "proportionate"
 
 [[commitment]]
@@ -348,9 +349,120 @@ needs = ["C-13"]
 gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-tests", heading = "Tests" }
+quote = '''
+The overlap oracle moves with them. `rects-intersect-p` and
+`fill-overlap-defect` sit in `t/properties.lisp`, which the system loads after
+`t/chrome.lisp`, so a pure test cannot call them without an undefined-function
+warning at compile and a lint failure (POL-001). They move to
+`t/fixtures/plans.lisp`, beside `screen-fill-rects` and `visible-chrome`, which
+`fill-overlap-defect` already calls: one oracle, reached by both the pure test
+and the property, with the property's call site unchanged.
+'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "EX-8 puts both names in t/fixtures/plans.lisp and leaves neither in t/properties.lisp"
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+`bar-box` moves a bar's top down by its drop but sets its bottom at
+`reserve bottom + before + O`, the seam plus the outer band, whatever the
+drop. **A drop moves a bar's top, never its lower edge**; a dropped bar is
+shorter, not lower. Every bar that holds a nested bar has its seam at or
+above the nested bar's first row (above), so every candidate edge is at most
+that row plus `O`: **`0 ≤ drop ≤ O`**, as under the old rule. A clamped bar's
+lower edge is only higher, which keeps the bound.
+'''
+satisfied_by = ["PHASE-01/EX-9"]
+how = "PHASE-01/EX-9 binds both the bottom formula and the 0 <= drop <= O bound; VA-5 reads the formula, VA-1 measures the witness box"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+and whose band `[seam, seam + O)` contains `top`. It has two callers:
+
+```mermaid
+flowchart LR
+  PB[placed-bars] -->|"each entry, pre-order"| BD[bar-drop]
+  BD -->|"calls with reserve top + before, the bars placed so far"| GWE[giving-way-edge]
+  RS[ring-strips] -->|"calls with border box top, every placed bar"| GWE
+  RS -->|"passes the edge"| WRS[window-ring-strips: clips the top strip's outer band]
+```
+
+Arrows are calls. `placed-bars` walks the container entries in pre-order, so
+every bar that can hold a nested bar is placed before it and is among the
+bars `bar-drop` passes. The order matters only for that: the new rule takes a
+maximum, so unlike today's first match it does not depend on the order of
+the bars it is given.
+'''
+satisfied_by = ["PHASE-01/EX-9"]
+how = "EX-9 states what each call site passes; VA-5 reads both call sites"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+- **ISS-006 ruling.** Satisfied: the shape is made harmless, with no floor.
+'''
+satisfied_by = ["PHASE-01/EX-10"]
+how = "EX-10 forbids a floor or minimum row count in the giving-way path; VA-5 greps for one"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+- **Empty is nil.** `(loop … maximize …)` yields 0 on no match, which drops
+  every bar; collect, then reduce only when something matched.
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 requires the edges collected and then reduced, so an empty match yields nil"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+Neither case needs code of its
+  own. No pure test or fixed exemplar states them; the property's random
+  trials may reach them, and that is accepted, not claimed as coverage.
+'''
+satisfied_by = []
+note = "An accepted non-claim, recorded so audit reads it as a non-claim rather than an extraction gap: no fixed exemplar states a skipped level or a bar clamped to nothing, and neither needs code of its own."
+verdict = "deferred"
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-rule", heading = "The rule" }
+quote = '''
+After this design `src/` computes it nowhere; the property's reach helpers (`window-top-under-bar-p` and its predicates) still derive it, deliberately, to describe the shapes DEC-225 keeps counting
+'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "EX-8 holds the reach helpers as they are while the property work lands; VA-6 reads their diff"
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
-proves = ["PHASE-01/EX-4"]
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
 
 [[proof]]
 criterion = "PHASE-01/VT-2"
@@ -362,7 +474,7 @@ proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
 
 [[proof]]
 criterion = "PHASE-01/VA-1"
-proves = ["PHASE-01/EX-4"]
+proves = ["PHASE-01/EX-4", "PHASE-01/EX-9"]
 
 [[proof]]
 criterion = "PHASE-02/VT-1"
@@ -399,19 +511,19 @@ proves = ["PHASE-02/EX-6"]
 [[proof]]
 criterion = "PHASE-02/VA-5"
 proves = ["PHASE-02/EX-7"]
-[[commitment]]
-id = "C-22"
-kind = "explicit"
-source = { section = "sec-tests", heading = "Tests" }
-quote = '''
-The overlap oracle moves with them. `rects-intersect-p` and
-`fill-overlap-defect` sit in `t/properties.lisp`, which the system loads after
-`t/chrome.lisp`, so a pure test cannot call them without an undefined-function
-warning at compile and a lint failure (POL-001). They move to
-`t/fixtures/plans.lisp`, beside `screen-fill-rects` and `visible-chrome`, which
-`fill-overlap-defect` already calls: one oracle, reached by both the pure test
-and the property, with the property's call site unchanged.
-'''
-satisfied_by = ["PHASE-01/EX-8"]
-how = "EX-8 puts both names in t/fixtures/plans.lisp and leaves neither in t/properties.lisp"
-verdict = "proportionate"
+
+[[proof]]
+criterion = "PHASE-01/VA-5"
+proves = ["PHASE-01/EX-9", "PHASE-01/EX-10"]
+
+[[proof]]
+criterion = "PHASE-01/VA-6"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VA-7"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-6"
+proves = ["PHASE-02/EX-8"]

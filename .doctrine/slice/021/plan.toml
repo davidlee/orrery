@@ -40,11 +40,13 @@ exit_criteria = [
   { id = "EX-1", text = "`bar-lower-edge` in `src/model/chrome.lisp` returns the row just below a placed bar's box, and `giving-way-edge (item top bars)` returns the lowest lower edge among the bars that hold ITEM and whose box reaches below TOP, or nil when none matches — edges collected, then reduced, so an empty match yields nil and no bar drops (design § The rule, \"Empty is nil\")." },
   { id = "EX-2", text = "`bar-seam` is gone from `src/`; `bar-drop` and `ring-strips` no longer take a style argument; nothing else reads either (`rg`)." },
   { id = "EX-3", text = "`*dropped-bar-tree*`, `*sliver-tile-tree*` and `give-way-exemplar-plans` are in `t/fixtures/plans.lisp`, each named once (STD-003), `barred-plan` has moved there from `t/chrome.lisp` with one definition remaining, and the ISS-006 test reads `*sliver-tile-tree*`." },
-  { id = "EX-4", text = "Two pure tests under `;;; Nested bars` in `t/chrome.lisp` state the design's shapes — `a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge` (cut to row 28, outer band gone, the cut clearing the dropped bar's box, and no fill overlap through the shared oracle) and `a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted` (ASM-005's pinned example) — and every pre-existing pure chrome test passes unmodified (invariant 4)." },
+  { id = "EX-4", text = "Two pure tests under `;;; Nested bars` in `t/chrome.lisp` state the design's shapes — `a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge` (cut to row 28, outer band gone, the cut clearing the dropped bar's box, and no fill overlap through the shared oracle) and `a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted` (with `rows-covered`, the rows from the outer bar's top to b's inner ring all painted in a column through the bars, none missing — ASM-005's pinned example) — each supplies the style it reads and reads no config (STD-001, STD-002), and every pre-existing pure chrome test passes unmodified, `a-nested-bar-on-the-seam-gives-way-to-the-outer-bar` and `a-descendant-window-off-the-seam-does-not-give-way` among them, since those two pin the rule's agreement with the seam band at and below its lower edge (invariant 4)." },
   { id = "EX-5", text = "The prose says what the code does: the `;;; Placed bars` comment, `placed-bar`, `bar-drop`, `ring-strips` and `window-ring-strips`' BAR-EDGE are restated against placed boxes, and the `t/chrome.lisp` section comment reads \"Giving way is for descendants that a bar holding them reaches below\"." },
   { id = "EX-6", text = "No path outside `src/model/chrome.lisp`, `t/chrome.lisp`, `t/fixtures/plans.lisp` and `t/properties.lisp` changed: the appliers and every other rule read the same chrome items as before (design § Code impact, \"Nothing outside the model layer and its tests changes\")." },
   { id = "EX-7", text = "The phase ends green: unit suite passes, lint zero warnings (POL-001), and the default-perturbation run is green (POL-002)." },
   { id = "EX-8", text = "`rects-intersect-p` and `fill-overlap-defect` are in `t/fixtures/plans.lisp`, each named once, with neither left in `t/properties.lisp` (STD-003) — the pure test reaches the same oracle the property does, and the fixtures load before `t/chrome.lisp`, so the call warns nowhere (design § Tests, \"The overlap oracle moves with them\")." },
+  { id = "EX-9", text = "The shapes the rule's inputs depend on are unchanged: `bar-box` still moves a bar's top down by its drop while setting its bottom at the reserve bottom plus `before` plus `O`, so a dropped bar is shorter rather than lower (`0 ≤ drop ≤ O`; the exemplar's bar 2 box `(5 27 990 1)` is the witness), and both call sites pass what the design says — `bar-drop` the reserve top plus `before` and the bars placed so far, `ring-strips` the border box top and every placed bar (design § The rule, \"Why the drop stays bounded\"; § Code impact)." },
+  { id = "EX-10", text = "No floor or minimum row count enters the giving-way path: ISS-006 is satisfied by stating giving way against placed boxes, \"with no floor\" (design § Verification, ISS-006 ruling)." },
 ]
 
 verification = [
@@ -55,6 +57,9 @@ verification = [
   { id = "VA-2", expects = "the prose reads against placed boxes: no comment or docstring in the changed functions still describes a seam band, and the section comment carries the design's wording" },
   { id = "VA-3", expects = "the phase's diff touches `src/model/chrome.lisp`, `t/chrome.lisp`, `t/fixtures/plans.lisp` and `t/properties.lisp` (the oracle leaving it) and nothing else" },
   { id = "VA-4", expects = "the unit suite and lint are green at the phase's tip (POL-001), and the default-perturbation run is green (POL-002)" },
+  { id = "VA-5", expects = "the three shapes read as the design states them: `bar-box`'s bottom formula and the drop's bound, the two call sites' arguments in `src/model/chrome.lisp`, and `rg` finding no floor or minimum row count in the giving-way path" },
+  { id = "VA-6", expects = "`bar-seam` is named nowhere in `src/` (`rg -n bar-seam src` prints nothing) and the rule computes no seam of its own" },
+  { id = "VA-7", expects = "the phase's diff to `t/chrome.lisp` is additions plus the ISS-006 test reading `*sliver-tile-tree*`: every pre-existing test in that file is byte-identical otherwise" },
 ]
 
 [[phase]]
@@ -76,6 +81,7 @@ exit_criteria = [
   { id = "EX-5", text = "Both probes run against this phase's tip at seeds 20260101, 20260102, 1–7 and 99, 1000 trials each, with their printed summary recorded in the slice's notes: 0 overlapping fills, 0 unpainted rows (design § Verification, rows 6–7). The probes are already written against the landed rule (`probe-sl021-holes.lisp` calls the three-argument `giving-way-edge`), so this is a run, not an edit." },
   { id = "EX-6", text = "The phase ends green: the property passes at 20260101, the unit suite passes, lint zero warnings (POL-001), and the default-perturbation run is green (POL-002)." },
   { id = "EX-7", text = "The slice's notes record the one obligation the design leaves to reconcile — SL-005's § \"What is under a bar gives way\" rewritten around placed bars, naming nested and dropped bars (design § Code impact, Governance; § Verification, last row) — so the handoff carries it." },
+  { id = "EX-8", text = "The property's reach helpers still derive the seam as the test-side term, deliberately: `window-top-under-bar-p` and the predicates it composes read what they read at PHASE-01's tip — no parent-level rewrite onto placed bars — while `src/` still computes the seam nowhere (design § The rule, the seam term)." },
 ]
 
 verification = [
@@ -85,4 +91,5 @@ verification = [
   { id = "VA-3", expects = "both probes ran against this phase's tip and their own printed summary is cited in notes.md — 0 overlaps, 0 unpainted rows — not numbers restated from research.md" },
   { id = "VA-4", expects = "the property, the unit suite and lint are green at the phase's tip (POL-001), and the default-perturbation run is green (POL-002)" },
   { id = "VA-5", expects = "notes.md records the SL-005 reconcile obligation and what the rewritten paragraph must say, so the handoff carries it" },
+  { id = "VA-6", expects = "the reach predicates read as they did at PHASE-01's tip: the phase's diff to `window-top-under-bar-p` and the predicates it composes touches neither their arithmetic nor their arguments" },
 ]
