@@ -255,11 +255,13 @@ ancestor whose beside handler has a place towards SIDE. Nil when none has."
 its item placed beside the whole arrangement on SIDE: a new root of SIDE's
 side-rule holding the old root and the item, both at weight 1, the item first
 for :left and :top. P is the root or any container below it. Nil when the
-root's rule has no axis, when SIDE runs along it, or when the old root without
-the item holds no window. Not normalised."
+root's rule has no axis, when SIDE runs along it, when the rule is root-only
+(a wrap would nest it; DEC-222), or when the old root without the item holds
+no window. Not normalised."
   (let* ((root (car (last lineage)))
-         (axis (rule-axis (container-rule root))))
-    (when (and axis (null (axis-step axis side)))
+         (rule (container-rule root))
+         (axis (rule-axis rule)))
+    (when (and axis (null (axis-step axis side)) (not (rule-root-only-p rule)))
       (let ((old-root (vacate lineage child)))
         (when (tree-windows old-root)
           (container (side-rule side)
@@ -273,7 +275,8 @@ siblings, into a sibling container, or, as (:replace CHILDREN ENTRY), with the
 parent's children and its rule's params entry rebuilt; with no step, it climbs
 to the nearest ancestor with a place beside the subtree it left; with neither,
 it wraps the root, a new root of SIDE's rule beside the whole arrangement, when
-the root's rule has an axis that SIDE runs across and another window remains.
+the root's rule has an axis that SIDE runs across, is not root-only, and another
+window remains.
 INPUTS (:history, :entry-policy) go to the handlers unread. TREE itself when
 WINDOW is absent or nothing has a place for it; a type error when WINDOW is nil
 or :root; an error when a (:replace …) answer loses or duplicates a child."

@@ -672,6 +672,18 @@ EXPECTED a literal or :UNCHANGED, the tree before the press.")
     (is (equal '(run-h (:width 1/3) b a c) (move-outcome form 'b :left)))
     (is (eq :unchanged (move-outcome form 'c :right)))))
 
+(test a-move-across-a-run-h-root-never-wraps-it
+  ;; a root-only root stays the root (DEC-222, amended on RV-093 F-2): no new
+  ;; root of the side's rule above the strip, whether the window is a column
+  ;; or the edge window of a column's own container
+  (is (eq :unchanged (move-outcome '(run-h (:width 1/3) a b c) 'b :top)))
+  (is (eq :unchanged (move-outcome '(run-h (:width 1/3) a b c) 'b :bottom)))
+  (is (eq :unchanged
+          (move-outcome '(run-h (:width 1/3) a (share-v () b c)) 'c :bottom)))
+  ;; within the column, the move still steps
+  (is (equal '(run-h (:width 1/3) a (share-v () c b))
+             (move-outcome '(run-h (:width 1/3) a (share-v () b c)) 'b :bottom))))
+
 ;;; master-stack over columns: moves. See design § Handlers.
 
 (defparameter *column-moves*
