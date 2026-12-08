@@ -2363,8 +2363,10 @@ it."
         "a floor below the placeholder's is raised to it")))
 
 (test a-dragged-edge-shrinks-no-further-than-the-least-the-client-will-take
-  ;; The same squeeze as above, with the client's own floor: its right side stops
-  ;; 300 short of the left edge, not 100, and its bottom 200 short of its top.
+  ;; The same squeeze as above, with the client's own floor, on each of the four
+  ;; sides. The right side stops 300 short of the left edge, not 100; the bottom
+  ;; 200 short of its top; and the two sides that grow the opposite way stop at
+  ;; the same extents, so a transposed width and height cannot pass.
   (let* ((style (worked-float-style))
          (tile (floating-tile (apply #'rect *worked-box*) *worked-area* style)))
     (is (equal '(482 294 314 522)
@@ -2372,6 +2374,12 @@ it."
                                         (client-least 300 200)))))
     (is (equal '(482 294 956 214)
                (rect-form (resized-tile tile *worked-area* style '(:bottom) 0 -1000
+                                        (client-least 300 200)))))
+    (is (equal '(1124 294 314 522)
+               (rect-form (resized-tile tile *worked-area* style '(:left) 1000 0
+                                        (client-least 300 200)))))
+    (is (equal '(482 602 956 214)
+               (rect-form (resized-tile tile *worked-area* style '(:top) 0 1000
                                         (client-least 300 200)))))))
 
 (test the-float-room-caps-the-margin-to-leave-a-least-tile

@@ -1810,9 +1810,9 @@ primary seat focusing f."
 
 (test a-shrink-key-stops-at-the-least-the-client-will-take
   ;; The key path holds the box where the client stops too, per axis: 300 wide
-  ;; and 200 tall, not the 100 placeholder. Starting the next step from that
-  ;; stored box, a grow moves at once -- the dead stretch IMP-111 records is
-  ;; travel spent before the drawn window would grow at all.
+  ;; and 200 tall, not the 100 placeholder. What is asserted is the stored box,
+  ;; which is what the next step starts from: a grow then moves at once, where a
+  ;; floor on the drawn window alone would leave travel that moved nothing.
   (let ((*style* (bare-float-style))
         (*resize-step* 1))
     (multiple-value-bind (wm f) (float-resize-wm)
@@ -1827,7 +1827,7 @@ primary seat focusing f."
       (let ((*resize-step* 1/10))
         (run-command wm #'grow-right)
         (is (equal '(200 150 330 200) (float-tile-form wm f))
-            "a tenth of the floored 300 grew at once, with no dead stretch")))))
+            "a tenth of the floored 300 grew at once, from the box the floor holds")))))
 
 ;;; Layers (SL-016 PHASE-06): the tiles and the floats are two layers. Focus
 ;;; keeps to the focused window's layer, FOCUS-OTHER-LAYER crosses, and the
