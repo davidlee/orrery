@@ -1,0 +1,46 @@
+memory_uid = "mem_01a253849af07ae1a65b2e7c2cdd9e64"
+memory_key = "mem.pattern.orrery.live-session-checks"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Live river checks: the session runs stable; reach it through slynk under call-in-wm"
+summary = "The user's orrery runs .worktrees/stable; inspect or hot-load through slynk 127.0.0.1:4008 under orrery:call-in-wm; uncommitted fixes need a hot-load or a promote"
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["river", "repl"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "8683b3c2072599a9578a10c9153834949216a4c7"
+ref_name = ""
+checkout_state_id = "c9a22969ed01bdd799ebb14581c8e4a63dd14774bd6b58494f27f190a38de1f1"
+base_commit = "eecf1399e0ade87a72e14b9bd1b9114e87ef958f"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-093"
+

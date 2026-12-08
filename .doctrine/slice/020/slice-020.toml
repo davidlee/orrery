@@ -1,9 +1,9 @@
 id = 20
 slug = "scrolling-minimal"
 title = "Scrolling, minimal: a root-only run-h rule and a focus-following camera"
-status = "started"
+status = "reconcile"
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-08"
 tags = []
 
 [relationships]

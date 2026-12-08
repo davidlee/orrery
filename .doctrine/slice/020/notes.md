@@ -6,43 +6,34 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · plan reviewed (RV-088, RV-089 concluded), phases materialised, slice → ready
+fresh-as-of: 2026-12-08 · audit → reconcile (RV-093 concluded) · 6d90c3b9
 
 ### Produced
 
-IMP-101, DEC-217, DEC-218 (amended, RV-087 F-1), DEC-219, DEC-220,
-DEC-221, DEC-222 (amended, RV-087 F-3), ASM-004; design.md (locked);
-RV-087 (13 findings answered, pass disposed conducted);
-plan.toml, plan.md, commitment-ledger.toml (101 rows); RV-088, RV-089
-(plan reviews, 14 findings fixed and verified);
-research/research.md (gitignored).
+- PHASE-01..03 landed on main: 5327273f, 46a8706e, f3d18425.
+- Audit fixes (not yet promoted to main/stable): 6b8cc745 (wrap-root
+  refuses a root-only root; ISS-025), 1d1825ad (camera kept within the
+  strip's ends; RV-093 F-9).
+- RV-093 (audit ledger, ## Reconciliation Brief written); RV-091 done.
+- DEC-218, DEC-222 amended (user rulings on RV-093 F-9, F-2).
+- ISS-025 resolved; ISS-026 open (RV-093 F-7).
 
 ### Learned
 
-- Plan already records its area (`plan-area`); IMP-052 contributes only
-  the camera slot here.
-- Camera as translation leaves neighbours, render, chrome, hit-test, drag
-  and `lifted-box` unchanged (design § The camera, consumer table).
-- Property generators place `*built-in-rules*` at any depth, so a
-  root-only rule cannot join them (inq-8).
-- A window sits gap share + rings (7 px default) inside its column; a
-  camera triggered by a margin larger than that scrolls fitting columns
-  (RV-087 F-1).
-- `t/layers.lisp` asserts the facade export list exactly (RV-087 F-5).
+- Property clauses can all hold while an invariant the design states in
+  prose fails: "columns that fit never scroll" had no clause (RV-093 F-9).
+- A root-only rule needs every root-replacing model path checked, not only
+  the rule-naming commands (RV-093 F-2; DEC-222 amended).
+- mem.pattern.orrery.live-session-checks — the session runs stable;
+  inspect and hot-load through slynk under `call-in-wm`.
 
 ### Open
 
-- RV-087 F-4 (control) carried onto PHASE-02/EX-6 and EX-7.
-- PHASE-01/VH-1 and PHASE-03/VH-1: the user's hand checks on river, both
-  run after C3, before audit (user ruling 2026-12-08).
-- Reconcile: design § Code impact omits replan's test callers and the
-  cell-camera export (commitment-ledger variances on C-63, C-40).
-- ASM-004 (single output; IMP-102 follow-up).
-- Revision candidates at reconcile: ADR-004 §2 run row and §6, CPT-003,
-  SPEC-002, DEC-018 "Offscreen" wording, DEC-192 pointer.
-- SL-019 (DEC-206 per-rule params) vs SL-020 ordering: second to land
-  adapts the camera step's param read and merges the `rule-traits` slots
-  (DEC-221).
+- ASM-004 (single output; IMP-102).
+- REQ-013 criterion 3 (presets, per-column widths).
+- Reconcile per RV-093 ## Reconciliation Brief (design.md edits, selector
+  registry, REVs for ADR-004, CPT-003, SPEC-002, DEC-018, DEC-192, REQ-013).
+- Promote 6b8cc745..1d1825ad (`just promote`) — user's call, at close.
 
 ## Implementation run
 
@@ -266,6 +257,45 @@ after C3, before audit (user ruling). Codex: one review on PHASE-02
   passes all eleven VTs.
 - Workspace `.worktrees/sl-020` kept until audit; never forget it before
   the commits are reachable from `main` (they now are).
+
+## Audit (RV-093, 2026-12-08)
+
+Ledger RV-093 (`doctrine review show RV-093`): 9 findings, all verified.
+F-1 river check, F-2 ISS-025 and F-9 camera overscroll fixed now; F-3..F-6
+design-wrong → brief; F-7 follow-up ISS-026; F-8 tolerated.
+
+- **Gate.** main at 8e393563: 9412/9412, lint 0. After 6b8cc745: 9416,
+  perturb 19/19 (rerun after one ISS-023 flake). After 1d1825ad: 9437,
+  lint 0, perturb 19/19. Integration not rerun since landing (1036/1036).
+- **River check (PHASE-01/VH-1, PHASE-03/VH-1).** Run by the user,
+  2026-12-08, on stable 8e393563 with both fixes hot-loaded; user: pass.
+  PHASE-01/VH-1 ("no camera yet") is unrunnable on landed code;
+  PHASE-03/VH-1 covers its assumption (substitution stated to the user).
+  The check surfaced ISS-025 in use (a vertical move wrapped the strip,
+  then cycle-rule turned the new root to master-stack) and F-9 (camera
+  −25/+25 at the ends; a fitting strip hopped).
+- **ISS-025 fix (6b8cc745).** `wrap-root` (src/model/direction.lisp)
+  refuses a root-only root. Red/green: t/direction.lisp
+  a-move-across-a-run-h-root-never-wraps-it.
+- **F-9 fix (1d1825ad).** `camera-within` (src/model/camera.lisp) over
+  `run-extent` (src/model/builtin-rules.lisp), composed in `show-camera`.
+  Bounds round outward: the property found a half-pixel strip edge where
+  the leaf step rounds a tile 1 px past the inward-rounded viewport.
+  Property clause 4 added; clause 2 holds from a camera in bounds.
+  Control: before the clamp the property failed (camera −536 outside
+  0..0). `*strip*` gained column f and `strip-wm` column h so their rows
+  stay mid-strip; two rows starting past the end were rewritten.
+- **Not promoted.** main/stable still 8e393563; the user's session runs
+  `.worktrees/stable` with both fixes hot-loaded (lost on restart until
+  promoted).
+- **Live inspection.** orrery's slynk listens on 127.0.0.1:4008. A
+  read-only form under `orrery:call-in-wm` reads WM state; a bad smoke
+  call there leaves a debugger in the user's Sly (happened once). The
+  user's init.lisp now has `show-tree` and a `strip` command (⅓ width).
+- **Not done here.** Conformance (`slice conformance 20`) stays red
+  until reconcile's selector edits (F-5); the audit fix commits sit
+  outside the phase-delta registry (`src/model/direction.lisp` is
+  scope-relevant).
 
 ## Autonomy log
 

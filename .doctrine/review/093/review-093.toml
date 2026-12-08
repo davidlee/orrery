@@ -10,13 +10,21 @@ raiser    = "auditor"
 responder = "author"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-020 as landed on main (5327273f, 46a8706e, f3d18425) plus the audit fixes 6b8cc745 and 1d1825ad, against the locked design.md, plan.toml exit criteria, the commitment ledger's variances, DEC-217..222, slice conformance, and gate/perturb runs. Included the user's river check (PHASE-01/VH-1 by substitution, PHASE-03/VH-1), which surfaced F-2 in use and F-9. RV-091's dispositions verified. Synthesis and Reconciliation Brief written.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-020"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "blocker"
 title = "River checks owed: PHASE-01/EX-8 and PHASE-03/EX-6 (VH-1 each) not yet run"
 detail = """
@@ -24,10 +32,27 @@ Expected: both exit criteria met before audit (user ruling 2026-12-08: "after C3
 Observed: notes.md § Landing: "The river checks ... were not reported before landing; EX-8 and EX-6 stay owed." Phases were flipped completed with these criteria unmet.
 Note: PHASE-01/VH-1 ("no camera yet") cannot be run as written on landed code; PHASE-03/VH-1 tests a superset of its assumption. Handed to the user at audit start.
 """
+disposition = "fix-now"
+response = """
+River check run by the user on 2026-12-08 during audit, on stable 8e393563 with the ISS-025 fix (6b8cc745) and the camera clamp (1d1825ad) hot-loaded; user: pass ("yeah"). Covered: a run-h root with more columns than fit, one tabbed; focus walked off both edges and the strip followed; columns and the tab bar past the output edge placed without complaint; vertical moves at the strip's edge do nothing; ends flush, a fitting strip still; no crash. PHASE-03/VH-1 (EX-6) passed. PHASE-01/VH-1 (EX-8) cannot be run as written ("no camera yet") on landed code; PHASE-03/VH-1 tests a superset of its assumption (river places windows and chrome past the output edge), so it stands as passed by substitution (stated to the user at audit start, no objection). Along the way the check found F-2's live occurrence and F-9.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+River check run by the user on 2026-12-08 during audit, on stable 8e393563 with the ISS-025 fix (6b8cc745) and the camera clamp (1d1825ad) hot-loaded; user: pass ("yeah"). Covered: a run-h root with more columns than fit, one tabbed; focus walked off both edges and the strip followed; columns and the tab bar past the output edge placed without complaint; vertical moves at the strip's edge do nothing; ends flush, a fitting strip still; no crash. PHASE-03/VH-1 (EX-6) passed. PHASE-01/VH-1 (EX-8) cannot be run as written ("no camera yet") on landed code; PHASE-03/VH-1 tests a superset of its assumption (river places windows and chrome past the output edge), so it stands as passed by substitution (stated to the user at audit start, no objection). Along the way the check found F-2's live occurrence and F-9.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "User's pass recorded; evidence in notes.md § Audit."
 
 [[finding]]
 id = "F-2"

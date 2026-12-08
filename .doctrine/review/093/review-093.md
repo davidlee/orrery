@@ -31,6 +31,49 @@ Lines of attack:
    integration as recorded in notes.md at landing.
 
 
+## Synthesis
+
+**Closure story.** SL-020 landed run-h, its root-only guard and a
+focus-following camera in three phases, each gated green. The audit held the
+landed code to the locked design and ran the owed river check with the user.
+That check earned its place: it found two defects the unit suite and the
+camera property had passed.
+
+- F-2 (ISS-025): a vertical move at a strip's edge wrapped the root under a
+  new root, a shipped path the design said did not exist. Once wrapped, the
+  strip stopped scrolling for good. Fixed in `wrap-root` (6b8cc745); DEC-222
+  amended so the model reads the trait there.
+- F-9: the follow rule landed an end column the margin inside the
+  viewport's edge, so the strip scrolled past its ends and a fitting strip
+  hopped on every focus change, against the design's own "columns that fit
+  never scroll". Fixed by clamping to the strip's extent (1d1825ad); DEC-218
+  amended; the property gained the clause that would have caught it.
+
+With both fixes hot-loaded the user's river check passed (F-1). The rest is
+paperwork the brief routes: stale design prose (F-3, F-4), the selector
+registry (F-5), and the governance the design deferred by name (F-6).
+
+**Standing risks.**
+- The fixes are on `default@-`, not yet promoted: main and stable lag, and the
+  user's session holds them only as hot-loads until a restart after promote.
+- ISS-026 (F-7): absurd negative padding can push a translated tile outside
+  river's 32-bit range.
+- ASM-004: single output; a second output beside the strip would show
+  off-strip windows (IMP-102).
+- Integration has not been rerun since landing (`just promote` runs it).
+- A tree that already holds a nested run-h (from before the fix) keeps it:
+  `normalise` never collapses the root, and no command repairs it.
+
+**Tradeoffs accepted.**
+- F-8: a hidden recent tile is unreachable from one history; the rule and its
+  hand-built test stay as cheap defence.
+- The strip's ends now sit flush; the landing margin applies only between
+  columns (user ruling, F-9).
+- PHASE-01/VH-1 ("no camera yet") was satisfied by PHASE-03/VH-1's superset
+  check, since landed code has a camera.
+- Width stays a per-root param with no global default (DEC-221); the user's
+  config carries a `strip` command for ⅓ width.
+
 ## Reconciliation Brief
 
 ### Per-slice (direct edit)
