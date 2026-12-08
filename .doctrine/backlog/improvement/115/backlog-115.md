@@ -89,3 +89,33 @@ asymmetries it touches: chrome reads `window-drawn-rect` and grows past the tile
 today, and orrery's own hit test (`hit-tile`) reads the drawn rect. After the
 clip the painted extent is the placement; the hit rect stays on the drawn size
 until a probe says whether wlroots honours a clip in the hit test.
+
+## Prototype result (2026-12-09)
+
+Built in **SL-022**, informally, as part of the IDE-021 prototype exercise.
+Commits `c55c724b..4ac3f341` on the current branch, gate green (`just gate`,
+`just perturb` 19/19). Not yet reviewed; the keep-or-re-slice decision is the
+user's and the code is the evidence for it.
+
+What the work answered:
+
+1. **`set_content_clip_box`, and the open question 3 above had its answer wrong.**
+   The first cut sent `set_clip_box`, for the border reason; it erased every
+   ring and shadow on screen, because a decoration surface is clipped by the
+   *window* clip box (`Window.renderFinish` → `Decoration.renderFinish`), and
+   orrery's rings and shadows are decorations. `set_content_clip_box` is the
+   request whose own words are "excluding borders and decoration surfaces". DEC-226.
+2. **Every visible placement, not only the ones that do not fit.** The box is a
+   pure function of the placement and the reported size, so it is recomputed
+   each render; nothing is tracked and nothing can go stale, which costs less
+   than the comparison and the reset path the alternative needs.
+3. **Chrome reads the placement** — rings, shadows and the swap outline — since
+   the painted extent is the placement. `window-drawn-rect` became
+   `window-client-rect` with one caller left, `hit-tile`.
+4. **Open question 1 is still open**: no wlroots source here, and it needs eyes.
+   Recorded as QUE-011 with the probe written down.
+
+Visible on screen: a client bigger than its tile is trimmed, and its ring hugs
+the tile. Functionally a success on the accordion — strips hold their band, the
+seam no longer follows focus. What a folded strip still lacks is a bar, which is
+IDE-021's per-child chrome problem and not this item's.

@@ -1,0 +1,46 @@
+memory_uid = "mem_01a255d6e4f1795387d4dd165b3ecd50"
+memory_key = "mem.orrery.chrome.roles"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Chrome has three roles: ring and shadow are decorations of their window, bars and outlines are screen surfaces with no input region"
+summary = "A ring is a decoration above its window and is clipped by the window's clip box; a bar is an absolute screen surface and takes no press."
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = ["src/wm/chrome.lisp", "src/model/chrome.lisp"]
+globs = []
+commands = []
+tags = ["chrome", "river", "input"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b46f189528f9e26a87a4f36e8faafa79194d1ebb"
+ref_name = ""
+checkout_state_id = "4b62c750df93f9641bd4a1a7a5030f4215e854efb85131540a946c6aa54a2cb4"
+base_commit = "4ac3f3411ea200872c017a64495cef50592d611e"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
+[[source]]
+kind = "doc"
+ref = "DEC-226"
+

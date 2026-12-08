@@ -262,3 +262,38 @@ as well. Then the accordion slice is strips and bars over a plan that already
 holds, with one open boundary question: whether a clip trims *input* too
 (no wlroots source here to check) — which decides whether a strip may be
 clipped client content or must be our own chrome surface.
+
+## Second eyes-on pass (2026-12-09): the trim lands, the bars do not exist
+
+The clip (IMP-115, SL-022) landed and is right. The user's screenshot of the
+concertina: seven folded strips each holding its own band, no bleed, no seam
+following focus, and the open child no longer covered. The black rows in a
+strip are that client's own top rows, which is what `:fold :slice` promised.
+
+Two things this pass settled, and one it exposed:
+
+- **The geometry half of v0 is proved.** Child order, the fold following focus,
+  and the plan's exactness all hold with a trimmed window behind them.
+- **Strips are clipped client content, and that is all they are.** No label, no
+  title, no bar. This card's correction ("the strips are new chrome") was right
+  and is the whole of v1: `placed-bars` walks container entries and gives one bar
+  per container, from the rule's `:reserve` trait; a leaf gets rings and a shadow
+  and nothing else (`mem.orrery.plan.leaf-has-rings-only`). So an `accordion`
+  rule — a rule, which places children — cannot produce a bar per folded child
+  however the strips are laid out.
+- **Clicking a strip is unprobed.** QUE-011 (does a clip trim river's hit test)
+  is unanswered, and it decides whether a strip may stay clipped client content
+  or must become chrome. It also decides a second thing: no `:screen` chrome
+  takes a press today (an empty input region, `mem.orrery.chrome.roles`), so if
+  strips become bars then *some* strip must be built to take a press.
+
+**Next unit, by the user's choice, is the bar** — a prototype run in the same
+informal style, before any slice. What it has to answer: whether the reserve
+becomes a list of bands or bars are placed per child; what a strip's label is
+when the child is a container (`tab-label`, "active window +N"); what a strip
+looks like at 14-28 px given the style's 7-a-side insets (the first pass
+measured: strip 14 → hidden, 20 → 6 rows of content, 28 → 14); and whether a
+strip takes a press.
+
+The code from SL-022 is under review before either half is promoted: patch it in
+place, or make it the basis of a full slice.

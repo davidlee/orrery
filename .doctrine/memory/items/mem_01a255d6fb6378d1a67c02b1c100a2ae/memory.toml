@@ -1,0 +1,46 @@
+memory_uid = "mem_01a255d6fb6378d1a67c02b1c100a2ae"
+memory_key = "mem.orrery.plan.leaf-has-rings-only"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "A leaf has rings and no bar: bars come from a container's one reserve, so a rule cannot ask for chrome"
+summary = "Bars are one per container entry via the rule's :reserve; a leaf in the plan gets rings and a shadow only, so a per-child strip bar is new machinery."
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = ["src/model/chrome.lisp", "src/model/plan.lisp"]
+globs = []
+commands = []
+tags = ["chrome", "bars", "rules", "plan"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b46f189528f9e26a87a4f36e8faafa79194d1ebb"
+ref_name = ""
+checkout_state_id = "de17d8a75d95e71f4e9ec23128df7fe88c1b6dfb7d2318a72dd3c7cb9eeb0452"
+base_commit = "4ac3f3411ea200872c017a64495cef50592d611e"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "backlog"
+ref = "IDE-021"
+

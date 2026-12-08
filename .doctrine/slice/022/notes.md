@@ -120,3 +120,78 @@ unverified was the compositor, not the protocol.
 - `mem.fact.river.client-outgrows-placement` was edited to the post-clip truth:
   chrome reads the placement, `window-client-rect` is the input extent. It is
   the one memory this slice falsified.
+
+## For the reviewer
+
+The code is four commits, `c55c724b..4ac3f341` on the current branch (git; `jj`
+is not in this jail, and no worktree was used). Code and `.doctrine` are
+separate commits; the content-clip correction carried both.
+
+Where to look, in order of blast radius:
+
+1. **`window-render-operations`** (`src/model/plan.lisp`). The clip is derived,
+   not tracked: is the box right for every case — client larger, client
+   smaller, hidden, a placement with no area? What happens on a client that
+   reports 0 (the `size-of` nil-and-zero path)?
+2. **`send-operation`'s `:clip` case** (`src/wm/wm.lisp`) — one line, and the
+   comment beside it is the whole reason the request is the *content* one.
+3. **The chrome narrowing** (`src/model/chrome.lisp`). `window-client-rect` has
+   one caller, `hit-tile`; `swap-tile-outline` lost a parameter. Are the rings,
+   the shadow and the swap outline now drawn where they should be for a client
+   that is *smaller* than its tile (centred) as well as larger?
+4. **`without-clip-requests`** (`t/fixtures/requests.lisp`) — the fixture that
+   keeps a full request stream readable. Does it hide a regression? The clip is
+   stated in `t/plan.lisp`'s render suite and in `t/cell.lisp`'s
+   `render-sends-each-operation`.
+
+Known rough edges, deliberate rather than missed:
+
+- The op is `:clip` while the request is `set_content_clip_box`, matching the
+  `:position` / `set-position` pattern; the docstring carries "content, not
+  window" so the next reader does not repeat the first cut's mistake.
+- A hidden window keeps its last clip while hidden, and is re-clipped because it
+  is sent with every `:show`.
+- Fullscreen is untouched: river ignores both clips there.
+- Popups are unclipped (`popup_tree` is a sibling), and input is unprobed —
+  QUE-011.
+- `size-of` is still queried per window per render, for `client-origin`; the
+  clip adds no second query.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-09 · started (steps 1-4 done; step 5 probe and the review pending) · 4ac3f341
+
+### Produced
+- SL-022 steps 1-4 — render clips each visible window's content to its
+  placement; chrome reads the placement; `window-client-rect` is the input
+  extent (commits `c55c724b` code, `223b5707` doctrine, `706e9818` the
+  content-clip correction, `4ac3f341` a docstring refold)
+- gate: `doctrine check gate` green after the last change; `just perturb` 19 of
+  19 runs green (POL-002); lint 0 warnings (POL-001); 9592 unit checks
+- `.doctrine` went in **separately** from the code, twice, and the content-clip
+  correction carried its own doctrine edits with the code commit — a reviewer
+  reading only the code commits sees the design change in `223b5707` then
+  `706e9818`
+- step 5 (the input probe) not run; step 6 (item statuses) not closed — both
+  wait on the review
+
+### Learned
+- `mem.orrery.chrome.roles` — a ring is a decoration above its window and is
+  clipped by the window's clip box; bars and outlines are screen surfaces that
+  take no press
+- `mem.orrery.plan.leaf-has-rings-only` — bars need a container's `:reserve`, so
+  a leaf has rings only and a rule cannot ask for chrome
+- `mem.river.clip-boxes` — appended: a window clip trims decoration surfaces, so
+  a WM that draws chrome must use `set_content_clip_box`
+- `mem.fact.river.client-outgrows-placement` — rewritten against DEC-226: chrome
+  reads the placement, `window-client-rect` is the input extent
+- `without-clip-requests` (t/fixtures/requests.lisp) — the fixture that keeps
+  the clip stated once where it is computed rather than in every arrangement
+
+### Open
+- DEC-226 — render clips a client's content to its placement; chrome reads the
+  placement; the hit test keeps the client's extent
+- QUE-011 — does a content clip trim river's pointer hit test? (the probe)
+- IMP-115 — started; prototype result recorded on the item
+- IDE-021 — second eyes-on pass recorded; the bar is the next unit
+- the keep-or-re-slice decision is the user's, after code review

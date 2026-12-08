@@ -1,0 +1,37 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 226
+slug = "render-clips-a-clients-content-to-its-placement"
+title = "Render clips a client's content to its placement; chrome reads the placement, and the hit test keeps the client's extent"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-08"
+updated = "2026-12-09"
+tags = ["river", "clip", "chrome", "plan", "hit-test"]
+
+[facet]
+context = "SL-022, the IDE-021 prototype's blocker (IMP-115). A placement is advisory to the pixels: river draws a window at the size its client committed (Window.renderFinish sets the scene node from rendering_sent) and masks nothing of itself, so a client that will not shrink below its own minimum paints over its neighbours, and the seam follows focus because raise-operations stacks the focused tile. The first cut sent set_clip_box. It cut away every ring and shadow on screen: river hands a window's clip box to each of its decoration surfaces (Window.renderFinish calls decoration.renderFinish(&clip), and Decoration.renderFinish translates the box by the decoration's offset before clipping its surface tree), and orrery's rings are get_decoration_above and its shadows get_decoration_below."
+choice = "Every visible placement sends :show, :position and then a clip, recomputed from the plan each render: the placement in the window's own frame, (rect - aligned origin), so negative offsets arise only where a smaller client is centred. The clip is set_content_clip_box, never set_clip_box: content, excluding borders and decoration surfaces. Chrome \u2014 rings, shadow, the swap outline \u2014 reads the placement, since the painted extent is the placement. window-drawn-rect becomes window-client-rect and keeps its one caller, hit-tile: the hit test stays on the client's committed extent, because river hit-tests the node and a clip is rendering state (QUE-011)."
+alternatives = ["set_clip_box (the first cut: it trims the window's decoration surfaces, so every ring and shadow outside the placement vanished)", "set_content_clip_box only when the client overgrows its placement (a size query per render and a reset path, for a box that is a pure function of values already in hand)", "Track what was last sent per window instead of re-deriving it (a per-window clip slot on the plan, and a way for it to go stale)", "Clip and also move the hit test onto the placement (disagrees with where river actually sends the press, and presses on the client's own drawn border would fall through)"]
+rationale = "The clip is a pure function of the placement and the client's reported size, so emitting it with every visible placement costs no state and cannot go stale; the applier's one case sits beside :position, which is the same kind of state. Content-only is forced by how chrome is drawn: a ring lies outside the placement by definition, and a window clip trims it. Keeping the hit test on the client's extent keeps orrery's idea of what is pressable equal to river's, and the disagreement is stated in the docstring rather than papered over."
+consequences = ["A window paints to its placement and may still take input over its whole client extent until QUE-011 answers; the one visible change to a working desktop is that an overgrown client is trimmed and its ring hugs the tile", "Popup trees are siblings of the clipped subsurface tree, so a popup from a trimmed window paints past it (deferred)", "River ignores both clips while a window is fullscreen, and a box with no area disables the clip, which a visible placement never yields (leaf-placement marks a no-area rect hidden)", "set_content_clip_box is since 3 (set_clip_box since 2); the manager global binds at the version river offers", "Chrome that wants a clip of its own \u2014 IMP-052's on-screen classification, IMP-103's reveal sweep \u2014 is the same request aimed at a different rect; the mechanism is per-window with a caller-chosen rect"]
+decided_by = "user"
+decided_on = "2026-12-09"
+
+[evidence]
+supports = []
+contradicts = []
+notes = ["mem.river.clip-boxes records the protocol clause the first cut missed", "SL-022's design.md section 1 and notes.md, under 'Corrected on the user's first look'"]
+
+[relationships]
+supersedes = []
+superseded_by = []
+
+[[relation]]
+label = "shapes"
+target = "SL-022"
+
+[[relation]]
+label = "shapes"
+target = "IMP-115"
