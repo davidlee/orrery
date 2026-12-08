@@ -147,3 +147,24 @@ user's config (STD-001). So:
   neighbours and focus-on-top picks the seam (filed as IMP-115); and the leaf
   step insets 7 a side, so any strip under 15 pixels is invisible and its
   window hidden. Config gained `call-in-wm` in both commands.
+
+## 2026-12-09 — v0 kept; the bar round is backlogged
+
+The user's post-implementation review: the config rule is solid enough to keep.
+Promotion of the layout logic to internals is a follow-up, to ride with the bar
+unit rather than needing a card of its own.
+
+Question 1 from the card's design list is answered by the round: which carrier
+does a bar have? Cards minted: IMP-116 (a bar per child, any rule, opt-in per
+context), IMP-117 (minimise to the bar — river's `river_window_v1.hide` at
+`protocol/river-window-management-v1.xml:476`, the `minimize` capability at
+`:780`, and the `minimize_requested` event at `:994`; DEC-156 already leaves the
+capability bit for whoever lands it), IMP-118 (bar content, state and buttons —
+including the press-region gap this file recorded), IDE-025 (the 45° chip against
+a picture vocabulary of `:fill`/`:text` only), IDE-026 (Noctalia plugin; needs
+IMP-008's state feed).
+
+Working tree for the bar unit: the jj workspace `stack-tabs`
+(`.worktrees/stack-tabs`), created 2026-12-09. `jj` on this jail's PATH is
+tidwall's JSON editor, not jujutsu — the colocated workspace was made from the
+user's own shell.

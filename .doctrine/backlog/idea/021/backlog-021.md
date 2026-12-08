@@ -310,3 +310,27 @@ none today, because bar chrome has an empty input region
 (`mem.orrery.chrome.roles`). A bar that selects or folds on a press is chrome
 that has to be built with an input region and a press handler. Clipping cannot
 provide that. Revisit hit testing once bars exist.
+
+## v0's outcome: kept (2026-12-09, user's call)
+
+The user's judgement after the post-implementation review: the config rule is
+**solid enough to keep**. So the accordion stays a config rule for now, and
+nothing in `src/` changes until the bar exists. The **layout logic's promotion to
+internals** is the follow-up, not a separate card: it rides with the bar unit,
+since both touch the same placement code and one pass over it is cheaper than
+two.
+
+The bar round is now fanned out onto the backlog:
+
+| card | what it holds |
+|---|---|
+| IMP-116 | bars per child under any rule, opt-in per context — this card's open design question in general form |
+| IMP-117 | minimise to the bar: river's `hide` + the `minimize` capability; the same hidden state as a fold |
+| IMP-118 | bar content and buttons: rule token, honest count, zoom/minimise state, press regions |
+| IDE-025 | the 45° chip; how far a picture may leave rect-and-text |
+| IDE-026 | the Noctalia plugin, and the state feed it needs |
+
+One card per question rather than one per thought: IMP-116 is the mechanism,
+IMP-117 and IMP-118 are its first consumers, and this card remains the
+track the accordion rides on. IMP-118 carries the press-region gap recorded
+above.

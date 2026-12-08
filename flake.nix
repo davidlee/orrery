@@ -73,6 +73,7 @@
         socat # orrery CLI: talks to the control socket (SL-011)
         jq # orrery CLI: formats replies (SL-011)
         shellcheck # just lint: checks bin/orrery (CHR-021)
+        jj
 
         # agents want python
         python314
@@ -146,6 +147,9 @@
             ])
           ];
         ignoreCollisions = true;
+
+        ## FIXME: these ain't gonna work on other machines
+
         passthru.devEnv = {
           env = projectEnv pkgs; # set in every jail, form and shell
           hostEnv = []; # names forwarded from the launch environment when set
@@ -159,6 +163,11 @@
             {
               from = "$HOME/.local/src/river";
               to = "/workspace/river";
+              mode = "ro";
+            }
+            {
+              from = "$HOME/.local/src/noctalia";
+              to = "/workspace/noctalia";
               mode = "ro";
             }
           ];
