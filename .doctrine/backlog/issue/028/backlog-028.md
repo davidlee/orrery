@@ -50,3 +50,16 @@ After the foot clients were killed (SIGTERM does not work; they need
 
 - one full parallel perturb run left 41;
 - five single-row runs added about 6 each (41 → 54 → 66 over the last three).
+
+## Done (2026-12-09, no slice; sketch agreed in session)
+
+- `call-with-headless-river` (`t/headless.lisp`) notes the image's live child
+  processes before the river starts (`live-children`, over SBCL's
+  `sb-impl::*active-processes*`) and, after stopping the river, SIGKILLs and
+  reaps every child started since (`end-children-since`). `spawn` execs
+  through `env` and `sh -c`, so each client is a direct child of the test
+  image. A shell pipeline would leave grandchildren; no test starts one.
+- Red/green test: `RIVER-TEARDOWN-ENDS-THE-CLIENTS-ITS-SESSION-STARTED`
+  (`t/shutdown.lisp`).
+- Evidence: `just integration` 1072/0 (81.5 s); foot count on the host before
+  and after the run: 1 and 1 (the 1 was the red run's leftover). Lint 0.
