@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 223
+slug = "extension-point-kinds"
+title = "Extension points are named kinds with one shape: name, documentation, registration, contract, stability mark; no hook machinery"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-019 limits the extension seam to documented commands, variables and rules. PRD-003 (from IDE-023) makes orrery part product, part SDK: config must define layouts, placement policies (functions under a contract, OQ-6) and context setups, and override every default; built-ins of those kinds must use the same points (OQ-2). Unstable names are acceptable if clearly marked (OQ-5). Config uses exported names from its own package; :: stays as an escape hatch (OQ-3)."
+choice = "An extension point is a named kind. The kinds are rules (layouts), placement policies, commands, keymaps, context setups and style. Every kind has one shape: an entry has a name and documentation, is registered with its kind, satisfies the kind's contract, and carries a stability mark (stable or provisional). Built-ins of these kinds are entries like any other. A kind lists its entries, and where each came from, at the REPL. Internal infrastructure (restart state, the river protocol, chrome painting) is not a kind. Carried over from DEC-019 unchanged: no hook machinery (an observer is added only where a real consumer needs one, and then as a kind of its own), and no in-process bar, launcher or notifications (external programs through REQ-019 and REQ-020 instead)."
+alternatives = ["Keep DEC-019 and extend case by case", "Hooks on WM events (gliver's model; ruled out by ADR-003)", "Plain redefinable variables and functions with no registration"]
+rationale = "Widening DEC-019 by spec alone would be drift. One shape for every kind makes discovery (REQ-044) and stability marks (REQ-046) uniform instead of per-kind. Built-ins as entries make the kinds prove themselves: a built-in that needs something config cannot reach shows a missing point. Named kinds keep DEC-019's point that the Lisp-machine quality comes from named documented things not machinery."
+consequences = ["Supersedes DEC-019; its no-hooks and no-in-process-shell-UI stances carry over unchanged", "Placement policies change from closed keyword sets (DEC-065; DEC-097) to entries of a policy kind", "Rules gain a registration step and a stability mark; *rules* becomes the rule kind's cycle list or is derived from it (design)", "PRD-003 OQ-7 settles on acceptance", "A kind beyond the six needs a new decision"]
+decided_by = "user (PRD-003 authoring, 2026-12-08: 'accepted')"
+decided_on = "2026-12-08"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-019"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "PRD-003"

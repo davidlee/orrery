@@ -60,7 +60,7 @@ Out of scope:
   descendants own those. This spec governs how they are defined and exposed.
 - The design of a river fork or its patches. This spec states what orrery
   requires of the platform and how it degrades, not how river is changed.
-- Hook machinery as a general mechanism (ADR-003, DEC-019); see § 4.
+- Hook machinery as a general mechanism (ADR-003, DEC-223); see § 4.
 - A configuration language other than Lisp (PRD-001).
 - Multi-user distribution concerns such as a package registry for third-party
   extensions. See OQ-5.
@@ -87,7 +87,7 @@ Out of scope:
   visible as a candidate extension point or promotion (OQ-3).
 - **An extension point is a name, not a hook.** A user extends orrery by
   defining or registering a named, documented thing (a rule, a policy, a
-  command, a keymap), not by attaching code to events (DEC-019).
+  command, a keymap), not by attaching code to events (DEC-223).
 - **Mainline river is enough.** Whether to fork river is undecided. If orrery
   forks it, orrery must keep working on mainline river, without the
   functionality the fork adds. A fork may add features; it may never become
@@ -106,7 +106,7 @@ Constraints:
   (PRD-001).
 - An extension runs on the WM thread's terms: it reaches WM state only as
   ADR-002 allows, whether defined in config or in orrery.
-- No general hook machinery (ADR-003, DEC-019). An observer hook is added only
+- No general hook machinery (ADR-003, DEC-223). An observer hook is added only
   where a real consumer needs one, as a named extension point with a stated
   promise.
 - A layout rule is a plain function over printable arrangement state
@@ -232,7 +232,8 @@ review, not by tests.
   policy is a function with a contract, like a rule. The built-in policies
   (today the keywords of DEC-065 and DEC-097) become named entries of the same
   kind (OQ-2). The contract's shape is design work (REQ-041).
-- **OQ-7 — DEC-019 refinement.** DEC-019 limits the extension seam to
-  commands, variables and rules. This spec adds policies, context templates and
-  discovery as extension points. Does that need a new decision refining
-  DEC-019, and should it name the extension points?
+- **OQ-7 — DEC-019 refinement.** Settled (user, 2026-12-08): DEC-223
+  supersedes DEC-019. Extension points are six named kinds (rules, placement
+  policies, commands, keymaps, context setups, style) with one shape: name,
+  documentation, registration, contract, stability mark. DEC-019's no-hooks
+  and no-in-process-shell-UI stances carry over unchanged.

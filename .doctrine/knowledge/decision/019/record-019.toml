@@ -5,9 +5,9 @@ id = 19
 slug = "the-extension-seam-is-documented-commands-variables-and-rules-no-hook-machinery-no-in-process-shell"
 title = "The extension seam is documented commands, variables and rules; no hook machinery, no in-process shell UI"
 record_kind = "decision"
-status = "accepted"
+status = "superseded"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-08"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
@@ -26,7 +26,7 @@ notes       = []
 
 [relationships]                 # verb-written edges (set by doctrine supersede)
 supersedes    = []   # record ids this one replaces (set by doctrine supersede)
-superseded_by = []   # set on superseded predecessor (verb-written)
+superseded_by = ["DEC-223"]   # set on superseded predecessor (verb-written)
 
 [[relation]]
 label = "shapes"
