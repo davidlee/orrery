@@ -20,30 +20,8 @@ At the end of *every* turn, print a short line with the ID of the relevant Doctr
 
 `[SL-014: confirm sufficiency for drafting]`
 
-## References
-
-- `~/.config/umbriel`: my previous WM (and bindings)
-- `~/flakes`: system config
-- `~/.local/src/river`: What we're built on top of
-- `~/.local/src/argen`: Zig river WM with task contexts
-- `~/.local/src/gliver`: Guile river WM, emacs-first
-- `~/.local/src/noctalia`: Bar, shell we use
-- `~/.local/src/umbriel`: Nice modern WM / wlroots compositor. C++
-
-
-other (some in src too):
-
-- https://codeberg.org/river/river - the river compositor
-- https://github.com/stumpwm/stumpwm - influential X11 WM written in CL
-- https://github.com/stumpwm/mahogany - standalone CL WM, successor of StumpWM, pre-release
-- https://github.com/szos/SDB - StumpWM debugger
-- https://github.com/defaultxr/mtwm - POC connecting SBCL to river using cl-wayland-client
-- https://code.goryachev.org/ropotamo/ropotamo - Janet + river WM, homage to StumpWM
-
 # Style
 The point of Lisp is to build a compact, expressive DSL. Write less code! Write it better. Refactor! And do NOT tolerate duplication or ill-fitting abstractions.
-
-
 
 ## Prototype in config first
 
@@ -67,3 +45,13 @@ governance (PRD-003, "Prototype in config, promote what works").
   style, and say what you changed. `~/.config/orrery` is mounted read-write in
   the dev-envs jails.
 - No test may read the user's config (STD-001).
+
+## References
+
+- `~/.config/umbriel`: my previous WM (and bindings)
+- `~/flakes`: system config
+- `~/.local/src/river`: What we're built on top of
+- `~/.local/src/argen`: Zig river WM with task contexts
+- `~/.local/src/gliver`: Guile river WM, emacs-first
+- `~/.local/src/noctalia`: Bar, shell we use
+- `~/.local/src/umbriel`: Nice modern WM / wlroots compositor. C++
