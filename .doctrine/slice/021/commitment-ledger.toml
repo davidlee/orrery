@@ -73,8 +73,7 @@ kind = "implicit"
 source = { section = "sec-overview", heading = "Overview" }
 quote = '''
 Nothing the appliers read changes
-shape.
-'''
+shape.'''
 satisfied_by = ["PHASE-01/EX-6"]
 how = "EX-6 bounds the phase to the model layer and the two test files, so the appliers read the same items"
 verdict = "proportionate"
@@ -381,7 +380,6 @@ lower edge is only higher, which keeps the bound.
 '''
 satisfied_by = ["PHASE-01/EX-9"]
 how = "PHASE-01/EX-9 binds both the bottom formula and the 0 <= drop <= O bound; VA-5 reads the formula, VA-1 measures the witness box"
-gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -407,7 +405,6 @@ the bars it is given.
 '''
 satisfied_by = ["PHASE-01/EX-9"]
 how = "EX-9 states what each call site passes; VA-5 reads both call sites"
-gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -419,7 +416,6 @@ quote = '''
 '''
 satisfied_by = ["PHASE-01/EX-10"]
 how = "EX-10 forbids a floor or minimum row count in the giving-way path; VA-5 greps for one"
-gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -432,7 +428,6 @@ quote = '''
 '''
 satisfied_by = ["PHASE-01/EX-1"]
 how = "EX-1 requires the edges collected and then reduced, so an empty match yields nil"
-gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -453,8 +448,7 @@ id = "C-28"
 kind = "explicit"
 source = { section = "sec-rule", heading = "The rule" }
 quote = '''
-After this design `src/` computes it nowhere; the property's reach helpers (`window-top-under-bar-p` and its predicates) still derive it, deliberately, to describe the shapes DEC-225 keeps counting
-'''
+After this design `src/` computes it nowhere; the property's reach helpers (`window-top-under-bar-p` and its predicates) still derive it, deliberately, to describe the shapes DEC-225 keeps counting'''
 satisfied_by = ["PHASE-02/EX-8"]
 how = "EX-8 holds the reach helpers as they are while the property work lands; VA-6 reads their diff"
 gated_by = ["PHASE-02/EN-1"]

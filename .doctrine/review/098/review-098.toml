@@ -10,7 +10,7 @@ raiser    = "commitments"
 responder = "plan-author"
 rounds_base = 0
 contests_base = 0
-concluded = true
+concluded = false
 
 [[review.turn]]
 act = "conclude"
@@ -413,6 +413,81 @@ C-01, C-06, C-11 and C-13 themselves. C-12 also lost its `needs` edge on C-11 fo
 both are satisfied by PHASE-01/EX-3, so the fixtures it reads are the same criterion, not an earlier
 commitment. The forward-needs rule now passes mechanically: no edge points at a phase later than the
 relying row.
+"""
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "minor"
+title = "F-3 response claims the design target code block is now quoted; C-24 quotes design.md:87-101 only"
+detail = """
+RV-098 F-3 (disposition fix-now) claims that "the design's own code block now sits inside that quote rather than resting on C-01 and C-09 by inference". C-24 (commitment-ledger.toml:388-411) quotes design.md:87-101: the tail of the current-behaviour sentence, the mermaid call-graph fence, and the "Arrows are calls" paragraph. design.md:105-123 — the target fenced lisp block with the `bar-lower-edge` and `giving-way-edge` definitions, the `placed-bar-box` destructuring, the `(< top edge)` strictness and the `inside-p`/`container-entry-container` guard — appears in no [[commitment]] quote; no quote in the ledger contains "destructuring-bind" or "placed-bar-box bar". The call-site half of the finding is met: PHASE-01/EX-9 (plan.toml:48) binds both callers' arguments and VA-5 (plan.toml:60) reads them. Fix: either extend C-24's quote to design.md:105-123 or withdraw the claim and say which rows carry the code's semantics.
+"""
+disposition = "aligned"
+response = """
+The claim was wrong and is withdrawn: C-24 quotes design.md:87-101 (the call graph and the pre-order premise), nothing more. The code block at design.md:105-123 is illustrative — it is what the rule looks like written out, not a commitment to that text — and its semantics are already bound elsewhere: C-01 quotes the rule's own statement ("the lowest lower edge among the placed bars that hold it and whose box reaches below its first painted row"), which carries both the strict "reaches below" (the `(< top edge)` test) and the `inside-p`/`container-entry-container` guard ("holds it"); EX-1 binds the return, including nil when nothing matches; C-26 binds the collect-then-reduce shape; EX-9 binds what each call site passes. Quoting the block would bind an implementation's text rather than its behaviour, which the ledger's own rules refuse. So the finding is right about the response and wrong about the ledger: no row changes, and the disposition stands for the substantive half.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+The claim was wrong and is withdrawn: C-24 quotes design.md:87-101 (the call graph and the pre-order premise), nothing more. The code block at design.md:105-123 is illustrative — it is what the rule looks like written out, not a commitment to that text — and its semantics are already bound elsewhere: C-01 quotes the rule's own statement ("the lowest lower edge among the placed bars that hold it and whose box reaches below its first painted row"), which carries both the strict "reaches below" (the `(< top edge)` test) and the `inside-p`/`container-entry-container` guard ("holds it"); EX-1 binds the return, including nil when nothing matches; C-26 binds the collect-then-reduce shape; EX-9 binds what each call site passes. Quoting the block would bind an implementation's text rather than its behaviour, which the ledger's own rules refuse. So the finding is right about the response and wrong about the ledger: no row changes, and the disposition stands for the substantive half.
+"""
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "minor"
+title = "C-04 and C-28 quote literals carry a trailing newline the source lacks, so neither is a verbatim substring of design.md"
+detail = '''
+Whole-file verbatim check on .doctrine/slice/021/commitment-ledger.toml. C-04 (commitment-ledger.toml:74-77) stores "Nothing the appliers read changes\nshape.\n"; design.md:75-76 reads "... Nothing the appliers read changes\nshape. The tests, ...", so the literal's trailing newline has no counterpart in the source and the literal is not a substring of design.md. C-28 (commitment-ledger.toml:455-457) stores "... to describe the shapes DEC-225 keeps counting\n"; design.md:68 ends that table cell "... keeps counting |", again with no newline after it. lib:reference/commitment-ledger.md (Rules): "A quote that ends mid-line closes its literal on its last line, so it carries no newline the source lacks." This is also why F-8's "with its line break as written" holds only for the internal break. Fix: close both literals on their last line. All other 26 rows are exact substrings — C-01 once its markdown blockquote markers are stripped, which F-1's scope allows, and C-02..C-27 unchanged.
+'''
+disposition = "fix-now"
+response = """
+Taken. Both literals now close on their last line — C-04 ends "shape." and C-28 ends "counting" with no trailing newline — so each is an exact substring of design.md (75-76 and 68). The reference rule you quote is the one I missed; my own check had stripped whitespace before comparing, which is exactly the leniency that hides this class. Re-ran it strictly over all 28 rows: every quote is a substring of design.md, with C-01 matching once its markdown blockquote markers are stripped.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken. Both literals now close on their last line — C-04 ends "shape." and C-28 ends "counting" with no trailing newline — so each is an exact substring of design.md (75-76 and 68). The reference rule you quote is the one I missed; my own check had stripped whitespace before comparing, which is exactly the leniency that hides this class. Re-ran it strictly over all 28 rows: every quote is a substring of design.md, with C-01 matching once its markdown blockquote markers are stripped.
+"""
+
+[[finding]]
+id = "F-16"
+status = "answered"
+severity = "minor"
+title = "C-23..C-26 are gated by PHASE-02/EN-1 although they are satisfied only in PHASE-01"
+detail = """
+commitment-ledger.toml:384, 410, 422 and 435 give `gated_by = ["PHASE-02/EN-1"]` to C-23, C-24, C-25 and C-26. Each of those rows is satisfied entirely inside PHASE-01 (PHASE-01/EX-9, EX-9, EX-10 and EX-1 respectively) and has no `needs` edges, so its relying phase is PHASE-01; PHASE-02/EN-1 is an entrance criterion of a phase the commitment never reaches and cannot gate it. lib:reference/commitment-ledger.md, authoring step 2 and the cross-check's "entry criteria" bullet: a `gated_by` exists for a `needs` edge that crosses phases, and "every `gated_by` names an entry criterion on the relying phase that actually gates the commitment". The other ten gated_by entries are correct: each row there has a PHASE-02 satisfaction site and/or a cross-phase needs edge. Fix: drop gated_by from C-23..C-26.
+"""
+disposition = "fix-now"
+response = """
+Taken: C-23, C-24, C-25 and C-26 lose `gated_by`, since each is satisfied entirely inside PHASE-01 and has no needs edge, so PHASE-02/EN-1 gated nothing. They were copied from the row template without the check. The ten that remain (C-03, C-08, C-11, C-13, C-14, C-18, C-19, C-20, C-21, C-28) each have a PHASE-02 satisfaction site or a cross-phase needs edge.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken: C-23, C-24, C-25 and C-26 lose `gated_by`, since each is satisfied entirely inside PHASE-01 and has no needs edge, so PHASE-02/EN-1 gated nothing. They were copied from the row template without the check. The ten that remain (C-03, C-08, C-11, C-13, C-14, C-18, C-19, C-20, C-21, C-28) each have a PHASE-02 satisfaction site or a cross-phase needs edge.
 """
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
