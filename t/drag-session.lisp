@@ -356,6 +356,39 @@ FORM, steps to POINT and is released; and, second, the tree before."
       (drop-sent wm seat point)
       (values (proxy-form wm) before))))
 
+(test a-grab-takes-focus
+  ;; A press that starts a drag is a press on that window, as a click is: the
+  ;; grabbed window is the focused one. For a float that is also what raises it,
+  ;; since floats stack by focus recency.
+  (dolist (command (list #'drag-resize #'drag-under-pointer))
+    (with-drag-session
+      (let* ((wm (grab-ready-wm :focus '(b)))
+             (seat (first (wm-seats wm))))
+        (is (eq (window-in wm 'b) (primary-focus wm)) "fixture: b has the focus")
+        (is (drag-p (grabbed wm seat command)))
+        (is (eq (window-in wm 'a) (primary-focus wm))
+            "~S did not take the focus of the window it grabbed" command)))))
+
+(test a-grab-of-a-float-takes-focus-and-raises-it
+  ;; f lies under g where they overlap. The grab at f's own corner takes the
+  ;; focus, and the focus is the stacking order among floats, so the point they
+  ;; share now hits f.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating '((f (0 0 1/2 1/2)) (g (1/4 1/4 1/2 1/2)))
+                              :focus '(g)))
+           (seat (first (wm-seats wm)))
+           (cell (current-cell wm))
+           (overlap '(300 . 200)))
+      (is (eq (window-in wm 'g) (hit-tile (cell-plan cell) overlap))
+          "fixture: g is the float on top")
+      (setf (seat-pointer-position seat) '(100 . 100))
+      (let ((*wm* wm))
+        (grab-sent wm seat #'drag-under-pointer)
+        (is (eq (window-in wm 'f) (primary-focus wm))
+            "the grab did not take the float's focus")
+        (is (eq (window-in wm 'f) (hit-tile (cell-plan cell) overlap))
+            "the grabbed float did not come to the front")))))
+
 (test a-press-of-drag-under-pointer-starts-a-swap-drag-on-the-window-under-the-pointer
   (with-drag-session
     (let* ((wm (grab-ready-wm))
