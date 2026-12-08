@@ -102,7 +102,7 @@ caller-owned memory, shared memory, and statx."))
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-camera
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
-   #:lifted-box #:floating-tile #:clamped-tile #:moved-box
+   #:lifted-box #:floating-tile #:moved-box
    #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
    #:active-occurrence

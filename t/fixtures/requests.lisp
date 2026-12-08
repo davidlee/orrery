@@ -149,6 +149,12 @@ kind and the key it failed on."
   (let ((text (second (first (calls-named :warning calls)))))
     (and text (every (lambda (fragment) (search fragment text)) fragments) t)))
 
+(defun quiet-p (calls)
+  "True when CALLS holds no report of a failure: no warning recorded, and no
+error let escape."
+  (and (null (calls-named :warning calls))
+       (null (calls-named :error calls))))
+
 (defun zoom-calls (calls)
   "The calls of CALLS that tell a client its zoom or make river draw a window
 fullscreen, in order."

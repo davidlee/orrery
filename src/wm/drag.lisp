@@ -66,41 +66,45 @@ rendered cell is not the current one, the stored plan is stale or shows a zoom
 
 ;;; Starting
 
-(defun site-kind (kind float-p)
-  "The kind of drag a request for KIND is over a site where FLOAT-P says the
-window under the pointer floats: a float is dragged, so it answers a swap
-request with a move, and it has no edge a resize can take, so a resize request
-stays one and dies for want of an edge."
-  (if (and float-p (eq :swap kind)) :move kind))
+(defun site-drag (plan window position request)
+  "The KIND and EDGES of the drag a REQUEST, :resize or :swap, makes at the site
+of WINDOW, grabbed at POSITION in PLAN, or NIL when the site has nothing for the
+request. A float is dragged, so a :swap request over one gives a :move, and it
+has no edge a resize can move, so a :resize over one gives nothing; a tiled
+window gives whichever drag the plan has something for, an edge for a resize and
+the window alone for a swap."
+  (when window
+    (if (eq :floating (plan-layer plan window))
+        (when (eq :swap request) (values :move nil))
+        (let ((edges (and (eq :resize request)
+                          (resize-edges plan window position))))
+          (when (or edges (eq :swap request))
+            (values request edges))))))
 
-(defun start-drag (seat kind)
-  "Start a drag of KIND for SEAT from the button press that runs (*PRESS*): set
-the seat's slot to the fresh drag, then send river op_start_pointer for it, as
-SEND-FOCUS writes state before its request. Every guard must hold, else NIL and
-nothing sent: the press is a button, the WM is unlocked, SEAT's slot is NIL and
-no seat of the WM holds a running drag, and SEAT's pointer is over a window of
-the current rendered plan. What kind of drag it is follows the pointer: a float
-moves, so a :swap request over one is a :move and it has no edge a :resize can
-take; a tiled window gives whichever drag the plan has something for, an edge
-for a resize and a window alone for a swap. The press is a press on that window,
-so it takes the focus, as a click does, whether or not a drag follows it: a
-float comes to the front, since floats stack by focus recency, and a press the
-gesture has nothing to do with is not a dead one. A call no button press began,
-from a key or the control socket, can never start one: it is refused."
+(defun start-drag (seat request)
+  "Start a drag of REQUEST, :resize or :swap, for SEAT from the button press that
+runs (*PRESS*): set the seat's slot to the fresh drag, then send river
+op_start_pointer for it, as SEND-FOCUS writes state before its request. Every
+guard must hold, else NIL and nothing sent: the press is a button, the WM is
+unlocked, SEAT's slot is NIL and no seat of the WM holds a running drag, and
+SEAT's pointer is over a window of the current rendered plan. What the site
+gives the gesture is SITE-DRAG's. The press is a press on that window, so it
+takes the focus, as a click does, whether or not a drag follows it: a float
+comes to the front, since floats stack by focus recency, and a press the gesture
+has nothing for is not a dead one. A call no button press began, from a key or
+the control socket, can never start one: it is refused."
   (let ((wm *wm*))
     (when (and (or (button-p *press*)
                    (refuse "orrery: a ~(~A~) drag starts only from a button binding."
-                           kind))
+                           request))
                (not (wm-locked-p wm))
                (null (seat-drag seat))
                (notany #'drag-running-p (wm-seats wm)))
       (multiple-value-bind (window cell plan position) (drag-start-site wm seat)
-        (let* ((float-p (and window (eq :floating (plan-layer plan window))))
-               (kind (site-kind kind float-p))
-               (edges (and (eq :resize kind) (not float-p)
-                           (resize-edges plan window position))))
+        (multiple-value-bind (kind edges)
+            (site-drag plan window position request)
           (click-focus seat window)
-          (when (if (eq :resize kind) edges window)
+          (when kind
             (setf (seat-drag seat)
                   (make-drag :kind kind :cell cell :window window :start position
                              ;; The press took the focus, so the rendered

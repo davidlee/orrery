@@ -12,10 +12,10 @@
                            (last-tree (plan-tree plan)) (point start))))
   "One pointer drag. KIND is :resize, :swap or :move; CELL is the cell it acts
 on, compared with EQ only; WINDOW is the grabbed window; START is where the
-button went down, (x . y); PLAN is the rendered plan at the grab, with its
-inputs; EDGES are the resize edges (see RESIZE-EDGES); LAST-TREE is the tree
-the drag last wrote, initially the plan's; POINT is START plus the latest
-delta."
+button went down, (x . y); PLAN is the plan of the state the grab leaves: the one
+it found, re-evaluated after the press took the focus the drag must survive;
+EDGES are the resize edges (see RESIZE-EDGES); LAST-TREE is the tree the drag
+last wrote, initially the plan's; POINT is START plus the latest delta."
   (kind nil :read-only t)
   (cell nil :read-only t)
   (window nil :read-only t)

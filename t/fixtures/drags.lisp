@@ -69,6 +69,10 @@ a grab here picks the :right edge, the divider between a and b.")
 (defparameter *grab-button* (parse-key "MouseRight")
   "The button the tests press to start a drag.")
 
+(defparameter *middle-float* '((f (1/4 1/4 1/2 1/2)))
+  "GRAB-READY-WM's :FLOATING for the float f over the middle of the cell, x 250
+to 750: it covers *GRAB-POINT* and the divider between a and b.")
+
 (defmacro with-drag-session (&body body)
   "Run BODY with the root keymap, cancel keys, minimum share, style and rules
 the drag session tests set themselves, never the shipped ones (STD-001)."

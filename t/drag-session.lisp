@@ -44,15 +44,21 @@ return SEAT's drag, which must have started."
       (is (drag-p (grabbed wm seat)) "the button press does not start"))))
 
 (test a-press-without-a-pointer-position-or-over-no-tile-starts-nothing
-  ;; EX-2 guards 4 and 5: a position, and a window under it.
+  ;; EX-2 guards 4 and 5: a position, and a window under it. A press over no
+  ;; window is no site at all: nothing to read a tile from, and nothing said
+  ;; about it.
   (with-drag-session
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm))))
-      (setf (seat-pointer-position seat) nil)
-      (is (null (calls-named :op-start-pointer (grab-sent wm seat))))
-      (setf (seat-pointer-position seat) '(-5 . -5))
-      (is (null (calls-named :op-start-pointer (grab-sent wm seat))))
-      (is (null (seat-drag seat)))
+      (dolist (command (list #'drag-resize #'drag-under-pointer))
+        (setf (seat-pointer-position seat) nil)
+        (is (quiet-p (grab-sent wm seat command)) "~S reported a press with no pointer"
+            command)
+        (setf (seat-pointer-position seat) '(-5 . -5))
+        (let ((sent (grab-sent wm seat command)))
+          (is (null (calls-named :op-start-pointer sent)))
+          (is (quiet-p sent) "~S reported a press over no tile" command))
+        (is (null (seat-drag seat))))
       (setf (seat-pointer-position seat) *grab-point*)
       (is (drag-p (grabbed wm seat)) "a pointer over a tile does not start"))))
 
@@ -369,6 +375,21 @@ FORM, steps to POINT and is released; and, second, the tree before."
         (is (eq (window-in wm 'a) (primary-focus wm))
             "~S did not take the focus of the window it grabbed" command)))))
 
+(test a-focus-change-after-the-grab-ends-the-swap-drag
+  ;; The grab's own focus write must not end the drag (A-GRAB-TAKES-FOCUS). A
+  ;; focus change the grab did not make must: the focus is a premise of the
+  ;; plan, and a swap drag acts on that plan.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))
+           (seat (first (wm-seats wm)))
+           (cell (current-cell wm))
+           (before (cell-tree cell)))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "no swap drag")
+      (let ((sent (drop-sent wm seat *over-b*
+                             (lambda () (click-focus seat (window-in wm 'b))))))
+        (is (eq before (cell-tree cell)) "the drop swapped after the focus moved")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))))))
+
 (test a-grab-of-a-float-takes-focus-and-raises-it
   ;; f lies under g where they overlap. The grab at f's own corner takes the
   ;; focus, and the focus is the stacking order among floats, so the point they
@@ -619,10 +640,6 @@ it has no mark to clear: it sets the request flag only."
 ;;; float blocks the tile beneath it, a :swap drag over one moves it, and no drag
 ;;; resizes one. In GRAB-READY-WM the float f covers the middle of the cell,
 ;;; *GRAB-POINT* and the divider between a and b included.
-
-(defparameter *middle-float* '((f (1/4 1/4 1/2 1/2)))
-  "GRAB-READY-WM's :FLOATING for the float f over the middle of the cell, x 250
-to 750.")
 
 (defparameter *left-of-the-float* '(100 . 300)
   "A point in a's tile that the float f of *MIDDLE-FLOAT* does not cover.")
