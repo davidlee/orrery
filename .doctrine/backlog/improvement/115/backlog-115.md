@@ -79,3 +79,13 @@ Open questions:
    `set_content_clip_box` clips only content. Which one a tile wants depends on
    where orrery's rings and tab bars live (chrome surfaces, so outside the
    window's own node).
+
+## Picked up
+
+Scoped as **SL-022** (2026-12-09). The design question it turns on is not the
+request — both clip requests are generated and callable, and a clip is rendering
+state, so it belongs beside `:position` in `render-operations` — but the two
+asymmetries it touches: chrome reads `window-drawn-rect` and grows past the tile
+today, and orrery's own hit test (`hit-tile`) reads the drawn rect. After the
+clip the painted extent is the placement; the hit rect stays on the drawn size
+until a probe says whether wlroots honours a clip in the hit test.

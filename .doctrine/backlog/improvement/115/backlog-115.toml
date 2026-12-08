@@ -5,10 +5,10 @@ id = 115
 slug = "render-trim-each-window-to-its-placement-with-a-clip-box"
 title = "Render: trim each window to its placement with a clip box"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-08"
-updated = "2026-12-09"
+updated = "2026-12-08"
 tags = ["area:plan", "area:protocol", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
@@ -36,3 +36,7 @@ target = "IMP-052"
 [[relation]]
 label = "related"
 target = "IMP-103"
+
+[[relation]]
+label = "related"
+target = "IMP-102"

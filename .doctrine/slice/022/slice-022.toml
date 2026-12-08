@@ -1,0 +1,68 @@
+id = 22
+slug = "clip-to-placement"
+title = "Clip each window to its placement, so a client that outgrows its tile is trimmed"
+status = "proposed"
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/geometry.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/*.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/*.lisp"
+intent = "design-target"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-004"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-115"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "IDE-021"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "IMP-052"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "IMP-102"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
