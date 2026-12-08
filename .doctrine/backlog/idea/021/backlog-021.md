@@ -287,8 +287,17 @@ Two things this pass settled, and one it exposed:
   takes a press today (an empty input region, `mem.orrery.chrome.roles`), so if
   strips become bars then *some* strip must be built to take a press.
 
-**Next unit, by the user's choice, is the bar** — a prototype run in the same
-informal style, before any slice. What it has to answer: whether the reserve
+**Next unit is SL-021, then the bar** (ordering corrected 2026-12-09 after a
+second opinion: SL-021 lands first, because it fixes today's nested-bar defect
+and leaves the bar prototype a working overlap oracle). The bar is then a
+prototype run in the same informal style, before any slice. What it has to
+answer, as amended by that review (notes.md, "Second opinion on the band
+sketch") — the band and the remaining content allocated together at `item-entries`
+with the child's tile split *before* the leaf insets; a band identity distinct
+from its label's (`(:bar :child item-id)` beside `(:bar container-id)`); each
+child band bound to that child's own tile and subtree with enclosing bars placed
+before the bars inside them; and one proved action (a press on a folded strip
+reopens its child) inside the keep-or-re-slice decision. Beyond those: whether the reserve
 becomes a list of bands or bars are placed per child; what a strip's label is
 when the child is a container (`tab-label`, "active window +N"); what a strip
 looks like at 14-28 px given the style's 7-a-side insets (the first pass

@@ -43,36 +43,26 @@ fresh-as-of: 2026-12-08 · design locked (stage plan) · ec3e0bcf
 - Audit: re-run `research/raw/probe-sl021-sweep.lisp` and
   `probe-sl021-holes.lisp` against landed code (design § Verification).
 
-## Bar-model dependency (2026-12-09, user's call: bar unit first)
+## Bar-model dependency (2026-12-09; superseded within the hour)
 
-The bar-per-child unit (IDE-021 v1, carded as IMP-116) runs **before** this
-slice. It changes what a placed bar is made from: bars become plan output — a
-band list per container entry, each band a rect, its owner entry and the
-children it labels — instead of the single `container-entry-reserve` a
-container has today.
+**First statement of the ordering was wrong — corrected, not amended.** The user
+first agreed the bar unit (IDE-021 v1 / IMP-116) should run before this slice,
+then reversed it after a second opinion: **this slice lands first**, and the bar
+prototype follows. Nothing was built against the first statement, so the cost is
+this paragraph.
 
-What survives unchanged: this design's decision, "an item starts painting at the
-lowest lower edge among the placed bars that hold it". It is stated over placed
-bars, and a band still carries its owner, so "holds it" still reads. `bar-drop`
-and the removal of `bar-seam` survive in shape.
+Consequence for this slice: none. The design and its verification basis stand as
+locked, and the ordering is the one its own § Code impact assumed (it rewrites
+`giving-way-edge`, `bar-seam` and `ring-strips` against today's one-bar-per-
+container model).
 
-What must be re-read when this slice resumes, and why:
-
-- **`bar-lower-edge` inputs.** A placed bar's painted box still comes from
-  `bar-box`, so the edge arithmetic stands; only the producer of the bar's rect
-  changes.
-- **The nested bar's first painted row** — the design says "its reserve top plus
-  the gap's first share". There will be no reserve for a band; it becomes the
-  band's rect top plus the share.
-- **The plan illustration's numbers** (rows 64/67, the clamped reserve): a band
-  carved before the leaf step gives the same rows for `tabbed`, so the shape is
-  expected to hold, but the numbers are stated against a reserve and must be
-  recomputed rather than assumed.
-- **§ Code impact**'s file list: `ring-strips` and `giving-way-edge` change
-  signature once (`bar` instead of `entry`+reserve), which the bar unit will
-  have already done in `chrome.lisp`.
-
-No phases exist yet (`plan` status), so the cost is a correction note at
-reconcile, not a re-plan. Do not resume this slice before the bar unit lands —
-re-baseline `research/` (`doctrine slice research 021`) at that point, since the
-probes reach `chrome.lisp`.
+Consequence for the bar unit, which is the reason for recording it here: it now
+inherits a landing rather than feeding one. When it lands, the band model must be
+reconciled against this design rather than beside it — `bar-lower-edge`'s inputs
+(a placed bar's painted box, and the *band's* rect top in place of a reserve), and
+"whose container holds ITEM" (a band keeps its owner, so a child band must be
+bound to its own child's tile and subtree, or "holds it" starts admitting items
+outside the band's layout). This slice's overlap oracle and its DEC-225 exemplars
+are the baseline the prototype measures itself against; do not re-baseline
+`research/` for it (the probes reach `chrome.lisp`, which the bar unit changes
+only afterwards).

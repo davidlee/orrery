@@ -201,3 +201,68 @@ Not yet probed, and deliberately left to the design: whether `tabbed` and a
 per-child band can both be produced by one trait (a band producer) without each
 rule declaring it, and what `show-mode`/DEC-146 does to bands under fullscreen
 (it hides container chrome; a band is not a container entry).
+
+## Second opinion on the band sketch (2026-12-09): four amendments, binding on the design
+
+Sequencing settled: **SL-021 lands first** (it fixes a real defect in nested tabs
+today and gives the prototype a working overlap oracle), then the band model is
+prototyped. The amendments below are constraints the prototype's `design.md` must
+answer *before* building; each came from reading the source, and each names a
+place where the sketch was silent rather than wrong.
+
+### 1. Evaluation allocates the band and the remaining content together
+
+`item-entries` is the right home. For an ordinary title bar, **split the child's
+tile before** the leaf insets or a nested rule run: a bar painted inside an
+otherwise unchanged tile covers client pixels while
+`chrome-fills-do-not-overlap` still passes, because that oracle compares chrome
+fills, not chrome against clients. For a folded strip, the band takes the tile
+and the client subtree is hidden — the strip's visibility follows the enclosing
+layout, independently of any client.
+
+The per-context opt-in should supply ordinary title bars centrally, so
+`master-stack` and the other rules keep emitting today's placements unchanged.
+The accordion needs an explicit way to ask for a strip.
+
+### 2. A band's identity is not its label's identity
+
+Keep `(:bar container-id)` for a tab bar; a parent's band over a child takes a
+distinct role, `(:bar :child item-id)`. An open tabbed child has both bands at
+once, and both would otherwise resolve to the container id and reconcile as one
+surface. The test: assert the keys differ in that case, alternate focus, and
+check any surviving band keeps its surface.
+
+### 3. Activation stays inside the keep-or-re-slice decision
+
+A visual pass may come first, but once a fold hides its client, directional focus
+skips that window and screen chrome passes presses through — so bars cannot take
+presses today. Prove **one** action before keeping the prototype: press a folded
+strip and expand its child, including a strip labelled `active window +N`. Buttons
+and minimise follow (IMP-118, IMP-117).
+
+### 4. Probe the transitions that replace geometry
+
+- `show-camera` must move bands with `run-h`.
+- `show-zoom` hides every container entry for both zooms, so a maximised title bar
+  (IMP-116) needs fresh geometry at the maximised bounds rather than none.
+- Fullscreen emits zero bands (DEC-146).
+- Restart: load a snapshot **written by v0** with the v0 config definition
+  retired. v0 saved `("ORRERY" "ACCORDION")`; a round-trip using the new built-in
+  symbol passes while old snapshots silently fall back to the default rule.
+
+### The live case to show first
+
+A tabbed child opening and folding inside an accordion under an opt-in
+`master-stack` context: both bars present when open; only the strip for that
+child when folded; pressing the strip reopens the child with no blank seam left
+behind.
+
+### Band ordering, and why DEC-224 needs a fresh check
+
+"Lowest lower edge among the placed bars that hold it" (SL-021's decision) assumes
+a bar sits **above** the content it governs. An accordion strip **below** its
+parent's open child breaks that if it inherits the parent's coverage: it could
+make the open child's ring give way to a bar far below it. Two rules follow, and
+they are geometry, not reconciliation — record them in the design, not after:
+bind each child band to **that child's own tile and subtree**, and place
+**enclosing bars before the bars inside them**.
