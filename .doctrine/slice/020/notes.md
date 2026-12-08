@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · audit → reconcile (RV-093 concluded) · 6d90c3b9
+fresh-as-of: 2026-12-08 · reconcile → done (REV-025 done) · 34d5e9f3
 
 ### Produced
 
@@ -17,13 +17,17 @@ fresh-as-of: 2026-12-08 · audit → reconcile (RV-093 concluded) · 6d90c3b9
 - RV-093 (audit ledger, ## Reconciliation Brief written); RV-091 done.
 - DEC-218, DEC-222 amended (user rulings on RV-093 F-9, F-2).
 - ISS-025 resolved; ISS-026 open (RV-093 F-7).
+- REV-025 done (ADR-004, SPEC-002, REQ-013 → in-progress); notes on
+  CPT-003, DEC-018, DEC-192, DEC-219; RV-093 ## Reconciliation Outcome.
 
 ### Learned
 
 - Property clauses can all hold while an invariant the design states in
   prose fails: "columns that fit never scroll" had no clause (RV-093 F-9).
+  → mem.pattern.orrery.prose-invariants-need-a-property-clause.
 - A root-only rule needs every root-replacing model path checked, not only
-  the rule-naming commands (RV-093 F-2; DEC-222 amended).
+  the rule-naming commands (RV-093 F-2). No memory: DEC-222 (amended) and
+  design § Where a rule reaches a container own it.
 - mem.pattern.orrery.live-session-checks — the session runs stable;
   inspect and hot-load through slynk under `call-in-wm`.
 
@@ -31,8 +35,6 @@ fresh-as-of: 2026-12-08 · audit → reconcile (RV-093 concluded) · 6d90c3b9
 
 - ASM-004 (single output; IMP-102).
 - REQ-013 criterion 3 (presets, per-column widths).
-- Reconcile per RV-093 ## Reconciliation Brief (design.md edits, selector
-  registry, REVs for ADR-004, CPT-003, SPEC-002, DEC-018, DEC-192, REQ-013).
 - Promote 6b8cc745..1d1825ad (`just promote`) — user's call, at close.
 
 ## Implementation run

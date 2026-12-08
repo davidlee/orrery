@@ -1,0 +1,46 @@
+memory_uid = "mem_01a253ae1b7e7d71a66f5ccb32afe633"
+memory_key = "mem.pattern.orrery.prose-invariants-need-a-property-clause"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Every invariant a design states in prose needs its own property clause"
+summary = "A property can pass every clause while a prose invariant fails; give each stated invariant a clause and a wrong candidate it rejects"
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = []
+globs = ["t/properties.lisp"]
+commands = []
+tags = ["testing", "properties"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "59d97c6546d96a334a938272fb6311013ba9ec1a"
+ref_name = ""
+checkout_state_id = "8da3ace5ee6194168a830eebdac232caf9af31337f08c525b28a319a360d6fe5"
+base_commit = "56cd9779f0128809fe0851c6d56c148957e05cc4"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-093"
+
