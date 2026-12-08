@@ -73,6 +73,11 @@
         socat # orrery CLI: talks to the control socket (SL-011)
         jq # orrery CLI: formats replies (SL-011)
         shellcheck # just lint: checks bin/orrery (CHR-021)
+
+        # agents want python
+        python314
+        pyright
+        ruff
       ]);
 
     # Set explicitly: dev-envs builds a buildEnv, so no setup hook runs.
@@ -144,6 +149,14 @@
         passthru.devEnv = {
           env = projectEnv pkgs; # set in every jail, form and shell
           hostEnv = []; # names forwarded from the launch environment when set
+          # Bound into every dev-envs jail: agents edit the live config.
+          mounts = [
+            {
+              from = "$HOME/.config/orrery";
+              to = "~/.config/orrery";
+              mode = "rw";
+            }
+          ];
         };
       };
     });
