@@ -35,9 +35,10 @@ operation after `:position`:
 ```
 
 that is, the tile expressed relative to the window's own origin — the only
-frame the protocol accepts. `x`/`y` go negative when the client is larger than
-the tile (the growth that spills) or when the client is smaller and the tile
-starts above-left of it (harmless: the box is larger than the content).
+frame the protocol accepts. `x`/`y` go negative when the client is *smaller*
+and the tile starts above-left of it (harmless: the box is then larger than the
+content, a no-op clip). An outgrown axis gives 0: `align` centres only a client
+that fits, and places a larger one at the tile's origin.
 
 `send-operation` (`src/wm/wm.lisp:581`) gains its case beside `:position`:
 `(:clip (apply #'river-window-v1-set-clip-box (window-proxy window) arguments))`.

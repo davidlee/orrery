@@ -4,8 +4,8 @@ schema_version = 1
 lifespan = "semantic"
 memory_type = "fact"
 status = "active"
-title = "A client is not clipped to its placement: chrome, shadows and hits must follow the size the client reports"
-summary = "A client that will not shrink below its own minimum keeps drawing past the placement river was given; anything drawn round a window (rings, shadows, hit tests) must read placement-rect unioned with the reported size — but that reported size is not a minimum, which comes only from river_window_v1.dimensions_hint."
+title = "A client outgrows its placement: render clips it, but its hit test does not"
+summary = "Render clips every visible window to its placement; chrome reads the placement, while hit testing reads the client's own extent, which river does not clip."
 created = "2026-12-08"
 updated = "2026-12-08"
 
