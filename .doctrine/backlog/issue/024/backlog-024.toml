@@ -5,10 +5,10 @@ id = 24
 slug = "chrome-fills-do-not-overlap-fails-at-1000-trials-on-some-seeds-its-band-reach-guard-is-seed-marginal"
 title = "chrome-fills-do-not-overlap fails at 1000 trials on some seeds; its band reach guard is seed-marginal"
 kind = "issue"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "triaged"
+resolution = ""
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-08"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
