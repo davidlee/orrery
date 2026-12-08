@@ -1,0 +1,419 @@
+id    = 98
+slug  = "plan-review-of-sl-021-commitments"
+title = "Plan review of SL-021 — commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "plan-author"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Examined, in this order: lib:reference/commitment-ledger.md (Plan review + Authoring procedure + Variances/Refresh); design.md in full (all five sections, lines 1-340, including the revision-60 sec-tests/sec-impact text); commitment-ledger.toml (22 commitments, 5 [[extracted]], 13 [[proof]]); plan.toml (PHASE-01 EN-1..3/EX-1..8/VT-1..3/VA-1..4, PHASE-02 EN-1..3/EX-1..7/VT-1/VA-1..5). Checked: quote fidelity mechanically (every quote tested for verbatim occurrence in design.md; all 22 exact, C-01's blockquote markers stripped as permitted -- no finding); coverage mechanically (all 15 exit criteria claimed by at least one satisfied_by; all 13 verification criteria appear in exactly one [[proof]] and every proved criterion exists; all needs/gated_by targets exist; needs acyclic); [[extracted]] fingerprints compared against `doctrine design show 21 --format prompt` -- all five sections current at revision 60, so the ledger is not stale (no finding); criterion wording against quote row by row; verdicts and notes. 13 findings raised (F-1..F-13), 5 major, 8 minor. Could not check, and did not: whether pre-existing tests in t/chrome.lisp actually exercise giving-way-edge's nil/empty-match path and the one-bar boundary geometry (I grepped only for the name `giving-way-edge` in t/chrome.lisp -- no hits, so the tests reach the rule only indirectly; I did not read the tests' assertions), so F-5's and F-1's strength rests on the criteria's and proofs' wording rather than on test content; the truth of the design's measured numbers and design-time scans; whether `barred-plan`/`barred-style` and `screen-fill-rects`/`visible-chrome` sit where the design says; phase order, phase sizing, and whether each VERIFICATION test_file can reach what it needs (sequencing reviewer's charter); and rust-side CLI behaviour beyond the raise/conclude verbs. Test and source files were not read beyond the one grep, and no file was edited: my only writes are these findings.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-021"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-01/EX-1 and EX-2 are proven only by a signature regex; bar-seam's absence is proven by nothing"
+detail = '''commitment-ledger.toml:359-361 records the only proof of PHASE-01/EX-1 and EX-2: VT-3, whose evidence is keywords = ["bar-lower-edge", "giving-way-edge"] plus patterns = ["^\\(defun giving-way-edge \\(item top bars\\)"] (plan.toml:53). That is a syntactic floor: it shows two names exist and a lambda-list shape, not what the rule returns. EX-1 (plan.toml:40) binds "returns the lowest lower edge among the bars that hold ITEM and whose box reaches below TOP, or nil when none matches"; no proof exercises that. Worse, EX-2's first clause "`bar-seam` is gone from `src/`; nothing else reads either (`rg`)" (plan.toml:41) has no proof at all: VT-3 checks presence of other names, never absence of `bar-seam`, and an unused leftover defun compiles warning-free under POL-001, so nothing fails. The design's removal of the seam (design.md:125-126, 68) is thus verified by nothing. C-01, C-05, C-06, C-09, C-15 and C-17 (commitment-ledger.toml:30-40, 83-97, 99-110, 149-160, 254-264, 286-296) all rest on EX-1 or EX-2 and are marked verdict = "proportionate"; per lib:reference/commitment-ledger.md ("weak — the proof does not exercise the commitment, e.g. a keyword floor standing in for behaviour") they are weak, and EX-2 needs an added absence check (e.g. an `rg` VA) before audit can accept it. Cited: design.md:125-126, plan.toml:41,53, commitment-ledger.toml:359-361,30-40,99-110.'''
+disposition = "fix-now"
+response = """
+Taken, and the fix is two-sided. VT-1 now proves PHASE-01/EX-1 as well as EX-4, because the two new
+tests do exercise what the rule returns (cut to row 28, the cut clearing the dropped bar's box, the
+cut path) rather than its signature. EX-2 gains VA-6, an absence check: `rg -n bar-seam src` prints
+nothing. You are right that an unused leftover `defun` compiles warning-free under POL-001, so
+presence-only evidence could not carry a removal. With both criteria genuinely exercised, C-01,
+C-05, C-06, C-09, C-15 and C-17 stay `proportionate` rather than weak — the floor complaint no
+longer describes what proves them.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken, and the fix is two-sided. VT-1 now proves PHASE-01/EX-1 as well as EX-4, because the two new
+tests do exercise what the rule returns (cut to row 28, the cut clearing the dropped bar's box, the
+cut path) rather than its signature. EX-2 gains VA-6, an absence check: `rg -n bar-seam src` prints
+nothing. You are right that an unused leftover `defun` compiles warning-free under POL-001, so
+presence-only evidence could not carry a removal. With both criteria genuinely exercised, C-01,
+C-05, C-06, C-09, C-15 and C-17 stay `proportionate` rather than weak — the floor complaint no
+longer describes what proves them.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = """Missed commitment: "Why the drop stays bounded" (design.md:148-156) has no row, and no criterion protects bar-box's bottom"""
+detail = """design.md:148-156 states `bar-box` "moves a bar's top down by its drop but sets its bottom at `reserve bottom + before + O` ... **A drop moves a bar's top, never its lower edge**; a dropped bar is shorter, not lower ... so every candidate edge is at most that row plus `O`: **`0 ≤ drop ≤ O`**". That is an implicit must-not-change: the whole give-way rule is only correct while `bar-box` keeps that bottom formula, and the bound on drop is what keeps a dropped bar from painting over the row it gave way to. It appears in no [[commitment]] row — no quote in commitment-ledger.toml covers design.md:148-156 or the phrase "drop". Nor does any exit criterion protect it: PHASE-01/EX-6 (plan.toml:45) only bounds which *paths* may change, and `bar-box` lives inside an allowed path (`src/model/chrome.lisp`), so an implementer who made a dropped bar shorter *and lower* (e.g. shifting the box down with the drop, a natural misreading of "drop") would satisfy EX-6, and only VA-1's single measured geometry (plan.toml:54) — a single exemplar — would notice. Add a row quoting design.md:150-156 and a criterion that asserts the bound (the exemplar's `(:bar 2)` box `(5 27 990 1)` with drop 2 is the only current witness; say so)."""
+disposition = "fix-now"
+response = """
+Taken. EX-9 now binds the shapes the rule's *inputs* depend on, and the first is exactly this: `bar-
+box` keeps setting a bar's bottom at the reserve bottom plus `before` plus `O`, so a drop moves a
+bar's top and never its lower edge, with `0 <= drop <= O`. VA-5 reads the formula in place and VA-1
+keeps the exemplar's bar 2 box `(5 27 990 1)` as the witness — the only measurement that would catch
+a box shifted down. C-23 quotes design.md:148-156.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken. EX-9 now binds the shapes the rule's *inputs* depend on, and the first is exactly this: `bar-
+box` keeps setting a bar's bottom at the reserve bottom plus `before` plus `O`, so a drop moves a
+bar's top and never its lower edge, with `0 <= drop <= O`. VA-5 reads the formula in place and VA-1
+keeps the exemplar's bar 2 box `(5 27 990 1)` as the witness — the only measurement that would catch
+a box shifted down. C-23 quotes design.md:148-156.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "Missed commitment: what the two callers pass `giving-way-edge` (design.md:89-95, 97-101, 66) is bound by no criterion"
+detail = """design.md:89-95 (the call graph) fixes both call sites: `bar-drop` "calls with reserve top + before, the bars placed so far" and `ring-strips` "calls with border box top, every placed bar". design.md:97-99 adds the premise the max relies on: "`placed-bars` walks the container entries in pre-order, so every bar that can hold a nested bar is placed before it and is among the bars `bar-drop` passes". design.md:66 defines the `first painted row` argument ("for a nested bar, its reserve top plus the gap's first share"). None of this is in a [[commitment]] row: C-05 (commitment-ledger.toml:83-97) quotes design.md:97-101 but lists only PHASE-01/EX-1, which binds `giving-way-edge`'s own result, and its `how` claims only order-independence. PHASE-01/EX-2 (plan.toml:41) touches the call sites only to remove the style argument. So an implementation that passed a truncated bar list from `bar-drop` (only the immediate parent) or a different `top` would satisfy every named criterion except VA-1's single measured geometry (plan.toml:54). Also unrowed from the same subsection: the target code block design.md:105-123 (the `placed-bar-box` destructuring, the `< top edge` strictness, the `inside-p`/`container-entry-container` guard) — C-01/C-09 hold its semantics, but the ledger never quotes what the design put in code."""
+disposition = "fix-now"
+response = """
+Taken. EX-9's second half fixes both call sites: `bar-drop` passes the reserve top plus `before` and
+the bars placed so far, `ring-strips` the border box top and every placed bar. VA-5 reads both. C-24
+quotes design.md:87-101 including the pre-order premise the maximum relies on, and the design's own
+code block now sits inside that quote rather than resting on C-01 and C-09 by inference.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken. EX-9's second half fixes both call sites: `bar-drop` passes the reserve top plus `before` and
+the bars placed so far, `ring-strips` the border box top and every placed bar. VA-5 reads both. C-24
+quotes design.md:87-101 including the pre-order premise the maximum relies on, and the design's own
+code block now sits inside that quote rather than resting on C-01 and C-09 by inference.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = 'Missed commitment: the ISS-006 ruling "with no floor" (design.md:317) is in no row and no criterion forbids a floor'
+detail = """design.md:317: "- **ISS-006 ruling.** Satisfied: the shape is made harmless, with no floor." That is a binding constraint on the solution — the defect is fixed by stating giving way against placed boxes, not by introducing a minimum size/floor — and it is the design's own statement of what ISS-006's remedy is and is not. It appears in no [[commitment]] row (commitment-ledger.toml has rows for the ADR-003, SL-005, DEC-040 and POL/STD bullets of the same list, at C-15..C-18, and none for design.md:317) and in no exit criterion in plan.toml. A floor (e.g. clamping the outer band to a minimum row count) would be an obvious alternative fix for ISS-006/ISS-024, and no criterion, VT or VA in either phase would fail if an implementer added one. Add a row quoting design.md:317 and a criterion asserting no floor/minimum was introduced."""
+disposition = "fix-now"
+response = """
+Taken, and it earned a criterion of its own rather than riding another: EX-10 says no floor or
+minimum row count enters the giving-way path, VA-5 greps for one, and C-25 quotes design.md:317.
+Your reasoning is why it matters — a floor is an obvious alternative remedy for ISS-006/ISS-024 and
+nothing in the plan would have failed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken, and it earned a criterion of its own rather than riding another: EX-10 says no floor or
+minimum row count enters the giving-way path, VA-5 greps for one, and C-25 quotes design.md:317.
+Your reasoning is why it matters — a floor is an obvious alternative remedy for ISS-006/ISS-024 and
+nothing in the plan would have failed.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = """EX-4's "every pre-existing pure chrome test passes unmodified" half is proven by nothing, and C-10 rides it verbatim"""
+detail = """PHASE-01/EX-4 (plan.toml:43) has two halves: the two new tests state the shapes, and "every pre-existing pure chrome test passes unmodified (invariant 4)". Its only proof, PHASE-01/VT-1 (commitment-ledger.toml:351-353), expects "both new pure tests exist under the nested-bars section and pass" with keywords naming only the two new test functions (plan.toml:51). The unmodified half is unproven: a "green unit suite" (EX-7, VA-4) is satisfied just as well by editing an existing test, and nothing checks that `t/chrome.lisp`'s existing give-way tests are unchanged — PHASE-01/VA-3 only bounds file paths, not their contents. This matters because design.md:176-179 states invariant 4 as the safety argument for the whole change ("With one bar above, the rule gives the same edge as the seam band whenever the item's top lies in that band, and nil when the top lies on or below the lower edge. Every existing pure chrome test passes unchanged"), and C-10 (commitment-ledger.toml:162-175) claims that entire quote with satisfied_by EX-4 alone, `how` = "EX-4 requires every pre-existing pure chrome test to pass unmodified". The semantic half of invariant 4 — same edge, nil on or below the lower edge — has no assertion anywhere; it is carried only by the pre-existing tests, whose coverage of the boundary is unstated. Either name the existing tests that pin the boundary in the criterion or add the assertion, and set C-10 to weak/deferred accordingly."""
+disposition = "fix-now"
+response = """
+Taken on both halves. VA-7 checks the phase's diff to `t/chrome.lisp` is additions plus the ISS-006
+test reading the fixture, so a green suite can no longer satisfy the unmodified half by editing a
+test. For the semantic half I took your first option rather than adding an assertion: EX-4 names the
+two existing tests that pin the boundary — `a-nested-bar-on-the-seam-gives-way-to-the-outer-bar` and
+`a-descendant-window-off-the-seam-does-not-give-way` — and C-10's `how` cites them. They are the
+seam-agreement witnesses invariant 4 speaks of.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken on both halves. VA-7 checks the phase's diff to `t/chrome.lisp` is additions plus the ISS-006
+test reading the fixture, so a green suite can no longer satisfy the unmodified half by editing a
+test. For the semantic half I took your first option rather than adding an assertion: EX-4 names the
+two existing tests that pin the boundary — `a-nested-bar-on-the-seam-gives-way-to-the-outer-bar` and
+`a-descendant-window-off-the-seam-does-not-give-way` — and C-10's `how` cites them. They are the
+seam-agreement witnesses invariant 4 speaks of.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = 'Missed commitment: "Empty is nil" (design.md:145-146) has no row'
+detail = '''design.md:145-146: "- **Empty is nil.** `(loop … maximize …)` yields 0 on no match, which drops every bar; collect, then reduce only when something matched." This is an explicit implementation constraint (the collect-then-reduce shape, and the reason for it) and it appears in no [[commitment]] row — C-01 (commitment-ledger.toml:30-40) quotes the overview rule only; C-05 (83-97) quotes order-independence only. The criterion does carry it: PHASE-01/EX-1 (plan.toml:40) says "edges collected, then reduced, so an empty match yields nil and no bar drops (design § The rule, \"Empty is nil\")". So the trap the design explicitly warns about is bound by a criterion but the ledger's coverage map does not record it; @audit reads rows, not every criterion's inline citations, so the row set under-reports sec-rule by one commitment. Add a row quoting design.md:145-146, satisfied_by PHASE-01/EX-1.'''
+disposition = "fix-now"
+response = """
+Taken: C-26 quotes design.md:145-146, satisfied by PHASE-01/EX-1, which already required the
+collect-then-reduce shape. The row set now reports sec-rule completely.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken: C-26 quotes design.md:145-146, satisfied by PHASE-01/EX-1, which already required the
+collect-then-reduce shape. The row set now reports sec-rule completely.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "Accepted non-claims (design.md:193-198, 338-339) are recorded in no row, so they read as extraction gaps"
+detail = """design.md:193-198: "A level skipped ... A bar whose box clamps to nothing is not placed, so what lies under it gives way to the bars above it. Neither case needs code of its own. No pure test or fixed exemplar states them; the property's random trials may reach them, and that is accepted, not claimed as coverage." design.md:338-339 repeats it for the boundary conditions. Two things go unrowed: (i) an accepted non-claim, which lib:reference/commitment-ledger.md ("coverage") makes a first-class ledger item precisely so that @audit does not read it as an extraction gap or as scope drift; (ii) the binding "Neither case needs code of its own" — an implementer who added a level-skipped special case would satisfy every criterion in plan.toml. No row in commitment-ledger.toml quotes design.md:181-198 or 338-339."""
+disposition = "fix-now"
+response = """
+Taken as a recorded non-claim rather than as a gap: C-27 quotes the passage, carries `satisfied_by =
+[]` and `verdict = "deferred"` with a note saying audit reads it as deliberate — no fixed exemplar
+states a skipped level or a bar clamped to nothing, and neither needs code of its own.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken as a recorded non-claim rather than as a gap: C-27 quotes the passage, carries `satisfied_by =
+[]` and `verdict = "deferred"` with a note saying audit reads it as deliberate — no fixed exemplar
+states a skipped level or a bar clamped to nothing, and neither needs code of its own.
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "C-04 quotes a mid-sentence fragment whose last line binds work EX-6 does not cover"
+detail = """
+commitment-ledger.toml:74-77 quotes design.md:75-77: "and `ring-strips` change only their calls. Nothing the appliers read changes shape. The tests, the property's exemplars and seed, the docstrings that". Three problems. (1) The quote begins mid-sentence ("and ...") and ends mid-sentence ("... the docstrings that"), so neither boundary is a design statement and the reader cannot tell what the row binds. (2) Its last sentence tail belongs to a different proposition -- design.md:76-78's "The tests, the property's exemplars and seed, the docstrings that still describe a seam band, and SL-005's design wording are listed in section Code impact" -- which EX-6 (plan.toml:45, a path bound) does not bind. (3) The clause the row actually intends, "Nothing the appliers read changes shape" (design.md:75-76), is stated again at design.md:301-302 ("Nothing outside the model layer and its tests changes; the appliers read the same chrome items as before") and that occurrence is also unquoted. Quote design.md:75-76 whole (or 301-302) and let the tests/exemplars sentence be claimed where it belongs.
+"""
+disposition = "fix-now"
+response = """
+Taken. C-04 now quotes one complete sentence, "Nothing the appliers read changes shape.", with its
+line break as written. The tests/exemplars/prose sentence you identified belongs to § Code impact
+and is claimed there by C-14.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken. C-04 now quotes one complete sentence, "Nothing the appliers read changes shape.", with its
+line break as written. The tests/exemplars/prose sentence you identified belongs to § Code impact
+and is claimed there by C-14.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = """design.md:68's "the property's reach helpers still derive it, deliberately" is a must-not-change with no criterion, and C-16 claims it via a notes criterion"""
+detail = """
+design.md:68 (the seam term) ends: "After this design `src/` computes it nowhere; the property's reach helpers (`window-top-under-bar-p` and its predicates) still derive it, deliberately, to describe the shapes DEC-225 keeps counting". Two binding statements there. (i) "`src/` computes it nowhere" is only half-bound: PHASE-01/EX-2 (plan.toml:41) removes `bar-seam` but nothing asserts that the new `giving-way-edge` computes no seam. (ii) "the property's reach helpers ... still derive it, deliberately" is a must-not-change on `t/properties.lisp`, a file PHASE-02 actively edits (plan.toml:72-78). It appears in no [[commitment]] row that binds it: C-16 (commitment-ledger.toml:266-284) quotes the sec-impact sentence about the seam staying "as the test-side term the property's reach helpers use", but its satisfied_by is PHASE-02/EX-7 alone -- a notes-recording criterion about SL-005's prose paragraph (plan.toml:78) -- so the code constraint is claimed by a criterion that only writes down an obligation. PHASE-02/EN-2 mentions the predicates at entrance (plan.toml:67) but entrance criteria are not satisfaction sites and `satisfied_by` may not cite them. Nothing would notice an implementer rewriting `window-top-under-bar-p` to read placed boxes, which would silently change what the reach counters count.
+"""
+disposition = "fix-now"
+response = """
+Taken. PHASE-02/EX-8 binds it — the reach helpers still derive the seam as the test-side term while
+`src/` computes it nowhere — with VA-6 reading the phase's diff to `window-top-under-bar-p` and its
+predicates. C-16 gains EX-8 alongside EX-7, so the code constraint is no longer claimed by a notes
+criterion.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken. PHASE-02/EX-8 binds it — the reach helpers still derive the seam as the test-side term while
+`src/` computes it nowhere — with VA-6 reading the phase's diff to `window-top-under-bar-p` and its
+predicates. C-16 gains EX-8 alongside EX-7, so the code constraint is no longer claimed by a notes
+criterion.
+"""
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "minor"
+title = 'C-19/C-20 are marked proportionate although the design says "at audit"; no note records the audit re-run'
+detail = """
+C-19 (commitment-ledger.toml:312-323) and C-20 (325-336) quote design.md:332-333, whose every instance reads "at audit, `research/raw/probe-sl021-sweep.lisp` against the landed code ... 0 overlaps" / "at audit, `research/raw/probe-sl021-holes.lisp` ... 0 unpainted rows", mode agent. Both rows are verdict = "proportionate" with satisfied_by PHASE-02/EX-5, which runs the probes against the PHASE-02 tip and records the count in notes.md (plan.toml:76). PHASE-02 running them early is a reasonable realisation, but the design's obligation is an audit-time re-run against the landed code, and no `note` records that. The ledger is what @audit reads: with two rows marked proportionate and no note saying "proved at PHASE-02 tip, re-run at audit", audit has no recorded obligation to re-run either probe after further phases land (plan.toml:24-25 states it in the plan preamble, but not in the ledger that survives into audit). Either add a note naming the audit re-run to both rows, or set them deferred with the note lib:reference/commitment-ledger.md requires for deferred ("note says where and why").
+"""
+disposition = "fix-now"
+response = """
+Taken: C-19 and C-20 keep `proportionate` but now carry a note saying PHASE-02/EX-5 runs the probes
+against that phase's tip while the design's obligation is an audit-time re-run against landed code,
+which audit repeats and records. The ledger is what audit reads, so the obligation now lives there
+rather than only in the plan's preamble.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken: C-19 and C-20 keep `proportionate` but now carry a note saying PHASE-02/EX-5 runs the probes
+against that phase's tip while the design's obligation is an audit-time re-run against landed code,
+which audit repeats and records. The ledger is what audit reads, so the obligation now lives there
+rather than only in the plan's preamble.
+"""
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "minor"
+title = "C-12: EX-4 binds test 2 only by name, weaker than the quote's enumerated no-gap assertions"
+detail = """
+C-12 (commitment-ledger.toml:191-215) quotes both pure tests including test 2's assertions: design.md:257-260 "with `rows-covered`, the rows from the outer bar's top to b's inner ring are all painted in a column through the bars, none missing (ASM-005's pinned example)". The criterion it names, PHASE-01/EX-4 (plan.toml:43), specifies test 1's assertions in detail ("cut to row 28, outer band gone, the cut clearing the dropped bar's box, and no fill overlap through the shared oracle") but test 2 only as "`a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted` (ASM-005's pinned example)". So the quote binds more than the criterion: nothing in plan.toml requires `rows-covered`, the range from the outer bar's top to b's inner ring, the single column through the bars, or "none missing". The only other carrier is PHASE-02/VA-1-free: PHASE-01/VA-1 (plan.toml:54) pins measured geometry, not the gap assertions. Restate test 2's assertions in EX-4 (or add a criterion) so the no-gap commitment is bound by words, not by the name of an invariant.
+"""
+disposition = "fix-now"
+response = """
+Taken: EX-4 now states test 2's assertions in words — with `rows-covered`, the rows from the outer
+bar's top to b's inner ring all painted in a column through the bars, none missing — instead of
+citing ASM-005's pinned example by name.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken: EX-4 now states test 2's assertions in words — with `rows-covered`, the rows from the outer
+bar's top to b's inner ring all painted in a column through the bars, none missing — instead of
+citing ASM-005's pinned example by name.
+"""
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = 'C-18 claims STD-001/STD-002 ("read no config") through criteria that never mention them'
+detail = """
+C-18 (commitment-ledger.toml:298-310) quotes design.md:319-321: "**POL-001, POL-002, STD-001-003, CHR-027.** Zero warnings, the perturbation run green, tests that supply their own style and read no config, shared fixtures in `t/fixtures/`, and no added trials." Its satisfied_by is PHASE-01/EX-7, PHASE-02/EX-3 and PHASE-02/EX-6. Those carry "zero warnings" and "the perturbation run green" (EX-7/EX-6, plan.toml:46,77) and "no added trials" (EX-3, plan.toml:74). Nothing in them carries "tests that supply their own style and read no config" (STD-001) or "shared fixtures in `t/fixtures/`" as a standing requirement: the row's `how` asserts both ("both phases' tests supply their own style and read no config (STD-001, STD-002) with shared fixtures (STD-003)") but no criterion in plan.toml mentions STD-001, and STD-003 appears only inside EX-3/EX-8, which name particular fixtures, not the rule. design.md:203-205 states the same STD-001 duty separately ("Nothing reads the user's config") and that passage is also unrowed. Either name a criterion that binds STD-001/STD-002 or downgrade the row to weak/deferred with a note that standards compliance is audited, not criterion-bound.
+"""
+disposition = "fix-now"
+response = """
+Taken: STD-001 and STD-002 now have a criterion that mentions them, since EX-4 requires each pure
+test to supply the style it reads and read no config; C-18 gains EX-4. STD-003 was already bound by
+EX-3 and EX-8, which name the fixtures.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken: STD-001 and STD-002 now have a criterion that mentions them, since EX-4 requires each pure
+test to supply the style it reads and read no config; C-18 gains EX-4. STD-003 was already bound by
+EX-3 and EX-8, which name the fixtures.
+"""
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "minor"
+title = 'C-14 is a two-phase "summary" row that needs a later-phase commitment'
+detail = """
+C-14 (commitment-ledger.toml:236-252) is a summary row -- its own note says "a summary of commitments already extracted, not a new one" -- yet it is kind = "explicit" and in the governing set, with satisfied_by spanning both phases ("PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-02/EX-1", "PHASE-02/EX-3") and needs = ["C-01", "C-06", "C-11", "C-13"]. That breaks lib:reference/commitment-ledger.md's authoring rule that "a commitment's phase is never earlier than any commitment it needs": C-14 claims satisfaction on four PHASE-01 criteria while needing C-13, which is only satisfied in PHASE-02 (commitment-ledger.toml:217-234). It also double-counts coverage -- PHASE-01/EX-1 is claimed by C-01, C-05, C-07, C-09, C-15, C-17 and again by C-14 -- so a reader cannot tell which row owns a criterion. Either drop C-14 and let its table cells be claimed where they are extracted, or keep it as one row per design statement with no needs edges into a later phase. (Borderline with the sequencing reviewer's charter; raised here because it is a ledger-internal inconsistency, not a phase-order judgement about plan.toml.)
+"""
+disposition = "fix-now"
+response = """
+Taken. C-14 keeps its summary role with `satisfied_by` untouched but loses the `needs` edges into
+later phases: its note says the table restates rows already extracted, so the dependencies live on
+C-01, C-06, C-11 and C-13 themselves. C-12 also lost its `needs` edge on C-11 for the same reason —
+both are satisfied by PHASE-01/EX-3, so the fixtures it reads are the same criterion, not an earlier
+commitment. The forward-needs rule now passes mechanically: no edge points at a phase later than the
+relying row.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Taken. C-14 keeps its summary role with `satisfied_by` untouched but loses the `needs` edges into
+later phases: its note says the table restates rows already extracted, so the dependencies live on
+C-01, C-06, C-11 and C-13 themselves. C-12 also lost its `needs` edge on C-11 for the same reason —
+both are satisfied by PHASE-01/EX-3, so the fixtures it reads are the same criterion, not an earlier
+commitment. The forward-needs rule now passes mechanically: no edge points at a phase later than the
+relying row.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
