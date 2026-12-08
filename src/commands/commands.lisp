@@ -557,10 +557,11 @@ DOCSTRING describes the family in terms of SIDE."
 call and the pointer is over a window of the layout on screen."
   (start-drag (current-seat) :resize))
 
-(defcommand drag-swap ()
-  "Swap the window under the pointer with the window it is released over, by
-dragging, when a button press began this call and the pointer is over a window
-of the layout on screen."
+(defcommand drag-under-pointer ()
+  "Drag what is under the pointer, when a button press began this call: a
+floating window moves with it, a tiled one swaps with the window it is released
+over. No drag starts without such a press, or over no window of the layout on
+screen."
   (start-drag (current-seat) :swap))
 
 ;;; The context and window parameter types. A parsed (:id ID) resolves to the
@@ -994,7 +995,7 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+Tab" switch-window)
 
   ("Super+Shift+Tab" swap-last)
-  ("Super+MouseLeft" drag-swap)
+  ("Super+MouseLeft" drag-under-pointer)
   ("Super+MouseRight" drag-resize)
   ("Super+Shift+q" close-window)
   ("Super+Escape" *passthrough-keymap*)

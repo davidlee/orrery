@@ -1204,7 +1204,7 @@ x, and a trailing blank one."
   ;; RV-064 F-1 (C-17, C-98): the socket, or a key, can never start a drag.
   (let ((wm (refusal-wm)))
     (is-refused-unchanged wm "button binding" #'drag-resize)
-    (is-refused-unchanged wm "button binding" #'drag-swap)))
+    (is-refused-unchanged wm "button binding" #'drag-under-pointer)))
 
 ;;; Shell commands
 

@@ -99,7 +99,7 @@ return SEAT's drag, which must have started."
                  (rendered wm))))
         (zoom-a :on)
         (is (plan-zoom (cell-plan (current-cell wm))) "the plan shows no zoom")
-        (dolist (command (list #'drag-resize #'drag-swap))
+        (dolist (command (list #'drag-resize #'drag-under-pointer))
           (is (null (calls-named :op-start-pointer (grab-sent wm seat command)))
               "~S started under a zoom" command)
           (is (null (seat-drag seat))))
@@ -352,15 +352,15 @@ FORM, steps to POINT and is released; and, second, the tree before."
     (let* ((wm (grab-ready-wm :form form))
            (seat (first (wm-seats wm)))
            (before (proxy-form wm)))
-      (grabbed wm seat #'drag-swap)
+      (grabbed wm seat #'drag-under-pointer)
       (drop-sent wm seat point)
       (values (proxy-form wm) before))))
 
-(test a-press-of-drag-swap-starts-a-swap-drag-on-the-window-under-the-pointer
+(test a-press-of-drag-under-pointer-starts-a-swap-drag-on-the-window-under-the-pointer
   (with-drag-session
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
-           (sent (grab-sent wm seat #'drag-swap))
+           (sent (grab-sent wm seat #'drag-under-pointer))
            (drag (seat-drag seat)))
       (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
       (is (drag-p drag))
@@ -373,7 +373,7 @@ FORM, steps to POINT and is released; and, second, the tree before."
     (let* ((wm (grab-ready-wm :form '(share-h () a)))
            (seat (first (wm-seats wm))))
       (is (null (calls-named :op-start-pointer (grab-sent wm seat))) "a resize started")
-      (is (eq :swap (drag-kind (grabbed wm seat #'drag-swap)))))))
+      (is (eq :swap (drag-kind (grabbed wm seat #'drag-under-pointer)))))))
 
 (test a-drop-on-another-window-swaps-places-and-keeps-each-places-weight
   (is (equal '(share-h () (b 3) a) (dropped-form *over-b* :form '(share-h () (a 3) b)))))
@@ -383,7 +383,7 @@ FORM, steps to POINT and is released; and, second, the tree before."
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
            (focused (primary-focus wm)))
-      (grabbed wm seat #'drag-swap)
+      (grabbed wm seat #'drag-under-pointer)
       (let ((sent (drop-sent wm seat *over-b*)))
         (is (eq focused (primary-focus wm)) "the drop moved the focus")
         (is (eq (window-in wm 'a) (primary-focus wm)))
@@ -406,7 +406,7 @@ FORM, steps to POINT and is released; and, second, the tree before."
            (gap (gap-point (cell-plan (current-cell wm)) (window-in wm 'a)))
            (before (cell-tree (current-cell wm))))
       (is (null (hit-tile (cell-plan (current-cell wm)) gap)) "the layout has no gap")
-      (grabbed wm seat #'drag-swap)
+      (grabbed wm seat #'drag-under-pointer)
       (drop-sent wm seat gap)
       (is (eq before (cell-tree (current-cell wm)))))))
 
@@ -415,7 +415,7 @@ FORM, steps to POINT and is released; and, second, the tree before."
   (with-drag-session
     (let* ((wm (grab-ready-wm :form '(share-h () (a 3) b (c 2))))
            (seat (first (wm-seats wm))))
-      (grabbed wm seat #'drag-swap)
+      (grabbed wm seat #'drag-under-pointer)
       (drop-sent wm seat '(580 . 300)
                  (lambda () (setf (window-closed-p (window-in wm 'b)) t)))
       (is (equal '(share-h () (a 3) (c 2)) (proxy-form wm))))))
@@ -437,7 +437,7 @@ other tiles."
     (with-live-rule (live)
       (let* ((wm (grab-ready-wm :form (list live nil 'a 'b)))
              (seat (first (wm-seats wm))))
-        (grabbed wm seat #'drag-swap)
+        (grabbed wm seat #'drag-under-pointer)
         (is (null (calls-named :op-end (manage-after-posting wm))) "the drag was not live")
         (redefine-as-share-v live)
         (let ((sent (manage-after-posting wm)))
@@ -450,7 +450,7 @@ other tiles."
       (let* ((wm (grab-ready-wm :form (list live nil 'a 'b)))
              (seat (first (wm-seats wm)))
              (before (cell-tree (current-cell wm))))
-        (grabbed wm seat #'drag-swap)
+        (grabbed wm seat #'drag-under-pointer)
         (let ((sent (drop-sent wm seat *over-b* (lambda () (redefine-as-share-v live)))))
           (is (eq before (cell-tree (current-cell wm))) "the drop swapped")
           (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))))
@@ -487,7 +487,7 @@ other tiles."
                (seat (first (wm-seats wm)))
                (cell (current-cell wm))
                (before (cell-tree cell)))
-          (is (drag-p (grabbed wm seat #'drag-swap)) "~A: no swap drag" name)
+          (is (drag-p (grabbed wm seat #'drag-under-pointer)) "~A: no swap drag" name)
           (manage-after-posting
            wm (lambda ()
                 (multiple-value-call #'drag-step seat
@@ -505,7 +505,7 @@ other tiles."
     (let* ((primary (make-seat :seat-a))
            (secondary (make-seat :seat-b))
            (wm (grab-ready-wm :seats (list primary secondary))))
-      (grabbed wm secondary #'drag-swap)
+      (grabbed wm secondary #'drag-under-pointer)
       (is (null (seat-drag primary)))
       (manage-after-posting
        wm (lambda ()
@@ -528,7 +528,7 @@ holding a swap drag of a that the next sequence leaves running."
   `(with-drag-session
      (let* ((,wm (grab-ready-wm :floating *corner-float*))
             (,seat (first (wm-seats ,wm))))
-       (is (drag-p (grabbed ,wm ,seat #'drag-swap)) "fixture: no swap drag")
+       (is (drag-p (grabbed ,wm ,seat #'drag-under-pointer)) "fixture: no swap drag")
        (is (null (calls-named :op-end (manage-after-posting ,wm)))
            "fixture: the drag was not live")
        ,@body)))
@@ -570,10 +570,10 @@ it has no mark to clear: it sets the request flag only."
       (is (equal '(share-h () b a) (proxy-form wm)) "the drop did not swap")
       (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))
 
-;;; Floats under the pointer (SL-016 PHASE-07, design § The pointer): the float
-;;; blocks the tile beneath it, and no drag moves or resizes a float until the
-;;; slice that adds them. In GRAB-READY-WM the float f covers the middle of the
-;;; cell, *GRAB-POINT* and the divider between a and b included.
+;;; Floats under the pointer (SL-016 PHASE-07, design § The pointer; IMP-109): the
+;;; float blocks the tile beneath it, a :swap drag over one moves it, and no drag
+;;; resizes one. In GRAB-READY-WM the float f covers the middle of the cell,
+;;; *GRAB-POINT* and the divider between a and b included.
 
 (defparameter *middle-float* '((f (1/4 1/4 1/2 1/2)))
   "GRAB-READY-WM's :FLOATING for the float f over the middle of the cell, x 250
@@ -592,20 +592,116 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
                              (let ((*press* *grab-button*))
                                (start-drag seat kind)))))
 
-(test a-press-bound-to-a-drag-over-a-float-starts-none-of-either-kind
+(test a-resize-press-over-a-float-starts-nothing
+  ;; A float has no edge to take, and its box is IMP-091's to resize.
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float*))
            (seat (first (wm-seats wm))))
-      (dolist (kind '(:resize :swap))
-        (is (null (calls-named :op-start-pointer (start-drag-sent wm seat kind)))
-            "a ~(~A~) drag started over a float" kind)
-        (is (null (seat-drag seat))))
-      (dolist (command (list #'drag-resize #'drag-swap))
-        (is (null (calls-named :op-start-pointer (grab-sent wm seat command)))
-            "~S started over a float" command))
+      (is (null (calls-named :op-start-pointer (start-drag-sent wm seat :resize))))
+      (is (null (seat-drag seat)))
+      (is (null (calls-named :op-start-pointer (grab-sent wm seat #'drag-resize))))
+      (is (null (seat-drag seat)))
       (setf (seat-pointer-position seat) *left-of-the-float*)
-      (is (drag-p (grabbed wm seat #'drag-swap))
-          "fixture: a press beside the float starts"))))
+      (is (drag-p (grabbed wm seat #'drag-resize))
+          "fixture: a resize press beside the float starts"))))
+
+(test a-press-of-the-pointer-drag-over-a-float-starts-a-move
+  ;; IMP-109: the float is the move's site, not the tile beneath it.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (sent (grab-sent wm seat #'drag-under-pointer))
+           (drag (seat-drag seat)))
+      (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
+      (is (drag-p drag))
+      (when (drag-p drag)
+        (is (eq :move (drag-kind drag)))
+        (is (eq (window-in wm 'f) (drag-window drag)))
+        (is (eq (current-cell wm) (drag-cell drag)))))))
+
+;;; Moving a float (IMP-109): the box is the float's position, so a step writes
+;;; it and the plan the sequence arranges from it renders the float where the
+;;; pointer took it. In GRAB-READY-WM *MIDDLE-FLOAT*'s tile is (250 150 500 300),
+;;; and a grab at *GRAB-POINT* is inside it.
+
+(defun float-placement (wm name)
+  "The placement of float NAME in WM's stored plan."
+  (let ((*wm* wm))
+    (plan-placement (cell-plan (current-cell wm)) (window-in wm name))))
+
+(defun moved-sent (wm seat point)
+  "The requests one MANAGE of WM sends when SEAT's running drag steps to POINT."
+  (manage-after-posting
+   wm (lambda ()
+        (multiple-value-call #'drag-step seat
+          (total-motion-to (seat-drag seat) point)))))
+
+(defun a-move-drag (wm seat)
+  "SEAT's move drag of GRAB-READY-WM's float f in WM, just started."
+  (grabbed wm seat #'drag-under-pointer)
+  (seat-drag seat))
+
+(test a-move-step-moves-the-floats-tile-by-the-pointer-motion
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (is (equal '(250 150 500 300) (placement-form (float-placement wm 'f)))
+          "fixture: f starts mid-cell")
+      (a-move-drag wm seat)
+      (moved-sent wm seat '(550 . 350))
+      (is (equal '(350 200 500 300) (placement-form (float-placement wm 'f)))
+          "the float did not follow the pointer by (100 50)"))))
+
+(test a-move-drag-stays-live-through-its-own-steps-and-ends-on-release
+  ;; The step rewrites the box, so the drag must not mistake its own write for
+  ;; a foreign change to the plan.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (a-move-drag wm seat)
+      (is (null (calls-named :op-end (moved-sent wm seat '(500 . 320))))
+          "the first step ended the drag")
+      (is (null (calls-named :op-end (manage-after-posting wm)))
+          "a sequence with no message ended the drag")
+      (is (null (calls-named :op-end (moved-sent wm seat '(600 . 380))))
+          "a later step ended the drag")
+      (let ((sent (drop-sent wm seat '(650 . 400))))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))))))
+
+(test an-unfloat-ends-the-move-drag-in-the-sequence-that-replans
+  ;; Its premise is membership in the floating input, not the start plan.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (a-move-drag wm seat)
+      (let ((sent (manage-after-posting
+                   wm (lambda ()
+                        (unfloat-window (current-cell wm) (window-in wm 'f) :last)))))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))))))
+
+(test a-move-past-the-clamp-keeps-the-float-margin-visible-and-no-blind-zone
+  ;; The clamp is the display rule (SL-016): a float may hang outside the area,
+  ;; and the pointer may take it no further than STYLE's float margin inside.
+  ;; The step reads the box back through the clamp, so the box is where the
+  ;; float was shown, and a drag back needs no second pass over the margin.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (before (placement-form (float-placement wm 'f))))
+      (a-move-drag wm seat)
+      (moved-sent wm seat '(5450 . 3350))
+      (let* ((plan (cell-plan (current-cell wm)))
+             (margin (style-float-margin (plan-style plan)))
+             (rect (placement-rect (float-placement wm 'f))))
+        (is (= (- (rect-width (plan-area plan)) margin) (rect-x rect))
+            "the float is not held a margin inside the area's right edge")
+        (is (= (- (rect-height (plan-area plan)) margin) (rect-y rect))
+            "the float is not held a margin inside the area's bottom edge"))
+      (moved-sent wm seat *grab-point*)
+      (is (equal before (placement-form (float-placement wm 'f)))
+          "a move back to the grab point did not restore the float"))))
 
 (test a-swap-drag-started-on-a-tile-and-released-over-a-float-swaps-nothing
   (with-drag-session
@@ -613,14 +709,14 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
            (seat (first (wm-seats wm)))
            (before (proxy-form wm)))
       (setf (seat-pointer-position seat) *left-of-the-float*)
-      (is (drag-p (grabbed wm seat #'drag-swap)) "fixture: the swap drag started")
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: the swap drag started")
       (let ((sent (drop-sent wm seat *over-b-beneath-the-float*)))
         (is (equal before (proxy-form wm)) "the drop swapped")
         (is (equal '((:op-end :seat)) (calls-named :op-end sent)))))
     (let* ((wm (grab-ready-wm :floating *middle-float*))
            (seat (first (wm-seats wm))))
       (setf (seat-pointer-position seat) *left-of-the-float*)
-      (grabbed wm seat #'drag-swap)
+      (grabbed wm seat #'drag-under-pointer)
       (drop-sent wm seat *over-b*)
       (is (equal '(share-h () b a) (proxy-form wm))
           "fixture: beyond the float the same drop swaps"))))

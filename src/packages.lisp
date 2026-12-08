@@ -72,6 +72,7 @@ caller-owned memory, shared memory, and statx."))
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
    #:tree-to-end #:tree-sibling
    #:floated #:unfloated #:floating-windows #:floating-entry
+   #:floating-input-entry
    #:window-layer #:layer-windows #:other-layer-window
    #:occurrence-marks #:with-occurrence-marks #:without-windows
    #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised
@@ -95,13 +96,13 @@ caller-owned memory, shared memory, and statx."))
    #:requested-zoom #:marked-p #:occurrence-zoom
    ;; evaluator and plan
    #:evaluate #:plan-placement #:arrange-operations #:render-operations
-   #:border-box #:plan-layer
+   #:border-box #:plan-layer #:plan-box
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-camera
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
-   #:lifted-box #:floating-tile
+   #:lifted-box #:floating-tile #:clamped-tile #:moved-box
    #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
    #:active-occurrence
@@ -427,7 +428,7 @@ mailbox and gate locks."))
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down
-   #:drag-resize #:drag-swap #:swap-last
+   #:drag-resize #:drag-under-pointer #:swap-last
    ;; contexts
    #:switch-context #:rename-context #:close-context
    #:attach-window #:detach-window #:move-window #:focus-window

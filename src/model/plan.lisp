@@ -486,16 +486,29 @@ a tile at the area's edge overhangs, as the placement clamp expects."
                                    dx dy)
                        padded)))))
 
+(defun clamped-tile (tile area style)
+  "TILE, a float's tile in AREA with STYLE, moved so that its placement keeps
+STYLE's float margin inside AREA: the clamp only moves it, never resizes it."
+  (multiple-value-bind (dx dy)
+      (clamp-offset (multiple-value-call #'inset-rect tile (leaf-insets style))
+                    area (style-float-margin style))
+    (rect-moved tile dx dy)))
+
 (defun floating-tile (box area style)
   "The tile of BOX, a rect of fractions, in AREA with STYLE: BOX scaled onto the
-padded area, rounded, inset by LEAF-INSETS to its placement, then moved so the
-placement keeps STYLE's float margin inside AREA. Integer for an integer
-AREA; the clamp only moves. BOX is not modified."
-  (let* ((tile (round-rect (scale-rect box (padded-area area style))))
-         (placement (multiple-value-call #'inset-rect tile (leaf-insets style))))
-    (multiple-value-bind (dx dy)
-        (clamp-offset placement area (style-float-margin style))
-      (rect-moved tile dx dy))))
+padded area, rounded, then clamped to keep STYLE's float margin inside AREA.
+Integer for an integer AREA. BOX is not modified."
+  (clamped-tile (round-rect (scale-rect box (padded-area area style))) area style))
+
+(defun moved-box (box area style dx dy)
+  "The box a float lands in when the pointer moved its tile from BOX's by DX and
+DY: the tile, moved and clamped as AREA and STYLE display it, read back as
+fractions of the padded area. Its size is unchanged, and a move the clamp held
+back leaves the box where the float was shown."
+  (let ((padded (padded-area area style)))
+    (rect-fraction (clamped-tile (rect-moved (floating-tile box area style) dx dy)
+                                 area style)
+                   padded)))
 
 (defun show-floating (plan floating)
   "PLAN with one window entry per floating entry of FLOATING, ((child . box)
@@ -531,6 +544,11 @@ a float's tile cannot be sent. An empty FLOATING changes no entry."
   "WINDOW's layer in PLAN: :floating when the children of PLAN's floating input
 hold it, and :tiled otherwise."
   (window-layer (mapcar #'car (plan-floating plan)) window))
+
+(defun plan-box (plan window)
+  "The box WINDOW floats in PLAN at, a rect of fractions, or NIL when PLAN does
+not float it."
+  (cdr (floating-input-entry (plan-floating plan) window)))
 
 (defun plan-container-entry (plan container)
   "The container entry of CONTAINER in PLAN, or nil."

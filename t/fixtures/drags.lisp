@@ -104,8 +104,8 @@ WITH-DRAG-SESSION."
     wm))
 
 (defun press-work (seat press &optional (command #'drag-resize))
-  "A mailbox message that runs COMMAND, drag-resize or drag-swap, as seat SEAT's
-binding does, with *PRESS* bound to PRESS, a button, a key or NIL."
+  "A mailbox message that runs COMMAND, drag-resize or drag-under-pointer, as
+seat SEAT's binding does, with *PRESS* bound to PRESS, a button, a key or NIL."
   (lambda ()
     (let ((*seat* seat) (*press* press))
       (funcall command))))

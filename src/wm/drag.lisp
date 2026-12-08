@@ -9,12 +9,14 @@
 ;;; What the session reads
 
 (defun drag-live-in-p (wm drag)
-  "True when DRAG may still act in WM: its cell is the current one, that cell
-holds the tree the drag last wrote and the floating input its plan was shown
-with, the plan inputs, the cell's camera among them, are the ones its plan
-was evaluated with, the WM is unlocked, and its window is open and in the
-tree. A :swap drag also needs the cell's stored plan to give the tiles its
-plan gave: its outlines and its drop may act only on what the user saw."
+  "True when DRAG may still act in WM: its cell is the current one, the WM is
+unlocked, its window is open, and its kind's premise holds (DRAG-LIVE-P): a
+move needs its float still in the cell's floating input, while a resize and a
+swap need the cell to hold the tree the drag last wrote, the floating input its
+plan was shown with, and the plan inputs, the cell's camera among them, that
+its plan was evaluated with. A :swap drag also needs the cell's stored plan to
+give the tiles its plan gave: its outlines and its drop may act only on what
+the user saw."
   (let ((cell (current-cell wm)))
     (multiple-value-bind (area history style camera) (plan-inputs wm)
       (and (drag-live-p drag
@@ -27,7 +29,7 @@ plan gave: its outlines and its drop may act only on what the user saw."
                         :camera camera
                         :locked-p (wm-locked-p wm)
                         :window-closed-p (window-closed-p (drag-window drag)))
-           (or (eq :resize (drag-kind drag))
+           (or (not (eq :swap (drag-kind drag)))
                (same-tiles-p (drag-plan drag) (cell-plan cell)))))))
 
 (defun drag-running-p (seat)
@@ -64,16 +66,24 @@ rendered cell is not the current one, the stored plan is stale or shows a zoom
 
 ;;; Starting
 
+(defun site-kind (kind float-p)
+  "The kind of drag a request for KIND is over a site where FLOAT-P says the
+window under the pointer floats: a float is dragged, so it answers a swap
+request with a move, and it has no edge a resize can take, so a resize request
+stays one and dies for want of an edge."
+  (if (and float-p (eq :swap kind)) :move kind))
+
 (defun start-drag (seat kind)
   "Start a drag of KIND for SEAT from the button press that runs (*PRESS*): set
 the seat's slot to the fresh drag, then send river op_start_pointer for it, as
 SEND-FOCUS writes state before its request. Every guard must hold, else NIL and
 nothing sent: the press is a button, the WM is unlocked, SEAT's slot is NIL and
-no seat of the WM holds a running drag, and SEAT's pointer is over a tiled
-window of the current rendered plan, with an edge a KIND :RESIZE drag can move;
-a :swap drag needs the window alone. A float under the pointer is no site: no
-drag moves or resizes one until the slice that adds them. A call no button press
-began, from a key or the control socket, can never start one: it is refused."
+no seat of the WM holds a running drag, and SEAT's pointer is over a window of
+the current rendered plan. What kind of drag it is follows the pointer: a float
+moves, so a :swap request over one is a :move and it has no edge a :resize can
+take; a tiled window gives whichever drag the plan has something for, an edge
+for a resize and a window alone for a swap. A call no button press began, from a
+key or the control socket, can never start one: it is refused."
   (let ((wm *wm*))
     (when (and (or (button-p *press*)
                    (refuse "orrery: a ~(~A~) drag starts only from a button binding."
@@ -82,13 +92,11 @@ began, from a key or the control socket, can never start one: it is refused."
                (null (seat-drag seat))
                (notany #'drag-running-p (wm-seats wm)))
       (multiple-value-bind (window cell plan position) (drag-start-site wm seat)
-        ;; The float blocks the tile beneath it: no drag starts on one.
-        (when (and window (eq :floating (plan-layer plan window)))
-          (setf window nil))
-        (let ((edges (ecase kind
-                       (:resize (and window (resize-edges plan window position)))
-                       (:swap nil))))
-          (when (if (eq kind :swap) window edges)
+        (let* ((float-p (and window (eq :floating (plan-layer plan window))))
+               (kind (site-kind kind float-p))
+               (edges (and (eq :resize kind) (not float-p)
+                           (resize-edges plan window position))))
+          (when (if (eq :resize kind) edges window)
             (setf (seat-drag seat)
                   (make-drag :kind kind :cell cell :window window
                              :start position :plan plan :edges edges))
@@ -97,24 +105,39 @@ began, from a key or the control socket, can never start one: it is refused."
 
 ;;; Each step
 
+(defun move-float (wm cell window box dx dy)
+  "Set WINDOW's float box in CELL to BOX, the box the grab found, moved by DX
+and DY pixels: a float follows the pointer. The box is read back in WM's
+rendered area and style, the ones the step is displayed with, so a step the
+clamp moved leaves no blind zone."
+  (multiple-value-bind (area history style) (plan-inputs wm)
+    (declare (ignore history))
+    (setf (floating-box cell window) (moved-box box area style dx dy))))
+
 (defun drag-step-live (seat drag dx dy)
   "SEAT's DRAG after a live step by DX DY, the total motion since the grab: a
 resize writes RESIZE-TREE through the drag's cell unless that tree equals the one
-the drag last wrote, and records the tree stored; then the drag's point moves, for
-every kind. A step that changes nothing leaves the tree EQ, so the drag stays
-live."
-  (when (eq :resize (drag-kind drag))
-    (let ((tree (resize-tree drag dx dy)))
-      (unless (tree-equal-p tree (drag-last-tree drag))
-        (setf drag (drag-wrote drag
-                               (edit-tree (drag-cell drag) (constantly tree)))))))
+the drag last wrote, and records the tree stored; a move writes its float's box;
+then the drag's point moves, for every kind. A step that changes nothing leaves
+the tree EQ, so a resize drag stays live."
+  (ecase (drag-kind drag)
+    (:resize
+     (let ((tree (resize-tree drag dx dy)))
+       (unless (tree-equal-p tree (drag-last-tree drag))
+         (setf drag (drag-wrote drag
+                                (edit-tree (drag-cell drag) (constantly tree)))))))
+    (:move
+     (move-float *wm* (drag-cell drag) (drag-window drag)
+                 (plan-box (drag-plan drag) (drag-window drag)) dx dy))
+    (:swap nil))
   (setf (seat-drag seat) (drag-moved drag dx dy)))
 
 (defun drag-step (seat dx dy)
   "Step SEAT's drag by DX DY, river's total motion since the grab: a live drag
-moves and, a resize, writes its tree; a drag that is no longer live ends. A slot
-holding no drag becomes :ending, so that a press river schedules in this sequence
-starts nothing, and nothing is sent; a slot already :ending changes nothing."
+steps, a resize writing its tree and a move its float's box; a drag that is no
+longer live ends. A slot holding no drag becomes :ending, so that a press river
+schedules in this sequence starts nothing, and nothing is sent; a slot already
+:ending changes nothing."
   (let ((drag (seat-drag seat)))
     (cond ((null drag) (setf (seat-drag seat) :ending))
           ((eq :ending drag))

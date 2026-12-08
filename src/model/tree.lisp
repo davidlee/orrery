@@ -736,6 +736,11 @@ itself when WINDOW is absent or the marks are unchanged."
   "WINDOW's entry in FLOATING, a child, or NIL when it does not float."
   (find window floating :key #'child-item :test #'eq))
 
+(defun floating-input-entry (floating window)
+  "WINDOW's entry, (child . box), in FLOATING, a floating input, or NIL when it
+does not float."
+  (assoc window floating :key #'child-item))
+
 (defun window-layer (floating window)
   "WINDOW's layer: :floating when FLOATING, a floating list, holds an entry for
 it, and :tiled otherwise."

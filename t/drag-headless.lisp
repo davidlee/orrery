@@ -149,7 +149,7 @@ sequence, and no swap outline outlives the drag."
       (await-plan-sizes)
       (with-observer
         (with-held-modifiers (display "Super")
-          (bind-and-wait "Super+MouseLeft" 'drag-swap)
+          (bind-and-wait "Super+MouseLeft" 'drag-under-pointer)
           (with-virtual-pointer (display)
             (destructuring-bind (a b c) (windows-left-to-right)
               (let ((start (window-centre a))
