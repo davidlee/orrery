@@ -1,0 +1,42 @@
+memory_uid = "mem_01a253d53b1d7dc0a63344b99a97b170"
+memory_key = "mem.test.the-gate-does-not-load-test-bodies"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "The gate is blind to warnings that only a test body raises"
+summary = "just lint compiles but never loads orrery/tests, and FiveAM compiles test bodies at load, so an undefined-variable warning in a test body passes the gate."
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = ["scripts/lint.lisp", "t/drag-session.lisp"]
+globs = ["t/**/*.lisp", "scripts/*.lisp"]
+commands = []
+tags = ["test", "gate", "lint"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "a0b0a0d71574af4513476d6d85f227a0c9e33ed2"
+ref_name = ""
+checkout_state_id = "a739aa53bac82dcc53c257e386c5180041e2af5035c05f0c8168dbce870fdfb0"
+base_commit = "3cdba6146ec4903eaf59fbc56f5971caa73a8901"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

@@ -1,0 +1,42 @@
+memory_uid = "mem_01a253d51f0f755086c6de78f4dc10f8"
+memory_key = "mem.test.a-manage-sequence-swallows-what-escapes"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A manage sequence's escaped error is a recorded warning, not a failure"
+summary = 'requests-sent records an escaped error as a :warning entry and carries on, so a test that only asserts "nothing was sent" can hide a signalling code path.'
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = ["t/fixtures/requests.lisp", "src/wm/drag.lisp"]
+globs = ["t/**/*.lisp", "src/wm/*.lisp"]
+commands = []
+tags = ["drag", "test", "fixtures"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "a0b0a0d71574af4513476d6d85f227a0c9e33ed2"
+ref_name = ""
+checkout_state_id = "6e92313e70b1fcc2762fc64267a2a11f4180298aef13a679d6b74ab4059f5cd4"
+base_commit = "3cdba6146ec4903eaf59fbc56f5971caa73a8901"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

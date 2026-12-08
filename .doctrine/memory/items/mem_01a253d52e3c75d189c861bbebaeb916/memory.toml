@@ -1,0 +1,42 @@
+memory_uid = "mem_01a253d52e3c75d189c861bbebaeb916"
+memory_key = "mem.model.decide-optionality-before-reading-a-plan"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Deciding a site is optional must precede reading its plan"
+summary = "Reading a plan through a NIL value signals a TYPE-ERROR, so an optional site (no window under the pointer) must be decided before any plan accessor runs."
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = ["src/model/plan.lisp", "src/wm/drag.lisp"]
+globs = ["src/model/*.lisp", "src/wm/*.lisp"]
+commands = []
+tags = ["drag", "plan", "model"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "a0b0a0d71574af4513476d6d85f227a0c9e33ed2"
+ref_name = ""
+checkout_state_id = "a59846ddfd2559838458ffc8a961f4c3a463260a0addc5e0f4097acbfa83e44a"
+base_commit = "3cdba6146ec4903eaf59fbc56f5971caa73a8901"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
