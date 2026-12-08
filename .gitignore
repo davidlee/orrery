@@ -97,3 +97,6 @@
 
 # Worktrees live in the repo (CHR-002); justfile and .envrc keep ASDF out.
 /.worktrees/
+
+# The user's live config, reachable from the repo root while prototyping.
+/config
