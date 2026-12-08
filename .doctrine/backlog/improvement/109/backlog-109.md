@@ -64,10 +64,24 @@ path.
 
 ## The z-axis
 
-Nothing to do. Grabbing a float with the modifier still sends river's
-`window_interaction`, which focuses it, and floats stack by focus recency in
-`show-floating`; `raise-operations` raises them in plan order. So the dragged
-float comes to the front among floats by the existing path.
+Stacking is free, focus is not. Floats stack by focus recency in
+`show-floating`, and `raise-operations` raises them in plan order, so a focused
+float is a front float and there is nothing to order by hand.
+
+But grabbing does *not* focus by itself (found on review of the landed change,
+see below): river sends `window_interaction` to the WM only for a press no
+binding claims. Our `Super+MouseLeft` *is* a binding, so a press over an
+unfocused float dragged it while it stayed behind the focused one. So the grab
+takes the focus itself, `click-focus` — the very call river's interaction posts,
+so a press that drags and a press that clicks mean one thing: the pointer went
+down on this window. Every kind takes it, not just a move.
+
+That makes the focus an input the drag writes at its start, which the drag's own
+premise would then see as broken: the rendered plan is stale the moment the
+grab raises the window. So `start-drag` holds a `fresh-plan` of the state the
+grab leaves, not the rendered plan it hit-tested (the plan `arrange` stores
+later in the same sequence). The premise stays whole — a *foreign* focus change
+mid-drag still ends the drag.
 
 ## Tolerated, with eyes open
 
@@ -125,6 +139,16 @@ foresee:
   the pointer by (100 50), survival across its own steps and its release, the
   unfloat that ends it, and the clamp with no blind zone. The move tests fail
   with the site choice reverted.
+
+## Landed, second pass
+
+Change `tbnwzkyuxyz`, 2026-12-08, on the user's report that a drag of an
+unfocused float left it under the focused one. `click-focus` in `start-drag`
+(before the drag is stored), and the drag's plan re-evaluated through
+`fresh-plan` after it; `grab-ready-wm` takes `:focus`, which the tests need.
+Five checks: a resize grab and a swap grab each take the focus, and a grab of a
+float below another takes the focus *and* the point they share now hits it
+(z-order by plan order, read through `hit-tile`).
 
 ## After this
 
