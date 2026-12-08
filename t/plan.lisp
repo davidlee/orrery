@@ -2234,8 +2234,8 @@ list of fractions, in AREA with STYLE."
 ;;; resized-tile, resized-box and stretched-box (IMP-111): the float's box
 ;;; edited by a drag's pixels or a key's share. The worked example's tile in
 ;;; *worked-area* is (482 294 956 522) and FLOAT-ROOM is (32 62 1856 986), so the
-;;; dragged edges stop at x 1888 and y 1048 and the sides keep
-;;; +FLOAT-MIN-SIDE+ pixels.
+;;; dragged edges stop at x 1888 and y 1048 and a squeezed side keeps the window
+;;; its +FLOAT-MIN-SIDE+ pixels, the tile its FLOAT-MIN-TILE.
 
 (defun resized-tile-form (box edges dx dy &optional (area *worked-area*)
                                                  (style (worked-float-style)))
@@ -2272,11 +2272,45 @@ it."
   (is (equal '(32 294 1406 522) (resized-tile-form *worked-box* '(:left) -1000 0)))
   (is (equal '(482 62 956 754) (resized-tile-form *worked-box* '(:top) 0 -1000))))
 
+(defun resized-worked-tile (edges dx dy)
+  "The tile of the worked float's box after its EDGES moved by DX and DY."
+  (floating-tile (resized-box (apply #'rect *worked-box*) *worked-area*
+                              (worked-float-style) edges dx dy)
+                 *worked-area* (worked-float-style)))
+
+(defun placed-rect-form (edges dx dy)
+  "The rect the worked float shows after its EDGES moved by DX and DY, as
+(x y width height)."
+  (rect-form (placement-rect
+              (leaf-placement (resized-worked-tile edges dx dy) t
+                              (worked-float-style)))))
+
 (test a-dragged-edge-shrinks-the-float-no-further-than-the-floor
-  (is (equal '(482 294 10 522) (resized-tile-form *worked-box* '(:right) -1000 0)))
-  (is (equal '(482 294 956 10) (resized-tile-form *worked-box* '(:bottom) 0 -1000)))
-  (is (equal '(1428 294 10 522) (resized-tile-form *worked-box* '(:left) 1000 0)))
-  (is (equal '(482 806 956 10) (resized-tile-form *worked-box* '(:top) 0 1000))))
+  ;; The floor is the window's, +FLOAT-MIN-SIDE+ pixels: the tile keeps those ten
+  ;; plus the leaf insets it spends around the window (7 a side), so a squeezed
+  ;; tile is 24 wide or tall and the window it shows is 10. Less than that and
+  ;; the float would show no window at all while holding the focus (RSK-001).
+  (is (equal '(24 522) (let ((tile (resized-worked-tile '(:right) -1000 0)))
+                         (list (rect-width tile) (rect-height tile))))
+      "the right side is squeezed: the tile keeps 10 and 14")
+  (is (equal '(489 301 10 508) (placed-rect-form '(:right) -1000 0)))
+  (is (equal '(489 301 942 10) (placed-rect-form '(:bottom) 0 -1000)))
+  (is (equal '(1421 301 10 508) (placed-rect-form '(:left) 1000 0))
+      "the left side stops 24 short of the tile's right edge, 1438")
+  (is (equal '(489 799 942 10) (placed-rect-form '(:top) 0 1000))))
+
+(test a-least-float-tile-is-the-windows-floor-plus-the-insets-around-it
+  (is (equal '(24 24) (multiple-value-list (float-min-tile (worked-float-style)))))
+  (is (equal '(10 10)
+             (multiple-value-list (float-min-tile (test-style :padding '(0 0 0 0)))))))
+
+(test the-float-room-caps-the-margin-to-leave-a-least-tile
+  ;; An area 40 by 40: the least tile is 24, so the margin caps at 8, not 32. An
+  ;; area of 20 has no margin left to take.
+  (is (equal '(8 8 24 24)
+             (rect-form (float-room (rect 0 0 40 40) (worked-float-style)))))
+  (is (equal '(0 0 20 20)
+             (rect-form (float-room (rect 0 0 20 20) (worked-float-style))))))
 
 (test a-motion-that-moves-no-edge-changes-no-tile
   ;; A drag's first step is often a motion of nothing, and a tile larger than
