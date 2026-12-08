@@ -1,0 +1,54 @@
+memory_uid = "mem_01a251135fc67601b906f578474542a2"
+memory_key = "mem.river.clip-boxes"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "river clip boxes are per-window, window-local, hard-edged rect clips; both intersect, and popups, shell surfaces and input are not clipped"
+summary = "set_clip_box clips content+borders+decorations, set_content_clip_box clips content only and re-places borders; x/y may be negative, w/h 0 disables, both ignored while fullscreen; wlroots applies the clip at render time only, so hit-testing does not follow it"
+created = "2026-12-07"
+updated = "2026-12-07"
+
+[scope]
+paths = ["src/wm", "src/model"]
+globs = []
+commands = []
+tags = ["river", "protocol", "chrome", "plan"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "6426c8886d46cead9f67327a41eb8e455e9f37c7"
+ref_name = ""
+checkout_state_id = "537eeac427710b5ae8990b4831fa4269fd0541959b995578b3b8e7b478ba5c06"
+base_commit = "16a886307d1fcee71b2f9b46e95ee4896e71c13c"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[relation]]
+label = "related"
+target = "IMP-103"
+
+[[relation]]
+label = "related"
+target = "IMP-102"
+
+[[relation]]
+label = "related"
+target = "IMP-052"
+

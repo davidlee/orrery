@@ -44,3 +44,7 @@ weight = 0
 label = "related"
 target = "IMP-103"
 
+[[relation]]
+label = "related"
+target = "mem.river.clip-boxes"
+

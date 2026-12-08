@@ -30,12 +30,47 @@ input), `river-window-management-v1` version 7.
 | move a window every frame | yes | `river_node_v1.set_position`, rendering state |
 | many windows move as one frame | yes | all rendering state applies atomically at `render_finish` |
 | z-order during motion | yes | `place_top` / `place_above` / `place_below` |
-| reveal, wipe, slide-in masks | yes | `set_clip_box`, `set_content_clip_box` (relative to the window's own corner) |
+| reveal, wipe, slide-in masks | yes | `river_window_v1.set_clip_box` / `set_content_clip_box`, window-local, hard-edged |
+| clip a window to its cell or the on-strip rect | yes | the same boxes, translated by `(rect − window origin)` |
 | fade a border, animate its width | yes | `set_borders` is rendering state, RGBA + width |
 | WM overlays that move with it | yes | `river_shell_surface_v1` + own node; `sync_next_commit` makes the surface commit frame-atomic with the positions |
 | resize a window every frame | **no** | `propose_dimensions` is *window-management* state: needs a manage sequence, waits for the client, and the client picks its own size (foot snaps to cells) |
 | fade window content | **no** | no alpha anywhere in the protocol |
 | scale, transform, genie, snapshot cross-fade | **no** | nothing in the protocol |
+
+## Clip boxes: the only mask
+
+`river_window_v1` carries two rect clips, both *rendering* state (`ensureRendering()`),
+so they are per-frame and free of client round-trips. River intersects them
+(`Window.applySurfaceClip`), disables the surface tree outright when two
+non-empty boxes are disjoint, and in `drawBorders` truncates each of the four
+border edges against `set_clip_box` while placing them around the
+`set_content_clip_box` intersection.
+
+- Coordinates are relative to the **window's top-left**. `x`/`y` may be
+  negative; only `width`/`height` must be ≥ 0, and 0 disables that box.
+  Both may be enabled at once.
+- `set_clip_box` clips content, borders and decoration surfaces;
+  `set_content_clip_box` clips content only, and borders are re-placed around
+  the intersected box.
+- Both are ignored while the window is fullscreen.
+- **No soft mask.** A rect intersection only: no gradient, feathered edge,
+  rounded corner or alpha ramp. A clip gives a *hard* wipe, which is not a fade.
+- **Windows only.** No clip exists on `river_shell_surface_v1`, layer surfaces or
+  node objects. Our chrome is drawn by us, so we clip it by drawing less.
+- **Popups escape.** River clips the xdg subsurface tree; `popup_tree` is a
+  sibling and stays unclipped — menus and tooltips stick out by design.
+- **Not a screen-space mask.** The box moves with the window, so "mask window X
+  against rect R" means sending `(R − X.origin, R.dims)` every frame.
+- **Input probably ignores it.** The clip reaches the scene as
+  `wlr_scene_subsurface_tree_set_clip`, which wlroots consults at render time;
+  hit-testing walks the surface tree. Expect clipped-away pixels to still take
+  clicks, and verify before relying on a clip box as a mask.
+
+Worth doing whether or not motion happens: a per-window clip rect derived in the
+plan is the natural home for IMP-052's on-screen/clipped/off-screen
+classification and the honest fix for IMP-102's off-strip bleed. One new
+operation from `render-operations`, one request in the applier.
 
 ## What a frame costs
 
@@ -126,9 +161,10 @@ marshalling. Measure with IMP-050's timing harness before optimising anything.
 
 ## The idiom that follows
 
-No alpha, no scale, no snapshot ⇒ **slide, not morph**. Animatable: swaps and
-reorders, displacement growth, drag-follow, focus rings and selection outlines,
-camera scroll, border colour. Not animatable, and shouldn't be attempted:
+No alpha, no scale, no snapshot ⇒ **slide and cut, not morph**. Animatable:
+swaps and reorders, displacement growth, drag-follow, focus rings and selection
+outlines, camera scroll, border colour, and hard-edge reveals via the clip
+boxes. Not animatable, and shouldn't be attempted:
 window appearance and disappearance, zoom, fullscreen, context switch — those
 are show/hide pops. `chrome-operations` already diffs to `:move` for an origin
 change and `:draw` only for a size or picture change, so a ring sliding with
@@ -190,7 +226,9 @@ scrolling read correctly.
 
 - IMP-101 / SL-020 — camera seam; the likely first real consumer.
 - IMP-052 — plan area and on-screen/clipped/off-screen classification: says which
-  placements are worth animating.
+  placements are worth animating, and is where a per-window clip rect belongs.
+- IMP-102 — off-strip windows bleeding onto an adjacent output: the clip boxes
+  are the honest fix.
 - IMP-088 — the shown-plan/rule-plan seam drag-finish left behind; same naming
   territory.
 - IMP-050 — headless timing harness, for measuring sequences.

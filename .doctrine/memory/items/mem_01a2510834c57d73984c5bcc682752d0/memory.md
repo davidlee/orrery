@@ -1,7 +1,8 @@
 river-window-management-v1 (v7) splits the two: rendering state and window-management state.
 
 Rendering state — applied by river at `render_finish` via wlroots scene nodes, arbitrary rate, no client round-trip:
-- `river_node_v1.set_position` (also `set_clip_box`, `set_content_clip_box`)
+- `river_node_v1.set_position`
+- `river_window_v1.set_clip_box` / `set_content_clip_box` (window-local rects; see mem.river.clip-boxes)
 - `river_node_v1.place_top` / `place_above` / `place_below` (z-order)
 - `river_window_v1.set_borders` (RGBA + width), `hide`
 - `river_shell_surface_v1` surfaces with their own node; `sync_next_commit` makes a surface commit atomic with the same frame
