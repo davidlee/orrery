@@ -1,0 +1,246 @@
+id    = 96
+slug  = "prototype-code-review-content-clip-c55c724b4ac3f341-and-accordion-config-cfg-69809d03"
+title = "Prototype code review — content clip (c55c724b..4ac3f341) and accordion config (cfg 69809d03)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-reviewers"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-022"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "set_content_clip_box sent without a version gate"
+detail = "src/wm/wm.lisp:593 sends set_content_clip_box (since 3) unconditionally. River creates window objects at the manager's bound version (Window.zig:435), so against a river advertising 1-2 the opcode is unknown and libwayland kills orrery. orrery already guards exit_session by version (wm.lisp:345-370). Unreachable with the pinned river (main, advertises 7; vendored XML 6). Reviewer A."
+disposition = "fix-now"
+response = "Verified: Window.zig:435 creates WindowV1 at wm_v1.getVersion(); exit_session precedent at wm.lisp:345-370. Guard the :clip send the same way."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: Window.zig:435 creates WindowV1 at wm_v1.getVersion(); exit_session precedent at wm.lisp:345-370. Guard the :clip send the same way."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "nit"
+title = "zero-area clip invariant asserted, not enforced, for a fullscreen zoom"
+detail = "plan.lisp:838-839 docstring: a visible placement never gives a box with no area. zoom-placement (plan.lisp:781) builds the fullscreen placement visible by default; a zero-height output would send a 0-height box, which XML:1059 says disables clipping. Unreachable (laid-out-output needs positive extent), and river ignores the content clip while fullscreen. Reviewer A."
+disposition = "tolerated"
+response = "Verified plan.lisp:781. No effect: river ignores the content clip while fullscreen, and an output has positive extent. Reword the docstring to exclude fullscreen when touching it for F-7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Verified plan.lisp:781. No effect: river ignores the content clip while fullscreen, and an output has positive extent. Reword the docstring to exclude fullscreen when touching it for F-7."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "+float-min-side+ docstring argues from a falsified fact"
+detail = "plan.lisp:526: 'a window is not clipped to its placement, so a client that will not shrink keeps drawing whatever it last took' is false since this change. The floor may stand, but its reason must be re-argued. Reviewer B #1."
+disposition = "fix-now"
+response = "Verified. Re-argue or reword the reason. Whether the float floor can now follow the client's reported size is IMP-091's question, not this slice's."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified. Re-argue or reword the reason. Whether the float floor can now follow the client's reported size is IMP-091's question, not this slice's."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "hit test of an outgrowing client still says it is not clipped"
+detail = "t/plan.lisp:1611-1613 (a-press-where-a-window-outgrows-its-placement-hits-it): comment says the client is not clipped and asserts a press 'well inside the drawn window'. Paint is now clipped; the test passes on the QUE-011 assumption that input ignores the content clip. Reviewer B #2."
+disposition = "fix-now"
+response = "Verified. Reword to state the QUE-011 assumption: paint is clipped, the press follows the committed client extent."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified. Reword to state the QUE-011 assumption: paint is clipped, the press follows the committed client extent."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "window-client-rect states an unproven river behaviour as fact"
+detail = "plan.lisp:714-716: 'river hit-tests the node ... and honours no clip box there' is QUE-011, open and unprobed. Should read as the assumption, naming the probe. Reviewer B #3."
+disposition = "fix-now"
+response = "Verified; QUE-011 is open. Reword as an assumption and name the probe."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified; QUE-011 is open. Reword as an assumption and name the probe."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "render clip tests never offset the tile from the origin"
+detail = "t/plan.lisp:1066,1073,1083 place every tile at (0 0), so a clip computed in absolute rather than window-local coordinates would pass; only t/cell.lisp:737 offsets. Add an offset case, or a property in t/properties.lisp: clip box translated by the position equals the placement; hidden windows get none. Reviewer B #4."
+disposition = "fix-now"
+response = "Verified: the plan render suite uses origin tiles only. Prefer the property in t/properties.lisp, which covers floats, zoom and every rule."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: the plan render suite uses origin tiles only. Prefer the property in t/properties.lisp, which covers floats, zoom and every rule."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "client origin in its placement derived twice"
+detail = "chrome.lisp:264 client-origin (align of rect and reported size) duplicates the inline align at plan.lisp:848 in window-render-operations. Move client-origin into plan.lisp and call it from both. Reviewer B #5."
+disposition = "fix-now"
+response = "Verified: client-origin and plan.lisp:848 compute the same align."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: client-origin and plan.lisp:848 compute the same align."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "nit"
+title = "applier comment repeats the model's rationale and pins a river function"
+detail = "wm.lisp:589-592 restates plan.lisp:841-843 and names Window.renderFinish, a version-fragile fact in the thin applier layer (ADR-003). Trim to a pointer at the model docstring. Reviewer B #6 (raised as minor)."
+disposition = "fix-now"
+response = "Verified. Comment only; trim to a pointer."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified. Comment only; trim to a pointer."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "nit"
+title = "window-client-rect docstring false for a smaller client; fold hit-rect"
+detail = "plan.lisp:711-717: first sentence claimed false for a centred smaller client; hit-rect (725) is a second single-caller helper for where a press lands. Reviewer B #7."
+disposition = "aligned"
+response = "Claim does not hold: for a smaller client window-client-rect returns RECT, which the docstring says ('RECT, or ... when that is larger'). Folding hit-rect is optional style, not a defect."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Claim does not hold: for a smaller client window-client-rect returns RECT, which the docstring says ('RECT, or ... when that is larger'). Folding hit-rect is optional style, not a defect."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "nit"
+title = "two adjacent hidden-window render tests assert the same thing"
+detail = "t/plan.lisp:1090 and :1097 assert ((:hide b)) for the same plan, differing only in sizes-of. Merge. Reviewer B #8."
+disposition = "fix-now"
+response = "Verified."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "nit"
+title = "formatting debris and retired vocabulary after the rename"
+detail = "t/chrome.lisp:265-266: a comment followed by a lone '))'. Test names at t/plan.lisp:1580,2015 say 'drawn border'. Reviewer B #9."
+disposition = "fix-now"
+response = "Partly: the lone '))' at t/chrome.lisp:266 is real. 'Drawn border' names the rings, which are still drawn; those names stand."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Partly: the lone '))' at t/chrome.lisp:266 is real. 'Drawn border' names the rings, which are still drawn; those names stand."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "slice artefacts still name set_clip_box for the corrected request"
+detail = "design.md:58,117, plan.md:20, notes.md:23,57 still say set_clip_box / river-window-v1-set-clip-box for :clip; slice-022.md:118 (a by-agent criterion) expects 'one set_clip_box' in the request log. Mentions describing the first cut (notes.md:31,67,100; design.md:11,19) are history and correct. Reviewer B #10, extended by the responder."
+disposition = "fix-now"
+response = "Verified, including slice-022.md:118, which governs verification."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified, including slice-022.md:118, which governs verification."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
