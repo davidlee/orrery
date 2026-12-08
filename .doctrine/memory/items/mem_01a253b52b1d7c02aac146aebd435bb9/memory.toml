@@ -1,0 +1,43 @@
+memory_uid = "mem_01a253b52b1d7c02aac146aebd435bb9"
+memory_key = "mem.orrery.plan.float-clamp-is-visibility"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "fact"
+status = "active"
+title = "The float clamp keeps the margin visible, not the float inside: read a moved box back through it"
+summary = "clamp-offset lets a float hang outside the area and only keeps style-float-margin of it visible, so a box must be read back from the clamped tile to agree with what is on screen."
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = ["src/model/plan.lisp", "src/model/geometry.lisp", "src/wm/drag.lisp"]
+globs = []
+commands = []
+tags = ["orrery", "floating", "geometry", "footgun"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b155d12bc44bd428ec65cb26ef39d3217414d6f7"
+ref_name = ""
+checkout_state_id = "ccfe3263e549af58c038785b4941d6119f5eb141651efc45fb72d681fce54036"
+base_commit = "266c93f6a0853871034a0af021f6574e8783971f"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
