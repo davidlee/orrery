@@ -14,7 +14,8 @@ retirement of `bar-seam`, and the prose that still describes a seam band.
 PHASE-02 moves the overlap property's reach off the random seed by running those
 same exemplars through its own oracle first, restores `*property-seed*` to
 20260101, and takes the design's beyond-the-suite evidence once against its own
-tip.
+tip. PHASE-01 also carries the overlap oracle into the fixtures, because its own
+pure test has to call it (RV-099 F-1).
 
 The coupling runs one way: the property's exemplars *are* PHASE-01's fixtures, and
 their shapes are only meaningful once the rule reads placed boxes. So the rule
@@ -28,6 +29,18 @@ design's shapes are used twice: by the pure tests that state their geometry and 
 the property that must reach them on every seed. STD-003 says shared test support
 lives in `t/fixtures/`, one helper per idea, so `barred-plan` moves there from
 `t/chrome.lisp` rather than being duplicated or reached across test files.
+
+**Why the overlap oracle moves with them** (design amendment, plan review RV-099
+F-1). Test 1 asserts no fill overlap, and the only oracle that can say so is
+`fill-overlap-defect` with `rects-intersect-p` — which sat in `t/properties.lisp`,
+a file the system loads *after* `t/chrome.lisp`. FiveAM compiles a test body when
+its file loads, so the call would be an undefined-function warning: `just test`
+green, `just lint` at one warning, POL-001 broken at a boundary that reads green.
+The two functions move to the fixtures, beside `screen-fill-rects` and
+`visible-chrome`, which `fill-overlap-defect` already calls — the split was
+half-made. The row-28 assertion stays as well as the oracle: the first pins the
+original defect as geometry, the second checks every visible fill the exemplar
+renders.
 
 **Why each phase ends green.** The two phases are cut so that a red-then-green
 cycle fits inside each one: PHASE-01's tests go red against the seam band and

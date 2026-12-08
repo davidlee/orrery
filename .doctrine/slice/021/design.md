@@ -226,6 +226,14 @@ can build the exemplars. One new helper:
           (list *dropped-bar-tree* *sliver-tile-tree*)))
 ```
 
+The overlap oracle moves with them. `rects-intersect-p` and
+`fill-overlap-defect` sit in `t/properties.lisp`, which the system loads after
+`t/chrome.lisp`, so a pure test cannot call them without an undefined-function
+warning at compile and a lint failure (POL-001). They move to
+`t/fixtures/plans.lisp`, beside `screen-fill-rects` and `visible-chrome`, which
+`fill-overlap-defect` already calls: one oracle, reached by both the pure test
+and the property, with the property's call site unchanged.
+
 Measured on the current code with rule A substituted (`barred-style`: rings
 1 and 2, so `O = 2`; gaps 5; `*wide-area*`):
 
@@ -243,7 +251,9 @@ Measured on the current code with rule A substituted (`barred-style`: rings
 1. **`a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge`**
    on `*dropped-bar-tree*`: the two bars' geometry as above, b's top strip
    picture with its outer band cut to row 28 (only the inner ring and what
-   lies below it), and no fill overlap.
+   lies below it), the cut clearing the dropped bar's box on its own (the
+   original defect pinned as geometry), and no fill overlap among the
+   exemplar's visible chrome, asserted through the shared oracle.
 2. **`a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted`** on the same
    tree: with `rows-covered`, the rows from the outer bar's top to b's inner
    ring are all painted in a column through the bars, none missing (ASM-005's
@@ -284,9 +294,9 @@ flowchart LR
 |---|---|
 | `src/model/chrome.lisp` | `bar-lower-edge` added. `giving-way-edge (item top bars)` replaces the seam-band test (§ The rule). `bar-seam` removed. `bar-drop` and `ring-strips` drop the style argument from their calls. |
 | `src/model/chrome.lisp`, prose | Docstrings and comments that describe the seam band are restated against placed bars: the ";;; Placed bars" comment above `placed-bar`, the `placed-bar` struct, `bar-drop`, `ring-strips`, and `window-ring-strips`' BAR-EDGE. |
-| `t/fixtures/plans.lisp` | `barred-plan` moved in; `*dropped-bar-tree*`, `*sliver-tile-tree*`, `give-way-exemplar-plans` added. |
+| `t/fixtures/plans.lisp` | `barred-plan` moved in; `*dropped-bar-tree*`, `*sliver-tile-tree*`, `give-way-exemplar-plans` added; `rects-intersect-p` and `fill-overlap-defect` moved in from `t/properties.lisp`, so both tests reach one oracle and the fixtures load first. |
 | `t/chrome.lisp` | Two new pure tests; the ISS-006 test reads `*sliver-tile-tree*`; the give-way section comment reworded. |
-| `t/properties.lisp` | `chrome-fills-do-not-overlap` checks the exemplars before its random trials; `*property-seed*` 20260101. |
+| `t/properties.lisp` | The overlap oracle moves out to the fixtures. `chrome-fills-do-not-overlap` checks the exemplars before its random trials; `*property-seed*` 20260101 and its docstring stops claiming the reach hangs on rare trials. |
 
 Nothing outside the model layer and its tests changes; the appliers read the
 same chrome items as before.

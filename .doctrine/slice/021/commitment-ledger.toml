@@ -3,7 +3,8 @@
 # Authored, committed and reviewed with the plan. Quotes are verbatim from
 # `.doctrine/slice/021/design.md`; change after extraction is a variance, never
 # an edit. Section ids and headings come from `doctrine design show 21 --format
-# prompt` (run dr-01a25550, revision 54, locked).
+# prompt` (run dr-01a25550, revisions 54-56: locked, regressed to reviewing,
+# amended and adopted — plan review RV-099 F-1 relocated the overlap oracle).
 schema = "commitment-ledger/1"
 
 [[extracted]]
@@ -16,11 +17,11 @@ fingerprint = "6a5b09028dea"
 
 [[extracted]]
 section = "sec-tests"
-fingerprint = "7cd6d70aadb2"
+fingerprint = "35fd63ec5db0"
 
 [[extracted]]
 section = "sec-impact"
-fingerprint = "cc466f7bc584"
+fingerprint = "c2f18bb3c27b"
 
 [[extracted]]
 section = "sec-verification"
@@ -142,6 +143,7 @@ quote = '''
 satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-5"]
 how = "EX-4 states ASM-005 as the second pure test; EX-5 runs the holes probe against the tip, beyond the suite's trials"
 needs = ["C-07", "C-05"]
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -183,6 +185,7 @@ its oracle before its random trials (DEC-225, STD-003).
 '''
 satisfied_by = ["PHASE-01/EX-3", "PHASE-02/EX-1"]
 how = "EX-3 names each fixture once in the shared file; EX-1 calls the same helper from the property"
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -193,7 +196,9 @@ quote = '''
 1. **`a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge`**
    on `*dropped-bar-tree*`: the two bars' geometry as above, b's top strip
    picture with its outer band cut to row 28 (only the inner ring and what
-   lies below it), and no fill overlap.
+   lies below it), the cut clearing the dropped bar's box on its own (the
+   original defect pinned as geometry), and no fill overlap among the
+   exemplar's visible chrome, asserted through the shared oracle.
 2. **`a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted`** on the same
    tree: with `rows-covered`, the rows from the outer bar's top to b's inner
    ring are all painted in a column through the bars, none missing (ASM-005's
@@ -225,6 +230,7 @@ quote = '''
 satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
 how = "EX-1 is the one local check, EX-2 the per-exemplar shape assertion by name, EX-3 the unchanged trial count and the seed, EX-4 the positive counters"
 needs = ["C-11"]
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -234,13 +240,14 @@ source = { section = "sec-impact", heading = "Code impact and governance" }
 quote = '''
 | `src/model/chrome.lisp` | `bar-lower-edge` added. `giving-way-edge (item top bars)` replaces the seam-band test (§ The rule). `bar-seam` removed. `bar-drop` and `ring-strips` drop the style argument from their calls. |
 | `src/model/chrome.lisp`, prose | Docstrings and comments that describe the seam band are restated against placed bars: the ";;; Placed bars" comment above `placed-bar`, the `placed-bar` struct, `bar-drop`, `ring-strips`, and `window-ring-strips`' BAR-EDGE. |
-| `t/fixtures/plans.lisp` | `barred-plan` moved in; `*dropped-bar-tree*`, `*sliver-tile-tree*`, `give-way-exemplar-plans` added. |
+| `t/fixtures/plans.lisp` | `barred-plan` moved in; `*dropped-bar-tree*`, `*sliver-tile-tree*`, `give-way-exemplar-plans` added; `rects-intersect-p` and `fill-overlap-defect` moved in from `t/properties.lisp`, so both tests reach one oracle and the fixtures load first. |
 | `t/chrome.lisp` | Two new pure tests; the ISS-006 test reads `*sliver-tile-tree*`; the give-way section comment reworded. |
-| `t/properties.lisp` | `chrome-fills-do-not-overlap` checks the exemplars before its random trials; `*property-seed*` 20260101. |
+| `t/properties.lisp` | The overlap oracle moves out to the fixtures. `chrome-fills-do-not-overlap` checks the exemplars before its random trials; `*property-seed*` 20260101 and its docstring stops claiming the reach hangs on rare trials. |
 '''
 satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-5", "PHASE-02/EX-1", "PHASE-02/EX-3"]
 how = "the table restates C-01 to C-13 per file; each row is claimed by the exit criterion named for it"
 needs = ["C-01", "C-06", "C-11", "C-13"]
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 note = "a summary of commitments already extracted, not a new one"
 
@@ -299,6 +306,7 @@ quote = '''
 '''
 satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-3", "PHASE-02/EX-6"]
 how = "EX-7 and EX-6 carry lint zero and the perturbation run; EX-3 carries no added trials; both phases' tests supply their own style and read no config (STD-001, STD-002) with shared fixtures (STD-003)"
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -311,6 +319,7 @@ quote = '''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "EX-5 runs the sweep probe at the design's seeds against the phase tip and records the count"
 needs = ["C-13"]
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -323,6 +332,7 @@ quote = '''
 satisfied_by = ["PHASE-02/EX-5"]
 how = "EX-5 runs the holes probe, which already calls the landed three-argument `giving-way-edge`, at the same seeds"
 needs = ["C-08"]
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -335,6 +345,7 @@ quote = '''
 satisfied_by = ["PHASE-02/EX-3"]
 how = "EX-3 fixes the trial count; VA-2 reads the reported suite time against its baseline, so the budget claim rests on the same criterion"
 needs = ["C-13"]
+gated_by = ["PHASE-02/EN-1"]
 verdict = "proportionate"
 
 [[proof]]
@@ -343,7 +354,7 @@ proves = ["PHASE-01/EX-4"]
 
 [[proof]]
 criterion = "PHASE-01/VT-2"
-proves = ["PHASE-01/EX-3"]
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-8"]
 
 [[proof]]
 criterion = "PHASE-01/VT-3"
@@ -388,3 +399,19 @@ proves = ["PHASE-02/EX-6"]
 [[proof]]
 criterion = "PHASE-02/VA-5"
 proves = ["PHASE-02/EX-7"]
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-tests", heading = "Tests" }
+quote = '''
+The overlap oracle moves with them. `rects-intersect-p` and
+`fill-overlap-defect` sit in `t/properties.lisp`, which the system loads after
+`t/chrome.lisp`, so a pure test cannot call them without an undefined-function
+warning at compile and a lint failure (POL-001). They move to
+`t/fixtures/plans.lisp`, beside `screen-fill-rects` and `visible-chrome`, which
+`fill-overlap-defect` already calls: one oracle, reached by both the pure test
+and the property, with the property's call site unchanged.
+'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "EX-8 puts both names in t/fixtures/plans.lisp and leaves neither in t/properties.lisp"
+verdict = "proportionate"
