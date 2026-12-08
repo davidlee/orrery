@@ -161,7 +161,7 @@ current.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · reconcile (entry) · b24902c3
+fresh-as-of: 2026-12-08 · close · 8fec9826
 
 ### Produced
 - PHASE-01..06 landed on main — rule-owned params, the column model, step and hop, entry and beside, mirror and adjust-left-max, :first-in-focused (commits 035a49af..cf0b45f2; SL-020 merge fix-up 4efb24cd)
@@ -170,10 +170,15 @@ fresh-as-of: 2026-12-08 · reconcile (entry) · b24902c3
 - ISS-024 → SL-021 — chrome-fills-do-not-overlap: nested dropped bar overlaps a window's top ring; reach guards hang on the seed (seed 20260102 rides on it until SL-021)
 - ISS-023 — perturb session-script flake (s.sock as well as state.tmp)
 - CHR-027 — unit suite over its 5 s advisory budget
+- REV-024 — reconcile: ADR-004, SPEC-002, REQ-035 amended; REQ-009 → active (REC-008); CHR-024, IMP-023, IMP-080 resolved
+- RV-092 § Reconciliation Outcome — design.md F-2..F-11, selectors, C-159 variance
 
 ### Learned
 - mem_01a2533bf50f7300890b7da79fb610ec — landing by rebase strands recorded phase change sets; re-record on the line
 - mem_01a250a8f2d97863a0f9ff29a146685e — re-check a phase's delta after its completed flip
+- mem_01a253548f187fb3beedfa5d0579c411 — reconcile reads the design's For-reconcile list, not only the brief
 
 ### Open
 - DEC-205..DEC-209 — the design's decisions (:replace answers, rule-owned params and their keys, adjust-left-max's target, the mirror trait), unchanged by the audit
+- IMP-026 — F-21 half done (rect-span accessors outstanding), F-22 open
+- SL-021 (ISS-024) — restores *property-seed* 20260101

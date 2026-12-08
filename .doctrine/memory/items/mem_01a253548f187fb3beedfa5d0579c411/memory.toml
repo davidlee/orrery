@@ -1,0 +1,46 @@
+memory_uid = "mem_01a253548f187fb3beedfa5d0579c411"
+memory_key = "mem.pattern.doctrine.reconcile-reads-design-for-reconcile"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Reconcile reads the design's 'For reconcile' list, not only the audit brief"
+summary = "An audit brief can omit governance items the locked design sends to reconcile; cross-check before declaring no REV"
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["doctrine", "reconcile", "audit"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "c1740bdb55e560dc462ccd1bb4f70683cdf6c6ee"
+ref_name = ""
+checkout_state_id = "d9dd18f3d47c278b6f848ea29a3450e440b18a4fbc21981ecb79d6c3966de4e0"
+base_commit = "7b1aa595060074d0bb48489d115e2dbc0f60b902"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-092"
+
