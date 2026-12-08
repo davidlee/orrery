@@ -48,3 +48,18 @@ collide on socket names.
   recorded against IMP-087's budget.
 - During the run, host memory stays clear of earlyoom's threshold. Watch
   `free` or the earlyoom journal while it runs.
+
+## Second observation: fails under load without OOM (2026-12-09)
+
+After the leaked foot clients were killed (ISS-028), with about 20 GB in use,
+a full `just perturb` run failed 5 of 18 rows:
+
+- `SWITCH-TIMING-IS-UNDER-THE-BOUND` in four rows: "no render matched within
+  1 s after pressed for F5"
+- `join-floor`: orrery's thread died on "Error dispatching events", meaning it
+  lost its Wayland connection. A socket-name collision (ISS-017) is plausible.
+
+The integration suite ran 97 s against its 75 s budget. Each failing row passed
+when run alone (`just perturb <name>`, run one after another). So the full
+parallel run is not a reliable gate on this host even with memory to spare.
+Bounding the parallelism serves both cases.

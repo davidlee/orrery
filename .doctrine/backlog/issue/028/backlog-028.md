@@ -42,3 +42,11 @@ may be a foot bug, but the fixture must clean up either way.
 
 Kill the leftovers: `pkill -x foot`. That is safe only on a host where foot is
 used only by tests, as it is here.
+
+## Leak rate (2026-12-09)
+
+After the foot clients were killed (SIGTERM does not work; they need
+`pkill -KILL -x foot`):
+
+- one full parallel perturb run left 41;
+- five single-row runs added about 6 each (41 → 54 → 66 over the last three).

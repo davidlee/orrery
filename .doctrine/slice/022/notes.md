@@ -224,3 +224,13 @@ fresh-as-of: 2026-12-09 · started (steps 1-4 done; step 5 probe and the review 
 - **Step 6.** IMP-115 is resolved. IDE-021 is unblocked: strips may be clipped
   content, and bars must take presses. Notes were added to IMP-052, IMP-102
   and IMP-103.
+
+## POL-002 evidence (2026-12-09)
+
+The full parallel perturb run on the host is unreliable. The first run was
+OOM-killed by leaked foot clients (ISS-028). The second, run after they were
+killed, failed 5 rows on timing and load (ISS-027). Each of those five rows
+(`resize-step`, `read-deadline`, `call-timeout`, `join-floor`,
+`keymap-passthrough`) passed when run alone at `8d844296`. The other 13 rows
+passed in the full run. So every row passed, and the failures were not
+regressions in SL-022's code.
