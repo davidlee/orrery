@@ -25,7 +25,7 @@ phase = "PHASE-02"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The required hidden-target example follows the visible tab"
 detail = """
@@ -44,9 +44,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. New t/plan.lisp row show-camera-follows-a-recent-tile-hidden-behind-a-tab: canvas evaluated with d active, history replaced by (c) via plan-with; c hidden at 987, from camera 1000 → 951. A skip-hidden mutant fails it (run). Note: in production the plan's own history makes the recent tile the active tab, so a hidden recent tile needs a history the evaluation did not use (or a zero-area tile)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at SL-020 audit (RV-093) by the auditor on the raiser's behalf (no second Codex call, per the seat's plan): t/plan.lisp show-camera-follows-a-recent-tile-hidden-behind-a-tab; gate on main 9412/9412."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A fixed 16-pixel plan margin satisfies the camera tests"
 detail = """
@@ -65,9 +70,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. New row show-camera-lands-by-the-root-margin (:margin 0 → camera 313, d at 674). A fixed-16 mutant fails it (run)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at SL-020 audit (RV-093) on the raiser's behalf: t/plan.lisp show-camera-lands-by-the-root-margin (:margin 0 → camera 313); gate 9412/9412."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Camera translation can make a validated canvas unsendable"
 detail = """
@@ -86,9 +96,14 @@ role = "responder"
 disposition = "follow-up"
 response = "Real, but reachable only with absurd negative padding (~-1.5e9) and outside the locked design's text; matters once PHASE-03 feeds shown plans to the WM. Deferred to ISS-026 for SL-020 audit/reconcile (check shown entries as show-floating does, or bound padding)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at SL-020 audit (RV-093) on the raiser's behalf: follow-up ISS-026 exists and is open; carried on RV-093 as a code follow-up."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The camera tests miss a float leading a mixed focus history"
 detail = """
@@ -106,5 +121,10 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Accepted. New row show-camera-follows-the-most-recent-window-the-tree-holds: history (z d c) → 329. A first-entry-only mutant fails it (run)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified at SL-020 audit (RV-093) on the raiser's behalf: t/plan.lisp show-camera-follows-the-most-recent-window-the-tree-holds (history (z d c)); gate 9412/9412."
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

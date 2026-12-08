@@ -7,15 +7,15 @@ title = "SL-020 root-only rules: a trait, checked by the commands that name a ru
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-07"
-updated = "2026-12-07"
+updated = "2026-12-08"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 context = "run-h is allowed only at a cell's root (DEC-217). Rules reach containers through cycle-rule, set-rule and group (commands/REPL) and through tree-set-rule, tree-group and the container constructor (model)."
-choice = "rule-traits gains root-only-p (reader rule-root-only-p); run-h declares it. set-rule and group share one check: a root-only rule aimed at a non-root container is refused with a warning and nothing changes. cycle-rule never offers a root-only rule below the root: next-rule skips such rules there, so cycling cannot stall on a refused step. tree-set-rule, tree-group and the constructor do not check. run-h stays out of *rules*."
+choice = "rule-traits gains root-only-p (reader rule-root-only-p); run-h declares it. set-rule and group share one check: a root-only rule aimed at a non-root container is refused with a warning and nothing changes. cycle-rule never offers a root-only rule below the root: next-rule skips such rules there, so cycling cannot stall on a refused step. tree-move's root wrap (wrap-root) does not wrap a root-only root: a move across the strip with no place does nothing. tree-set-rule, tree-group and the constructor do not check. run-h stays out of *rules*."
 alternatives = ["Check in the model (tree-set-rule signals): stricter, but an error where sibling commands warn", "Evaluator lays a nested run-h out as share-h: safe on screen, but the tree says what the screen does not"]
 rationale = "Guard the user-facing paths and no further: you only need to try so hard to stop people hurting themselves (user, 2026-12-08). A trait keeps the check off the rule's name, so run-v would inherit it."
-consequences = ["Code calling model functions directly can build a nested run-h; none ships", "Output-loss grafting (DEC-220) remains the one known unguarded path"]
+consequences = ["Code calling model functions directly can still build a nested run-h; no shipped command does", "Output-loss grafting (DEC-220) remains the one known unguarded path", "The model reads the trait in one place besides the commands: wrap-root"]
 decided_by = "user"
 decided_on = "2026-12-08"
 

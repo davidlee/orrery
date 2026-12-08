@@ -1,0 +1,254 @@
+id    = 93
+slug  = "reconciliation-review-of-sl-020"
+title = "reconciliation review of SL-020"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "auditor"
+responder = "author"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-020"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "blocker"
+title = "River checks owed: PHASE-01/EX-8 and PHASE-03/EX-6 (VH-1 each) not yet run"
+detail = """
+Expected: both exit criteria met before audit (user ruling 2026-12-08: "after C3, before audit"); the design's river assumption (§ Assumptions: windows and chrome placed past the output edge without complaint) confirmed on river.
+Observed: notes.md § Landing: "The river checks ... were not reported before landing; EX-8 and EX-6 stay owed." Phases were flipped completed with these criteria unmet.
+Note: PHASE-01/VH-1 ("no camera yet") cannot be run as written on landed code; PHASE-03/VH-1 tests a superset of its assumption. Handed to the user at audit start.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Design says no shipped path nests run-h; a vertical move on a run-h root does (ISS-025)"
+detail = """
+Expected: design § Where a rule reaches a container: "Code that calls the model directly can still build a nested run-h; none ships."
+Observed: tree-move (src/model/direction.lisp) wraps the root when the root's rule has an axis the move's side runs across. run-h has :axis :horizontal, so move-up/move-down on a column of a run-h root makes a new share-v root holding the strip. show-camera then sees a non-root-only root and answers the origin camera: the strip stops scrolling. Found in PHASE-01 (autonomy log); pi's wrap-root guard reverted as against DEC-222/VA-1; captured as ISS-025.
+"""
+disposition = "fix-now"
+response = """
+User ruling 2026-12-08 ("a"): fix in this slice. wrap-root (src/model/direction.lisp) no longer wraps a root-only root; tree-move's docstring says so. DEC-222 amended (choice, consequences, body) to allow this one model read of the trait. Red/green: t/direction.lisp a-move-across-a-run-h-root-never-wraps-it (3 wrap cases red before the guard; the in-column step stays green). Gate 9416/9416, lint 0. Design § Where a rule reaches a container still says "none ships" with no wrap row: reconcile edits it (## Reconciliation Brief). ISS-025 resolves fixed.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+User ruling 2026-12-08 ("a"): fix in this slice. wrap-root (src/model/direction.lisp) no longer wraps a root-only root; tree-move's docstring says so. DEC-222 amended (choice, consequences, body) to allow this one model read of the trait. Red/green: t/direction.lisp a-move-across-a-run-h-root-never-wraps-it (3 wrap cases red before the guard; the in-column step stays green). Gate 9416/9416, lint 0. Design § Where a rule reaches a container still says "none ships" with no wrap row: reconcile edits it (## Reconciliation Brief). ISS-025 resolves fixed.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Commit 6b8cc745: guard in wrap-root, test a-move-across-a-run-h-root-never-wraps-it red then green; gate 9416/9416, lint 0; perturb 19/19 on rerun (first run: ISS-023 flake under minimum-share). Design prose correction carried in the brief."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Design § Params names container-params; the camera step reads rule-params"
+detail = """
+Expected: design § Params: "the camera step reads :margin through run-margin from the root's container-params".
+Observed: src/model/plan.lisp:450 `(run-margin (rule-params root))` — SL-019 (DEC-206, rule-owned params) landed first and the merge commit 4efb24cd adapted the read, as DEC-221 and PHASE-02/EX-3 anticipated. The design prose was not updated.
+"""
+disposition = "design-wrong"
+response = """
+The code follows DEC-221's merge rule correctly; the design prose is stale. Reconcile: design.md § Params — "container-params" → "rule-params (DEC-206, SL-019)". See ## Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code follows DEC-221's merge rule correctly; the design prose is stale. Reconcile: design.md § Params — "container-params" → "rule-params (DEC-206, SL-019)". See ## Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (## Reconciliation Brief)."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Design § Code impact is not the true list of touched paths and exports"
+detail = """
+Expected: § Code impact lists every path and export the slice changes.
+Observed (jj diff of the three landed commits; commitment-ledger variances):
+- C-63: replan/evaluate-cell callers in t/fixtures/wm.lisp (outline-wm) and t/chrome-applier.lisp omitted.
+- C-40: orrery.wm export cell-camera omitted from the packages row.
+- orrery.model also exports rule-traits-root-only-p and run-move-edge (PHASE-01 review, beside siblings); omitted.
+- t/fixtures/plans.lisp (camera-at; *strip-area*, strip-style, *strip*, strip-plan moved there, STD-003) and t/direction.lisp (VT-5's row) omitted.
+- t/drag-session.lisp listed among camera callers but untouched: its callers go through the drag-live-under fixture (t/fixtures/drags.lisp).
+"""
+disposition = "design-wrong"
+response = """
+Every omission is a legitimate realisation (two already recorded as ledger variances C-63, C-40). Reconcile: amend design.md § Code impact rows as listed in the finding. See ## Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Every omission is a legitimate realisation (two already recorded as ledger variances C-63, C-40). Reconcile: amend design.md § Code impact rows as listed in the finding. See ## Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (## Reconciliation Brief)."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Conformance: 5 undeclared paths, 1 undelivered selector"
+detail = """
+Expected: `doctrine slice conformance SL-020` clean.
+Observed: undeclared t/chrome-applier.lisp, t/direction.lisp, t/fixtures/plans.lisp, t/fixtures/wm.lisp, t/layers.lisp (all legitimate: caller updates, VT-5, VT-4, fixture moves); undelivered design-target t/drag-session.lisp (no edit needed; see the Code impact finding). The selector registry, not the code, is wrong.
+"""
+disposition = "design-wrong"
+response = """
+Registry fix: `doctrine slice selector add` the five paths as design-target and `selector rm` t/drag-session.lisp; design.md § Code impact (F-4) is the prose mirror. See ## Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Registry fix: `doctrine slice selector add` the five paths as design-target and `selector rm` t/drag-session.lisp; design.md § Code impact (F-4) is the prose mirror. See ## Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (## Reconciliation Brief)."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "Governance the design defers to reconcile is not yet revised"
+detail = """
+Expected: canon describes run-h, the root-only trait and the camera step once SL-020 lands.
+Observed: design § For reconcile lists, still unrevised: ADR-004 §2's run row (root only, one fixed width, a camera) and §6 (evaluation gains the camera step); CPT-003 (rules) and SPEC-002's rule table (name run-h and root-only-p); DEC-018's "Offscreen" wording (a scrolling reading); DEC-192's pointer "left to scrolling (REQ-013)"; REQ-013 criteria 1 and 2 covered, criterion 3 open.
+"""
+disposition = "design-wrong"
+response = """
+Design deferred these to reconcile by name. Route each through a REV per ## Reconciliation Brief; REQ-013 stays open (criterion 3).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Design deferred these to reconcile by name. Route each through a REV per ## Reconciliation Brief; REQ-013 stays open (criterion 3).
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written (## Reconciliation Brief)."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Camera translation can push a tile out of river's 32-bit range (ISS-026)"
+detail = """
+Expected: every rect sent to river is sendable.
+Observed: rule-placements checks canvas rects with sendable-rect-p; show-camera translates them without a second check. Reproduced by Codex (RV-091 F-3) only with absurd negative padding accepted by checked-padding. Captured as ISS-026; design § Who holds the camera requires no guard.
+"""
+disposition = "follow-up"
+response = """
+Code hardening for input the design does not require guarding; reachable only with absurd negative padding. Owned by ISS-026 (open). Not a spec/governance item.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+Code hardening for input the design does not require guarding; reachable only with absurd negative padding. Owned by ISS-026 (open). Not a spec/governance item.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "ISS-026 open."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "A hidden recent tile cannot arise from one history; its test builds one by hand"
+detail = """
+Expected: design § The step's row "root-only, recent tile present (hidden or not)" names a reachable case.
+Observed: recent-child makes the recent window its tabbed container's active tab, so from one evaluated history the recent tile is never hidden behind a tab. t/plan.lisp show-camera-follows-a-recent-tile-hidden-behind-a-tab replaces the history after evaluation (plan-with :history '(c)) to reach it (RV-091 F-1; autonomy log PHASE-02).
+"""
+disposition = "tolerated"
+response = """
+The rule ("followed by its rect, hidden or not") is defensive and cheap; the hand-built history pins it against a mutant (skip-hidden). Narrowing the design to "unreachable" would add words for no behaviour. Accepted as is.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+The rule ("followed by its rect, hidden or not") is defensive and cheap; the hand-built history pins it against a mutant (skip-hidden). Narrowing the design to "unreachable" would add words for no behaviour. Accepted as is.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
