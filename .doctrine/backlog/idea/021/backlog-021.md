@@ -113,4 +113,29 @@ main thing the design run must decide.
 - **Still open:** question 4, the decision line saying DEC-034 (overlay tabs
   stay mapped so switching never resizes) does not apply here.
 
+## The fold is a cut, not a compression (2026-12-08)
+
+River's window-management surface offers no content scale, no transform and no
+alpha: a node has `set_position`, the `place_*` z-orders and two hard-edged
+rect clips (`set_clip_box`, `set_content_clip_box`); a window adds `set_borders`
+(the only RGBA in the protocol) and `hide`. IMP-103 carries the table. What
+follows from it, settled once here so the design run does not reopen it:
+
+- **A folded child is never a scaled-down picture.** No miniature, no preview
+  at 0.6, no coverflow. "Folded windows are hidden" is not a preference; it is
+  the only shape available.
+- **An expansion is a cut.** The open child is proposed once at its full size
+  and pops — every resize does, `propose_dimensions` is window-management state
+  (`manage_finish` waits on the client, 100 ms). The sweep itself is a
+  `set_content_clip_box` reveal from the fold edge: hard-edged, a wipe and not
+  a fade.
+- **The strips may still slide.** A strip's place is `set_position`, rendering
+  state, so if IMP-103's motion layer lands the concertina animates as the
+  strips moving — the fold boundary travels while no window animates its size.
+
+**Question 4, answered:** DEC-034 does not carry over. That decision keeps a
+hidden overlay tab mapped so switching never resizes a window. An accordion
+hides its folded children and switching resizes the newly open one, which is
+the entire point — and it could not do otherwise.
+
 Parked by the user as a backlog item for now; slice when picked up.
