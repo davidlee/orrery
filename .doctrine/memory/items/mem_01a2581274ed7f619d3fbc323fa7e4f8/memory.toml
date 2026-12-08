@@ -1,0 +1,42 @@
+memory_uid = "mem_01a2581274ed7f619d3fbc323fa7e4f8"
+memory_key = "mem.fact.doctrine.design-amend-sequence"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Amending a locked design run: regress, adopt, then attest"
+summary = "A locked design run refuses adopt and refuses apply once design.md diverges; the lawful amendment is revert, regress to reviewing, re-apply, adopt, attest, dispose, accept, lock."
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["design-run", "amendment"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "7998009514ea670a89912066784c333f6eeda10e"
+ref_name = ""
+checkout_state_id = "18c50c1154033f9135fdef915a58ad5198c5296d789691f9637ae55ee2359c65"
+base_commit = "6e3b2b36dee264ae31d0c4d3dc4569072a3ad414"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+

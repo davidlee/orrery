@@ -1,0 +1,24 @@
+id    = 100
+slug  = "design-review-of-sl-021"
+title = "design review of SL-021"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """Examined the amendment delta at revision 56 only, via `doctrine design adopt --dry-run --diff`: sec-tests gains one paragraph relocating `rects-intersect-p` and `fill-overlap-defect` into `t/fixtures/plans.lisp` and restates Test 1's assertions (the row-28 cut kept, the shared oracle added), and sec-impact restates two rows (the fixture row gains the oracle, the properties row loses it and gains the docstring). No findings raised: the amendment implements the instruction of the reviewing principal — plan review RV-099 F-1, answered "A. Move the overlap oracle into `t/fixtures/plans.lisp` in PHASE-01 ... Keep the row-28 assertion" — and the adopt diff shows no change beyond those three edits, so there is nothing for a raiser to argue about. Checked mechanically rather than by reading against a hypothesis: every ledger quote is still verbatim in design.md (C-01 the known case, whose blockquote `> ` markers are stripped by design), all 34 phase criteria exist, every exit criterion is claimed by a commitment, every verification row is proven exactly once, and no `satisfied_by` names a criterion that is not real. Not examined: sec-overview, sec-rule and sec-verification — they are unchanged and remain as RV-095 attested them. The substantive review of the delta is the principal's; this pass records it."""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-021"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
