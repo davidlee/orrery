@@ -1,0 +1,34 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 28
+slug = "integration-tests-leak-foot-clients-they-outlive-their-headless-river-and-pile-up-across-runs"
+title = "Integration tests leak foot clients: they outlive their headless river and pile up across runs"
+kind = "issue"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-08"
+updated = "2026-12-08"
+tags = ["area:testing", "scope:infra"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "ISS-027"
+
+[[relation]]
+label = "related"
+target = "ISS-017"
+
+[[relation]]
+label = "related"
+target = "ISS-023"
