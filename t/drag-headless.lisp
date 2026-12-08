@@ -79,17 +79,18 @@ END, the release and the frame in one flush."
   (is-eventually (<= (abs (- expected (tile-right-edge window))) *divider-tolerance*)
                  "the divider is at ~D, not near ~D" (tile-right-edge window) expected))
 
-(defun check-release-delta (n dx)
-  "Check that the Nth drag's total motion DX first appears in the sequence that
+(defun check-release-delta (n dx &optional (dy 0))
+  "Check that the Nth drag's total motion DX DY first appears in the sequence that
 delivered its op_release, and in none of the sequences before it since the drag
 before."
   (is-eventually (release-run n) "river never delivered the ~:R op_release" n)
-  (let ((run (release-run n)))
-    (is (sequence-holds-p (car (last run)) (delta-event dx))
-        "the release sequence lacks the delta ~D: ~S" dx (car (last run)))
-    (is (notany (lambda (sequence) (sequence-holds-p sequence (delta-event dx)))
+  (let ((run (release-run n))
+        (event (delta-event dx dy)))
+    (is (sequence-holds-p (car (last run)) event)
+        "the release sequence lacks the delta ~D ~D: ~S" dx dy (car (last run)))
+    (is (notany (lambda (sequence) (sequence-holds-p sequence event))
                 (butlast run))
-        "the delta ~D arrived before the release sequence: ~S" dx run)))
+        "the delta ~D ~D arrived before the release sequence: ~S" dx dy run)))
 
 (test resize-gesture-follows-the-delta-of-the-release-sequence
   "A resize drag's final motion shares a frame with the release. The divider
@@ -174,3 +175,114 @@ sequence, and no swap outline outlives the drag."
                 (is (equalp rect-b (current-tile-rect b)) "b moved to ~S" (current-tile-rect b))
                 (is-eventually (null (swap-outline-roles))
                                "swap outlines remain: ~S" (swap-outline-roles))))))))))
+
+;;; Moving and growing a float with the pointer (IMP-109, IMP-111): the gestures
+;;; a real river runs over a float move its box, and resize the sides of it, and
+;;; the tiles around it keep theirs.
+
+(defun floated-window ()
+  "The window in the current cell's floating input, read on the WM thread."
+  (in-wm (first (mapcar #'first (floating-form (current-cell))))))
+
+(defun centre-float (float)
+  "Put FLOAT in the whole middle box of its cell, settled: a lifted tile hangs
+past the float margin, and a float centred this way has room to grow."
+  (let ((cell (in-wm (current-cell))))
+    (in-wm-settled (setf (floating-box cell float) (rect 1/4 1/4 1/2 1/2)))
+    (await-plan-sizes)))
+
+(defun tile-rects-beside (float)
+  "The rects of the windows of the current plan other than FLOAT, as (window .
+rect)."
+  (mapcar (lambda (window) (cons window (current-tile-rect window)))
+          (remove float (windows-left-to-right))))
+
+(test move-gesture-carries-the-float-by-the-pointers-total-motion
+  "A pointer drag over a float — what a left press starts — moves its tile by the
+pointer's total motion, its size unchanged, and the tiles beneath it keep their
+rects."
+  (with-saved-values (*rules* *root-keymap*)
+    (setf *rules* '(share-h)
+          *root-keymap* (empty-keymap))
+    (with-session (display (bare-float-style))
+      (spawn-windows 2)
+      (await-plan-sizes)
+      (with-observer
+        (with-held-modifiers (display "Super")
+          (bind-and-wait "Super+MouseLeft" 'drag-under-pointer)
+          (with-virtual-pointer (display)
+            (in-wm-settled (toggle-floating))
+            (await-plan-sizes)
+            (let ((float (floated-window))
+                  (rect nil)
+                  (start nil)
+                  (end nil)
+                  (tile-rects nil))
+              (centre-float float)
+              (setf rect (current-tile-rect float)
+                    start (window-centre float)
+                    end (cons (+ (car start) 60) (+ (cdr start) 40))
+                    tile-rects (tile-rects-beside float))
+              (drag-gesture "MouseLeft" start
+                            (cons (+ (car start) 30) (cdr start)) end)
+              (check-release-delta 1 (- (car end) (car start))
+                                  (- (cdr end) (cdr start)))
+              (await-plan-sizes)
+              (let ((moved (current-tile-rect float)))
+                (is (<= (abs (- (+ (rect-x rect) 60) (rect-x moved)))
+                        *divider-tolerance*)
+                    "the float is at x ~D, not ~D" (rect-x moved) (+ (rect-x rect) 60))
+                (is (<= (abs (- (+ (rect-y rect) 40) (rect-y moved)))
+                        *divider-tolerance*)
+                    "the float is at y ~D, not ~D" (rect-y moved) (+ (rect-y rect) 40))
+                (is (= (rect-width rect) (rect-width moved)) "the float's width changed")
+                (is (= (rect-height rect) (rect-height moved)) "the float's height changed"))
+              (dolist (entry tile-rects)
+                (is (equalp (cdr entry) (current-tile-rect (car entry)))
+                    "the tile beside the float moved")))))))))
+
+(test grow-gesture-widens-the-float-by-the-pointers-total-motion
+  "A resize drag over a float takes the side the grid picks at the grab — here
+the float's right — and moves it by the pointer's total motion. The side
+opposite stays where the grab found it, and the tiles around it keep their rects."
+  (with-saved-values (*rules* *root-keymap*)
+    (setf *rules* '(share-h)
+          *root-keymap* (empty-keymap))
+    (with-session (display (bare-float-style))
+      (spawn-windows 2)
+      (await-plan-sizes)
+      (with-observer
+        (with-held-modifiers (display "Super")
+          (bind-and-wait "Super+MouseRight" 'drag-resize)
+          (with-virtual-pointer (display)
+            (in-wm-settled (toggle-floating))
+            (await-plan-sizes)
+            (let* ((float (floated-window))
+                   (rect nil)
+                   (start nil)
+                   (end nil)
+                   (tile-rects nil))
+              (centre-float float)
+              (setf rect (current-tile-rect float)
+                    start (cons (+ (rect-x rect) (rect-width rect) -20)
+                                (+ (rect-y rect) (floor (rect-height rect) 2)))
+                    end (cons (+ (car start) 100) (cdr start))
+                    tile-rects (tile-rects-beside float))
+              (is (and (<= (rect-x rect) (car start)
+                           (+ (rect-x rect) (rect-width rect) -1))
+                       (<= (rect-y rect) (cdr start)
+                           (+ (rect-y rect) (rect-height rect) -1)))
+                  "fixture: the grab is on the float")
+              (drag-gesture "MouseRight" start (cons (+ (car start) 60) (cdr start)) end)
+              (check-release-delta 1 (- (car end) (car start)))
+              (await-plan-sizes)
+              (let ((grown (current-tile-rect float)))
+                (is (= (rect-x rect) (rect-x grown)) "the float's left side moved")
+                (is (<= (abs (- (+ (rect-width rect) 100) (rect-width grown)))
+                        *divider-tolerance*)
+                    "the float is ~D wide, not ~D" (rect-width grown)
+                    (+ (rect-width rect) 100))
+                (is (= (rect-height rect) (rect-height grown)) "the float's height changed"))
+              (dolist (entry tile-rects)
+                (is (equalp (cdr entry) (current-tile-rect (car entry)))
+                    "the tile beside the float moved")))))))))

@@ -10,11 +10,12 @@
                  (:constructor make-drag
                      (&key kind cell window start plan edges
                            (last-tree (plan-tree plan)) (point start))))
-  "One pointer drag. KIND is :resize, :swap or :move; CELL is the cell it acts
-on, compared with EQ only; WINDOW is the grabbed window; START is where the
+  "One pointer drag. KIND is :resize, :swap, :move or :grow; CELL is the cell it
+acts on, compared with EQ only; WINDOW is the grabbed window; START is where the
 button went down, (x . y); PLAN is the plan of the state the grab leaves: the one
 it found, re-evaluated after the press took the focus the drag must survive;
-EDGES are the resize edges (see RESIZE-EDGES); LAST-TREE is the tree the drag
+EDGES are the resize edges (see RESIZE-EDGES), or, for a :grow, the sides of the
+float's box the grab took, which are plain SIDE keywords; LAST-TREE is the tree the drag
 last wrote, initially the plan's; POINT is START plus the latest delta."
   (kind nil :read-only t)
   (cell nil :read-only t)
@@ -53,16 +54,16 @@ is its start plus that delta."
 (defun drag-live-p (drag &key cell tree floating area history style camera
                                  locked-p window-closed-p)
   "True when DRAG may still act: CELL is DRAG's cell, the WM is not LOCKED-P and
-its window is neither WINDOW-CLOSED-P nor gone. A move's premise is its float,
-which the move rewrites on every step, so it reads FLOATING alone; a resize's
-and a swap's is the plan they were evaluated with: TREE is EQ the tree it last
-wrote, FLOATING, AREA, HISTORY, STYLE and CAMERA equal the plan's, and its
-window is in that tree."
+its window is neither WINDOW-CLOSED-P nor gone. A move's and a grow's premise is
+their float, whose box they rewrite on every step, so they read FLOATING alone; a
+resize's and a swap's is the plan they were evaluated with: TREE is EQ the tree
+they last wrote, FLOATING, AREA, HISTORY, STYLE and CAMERA equal the plan's, and
+its window is in that tree."
   (and (not locked-p)
        (not window-closed-p)
        (eq cell (drag-cell drag))
        (ecase (drag-kind drag)
-         (:move (and (floating-input-entry floating (drag-window drag)) t))
+         ((:move :grow) (and (floating-input-entry floating (drag-window drag)) t))
          ((:resize :swap)
           (let ((plan (drag-plan drag)))
             (and (eq tree (drag-last-tree drag))

@@ -103,6 +103,8 @@ caller-owned memory, shared memory, and statx."))
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:floating-tile #:moved-box
+   #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
+   #:side-offset #:float-room #:+float-min-side+
    #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
    #:active-occurrence
@@ -115,6 +117,7 @@ caller-owned memory, shared memory, and statx."))
    #:drag-plan #:drag-edges #:drag-last-tree #:drag-point #:drag-target
    #:drag-edge #:make-drag-edge #:drag-edge-edge #:drag-edge-extent
    #:drag-live-p #:drag-moved #:drag-wrote #:resize-edges #:resize-tree
+   #:grid-edges #:nearest-edge
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-picture #:chrome-key-kind
@@ -315,6 +318,7 @@ mailbox and gate locks."))
    #:make-cell #:replan #:arrange #:cell-remove-windows #:expect-departure
    #:place-in-context #:entry-position #:window-arrived #:add-context
    #:forget-cell-windows #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
+   #:write-float-box
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
    #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reconcile-cursor-themes

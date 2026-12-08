@@ -69,13 +69,18 @@ rendered cell is not the current one, the stored plan is stale or shows a zoom
 (defun site-drag (plan window position request)
   "The KIND and EDGES of the drag a REQUEST, :resize or :swap, makes at the site
 of WINDOW, grabbed at POSITION in PLAN, or NIL when the site has nothing for the
-request. A float is dragged, so a :swap request over one gives a :move, and it
-has no edge a resize can move, so a :resize over one gives nothing; a tiled
-window gives whichever drag the plan has something for, an edge for a resize and
-the window alone for a swap."
+request. A float is dragged, so a :swap request over one gives a :move, and it is
+resized by its own sides rather than a container's edge, so a :resize over one
+gives a :grow of the sides the grid picks from POSITION; a tiled window gives
+whichever drag the plan has something for, an edge for a resize and the window
+alone for a swap."
   (when window
     (if (eq :floating (plan-layer plan window))
-        (when (eq :swap request) (values :move nil))
+        (ecase request
+          (:swap (values :move nil))
+          (:resize (values :grow
+                           (grid-edges position
+                                       (placement-rect (plan-placement plan window))))))
         (let ((edges (and (eq :resize request)
                           (resize-edges plan window position))))
           (when (or edges (eq :swap request))
@@ -118,39 +123,37 @@ the control socket, can never start one: it is refused."
 
 ;;; Each step
 
-(defun move-float (wm cell window box dx dy)
-  "Set WINDOW's float box in CELL to BOX, the box the grab found, moved by DX
-and DY pixels: a float follows the pointer. The box is read back in WM's
-rendered area and style, the ones the step is displayed with, so a step the
-clamp moved leaves no blind zone."
-  (multiple-value-bind (area history style) (plan-inputs wm)
-    (declare (ignore history))
-    (setf (floating-box cell window) (moved-box box area style dx dy))))
-
 (defun drag-step-live (seat drag dx dy)
   "SEAT's DRAG after a live step by DX DY, the total motion since the grab: a
 resize writes RESIZE-TREE through the drag's cell unless that tree equals the one
-the drag last wrote, and records the tree stored; a move writes its float's box;
-then the drag's point moves, for every kind. A step that changes nothing leaves
-the tree EQ, so a resize drag stays live."
-  (ecase (drag-kind drag)
-    (:resize
-     (let ((tree (resize-tree drag dx dy)))
-       (unless (tree-equal-p tree (drag-last-tree drag))
-         (setf drag (drag-wrote drag
-                                (edit-tree (drag-cell drag) (constantly tree)))))))
-    (:move
-     (move-float *wm* (drag-cell drag) (drag-window drag)
-                 (plan-box (drag-plan drag) (drag-window drag)) dx dy))
-    (:swap nil))
+the drag last wrote, and records the tree stored; a move rewrites its float's
+box, and a :grow its box's edges, from the box the grab found, so that each is a
+function of the total motion; then the drag's point moves, for every kind. A step
+that changes nothing leaves the tree EQ, so a resize drag stays live."
+  (flet ((write-box (function)
+           (write-float-box *wm* (drag-cell drag) (drag-window drag)
+                            (plan-box (drag-plan drag) (drag-window drag))
+                            function)))
+    (ecase (drag-kind drag)
+      (:resize
+       (let ((tree (resize-tree drag dx dy)))
+         (unless (tree-equal-p tree (drag-last-tree drag))
+           (setf drag (drag-wrote drag
+                                  (edit-tree (drag-cell drag) (constantly tree)))))))
+      (:move
+       (write-box (lambda (box area style) (moved-box box area style dx dy))))
+      (:grow
+       (write-box (lambda (box area style)
+                    (resized-box box area style (drag-edges drag) dx dy))))
+      (:swap nil)))
   (setf (seat-drag seat) (drag-moved drag dx dy)))
 
 (defun drag-step (seat dx dy)
   "Step SEAT's drag by DX DY, river's total motion since the grab: a live drag
-steps, a resize writing its tree and a move its float's box; a drag that is no
-longer live ends. A slot holding no drag becomes :ending, so that a press river
-schedules in this sequence starts nothing, and nothing is sent; a slot already
-:ending changes nothing."
+steps, a resize writing its tree and a move or a grow the float's box; a drag
+that is no longer live ends. A slot holding no drag becomes :ending, so that a
+press river schedules in this sequence starts nothing, and nothing is sent; a
+slot already :ending changes nothing."
   (let ((drag (seat-drag seat)))
     (cond ((null drag) (setf (seat-drag seat) :ending))
           ((eq :ending drag))

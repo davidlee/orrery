@@ -1721,6 +1721,93 @@ a hint on it and the seat's selection survive."
         (is (eq tree (cell-tree (current-cell wm))))
         (is (null (floating-form (current-cell wm))))))))
 
+;;; Resizing and moving a float (IMP-111, CON-001): grow-* and shrink-* move one
+;;; side of the float's box out by *RESIZE-STEP* of the float's own extent on that
+;;; axis, the side opposite staying; move-* move the whole box that way, by the
+;;; same step. Either way the tree the cell holds is untouched. One tile a and the
+;;; float f in 800 by 600 under the bare float style: f's tile is (200 150 400 300)
+;;; and FLOAT-ROOM (32 32 736 536).
+
+(defun float-resize-wm (&optional (box '(1/4 1/4 1/2 1/2)))
+  "(values wm f a): FLOATABLE-WM of one tile a and the float f in BOX, the
+primary seat focusing f."
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (values (floatable-wm (list a) :floating (list (list f box)) :focus (list f))
+            f a)))
+
+(defun float-tile-form (wm window)
+  "The rect WINDOW is placed at in WM's fresh plan, as (x y width height)."
+  (window-form (fresh-plan wm) window))
+
+(test grow-right-widens-a-focused-floats-box-by-the-step-of-its-own-width
+  (let ((*style* (bare-float-style))
+        (*resize-step* 1/10))
+    (multiple-value-bind (wm f) (float-resize-wm)
+      (is (equal '(200 150 400 300) (float-tile-form wm f)) "fixture: f is centred")
+      (run-command wm #'grow-right)
+      (is (equal '(200 150 440 300) (float-tile-form wm f))
+          "a tenth of the float's 400 is 40, and its left side stays"))))
+
+(test each-resize-command-moves-the-side-it-names-and-no-other
+  (let ((*style* (bare-float-style))
+        (*resize-step* 1/10)
+        (cases '((grow-left 160 150 440 300) (shrink-left 240 150 360 300)
+                 (grow-up 200 120 400 330) (grow-down 200 150 400 330)
+                 (shrink-up 200 180 400 270) (shrink-down 200 150 400 270))))
+    (loop for (command x y width height) in cases
+          do (multiple-value-bind (wm f) (float-resize-wm)
+               (run-command wm (symbol-function command))
+               (is (equal (list x y width height) (float-tile-form wm f))
+                   "~S" command)))))
+
+(test a-resize-command-on-a-float-leaves-the-cells-tree-alone
+  (let ((*style* (bare-float-style)))
+    (multiple-value-bind (wm f a) (float-resize-wm)
+      (declare (ignore f))
+      (let ((tree (cell-tree (current-cell wm))))
+        (run-command wm #'grow-right)
+        (is (eq tree (cell-tree (current-cell wm))))
+        (is (equal (list 'share-h nil a) (cell-form wm)))))))
+
+(test each-move-command-moves-a-focused-floats-box-by-the-step-of-its-extent
+  ;; A float has no sibling to step among, so the key moves the box: a tenth of
+  ;; 400 is 40 across, of 300 is 30 down, and the size never changes.
+  (let ((*style* (bare-float-style))
+        (*resize-step* 1/10)
+        (cases '((move-right 240 150 400 300) (move-left 160 150 400 300)
+                 (move-up 200 120 400 300) (move-down 200 180 400 300))))
+    (loop for (command x y width height) in cases
+          do (multiple-value-bind (wm f) (float-resize-wm)
+               (run-command wm (symbol-function command))
+               (is (equal (list x y width height) (float-tile-form wm f))
+                   "~S" command)))))
+
+(test a-move-command-on-a-float-leaves-the-cells-tree-alone
+  (let ((*style* (bare-float-style)))
+    (multiple-value-bind (wm f a) (float-resize-wm)
+      (declare (ignore f))
+      (let ((tree (cell-tree (current-cell wm))))
+        (run-command wm #'move-right)
+        (is (eq tree (cell-tree (current-cell wm))))
+        (is (equal (list 'share-h nil a) (cell-form wm)))))))
+
+(test a-float-grown-past-the-margin-stops-at-it
+  (let ((*style* (bare-float-style))
+        (*resize-step* 1/10))
+    (multiple-value-bind (wm f) (float-resize-wm '(3/4 1/4 1/4 1/2))
+      (is (equal '(600 150 200 300) (float-tile-form wm f)) "fixture: against the edge")
+      (run-command wm #'grow-right)
+      (is (equal '(600 150 168 300) (float-tile-form wm f))
+          "the right side is held the float margin inside the area"))))
+
+(test a-float-shrunk-past-the-floor-stops-at-it
+  ;; A float sized to nothing is RSK-001: the focus would be on nothing visible.
+  (let ((*style* (bare-float-style))
+        (*resize-step* 1))
+    (multiple-value-bind (wm f) (float-resize-wm)
+      (run-command wm #'shrink-right)
+      (is (equal '(200 150 10 300) (float-tile-form wm f))))))
+
 ;;; Layers (SL-016 PHASE-06): the tiles and the floats are two layers. Focus
 ;;; keeps to the focused window's layer, FOCUS-OTHER-LAYER crosses, and the
 ;;; tree-edit commands do nothing while a float has the focus. Windows are named

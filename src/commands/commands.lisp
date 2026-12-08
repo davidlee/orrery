@@ -12,9 +12,11 @@
 ;;; call-in-wm, as in (call-in-wm #'focus-next).
 
 (defvar *resize-step* 1/20
-  "The share of the extent of the container whose edge moves (the selected
-item's container, or the ancestor the edge climbs to) that a grow-* or
-shrink-* command moves one edge of the selected item by.")
+  "The share of an extent that one press of a step command moves: a grow-*,
+shrink-* or move-* on a float moves the float's box by this share of the box's
+own extent, and on a tiled item by this share of the extent of the container
+whose edge moves (the selected item's container, or the ancestor the edge
+climbs to).")
 
 (defvar *entry-policy* :after-recent
   "Where a window that MOVE carries into a container across its axis lands
@@ -415,11 +417,37 @@ fewer. Nothing when no master-stack is at or above the selection."
                              (left-max-adjusted container delta))
                            #'master-stack-container-p))
 
+(defun edit-float-box (window edit)
+  "Set WINDOW's float box in the current cell to (EDIT BOX AREA STYLE), BOX being
+the box the edit starts from: what a command that resizes or moves a float writes
+through."
+  (let ((cell (current-cell)))
+    (write-float-box *wm* cell window (floating-box cell window) edit)))
+
+(defun stretch-float (window edge share)
+  "Move EDGE (:left, :right, :top or :bottom) of WINDOW's float tile out by
+SHARE of that tile's own extent on the edge's axis; positive grows the window and
+the edge opposite stays. The key twin of a resize drag (CON-001)."
+  (edit-float-box window
+                  (lambda (box area style)
+                    (stretched-box box area style edge share))))
+
+(defun nudge-float (window side share)
+  "Move WINDOW's float box towards SIDE (:left, :right, :top or :bottom) by SHARE
+of its tile's own extent on that axis; the size is unchanged. The key twin of a
+move drag (CON-001), as a float has no container a move could step in."
+  (edit-float-box window
+                  (lambda (box area style)
+                    (nudged-box box area style side share))))
+
 (defun move-edge (edge delta)
   "Move EDGE (:left, :right, :top or :bottom) of the selected item by DELTA, a
 share of the extent of the container whose edge moves; positive grows the
-item."
-  (edit-selected-item #'tree-move-edge edge delta))
+item. A float has no container whose share DELTA could be, so on one DELTA is a
+share of its own tile's extent, and its box's EDGE moves out."
+  (if (float-focused-p)
+      (stretch-float (focused-window) edge delta)
+      (edit-selected-item #'tree-move-edge edge delta)))
 
 (defcommand swap-next ()
   "Exchange the selected item with its next sibling; at the end of its
@@ -484,10 +512,13 @@ plan, if there is one."
 siblings, or climbs to the nearest ancestor with a place beside the subtree it
 left, or, with no place, wraps the root. An item carried into a container
 across its axis lands where *ENTRY-POLICY* says, judged by the invoking seat's
-focus history."
-  (edit-selected-item #'tree-move side
-                      :history (seat-focus-history (current-seat) (current-cell))
-                      :entry-policy *entry-policy*))
+focus history. A float has no tree to move in, so on one SIDE is the direction
+its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT)."
+  (if (float-focused-p)
+      (nudge-float (focused-window) side *resize-step*)
+      (edit-selected-item #'tree-move side
+                          :history (seat-focus-history (current-seat) (current-cell))
+                          :entry-policy *entry-policy*)))
 
 (defun split (side)
   "Hint that the current cell's next new window goes on SIDE of the focused
@@ -533,7 +564,8 @@ DOCSTRING describes the family in terms of SIDE."
   (focus side))
 
 (define-side-commands move (side)
-                      "Move the selected item towards SIDE; with no place, wrap the root."
+                      "Move the selected item towards SIDE; with no place, wrap the
+root. A float's box moves SIDE instead of an item among its siblings."
   (move side))
 
 (define-side-commands split (side)

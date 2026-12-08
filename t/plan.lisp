@@ -2231,6 +2231,98 @@ list of fractions, in AREA with STYLE."
     (is (not (placement-visible-p (plan-placement plan 'c))) "fixture: c hidden")
     (is (placement-visible-p (plan-placement plan 'f)))))
 
+;;; resized-tile, resized-box and stretched-box (IMP-111): the float's box
+;;; edited by a drag's pixels or a key's share. The worked example's tile in
+;;; *worked-area* is (482 294 956 522) and FLOAT-ROOM is (32 62 1856 986), so the
+;;; dragged edges stop at x 1888 and y 1048 and the sides keep
+;;; +FLOAT-MIN-SIDE+ pixels.
+
+(defun resized-tile-form (box edges dx dy &optional (area *worked-area*)
+                                                 (style (worked-float-style)))
+  "The tile of BOX, a list of fractions, after RESIZED-BOX moved EDGES by DX and
+DY in AREA with STYLE, as (x y width height): the box read back as a plan reads
+it."
+  (rect-form (floating-tile (resized-box (apply #'rect box) area style edges dx dy)
+                            area style)))
+
+(defparameter *worked-box* '(1/4 1/4 1/2 1/2)
+  "The box of the floating worked example.")
+
+(test a-dragged-right-edge-grows-the-float-and-leaves-the-left-edge-alone
+  (is (equal '(482 294 956 522) (resized-tile-form *worked-box* '() 100 0))
+      "fixture: no edge and no motion, the tile")
+  (is (equal '(482 294 1056 522) (resized-tile-form *worked-box* '(:right) 100 0)))
+  (is (equal '(482 294 856 522) (resized-tile-form *worked-box* '(:right) -100 0))))
+
+(test a-dragged-left-edge-grows-the-float-leftwards-with-a-negative-motion
+  (is (equal '(382 294 1056 522) (resized-tile-form *worked-box* '(:left) -100 0)))
+  (is (equal '(582 294 856 522) (resized-tile-form *worked-box* '(:left) 100 0))))
+
+(test a-dragged-corner-moves-both-its-edges
+  (is (equal '(482 294 1006 552)
+             (resized-tile-form *worked-box* '(:right :bottom) 50 30)))
+  (is (equal '(432 244 1006 572)
+             (resized-tile-form *worked-box* '(:left :top) -50 -50))))
+
+(test a-dragged-edge-stops-at-the-float-margin
+  (is (equal '(482 294 1406 522) (resized-tile-form *worked-box* '(:right) 1000 0))
+      "the right edge stopped at 1888")
+  (is (equal '(482 294 956 754) (resized-tile-form *worked-box* '(:bottom) 0 1000))
+      "the bottom edge stopped at 1048")
+  (is (equal '(32 294 1406 522) (resized-tile-form *worked-box* '(:left) -1000 0)))
+  (is (equal '(482 62 956 754) (resized-tile-form *worked-box* '(:top) 0 -1000))))
+
+(test a-dragged-edge-shrinks-the-float-no-further-than-the-floor
+  (is (equal '(482 294 10 522) (resized-tile-form *worked-box* '(:right) -1000 0)))
+  (is (equal '(482 294 956 10) (resized-tile-form *worked-box* '(:bottom) 0 -1000)))
+  (is (equal '(1428 294 10 522) (resized-tile-form *worked-box* '(:left) 1000 0)))
+  (is (equal '(482 806 956 10) (resized-tile-form *worked-box* '(:top) 0 1000))))
+
+(test a-motion-that-moves-no-edge-changes-no-tile
+  ;; A drag's first step is often a motion of nothing, and a tile larger than
+  ;; FLOAT-ROOM must not be pulled into it until the pointer moves.
+  (let ((style (worked-float-style)))
+    (is (equal '(482 294 956 522) (resized-tile-form *worked-box* '(:left :right) 0 0)))
+    (is (equal '(4 34 1912 1042)
+               (rect-form (resized-tile (padded-area *worked-area* style) *worked-area*
+                                        style '(:left :top) 0 0))))))
+
+(test a-key-moves-one-edge-by-a-share-of-the-floats-own-extent
+  ;; The box read back as a tile: 1/20 of 956 is 48, and 1/3 of 522 is 174.
+  (let ((style (worked-float-style)))
+    (flet ((stretch (edge share)
+             (rect-form (floating-tile
+                         (stretched-box (rect 1/4 1/4 1/2 1/2) *worked-area* style
+                                        edge share)
+                         *worked-area* style))))
+      (is (equal '(482 294 1004 522) (stretch :right 1/20)))
+      (is (equal '(482 294 908 522) (stretch :right -1/20)))
+      (is (equal '(434 294 1004 522) (stretch :left 1/20)))
+      (is (equal '(482 120 956 696) (stretch :top 1/3)))
+      (is (equal '(482 294 956 696) (stretch :bottom 1/3))))))
+
+(test a-key-on-a-float-at-the-margin-moves-nothing
+  ;; The tile's right edge is already where FLOAT-ROOM stops it.
+  (let ((style (worked-float-style))
+        (tile (rect 1000 300 888 400)))
+    (is (equal '(1000 300 888 400)
+               (rect-form (resized-tile tile *worked-area* style '(:right) 50 0))))))
+
+(defun nudged-tile-form (box side share &optional (area *worked-area*)
+                                                (style (worked-float-style)))
+  "The tile of BOX, a list of fractions, after NUDGED-BOX moved it towards SIDE by
+SHARE of its own extent in AREA with STYLE, as (x y width height)."
+  (rect-form (floating-tile (nudged-box (apply #'rect box) area style side share)
+                            area style)))
+
+(test a-nudge-moves-the-float-a-share-of-its-own-extent-and-keeps-its-size
+  ;; The tile is (482 294 956 522): a twentieth of 956 is 48, of 522 is 26.
+  (is (equal '(530 294 956 522) (nudged-tile-form *worked-box* :right 1/20)))
+  (is (equal '(434 294 956 522) (nudged-tile-form *worked-box* :left 1/20)))
+  (is (equal '(482 268 956 522) (nudged-tile-form *worked-box* :top 1/20)))
+  (is (equal '(482 320 956 522) (nudged-tile-form *worked-box* :bottom 1/20))))
+
+
 ;;; show-floating
 
 (test show-floating-without-floating-input-changes-no-entry

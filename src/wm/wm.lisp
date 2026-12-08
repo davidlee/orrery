@@ -504,6 +504,15 @@ the camera CELL's (see CELL-CAMERA). The only place they are chosen."
           *style*
           (cell-camera cell)))
 
+(defun write-float-box (wm cell window box function)
+  "Set WINDOW's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box
+the edit starts from, and AREA and STYLE are the rendered ones the edit is
+displayed with, so an edit a clamp held back leaves no blind zone. The one writer
+both a moving and a resizing of a float's box go through."
+  (multiple-value-bind (area history style) (plan-inputs wm)
+    (declare (ignore history))
+    (setf (floating-box cell window) (funcall function box area style))))
+
 (defun wm-zoom-inputs (wm)
   "What a plan's zoom is resolved from in WM: a ZOOM-INPUTS of
 WINDOW-ZOOM-REQUESTED-P and the laid-out output's whole rect, or NIL while no

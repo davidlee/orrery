@@ -410,17 +410,17 @@ FORM, steps to POINT and is released; and, second, the tree before."
         (is (eq (window-in wm 'f) (hit-tile (cell-plan cell) overlap))
             "the grabbed float did not come to the front")))))
 
-(test a-refused-press-over-a-float-still-takes-the-focus
-  ;; The press is a press on that window whatever follows it: the secondary drag
-  ;; has nothing for a float, so nothing starts, and the press is not a dead one.
+(test a-press-over-a-float-takes-its-focus-as-well-as-starting-a-grow
+  ;; The press is a press on that window whatever follows it: the focus moves
+  ;; and the grow starts, in that order.
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float* :focus '(b)))
            (seat (first (wm-seats wm))))
-      (is (null (calls-named :op-start-pointer (grab-sent wm seat #'drag-resize)))
-          "fixture: the press over the float starts a resize")
-      (is (null (seat-drag seat)))
-      (is (eq (window-in wm 'f) (primary-focus wm))
-          "a press over a float left the focus where it was"))))
+      (let ((sent (grab-sent wm seat #'drag-resize)))
+        (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
+        (is (eq :grow (drag-kind (seat-drag seat))))
+        (is (eq (window-in wm 'f) (primary-focus wm))
+            "a press over a float left the focus where it was")))))
 
 (test a-press-of-drag-under-pointer-starts-a-swap-drag-on-the-window-under-the-pointer
   (with-drag-session
@@ -636,13 +636,18 @@ it has no mark to clear: it sets the request flag only."
       (is (equal '(share-h () b a) (proxy-form wm)) "the drop did not swap")
       (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))
 
-;;; Floats under the pointer (SL-016 PHASE-07, design § The pointer; IMP-109): the
-;;; float blocks the tile beneath it, a :swap drag over one moves it, and no drag
-;;; resizes one. In GRAB-READY-WM the float f covers the middle of the cell,
-;;; *GRAB-POINT* and the divider between a and b included.
+;;; Floats under the pointer (SL-016 PHASE-07, design § The pointer; IMP-109,
+;;; IMP-111): the float blocks the tile beneath it, a :swap drag over one moves it,
+;;; and a :resize over one grows it by its own sides. In GRAB-READY-WM the float f
+;;; covers the middle of the cell, its tile (250 150 500 300), so *GRAB-POINT* and
+;;; the divider between a and b are inside it.
 
 (defparameter *left-of-the-float* '(100 . 300)
   "A point in a's tile that the float f of *MIDDLE-FLOAT* does not cover.")
+
+(defparameter *right-of-the-float* '(720 . 300)
+  "A point in the right third of the float f of *MIDDLE-FLOAT*: a grab here takes
+its right side.")
 
 (defparameter *over-b-beneath-the-float* '(600 . 300)
   "A point in b's tile that the float f of *MIDDLE-FLOAT* covers.")
@@ -654,18 +659,23 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
                              (let ((*press* *grab-button*))
                                (start-drag seat kind)))))
 
-(test a-resize-press-over-a-float-starts-nothing
-  ;; A float has no edge to take, and its box is IMP-091's to resize.
+(test a-resize-press-over-a-float-starts-a-grow
+  ;; A float has no container edge, so it is resized by its own sides: the grid
+  ;; picks them at the grab, as it does for a tile.
   (with-drag-session
     (let* ((wm (grab-ready-wm :floating *middle-float*))
            (seat (first (wm-seats wm))))
-      (is (null (calls-named :op-start-pointer (start-drag-sent wm seat :resize))))
-      (is (null (seat-drag seat)))
-      (is (null (calls-named :op-start-pointer (grab-sent wm seat #'drag-resize))))
-      (is (null (seat-drag seat)))
-      (setf (seat-pointer-position seat) *left-of-the-float*)
-      (is (drag-p (grabbed wm seat #'drag-resize))
-          "fixture: a resize press beside the float starts"))))
+      (setf (seat-pointer-position seat) *right-of-the-float*)
+      (let ((sent (grab-sent wm seat #'drag-resize))
+            (drag (seat-drag seat)))
+        (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
+        (is (drag-p drag))
+        (when (drag-p drag)
+          (is (eq :grow (drag-kind drag)))
+          (is (eq (window-in wm 'f) (drag-window drag)))
+          (is (eq (current-cell wm) (drag-cell drag)))
+          (is (equal '(:right) (drag-edges drag))
+              "the grab in the float's right third took its right side"))))))
 
 (test a-press-of-the-pointer-drag-over-a-float-starts-a-move
   ;; IMP-109: the float is the move's site, not the tile beneath it.
@@ -764,6 +774,73 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
       (moved-sent wm seat *grab-point*)
       (is (equal before (placement-form (float-placement wm 'f)))
           "a move back to the grab point did not restore the float"))))
+
+;;; Growing a float (IMP-111): a resize over one moves the sides the grid picked,
+;;; the opposite side staying where the grab found it, and the box the float is
+;;; placed from is what a step rewrites.
+
+(defun a-grow-drag (wm seat)
+  "SEAT's grow drag of GRAB-READY-WM's float f in WM, just started at its right
+third, the tile being (250 150 500 300)."
+  (setf (seat-pointer-position seat) *right-of-the-float*)
+  (grabbed wm seat #'drag-resize)
+  (seat-drag seat))
+
+(test a-grow-step-widens-the-floats-tile-by-the-pointer-motion
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (is (equal '(250 150 500 300) (placement-form (float-placement wm 'f)))
+          "fixture: f starts mid-cell")
+      (a-grow-drag wm seat)
+      (moved-sent wm seat (cons (+ 100 (car *right-of-the-float*))
+                                (cdr *right-of-the-float*)))
+      (is (equal '(250 150 600 300) (placement-form (float-placement wm 'f)))
+          "the float did not grow by 100 to the right, its left edge staying"))))
+
+(test a-grow-drag-stays-live-through-its-own-steps-and-ends-on-release
+  ;; Its premise is membership in the floating input, not the tree the start plan
+  ;; held: the step rewrites the box, and must not mistake that for a replan.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (a-grow-drag wm seat)
+      (is (null (calls-named :op-end (moved-sent wm seat '(760 . 300))))
+          "the first step ended the drag")
+      (is (null (calls-named :op-end (manage-after-posting wm)))
+          "a sequence with no message ended the drag")
+      (is (null (calls-named :op-end (moved-sent wm seat '(600 . 300))))
+          "a step shrinking it back ended the drag")
+      (is (equal '(250 150 380 300) (placement-form (float-placement wm 'f))))
+      (let ((sent (drop-sent wm seat '(600 . 300))))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))))))
+
+(test an-unfloat-ends-the-grow-drag-in-the-sequence-that-replans
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (a-grow-drag wm seat)
+      (let ((sent (manage-after-posting
+                   wm (lambda ()
+                        (unfloat-window (current-cell wm) (window-in wm 'f) :last)))))
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat)))))))
+
+(test a-grow-past-the-margin-keeps-the-float-margin-visible
+  ;; The sides stop where FLOAT-ROOM does, so a float grown past the edge is held
+  ;; the margin inside it, as a moved one is.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm))))
+      (a-grow-drag wm seat)
+      (moved-sent wm seat '(5450 . 300))
+      (let* ((plan (cell-plan (current-cell wm)))
+             (margin (style-float-margin (plan-style plan)))
+             (rect (placement-rect (float-placement wm 'f))))
+        (is (equal 250 (rect-x rect)) "the left edge moved")
+        (is (= (- (rect-width (plan-area plan)) margin) (+ (rect-x rect) (rect-width rect)))
+            "the right edge is not held a margin inside the area's right edge")))))
 
 (test a-swap-drag-started-on-a-tile-and-released-over-a-float-swaps-nothing
   (with-drag-session

@@ -510,6 +510,93 @@ back leaves the box where the float was shown."
                                  area style)
                    padded)))
 
+(defparameter +float-min-side+ 10
+  "The least extent, in pixels, that a resize leaves a side of a float: a float
+sized to nothing can hold the focus while nothing of it shows (RSK-001).")
+
+(defun float-room (area style)
+  "The rect a float keeps its sides inside under STYLE: AREA inset by STYLE's
+float margin, the margin capped so that an AREA too small for it still leaves
+room for a float of +FLOAT-MIN-SIDE+ on each axis. The area the position clamp
+holds a float in, told as the room its edges are held in."
+  (let ((cap (max 0 (min (style-float-margin style)
+                         (floor (- (min (rect-width area) (rect-height area))
+                                   +float-min-side+)
+                                2)))))
+    (inset-rect area cap cap cap cap)))
+
+(defun resized-tile (tile area style edges dx dy)
+  "TILE, a float's tile in AREA with STYLE, with each edge in EDGES moved by the
+total motion DX DY: a moved edge stops where FLOAT-ROOM does, and no side the
+motion shortens falls below +FLOAT-MIN-SIDE+. An edge not in EDGES stays where it
+is, so the side opposite a dragged one never moves, and a motion of nothing
+changes nothing."
+  (if (and (zerop dx) (zerop dy))
+      tile
+      (let* ((room (float-room area style))
+             (x0 (rect-x tile))
+             (y0 (rect-y tile))
+             (x1 (+ x0 (rect-width tile)))
+             (y1 (+ y0 (rect-height tile))))
+        (when (member :left edges)
+          (setf x0 (min (max (+ x0 dx) (rect-x room))
+                        (max x0 (- x1 +float-min-side+)))))
+        (when (member :right edges)
+          (setf x1 (max (min (+ x1 dx) (+ (rect-x room) (rect-width room)))
+                        (min x1 (+ x0 +float-min-side+)))))
+        (when (member :top edges)
+          (setf y0 (min (max (+ y0 dy) (rect-y room))
+                        (max y0 (- y1 +float-min-side+)))))
+        (when (member :bottom edges)
+          (setf y1 (max (min (+ y1 dy) (+ (rect-y room) (rect-height room)))
+                        (min y1 (+ y0 +float-min-side+)))))
+        (rect x0 y0 (- x1 x0) (- y1 y0)))))
+
+(defun resized-box (box area style edges dx dy)
+  "The box a float lands in when the pointer moved the edges EDGES of its tile
+from BOX's by DX and DY, as MOVED-BOX reads a move back: the tile AREA and STYLE
+display, resized by RESIZED-TILE, as fractions of the padded area."
+  (rect-fraction (resized-tile (floating-tile box area style)
+                               area style edges dx dy)
+                 (padded-area area style)))
+
+(defun side-extent (tile side)
+  "The length of TILE along SIDE's axis: its width for :left and :right, its
+height for :top and :bottom."
+  (ecase side
+    ((:left :right) (rect-width tile))
+    ((:top :bottom) (rect-height tile))))
+
+(defun side-offset (side extent share)
+  "The motion, as (values DX DY), that moves towards SIDE by SHARE of EXTENT: the
+side of a rect whose length is EXTENT, rounded, positive out that way."
+  (let ((delta (round (* share extent))))
+    (ecase side
+      (:left (values (- delta) 0))
+      (:right (values delta 0))
+      (:top (values 0 (- delta)))
+      (:bottom (values 0 delta)))))
+
+(defun stretched-box (box area style edge share)
+  "The box a float lands in when EDGE of its tile, from BOX's, moves out by SHARE
+of that tile's own extent on the edge's axis: positive grows the float, and the
+edge opposite stays where it is. The key twin of RESIZED-BOX, sharing its
+geometry."
+  (let ((tile (floating-tile box area style)))
+    (multiple-value-bind (dx dy)
+        (side-offset edge (side-extent tile edge) share)
+      (resized-box box area style (list edge) dx dy))))
+
+(defun nudged-box (box area style side share)
+  "The box a float lands in when it is moved towards SIDE by SHARE of its own
+extent on that axis: the move twin of STRETCHED-BOX, a float having no
+container whose extent a step could be a share of. The tile keeps its size, and
+a step the position clamp holds back moves nothing."
+  (let ((tile (floating-tile box area style)))
+    (multiple-value-bind (dx dy)
+        (side-offset side (side-extent tile side) share)
+      (moved-box box area style dx dy))))
+
 (defun show-floating (plan floating)
   "PLAN with one window entry per floating entry of FLOATING, ((child . box)
 ...) appended after the tiles, bottom to top, and FLOATING recorded. Each float
