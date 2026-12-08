@@ -49,17 +49,18 @@ path.
 - **Liveness, per kind.** A move owns the box, as a resize owns the tree. So
   the premise for a move is membership in the floating input — the analogue of
   `lineage` in the tree — not `plan-current-p`, which the drag itself falsified
-  by writing the box. Concretely: `drag-live-p` (model) skips the plan-current
-  check for `:move` and tests the floating input instead; `drag-live-in-p` (wm)
-  stops applying its `same-tiles-p` guard to `:move` as it already stops
-  applying it to `:resize` (the float's rect changes every step).
+  by writing the box. Concretely: `drag-live-p` (model) reads the premise by
+  kind with an `ecase`, a move testing the floating input and a resize or swap
+  the plan as before; `drag-live-in-p` (wm) applies its `same-tiles-p` guard
+  only to a swap, since only a swap acts on tiles. A move therefore survives a
+  foreign float change too: nothing it does depends on the others.
 - **Chrome.** `swap-outlines` and `running-swap-drag` already key on `:swap`, so
   a move draws no outlines and pins no focus behaviour. No change.
-- **Naming.** `drag-swap` would now move a float on `Super+MouseLeft`. Propose
-  renaming the command to `drag-window` ("drag the thing under the pointer")
-  and leaving the binding where it is: one name change, one binding table, the
-  drag tests. Alternative: keep `drag-swap` and accept a name that lies half
-  the time.
+- **Naming.** `drag-swap` would now move a float on `Super+MouseLeft`. The
+  command is `drag-under-pointer` ("drag the thing under the pointer"), binding
+  unchanged. `drag-window` was the proposal, but the drag struct already has a
+  `drag-window` reader and the `orrery` package `:use`s both it and the
+  commands, so a command of that name is a package name conflict.
 
 ## The z-axis
 
@@ -98,6 +99,32 @@ Behaviour, in `t/drag-session.lisp`, on the fixtures that already exist
 
 `just gate` (unit + zero-warning lint) is the gate. An integration gesture in
 `t/drag-headless.lisp` is optional, not required by POL-002.
+
+## Landed
+
+Change `wuwrunzosrmz` (`0a2227a2`, 2026-12-08). What the sketch did not
+foresee:
+
+- **The clamp is a visibility rule, not an inside-the-area one.**
+  `clamp-offset` keeps the float margin *of the area visible in the rect*, so a
+  float may hang over the edge. `moved-box` reads the clamped tile back, which
+  is what makes the stored box agree with what is on screen: a drag past the
+  clamp leaves the box where the float was shown, and a step back to the grab
+  point restores it exactly. The card's "the box never exceeds the clamp" is
+  true of the read-back, not of the pointer's travel.
+- **`moved-box` takes the geometry, not the plan:** `(box area style dx dy)`, so
+  the model stays free of WM state and the wm's `move-float` reads `plan-inputs`
+  — the *current* area and style — while the box comes from the drag's plan.
+- **`clamped-tile` fell out of `floating-tile`**, so the tile a box gives and
+  the clamp a moved box is read back through are one function.
+- **Files:** `src/model/plan.lisp` (`clamped-tile`, `plan-box`, `moved-box`),
+  `src/model/tree.lisp` (`floating-input-entry`), `src/model/drag.lisp`
+  (the kind premise, docstrings), `src/wm/drag.lisp` (`start-drag`'s site
+  choice, `move-float`, `drag-step-live`'s `:move`), the command rename.
+- **Tests:** five in `t/drag-session.lisp`: the move's site, the tile following
+  the pointer by (100 50), survival across its own steps and its release, the
+  unfloat that ends it, and the clamp with no blind zone. The move tests fail
+  with the site choice reverted.
 
 ## After this
 
