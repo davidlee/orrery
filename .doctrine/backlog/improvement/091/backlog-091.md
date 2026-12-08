@@ -30,6 +30,67 @@ left of PRD-001 REQ-016:
 
 Trigger: SL-016 closed.
 
+## The client's least extent: `dimensions_hint` (sketched 2026-12-08)
+
+The user's research, reproduced here so the implementation need not rediscover
+it. `~/.local/src/river/protocol/river-window-management-v1.xml:398`:
+
+```xml
+<event name="dimensions_hint">
+  <arg name="min_width" type="int"/>
+  <arg name="min_height" type="int"/>
+  <arg name="max_width" type="int"/>
+  <arg name="max_height" type="int"/>
+</event>
+```
+
+Where river gets the numbers: an xdg-toplevel's `set_min_size`
+(`XdgToplevel.zig:315`, read on every surface commit, `handleCommit` at 310);
+an Xwayland client's `WM_NORMAL_HINTS` `PMinSize` (`XwaylandWindow.zig:277-293`,
+min raised to >= 0, max clamped up to min). Delivery: `Window.zig:483-492`, sent
+when the window is new and after that only when the value changed, in a manage
+sequence before `manage_start` — the shape of `identifier` and `title`, so it
+lands in an event handler.
+
+Four details that decide whether a floor built on it is right:
+
+1. **0 means "no preference", not "can shrink to nothing"** — most clients never
+   call `set_min_size`, and 0 is also what "no hint yet" looks like.
+2. **Logical pixels, content only.** The XML says dimensions are the window
+   content, unaffected by borders; so no scale conversion, and any inset the
+   style draws is added on top — which `float-min-tile` already does.
+3. **A hint is a hint; the client enforces it.** The WM may propose outside it;
+   what the client took comes back in `dimensions`. Zero in a proposal means
+   "decide for yourself", not "minimum".
+4. **`max_width`/`max_height` arrive in the same event** — needed the moment a
+   client refuses to grow (dialogs). Nothing in the protocol sends a min from WM
+   to client.
+
+What orrery has: the vendored XML
+`.doctrine/state/protocols/2/stable/river-window-management-v1.xml:398` carries
+the event with no `since`, so it is present at the version bound and no
+regeneration is needed; the generated binding exposes it (opcode 1, four ints,
+`river-window-v1-dimensions-hint`) with a default no-op method, which is why it
+is silently ignored today.
+
+What to write:
+
+- two slots on the window object (`min-width`/`min-height`, `max-` when a dialog
+  needs them) and a `defmethod river-window-v1-dimensions-hint` beside
+  `river-window-v1-dimensions` (`src/river/river.lisp:60`), writing them;
+- `float-min-tile` reads the minimum, `+float-min-side+` standing where the hint
+  is 0 (and 100 px standing in for the whole thing until then, per `c9b77e1e`);
+- the two call sites that will need to pass it: the `:grow` step
+  (`src/wm/drag.lisp:148`) and `stretch-float`
+  (`src/commands/commands.lisp:432`). Both go through `resized-box`.
+
+Settled here, so it need not be reopened: **a hint that arrives after the box
+was stored rewrites nothing.** The float is displayed as stored, and the floor
+applies to the next resize — the same rule IMP-111 states for a box stored
+smaller than the policy floor, and the same reason: writing a box under the
+user's hand is worse than a window drawn a little over its box, which
+`window-drawn-rect` already keeps the chrome round.
+
 ## Relations
 
 - After SL-016. References REQ-016, IMP-053, SL-012.

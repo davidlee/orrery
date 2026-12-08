@@ -190,26 +190,51 @@ the size the client reports when that is larger: a client is not clipped to its
 placement. `ring-strips`, `shadow-strips`, `swap-tile-outline` and `hit-tile`
 all read it, so the border sits outside the window wherever the window went, and
 with `hit-tile` (IMP-112) the press follows the border it can see.
-- **The floor is the client's too.** `float-min-tile` takes `:width`/`:height`,
-the size the window reports, so a side stops at its own reported minimum plus
-the leaf insets instead of at `+float-min-side+` alone. Without it a drag would
-keep shrinking the stored box under a window that cannot follow, leaving a blind
-zone the size of the client's minimum on the way back out. The drag step reads
-it per step (`window-size` of the dragged window), the keys read it
-(`stretch-float`), and both go through the one `resized-tile`.
+- **The floor was *not* the client's** — see below. The first cut of this change
+also made `float-min-tile` take the size the window reports. That stopped the
+squeeze, but at the wrong number.
 
-`+float-min-side+` still sets the floor for a window that reports nothing, and
-`float-room`'s margin cap still works in the policy floor: the room is about
-where a float may sit, and a client larger than the room cannot be helped by a
-clamp.
+`float-room`'s margin cap works in the policy floor: the room is about where a
+float may sit, and a client larger than the room cannot be helped by a clamp.
 
 Tests: `a-larger-client-is-ringed-where-it-draws`,
 `a-client-bigger-in-one-axis-alone-extends-only-that-axis`,
-`a-press-where-a-window-outgrows-its-placement-hits-it`,
-`a-dragged-edge-shrinks-no-further-than-the-window-itself`; the hit-tile rule
-that a client-less plan reads the placement alone is unchanged and still stated
-(`a-tile-is-the-placement-rect-whatever-the-client`). 9566 unit checks, 1070
-integration checks, `lint: 0 warnings`.
+`a-press-where-a-window-outgrows-its-placement-hits-it`; the hit-tile rule that
+a client-less plan reads the placement alone is unchanged and still stated
+(`a-tile-is-the-placement-rect-whatever-the-client`).
+
+### A reported size is not a minimum (2026-12-08, the same day)
+
+The user took `60da0a7f` to a real client within the hour: an imv pane showing a
+small image, popped to floating while nearly fullscreen, refused to scale below
+*nearly fullscreen*. So the squeeze stopped — but at the size the client happened
+to be drawn at, which is not the least it will take. `window-size` is what the
+`dimensions` event last reported, i.e. a sample of where the client is; using it
+as a floor makes the drag sticky at the entry size, which is exactly the blind
+zone the previous paragraph meant to remove, only somewhere else.
+
+The client's real minimum comes from one channel only —
+`river_window_v1.dimensions_hint` (`min_width`/`min_height`, content pixels, 0
+meaning "no preference"), fed in river by `xdg_toplevel.set_min_size` and, for
+Xwayland, `WM_NORMAL_HINTS` `PMinSize`. Orrery ignores that event today: the
+generated binding has a default no-op method. Plumbing it is IMP-091's.
+
+So `c9b77e1e` puts the floor back on the policy and raises the placeholder to
+`+float-min-side+` = 100 px a side — deliberately generous, so a float stops
+well before showing nothing of itself (RSK-001) — and `float-min-tile`,
+`resized-tile`, `resized-box` and `stretched-box` take no client size at all,
+so nothing can reintroduce the sample as a floor by accident:
+`a-grow-step-stops-at-the-floor-whatever-size-the-client-reports` drives a grow
+drag on a window reporting 1900 by 1000 and gets the 100 px floor.
+
+What survives from `60da0a7f`, unchanged and still right: `window-drawn-rect`.
+The ring, the shadow, the swap outline and the hit test follow the size the
+client draws, whether or not that size is its choice.
+
+Tests: `a-dragged-edge-shrinks-the-float-no-further-than-the-floor` and
+`a-least-float-tile-is-the-windows-floor-plus-the-insets-around-it` re-stated
+against 100, `the-float-room-caps-the-margin-to-leave-a-least-tile` against a
+114 px least tile. 9560 unit checks, 1070 integration checks, `lint: 0 warnings`.
 
 ## After this
 

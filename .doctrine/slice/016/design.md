@@ -735,22 +735,32 @@ focus with nothing to see. Both are applied to the moved edge, whether it went
 out or in, and a step the clamp holds back moves nothing; the next reads the
 stored box, so no motion is lost.
 
-The floor is the *window's*, `+float-min-side+` (10 px), not the tile's:
-`float-min-tile` adds the leaf insets the tile spends on the gap and the
-reserved ring around the window (7 px a side under the default style), and the
-tile's sides keep that. The floor is also the *client's*: `float-min-tile` takes
-the size the window reports and keeps the larger of the two, so a side stops at
-the client's own minimum plus the insets, not below it (a user report,
-2026-12-08: a terminal that will not shrink below about 10 px of text). A drag
-past a client's minimum would otherwise write a box the window cannot follow,
-leaving a stretch of pointer travel that moves nothing on the way back out. A floor of 10 on the tile alone left no window inside
-the insets — the float placed nothing and vanished while keeping the focus,
-which is the very thing the floor was for (a user report on the first build,
-2026-12-08). `float-room` caps its margin by the same least tile, so an area too
-small for the margin still leaves room for one. The floor is a resize's: a box
-stored smaller (from a config, or left behind by a style that changed) is
-displayed as stored, and a float whose insets leave its placement no area is
-hidden, as the leaf step hides any window without area (§ show-floating).
+The floor is the *window's*, `+float-min-side+`, not the tile's: `float-min-tile`
+adds the leaf insets the tile spends on the gap and the reserved ring around the
+window (7 px a side under the default style), and the tile's sides keep that. A
+floor on the tile alone leaves no window inside the insets, so the float places
+nothing and vanishes while keeping the focus — the very thing the floor was for
+(a user report on the first build, 2026-12-08). `float-room` caps its margin by
+the same least tile, so an area too small for the margin still leaves room for
+one.
+
+The floor is a resize's: a box stored smaller (from a config, or left behind by
+a style that changed) is displayed as stored, and a float whose insets leave its
+placement no area is hidden, as the leaf step hides any window without area
+(§ show-floating).
+
+**The value is a placeholder.** `+float-min-side+` is 100 px a side: generous
+rather than precise, so a float stops well before showing nothing of itself. The
+least extent a *client* will take comes from one channel,
+`river_window_v1.dimensions_hint` (`min_width`/`min_height`, content pixels, 0
+meaning no preference — river's reading of `xdg_toplevel.set_min_size`, or of
+`WM_NORMAL_HINTS` `PMinSize` for an Xwayland client), which orrery does not
+handle yet; IMP-091 owns it. What the floor must *not* be fed is the size the
+client last reported: that is a sample of where it is drawn, not the least it
+will take, so a pane popped to floating while nearly fullscreen would pin the
+floor there and the float could never be made small again (a user report,
+2026-12-08, on the first cut of this floor). `float-min-tile` therefore takes no
+client size at all.
 
 `move-*` on a float moves the box rather than an item among siblings: a float
 has no container whose extent its DELTA could be a share of either, so the
@@ -804,9 +814,9 @@ Through a headless session:
   box, by `*resize-step*` of the float's own extent, and no other side
 - a float grown past the margin stops at it, and one shrunk to the floor keeps
   a window of `+float-min-side+` inside a tile of `float-min-tile`
-- a dragged side stops at the size the window reports when that is larger than
-  `+float-min-side+`, and the ring, the shadow and the press follow a client
-  drawn larger than its placement
+- a dragged side stops at the float's floor whatever size the client reports,
+  and the ring, the shadow and the press follow a client drawn larger than its
+  placement
 - each move key moves the focused float's whole box that way, by the same
   share of the same extent, and its size is unchanged
 - a grow or a move key on a float leaves the cell's tree alone
