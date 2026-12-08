@@ -1,5 +1,12 @@
 # Clip each window to its placement, so a client that outgrows its tile is trimmed
 
+## Path
+
+Informal, as part of the IDE-021 prototype exercise: an abbreviated design
+(`design.md`) and plan (`plan.md`), no design run, no phase sheets, no criteria
+ids. Status moves design → plan → started → audit by hand. Working notes and the
+harvest are in `notes.md`.
+
 ## Context
 
 IMP-115, from IDE-021's first eyes-on pass. A placement is advisory to the

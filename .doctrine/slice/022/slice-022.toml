@@ -1,7 +1,7 @@
 id = 22
 slug = "clip-to-placement"
 title = "Clip each window to its placement, so a client that outgrows its tile is trimmed"
-status = "proposed"
+status = "plan"
 created = "2026-12-08"
 updated = "2026-12-08"
 tags = []
