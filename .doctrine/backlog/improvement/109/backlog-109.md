@@ -74,7 +74,8 @@ binding claims. Our `Super+MouseLeft` *is* a binding, so a press over an
 unfocused float dragged it while it stayed behind the focused one. So the grab
 takes the focus itself, `click-focus` — the very call river's interaction posts,
 so a press that drags and a press that clicks mean one thing: the pointer went
-down on this window. Every kind takes it, not just a move.
+down on this window. It is the *press* that takes it, not the drag: taken
+after the site is found, before the kind decides whether anything can follow.
 
 That makes the focus an input the drag writes at its start, which the drag's own
 premise would then see as broken: the rendered plan is stale the moment the
@@ -149,6 +150,14 @@ unfocused float left it under the focused one. `click-focus` in `start-drag`
 Five checks: a resize grab and a swap grab each take the focus, and a grab of a
 float below another takes the focus *and* the point they share now hits it
 (z-order by plan order, read through `hit-tile`).
+
+Third pass, same day: the focus belonged to the press, not the drag. Placed
+inside `when`, only a drag that actually started focused anything, so
+`Super+MouseRight` over a float — a press the gesture has nothing for — was
+still dead. `click-focus` moved out to the site, before the kind decides. One
+more check: a refused secondary press over a float focuses it. (A tile press is
+never dead: `grid-edges` gives every point of a tile an edge, so the refused
+case is only the float.)
 
 ## After this
 
