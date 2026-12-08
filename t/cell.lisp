@@ -737,13 +737,17 @@ of this file uses symbols: arranging records each window's informed zoom."
                         (:propose-dimensions :w3 800 600))))
       (is (equal (append proposals
                          '((:show :w1) (:set-position :w1-node 100 50)
+                           (:set-clip-box :w1 0 0 800 600)
                            (:hide :w2) (:hide :w3)
                            (:place-top :w1-node)))
                  (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))
       (setf (seat-focus (first (wm-seats wm)) (current-cell wm)) w2)
+      ;; the clip is the tile in the window's own frame: W2 draws from (300
+      ;; 200) in a tile from (100 50), so the tile starts 200 left, 150 up
       (is (equal (append proposals
                          '((:hide :w1)
                            (:show :w2) (:set-position :w2-node 300 200)
+                           (:set-clip-box :w2 -200 -150 800 600)
                            (:hide :w3)
                            (:place-top :w2-node)))
                  (requests-sent *render-requests* (lambda () (arrange wm) (render wm))))))))

@@ -586,6 +586,7 @@ it once sent."
       (:show (river-window-v1-show (window-proxy window)))
       (:hide (river-window-v1-hide (window-proxy window)))
       (:position (apply #'river-node-v1-set-position (window-node window) arguments))
+      (:clip (apply #'river-window-v1-set-clip-box (window-proxy window) arguments))
       (:top (river-node-v1-place-top (window-node window)))
       (:inform-maximized (river-window-v1-inform-maximized (window-proxy window)))
       (:inform-unmaximized (river-window-v1-inform-unmaximized (window-proxy window)))

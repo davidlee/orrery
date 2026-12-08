@@ -279,13 +279,13 @@ for REQUESTS-SENT."
                      (:show :shared) (:set-position :shared-node 0 0)
                      (:show :outgoing) (:set-position :outgoing-node 50 0)
                      (:hide :incoming))
-                   (arranged-and-rendered)))
+                   (without-clip-requests (arranged-and-rendered))))
         (switch-to-context wm (find-context wm 2))
         (is (equal '((:propose-dimensions :shared 50 50) (:propose-dimensions :incoming 50 50)
                      (:show :shared) (:set-position :shared-node 0 0)
                      (:show :incoming) (:set-position :incoming-node 50 0)
                      (:hide :outgoing))
-                   (arranged-and-rendered)))))))
+                   (without-clip-requests (arranged-and-rendered))))))))
 
 (test a-context-switch-leaves-the-rendered-cell-until-render-draws-the-new-one
   (let* ((wm (make-test-wm :tree '(share-h () a)
@@ -307,7 +307,8 @@ for REQUESTS-SENT."
       (setf (wm-windows wm) (list shown announced))
       (is (equal '((:propose-dimensions :shown 100 50)
                    (:show :shown) (:set-position :shown-node 0 0))
-                 (requests-sent *render-requests* (lambda () (arrange wm) (render wm))))))))
+                 (without-clip-requests
+                  (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))))))
 
 (test a-window-marked-closed-and-still-in-the-plan-gets-its-plan-requests-and-no-extra-hide
   (with-zero-style
@@ -321,7 +322,8 @@ for REQUESTS-SENT."
             (window-closed-p gone) t)
       (is (equal '((:show :a) (:set-position :a-node 0 0)
                    (:show :b) (:set-position :b-node 50 0))
-                 (requests-sent *render-requests* (lambda () (render wm))))))))
+                 (without-clip-requests
+                  (requests-sent *render-requests* (lambda () (render wm)))))))))
 
 ;;; The selection
 
@@ -629,7 +631,7 @@ would report. Return the proposals and focus requests the manage sent, in order.
           (is (equal '((:show :shared) (:set-position :shared-node 0 0)
                        (:show :a-only) (:set-position :a-only-node 50 0)
                        (:hide :b-only) (:place-top :a-only-node))
-                     (rendered wm)))
+                     (without-clip-requests (rendered wm))))
           (switch-to-context wm (find-context wm 2))
           (is (equal '((:propose-dimensions :b-only 100 25)
                        (:propose-dimensions :shared 100 25)
@@ -638,7 +640,7 @@ would report. Return the proposals and focus requests the manage sent, in order.
           (is (equal '((:show :b-only) (:set-position :b-only-node 0 0)
                        (:show :shared) (:set-position :shared-node 0 25)
                        (:hide :a-only) (:place-top :shared-node))
-                     (rendered wm)))
+                     (without-clip-requests (rendered wm))))
           (switch-to-context wm (find-context wm 1))
           (is (equal '((:propose-dimensions :shared 50 50)
                        (:propose-dimensions :a-only 50 50)
@@ -647,7 +649,7 @@ would report. Return the proposals and focus requests the manage sent, in order.
           (is (equal '((:show :shared) (:set-position :shared-node 0 0)
                        (:show :a-only) (:set-position :a-only-node 50 0)
                        (:hide :b-only) (:place-top :a-only-node))
-                     (rendered wm))))))))
+                     (without-clip-requests (rendered wm)))))))))
 
 ;;; Adoption through the placement
 

@@ -262,22 +262,22 @@ strip cuts each band of STYLE's outer band."
                    fills)))
 
 (defun client-origin (window rect size-of)
-  "The (values x y) at which WINDOW's client sits in RECT, the rect it draws in:
-the size SIZE-OF reports for it, aligned in RECT. A strip offsets its origin
-from it."
+  "The (values x y) at which WINDOW's client sits in RECT, its placement: the
+size SIZE-OF reports for it, aligned in RECT. A strip offsets its origin from
+it."
   (multiple-value-call #'align rect (funcall size-of window)))
 
 (defun window-ring-strips (window rect style focused-p size-of bar-edge)
   "The ring strips of WINDOW placed at RECT under STYLE, as chrome items. The
-strips go round the rect the window draws in, WINDOW-DRAWN-RECT of RECT, and
-their origins follow the size the client reports through SIZE-OF. BAR-EDGE is
+strips go round RECT, the placement: render clips the window to it, so a client
+that outgrows its tile is ringed where it is placed, not where it paints.
+Their origins follow the size the client reports through SIZE-OF. BAR-EDGE is
 nil, or the lower edge of the tab bar above that the window gives way to: its
 top strip keeps, of the outer band, only the rows from that edge down."
   (let ((total (rings-width style))
         (bands (ring-bands style focused-p)))
     (when (and (plusp total) (has-area-p rect))
-      (let* ((rect (window-drawn-rect window rect size-of))
-             (size (list (rect-width rect) (rect-height rect))))
+      (let ((size (list (rect-width rect) (rect-height rect))))
         (multiple-value-bind (ax ay) (client-origin window rect size-of)
           (loop for edge in '(:top :bottom :left :right)
                 for (x y width height) = (strip-rect edge rect total)
@@ -329,24 +329,23 @@ positive integer: :right first, then :bottom, only those with area."
 (defun window-shadow-strips (window rect style size-of)
   "The shadow strips of WINDOW placed at RECT under STYLE, as chrome items: per
 layer of the style's float shadow, in order, its right then its bottom strip,
-one fill of the shadow's colour. The shadow goes round the rect the window
-draws in, WINDOW-DRAWN-RECT of RECT, and the origins follow the size the client
-reports through SIZE-OF."
+one fill of the shadow's colour. The shadow goes round RECT, the placement
+render clips the window to, and the origins follow the size the client reports
+through SIZE-OF."
   (destructuring-bind (offsets colour) (style-float-shadow style)
-    (let ((rect (window-drawn-rect window rect size-of)))
-      (multiple-value-bind (ax ay) (client-origin window rect size-of)
-        (loop with box = (border-box rect style)
-              for d in offsets
-              for layer from 0
-              append (loop for (edge x y width height)
-                             in (shadow-strip-rects box d)
-                           collect (make-chrome-item
-                                    :key (shadow-key window layer edge)
-                                    :origin (list :window-below window
-                                                  (- x ax) (- y ay))
-                                    :width width :height height
-                                    :picture (list (list :fill 0 0 width height
-                                                         colour)))))))))
+    (multiple-value-bind (ax ay) (client-origin window rect size-of)
+      (loop with box = (border-box rect style)
+            for d in offsets
+            for layer from 0
+            append (loop for (edge x y width height)
+                           in (shadow-strip-rects box d)
+                         collect (make-chrome-item
+                                  :key (shadow-key window layer edge)
+                                  :origin (list :window-below window
+                                                (- x ax) (- y ay))
+                                  :width width :height height
+                                  :picture (list (list :fill 0 0 width height
+                                                       colour))))))))
 
 (defun shadow-strips (plan size-of)
   "The shadow strips of PLAN's floats, in plan order, as chrome items: per
@@ -535,13 +534,13 @@ rect inset by the width has no area."
                         (style-selection-colour style) #'selection-key
                         :hollow-only t))))))
 
-(defun swap-tile-outline (plan window role size-of)
-  "The frame of WINDOW's tile in PLAN, keyed (:swap ROLE edge) in ROLE's colour,
-following the window SIZE-OF reports; NIL when PLAN has no placement for
-WINDOW."
+(defun swap-tile-outline (plan window role)
+  "The frame of WINDOW's tile in PLAN, keyed (:swap ROLE edge) in ROLE's colour:
+the tile itself, where render clips the window. NIL when PLAN has no placement
+for WINDOW."
   (let ((placed (plan-placement plan window)))
     (when placed
-      (rect-outline (window-drawn-rect window (placement-rect placed) size-of)
+      (rect-outline (placement-rect placed)
                     +swap-outline-width+
                     (ecase role
                       (:grabbed +swap-grabbed-colour+)
@@ -556,8 +555,8 @@ grabbed window itself."
   (when (and drag (eq :swap (drag-kind drag)))
     (let ((plan (drag-plan drag))
           (target (drag-target drag size-of)))
-      (append (swap-tile-outline plan (drag-window drag) :grabbed size-of)
-              (and target (swap-tile-outline plan target :target size-of))))))
+      (append (swap-tile-outline plan (drag-window drag) :grabbed)
+              (and target (swap-tile-outline plan target :target))))))
 
 ;;; Labels
 

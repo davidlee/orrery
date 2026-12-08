@@ -1063,10 +1063,36 @@ has reported no size: 0 by 0."
   (is (null (render-operations (make-plan) nil (sizes-of))))
   (is (null (raise-operations (make-plan) nil 'a))))
 
-(test render-shows-and-positions-a-visible-window
-  (is-operations '((:show a) (:position a 0 0))
+(test render-shows-positions-and-clips-a-visible-window
+  ;; a client that fits its tile is clipped to it as well: the clip is a
+  ;; function of the placement, not of the client's compliance
+  (is-operations '((:show a) (:position a 0 0) (:clip a 0 0 100 50))
                  (render-operations (plan-from-literal '((a 0 0 100 50))) nil
                                     (sizes-of '(a 100 50)))))
+
+(test render-clips-a-client-that-outgrows-its-tile-to-the-tile
+  ;; 200 by 20 reported in a 100 by 60 tile from (0 0): ALIGN centres only a
+  ;; client smaller than its rect, so this one is drawn from the rect's left
+  ;; edge, 20 down (a 20-high client is centred in 60). The clip is the rect in
+  ;; the window's own frame: flush left, 20 above, and the rect's own size --
+  ;; larger than the client vertically, which makes it a no-op on that axis.
+  (is-operations '((:show a) (:position a 0 20) (:clip a 0 -20 100 60))
+                 (render-operations (plan-from-literal '((a 0 0 100 60))) nil
+                                    (sizes-of '(a 200 20)))))
+
+(test render-clips-a-client-smaller-than-its-tile-to-the-whole-tile
+  ;; 100 by 40 in a 100 by 60 tile from (0 0): centred at (0 10), so the tile
+  ;; reaches 10 above the window. A box larger than the client is a no-op clip.
+  (is-operations '((:show a) (:position a 0 10) (:clip a 0 -10 100 60))
+                 (render-operations (plan-from-literal '((a 0 0 100 60))) nil
+                                    (sizes-of '(a 100 40)))))
+
+(test render-clips-nothing-under-a-hidden-window
+  ;; a hidden window draws nowhere, so it needs no mask; a client it reported
+  ;; earlier is no reason to shape one
+  (is-operations '((:hide b))
+                 (render-operations (plan-from-literal '((b 100 0 100 50 :hidden))) nil
+                                    (sizes-of '(b 300 300)))))
 
 (test render-hides-a-hidden-window-with-area
   (is-operations '((:hide b))
@@ -1080,7 +1106,8 @@ has reported no size: 0 by 0."
 
 (test render-follows-plan-order
   (let ((plan (plan-from-literal *mixed-plan*)))
-    (is (equal '((:show a) (:position a 0 0) (:hide b) (:hide c))
+    (is (equal '((:show a) (:position a 0 0) (:clip a 0 0 100 50)
+                 (:hide b) (:hide c))
                (render-operations plan nil (sizes-of '(a 100 50)))))
     (is (equal '((:top a)) (raise-operations plan nil 'a)))))
 
@@ -1103,14 +1130,16 @@ has reported no size: 0 by 0."
 
 (test the-focused-visible-window-is-raised-and-render-raises-nothing
   (let ((plan (plan-from-literal '((a 0 0 100 50) (b 100 0 100 50)))))
-    (is-operations '((:show a) (:position a 0 0) (:show b) (:position b 100 0))
+    (is-operations '((:show a) (:position a 0 0) (:clip a 0 0 100 50)
+                     (:show b) (:position b 100 0) (:clip b 0 0 100 50))
                    (render-operations plan nil (sizes-of '(a 100 50) '(b 100 50))))
     (is (equal '((:top b)) (raise-operations plan nil 'b)))))
 
 (test nothing-is-raised-that-is-not-visible-and-planned
   (let ((plan (plan-from-literal *mixed-plan*))
         (sizes (sizes-of '(a 100 50))))
-    (is-operations '((:show a) (:position a 0 0) (:hide b) (:hide c))
+    (is-operations '((:show a) (:position a 0 0) (:clip a 0 0 100 50)
+                     (:hide b) (:hide c))
                    (render-operations plan nil sizes))
     ;; focused but hidden, positive area
     (is (null (raise-operations plan nil 'b)))
@@ -1137,14 +1166,14 @@ has reported no size: 0 by 0."
 (test render-hides-a-live-window-outside-the-plan-and-never-one-inside
   (let ((plan (plan-from-literal '((a 0 0 100 50))))
         (sizes (sizes-of '(a 100 50))))
-    (is-operations '((:show a) (:position a 0 0) (:hide x))
+    (is-operations '((:show a) (:position a 0 0) (:clip a 0 0 100 50) (:hide x))
                    (render-operations plan '(a x) sizes))
-    (is (equal '((:show a) (:position a 0 0))
+    (is (equal '((:show a) (:position a 0 0) (:clip a 0 0 100 50))
                (render-operations plan '(a) sizes)))))
 
 (test render-hides-nothing-outside-both-the-plan-and-the-live-list
   (let ((plan (plan-from-literal '((a 0 0 100 50)))))
-    (is (equal '((:show a) (:position a 0 0) (:hide x))
+    (is (equal '((:show a) (:position a 0 0) (:clip a 0 0 100 50) (:hide x))
                (render-operations plan '(x) (sizes-of '(a 100 50)))))))
 
 (test render-gives-a-plan-entry-its-operations-whether-or-not-it-is-live
@@ -1552,7 +1581,7 @@ read them with the plan literals."
   ;; the rings are drawn outside the placement: with ringed-style reserving 3, a
   ;; tile (10 20 10 10) is drawn from (7 17) to (22 32), and pressable there
   (let ((plan (tiled-plan '((a 10 20 10 10)) :style (ringed-style))))
-    (is (eq 'a (hit-tile plan '(7 . 17))) "the drawn rect's own corner")
+    (is (eq 'a (hit-tile plan '(7 . 17))) "the border box's own corner")
     (is (eq 'a (hit-tile plan '(8 . 25))) "in the ring")
     (is (eq 'a (hit-tile plan '(22 . 32))) "its far corner, included")
     (is (null (hit-tile plan '(23 . 25))) "past the outer ring")
@@ -1985,7 +2014,8 @@ active window, showing ZOOM."
 
 (test a-point-beyond-the-zoomed-windows-drawn-border-hits-nothing
   ;; the rings around a zoom rect are drawn outside it, and are the window's own
-  ;; to press: the boundary the pointer reads is the drawn rect
+  ;; to press: the boundary the pointer reads is the border box, and the clip
+  ;; render sends does not reach the hit test
   (multiple-value-bind (plan shown) (zoom-plans :maximized)
     (let ((zoom-rect (zoomed-b-rect shown)))
       ;; fixture: the zoom rect's corner is a point the rule plan hits
@@ -2022,6 +2052,10 @@ active window, showing ZOOM."
     (is-operations (list '(:show a)
                          (list :position 'a (rect-x *output-rect*)
                                (rect-y *output-rect*))
+                         ;; river ignores a clip box under fullscreen, and this
+                         ;; plan reports each window at its placement's size
+                         (list :clip 'a 0 0 (rect-width *output-rect*)
+                               (rect-height *output-rect*))
                          '(:hide b) '(:hide c))
                    (render-operations shown '(a b c) (reported-sizes shown)))
     (is (equal '((:top a)) (raise-operations shown nil 'a)))))

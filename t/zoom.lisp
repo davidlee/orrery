@@ -744,7 +744,7 @@ on *WIDE-AREA* under STYLE."
     (is-true (has-area-p (placement-rect (plan-placement ended 'f)))
              "fixture: the box has area")
     (is (equal '(:propose) (operations-for 'f (arrange-operations ended))))
-    (is (equal '(:show :position)
+    (is (equal '(:show :position :clip)
                (operations-for 'f (render-operations
                                    ended '(f) (reported-sizes ended)))))))
 

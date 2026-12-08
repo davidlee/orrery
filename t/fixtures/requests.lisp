@@ -19,10 +19,19 @@ window fullscreen, by the keyword REQUESTS-SENT records them under.")
             (:show . rwm:river-window-v1-show)
             (:hide . rwm:river-window-v1-hide)
             (:set-position . rwm:river-node-v1-set-position)
+            (:set-clip-box . rwm:river-window-v1-set-clip-box)
             (:place-top . rwm:river-node-v1-place-top))
           *zoom-requests*)
   "The river requests that arrange and render send, by the keyword REQUESTS-SENT
-records them under: the five of a plan's windows and the six of a zoom.")
+records them under: the six of a plan's windows and the six of a zoom.")
+
+(defun without-clip-requests (requests)
+  "REQUESTS without its :set-clip-box ones. A clip is derived from a placement
+and the size its client reports, so it is the same request in every arrangement
+and every context switch: it is stated where it is computed (T/PLAN.LISP's
+render tests) and sent (its SEND-OPERATION test), and dropped where a test
+states an arrangement instead."
+  (remove :set-clip-box requests :key #'first))
 
 (defparameter *xkb-requests*
   '((:get-seat . xkb-bindings:river-xkb-bindings-v1-get-seat)

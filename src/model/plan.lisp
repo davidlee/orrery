@@ -708,13 +708,14 @@ already global logical coordinates."
         collect (list window (placement-rect placed)
                       (placement-visible-p placed))))
 
-(defun window-drawn-rect (window rect size-of)
-  "The rect WINDOW, placed at RECT, draws in: RECT, or the extent SIZE-OF reports
-for it from RECT's origin when that is larger. A window is not clipped to its
-placement, so a client that will not shrink below its own minimum draws on past
-it, and everything drawn around a window -- its rings, its shadow, the rect the
-pointer reads -- must follow. SIZE-OF is nil when the caller knows no client
-sizes, and RECT stands."
+(defun window-client-rect (window rect size-of)
+  "The rect the client of WINDOW, placed at RECT, occupies: RECT, or the extent
+SIZE-OF reports for it from RECT's origin when that is larger. A client that
+will not shrink below its own minimum keeps the size it committed, so this is
+the rect a press on the window lands in: river hit-tests the node, which is the
+size the client committed, and honours no clip box there. What a window paints
+is RECT, since render clips it to its placement. SIZE-OF is nil when the caller
+knows no client sizes, and RECT stands."
   (multiple-value-bind (width height)
       (if size-of (funcall size-of window) (values 0 0))
     (rect (rect-x rect) (rect-y rect)
@@ -732,19 +733,21 @@ between it and its tile's edge is drawn by nothing, and hits nothing."
 
 (defun hit-tile (plan point &optional size-of)
   "The window under POINT, (x . y), in PLAN, or nil: the visible float whose
-drawn rect holds POINT that is last in plan order, the topmost; else, of the
+client rect holds POINT that is last in plan order, the topmost; else, of the
 visible tiles holding POINT, the focused window of PLAN's own history, then the
-earlier in plan order. A window is hit in what is drawn for it, HIT-RECT: what
-it draws (WINDOW-DRAWN-RECT of its placement for the size SIZE-OF reports), the
-space around a smaller client included, grown by the rings drawn around it, so
-that a press on a window's own border is a press on the window. Never on a
-shadow, which lies outside. Hidden entries never hit."
+earlier in plan order. A window is hit in HIT-RECT: what its client occupies
+(WINDOW-CLIENT-RECT of its placement for the size SIZE-OF reports), the space
+around a smaller client included, grown by the rings drawn around it, so that a
+press on a window's own border is a press on the window. The clip that trims a
+larger client to its placement does not reach river's hit test, so the client's
+whole rect still takes a press. Never on a shadow, which lies outside. Hidden
+entries never hit."
   (let ((focused (first (plan-history plan)))
         (style (plan-style plan))
         (floats '())                   ; reversed: the first is the topmost
         (tiles '()))                   ; reversed: the first is the earliest
     (loop for (window rect visible-p) in (plan-tiles plan)
-          for drawn = (hit-rect (window-drawn-rect window rect size-of) style)
+          for drawn = (hit-rect (window-client-rect window rect size-of) style)
           when (and visible-p (rect-holds-point-p drawn point))
             do (if (eq :floating (plan-layer plan window))
                    (push window floats)
@@ -823,13 +826,25 @@ plan order, for every entry with area, visible or not."
           collect (list :propose window (rect-width rect) (rect-height rect))))
 
 (defun window-render-operations (window placed size-of)
-  "The operations that show WINDOW at PLACED, or hide it. SIZE-OF maps a window
-to the (values width height) it reported."
+  "The operations that show WINDOW at PLACED, or hide it: :show, the :position
+its client is drawn at, and the :clip that trims it back to PLACED. SIZE-OF
+maps a window to the (values width height) it reported.
+
+The clip is needed because river draws a window at the size its client
+committed, whatever size was proposed, and masks nothing of itself. Its box is
+the placement in the window's own frame -- negative where a smaller client is
+centred in its tile -- and is sent with every visible placement, so it is
+recomputed from the plan each render and cannot go stale. River ignores it
+while the window is fullscreen; a box with no area would disable it, which a
+visible placement, having area, never gives."
   (let ((rect (sendable-rect placed)))
     (if (placement-visible-p placed)
         (multiple-value-bind (width height) (funcall size-of window)
           (multiple-value-bind (x y) (align rect width height)
-            (list (list :show window) (list :position window x y))))
+            (list (list :show window)
+                  (list :position window x y)
+                  (list :clip window (- (rect-x rect) x) (- (rect-y rect) y)
+                        (rect-width rect) (rect-height rect)))))
         (list (list :hide window)))))
 
 (defun render-operations (plan live size-of)
