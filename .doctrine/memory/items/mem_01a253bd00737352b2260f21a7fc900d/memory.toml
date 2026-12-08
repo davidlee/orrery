@@ -1,0 +1,42 @@
+memory_uid = "mem_01a253bd00737352b2260f21a7fc900d"
+memory_key = "mem.river.pointer-binding-focus"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "river sends window_interaction only for a press no binding claims, so an orrery pointer binding focuses itself"
+summary = "A press bound to a WM command never reaches river's window_interaction: the binding must click-focus (or otherwise focus) the window under the pointer itself. Floats stack by focus recency, so focus is the raise — and a drag's plan must be re-evaluated after the focus change it makes at the grab."
+created = "2026-12-08"
+updated = "2026-12-08"
+
+[scope]
+paths = ["src/wm/drag.lisp", "src/wm/seat.lisp"]
+globs = []
+commands = []
+tags = ["river", "focus", "pointer", "drag"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "b9cf9a042ea85d99eda9b2ba1ae8f30667c1e2dd"
+ref_name = ""
+checkout_state_id = "8a472efffb578e36a3ea2afd78de476125326245fea4d43ed676217780dc9b4d"
+base_commit = "dda097fe8237eec109f788a5038534423ca20d91"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
