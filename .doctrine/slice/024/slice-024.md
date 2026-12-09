@@ -48,11 +48,23 @@ child. IDE-021's Correction and IMP-116 are the same work seen from two sides �
 IMP-116 is linked `related`, not `needs`, deliberately: a hard prerequisite
 would force two units that would design the band model twice.
 
-Two prerequisites already sit in `main`, and this slice builds on them rather
-than re-deriving them: DEC-224 (an item gives way to the lowest lower edge
-among the placed bars that hold it and reach past its first painted row, SL-021)
-and `box-minus` / `cut-box` with DEC-229 (a tile's shadow is cut by every placed
-bar, SL-023).
+Three prior rounds already sit in `main`, and this slice cites them rather than
+re-deriving them:
+
+- DEC-224 — an item gives way to the lowest lower edge among the placed bars
+  that hold it and reach past its first painted row (SL-021).
+- `box-minus` / `cut-box` with DEC-229 — a tile's shadow is cut by every placed
+  bar, so the cut list is already depth-bearing (SL-023).
+- The rendering prototype of 2026-12-04, recorded in full on IDE-001 at
+  `.doctrine/backlog/idea/001/prototype/` (code, patch, four screenshots).
+  Three of its inferences are premises here: (1) *the plan must publish
+  container geometry, not windows alone*; (2) *chrome lifecycle needs a stable
+  container id, because trees are immutable values and `eq` keys break on every
+  edit* — that is now IMP-058's landing; (3) *`river_shell_surface_v1` gets
+  `shell_surface_interaction`, so a press on chrome is reachable, and carries
+  no coordinates, so it must be resolved from the last pointer position* —
+  objective 4. Do not re-enumerate the drawing mechanisms; the prototype's
+  notes already do.
 
 ## Scope & Objectives
 
@@ -75,13 +87,19 @@ bar, SL-023).
    `style-bar-height` via `tab-reserve`, DEC-036) and the fold presentation.
    The config copy in the user's `init.lisp` is retired in the same landing.
 4. **A press on a strip expands its child — proven before the unit is kept.**
-   Directional focus already reaches folded windows (DEC-027), and a clipped
-   strip is client territory. Prove one action: press a strip, its child
-   expands, no blank seam is left behind — including a strip labelled
-   `active window +N`. If orrery cannot resolve a press on its own chrome to a
-   band region, the slice lands **keyboard-only**, the click story stays with
-   IMP-067/117/118, and that fallback is recorded as a scope cut rather than
-   discovered later.
+   A folded child is an invisible placement and `plan-neighbour` keeps only
+   visible entries (DEC-027), so a press is the *only* route to a named folded
+   child; the keyboard route is `focus-next`/`focus-previous` over history.
+   Prove one action: press a strip, its child expands, no blank seam is left
+   behind — including a strip labelled `active window +N`. `research/research.md`
+   says the mechanism exists: river routes unbound buttons to the surface with
+   pointer focus, `river_seat_v1.shell_surface_interaction` needs no `wl_seat`
+   binding and carries no coordinates, so the point is read from
+   `seat-pointer-position`. The cost is a *second* chrome-surface kind, because
+   today every `:screen` item gets an empty input region and two tests pin that.
+   If a probe shows river will not route a press to a region orrery set, the
+   slice lands **keyboard-only**, the click story stays with IMP-067/117/118,
+   and that fallback is recorded as a scope cut rather than discovered later.
 5. **Nothing else changes shape.** A per-context opt-in supplies ordinary title
    bars centrally, so `master-stack`, `share-h`, `share-v` and `overlay` emit
    today's placements unchanged. `chrome-fills-do-not-overlap` and the shadow
@@ -93,6 +111,13 @@ bar, SL-023).
    symbol it now names.
 7. **One child collapses.** A single-child container gives the whole rect with
    one band over it and no fold, as v0's `:transparent-p` gave for free.
+
+Left to design, and named so the design does not treat them as given: the band
+shape (a list of reserves on the entry versus bars placed per child); whether
+one trait produces both `tabbed` and per-child bands; exactly what "one child
+collapses" means; the DEC-034 line; and the noun — *band* is already a ring's
+word in PRD-002 (`ring`, `ring-bands`, `outer-band`), so the design picks
+between a *bar* with one *tab* and a *strip* per child.
 
 ## Non-Goals
 
