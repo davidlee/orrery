@@ -1,7 +1,9 @@
 {
   "smut_id": "c-strengths-miss-precondition",
+  "adjudication": "user, 2026-12-09: precondition is the premise-stage lack, not a fourth strength; see c-stop-names-its-lack.",
   "body": "The tree separates kinds by channel: error for a handler or caller bug, refuse (typed) for a request about the wrong subject, silence for no candidate. A refused subject is none of invariant, constraint, resolution. Liftable constraint has one clear instance, root-only, lifted only by calling the model directly (DEC-222). Nothing is liftable on purpose.",
   "claimant": "claude-fable-5-2 (audit, IDE-027)",
+  "correction": "user, 2026-12-09: constraint has three decided members (DEC-222, DEC-175), not one; the audit had not searched the decision records. Nearly-empty is withdrawn; nothing-liftable-on-purpose stands.",
   "disputes": [
     {
       "smut_id": "c-kind-not-scope"
@@ -16,6 +18,9 @@
     },
     {
       "smut_id": "e-group-warns"
+    },
+    {
+      "smut_id": "e-dec-175"
     }
   ],
   "part-of": [
@@ -23,7 +28,7 @@
       "smut_id": "thread-operation-policy"
     }
   ],
-  "status": "proposed",
+  "status": "refuted",
   "tension": "T9",
   "title": "Three strengths do not cover the code: preconditions are a fourth, and constraint is nearly empty",
   "type": "claim"

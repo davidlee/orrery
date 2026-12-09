@@ -232,6 +232,12 @@ reason. IDE-009's rule that drawn names must be typeable is the same principle a
 the other end of the wire — a name must survive being drawn; a reason must
 survive returning.
 
+**Narrowed 2026-12-09** (T9's audit, dispute 3; ISS-029). The boundary discards
+nothing an edit offers, and a second value already crosses it in a closure. The
+ceiling is each edit function's return. So provenance is ordered behind each
+operation returning an account, one at a time, not behind a redesign. This is a
+statement about the code and the near-term cost, not about the ideal shape.
+
 **Settles it:** one concrete question a user actually asks ("why is this window
 here?"), answered on paper under each option. If two options answer it equally
 well, take the cheaper.
@@ -397,7 +403,7 @@ three of the claims above.
 
 | # | Case | Stage that decides | Scope that holds it | Strength | Says why |
 |---|---|---|---|---|---|
-| 1 | move outside the root | admissibility, when the root rule's traits refuse the wrap; premise, for a lone window; else resolution picks the wrap | traits are declared by the layout and applied to the root by the model (`direction.lisp:264`); the choice of wrap is the `or` (`:285-297`), which no scope holds | constraint (root-only, by DEC-222; the other two have no rationale I found) | no: five reasons, one value |
+| 1 | move outside the root | admissibility, when the root rule's traits refuse the wrap; premise, for a lone window; else resolution picks the wrap | traits are declared by the layout and applied to the root by the model (`direction.lisp:264`); the choice of wrap is the `or` (`:285-297`), which no scope holds | constraint: root-only by DEC-222; no-axis and along-axis by DEC-175 | no: five reasons, one value |
 | 2 | move into a full container | none: no premise exists to fail | nobody | nothing | n/a |
 | 3 | move to a window in another cell | the directional verbs never leave their tree; in the by-context verbs, premise and admissibility both | context (`context.lisp:328-363`) | precondition (see below) | partly: two of four speak |
 | 4 | focus at an edge | premise | none of the four: the plan's geometry (`neighbour.lisp:48-69`); no rule is asked | nothing to lift; "no wrap" is fixed | no, and one reason only |
@@ -465,6 +471,11 @@ verbs; no directional verb reaches it.
    hold mechanisms. Container holds none that is not the layout's. Session
    holds one knob. The operation holds the rest. "Origin, not authority" needs
    the operation as an origin or it describes a system that is not this one.
+   **Adjudicated (user, 2026-12-09): accepted, as description only.** The
+   operation is a fifth origin in this vocabulary. Whether a verb *should* hold
+   these decisions is not decided: the user has no conviction that it should
+   not, and wants the evidence tabled and the question examined before it is
+   too late to ask.
 2. **Three strengths do not cover the code, and one of them is nearly empty.**
    The tree already separates kinds by *channel*: `error` for a handler or
    caller bug (`direction.lisp:223-225`, `tree.lisp:567-571`); `refuse`, a typed
@@ -475,12 +486,35 @@ verbs; no directional verb reaches it.
    by an explicit force" has one clear instance, root-only, whose lift is
    calling the model directly (DEC-222: "the model stays general"). Nothing in
    the tree is liftable on purpose.
+   **Corrected (user, 2026-12-09):** the audit did not search the decision
+   records. The no-axis and along-axis refusals are deliberate, by DEC-175: a
+   wrap of a root with no axis answered every dead move, and two presses
+   dissolved a master-stack root into a plain tiling (RV-060 F-14); a wrap could
+   also destroy an opaque container through normalise (F-13). So "constraint"
+   has three decided members, not one, and "nearly empty" is withdrawn. That
+   none is liftable on purpose stands.
+   **Adjudicated (user, 2026-12-09): strength is restated, not extended.** A
+   stop names its stage and what it lacks. At the premise the lack is a valid
+   subject; at admissibility, authority over a named constraint; at resolution,
+   another outcome. Invariant is the one case that lacks nothing anybody can
+   supply. So strength is not a separate axis from stage, and precondition is
+   the premise-stage lack, not a fourth strength. The lack is not "more
+   arguments": the caller may have to know the API well enough to take another
+   route, which the user accepts as reasonable. No `force` is designed; DEC-175
+   shows what an override that only permits would bring back. The `stop` value
+   ISS-029 added already has this shape.
 3. **The ceiling is `tree-move`'s return, not `edit-tree`.**
    `edit-through-seat-selection` already carries a second value past that
    boundary in a closure (the kept selection, `commands.lisp:299-308`). The
    boundary drops nothing an edit offers; no edit offers anything. This narrows
    T6's "one boundary for every operation" and makes ISS-029 smaller than it
    read.
+   **Adjudicated (user, 2026-12-09): the narrowing is accepted as a statement
+   about the code and the near-term cost of change, and about the path. It is
+   not a ruling on the ideal.** ISS-029 then used the route: `tree-move`'s stop
+   reaches `move` with no change to `edit-tree`. The route is per caller, and
+   whether the boundary itself should carry an account is open; revisit when a
+   second operation returns one.
 
 **The conflict pair, on paper.** A share-h root `(a b w)`, `w` at the right end,
 another cell on the output to the right; `move right`. Today nothing changes
@@ -513,6 +547,20 @@ between a rule's own answer and an outer preference is the same problem as T1's
 layer, so "T9 is one function and one exported variable from being testable"
 is true of the tail only. And an outcome that leaves the tree makes the
 operation's result a decision value, not a tree with a reason beside it.
+
+**Adjudicated (user, 2026-12-09).** The nearest-first reading is accepted as
+fact about the code. The rest is accepted as a **hypothesis to test**, not as a
+ruling on the ideal: T9 has a *tail* (what happens after every container has
+declined; one list, one author; testable in a config today because `move`
+returns its stop) and a *middle* (an outer preference against a rule that would
+answer), which looks coupled to T1 and is undecided. Two alternatives were not
+examined and stay open: an **outer-first** order, in which the session decides
+and may delegate inwards; and a rule exposing its own decline as a per-container
+param. The method, in the user's words: ideal interactivity is too hard to
+reason about in a vacuum, being a gestalt of the whole thing, so the way to
+learn is to make the behaviour changeable in the running WM and try it. The
+tail is therefore prototyped in the user's config before anything is worked on
+paper.
 
 **What a report must carry (for ISS-029).** That nothing changed is already
 visible: every no-op returns the tree itself. Why needs three things the run

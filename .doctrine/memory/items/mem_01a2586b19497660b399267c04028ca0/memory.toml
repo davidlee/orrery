@@ -1,0 +1,43 @@
+memory_uid = "mem_01a2586b19497660b399267c04028ca0"
+memory_key = "mem.fact.orrery.edit-tree-ceiling"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "fact"
+status = "active"
+title = "edit-tree is the single tree-write chokepoint, and the explainability ceiling"
+summary = "edited-tree/edit-tree are the only tree writers and they return a tree and nothing else, so an operation's account of a refusal cannot leave the function; fix return shapes before adding provenance."
+created = "2026-12-09"
+updated = "2026-12-09"
+
+[scope]
+paths = ["src/wm/cell.lisp", "src/model/tree.lisp", "src/model/direction.lisp"]
+globs = []
+commands = []
+tags = ["explainability", "edit-boundary", "return-types"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "d174d0daed7af791b6669895a984ca640b0acdc3"
+ref_name = ""
+checkout_state_id = "c15d3634737f76ac232177aa629364a5d0b395f717209794abcc7b106c877792"
+base_commit = "a098677ee41a4c674b8e12910af9be46ae6f849d"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+

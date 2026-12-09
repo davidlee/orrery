@@ -1,5 +1,6 @@
 {
   "smut_id": "c-ceiling-is-tree-move",
+  "adjudication": "user, 2026-12-09: accepted as a statement about the code, the near-term cost and the path; not a ruling on the ideal. Whether the boundary should carry an account for every caller is open.",
   "backlog": "ISS-029",
   "body": "edit-tree drops nothing an edit offers: one caller already carries a second value past it in a closure. No edit function offers an account. Narrows the claim that one boundary discards every operation account, and makes ISS-029 smaller.",
   "claimant": "claude-fable-5-2 (audit, IDE-027)",
@@ -21,7 +22,7 @@
       "smut_id": "q-explainability"
     }
   ],
-  "status": "proposed",
+  "status": "agreed",
   "tension": "T6",
   "title": "The ceiling is tree-move return, not edit-tree",
   "type": "claim"

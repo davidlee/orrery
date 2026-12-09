@@ -6,6 +6,7 @@
       "smut_id": "graph-index"
     }
   ],
+  "ruling-kinds": "A ruling says which it is about: current (what the code does and the near-term cost of change), ideal (the believed ideal state and decisions held on it), path (actions to close the gap, with interim concessions). A pragmatic or point-in-time ruling is never read as standing governance. User, 2026-12-09.",
   "title": "Label register for the orrery design graph",
   "type": "vocab"
 }
