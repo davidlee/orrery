@@ -46,7 +46,8 @@ caller-owned memory, shared memory, and statx."))
    #:style-float-margin #:style-float-shadow
    #:colour #:gap-shares #:reserved-width #:rings-width #:style-with
    ;; rule form
-   #:placement #:placement-rect #:placement-visible-p #:hidden-placement
+   #:placement #:placement-rect #:placement-visible-p #:placement-request
+   #:hidden-placement #:title-request #:folded-request
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
@@ -100,6 +101,7 @@ caller-owned memory, shared memory, and statx."))
    ;; the plan
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-camera
+   #:plan-bars #:bar-kind #:bar-subject #:bar-bounds #:bar-reserve #:bar-active-p
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:floating-tile #:moved-box

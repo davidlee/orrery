@@ -41,6 +41,71 @@
     (is-false (placement-visible-p (placement r nil)))
     (is-true (placement-visible-p (placement r t)))))
 
+;;; A placement's bar request: what a rule asks for above its leaf's content.
+;;; See design § Rules and published bars → Rule interface.
+
+(test a-placement-carries-a-bar-request-and-its-copies-keep-it
+  (let* ((tile (rect 10 20 120 60))
+         (title (title-request 12))
+         (folded (folded-request))
+         (titled (placement tile t title)))
+    (is (eq title (placement-request titled)))
+    (is (eq title (placement-request
+                   (orrery.model::placement-with titled :rect *tile*))))
+    (is (eq title (placement-request
+                   (orrery.model::placement-with titled :visible-p nil))))
+    (is (eq title (placement-request (hidden-placement titled))))
+    (is (eq folded (placement-request (placement tile nil folded))))
+    (is (null (placement-request (placement tile))))
+    (is (null (placement-request (placement tile nil))))
+    (is (null (placement-request (hidden-placement (placement tile)))))))
+
+(test title-requests-of-one-height-are-equal-and-differ-from-a-folded-request
+  (is (equalp (title-request 12) (title-request 12)))
+  (is (not (equalp (title-request 12) (title-request 8))))
+  (is (not (equalp (title-request 0) (folded-request))))
+  (is (equalp (folded-request) (folded-request))))
+
+(test a-four-argument-rule-asks-for-no-bars
+  ;; Existing rules keep their meaning: no built-in rule's placements change
+  ;; shape, and none carries a request.
+  (loop for rule in *built-in-rules*
+        do (let* ((tree (tree-of (list* rule nil '(a b))))
+                  (children (container-children tree)))
+             (is (every (lambda (placed) (null (placement-request placed)))
+                        (funcall rule children '() *tile* (first children)))
+                 "~S carried a bar request" rule))))
+
+;;; What evaluation makes of a title request: it is checked with the placement,
+;;; and a height too tall for the tile is capped to it. See design § Rules and
+;;; published bars.
+
+(test a-negative-title-height-is-rejected-at-the-placement
+  (with-rules ((ruled))
+    (with-rule-functions ((ruled (titled-placements -1)))
+      (let ((condition (handler-case (progn (evaluated-plan (list ruled nil 'a 'b))
+                                            nil)
+                         (invalid-placements (condition) condition))))
+        (is-true condition "a title of height -1 was laid out")
+        (when condition
+          (is (eq ruled (invalid-placements-rule condition))
+              "the report names ~S, not the rule"
+              (invalid-placements-rule condition)))))))
+
+(test a-title-height-taller-than-the-tile-is-capped-to-it
+  (with-rules ((ruled))
+    (with-rule-functions ((ruled (titled-placements 500)))
+      (let ((plan (evaluated-plan (list ruled nil 'a 'b) :style (test-style))))
+        ;; the cap shows in the reserve: a 500-high title takes the whole tile
+        ;; (10 20 120 60), not 500 rows of it, and leaves no content
+        (is (equal '(10 20 120 60)
+                   (rect-form (bar-reserve (first (plan-bars plan))))))
+        (is (equal '(10 20 120 60)
+                   (rect-form (bar-bounds (first (plan-bars plan)))))
+            "a title's bounds are its subject's tile, capped or not")
+        (is (= 2 (length (plan-bars plan))) "one capped title per leaf")
+        (is-plan '((a 10 80 120 0 :hidden) (b 10 80 120 0 :hidden)) plan)))))
+
 ;;;; The built-in rules and edge moves. See design § Rules → Built-in rules
 ;;;; and § The tree and its edits → Resize: moving an edge.
 ;;;;

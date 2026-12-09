@@ -1,20 +1,51 @@
 (in-package #:orrery.model)
 
-;;;; The rule form: what a rule returns for a leaf, and what a rule symbol
+;;;; The rule form: what a rule returns for a child, and what a rule symbol
 ;;;; declares about itself. See design § Rules.
 
-(defstruct (placement (:constructor placement (rect &optional (visible-p t))))
-  "Where a leaf goes: its RECT, and whether it is shown. A hidden window keeps
-its rect, ready to be shown."
+(defstruct (bar-request (:constructor make-bar-request (kind height))
+                        (:copier nil))
+  "What a placement asks for: a bar of KIND :title, HEIGHT high, or a :strip,
+which takes the whole tile and folds the child away. See design § Rules and
+published bars."
+  (kind nil :type (member :title :strip) :read-only t)
+  (height nil :read-only t))
+
+(defun title-request (height)
+  "A request for a title bar HEIGHT high above the child's content. A request
+rides a placement, so a child that is a container asks for one too."
+  (make-bar-request :title height))
+
+(defun folded-request ()
+  "A request for a folded strip: the whole tile as a bar, the child itself
+invisible."
+  (make-bar-request :strip nil))
+
+(defun valid-request-p (request)
+  "True when REQUEST is nil, or a bar request a placement may carry: a title's
+height is non-negative, a folded strip needs none."
+  (or (null request)
+      (and (bar-request-p request)
+           (ecase (bar-request-kind request)
+             (:title (let ((height (bar-request-height request)))
+                       (and (realp height) (not (minusp height)))))
+             (:strip t)))))
+
+(defstruct (placement (:constructor placement
+                                    (rect &optional (visible-p t) request)))
+  "Where a child goes: its RECT, whether it is shown, and the bar REQUEST it
+carries, if any. A hidden window keeps its rect, ready to be shown."
   (rect nil :type rect :read-only t)
-  (visible-p t :read-only t))
+  (visible-p t :read-only t)
+  (request nil :read-only t))
 
 (defun placement-with (placed &key (rect (placement-rect placed))
-                             (visible-p (placement-visible-p placed)))
+                             (visible-p (placement-visible-p placed))
+                             (request (placement-request placed)))
   "PLACED, a placement, with the slots named in the keyword arguments
 replaced. The one place, with PLACEMENT, that names a placement's slots for a
 copy."
-  (placement rect visible-p))
+  (placement rect visible-p request))
 
 (defun hidden-placement (placed)
   "PLACED, a placement, with its visible-p nil and every other slot kept."

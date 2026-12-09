@@ -3,15 +3,17 @@
 ;;;; The evaluator, the plan and the operations. See design § Evaluator and
 ;;;; plan.
 ;;;;
-;;;; A plan has nine parts: its window entries, an alist
+;;;; A plan has ten parts: its window entries, an alist
 ;;;; ((window . placement) ...) in tree order for the tiles, then the floats
 ;;;; bottom to top, each placement's rect its tile rounded to integers, then
 ;;;; inset by the gap share and reserved rings; its
 ;;;; container entries, one per container with children, in tree pre-order,
 ;;;; each with the rect its rule laid out and the content left after its
-;;;; reserve; the tree it was evaluated from; the floating input,
-;;;; ((child . box) ...), it was shown with; the style it was evaluated with;
-;;;; the area it was evaluated in; the focus history that picked each
+;;;; reserve; its bars, the one flat list evaluation publishes, a container's
+;;;; shared bar and its children's bars before the bars inside those children,
+;;;; each a bar record; the tree it was evaluated from; the floating
+;;;; input, ((child . box) ...), it was shown with; the style it was evaluated
+;;;; with; the area it was evaluated in; the focus history that picked each
 ;;;; container's active child; the zoom it shows, nil in a rule plan; and the
 ;;;; camera its tiles and container entries are moved by, nil until
 ;;;; SHOW-CAMERA records one.
@@ -32,20 +34,23 @@
   "What evaluating a tree answers. WINDOWS: ((window . placement) ...), the
 tiles in tree order then the floats bottom to top. CONTAINERS: one
 container-entry per container with children, in tree
-pre-order. TREE: the tree EVALUATE was given. FLOATING: ((child . box) ...),
-the floating input the plan was shown with. STYLE: the style the plan was
-evaluated with. AREA: the rect it was evaluated in. HISTORY: the focus history
-that picked each container's active child. ZOOM: (window . zoom), or nil when
-no zoom is shown; a rule plan from EVALUATE always has nil, a shown plan names
-the window that shows a zoom. CAMERA: the camera its tiles and container
-entries are shown from, nil in a rule plan from EVALUATE and in the empty
-plan. `(make-plan)` is the empty plan: no entries, no tree, no floating input,
-no style, no area and no history, so it is current for no real layout. Readers
-return the stored values, which are shared with the plan and must not be
-modified. A slot added here is added to PLAN-WITH too, or a shown plan loses
-it."
+pre-order. BARS: the bars evaluation publishes, one flat list: a container's
+shared bar and its children's bars, in child order, before the bars inside
+those children (see BAR). TREE: the tree EVALUATE was given. FLOATING: ((child .
+box) ...), the floating input the plan was shown with. STYLE: the style the
+plan was evaluated with. AREA: the rect it was evaluated in. HISTORY: the
+focus history that picked each container's active child. ZOOM: (window .
+zoom), or nil when no zoom is shown; a rule plan from EVALUATE always has
+nil, a shown plan names the window that shows a zoom. CAMERA: the camera its
+tiles and container entries are shown from, nil in a rule plan from EVALUATE
+and in the empty plan. `(make-plan)` is the empty plan: no entries, no tree,
+no floating input, no style, no area and no history, so it is current for no
+real layout. Readers return the stored values, which are shared with the
+plan and must not be modified. A slot added here is added to PLAN-WITH too,
+or a shown plan loses it."
   (windows '() :read-only t)
   (containers '() :read-only t)
+  (bars '() :read-only t)
   (tree nil :read-only t)
   (floating nil :read-only t)
   (style nil :read-only t)
@@ -61,6 +66,7 @@ The one place, with PLAN, that names the plan's slots for a copy."
          (append changes
                  (list :windows (plan-windows plan)
                        :containers (plan-containers plan)
+                       :bars (plan-bars plan)
                        :tree (plan-tree plan)
                        :floating (plan-floating plan)
                        :style (plan-style plan)
@@ -68,6 +74,26 @@ The one place, with PLAN, that names the plan's slots for a copy."
                        :history (plan-history plan)
                        :zoom (plan-zoom plan)
                        :camera (plan-camera plan)))))
+
+;;; The bars a plan publishes
+
+(defstruct (bar (:constructor bar (kind subject bounds reserve active-p))
+                (:copier nil))
+  "A bar evaluation publishes: its KIND, :tab for a container's shared tab bar,
+:title for a bar a placement requested, or :strip for a folded strip; its
+SUBJECT, the container of a :tab bar and the item the bar was placed for of any
+other, a container when the request rode a container child; its BOUNDS, the
+subject's rounded tile, or for a shared tab bar the rounded rect its rule laid
+out, which a title or strip on the container's own placement has already
+carved; its RESERVE, the rectangle removed from that tile; and ACTIVE-P, whether
+the subject is its parent layout's active child. Bounds and reserve coincide for
+a folded strip and differ for a title and a shared tab bar. See design § Rules
+and published bars."
+  (kind nil :read-only t)
+  (subject nil :read-only t)
+  (bounds nil :read-only t)
+  (reserve nil :read-only t)
+  (active-p nil :read-only t))
 
 (defun plan-zoom-of (plan window)
   "The zoom PLAN shows WINDOW in, or nil."
@@ -170,13 +196,14 @@ sendable placement per child, or a reserve that does not fit its rect."
 
 (defun valid-placements-p (placements children)
   "True when PLACEMENTS is a proper list with one sendable placement per child
-of CHILDREN."
+of CHILDREN, each carrying a usable bar request or none."
   (and (listp placements)
        (handler-case (eql (list-length placements) (length children))
          (type-error () nil))
        (every (lambda (placed)
                 (and (placement-p placed)
-                     (sendable-rect-p (placement-rect placed))))
+                     (sendable-rect-p (placement-rect placed))
+                     (valid-request-p (placement-request placed))))
               placements)))
 
 ;;; Active child
@@ -335,48 +362,128 @@ invalid-placements."
   "AREA inset by STYLE's padding (top right bottom left). Exact: no rounding."
   (apply #'inset-rect area (style-padding style)))
 
+(defun request-reserve (request rounded)
+  "The reserve a placement's bar REQUEST cuts from its rounded tile ROUNDED, and
+the rect evaluation takes in its place: (values reserve content), nil when no
+request was made. A request whose bar would paint nothing cuts nothing: the
+reserve is nil and evaluation keeps the tile, except that a folded strip still
+visits the child with visibility false and zero-height content. A title takes a
+top reserve as high as its request, capped by the tile, its shared edge with the
+content rounded once, here; a folded strip takes the whole tile and leaves the
+child a zero-height rect at its bottom edge. See design § Rules and published
+bars."
+  (when request
+    (ecase (bar-request-kind request)
+      (:title
+       (let* ((height (min (round (bar-request-height request))
+                           (rect-height rounded)))
+              (reserve (rect (rect-x rounded) (rect-y rounded)
+                             (rect-width rounded) height)))
+         (when (has-area-p reserve)
+           (values reserve
+                   (rect (rect-x rounded) (+ (rect-y rounded) height)
+                         (rect-width rounded)
+                         (- (rect-height rounded) height))))))
+      (:strip
+       (values (and (has-area-p rounded) rounded)
+               (rect (rect-x rounded)
+                     (+ (rect-y rounded) (rect-height rounded))
+                     (rect-width rounded) 0))))))
+
 (defun item-entries (item rect visible-p history style)
   "The plan entries ITEM contributes when laid out in RECT. Answers (values
-WINDOW-ENTRIES CONTAINER-ENTRIES). A window gives one entry, (item . PLACEMENT),
-RECT through the leaf step; an empty container gives none; a container with
-children gives its own entry then its children's, in tree pre-order and tree
-order, exactly as EVALUATE's visit does. VISIBLE-P is inherited by a container's
-children and combined with each placement's own visibility. HISTORY picks each
-container's active child; a rule's reserve leaves the content its children are
-laid out in. Signals invalid-placements when a rule's or a reserve's result
-cannot be used."
+WINDOW-ENTRIES CONTAINER-ENTRIES BARS). A window gives one entry, (item .
+PLACEMENT), RECT through the leaf step; an empty container gives none; a
+container with children gives its own entry then its children's, in tree
+pre-order and tree order, exactly as EVALUATE's visit does. VISIBLE-P is
+inherited by a container's children and combined with each placement's own
+visibility. HISTORY picks each container's active child; a rule's reserve
+leaves the content its children are laid out in. BARS is the one flat list the
+plan publishes: a container's shared tab bar, then the bar each child's
+placement requests, in child order, then each nested container's own bars in
+child order, each contributing the same shape in turn. A request rides a
+placement, so a container child carries one too: a title carves a top reserve
+before the nested rule runs, and the rule lays out the remainder; a folded
+strip hides the whole subtree and leaves it zero-height content, keeping its
+entries. Nothing that would paint nothing is published, and nothing inside a
+container that is not visible: the bars of a container's children are
+published only while the container itself is. Signals invalid-placements when
+a rule's or a reserve's result cannot be used."
   (let ((windows '())
         (containers '()))
-    (labels ((visit (item rect visible-p)
+    (labels ((visit (item rect visible-p active-p request)
+               ;; (values the bar ITEM's placement asks for, the bars inside it)
                (if (container-p item)
-                   (visit-container item rect visible-p)
-                   (push (cons item (leaf-placement rect visible-p style))
-                         windows)))
-             (visit-container (container rect visible-p)
-               (when (container-children container)
-                 (let ((active (active-child container history))
-                       (rounded (round-rect rect)))
-                   (multiple-value-bind (reserve content)
-                       (container-reserve container rounded style)
-                     (push (make-container-entry :container container
-                                                 :rect rounded
-                                                 :reserve reserve
-                                                 :content (or content rect)
-                                                 :visible-p visible-p
-                                                 :active active)
-                           containers)
-                     (let ((layout-rect (or content rect)))
-                       (loop for child in (container-children container)
-                             for placed in (rule-placements container
-                                                            layout-rect active)
-                             for child-item = (child-item child)
-                             for tile = (placement-rect placed)
-                             for child-visible = (and visible-p
-                                                      (placement-visible-p
-                                                       placed))
-                             do (visit child-item tile child-visible))))))))
-      (visit item rect visible-p)
-      (values (nreverse windows) (nreverse containers)))))
+                   (visit-container item rect visible-p active-p request)
+                   (visit-window item rect visible-p active-p request)))
+             (visit-window (window rect visible-p active-p request)
+               ;; the window's entry, and the bar its placement asks for
+               (let ((tile (round-rect rect)))
+                 (multiple-value-bind (reserve content)
+                     (request-reserve request tile)
+                   (push (cons window (leaf-placement (or content rect)
+                                                      visible-p style))
+                         windows)
+                   (values (and visible-p reserve
+                                (bar (bar-request-kind request) window
+                                     tile reserve active-p))
+                           '()))))
+             (visit-container (container rect visible-p active-p request)
+               (if (null (container-children container))
+                   (values nil '())
+                   (let ((tile (round-rect rect)))
+                     ;; a request on the container's own placement carves before
+                     ;; its rule runs: a strip hides it, a title leaves it the
+                     ;; remainder
+                     (multiple-value-bind (carved carved-content)
+                         (request-reserve request tile)
+                       (let* ((strip-p (eq (and request (bar-request-kind request))
+                                           :strip))
+                              (inner-visible (and visible-p (not strip-p)))
+                              (content-rect (or carved-content rect))
+                              (rounded (round-rect content-rect))
+                              (active (active-child container history)))
+                         (multiple-value-bind (reserve content)
+                             (container-reserve container rounded style)
+                           (push (make-container-entry :container container
+                                                       :rect rounded
+                                                       :reserve reserve
+                                                       :content (or content
+                                                                    content-rect)
+                                                       :visible-p inner-visible
+                                                       :active active)
+                                 containers)
+                           (let ((layout-rect (or content content-rect))
+                                 (child-bars '())
+                                 (inside-bars '()))
+                             (loop for child in (container-children container)
+                                   for placed in (rule-placements container
+                                                                  layout-rect
+                                                                  active)
+                                   for child-visible = (and inner-visible
+                                                            (placement-visible-p
+                                                             placed))
+                                   do (multiple-value-bind (child-bar inside)
+                                          (visit (child-item child)
+                                                 (placement-rect placed)
+                                                 child-visible (eq child active)
+                                                 (placement-request placed))
+                                        (when child-bar (push child-bar child-bars))
+                                        (push inside inside-bars)))
+                             (values
+                              (and visible-p carved
+                                   (bar (bar-request-kind request) container
+                                        tile carved active-p))
+                              (append
+                               (when (and inner-visible reserve
+                                          (has-area-p reserve))
+                                 (list (bar :tab container rounded reserve
+                                            active-p)))
+                               (nreverse child-bars)
+                               (loop for bars in (nreverse inside-bars)
+                                     append bars)))))))))))
+      (let ((bars (nth-value 1 (visit item rect visible-p nil nil))))
+        (values (nreverse windows) (nreverse containers) bars)))))
 
 (defun evaluate (tree area history style)
   "The plan of TREE in AREA, a rect, evaluated with STYLE: the root is laid out
@@ -385,12 +492,14 @@ windows, most recent first, and picks each container's active child. An empty
 container has no container entry and its rule is not called. The plan records
 its TREE, STYLE, AREA and HISTORY, with no floating input. A rule with a reserve
 function lays out the content left after the reserve, which its container entry
-records; without one an entry's content is its exact tile. Signals
-invalid-placements when a rule's or a reserve's result cannot be used."
-  (multiple-value-bind (windows containers)
+records; without one an entry's content is its exact tile. The plan's BARS are
+the ones ITEM-ENTRIES publishes. Signals invalid-placements when a rule's or a
+reserve's result cannot be used."
+  (multiple-value-bind (windows containers bars)
       (item-entries tree (padded-area area style) t history style)
     (make-plan :windows windows
                :containers containers
+               :bars bars
                :tree tree
                :floating '()
                :style style

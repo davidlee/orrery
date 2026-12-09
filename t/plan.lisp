@@ -594,6 +594,20 @@ for the duration as the rule function of RESULT-FN."
                     (setf container-entry-visible-p) (setf container-entry-active)))
     (is-false (fboundp writer) "~S exists" writer)))
 
+;;; The bars a plan publishes. See design § Rules and published bars.
+
+(test the-empty-plan-has-no-bars
+  (is (null (plan-bars (make-plan))))
+  (is-false (fboundp '(setf plan-bars))))
+
+(test plan-with-keeps-the-bars
+  ;; a slot added to PLAN is added to PLAN-WITH too, or a shown plan loses it
+  (let* ((bars (list (orrery.model::bar :title 'a (rect 0 0 10 8)
+                                          (rect 0 0 10 8) t)))
+         (plan (make-plan :bars bars)))
+    (is (eq bars (plan-bars plan)))
+    (is (eq bars (plan-bars (orrery.model::plan-with plan :zoom '(a . :maximized)))))))
+
 (test plan-from-literal-and-plan-literal-are-inverse
   (let* ((style (make-style))
          (literal (list :windows '((a 0 0 50 50) (b 50 0 50 50 :hidden))
@@ -1033,6 +1047,256 @@ signals invalid-placements naming the rule, and calls the rule never."
                                   :reserve (667 0 333 20))))
              plan)
     (is (equal '(nil (0 0 333 20) nil (667 0 333 20)) (reserve-form plan)))))
+
+;;; The bars evaluation publishes. See design § Rules and published bars.
+;;;
+;;; TITLED-PLACEMENTS, FOLDED-PLACEMENTS and BAR-RESERVING come from
+;;; t/fixtures/rules.lisp: rules and a reserve written as data in the test.
+;;; BAR-FORMS comes from t/fixtures/plans.lisp.
+
+(test a-rule-that-asks-for-nothing-publishes-no-bars
+  (is (null (plan-bars (evaluated-plan '(share-h () a b))))))
+
+(test a-title-request-carves-its-height-off-the-top-of-the-tile
+  (with-rules ((titled))
+    (with-rule-functions ((titled (titled-placements 10)))
+      (let ((plan (evaluated-plan (list titled nil 'a 'b) :style (test-style))))
+        ;; the bar takes rows 20-30 of the tile (10 20 120 60); each leaf keeps
+        ;; the rest, through the leaf step
+        (is-plan '((a 10 30 120 50) (b 10 30 120 50)) plan)
+        (is (equal '((:title a (10 20 120 60) (10 20 120 10) t)
+                     (:title b (10 20 120 60) (10 20 120 10) nil))
+                   (bar-forms plan)))))))
+
+(test a-title-carves-from-the-rounded-tile-and-rounds-the-shared-edge-once
+  ;; y 201/2 rounds to 100 and its far edge 301/2 to 150: cut from the exact
+  ;; rect a bar of 1 would span rows 100.5-101.5, which round to 100-102, and
+  ;; the leaf would start where the bar did not end. Cut from the rounded rect
+  ;; it is rows 100-101 and the leaf starts at 101.
+  (with-rules ((titled))
+    (with-rule-functions ((titled (titled-placements 1)))
+      (let ((plan (evaluated-plan (list titled nil 'a) :area (rect 0 201/2 100 50)
+                                 :style (test-style))))
+        (is-plan '((a 0 101 100 49)) plan)
+        (is (equal '((:title a (0 100 100 50) (0 100 100 1) t))
+                   (bar-forms plan)))))))
+
+(test a-fractional-title-height-rounds-its-shared-edge
+  ;; 15/2 rounds to 8 (halves to even): the bar is rows 20-28 of the tile
+  ;; (10 20 120 60), and the leaf starts on the bar's last row
+  (with-rules ((titled))
+    (with-rule-functions ((titled (titled-placements 15/2)))
+      (is-plan '((a 10 28 120 52))
+               (evaluated-plan (list titled nil 'a) :style (test-style))))))
+
+(test a-title-request-on-a-container-child-carves-before-its-nested-rule
+  ;; a request rides the placement of a container child too: the title takes the
+  ;; top of the container's rounded tile before its rule runs, and the nested
+  ;; share-h lays its leaves out in the remainder, rows 26-80
+  (with-rules ((titled))
+    (with-rule-functions ((titled (titled-placements 6 :containers t)))
+      (let* ((plan (evaluated-plan (list titled nil (list 'share-h nil 'b 'c))
+                                   :style (test-style)))
+             (container (child-item (first (container-children (plan-tree plan))))))
+        (is-plan '((b 10 26 60 54) (c 70 26 60 54)) plan)
+        (is (equal (list (list :title container '(10 20 120 60)
+                               '(10 20 120 6) t))
+                   (bar-forms plan)))))))
+
+(test tabbed-publishes-one-tab-bar-whose-reserve-is-the-container-entries
+  (let* ((plan (evaluated-plan '(tabbed () a b) :area *wide-area*
+                               :style (test-style :bar-height 20)))
+         (entry (first (plan-containers plan)))
+         (bars (plan-bars plan)))
+    (is (= 1 (length bars)) "~S" (bar-forms plan))
+    (is (eq :tab (bar-kind (first bars))))
+    (is (eq (plan-tree plan) (bar-subject (first bars))))
+    ;; the published reserve is the entry's, exactly: not near it
+    (is (equal (rect-form (container-entry-reserve entry))
+               (rect-form (bar-reserve (first bars)))))
+    ;; a :tab's bounds are the container's rounded tile, its reserve the strip
+    (is (equal (rect-form (container-entry-rect entry))
+               (rect-form (bar-bounds (first bars)))))
+    (is-false (bar-active-p (first bars)) "the root is no one's active child")))
+
+(test a-tab-bars-bounds-are-the-containers-tile-and-its-reserve-the-strip
+  ;; PHASE-02 clips the painted box to bar-bounds, so for a :tab that has to be
+  ;; the container's rounded rect and not the strip removed from it
+  (let* ((plan (evaluated-plan '(tabbed () a b) :area *wide-area*
+                               :style (test-style :bar-height 20)))
+         (tab (first (plan-bars plan)))
+         (entry (first (plan-containers plan))))
+    (is (eq :tab (bar-kind tab)))
+    (is (equal (rect-form (container-entry-rect entry))
+               (rect-form (bar-bounds tab))))
+    (is (equal '(0 0 1000 20) (rect-form (bar-reserve tab))))
+    (is (not (equal (rect-form (bar-bounds tab)) (rect-form (bar-reserve tab)))))))
+
+(test a-shared-bar-is-active-when-its-container-is-its-parents-active-child
+  (let* ((plan (evaluated-plan '(share-h () (tabbed () a b) c) :history '(b)
+                               :area *wide-area*
+                               :style (test-style :bar-height 20)))
+         (tabbed (child-item (first (container-children (plan-tree plan)))))
+         (bars (plan-bars plan)))
+    (is (= 1 (length bars)) "~S" (bar-forms plan))
+    (is (eq tabbed (bar-subject (first bars))))
+    (is-true (bar-active-p (first bars)))))
+
+(test a-tab-bar-of-no-painted-extent-is-not-published
+  ;; the zero style's bar height is 0: the entry still records its reserve, and
+  ;; there is nothing for a bar to paint
+  (let ((plan (evaluated-plan '(tabbed () a b) :style (test-style))))
+    (is (equal '(10 20 120 0)
+               (rect-form (container-entry-reserve
+                           (first (plan-containers plan))))))
+    (is (null (plan-bars plan)))))
+
+(test a-shared-bar-comes-before-the-child-bars-in-child-order
+  (with-rules ((ruled :reserve reserve) (reserve))
+    (with-rule-functions ((ruled (titled-placements 6))
+                          (reserve (bar-reserving 10)))
+      (let ((plan (evaluated-plan (list ruled nil 'a 'b) :style (test-style))))
+        ;; the shared bar is rows 20-30 of the tile (10 20 120 60); each leaf's
+        ;; title is 6 high in the content the reserve left, rows 30-36, but a
+        ;; bar's bounds are its subject's whole tile and its reserve the piece
+        (is (equal (list (list :tab (plan-tree plan) '(10 20 120 60)
+                               '(10 20 120 10) nil)
+                         '(:title a (10 30 120 50) (10 30 120 6) t)
+                         '(:title b (10 30 120 50) (10 30 120 6) nil))
+                   (bar-forms plan)))))))
+
+(test a-nested-containers-bars-come-after-its-parents-child-bars
+  ;; the container child comes first, but its bars come last: the root titles
+  ;; its leaf a, and a's title is published before evaluation descends into the
+  ;; tabbed child, whose own shared bar follows. Depth-first would put the
+  ;; shared bar before a's title, so the child order is what the bars witness.
+  (with-rules ((titled))
+    (with-rule-functions ((titled (titled-placements 6)))
+      (let* ((plan (evaluated-plan (list titled nil (list 'tabbed nil 'b 'c) 'a)
+                                   :area *wide-area*
+                                   :style (test-style :bar-height 20)))
+             (tabbed (child-item (first (container-children (plan-tree plan))))))
+        (is (equal (list '(:title a (0 0 1000 600) (0 0 1000 6) nil)
+                         (list :tab tabbed '(0 0 1000 600) '(0 0 1000 20) t))
+                   (bar-forms plan)))))))
+
+(test a-container-childs-bars-come-after-its-parents-own-child-bars
+  ;; the container child precedes the leaf: the root publishes its own child
+  ;; bars (a's title) before descending into the container child, whose titles
+  ;; then follow in child order (EX-5). Depth-first would put b and c between the
+  ;; shared bar and a's title.
+  (with-rules ((ruled :reserve reserve) (reserve) (titled))
+    (with-rule-functions ((ruled (titled-placements 6))
+                          (reserve (bar-reserving 10))
+                          (titled (titled-placements 6)))
+      (let* ((plan (evaluated-plan (list ruled nil (list titled nil 'b 'c) 'a)
+                                   :area *wide-area*
+                                   :style (test-style :bar-height 20)))
+             (root (plan-tree plan)))
+        (is (equal (list (list :tab root) '(:title a)
+                         '(:title b) '(:title c))
+                   (mapcar (lambda (bar) (list (bar-kind bar) (bar-subject bar)))
+                           (plan-bars plan))))))))
+
+(test a-folded-request-publishes-the-tile-as-a-strip-and-hides-the-child
+  (with-rules ((folder))
+    (with-rule-functions ((folder (folded-placements)))
+      (let* ((plan (evaluated-plan (list folder nil 'a 'b) :history '(b)
+                                   :style (test-style)))
+             (tree (plan-tree plan)))
+        ;; the whole tile is the reserve; each child keeps its entry, hidden,
+        ;; with no content left below the strip
+        ;; a zero-area rect is hidden whatever its visibility, so this is no
+        ;; witness: the next test's entry carries the clause, having no leaf step
+        (is-plan '((a 10 80 120 0 :hidden) (b 10 80 120 0 :hidden)) plan)
+        (is (equal '((:strip a (10 20 120 60) (10 20 120 60) nil)
+                     (:strip b (10 20 120 60) (10 20 120 60) t))
+                   (bar-forms plan)))
+        ;; and the history still picks the fold's active child
+        (is (eq (second (container-children tree))
+                (container-entry-active (first (plan-containers plan)))))))))
+
+(test a-folded-request-on-a-container-child-publishes-a-strip-and-hides-it
+  ;; the strip's subject is the container child: the whole tile is its reserve,
+  ;; and the nested rule runs on the zero-height content with its entries kept
+  (with-rules ((folder))
+    (with-rule-functions ((folder (folded-placements :containers t)))
+      (let* ((plan (evaluated-plan (list folder nil (list 'share-h nil 'b 'c))
+                                   :history '(b) :style (test-style)))
+             (container (child-item (first (container-children (plan-tree plan))))))
+        (is-plan (list :windows '((b 10 80 60 0 :hidden) (c 70 80 60 0 :hidden))
+                       :containers (list (list folder 10 20 120 60
+                                               :active '(share-h nil b c))
+                                         (list 'share-h 10 80 120 0 :hidden
+                                               :active 'b)))
+                 plan)
+        (is (equal (list (list :strip container '(10 20 120 60)
+                               '(10 20 120 60) t))
+                   (bar-forms plan)))))))
+
+(test a-folded-request-on-a-tabbed-child-keeps-the-subtree-and-its-strip
+  ;; PHASE-03's path: accordion folds a tabbed child. The strip is the tabbed
+  ;; child's, and its own reserve then runs on the zero-height content the strip
+  ;; leaves it, which only a reserve clamped to its rect survives: nothing
+  ;; signals invalid-placements, and the hidden subtree keeps its entries.
+  (with-rules ((folder))
+    (with-rule-functions ((folder (folded-placements :containers t)))
+      (let* ((plan nil)
+             (condition
+               (handler-case
+                   (progn (setf plan
+                                (evaluated-plan
+                                 (list folder nil (list 'tabbed nil 'b 'c) 'a)
+                                 :history '(b)
+                                 :style (test-style :bar-height 20)))
+                          nil)
+                 (invalid-placements (condition) condition))))
+        (is (null condition) "folding a tabbed child signalled ~A" condition)
+        (when plan
+          (let ((tabbed (child-item (first (container-children (plan-tree plan))))))
+            ;; the entry keeps the reserve the tabbed rule clamped to no rows
+            (is-plan (list :windows '((b 10 80 120 0 :hidden)
+                                      (c 10 80 120 0 :hidden)
+                                      (a 10 80 120 0 :hidden))
+                           :containers (list (list folder 10 20 120 60
+                                                   :active '(tabbed nil b c))
+                                             (list 'tabbed 10 80 120 0 :hidden
+                                                   :active 'b
+                                                   :reserve '(10 80 120 0))))
+                     plan)
+            (is (equal (list (list :strip tabbed '(10 20 120 60)
+                                   '(10 20 120 60) t)
+                             '(:strip a (10 20 120 60) (10 20 120 60) nil))
+                       (bar-forms plan)))))))))
+
+(test a-title-of-no-painted-extent-makes-no-bar-record
+  ;; a title of no height cuts nothing: the leaf keeps the whole tile and the
+  ;; plan publishes no bar for it
+  (with-rules ((titled))
+    (with-rule-functions ((titled (titled-placements 0)))
+      (let ((plan (evaluated-plan (list titled nil 'a 'b) :style (test-style))))
+        (is (null (plan-bars plan)))
+        (is-plan '((a 10 20 120 60) (b 10 20 120 60)) plan)))))
+
+(test an-invisible-container-publishes-no-bars-inside-it
+  ;; the overlay shows only its active child. The first child, a ruled
+  ;; container with a reserve and two titled leaves, is invisible: neither its
+  ;; shared bar nor its children's titles are published. The second child is
+  ;; visible and folds both its leaves, whose strips it still publishes.
+  (with-rules ((ruled :reserve reserve) (reserve) (folder))
+    (with-rule-functions ((ruled (titled-placements 6))
+                          (reserve (bar-reserving 10))
+                          (folder (folded-placements)))
+      (let ((plan (evaluated-plan (list 'overlay nil
+                                        (list ruled nil 'a 'b)
+                                        (list folder nil 'c 'd))
+                                  :history '(c) :style (test-style))))
+        (is-false (find-if (lambda (bar) (member (bar-subject bar) '(a b)))
+                           (plan-bars plan))
+                  "a bar was published inside the invisible container")
+        (is (equal '((:strip c (10 20 120 60) (10 20 120 60) t)
+                     (:strip d (10 20 120 60) (10 20 120 60) nil))
+                   (bar-forms plan)))))))
 
 ;;; Operations
 

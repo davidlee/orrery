@@ -42,3 +42,37 @@ items of its left column, its master item, and the items of its right column."
         (master-columns (container-children container) (rule-params container))
       (list (mapcar #'child-item left) (and master (child-item master))
             (mapcar #'child-item right)))))
+
+;;; Rules written as data in the tests, and a reserve, that ask for bars
+;;; (SL-024). A bar request rides a placement, so a rule may ask for one for any
+;;; child it places, leaf or container. These leave container children alone
+;;; unless asked, so a test says which child carries the request.
+
+(defun requesting-placements (request &key containers)
+  "A rule function giving each leaf child the whole rect and a bar request from
+(FUNCALL REQUEST); with CONTAINERS, each container child carries one too."
+  (lambda (children params rect active)
+    (declare (ignore params active))
+    (mapcar (lambda (child)
+              (if (or containers (not (container-p (child-item child))))
+                  (placement rect t (funcall request))
+                  (placement rect)))
+            children)))
+
+(defun titled-placements (height &key containers)
+  "A rule function giving each leaf child the whole rect and a title bar HEIGHT
+high; with CONTAINERS, each container child carries one too."
+  (requesting-placements (lambda () (title-request height)) :containers containers))
+
+(defun folded-placements (&key containers)
+  "A rule function giving each leaf child the whole rect and a folded strip;
+with CONTAINERS, each container child carries one too."
+  (requesting-placements #'folded-request :containers containers))
+
+(defun bar-reserving (height)
+  "A reserve function cutting a bar HEIGHT high off the top of the rect."
+  (lambda (params rect style)
+    (declare (ignore params style))
+    (values (rect (rect-x rect) (rect-y rect) (rect-width rect) height)
+            (rect (rect-x rect) (+ (rect-y rect) height) (rect-width rect)
+                  (- (rect-height rect) height)))))

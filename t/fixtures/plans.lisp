@@ -70,6 +70,16 @@ the bar's outer band.")
               (and reserve (rect-form reserve))))
           (plan-containers plan)))
 
+(defun bar-form (bar)
+  "BAR as data: (kind subject (x y width height) (x y width height) active-p)."
+  (list (bar-kind bar) (bar-subject bar)
+        (rect-form (bar-bounds bar)) (rect-form (bar-reserve bar))
+        (bar-active-p bar)))
+
+(defun bar-forms (plan)
+  "The bars PLAN publishes, as BAR-FORMs, in plan order."
+  (mapcar #'bar-form (plan-bars plan)))
+
 (defun reported-sizes (plan &rest reports)
   "A size-of function for PLAN. Each window answers its entry in REPORTS,
 \((window width height) ...), else the size of its planned rect."
