@@ -779,7 +779,8 @@ the evaluator's leaf step does to a tile."
   "A generator of styles built with MAKE-STYLE (never from the default): an
 inner gap of 0 to 20 (both parities), four paddings of -10 to 30, up to three
 rings 0 to 6 wide, the first few reserved and the rest not, random colours,
-and a bar height of 0 to 40."
+a bar height of 0 to 40, and a float shadow of one to three layers 1 to 8 deep
+in an opaque colour, stated here rather than left to the default."
   (lambda ()
     (let* ((ring-count (random-between 0 3))
            (reserved-count (random-between 0 ring-count)))
@@ -791,7 +792,10 @@ and a bar height of 0 to 40."
                                        :focused (random-between 0 #xFFFFFFFF)
                                        :unfocused (random-between 0 #xFFFFFFFF)
                                        :reserved-p (< index reserved-count)))
-       :bar-height (random-between 0 40)))))
+       :bar-height (random-between 0 40)
+       :float-shadow (list (loop repeat (random-between 1 3)
+                                 collect (random-between 1 8))
+                           (logior (random-between 0 #x00FFFFFF) #xFF000000))))))
 
 (defun styled-and-reference-plans (form area style)
   "(values STYLED REFERENCE PADDED) for the tree literal FORM: its plan in AREA
@@ -1084,6 +1088,7 @@ first share) and the style's outer band."
   (with-fixed-random-state
     (with-centred-reach ()
       (let ((plans-with-bars 0)
+            (plans-with-shadows 0)
             (plans-with-giving-way 0)
             (plans-with-top-inside-band 0)
             (plans-with-dropped-bar 0))
@@ -1093,6 +1098,10 @@ first share) and the style's outer band."
                           (defect (fill-overlap-defect
                                    plan (visible-chrome plan chrome))))
                      (is (null defect) "~A: ~S" label defect)
+                     (when (find :shadow chrome :key (lambda (item)
+                                                      (chrome-key-kind
+                                                       (chrome-item-key item))))
+                       (incf plans-with-shadows))
                      (when (find :bar chrome :key (lambda (item)
                                                     (chrome-key-kind
                                                      (chrome-item-key item))))
@@ -1107,7 +1116,9 @@ first share) and the style's outer band."
           ;; goes through the same oracle first, and asserts the shape it exists
           ;; for, so the guards below reach it on every seed (DEC-225). The
           ;; counts below add up over both sources, hence "plans", not "trials".
-          (destructuring-bind (dropped sliver) (give-way-exemplar-plans)
+          (destructuring-bind (dropped sliver)
+              (give-way-exemplar-plans (barred-style :float-shadow
+                                                     '((3 6) #x112233aa)))
             (check dropped 'b (format nil "the exemplar ~S" '*dropped-bar-tree*))
             (is (some-bar-dropped-p dropped)
                 "~S no longer has a bar give way to a bar above it"
@@ -1116,17 +1127,22 @@ first share) and the style's outer band."
             (is (window-top-under-bar-p sliver #'top-inside-band-p)
                 "~S no longer has a window top inside a bar's outer band"
                 '*sliver-tile-tree*))
-          (for-all ((form (gen-tree-literal :rules *built-in-rules*
-                                            :weight #'sliver-weight))
-                    (area (gen-area))
-                    (style (gen-chrome-style))
-                    (history (gen-history)))
-            (note-centred form)
-            (let ((plan (evaluate (stamped form) area history style)))
-              (check plan (first history)
-                     (format nil "the tree ~S in ~S under ~S, history ~S"
-                             form area style history)))))
+          ;; A throw of its own (SL-023's D8), so that every plan's shadow is
+          ;; thrown before its layers grow it.
+          (let ((orrery.model::*shadow-offset*
+                  (list (random-between 0 6) (random-between 0 6))))
+            (for-all ((form (gen-tree-literal :rules *built-in-rules*
+                                              :weight #'sliver-weight))
+                      (area (gen-area))
+                      (style (gen-chrome-style))
+                      (history (gen-history)))
+              (note-centred form)
+              (let ((plan (evaluate (stamped form) area history style)))
+                (check plan (first history)
+                       (format nil "the tree ~S in ~S under ~S, history ~S"
+                               form area style history))))))
         (is (plusp plans-with-bars) "no plan drew a tab bar")
+        (is (plusp plans-with-shadows) "no plan drew a shadow")
         (is (plusp plans-with-giving-way)
             "no plan had a window under a bar's seam")
         (is (plusp plans-with-top-inside-band)

@@ -348,19 +348,24 @@ edge. The window PLAN-ZOOM-OF calls fullscreen has none."
 from its border box before its layers grow it, both non-negative integers. The
 style value has no room for it yet, so the config sets this.")
 
-(defun shadow-strip-rects (border-box d &optional offset)
+(defun shadow-strip-rects (border-box d &key offset)
   "The (edge x y width height) strips of BORDER-BOX's shadow at offset D, a
 positive integer, thrown by OFFSET, or by *SHADOW-OFFSET* when that is nil:
 :right first, then :bottom, the latter absent when the box is narrower than
-the throw."
+the throw, and only those with area. The throw is two non-negative integers,
+or an error."
   (destructuring-bind (bx by bw bh) (rect-box border-box)
     (destructuring-bind (ox oy) (or offset *shadow-offset*)
-      (remove-if (lambda (strip) (zerop (fourth strip)))
-                 (list (list :right (+ bx bw) (+ by oy) (+ ox d) (+ bh d))
-                       (list :bottom (+ bx ox) (+ by bh)
-                             (max 0 (- bw ox)) (+ oy d)))))))
+      (unless (and (integerp ox) (integerp oy) (<= 0 ox) (<= 0 oy))
+        (error "orrery: a shadow is thrown by two non-negative integers, not ~S."
+               (or offset *shadow-offset*)))
+      (remove-if-not (lambda (strip) (and (plusp (third strip))
+                                          (plusp (fourth strip))))
+                     (list (list :right (+ bx bw) (+ by oy) (+ ox d) (+ bh d))
+                           (list :bottom (+ bx ox) (+ by bh)
+                                 (max 0 (- bw ox)) (+ oy d)))))))
 
-(defun window-shadow-strips (window rect style size-of &optional bounds cuts)
+(defun window-shadow-strips (window rect style size-of &key bounds cuts)
   "The shadow strips of WINDOW placed at RECT under STYLE, as chrome items: per
 layer of the style's float shadow, in order, its right then its bottom strip.
 The shadow goes round RECT, the placement render clips the window to, and the
@@ -394,26 +399,26 @@ fills of the shadow's colour that remain."
                                                                    fw fh
                                                                    colour)))))))))
 
-(defun shadow-strips (plan size-of)
+(defun shadow-strips (plan size-of &optional (bars (placed-bars plan)))
   "The shadow strips of PLAN's floats and visible tiles, in plan order, as chrome
 items: per window, per layer, the strips of its border box. A tile's strips are
-cut to its own tile, the room its gap share gives, and by the tab bars, so that
-no shadow reaches a neighbour or paints over a bar; a float's are whole. SIZE-OF
-maps a window to the (values width height) its client reports. None when PLAN
-has no style, its style has no float shadow, or PLAN shows a zoom: under any
-zoom every other entry is hidden, so no window casts one."
+cut to its own tile, the room its gap share gives, and by the tab bars BARS, so
+that no shadow reaches a neighbour or paints over a bar; a float's are whole.
+SIZE-OF maps a window to the (values width height) its client reports. None
+when PLAN has no style, its style has no float shadow, or PLAN shows a zoom:
+under any zoom every other entry is hidden, so no window casts one."
   (let ((style (plan-style plan)))
     (when (and style (style-float-shadow style) (null (plan-zoom plan)))
-      (let ((bars (mapcar #'placed-bar-box (placed-bars plan))))
+      (let ((bar-boxes (mapcar #'placed-bar-box bars)))
         (loop for (window . placed) in (plan-windows plan)
               for rect = (placement-rect placed)
               for floating-p = (eq :floating (plan-layer plan window))
               when (and (placement-visible-p placed) (has-area-p rect))
                 append (window-shadow-strips
                         window rect style size-of
-                        (unless floating-p
-                          (rect-box (leaf-outset rect style)))
-                        (unless floating-p bars)))))))
+                        :bounds (unless floating-p
+                                   (rect-box (leaf-outset rect style)))
+                        :cuts (unless floating-p bar-boxes)))))))
 
 ;;; Tab bar pictures, in bar coordinates. A bar's own rings run along its top,
 ;;; left and right, outermost first; it has no bottom edge. Its tabs share the
@@ -650,7 +655,7 @@ window to the (values width height) its client reports, LABEL-OF to its label;
 FOCUSED is the focused window or nil."
   (let ((bars (placed-bars plan)))
     (append (ring-strips plan size-of focused bars)
-            (shadow-strips plan size-of)
+            (shadow-strips plan size-of bars)
             (tab-bars plan label-of focused bars)
             (selection-outline plan selected)
             (swap-outlines drag))))

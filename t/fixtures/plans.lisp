@@ -54,9 +54,9 @@ row above the dropped bar's top.")
   "ISS-006's 1-px tile: a's tile has no area, so b's first row starts inside
 the bar's outer band.")
 
-(defun give-way-exemplar-plans ()
-  "The plans of the give-way exemplars under barred-style, b most recent."
-  (mapcar (lambda (form) (barred-plan form :history '(b)))
+(defun give-way-exemplar-plans (&optional (style (barred-style)))
+  "The plans of the give-way exemplars under STYLE, b most recent."
+  (mapcar (lambda (form) (barred-plan form :history '(b) :style style))
           (list *dropped-bar-tree* *sliver-tile-tree*)))
 
 (defun border-box-form (plan window style)
@@ -229,12 +229,14 @@ The strip ends at 1620, so the camera ranges over 0..640.")
            (< y (+ other-y other-height)) (< other-y (+ y height))))))
 
 (defun stacked-shadow-layers-p (one other)
-  "True when ONE and OTHER are layers of one window's shadow, which stack by
-design: a smaller layer darkens the inner band of a larger one."
+  "True when ONE and OTHER are different layers of one window's shadow, which
+stack by design: a smaller layer darkens the inner band of a larger one. The
+two strips of one layer are not exempt: they must not share a pixel."
   (let ((key (chrome-item-key one)) (other-key (chrome-item-key other)))
     (and (eq :shadow (chrome-key-kind key))
          (eq :shadow (chrome-key-kind other-key))
-         (eq (chrome-key-window key) (chrome-key-window other-key)))))
+         (eq (chrome-key-window key) (chrome-key-window other-key))
+         (not (= (third key) (third other-key))))))
 
 (defun fill-overlap-defect (plan items)
   "NIL, or (KEY RECT OTHER-KEY OTHER-RECT) for the first two :fill steps of

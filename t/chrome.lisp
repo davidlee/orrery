@@ -1186,8 +1186,19 @@ having taken that size."
 (defun shadow-pixels (border-box d &optional offset)
   "The (x . y) of each pixel the strips of BORDER-BOX at D, thrown by OFFSET,
 draw."
-  (loop for (nil x y width height) in (shadow-strip-rects border-box d offset)
+  (loop for (nil x y width height) in (shadow-strip-rects border-box d
+                                                           :offset offset)
         append (box-pixels x y width height)))
+
+(defun shadow-item-pixels (plan item)
+  "(values FILLED UNFILLED): the (x . y) of each pixel ITEM's picture fills in
+PLAN, and of each pixel of its rect that no fill covers."
+  (multiple-value-bind (x0 y0) (item-position plan item)
+    (let ((rect (box-pixels x0 y0 (chrome-item-width item)
+                            (chrome-item-height item)))
+          (filled (loop for (x y width height) in (screen-fill-rects plan item)
+                        append (box-pixels x y width height))))
+      (values filled (set-difference rect filled :test #'equal)))))
 
 (defun check-strips-cover-the-grown-box-less-the-border-box (border-box d
                                                             &optional offset)
@@ -1229,12 +1240,38 @@ at least as big as the throw."
   ;; and reaches 8 right and 10 down of it.
   (let ((box (rect 7 11 100 50)))
     (is (equal '((:right 107 15 8 56) (:bottom 9 61 98 10))
-               (shadow-strip-rects box 6 '(2 4))))
+               (shadow-strip-rects box 6 :offset '(2 4))))
     (check-strips-cover-the-grown-box-less-the-border-box box 6 '(2 4))))
 
 (test a-box-narrower-than-the-throw-casts-only-its-right-strip
   (is (equal '((:right 8 15 8 7))
-             (shadow-strip-rects (rect 7 11 1 1) 6 '(2 4)))))
+             (shadow-strip-rects (rect 7 11 1 1) 6 :offset '(2 4)))))
+
+(test a-throw-outside-its-domain-is-refused
+  ;; (0 -3) would plan a strip of negative height and (-2 4) one that starts
+  ;; left of the box: neither is a shadow, so the model refuses the throw.
+  (let ((box (rect 7 11 100 50)))
+    (dolist (offset '((0 -3) (-2 4) (0) (0 1 2) ("0" 1)))
+      (signals error (shadow-strip-rects box 6 :offset offset)))
+    (signals error (let ((orrery.model::*shadow-offset* nil))
+                     (shadow-strip-rects box 6)))))
+
+(test box-minus-and-cut-box-leave-the-box-less-the-cuts-and-nothing-else
+  ;; Every piece lies in the box, no two pieces share a pixel, and together
+  ;; they are each pixel of the box that no cut covers.
+  (dolist (box '((0 0 10 10) (2 3 4 5) (0 0 1 1)))
+    (dolist (cuts '(((4 4 3 3)) ((0 0 10 10)) ((20 20 1 1)) ((1 1 8 8))
+                    ((0 4 10 1) (4 0 1 10)) ((3 0 1 10) (0 3 10 1))))
+      (let* ((expected (set-difference
+                        (apply #'box-pixels box)
+                        (loop for cut in cuts append (apply #'box-pixels cut))
+                        :test #'equal))
+             (drawn (loop for piece in (orrery.model::cut-box box cuts)
+                          append (apply #'box-pixels piece))))
+        (is (= (length expected) (length drawn))
+            "a pixel of ~S less ~S is drawn twice or not at all" box cuts)
+        (is (equal (sorted-pixels expected) (sorted-pixels drawn))
+            "~S less ~S is not drawn whole" box cuts)))))
 
 (test each-thrown-shadow-layer-lies-inside-the-next-larger-one
   (let ((box (rect 7 11 100 50)))
@@ -1342,6 +1379,53 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
   (let ((orrery.model::*shadow-offset* '(2 4)))
     (is (equal '((112 22 4 54) (10 72 102 4))
                (strips-of-window (gapped-shadow-plan '(6)) 'a)))))
+
+(test a-tiles-shadow-never-paints-over-a-tab-bar
+  ;; Two columns, each under a sliver: b's border box starts inside the bar's
+  ;; outer band and its right strip lies under the bar's box, so the bar takes
+  ;; the top row of the strip, and nothing else goes missing.
+  (let* ((plan (barred-plan '(tabbed () (share-h () (share-v () (a 1) (b 999))
+                                                 (share-v () (c 1) (d 999))))
+                            :history '(b)
+                            :style (barred-style :float-shadow
+                                                 (list '(3 6) *shadow-colour*))))
+         (bars (mapcar #'placed-bar-box (placed-bars plan)))
+         (in-bar-p (lambda (point)
+                     (some (lambda (bar)
+                             (rects-intersect-p (list (car point) (cdr point) 1 1)
+                                                bar))
+                           bars))))
+    (is (loop for item in (shadow-strips-of plan)
+              thereis (plusp (length (nth-value 1 (shadow-item-pixels plan item)))))
+        "fixture: no strip meets a bar")
+    (loop for item in (shadow-strips-of plan)
+          do (multiple-value-bind (filled unfilled) (shadow-item-pixels plan item)
+               (is (null (remove-if-not in-bar-p filled))
+                   "~S paints over a bar" (chrome-item-key item))
+               (is (null (remove-if in-bar-p unfilled))
+                   "~S lost a pixel no bar covers" (chrome-item-key item))))))
+
+(test a-floats-shadow-is-whole-under-a-tab-bar
+  ;; f floats over the bar: its right strip crosses the bar's box and stays whole.
+  (let* ((plan (evaluated-plan '(tabbed () a b) :area *wide-area*
+                               :style (barred-style :float-shadow
+                                                    (list '(3 6) *shadow-colour*))
+                               :floating (list (list 'f '(1/10 1/60 1/5 1/6)
+                                                    nil))))
+         (bars (mapcar #'placed-bar-box (placed-bars plan))))
+    (is (loop for item in (shadow-strips-of plan)
+              thereis (and (null (nth-value 1 (shadow-item-pixels plan item)))
+                           (some (lambda (point)
+                                   (some (lambda (bar)
+                                           (rects-intersect-p
+                                            (list (car point) (cdr point) 1 1) bar))
+                                         bars))
+                                 (shadow-item-pixels plan item))))
+        "fixture: no float's strip crosses a bar")
+    (loop for item in (shadow-strips-of plan)
+          when (eq 'f (chrome-key-window (chrome-item-key item)))
+            do (is (null (nth-value 1 (shadow-item-pixels plan item)))
+                   "~S lost a pixel to a bar" (chrome-item-key item)))))
 
 (test a-hidden-tile-casts-no-shadow
   (is (equal '((:shadow b 0 :right) (:shadow b 0 :bottom))
