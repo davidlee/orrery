@@ -98,6 +98,26 @@ than a smaller one; grown, the right strip starts at the box's top edge and
 the bottom strip at its left, and a layer lies inside every larger one. This
 changes the float shadow too.
 
+**D8. The shadow is thrown by an offset before its layers grow it.** The
+user's look note, 2026-12-09, on the D7 build: the ends at the bottom-left and
+top-right corners were 100% flush with the border edges, no offset. A layer is
+the border box thrown by `(x y)`, then grown by D right and down, less the
+thrown box: the shadow starts `x` px in from the box's left edge and `y` px in
+from its top one, and reaches `x + D` right and `y + D` down. Every layer
+starts at the thrown box, so the ends stay shared and a layer still lies inside
+every larger one (D7 holds).
+
+The style value has no room for a throw (D2 and D3 are deferred), so the
+prototype holds it in `orrery.model::*shadow-offset*`, `(0 0)` by default, and
+the config's `float-shadow` takes `:offset`. That is a reach into the model: it
+marks D3's gap, and promotion replaces it with the style value. Non-negative
+only for now — with a negative throw the thrown box is not inside the border
+box, and two strips no longer cover it.
+
+Not built, to be judged by eye: throw, then grow on all four sides, which
+feathers the ends. Its outer layer would start `x - D` from the left edge,
+flush or further out — the opposite of what was asked.
+
 ## 4. Alternatives that lost
 
 - **Unclipped tile shadows.** The look would depend on stack order and on
@@ -143,7 +163,7 @@ remains the quick way, for whoever accepts the risk.
 
 | path | change |
 |---|---|
-| `src/model/chrome.lisp` | `box-minus`, `cut-box`; `shadow-strip-rects` flush with the box (D7); `window-shadow-strips` takes bounds and cuts; `shadow-strips` covers tiles and floats, a tile's cut to its tile (D1) and by the bars (D6) |
+| `src/model/chrome.lisp` | `box-minus`, `cut-box`; `shadow-strip-rects` flush with the box (D7), thrown by `*shadow-offset*` (D8); `window-shadow-strips` takes bounds and cuts; `shadow-strips` covers tiles and floats, a tile's cut to its tile (D1) and by the bars (D6) |
 | `t/chrome.lisp` | the shadow tests: the grown box, layers nesting, tiles casting and cut, hit state |
 | `t/fixtures/plans.lisp` | `stacked-shadow-layers-p`: the overlap oracle admits the layers of one shadow |
 | `t/properties.lisp` | the invariant's comment |

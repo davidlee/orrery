@@ -31,6 +31,10 @@ so nothing to hot-load; the look is judged in the live session.
   (clip against the neighbours' border boxes) and (c) (a surface under every
   window, `place_below`) are in `design.md` § 4; the user's read is that (c) is
   likely the most correct and the intended API, but not motivating yet.
+- 2026-12-09, D8: the shadow is thrown by an offset before its layers grow it.
+  The D7 build's ends were flush with the border edges; the user wants them
+  offset. The prototype holds the throw in `orrery.model::*shadow-offset*` and
+  the config handle takes `:offset`; promotion puts it in the style (D3).
 
 ## What the code corrected
 
@@ -65,6 +69,21 @@ so nothing to hot-load; the look is judged in the live session.
   oracle for a new clip.
 
 ## What reading the source changed
+
+## Looking at it, nested
+
+- `just nested` in the workspace starts a river in a window. Orrery is started
+  from the workspace with `CL_SOURCE_REGISTRY="$PWD/:$PWD/vendor//" sbcl`, with
+  slynk preloaded so the config's own server on 4008 (held by the live session)
+  is skipped, then `(slynk:create-server :port 4009 :dont-close t)` and
+  `sly-connect` to 4009. Without slynk preloaded the config's last form hits
+  `EADDRINUSE` and drops into the SBCL debugger.
+- **A black shadow on river's default black background is invisible at any
+  opacity.** The nested river needs `riverctl background-color 0x666666ff`
+  (or any mid-tone) before a shadow can be judged there.
+- First look, D7 build, the user's words: the ends of the shadow at the
+  bottom-left and top-right are 100% flush with the border edges, no offset.
+  D8 adds the throw. Whether a tile's shadow reads as depth is still open.
 
 ## Deliberate rather than missed
 
