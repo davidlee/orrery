@@ -73,18 +73,24 @@ thick a shadow is. The built formula (D8, D9) needs two quantities — a throw
 thickness is expressed is a question for the promotion design, not a patch on
 this slice.
 
-**D3. Offsets of either sign.** `shadow-strip-rects` takes `(dx dy)` and
-returns up to two strips, disjoint and together the shadow less the border box,
-pixel for pixel — the property `t/chrome.lisp` checks. Their shape is the one
-D7 to D9 settled, not the moved box's: the border box thrown by `(dx dy)`, then
-grown by D right and down, less the border box — `:right`, the box's right
-edge down from `dy` below its top, `dx + D` wide and reaching `D` below its
-bottom; then `:bottom`, from `dx` right of the box's left edge, `dy + D` deep,
-absent when the box is narrower than the throw. Either sign moves the throw's
-ends in from the box's left and top edges or out past them; with a negative
-throw the thrown box is not inside the border box and two strips no longer
-cover it, so the prototype builds non-negative throws only (D8). The key loses
-its layer: `(shadow-key window edge)`.
+**D3. Offsets of either sign.** `shadow-strip-rects` takes `(border-box d
+&key offset)` and returns up to two strips, disjoint and — for a box at least
+as big as its throw — together the shadow less the border box, pixel for pixel:
+the property `t/chrome.lisp` checks. Their shape is the one D7 to D9 settled,
+not the moved box's: the border box thrown by `(x y)`, then grown by D right
+and down, less the border box — `:right`, the box's right edge down from `y`
+below its top, `x + D` wide and reaching `D` below its bottom; then `:bottom`,
+from `x` right of the box's left edge, `y + D` deep, absent when the box is
+narrower than the throw. A box smaller than its throw casts less than that: a
+box narrower than `x` has no bottom strip and no shadow under its bottom edge,
+and a box shorter than `y` has a right strip that starts below its bottom edge
+and leaves the corner bare. No window in a plan is taken to be that small (the
+test helper says so, `t/chrome.lisp`). Either sign moves the throw's ends in
+from the box's left and top edges or out past them; with a negative throw the
+thrown box is not inside the border box and two strips no longer cover it, so
+the prototype builds non-negative throws only (D8). Each strip keeps its layer
+in its key, `(shadow-key window layer edge)`, which is what the overlap oracle
+reads to exempt one shadow's layers from each other (review RV-104, F-9).
 
 **D4. Hit state is not touched.** Nothing in `src/model/plan.lisp` changes;
 the shadow stays outside `hit-rect` and keeps its empty input region. Step 4 of
@@ -191,6 +197,7 @@ remains the quick way, for whoever accepts the risk.
 | `src/model/chrome.lisp` | `box-minus`, `cut-box`; `shadow-strip-rects` flush with the box (D7), thrown by `*shadow-offset*` or its `:offset` (D8) and cut by the box (D9); `window-shadow-strips` takes `:bounds` and `:cuts`; `shadow-strips` covers tiles and floats, a tile's cut to its tile (D1) and by the bars (D6), and takes the placed bars its caller has |
 | `t/chrome.lisp` | the shadow tests: the grown box, layers nesting, tiles casting and cut, the bar cut on both sides (a tile's shadow never over a bar, a float's shadow whole under one), the throw's domain, hit state |
 | `t/fixtures/plans.lisp` | `stacked-shadow-layers-p`: the overlap oracle admits the layers of one shadow, one strip per layer |
+| `t/properties.lisp` | `gen-chrome-style` states its float shadow and a seeded throw, the `plans-with-shadows` reach guard, `chrome-fills-do-not-overlap` |
 | `t/properties.lisp` | the properties state their shadow: `gen-style` draws one, the bar exemplars cast one, the invariant reaches a shadow meeting a bar |
 | `src/model/plan.lisp` | none — D4 |
 | `src/model/style.lisp`, `src/packages.lisp`, `src/wm/cell.lisp`, `scripts/perturb-defaults.lisp` | none — D2 and D3 deferred to promotion |

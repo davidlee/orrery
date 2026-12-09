@@ -18,7 +18,7 @@ of hit state. No backlog item covered it before IMP-119.
 ## Scope & Objectives
 
 1. A visible tile with area casts a shadow, clipped to its own tile; a float
-   casts its own as it does now.
+   casts its own, whole and uncut, in the shape D7 to D9 settle.
 2. `:shadow ((x y) opacity colour)` replaces `:float-shadow`.
 3. Offsets of either sign — **deferred to promotion** (D3). The prototype
    builds non-negative throws only (D8).

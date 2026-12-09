@@ -76,7 +76,9 @@ so nothing to hot-load; the look is judged in the live session.
   pixel either.
 - `t/properties.lisp`: the properties state their shadow. `gen-style` draws
   one, the bar exemplars cast one, and the invariants reach a shadow meeting a
-  bar rather than inheriting `make-style`'s default unsaid.
+  bar rather than inheriting `make-style`'s default unsaid. `gen-chrome-style`
+  states its float shadow and a seeded throw, with the `plans-with-shadows`
+  reach guard.
 - `just gate` and `just perturb` green: `just lint` 0 warnings, `just test`
   11974 checks, all passing. The properties suite is also green on seeds 1, 2,
   3, 5, 6, 7 and 8 (300 trials each), the fixed seed alone not being much of
@@ -88,7 +90,32 @@ so nothing to hot-load; the look is judged in the live session.
   and the overlap oracle too); `box-minus` without its beside pieces
   (`box-minus-and-cut-box-…`).
 
-## What reading the source changed
+## The repairs, verified
+
+A verifier subagent re-ran the gate and every mutation from a copy of the
+tree, and checked each record against what the notes claim. All ten findings
+of RV-104 are verified. It found seven more, F-11 to F-17, all answered
+`fix-now`:
+
+- **F-11, the one that mattered (major).** `shadow-strip-rects`' "only those
+  with area" filter read a strip's `y` and `width` where it meant `width` and
+  `height`, so a strip was dropped whenever it started at or above 0. With the
+  shipped throw of `(0 0)`, every box whose top is at the area's top lost its
+  right strip — top-row tiles, and windows scrolled partly out of view — and a
+  box wholly above the area lost both. No fixture had placed a shadowed window
+  at `y` ≤ 0. The filter now reads the width and the height, and
+  `a-strip-is-dropped-for-want-of-area-and-not-for-where-it-lies` pins a box
+  at the top, a box above, and a plan's tile at `(0 0)`. Red against the old
+  filter: 3 failures.
+- **F-12.** D3's pixel-for-pixel claim now carries its precondition, a box at
+  least as big as its throw, and says what a smaller box loses on each axis.
+- **F-13, F-14.** D3 gives `shadow-strip-rects`' real signature and says the
+  key keeps its layer; the impact table has its `t/properties.lisp` row.
+- **F-15, F-16.** Objective 1 no longer says a float's shadow is as it was;
+  the empty heading is gone.
+- **F-17.** `the-two-strips-of-one-shadow-layer-must-not-share-a-pixel` pins
+  both sides of the oracle's exemption with a synthetic pair. Red when the
+  exemption widens, red when it is removed.
 
 ## Looking at it, nested
 
