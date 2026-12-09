@@ -219,6 +219,12 @@ What it shows:
    says nothing has been edited. An id can do the first. The second is a
    lifetime rule, and whether to keep it is a separate question.
 
+**Ruled (user, 2026-12-09; path).** IMP-058 changes naming only; DEC-069 and
+DEC-083 stand. The lifetime question is IDE-028, to be tried live once the
+selection is named by id. Not ruled: this tension. The enumeration kills
+"both identities now"; what is left is "structural now, an occurrence identity
+when one container is realised twice (IDE-024)".
+
 ## T5 — When is a plan evaluated, and what happens when it fails?
 
 Two facts constrain any failure contract. Evaluation is on the publish path —

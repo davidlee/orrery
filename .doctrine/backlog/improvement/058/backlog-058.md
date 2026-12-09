@@ -84,3 +84,11 @@ Four mechanisms find a selection again after an edit: level arithmetic
 (`selection-after-edit`), `selection-of` (DEC-176), container ids
 (`selection-after-unwrap`), and `arrived-selection`. Change 1 could replace
 them with one. Table in `rfc-004-tensions.md` §T4, "The enumeration".
+
+## Ruling, 2026-12-09 (user; on the path, not the ideal)
+
+This item changes **naming only**. The lifetime rules of DEC-069 and DEC-083
+stand: a selection is still void after a focus change and after a window-level
+edit. So the item preserves behaviour, like IMP-113 before it, and the title's
+"so it survives tree edits" no longer describes it. The lifetime question is
+IDE-028.
