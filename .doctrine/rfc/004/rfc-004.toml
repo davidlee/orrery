@@ -1,0 +1,56 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 4
+slug = "learning-from-xmonad"
+title = "Learning from XMonad: settled lessons, the missing seam, and what gets expensive later"
+status = "open"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "SPEC-002"
+
+[[relation]]
+label = "related"
+target = "ADR-004"
+
+[[relation]]
+label = "related"
+target = "IMP-105"
+
+[[relation]]
+label = "related"
+target = "IMP-058"
+
+[[relation]]
+label = "related"
+target = "IMP-116"
+
+[[relation]]
+label = "related"
+target = "IDE-024"
+
+[[relation]]
+label = "related"
+target = "RFC-002"
+
+[[relation]]
+label = "related"
+target = "RFC-003"
+
+[[relation]]
+label = "related"
+target = "IMP-051"
+
+[[relation]]
+label = "related"
+target = "IMP-033"
+

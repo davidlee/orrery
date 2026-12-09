@@ -73,7 +73,7 @@
         socat # orrery CLI: talks to the control socket (SL-011)
         jq # orrery CLI: formats replies (SL-011)
         shellcheck # just lint: checks bin/orrery (CHR-021)
-        jj
+        jujutsu
 
         # agents want python
         python314
@@ -168,6 +168,16 @@
             {
               from = "$HOME/.local/src/noctalia";
               to = "/workspace/noctalia";
+              mode = "ro";
+            }
+            {
+              from = "$HOME/.local/src/xmonad";
+              to = "/workspace/xmonad";
+              mode = "ro";
+            }
+            {
+              from = "$HOME/.local/src/xmonad-contrib";
+              to = "/workspace/xmonad-contrib";
               mode = "ro";
             }
           ];
