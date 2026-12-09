@@ -336,10 +336,12 @@ edge. The window PLAN-ZOOM-OF calls fullscreen has none."
 ;;; lying above what is beneath it: a float above the tiles even when its rings
 ;;; match theirs, a tile above its own half of the gap. A shadow layer at offset
 ;;; D is the border box thrown by *SHADOW-OFFSET*, then grown by D to the right
-;;; and D down, less the thrown box itself: a strip down the right side, which
-;;; owns the corner, and the rest of it along the bottom. Each strip starts at
-;;; the thrown box, so a layer lies inside every larger one, and the shadow's
-;;; ends stand in from the box's left and top edges by the throw.
+;;; and D down, less the box itself: a strip down the right side, which owns
+;;; the corner, and the rest of it along the bottom. Each strip lies against
+;;; the box along one edge, so a throw never opens a gap between the box and
+;;; its shadow, and starts the throw in from the box's far corner, so a layer
+;;; lies inside every larger one and the shadow's ends stand in from the box's
+;;; left and top edges by the throw.
 
 (defparameter *shadow-offset* '(0 0)
   "PROTOTYPE (SL-023's D3): the (x y) pixels a shadow is thrown right and down
@@ -349,11 +351,14 @@ style value has no room for it yet, so the config sets this.")
 (defun shadow-strip-rects (border-box d &optional offset)
   "The (edge x y width height) strips of BORDER-BOX's shadow at offset D, a
 positive integer, thrown by OFFSET, or by *SHADOW-OFFSET* when that is nil:
-:right first, then :bottom."
+:right first, then :bottom, the latter absent when the box is narrower than
+the throw."
   (destructuring-bind (bx by bw bh) (rect-box border-box)
     (destructuring-bind (ox oy) (or offset *shadow-offset*)
-      (list (list :right (+ bx bw ox) (+ by oy) d (+ bh d))
-            (list :bottom (+ bx ox) (+ by bh oy) bw d)))))
+      (remove-if (lambda (strip) (zerop (fourth strip)))
+                 (list (list :right (+ bx bw) (+ by oy) (+ ox d) (+ bh d))
+                       (list :bottom (+ bx ox) (+ by bh)
+                             (max 0 (- bw ox)) (+ oy d)))))))
 
 (defun window-shadow-strips (window rect style size-of &optional bounds cuts)
   "The shadow strips of WINDOW placed at RECT under STYLE, as chrome items: per

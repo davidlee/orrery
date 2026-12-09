@@ -1192,18 +1192,18 @@ draw."
 (defun check-strips-cover-the-grown-box-less-the-border-box (border-box d
                                                             &optional offset)
   "Check that the strips of BORDER-BOX at D, thrown by OFFSET, together, are the
-pixels of the box grown by D to the right and D down that the box itself does
-not cover, each pixel once."
+pixels of the box thrown by OFFSET and grown by D to the right and D down that
+the border box itself does not cover, each pixel once. The box is taken to be
+at least as big as the throw."
   (destructuring-bind (ox oy) (or offset '(0 0))
     (destructuring-bind (x y width height) (rect-form border-box)
       (let ((expected (set-difference (box-pixels (+ x ox) (+ y oy)
                                                      (+ width d) (+ height d))
-                                      (box-pixels (+ x ox) (+ y oy)
-                                                  width height)
+                                      (box-pixels x y width height)
                                       :test #'equal)))
         (is (equal (sorted-pixels expected)
                    (sorted-pixels (shadow-pixels border-box d offset)))
-            "the strips of ~S at ~D thrown by ~S are not the grown box less the box"
+            "the strips of ~S at ~D thrown by ~S are not the thrown, grown box less the box"
             (rect-form border-box) d offset)))))
 
 (test a-shadow-layer-is-the-box-grown-by-d-right-and-down-less-the-box
@@ -1223,13 +1223,18 @@ not cover, each pixel once."
                                        (shadow-pixels box larger) :test #'equal))
                  "the layer at ~D sticks out past the layer at ~D" smaller larger))))
 
-(test a-shadow-thrown-by-an-offset-starts-that-far-in-from-the-box
-  ;; Thrown 2 right and 4 down, a layer of 6 starts 2 in from the box's left
-  ;; edge and 4 in from its top one, and reaches 8 right and 10 down of it.
+(test a-shadow-thrown-by-an-offset-keeps-to-the-box-and-starts-that-far-in
+  ;; Thrown 2 right and 4 down, a layer of 6 lies against the box's right and
+  ;; bottom edges, starts 4 in from its top edge and 2 in from its left one,
+  ;; and reaches 8 right and 10 down of it.
   (let ((box (rect 7 11 100 50)))
-    (is (equal '((:right 109 15 6 56) (:bottom 9 65 100 6))
+    (is (equal '((:right 107 15 8 56) (:bottom 9 61 98 10))
                (shadow-strip-rects box 6 '(2 4))))
     (check-strips-cover-the-grown-box-less-the-border-box box 6 '(2 4))))
+
+(test a-box-narrower-than-the-throw-casts-only-its-right-strip
+  (is (equal '((:right 8 15 8 7))
+             (shadow-strip-rects (rect 7 11 1 1) 6 '(2 4)))))
 
 (test each-thrown-shadow-layer-lies-inside-the-next-larger-one
   (let ((box (rect 7 11 100 50)))
@@ -1273,7 +1278,7 @@ has OFFSETS, showing ZOOM."
                      append (screen-fill-rects plan item)))
         "fixture: unthrown")
     (let ((orrery.model::*shadow-offset* '(2 4)))
-      (is (equal '((114 22 3 57) (10 76 104 3) (114 22 6 60) (10 76 104 6))
+      (is (equal '((112 22 5 57) (10 72 102 7) (112 22 8 60) (10 72 102 10))
                  (loop for item in (shadow-strips-of plan)
                        append (screen-fill-rects plan item)))))))
 
@@ -1332,10 +1337,10 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
              (strips-of-window (gapped-shadow-plan '(6)) 'a))))
 
 (test a-thrown-tiles-shadow-is-still-cut-at-the-edge-of-its-tile
-  ;; Thrown 2 right and 4 down, a's layer of 6 starts below its tile's bottom
-  ;; edge and reaches 4 px past its right one: 2 px show.
+  ;; Thrown 2 right and 4 down, a's layer of 6 lies against its border box and
+  ;; reaches past its tile on both sides: 4 px show of each, the gap share.
   (let ((orrery.model::*shadow-offset* '(2 4)))
-    (is (equal '((114 22 2 54))
+    (is (equal '((112 22 4 54) (10 72 102 4))
                (strips-of-window (gapped-shadow-plan '(6)) 'a)))))
 
 (test a-hidden-tile-casts-no-shadow

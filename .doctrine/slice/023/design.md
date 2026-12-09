@@ -118,6 +118,20 @@ Not built, to be judged by eye: throw, then grow on all four sides, which
 feathers the ends. Its outer layer would start `x - D` from the left edge,
 flush or further out — the opposite of what was asked.
 
+**D9. A thrown layer is cut by the border box, not by the thrown box.** The
+user's look note, 2026-12-09, on the D8 build with throw `(2 6)` and layers
+`(4 8)`: on a tile the right band stood 2 px off the ring with 2 px of shadow
+showing, and the bottom band was gone. Cutting by the thrown box opens a gap of
+the throw between the box and its band on each side; on a tile, where the
+shadow has only half the gap beyond the box, a band that starts past that
+clip is cut away whole — the bottom band at throw 6 starts 2 px beyond it.
+Cut by the border box instead, each strip lies against the box along one edge
+(the right strip from its right edge, the bottom strip from its bottom edge),
+reaches `x + D` right and `y + D` down, and still starts `x` in from the box's
+left edge and `y` in from its top one. The ends stay shared across layers and
+a layer still lies inside every larger one (D7 and D8 hold). A box narrower
+than the throw casts no bottom strip.
+
 ## 4. Alternatives that lost
 
 - **Unclipped tile shadows.** The look would depend on stack order and on
@@ -163,7 +177,7 @@ remains the quick way, for whoever accepts the risk.
 
 | path | change |
 |---|---|
-| `src/model/chrome.lisp` | `box-minus`, `cut-box`; `shadow-strip-rects` flush with the box (D7), thrown by `*shadow-offset*` (D8); `window-shadow-strips` takes bounds and cuts; `shadow-strips` covers tiles and floats, a tile's cut to its tile (D1) and by the bars (D6) |
+| `src/model/chrome.lisp` | `box-minus`, `cut-box`; `shadow-strip-rects` flush with the box (D7), thrown by `*shadow-offset*` (D8) and cut by the box (D9); `window-shadow-strips` takes bounds and cuts; `shadow-strips` covers tiles and floats, a tile's cut to its tile (D1) and by the bars (D6) |
 | `t/chrome.lisp` | the shadow tests: the grown box, layers nesting, tiles casting and cut, hit state |
 | `t/fixtures/plans.lisp` | `stacked-shadow-layers-p`: the overlap oracle admits the layers of one shadow |
 | `t/properties.lisp` | the invariant's comment |

@@ -35,6 +35,11 @@ so nothing to hot-load; the look is judged in the live session.
   The D7 build's ends were flush with the border edges; the user wants them
   offset. The prototype holds the throw in `orrery.model::*shadow-offset*` and
   the config handle takes `:offset`; promotion puts it in the style (D3).
+- 2026-12-09, D9: a thrown layer is cut by the border box, not by the thrown
+  box. D8 opened a gap of the throw between the window and its band, and on a
+  tile threw the band out of the tile's clip. The user's look note on the D8
+  build (throw `(2 6)`, layers `(4 8)`): a 2 px gap, then 2 px of shadow, and
+  nothing on the bottom.
 
 ## What the code corrected
 
@@ -84,6 +89,10 @@ so nothing to hot-load; the look is judged in the live session.
 - First look, D7 build, the user's words: the ends of the shadow at the
   bottom-left and top-right are 100% flush with the border edges, no offset.
   D8 adds the throw. Whether a tile's shadow reads as depth is still open.
+- Second look, D8 build, throw `(2 6)` and layers `(4 8)`: a 2 px gap between
+  the ring and a 2 px band on the right, nothing on the bottom. The band
+  started the throw away from the box and 4 px of gap share were all the tile
+  had. D9 cuts by the border box instead. Not yet looked at.
 
 ## Deliberate rather than missed
 
