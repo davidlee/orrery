@@ -1,0 +1,43 @@
+memory_uid = "mem_01a2591215bf7353b69cc6fa40452ef8"
+memory_key = "mem.pattern.orrery.nested-look-session"
+schema_version = 1
+lifespan = "procedural"
+memory_type = "pattern"
+status = "active"
+title = "Looking at dark chrome in a nested session: mid-tone background, slynk preloaded"
+summary = "Judging dark chrome in a nested river: set a mid-tone background first, and preload slynk so the config's own server on 4008 does not hit EADDRINUSE."
+created = "2026-12-09"
+updated = "2026-12-09"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["orrery", "chrome", "workflow"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "af68e2c41e8999d740dfce888e2f405562ce7f41"
+ref_name = ""
+checkout_state_id = "662f1412f85ee59dd044119b876419ee8580cd11811d8966665a884dec30c313"
+base_commit = "8be46cb14ff8c36f3e3515402aa591d4a76e8c8f"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "medium"
+weight = 0
+
