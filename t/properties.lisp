@@ -12,9 +12,10 @@
 
 ;;; The one random state
 
-(defvar *property-seed* 20260102
-  "The seed every property starts from. Some reach counts hang on rare trials
-(chrome fills' bar bands): re-run the suite before changing it.")
+(defvar *property-seed* 20260101
+  "The seed every property starts from. No reach count hangs on it: the chrome
+fills' rare give-way shapes come from the exemplars the property checks first
+(DEC-225).")
 
 (defvar *property-trials* 300
   "How many random trials each FOR-ALL runs. The trees are small, so it is cheap.")
@@ -1081,39 +1082,56 @@ first share) and the style's outer band."
   ;; (strips of visible windows, all bars) share a pixel
   (with-fixed-random-state
     (with-centred-reach ()
-      (let ((trials-with-bars 0)
-            (trials-with-giving-way 0)
-            (trials-with-top-inside-band 0)
-            (trials-with-dropped-bar 0))
-        (for-all ((form (gen-tree-literal :rules *built-in-rules*
-                                          :weight #'sliver-weight))
-                  (area (gen-area))
-                  (style (gen-chrome-style))
-                  (history (gen-history)))
-          (note-centred form)
-          (let* ((plan (evaluate (stamped form) area history style))
-                 (chrome (desired-chrome plan (reported-sizes plan)
-                                         #'princ-to-string (first history) nil))
-                 (defect (fill-overlap-defect plan (visible-chrome plan chrome))))
-            (is (null defect) "the tree ~S in ~S under ~S, history ~S: ~S"
-                form area style history defect)
-            (when (find :bar chrome :key (lambda (item)
-                                           (chrome-key-kind
-                                            (chrome-item-key item))))
-              (incf trials-with-bars)
-              (when (window-top-under-bar-p plan #'top-on-seam-p)
-                (incf trials-with-giving-way))
-              (when (window-top-under-bar-p plan #'top-inside-band-p)
-                (incf trials-with-top-inside-band))
-              (when (some-bar-dropped-p plan)
-                (incf trials-with-dropped-bar)))))
-        (is (plusp trials-with-bars) "no trial drew a tab bar")
-        (is (plusp trials-with-giving-way)
-            "no trial had a window under a bar's seam")
-        (is (plusp trials-with-top-inside-band)
-            "no trial had a window top inside a bar's outer band")
-        (is (plusp trials-with-dropped-bar)
-            "no trial had a bar give way to a bar above it")))))
+      (let ((plans-with-bars 0)
+            (plans-with-giving-way 0)
+            (plans-with-top-inside-band 0)
+            (plans-with-dropped-bar 0))
+        (labels ((check (plan focused label)
+                   (let* ((chrome (desired-chrome plan (reported-sizes plan)
+                                                  #'princ-to-string focused nil))
+                          (defect (fill-overlap-defect
+                                   plan (visible-chrome plan chrome))))
+                     (is (null defect) "~A: ~S" label defect)
+                     (when (find :bar chrome :key (lambda (item)
+                                                    (chrome-key-kind
+                                                     (chrome-item-key item))))
+                       (incf plans-with-bars)
+                       (when (window-top-under-bar-p plan #'top-on-seam-p)
+                         (incf plans-with-giving-way))
+                       (when (window-top-under-bar-p plan #'top-inside-band-p)
+                         (incf plans-with-top-inside-band))
+                       (when (some-bar-dropped-p plan)
+                         (incf plans-with-dropped-bar))))))
+          ;; The give-way shapes come from these fixed plans, not from luck: each
+          ;; goes through the same oracle first, and asserts the shape it exists
+          ;; for, so the guards below reach it on every seed (DEC-225). The
+          ;; counts below add up over both sources, hence "plans", not "trials".
+          (destructuring-bind (dropped sliver) (give-way-exemplar-plans)
+            (check dropped 'b (format nil "the exemplar ~S" '*dropped-bar-tree*))
+            (is (some-bar-dropped-p dropped)
+                "~S no longer has a bar give way to a bar above it"
+                '*dropped-bar-tree*)
+            (check sliver 'b (format nil "the exemplar ~S" '*sliver-tile-tree*))
+            (is (window-top-under-bar-p sliver #'top-inside-band-p)
+                "~S no longer has a window top inside a bar's outer band"
+                '*sliver-tile-tree*))
+          (for-all ((form (gen-tree-literal :rules *built-in-rules*
+                                            :weight #'sliver-weight))
+                    (area (gen-area))
+                    (style (gen-chrome-style))
+                    (history (gen-history)))
+            (note-centred form)
+            (let ((plan (evaluate (stamped form) area history style)))
+              (check plan (first history)
+                     (format nil "the tree ~S in ~S under ~S, history ~S"
+                             form area style history)))))
+        (is (plusp plans-with-bars) "no plan drew a tab bar")
+        (is (plusp plans-with-giving-way)
+            "no plan had a window under a bar's seam")
+        (is (plusp plans-with-top-inside-band)
+            "no plan had a window top inside a bar's outer band")
+        (is (plusp plans-with-dropped-bar)
+            "no plan had a bar give way to a bar above it")))))
 
 ;;; Reconcile converges: live chrome plus the operations is desired chrome
 
