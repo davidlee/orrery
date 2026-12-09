@@ -270,6 +270,48 @@ container at publish, keep the last good plan rather than emptying, and carry
 the failure in the plan so it can be shown. The empty-plan behaviour should
 become a recorded decision rather than a docstring.
 
+### The price (2026-12-09)
+
+Measured against the model: `rfc-004-t5-timing.lisp`, the second thing in this
+folder that was executed. Microseconds per call, on a 2560 by 1440 area with
+the zero style; SBCL 2.6.9, Ryzen 9 9950X. Written by a delegate; the method
+was read and the script re-run by hand. The delegate's first table ran two
+columns together and read a hundred times too high; corrected before quoting.
+
+| tree | windows | `evaluate` | `tree-move` | `normalise` |
+|---|---|---|---|---|
+| flat share-h | 10 | 2.0 | 0.65 | 0.15 |
+| flat share-h | 100 | 21.6 | 4.8 | 1.3 |
+| master-stack | 10 | 2.0 | 0.46 | 0.15 |
+| master-stack | 100 | 22.9 | 2.8 | 1.3 |
+| share-h and share-v nested to depth 5 | 10 | 9.0 | 2.7 | 1.8 |
+| the same | 30 | 44.6 | 6.9 | 5.7 |
+| the same | 100 | 158 | 6.3 | 4.7 |
+| tabbed | 100 | 14.4 | 4.8 | 1.3 |
+
+What it shows, and what it does not:
+
+- **The edit path can afford an evaluation.** The worst row is 0.16 ms, a
+  hundredth of a 16.7 ms frame, at a window count no cell reaches. An
+  evaluation costs three to twenty-five times the edit before it; both are
+  far below anything a person can feel.
+- **It is already paid.** By DEC-032 every directional `focus` and every
+  `group` evaluates a fresh plan when it runs (`commands.lisp:520`), and the
+  drags and the float toggle do the same. A gate would add to `move` and
+  `set-rule` the cost `focus` already carries on every press.
+- **So "reject the triggering edit" is available**, for rule failures too,
+  with no new timing risk. That kills the reading of the table above in which
+  the gate is unaffordable. It does not choose among the policies.
+- Limits: one fast machine; the model's `evaluate` only, without floats, the
+  camera or chrome; the zero style, so a tabbed container reserves nothing;
+  shipped rules only. A user's rule can be as slow as it likes, and a gate
+  then runs it once more per edit.
+- Not found: any decision record for emptying the plan on failure
+  (`cell.lisp:244-253`, `:263-269`). It is behaviour by docstring, as the
+  leaning says. RSK-002 is a recorded instance of the failure a gate would
+  have refused: a float `:ratio` set at the REPL made every master-stack
+  evaluation fail.
+
 ## T6 — How much explainability, and at what altitude?
 
 The review's three levels — inspection, provenance, explanation — are a better

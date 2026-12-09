@@ -82,3 +82,9 @@ Kept per `quotient help leash`. Tune later briefs from these.
   request ceiling, 15 of 14, with the whole answer already written ($0.016,
   48 s). `final` was false, so the answer was verified by hand: every citation
   held. Two tasks in one brief want about 20 requests, or one run each.
+- 2026-12-09, a timing script via `implement` (33 requests of 32, $0.035,
+  6 min): stopped at the ceiling with the file written and no answer. The
+  script's method was sound, but its table ran two columns together
+  (`~A~8D~14A`), so N=100 beside 21.06 read as 10021.06. Read a delegate's
+  output format before its numbers, and re-run a measurement yourself. A
+  write-and-run-and-debug task wants about 45 requests.
