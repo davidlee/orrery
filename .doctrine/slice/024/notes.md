@@ -248,3 +248,65 @@ Carry-forwards:
   can assert a request without reaching inside a struct. Curated-facade
   membership for them is a close-out question, next to `accordion-params` and
   `accordion-move-edge`.
+
+## PHASE-04 — ordinary titles and the three bar faces
+
+Beyond what the phase sheet records, what must survive:
+
+Semantics, as shipped:
+
+- **One bar per leaf.** `title-request` already answered "does this slot carry
+  a bar?"; the ordinary title fills that answer, so "at most one bar per leaf"
+  is the placement rule's property and a rule's own request simply wins. The
+  shared tab row is the same fact from the other side: the active window child
+  is titled there, so `tabbed` windows are never titled twice.
+- **Containers are never ordinarily titled.** A container's title is only ever
+  a rule's request (`:title` on a container, PHASE-01/PHASE-03's nested tab
+  bar). This is what keeps the two shipped layouts' plans identical with the
+  option off and on-but-inert.
+- **The option is resolved once, from the style the plan carries.** `visit`
+  reads `style-title-bars` off the plan's style and carves before
+  `leaf-placement`; no tree field, no saved-context field, no rule parameter.
+  A style change re-titles on the next plan, which is what makes `set-style`
+  work without a tree edit.
+- **`visible-p` gates the bar, content visibility gates the child.** The
+  ordinary title obeys PHASE-01's F-2 contract: `(placement rect nil …)`
+  publishes nothing, because a hidden slot paints nothing.
+- **The face is paint-time, not plan-time.**  A bar carries kind, subject and
+  active flag; `bar-face` adds the seat's focus at `record-chrome`, so no plan
+  field can go stale. Order: a tab bar from the tab pairs (unchanged), a strip
+  inactive, a title focused when its subject is or contains the seat's focus,
+  active when it is its layout's active child, inactive otherwise.
+- **`bar-focused`/`-active`/`-inactive` seed from the shipped palette** and are
+  independent of the tab pairs; a bar that took the tab palette is visible as a
+  failure because the tests' styles give the two palettes different colours.
+
+Repairs this phase forced (all POL-002 findings, none a design change):
+
+- **Two PHASE-03 tests pinned the shipped `*rules*`** — the reversed-list
+  perturbation put `accordion` first and turned them red. They now bind the
+  order they step through; the external-symbol assertion stands on its own.
+  The plan's PHASE-03 EX-6/VT-4 asked for the shipped order, which contradicts
+  STD-001 ("a test that exists only to pin a default is deleted: a default is
+  config, not behaviour"); both are reworded, the criteria ids unchanged.
+- **Four chrome-headless tests inherited the spawn rule.** `call-with-chrome-
+  session` spawned into the first of `*rules*` and waited for every window to
+  report a positive plan size. Reversing five rules put `tabbed` first, still
+  positive; adding `accordion` (PHASE-03) put a rule with zero-height folded
+  content first, so the wait never ended. The fixture now supplies
+  `*spawn-rules*` — a latent STD-001 read, exposed by a legitimate new default.
+- **The perturbed style sets `:title-bars t`**, so the new option's own
+  exposure is covered: the bindings test and the chrome fixtures that assumed
+  no bars now supply both their style and their rule.
+
+Carry-forwards:
+
+- **A titled container in a selection outline** is still unasked and unsettled
+  (PHASE-01's F-1 note): `selection-outline` draws inside
+  `container-entry-rect`, which excludes a container's own title. Nothing
+  shipped requests a container title, so no test can decide it yet; decide it
+  before a rule ships one.
+- **`plans-with-titles` measures presence, not geometry.** The generated
+  corpus proves the option is exercised; the exact title rects come from fixed
+  cases only. If a future perturbation of the carve is wanted, extend the
+  generators rather than the sample count.
