@@ -165,12 +165,40 @@ Ends green: `just gate`, `just integration`, and the two probe counts recorded i
   ledgers concluded. Audit re-runs the design's rows 6 and 7 against the landed
   code — that is the design's obligation, not the plan's, and it is not optional.
 
-## Open questions for the user
+## Second opinion: one warm GPT agent, 1–2 runs per slice
 
-1. **Autonomy**: drive both phases through to a green tree before reporting, or
-   stop after PHASE-01's rule lands so you can look at the tree? (My default:
-   stop once after PHASE-01, since the rule is the whole slice and its geometry
-   is the thing worth your eyes.)
-2. **Review depth**: one adversarial `reviewer` pass per phase (cheap, reading
-   only), or add a second `oracle` cross-examination on PHASE-01's rule? (My
-   default: the single pass, plus my own hand-check of the geometry.)
+The user keeps a warm GPT agent for critical review and second opinion on
+**high-value targets only** — one or two runs for this whole slice, not per phase.
+It has no shell, so it reviews a *packet*, never a repo path.
+
+Spend the budget here, in this order, and only on these:
+
+1. **PHASE-01's rule and its geometry** (the first run, and the default spend).
+   Send `design.md:87-126` (call graph and target block), `:148-156` (the drop
+   bound), the pure tests as written, and the exemplar's measured boxes; ask it
+   to **try to falsify** the rule — a shape where the lowest-lower-edge rule
+   picks a bar the item does not give way to, or two visible fills that still
+   overlap — rather than to approve it.
+2. **PHASE-02's reach-guard change** (the second run, only if the `reviewer` and
+the implementer disagreed, or a counter's meaning changed under repair). Send the
+counter definitions before and after, the ten-seed measurement, and the exemplar
+pass; ask whether any counter can now be satisfied without the shape it names.
+
+Do not spend it on: finding syntax bugs, reviewing the ledger, or a second
+opinion on a decision the design has already locked. Prepare the packet yourself
+(diff hunks and file:line spans pasted, a short statement of what it is being
+asked to break); keep it under ~1500 lines. Record whatever it reports on a fresh
+RV (`raiser` = adversarial) and dispose it like any other finding — a GPT
+objection that wins is worth more than the run it cost, and one that loses is
+still evidence the rule held up.
+
+## Decisions taken
+
+- **Autonomy**: drive to a green tree, but **stop once after PHASE-01** and report
+  before starting PHASE-02. The rule is the slice; its geometry is the thing worth
+  the user's eyes, and PHASE-02 is bookkeeping by comparison.
+- **Review depth**: one adversarial `reviewer` pass per phase, plus the
+  orchestrator's own hand-check of the geometry and its own gate run — not a
+  second `oracle` cross-examination (the same model reading the same code twice
+  is not independent). The GPT second opinion above is where independence is
+  actually bought.
