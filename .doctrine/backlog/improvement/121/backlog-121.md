@@ -9,13 +9,12 @@ pushing windows out of a master-stack and moving them about can leave
 "interesting" states, such as a master-stack nested in a master-stack. The
 user wants to outline a container and unwrap its contents.
 
-**Nothing does this today** (checked: no ungroup, unwrap, flatten or splice in
-`src/commands/commands.lisp` or `src/model/tree.lisp`; no backlog item). The
-inverse, `group`, exists. The pieces are there: container selection
-(`select-parent`, SL-008), and edits through the selection that keep it
-(DEC-073).
+**Before this work**, there was no ungroup, unwrap, flatten or splice in
+`src/commands/commands.lisp` or `src/model/tree.lisp`. `group` already put
+windows into a new container. `select-parent` (SL-008) and selection-preserving
+edits (DEC-073) provided the command's input and edit path.
 
-**Sketch, not agreed:** a pure `tree-unwrap (tree container)`: the container's
+**Sketch:** a pure `tree-unwrap (tree container)`: the container's
 children take its place in its parent, in order; the root is refused, since it
 has no parent. A command `unwrap` acting on the selected container.
 
@@ -38,3 +37,25 @@ the README index if the gate asks for it; no default key.
 
 The same trial says this matters more as structure becomes easier to create by
 accident, and that it leans on being able to *see* the structure (IDE-009).
+
+## Implementation
+
+`619c40ff` adds `unwrap` to the control socket and Lisp command API. Use
+`select-parent` to outline the container, then run `orrery unwrap`. Its children
+take its place with their order, weights and marks. Focus stays on the window.
+The outline moves to the parent or to what replaced it during normalisation.
+An outlined root produces a refusal. The command is inert without an outline.
+
+Pi drafted the tests and implementation under the `implement` profile. The
+test drafts cost $0.0344 across two runs and the implementation cost $0.0234.
+The first test run reached its context limit. Its continuation and the code run
+left edits in the working copy when they reached their limits. The orchestrator
+trimmed the tests and reproduced a selection failure when an ancestor above the
+parent collapsed. The repair uses surviving container IDs, and the regression
+passes through the normal command entry point.
+
+`nix develop -c just gate` passed 12,013 checks with zero lint warnings.
+`just perturb` in the Nix shell passed 12,013 unit and 1,072 headless integration
+checks with a short private runtime directory under `/tmp`. The reported times
+were 5.7 s for unit and 81.6 s for integration, above their advisory budgets of
+5 s and 75 s.
