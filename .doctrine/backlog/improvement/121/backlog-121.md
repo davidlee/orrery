@@ -19,8 +19,22 @@ inverse, `group`, exists. The pieces are there: container selection
 children take its place in its parent, in order; the root is refused, since it
 has no parent. A command `unwrap` acting on the selected container.
 
-Open: what weights the children take in the parent (their own, or a share of
-the container's); where the selection lands afterwards.
+**Settled (user, 2026-12-09), ready to hand off for implementation:**
+
+- the children keep their own weights in the parent;
+- the selection moves to the parent container.
+
+Both are defaults chosen to get the command into use, not rulings on the
+ideal; revisit if they feel wrong in the running WM.
+
+For the implementer: small task, so backlog + this sketch, no slice. TDD, pure
+tests over `tree-unwrap` in the model suite (order kept, weights kept, marks
+kept, the root refused, an absent container changes nothing), one command test
+that the selection ends on the parent. Normalise once after the edit. The root
+refusal should speak through `refuse`, and `tree-unwrap` should return why
+nothing changed as `tree-move` now does (ISS-029), if that costs little. Zero
+warnings, `nix develop -c just gate`, then `just perturb`. Add the command to
+the README index if the gate asks for it; no default key.
 
 The same trial says this matters more as structure becomes easier to create by
 accident, and that it leans on being able to *see* the structure (IDE-009).

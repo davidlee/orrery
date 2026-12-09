@@ -70,3 +70,10 @@ Kept per `quotient help leash`. Tune later briefs from these.
   on two runs with `until: "all"` returned about 68k characters, which was
   saved to a file instead of shown. Use `until: "any"` and take results one
   at a time, or cap each brief's words lower.
+
+- 2026-12-09, ISS-029 via `implement` (41 requests, $0.06): gate green, but
+  `tree-move` called `normalise` on a nil from `wrap-root` when the moved item
+  was a container holding every window. Its tests covered only the cases the
+  brief listed. Brief the unhappy paths by name, and probe them when reviewing.
+  A `judgement` citation check of one RFC section: 13 requests, $0.02, no
+  false positives.
