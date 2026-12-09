@@ -1661,14 +1661,26 @@ press on ROLE, after the focus already sent is read."
                     (a-strip-item gone gone cell))
     (is (null (pressed-strip wm :strip-role)))))
 
-(test a-press-a-seat-that-is-not-the-primary-holds-focuses-nothing
-  ;; the recording is consumed either way, so no press is acted on twice
-  (let* ((wm (click-wm))
+(test strip-event-secondary-seat-leaves-both-seats-alone
+  ;; A press on a strip reaches the primary seat alone, and the recording is
+  ;; consumed either way so no press is acted on twice. What a press opens is
+  ;; the container's active window, so an unchanged focus history and an
+  ;; unchanged active window are an unchanged child: both are checked.
+  (let* ((wm (click-wm))                        ; a b c, focused on c
+         (primary (first (wm-seats wm)))
          (second (make-seat :second))
          (cell (current-cell wm))
-         (a (window-in wm 'a)))
+         (a (window-in wm 'a))
+         (group (tree-container-of (cell-tree cell) a))
+         (active (orrery.model::active-window group (cell-plan cell)))
+         (history (seat-stored-history primary)))
+    (is-true group "fixture: a is in a container")
     (setf (wm-seats wm) (append (wm-seats wm) (list second)))
     (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item a a cell))
     (is (null (pressed-strip wm :strip-role :seat second)))
     (is (null (seat-shell-interaction second)))
-    (is (eq 'c (focus-name wm)) "the press moved the focus")))
+    (is (eq 'c (focus-name wm)) "the press moved the focus")
+    (is (eq history (seat-stored-history primary)) "the press entered the history")
+    (is (null (seat-stored-history second)) "the press entered the other history")
+    (is (eq active (orrery.model::active-window group (cell-plan cell)))
+        "the press changed the container's active window")))

@@ -655,6 +655,20 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
                "the region came after the commit: ~S" calls))
       (release-real-buffers (held-buffer chrome)))))
 
+(test a-draw-that-changes-only-the-target-keeps-its-region-and-commits
+  ;; the same box, the same picture, and the press now reaching another window:
+  ;; the region serves the box and need not be sent again, but the surface's
+  ;; content has changed, so it commits. Drop the activation from the content
+  ;; comparison and this draw sends nothing at all.
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar :activation (a-press))
+    (declare (ignore old))
+    (unwind-protect
+         (let* ((desired (taking-press (redrawn item) (a-press :window 'other)))
+                (calls (applied wm (list (list :draw desired)))))
+           (is (null (calls-named :set-input-region calls)) "calls were ~S" calls)
+           (is (= 1 (length (calls-named :commit calls))) "calls were ~S" calls))
+      (release-real-buffers (held-buffer chrome)))))
+
 (test a-draw-that-keeps-the-press-sets-no-region
   ;; a repaint of a strip still taking the same press leaves the region alone
   (multiple-value-bind (wm chrome old item) (live-chrome :bar :activation (a-press))
