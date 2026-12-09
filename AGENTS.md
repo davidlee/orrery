@@ -49,6 +49,10 @@ governance (PRD-003, "Prototype in config, promote what works").
   the dev-envs jails.
 - No test may read the user's config (STD-001).
 
+## Jailed agents
+
+If your pwd is /workspace/orrery, you're in a brwrap jail; your home is a persistent share at my ~/agent_home and your /tmp is a tempfs inaccessible to me; add anything you want me to be able to reach to .doctrine/state, and interpret ~/dev/orrery as /workspace/orrery. If the jail lacks something you need, let me know.
+
 ## References
 
 - `~/.config/umbriel`: my previous WM (and bindings)
