@@ -454,3 +454,66 @@ Carry-forwards:
   each suite in its own image, so a duplicate is silent there; only
   `just perturb`, which loads both systems in one child, sees it. Worth a check
   of its own (offered as a backlog item, not taken here).
+
+## Conformance, at the handover to audit
+
+`doctrine slice conformance 24` after the deltas were repaired (see below):
+11 undeclared, 3 undelivered, 24 conformant. Neither class is a code defect;
+both are records to dispose at audit.
+
+The deltas were wrong before the repair, and the reason is worth keeping
+(`mem.pattern.doctrine.late-completed-flip-rebinds-delta`): a phase flipped
+`completed` *before* its code commit lands (as PHASE-03, PHASE-04 and PHASE-06
+were) gets its boundary auto-bound to whatever HEAD was at the flip, which was
+zero-width. PHASE-01's was `cb0915fb..cb0915fb` — empty — and PHASE-06's was
+`1da94e57..1da94e57`, the previous phase's doctrine commit. Every row now
+names its real code: PHASE-01 a range over its two commits, PHASE-02..06 each
+its single commit, all recorded with `record-delta`.
+
+Undeclared, and what each is:
+
+- `.doctrine/review/109*`, `.doctrine/slice/024/*` — PHASE-01's range spans its
+  doctrine commits, so its review ledger and the slice's own files appear. They
+  are knowledge, not source; the range is honest about the phase's two code
+  commits and cannot exclude the doctrine between them (one delta row per
+  phase). Disposed here: not source, no selector wanted.
+- `scripts/perturb-defaults.lisp`, `t/bindings.lisp`, `t/commands.lisp`,
+  `t/fixtures/styles.lisp`, `t/layers.lisp` — PHASE-03 and PHASE-04 touched
+  these and the plan's selector list did not name them. Each edit is in scope
+  under inspection (folding keys in `t/bindings.lisp`, the rule row and its
+  command in PHASE-03, the perturbed style in PHASE-04), so this is a *plan*
+  under-declaration, not scope creep. Left as the signal it is; audit disposes
+  it. `src/wm/seat.lisp` and `t/headless.lisp` were the same omission in
+  PHASE-06 and are the two selectors added at this handover, with notes saying
+  so and why.
+
+Undelivered selectors: `src/model/resize.lisp`, `t/fixtures/pointer.lisp`,
+`t/tree-literal.lisp` were declared and no phase touched them. The first two
+were foreseen work that proved unnecessary (a strip needs no resize special
+case; the existing `t/fixtures/pointer.lisp` virtual pointer served the witness
+as it stood); `t/tree-literal.lisp` likewise. Over-forecast, not omission.
+
+`doctrine slice verify-vt 24` was not run in this handover; the audit should.
+
+### The two VT gaps closed, and what closing them added
+
+`verify-vt` failed two PHASE-06 criteria on keyword mandates: VT-1 wanted
+"target" in `t/chrome-applier.lisp`, VT-3 wanted `strip-event-secondary-seat`
+in `t/seat.lisp`. Both were *plan vocabulary* the tests had not adopted, and in
+both cases the behaviour was really tested — but taking the mandate seriously
+found one genuine gap and one thin test:
+
+- VT-1: every region test changed whether a strip takes a press, or its box,
+  and none changed only the *target*. That case is now pinned
+  (`a-draw-that-changes-only-the-target-keeps-its-region-and-commits`): the
+  same box with a different window commits, and needs no new region. Drop
+  `STRIP-ACTIVATION` from `SAME-CHROME-CONTENT-P` and it fails; the pin is
+  what makes that line load-bearing rather than incidental.
+- VT-3: the secondary-seat test asserted the focus and the consumption, not
+  the *open child*, so it could not have caught a press that expanded the
+  container without moving focus. It now also checks both seats' histories and
+  the container's active window — opening follows the active window, so those
+  two are the picture.
+
+`just gate` at this point: 12412 checks, 0 failures, lint 0 warnings;
+`just perturb`: pass.

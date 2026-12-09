@@ -1,7 +1,7 @@
 id = 24
 slug = "accordion-rule-bands-per-folded-child-and-a-strip-that-takes-a-press"
 title = "Accordion rule: bands per folded child and a strip that takes a press"
-status = "started"
+status = "audit"
 created = "2026-12-09"
 updated = "2026-12-09"
 tags = ["area:chrome", "area:plan", "area:rules"]
@@ -115,6 +115,16 @@ note = "the virtual pointer the strip witness injects through; a build dependenc
 selector = "t/pointer-headless.lisp"
 intent = "scope-relevant"
 note = "the proven injection route the strip witness mirrors"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+note = "the seat's named-surface slot and PRESS-STRIPS: what a press on a strip does, and only for the primary seat"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+note = "the headless fixtures the strip witness builds on; added at audit, the plan's list omitted it"
 
 [[relation]]
 label = "references"

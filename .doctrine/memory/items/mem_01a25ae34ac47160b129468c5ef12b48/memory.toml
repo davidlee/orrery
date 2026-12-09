@@ -1,0 +1,42 @@
+memory_uid = "mem_01a25ae34ac47160b129468c5ef12b48"
+memory_key = "mem.pattern.tests.no-duplicate-helper-names"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A test helper defined in two suite files shadows silently until `just perturb`"
+summary = "Every t/*.lisp file lives in one package (orrery/tests); a defun repeated across suite files silently wins by load order, `just test` cannot see it, and `just perturb` (which loads both systems in one child) fails with an arity error far from the cause."
+created = "2026-12-09"
+updated = "2026-12-09"
+
+[scope]
+paths = ["t/", "scripts/perturb-defaults.lisp"]
+globs = []
+commands = []
+tags = ["tests", "fixtures", "perturb", "sharp-edge"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "c64c02ccbe32f020b5be62982127f5c66b84a7b8"
+ref_name = ""
+checkout_state_id = "a35fa28accd58dae033fce4fc7522518a3e6afc6a79cbb65146deeda108595d2"
+base_commit = "950d51412f218ed1ea91bb053f7ab00116da8dda"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
