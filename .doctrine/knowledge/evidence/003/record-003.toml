@@ -2,7 +2,7 @@ schema = "doctrine.knowledge"
 version = 1
 
 id = 3
-slug = "probe-tmp"
+slug = "ring-loses-bands-a-bar-abuts"
 title = "A ring attached to its window loses every band a bar abuts, and vanishes when the window is hidden"
 record_kind = "evidence"
 status = "confirmed"
