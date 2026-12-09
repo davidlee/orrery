@@ -570,6 +570,19 @@ reaches no internals, and it marks two gaps: no cell "on the output to the
 right" exists, so the next context stands in for spill; and nothing exported
 sends a window to the front of its row, so cycle cannot be tried yet.
 
+**Tried live (user, 2026-12-09).** Three tails, in order. (1) Carry to the next
+context on `:along-axis`: never fired, because the user's root is master-stack
+and stops with `:no-axis`. (2) Carry on either: worked, and was rejected, since
+a dedicated binding already does it. (3) On `:no-axis`, push the window out
+beside the layout in a new root, `(share-h (master-stack m s1) s2)`: "an
+improvement over the default behaviour". That third tail is an override of a
+decided constraint (DEC-175), chosen by a config that read the stop: the first
+instance of "authority over a named constraint" being supplied. Filed as
+IMP-120, which records the conflict with DEC-175 and three internal reaches.
+What the trial does not settle: how the second press feels (the master-stack
+then dissolves, DEC-175's reason), and whether this belongs in the rule's
+`:step`, in `tree-move`, or in the tail.
+
 **What a report must carry (for ISS-029).** That nothing changed is already
 visible: every no-op returns the tree itself. Why needs three things the run
 found distinct: the stage that stopped it (no subject, no candidate, refused);

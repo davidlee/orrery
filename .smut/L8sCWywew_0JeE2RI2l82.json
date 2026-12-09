@@ -1,0 +1,14 @@
+{
+  "smut_id": "e-tail-trial",
+  "backlog": "IMP-120",
+  "body": "Carry on :along-axis never fired (root is master-stack, stop is :no-axis). Carry on either worked and was rejected: a dedicated binding does it. Wrapping a no-axis root, pushing the window out beside the layout, was judged an improvement over the default. That overrides DEC-175. Second press (the master-stack dissolves) not yet reported.",
+  "method": "conversation",
+  "part-of": [
+    {
+      "smut_id": "q-cascade-ownership"
+    }
+  ],
+  "title": "Live trial of three tails for move",
+  "type": "evidence",
+  "where": "user config, 2026-12-09; IMP-120"
+}
