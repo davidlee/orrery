@@ -70,6 +70,10 @@ the bar's outer band.")
               (and reserve (rect-form reserve))))
           (plan-containers plan)))
 
+(defun container-entry-of (plan item)
+  "The container entry PLAN records for ITEM, a container of its tree."
+  (find item (plan-containers plan) :key #'container-entry-container))
+
 (defun bar-form (bar)
   "BAR as data: (kind subject (x y width height) (x y width height) active-p)."
   (list (bar-kind bar) (bar-subject bar)

@@ -17,8 +17,9 @@ rides a placement, so a child that is a container asks for one too."
   (make-bar-request :title height))
 
 (defun folded-request ()
-  "A request for a folded strip: the whole tile as a bar, the child itself
-invisible."
+  "A request for a folded strip: the whole tile as a bar, the child's own
+content invisible. Place the child visible: a placement's VISIBLE-P says whether
+its slot is shown at all, and a strip on an unshown slot publishes nothing."
   (make-bar-request :strip nil))
 
 (defun valid-request-p (request)

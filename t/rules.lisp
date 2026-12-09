@@ -67,8 +67,10 @@
   (is (equalp (folded-request) (folded-request))))
 
 (test a-four-argument-rule-asks-for-no-bars
-  ;; Existing rules keep their meaning: no built-in rule's placements change
-  ;; shape, and none carries a request.
+  ;; Guards the trait, not the behaviour: no built-in rule's placements change
+  ;; shape or acquire a request, so a rule cannot start asking for a bar by
+  ;; accident. EX-1's "evaluates exactly as before" is carried by the unchanged
+  ;; existing suite, which this test cannot replace.
   (loop for rule in *built-in-rules*
         do (let* ((tree (tree-of (list* rule nil '(a b))))
                   (children (container-children tree)))

@@ -83,12 +83,13 @@ The one place, with PLAN, that names the plan's slots for a copy."
 :title for a bar a placement requested, or :strip for a folded strip; its
 SUBJECT, the container of a :tab bar and the item the bar was placed for of any
 other, a container when the request rode a container child; its BOUNDS, the
-subject's rounded tile, or for a shared tab bar the rounded rect its rule laid
-out, which a title or strip on the container's own placement has already
-carved; its RESERVE, the rectangle removed from that tile; and ACTIVE-P, whether
-the subject is its parent layout's active child. Bounds and reserve coincide for
-a folded strip and differ for a title and a shared tab bar. See design § Rules
-and published bars."
+rect its RESERVE was cut from: the subject's rounded tile, or for a shared tab
+bar the rounded rect its rule laid out in a tile a title or strip on the
+container's own placement has already carved; its RESERVE, the rectangle removed
+from that rect; and ACTIVE-P, whether the subject is its parent layout's active
+child. A painted box is clipped to BOUNDS. Bounds and reserve coincide for a
+folded strip and differ for a title and a shared tab bar. See design § Rules and
+published bars."
   (kind nil :read-only t)
   (subject nil :read-only t)
   (bounds nil :read-only t)
@@ -368,10 +369,10 @@ the rect evaluation takes in its place: (values reserve content), nil when no
 request was made. A request whose bar would paint nothing cuts nothing: the
 reserve is nil and evaluation keeps the tile, except that a folded strip still
 visits the child with visibility false and zero-height content. A title takes a
-top reserve as high as its request, capped by the tile, its shared edge with the
-content rounded once, here; a folded strip takes the whole tile and leaves the
-child a zero-height rect at its bottom edge. See design § Rules and published
-bars."
+top reserve as high as its request, its height rounded and capped by the tile,
+its shared edge with the content rounded once, here; a folded strip takes the
+whole tile and leaves the child a zero-height rect at its bottom edge. See
+design § Rules and published bars."
   (when request
     (ecase (bar-request-kind request)
       (:title
@@ -390,6 +391,16 @@ bars."
                      (+ (rect-y rounded) (rect-height rounded))
                      (rect-width rounded) 0))))))
 
+(defun strip-request-p (request)
+  "True when REQUEST asks for a folded strip rather than a title."
+  (and request (eq (bar-request-kind request) :strip)))
+
+(defun content-visible-p (visible-p request)
+  "Whether the child REQUEST places shows its own content: not when its slot is
+unshown, and not when the request folds it into a strip, which hides the child
+whatever it would have shown. One rule for the leaf step and the nested run."
+  (and visible-p (not (strip-request-p request))))
+
 (defun item-entries (item rect visible-p history style)
   "The plan entries ITEM contributes when laid out in RECT. Answers (values
 WINDOW-ENTRIES CONTAINER-ENTRIES BARS). A window gives one entry, (item .
@@ -404,8 +415,8 @@ placement requests, in child order, then each nested container's own bars in
 child order, each contributing the same shape in turn. A request rides a
 placement, so a container child carries one too: a title carves a top reserve
 before the nested rule runs, and the rule lays out the remainder; a folded
-strip hides the whole subtree and leaves it zero-height content, keeping its
-entries. Nothing that would paint nothing is published, and nothing inside a
+strip hides the child's own content, leaf or container, and leaves it
+zero-height content, keeping its entries. Nothing that would paint nothing is published, and nothing inside a
 container that is not visible: the bars of a container's children are
 published only while the container itself is. Signals invalid-placements when
 a rule's or a reserve's result cannot be used."
@@ -421,8 +432,11 @@ a rule's or a reserve's result cannot be used."
                (let ((tile (round-rect rect)))
                  (multiple-value-bind (reserve content)
                      (request-reserve request tile)
-                   (push (cons window (leaf-placement (or content rect)
-                                                      visible-p style))
+                   (push (cons window
+                               (leaf-placement (or content rect)
+                                               (content-visible-p visible-p
+                                                                  request)
+                                               style))
                          windows)
                    (values (and visible-p reserve
                                 (bar (bar-request-kind request) window
@@ -437,9 +451,7 @@ a rule's or a reserve's result cannot be used."
                      ;; remainder
                      (multiple-value-bind (carved carved-content)
                          (request-reserve request tile)
-                       (let* ((strip-p (eq (and request (bar-request-kind request))
-                                           :strip))
-                              (inner-visible (and visible-p (not strip-p)))
+                       (let* ((inner-visible (content-visible-p visible-p request))
                               (content-rect (or carved-content rect))
                               (rounded (round-rect content-rect))
                               (active (active-child container history)))

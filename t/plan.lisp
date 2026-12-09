@@ -1082,8 +1082,9 @@ signals invalid-placements naming the rule, and calls the rule never."
                    (bar-forms plan)))))))
 
 (test a-fractional-title-height-rounds-its-shared-edge
-  ;; 15/2 rounds to 8 (halves to even): the bar is rows 20-28 of the tile
-  ;; (10 20 120 60), and the leaf starts on the bar's last row
+  ;; 15/2 rounds to 8 (halves to even): the bar is rows 20-27 of the tile
+  ;; (10 20 120 60), and the leaf starts on the row after it, 28. The height is
+  ;; rounded, not the edge, so the shared edge is an integer row in either case
   (with-rules ((titled))
     (with-rule-functions ((titled (titled-placements 15/2)))
       (is-plan '((a 10 28 120 52))
@@ -1104,33 +1105,62 @@ signals invalid-placements naming the rule, and calls the rule never."
                    (bar-forms plan)))))))
 
 (test tabbed-publishes-one-tab-bar-whose-reserve-is-the-container-entries
+  ;; PHASE-02 clips the painted box to a bar's bounds, so for a :tab the bounds
+  ;; have to be the container's rounded rect and the reserve the strip removed
+  ;; from it: one is not the other
   (let* ((plan (evaluated-plan '(tabbed () a b) :area *wide-area*
                                :style (test-style :bar-height 20)))
          (entry (first (plan-containers plan)))
-         (bars (plan-bars plan)))
-    (is (= 1 (length bars)) "~S" (bar-forms plan))
-    (is (eq :tab (bar-kind (first bars))))
-    (is (eq (plan-tree plan) (bar-subject (first bars))))
+         (tab (first (plan-bars plan))))
+    (is (= 1 (length (plan-bars plan))) "~S" (bar-forms plan))
+    (is (eq :tab (bar-kind tab)))
+    (is (eq (plan-tree plan) (bar-subject tab)))
     ;; the published reserve is the entry's, exactly: not near it
     (is (equal (rect-form (container-entry-reserve entry))
-               (rect-form (bar-reserve (first bars)))))
-    ;; a :tab's bounds are the container's rounded tile, its reserve the strip
-    (is (equal (rect-form (container-entry-rect entry))
-               (rect-form (bar-bounds (first bars)))))
-    (is-false (bar-active-p (first bars)) "the root is no one's active child")))
-
-(test a-tab-bars-bounds-are-the-containers-tile-and-its-reserve-the-strip
-  ;; PHASE-02 clips the painted box to bar-bounds, so for a :tab that has to be
-  ;; the container's rounded rect and not the strip removed from it
-  (let* ((plan (evaluated-plan '(tabbed () a b) :area *wide-area*
-                               :style (test-style :bar-height 20)))
-         (tab (first (plan-bars plan)))
-         (entry (first (plan-containers plan))))
-    (is (eq :tab (bar-kind tab)))
+               (rect-form (bar-reserve tab))))
     (is (equal (rect-form (container-entry-rect entry))
                (rect-form (bar-bounds tab))))
     (is (equal '(0 0 1000 20) (rect-form (bar-reserve tab))))
-    (is (not (equal (rect-form (bar-bounds tab)) (rect-form (bar-reserve tab)))))))
+    (is-false (equal (rect-form (bar-bounds tab)) (rect-form (bar-reserve tab)))
+             "bounds and reserve are distinct rects for a tab bar")
+    (is-false (bar-active-p tab) "the root is no one's active child")))
+
+(test a-title-and-a-shared-tab-bar-coexist-for-the-same-subject
+  ;; a container carries the title its placement requests and, from its own
+  ;; rule, a shared tab bar: the title is carved first, so the tab bar's bounds
+  ;; are the remainder and its reserve the strip cut from that, and the entry's
+  ;; rect is the remainder too. A nested tab bar therefore cannot encroach on
+  ;; its parent's title
+  (with-rules ((titled))
+    (with-rule-functions ((titled (titled-placements 6 :containers t)))
+      (let* ((plan (evaluated-plan (list titled nil (list 'tabbed nil 'b 'c))
+                                   :style (test-style :bar-height 20)))
+             (subject (child-item (first (container-children (plan-tree plan)))))
+             (entry (container-entry-of plan subject)))
+        (is (equal (list (list :title subject '(10 20 120 60) '(10 20 120 6) t)
+                         (list :tab subject '(10 26 120 54) '(10 26 120 20) t))
+                   (bar-forms plan)))
+        (is (equal '(10 26 120 54) (rect-form (container-entry-rect entry)))
+            "the entry's rect is the carved remainder, not the outer tile")
+        (is (equal (rect-form (container-entry-reserve entry))
+                   (rect-form (bar-reserve (second (plan-bars plan)))))
+            "the tab bar holds the entry's reserve")))))
+
+(test a-folded-request-on-an-unshown-placement-publishes-no-bar
+  ;; a placement's visible-p says whether its slot is shown at all; a strip
+  ;; hides the child's own content, not the slot. Pinned so a rule cannot lose
+  ;; every strip by writing (placement rect nil (folded-request))
+  (with-rules ((folder))
+    (with-rule-functions
+        ((folder (lambda (children params rect active)
+                   (declare (ignore params active))
+                   (mapcar (lambda (child)
+                             (declare (ignore child))
+                             (placement rect nil (folded-request)))
+                           children))))
+      (let ((plan (evaluated-plan (list folder nil 'a 'b) :style (test-style))))
+        (is (null (plan-bars plan)) "~S" (bar-forms plan))
+        (is-plan '((a 10 80 120 0 :hidden) (b 10 80 120 0 :hidden)) plan)))))
 
 (test a-shared-bar-is-active-when-its-container-is-its-parents-active-child
   (let* ((plan (evaluated-plan '(share-h () (tabbed () a b) c) :history '(b)
@@ -1205,9 +1235,10 @@ signals invalid-placements naming the rule, and calls the rule never."
                                    :style (test-style)))
              (tree (plan-tree plan)))
         ;; the whole tile is the reserve; each child keeps its entry, hidden,
-        ;; with no content left below the strip
-        ;; a zero-area rect is hidden whatever its visibility, so this is no
-        ;; witness: the next test's entry carries the clause, having no leaf step
+        ;; with no content left below the strip. Evaluation now says the leaf is
+        ;; invisible rather than leaving the leaf step to hide a zero-area rect,
+        ;; though this assertion cannot tell those apart: the container case is
+        ;; the distinguishing one
         (is-plan '((a 10 80 120 0 :hidden) (b 10 80 120 0 :hidden)) plan)
         (is (equal '((:strip a (10 20 120 60) (10 20 120 60) nil)
                      (:strip b (10 20 120 60) (10 20 120 60) t))
