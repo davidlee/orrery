@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 3
+slug = "probe-tmp"
+title = "A ring attached to its window loses every band a bar abuts, and vanishes when the window is hidden"
+record_kind = "evidence"
+status = "confirmed"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+datum = "River's rendering order for a window with decorations is: decorations from get_decoration_below, then window content, then river_window_v1.set_borders, then decorations from get_decoration_above (river-window-management-v1.xml, river_decoration_v1 description); and window hide 'Hides any window borders and decorations as well' (river_window_v1.hide). Orrery's rings are get_decoration_above surfaces, so a ring sits inside its window's node in the global order, while bars are :screen shell surfaces that raise-operations lifts above every tiled window's node. A bar box that overlaps a ring strip therefore hides it, and a folded strip's window is hidden, so its ring is hidden with it. The model is not at fault: for an accordion with the focus on a member, desired-chrome publishes four ring strips whose top picture is (0,0,398,2) in the outer colour and (2,2,394,1) in the inner, positioned over the neighbouring bar's rows. On screen that member's left and right bands show and its top and bottom bands do not."
+provenance = "inspection"
+confidence = "high"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"
+
+[[relation]]
+label = "supports"
+target = "DEC-242"

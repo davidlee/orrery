@@ -261,3 +261,38 @@ verification = [
 ]
 specs        = ["SPEC-001", "SPEC-002", "SPEC-003"]
 requirements = []
+
+[[phase]]
+id        = "PHASE-08"
+name      = "Rings are screen chrome, raised above bars"
+objective = """
+Make the ring a surface the WM can order (DEC-242). A ring strip stops being a
+get_decoration_above of its window, whose z is the window's, and becomes a
+River shell surface with a node at an absolute position, raised after the bars
+and before the floats. The picture the model already computes is unchanged;
+what changes is that a bar can no longer cover the band it abuts, and a folded
+strip's ring exists at all, its window being hidden.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "DEC-242 is accepted and EVD-003 records the protocol rendering order and hide semantics behind it, with the model's own strips as the control, so the phase implements a settled decision rather than choosing one." },
+  { id = "EN-2", text = "The gate is green at the PHASE-07 boundary and the ring's picture is pinned, so a red suite here is attributable to the role change and the picture must be provably untouched." }
+]
+exit_criteria = [
+  { id = "EX-1", text = "Every chrome item's origin is either an absolute screen position or a shadow below its window: a ring strip carries the planned strip rect itself, so no chrome item is created as a decoration above a window and the applier's :window decoration path is gone." },
+  { id = "EX-2", text = "A ring strip is a River shell surface with a node and an empty input region, created, placed by node position and destroyed by the same lifecycle a bar takes, while a shadow stays a decoration below its window." },
+  { id = "EX-3", text = "The raise order is the focused tiled window, then every bar, then every ring, then visible floats, then the selection and swap outlines, so a ring band overlapping a bar paints over that bar's rows and a float still paints over a tiled ring." },
+  { id = "EX-4", text = "A window whose placement is hidden but whose strip is drawn keeps its ring: the four strips are live, placed and painted on the strip's item, and closing the window destroys them." },
+  { id = "EX-5", text = "The ring's picture is unchanged by the change of role: the same bands in the same colours at the same screen rects, and the top strip still gives way to a bar that reaches below the item's first painted row." }
+]
+verification = [
+  { id = "VT-1", expects = "ring strips are placed at their planned screen rects and no item is an origin of the decoration-above form", test_file = "t/chrome.lisp", keywords = ["ring", "screen"], waived = false },
+  { id = "VT-2", expects = "a ring strip is drawn on a shell surface with a node and an empty input region, and a shadow is still a decoration below its window", test_file = "t/chrome-applier.lisp", keywords = ["ring", "shell-surface"], waived = false },
+  { id = "VT-3", expects = "the raise order puts rings after the bars and before the floats and outlines", test_file = "t/chrome-applier.lisp", keywords = ["raise", "ring"], waived = false },
+  { id = "VT-4", expects = "a hidden window whose strip shows keeps four live ring strips, and closing the window destroys them", test_file = "t/chrome-applier.lisp", keywords = ["ring", "close"], waived = false },
+  { id = "VT-5", expects = "the top strip still gives way to a bar reaching below the item's first painted row, and a strip's picture is unchanged", test_file = "t/chrome.lisp", keywords = ["ring", "give-way"], waived = false },
+  { id = "VA-1", expect = "the fill oracle passes, so no seam opens where a ring now paints over a bar", note = "chrome-fills-do-not-overlap plus the headless seam assertion." },
+  { id = "VA-2", expect = "the default-perturbation run is green at the phase boundary (POL-002)" },
+  { id = "VA-3", expect = "the tree compiles and lints with zero warnings at the phase boundary (POL-001)" }
+]
+specs        = ["SPEC-001", "SPEC-002", "SPEC-003"]
+requirements = []

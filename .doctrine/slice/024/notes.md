@@ -611,7 +611,7 @@ mutating `bar-box` to overlap its neighbour fails the seam oracle 52 times.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-10 · audit-handover · 23e9181b
+fresh-as-of: 2026-12-10 · audit-handover · PHASE-08 done
 
 ### Produced
 - PHASE-01..07 done — bars in the model, chrome paints them, a bar per window,
@@ -624,7 +624,15 @@ fresh-as-of: 2026-12-10 · audit-handover · 23e9181b
 - `[selector]` rows for every path the slice touched (PHASE-07)
 - RV-109, RV-110 (design, inquisition) closed; RV-111, RV-112 (implementation,
   code review) — repairs landed and re-reviewed
-- gate 12455 checks / 0 failures, lint 0 (POL-001), `just perturb` green (POL-002)
+- PHASE-08 — rings are screen chrome, raised above bars: a post-audit-handover
+  defect fix the user's look caught (the ring's top and bottom bands were under
+  the neighbouring bars, and a folded strip's ring never appeared at all)
+- DEC-242 — a ring is a raised screen surface with an empty input region;
+  shadows stay decorations below
+- EVD-003 — the protocol's decoration rendering order and `hide` semantics,
+  with the model's own strips as the control
+- gate 12468 checks / 0 failures, `just integration` 1091 / 0, lint 0 (POL-001),
+  `just perturb` green (POL-002)
 
 ### Learned
 - mem.pattern.orrery.green-model-vs-the-picture — oracles prove invariants, not
@@ -636,11 +644,14 @@ fresh-as-of: 2026-12-10 · audit-handover · 23e9181b
   its recorded delta rewritten
 
 ### Open
-- QUE-014 — where a ring meets an adjacent bar: under it or over it
+- QUE-014 — where a ring meets an adjacent bar: under it or over it (answered
+  by DEC-242's role change; reconcile it against the record)
 - give-way among tiled bars is unreachable; the design's equal-subject row and
   its verification row still describe a cut that flush bars cannot produce
 - a folded *container*'s strip names a window directional focus cannot reach
   (clicking it works) — backlog candidate, not minted
+- a ring's 3px band swallows no press now (empty input region); the press
+  reaches the bar underneath. Intended, not witnessed by a test
 - PHASE-02 VT-2 — keyword `bar-seam`; the behaviour is pinned under another name
 - PHASE-07 VT-5 — keyword `default-style`; DEC-048 forbids the test, so the
   clause needs retiring by plan amendment (user's ruling)

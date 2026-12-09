@@ -1,0 +1,11 @@
+Observed while checking the shipped bar picture (SL-024 PHASE-07) against a live concertina.
+
+**The protocol.** In `river-window-management-v1.xml`, `river_decoration_v1`'s description gives the rendering order of a window with decorations: decorations from `get_decoration_below` at the bottom, window content, borders set by `river_window_v1.set_borders`, then decorations from `get_decoration_above` at the top. Relative ordering among decorations is left to the compositor. `river_window_v1.hide` adds: "Hides any window borders and decorations as well." So a decoration's z is the z of its window, and hiding the window hides its decorations.
+
+**The code.** `src/wm/chrome.lisp` `give-chrome-role` gives a `:window` item `river_window_v1.get_decoration_above`, and `src/model/chrome.lisp` `raise-operations` raises the focused tile, then every `:bar` item, then visible floats, then the `:selection`/`:swap` outlines — with the docstring "Rings and shadows are never raised: a decoration moves with its window." A raised bar node therefore outranks the whole window stack beneath it, ring included.
+
+**The consequence, drawn.** In an accordion, the neighbours above and below an item are bars, so the ring's top and bottom 3px bands are covered while its left and right bands show — which is what the screen showed. It is not accordion-specific: any bar that abuts an item hides the ring band along that seam. And a folded strip's window is hidden, so a focused folded strip, which DEC-241 says is "framed the same way, its item being the strip", is framed by nothing at all.
+
+**Control.** The model publishes the strips correctly. Probing `desired-chrome` for `(accordion () a b c)` with the focus on a member returns four ring items per window, the top strip painting `(:fill 0 0 398 2)` in the outer colour then `(:fill 2 2 394 1)` in the inner, and the left/right strips painting 3x20. Whatever is wrong is in the layer the ring is attached to, not in the arithmetic that decides where it goes.
+
+**What it rules out.** No model change can rescue an attached ring: short of not raising bars (which give-way needs, PHASE-06/EX-2) or raising the ringed window above the bars it must stay under, the bands cannot be painted. The ring's role has to change.
