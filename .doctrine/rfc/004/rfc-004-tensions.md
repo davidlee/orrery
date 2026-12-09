@@ -126,6 +126,16 @@ vocabulary until a layer needs one it cannot express.
 
 ## T4 — Which identity does a selection need?
 
+**Closed 2026-12-09 (user: "agree").** A selection's identity is structural: a
+container id within the tree being edited. An occurrence identity is added
+when one container can be realised twice, which is IDE-024, and not before.
+Killed on evidence: "both identities now" (the enumeration below; no command
+needs to know where a container is shown). Kind: current code and path. It
+says nothing final about the ideal once IDE-024 exists; that work reopens the
+question with a second realisation to test against. Lands as IMP-058 (naming
+only) and a note on IDE-024; no spec change. The text below is kept as the
+record of how it was argued.
+
 The current selection is `(window, levels, tree, history)`, applying only when
 window, tree and history are `eq` (`selection.lisp:16-38`), and resolving by
 `nthcdr` over the lineage (`:40-53`). A container can alternately be selected by
@@ -221,9 +231,9 @@ What it shows:
 
 **Ruled (user, 2026-12-09; path).** IMP-058 changes naming only; DEC-069 and
 DEC-083 stand. The lifetime question is IDE-028, to be tried live once the
-selection is named by id. Not ruled: this tension. The enumeration kills
-"both identities now"; what is left is "structural now, an occurrence identity
-when one container is realised twice (IDE-024)".
+selection is named by id. The enumeration kills "both identities now"; what is left is "structural
+now, an occurrence identity when one container is realised twice (IDE-024)",
+and the tension closed on that the same day (see its head).
 
 ## T5 — When is a plan evaluated, and what happens when it fails?
 
@@ -731,7 +741,7 @@ All ten are coupled except T4, and the couplings decide the sitting:
 - **T10 after T1 and after T9's interface question.** A derived node is a node;
   and the operation interface must not assume displayed membership is writable
   before anything derives membership.
-- **T4 independently.** It is about existing code, needs no new mechanism, and is
+- **T4 independently; closed 2026-12-09.** It is about existing code, needs no new mechanism, and is
   the one tension a reviewer can settle by enumeration alone.
 - **T7 anytime, T8 after IMP-105.**
 

@@ -63,3 +63,12 @@ Embedding is not expressible in river-workspace-v1 and need not be. The host
 is the active workspace. Whether an embedded context is also marked active is
 open; the state is per workspace, so several active ones in a group are
 representable.
+
+## Owed to RFC-004 T4 (2026-12-09)
+
+T4 closed with a selection's identity being structural: a container id within
+the tree being edited (IMP-058). That holds while a container is realised
+once. Embedding a context in several hosts realises its containers more than
+once, so this item owes the occurrence identity: which host leaf a selection,
+an outline or a drag means. Reopen T4's question here, with a real second
+realisation to test against.
