@@ -413,6 +413,46 @@ different tree.")
   (is (equal '(share-v () b (share-h () a (c 3) d))
              (form-after (named-form :column-in-row) 'b 'move-up))))
 
+;;; move and root-only-refused-p report why nothing moved
+
+(defun command-refusals (form focus command &key area)
+  "The refusals COMMAND, run on a WM built from FORM and FOCUS, signals,
+muffled, oldest first."
+  (let ((wm (command-wm form focus :area area))
+        (refusals '()))
+    (handler-bind ((refusal (lambda (condition)
+                              (push condition refusals)
+                              (muffle-warning condition))))
+      (run-command wm command))
+    (nreverse refusals)))
+
+(test move-returns-why-nothing-moved
+  (is (equal '(:inadmissible :along-axis share-h)
+             (run-command (command-wm (named-form :flat-row) 'c) #'move :right)))
+  (is (equal '(:no-candidate)
+             (run-command (command-wm '(share-h () a) 'a) #'move :right)))
+  (is (null (run-command (command-wm (named-form :flat-row) 'b) #'move :right))))
+
+(test move-refuses-a-root-only-root-and-still-returns-the-stop
+  (let ((wm (command-wm '(run-h () a w) 'w))
+        (refusals '()))
+    (let ((stop (handler-bind ((refusal (lambda (condition)
+                                          (push condition refusals)
+                                          (muffle-warning condition))))
+                  (run-command wm #'move :top))))
+      (is (equal '(:inadmissible :root-only run-h) stop))
+      (is (= 1 (length refusals)) "expected one refusal, got ~S" refusals)
+      (is (search "run-h" (princ-to-string (first refusals)))))))
+
+(test set-rule-and-group-refuse-a-root-only-rule
+  ;; a plain warning would leave the socket answering :done
+  (dolist (case (list (cons *row-with-a-column* (lambda () (set-rule 'run-h)))
+                      (cons '(share-h () a b c) (lambda () (group :right 'run-h)))))
+    (let ((refusals (command-refusals (car case) 'b (cdr case)
+                                      :area *plan-area*)))
+      (is (= 1 (length refusals)) "~S: ~S" (cdr case) refusals)
+      (is (search "run-h" (princ-to-string (first refusals)))))))
+
 ;;; move: the invoking seat's history and *entry-policy*
 
 (defparameter *entry-form* '(share-h () a (share-v () b c d) e)

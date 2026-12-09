@@ -44,12 +44,15 @@ plan."
         (edit-tree (current-cell)
                    (lambda (tree) (apply function tree window arguments)))))))
 
+(defun refuse-root-only (rule)
+  "Refuse: RULE is allowed only at a cell's root, and nothing changed."
+  (refuse "orrery: ~(~A~) is allowed only at a cell's root; nothing changed." rule))
+
 (defun root-only-refused-p (rule root-p)
-  "True, after a warning, when RULE is root-only and the container it is aimed
+  "True, after a refusal, when RULE is root-only and the container it is aimed
 at is not a cell's root (ROOT-P false)."
   (when (and (rule-root-only-p rule) (not root-p))
-    (warn "orrery: ~(~A~) is allowed only at a cell's root; nothing changed."
-          rule)
+    (refuse-root-only rule)
     t))
 
 (defun next-rule (rule root-p)
@@ -289,23 +292,26 @@ container sibling is outlined, with the focus on its most recent window."
 (defun edit-through-seat-selection (edit)
   "Edit the current cell's tree by EDIT, a function of the current seat's
 selection, the tree, the seat's focus and its stored history that returns
-(values new-tree kept-selection). The new tree goes to the cell; the kept
-selection, standing against the tree the cell stored (RSK-011), to the seat.
-Nothing while a float has the focus."
+(values new-tree kept-selection result). The new tree goes to the cell; the
+kept selection, standing against the tree the cell stored (RSK-011), to the
+seat; RESULT is returned. Nothing while a float has the focus."
   (unless (float-focused-p)
     (let ((seat (current-seat))
           (cell (current-cell))
-          (kept nil))
+          (kept nil)
+          (result nil))
       (let ((tree (edit-tree cell
                              (lambda (tree)
-                               (multiple-value-bind (new-tree selection)
+                               (multiple-value-bind (new-tree selection value)
                                    (funcall edit (seat-selection seat) tree
                                             (seat-focus seat cell)
                                             (seat-stored-history seat))
-                                 (setf kept selection)
+                                 (setf kept selection
+                                       result value)
                                  new-tree)))))
         (when seat
-          (setf (seat-selection seat) (selection-in-tree kept tree)))))))
+          (setf (seat-selection seat) (selection-in-tree kept tree)))
+        result))))
 
 (defun edit-selected-container (fn &optional predicate)
   "Apply FN, container to container, to the container the current seat's
@@ -322,14 +328,15 @@ Without a seat, edits the root."
 (defun edit-selected-item (function &rest arguments)
   "Edit the tree to (FUNCTION tree item . ARGUMENTS), ITEM being the current
 seat's selected item, and keep the selection on ITEM (DEC-158, DEC-176).
-Nothing without a selected item."
+Return FUNCTION's second value, or nil without a selected item."
   (edit-through-seat-selection
    (lambda (selection tree focus history)
      (let ((item (selected-item selection tree focus history)))
        (if item
-           (let ((new-tree (apply function tree item arguments)))
-             (values new-tree (selection-of item new-tree focus history)))
-           (values tree selection))))))
+           (multiple-value-bind (new-tree stop)
+               (apply function tree item arguments)
+             (values new-tree (selection-of item new-tree focus history) stop))
+           (values tree selection nil))))))
 
 (defun edit-command-container (fn target target-p)
   "With TARGET-P, apply FN to the container TARGET names (DEC-020); the edit
@@ -514,12 +521,20 @@ siblings, or climbs to the nearest ancestor with a place beside the subtree it
 left, or, with no place, wraps the root. An item carried into a container
 across its axis lands where *ENTRY-POLICY* says, judged by the invoking seat's
 focus history. A float has no tree to move in, so on one SIDE is the direction
-its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT)."
+its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT).
+Return TREE-MOVE's stop: nil when an outcome was taken, else (:no-subject),
+\(:no-candidate) or (:inadmissible CONSTRAINT RULE). Only a root-only refusal
+says so, as a refusal; the others are silent, so a held key does not speak."
   (if (float-focused-p)
-      (nudge-float (focused-window) side *resize-step*)
-      (edit-selected-item #'tree-move side
-                          :history (seat-focus-history (current-seat) (current-cell))
-                          :entry-policy *entry-policy*)))
+      (progn (nudge-float (focused-window) side *resize-step*)
+             nil)
+      (let ((stop (edit-selected-item
+                   #'tree-move side
+                   :history (seat-focus-history (current-seat) (current-cell))
+                   :entry-policy *entry-policy*)))
+        (when (eq :root-only (second stop))
+          (refuse-root-only (third stop)))
+        stop)))
 
 (defun split (side)
   "Hint that the current cell's next new window goes on SIDE of the focused

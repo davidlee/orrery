@@ -250,18 +250,26 @@ ancestor whose beside handler has a place towards SIDE. Nil when none has."
                    (replace-children ancestor
                                      (with-item placed holder-child vacated))))))))
 
+(defun wrap-constraint (rule side)
+  "The constraint of RULE that refuses a wrap on SIDE, nil when its traits
+admit one: :no-axis when RULE has no axis to cross, else :along-axis when SIDE
+runs along the axis, else :root-only when a wrap would nest RULE (DEC-222). In
+that order, so a rule with more than one is named by the first."
+  (let ((axis (rule-axis rule)))
+    (cond ((null axis) :no-axis)
+          ((axis-step axis side) :along-axis)
+          ((rule-root-only-p rule) :root-only))))
+
 (defun wrap-root (lineage child side)
   "The root of LINEAGE, (P . above), with CHILD, a member of P, taken out and
 its item placed beside the whole arrangement on SIDE: a new root of SIDE's
 side-rule holding the old root and the item, both at weight 1, the item first
-for :left and :top. P is the root or any container below it. Nil when the
-root's rule has no axis, when SIDE runs along it, when the rule is root-only
-(a wrap would nest it; DEC-222), or when the old root without the item holds
-no window. Not normalised."
+for :left and :top. P is the root or any container below it. Nil when
+WRAP-CONSTRAINT names a constraint or the old root without the item holds no
+window. Not normalised."
   (let* ((root (car (last lineage)))
-         (rule (container-rule root))
-         (axis (rule-axis rule)))
-    (when (and axis (null (axis-step axis side)) (not (rule-root-only-p rule)))
+         (rule (container-rule root)))
+    (unless (wrap-constraint rule side)
       (let ((old-root (vacate lineage child)))
         (when (tree-windows old-root)
           (container (side-rule side)
@@ -274,24 +282,33 @@ no window. Not normalised."
 siblings, into a sibling container, or, as (:replace CHILDREN ENTRY), with the
 parent's children and its rule's params entry rebuilt; with no step, it climbs
 to the nearest ancestor with a place beside the subtree it left; with neither,
-it wraps the root, a new root of SIDE's rule beside the whole arrangement, when
-the root's rule has an axis that SIDE runs across, is not root-only, and another
-window remains.
-INPUTS (:history, :entry-policy) go to the handlers unread. TREE itself when
-WINDOW is absent or nothing has a place for it; a type error when WINDOW is nil
-or :root; an error when a (:replace …) answer loses or duplicates a child."
+it wraps the root, a new root of SIDE's rule beside the whole arrangement.
+Return (values TREE STOP): STOP nil when an outcome was taken, else why not:
+\(:no-subject) when WINDOW is not in TREE, (:no-candidate) when no other window
+would remain beside it (judged before the root's rule), and (:inadmissible
+CONSTRAINT RULE) when the root's RULE refuses the wrap, CONSTRAINT from
+WRAP-CONSTRAINT.
+INPUTS (:history, :entry-policy) go to the handlers unread. TREE itself with
+STOP when nothing has a place for WINDOW; a type error when WINDOW is nil or
+:root; an error when a (:replace …) answer loses or duplicates a child."
   (check-type window tree-window)
   (let ((lineage (rest (lineage tree window))))
-    (or (and lineage
-             (let* ((parent (first lineage))
-                    (child (find-child (container-children parent) window))
-                    (answer (apply (rule-handler (container-rule parent) :step)
-                                   parent child side inputs))
-                    (moved (if answer
-                               (replant lineage
-                                        (step-result parent child answer side
-                                                     inputs))
-                               (or (climb-beside lineage child side inputs)
-                                   (wrap-root lineage child side)))))
-               (and moved (normalise moved))))
-        tree)))
+    (if (null lineage)
+        (values tree '(:no-subject))
+        (let* ((parent (first lineage))
+               (child (find-child (container-children parent) window))
+               (answer (apply (rule-handler (container-rule parent) :step)
+                              parent child side inputs))
+               (moved (if answer
+                          (replant lineage
+                                   (step-result parent child answer side inputs))
+                          (climb-beside lineage child side inputs))))
+          (if moved
+              (values (normalise moved) nil)
+              (let ((wrapped (wrap-root lineage child side))
+                    (rule (container-rule (car (last lineage)))))
+                (cond (wrapped (values (normalise wrapped) nil))
+                      ((tree-windows (vacate lineage child))
+                       (values tree (list :inadmissible
+                                          (wrap-constraint rule side) rule)))
+                      (t (values tree '(:no-candidate))))))))))

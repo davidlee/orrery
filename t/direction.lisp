@@ -502,6 +502,46 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
   (let ((tree (tree-of (named-form :flat-row))))
     (is (eq tree (tree-move tree 'absent :right)))))
 
+(defun move-stop (form window side &rest inputs)
+  "TREE-MOVE's second value for the tree FORM, WINDOW and SIDE, with INPUTS:
+why nothing moved, nil when an outcome was taken."
+  (nth-value 1 (apply #'tree-move (tree-of form) window side inputs)))
+
+(test tree-move-of-an-absent-window-stops-with-no-subject
+  (is (equal '(:no-subject) (move-stop (named-form :flat-row) 'absent :right))))
+
+(test tree-move-of-a-lone-window-stops-with-no-candidate
+  ;; the premise comes before admissibility: no other window remains, whatever
+  ;; the root's rule
+  (is (equal '(:no-candidate) (move-stop '(share-h () a) 'a :right)))
+  (is (equal '(:no-candidate) (move-stop '(run-h () a) 'a :top))))
+
+(test tree-move-of-a-container-holding-every-window-stops-with-no-candidate
+  ;; under a root that refuses the wrap and under one that admits it
+  (dolist (case '(((tabbed () (share-v () a b)) :left)
+                  ((share-h () (share-v () a b)) :top)))
+    (let* ((tree (tree-of (first case)))
+           (item (child-item (first (container-children tree)))))
+      (multiple-value-bind (moved stop) (tree-move tree item (second case))
+        (is (eq tree moved))
+        (is (equal '(:no-candidate) stop))))))
+
+(test tree-move-at-the-end-of-a-share-h-root-stops-along-its-axis
+  (is (equal '(:inadmissible :along-axis share-h)
+             (move-stop (named-form :flat-row) 'c :right))))
+
+(test tree-move-across-a-root-with-no-axis-stops-with-no-axis
+  (is (equal '(:inadmissible :no-axis master-stack)
+             (move-stop '(master-stack () m w) 'w :right))))
+
+(test tree-move-at-the-edge-of-a-root-only-root-stops-with-root-only
+  (is (equal '(:inadmissible :root-only run-h)
+             (move-stop '(run-h () a w) 'w :top))))
+
+(test tree-move-that-takes-an-outcome-stops-with-nil
+  (is (null (move-stop (named-form :flat-row) 'b :right)) "a step")
+  (is (null (move-stop (named-form :flat-row) 'b :top)) "a wrap"))
+
 (test tree-move-of-nil-is-a-type-error
   (let ((window nil))
     (signals type-error
