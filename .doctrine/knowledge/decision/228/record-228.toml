@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 228
+slug = "a-shadow-layer-is-the-border-box-thrown-by-an-offset-then-grown-less-the-border-box"
+title = "A shadow layer is the border box thrown by an offset, then grown, less the border box"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = ["chrome", "shadow"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-023's shadow prototype, for IMP-119. The shipped float shadow draws each layer as the border box moved by D right and down, less the box. The user's look notes, 2026-12-09, in order: the inner layer stuck out past the outer one at the bottom-left and top-right corners, which stopped the shadow feeling like it had depth; then, with the layers grown, the ends at those corners were 100% flush with the border edges, no offset; then, with the shadow thrown by (2 6), the right band stood 2 px off the ring with 2 px of shadow showing and the bottom band was gone."
+choice = "A layer is the border box thrown by the offset (x y), then grown by D right and down, less the border box. The right strip starts at the box's right edge, y below its top, and is x + D wide, reaching D below the bottom; the bottom strip starts x right of the box's left edge, at the box's bottom edge, and is y + D deep, absent when the box is narrower than the throw. Every layer starts at the thrown box, so the ends stay shared across layers and a layer lies inside every larger one. The throw is two non-negative integers; a negative throw leaves the thrown box outside the border box and two strips no longer cover the shadow, so it is not built."
+alternatives = ["The box moved by D", " less the box (as shipped): each layer's strips begin D px in from the corners", " a larger layer further in than a smaller one", "The box grown by D with no throw: the ends are flush with the border edges", "The box thrown", " then cut by the thrown box rather than the border box: opens a gap of the throw between the box and its band", " and on a tile throws the band out of the tile's clip", "Throw then grow on all four sides", " which feathers the ends: its outer layer would start x - D from the left edge", " flush or further out", " the opposite of what was asked"]
+rationale = "Three look notes, each on the build the previous one asked for. Grown, the right strip starts at the box's top edge and the bottom strip at its left, so a layer nests inside every larger one. Thrown, the ends stand in from the left and top edges, and the depth grows with the throw (x + D, y + D). Cut by the border box, each strip lies against the box along one edge, so on a tile, where the shadow has only half the gap beyond the box, a band that starts past that clip is not cut away whole."
+consequences = ["The throw also sets the depth: raising it to inset the ends makes the shadow deeper", " on floats only", " since a tile's shadow is clipped (DEC-227)", "A box narrower than the throw casts no bottom strip", "The throw lives in orrery.model::*shadow-offset* and the config handle's :offset until the style value has room for it", "How thickness is expressed beside the throw in one style value is open (QUE-012)", "The ends are hard edges and the layers stack in one colour: no feather", " no softness"]
+decided_by = "user"
+decided_on = "2026-12-09"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-023"

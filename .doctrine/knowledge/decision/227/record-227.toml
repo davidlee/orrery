@@ -1,0 +1,37 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 227
+slug = "a-gapped-tiles-shadow-is-clipped-to-its-own-tile"
+title = "A gapped tile's shadow is clipped to its own tile"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = ["chrome", "plan", "shadow"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-023's shadow prototype, for IMP-119. A float casts a two-strip shadow below it (SL-016, DEC-184); a tile with a gap casts none. A tile's shadow would fill the gap around it, and the gap is shared with its neighbours, so an unclipped shadow lands on the neighbour's ring or content, and its look would depend on stack order and on whether the style offset exceeds the gap share."
+choice = "A tile's strips are intersected with leaf-outset of its placement: the shadow fills exactly the room the gap gives it, at most the gap share deep (ceil(inner-gap / 2) right and bottom, floor(inner-gap / 2) left and top). With inner-gap 0 the tile is its own border box and no shadow item is made, so no offset, however large, reaches a neighbour. Floats stay unclipped: they lie above everything."
+alternatives = ["Unclipped tile shadows: the look depends on stack order and on the offset against the gap share", "(b) clip against the other windows' border boxes", " so the shadow fills the whole gap and never touches a neighbour's ring or content: rect subtraction", " and care where a diagonal neighbour's ring meets a strip", "(c) a shadow surface under every window (river_node_v1 place_below", " protocol v7)", " so it shows wherever nothing covers it: z-order rather than geometry", " per-render ordering", " and orrery uses only place_top today", "A shadow scaled to the gap share: its size would vary with the gap"]
+rationale = "The user's read, 2026-12-09: (a) is enough, thick shadows are not wanted today; (c) is likely the most correct and the intended API but not motivating yet. Clipping is simpler than (b) and says what it means: the gap, not the style offset, sets the depth."
+consequences = ["A tile's shadow is at most half the gap deep", " so the look step decides whether half the gap reads as depth", "With inner-gap 0 a tile casts none", "leaf-outset inverts leaf-placement only up to round-rect", " so a tile's clip may sit a pixel off the true tile (not corrected)", "(b) and (c) stay open if thicker shadows are wanted later"]
+decided_by = "user"
+decided_on = "2026-12-09"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-023"
+
+[[relation]]
+label = "shapes"
+target = "IMP-119"

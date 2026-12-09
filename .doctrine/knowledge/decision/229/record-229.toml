@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 229
+slug = "a-tiles-shadow-is-cut-by-every-placed-tab-bar-a-floats-shadow-is-whole"
+title = "A tile's shadow is cut by every placed tab bar; a float's shadow is whole"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = ["chrome", "shadow", "tab-bar"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-023's shadow prototype. The overlap oracle chrome-fills-do-not-overlap (DEC-225) found, on the shipped seed, a tile's shadow painting over a tab bar: a window top inside a bar's outer band (ISS-006) has a tile whose top lies above the bar's lower edge, so the tile's right strip ran into the bar."
+choice = "A tile's strips are cut by every placed bar's box, as well as by its own tile. A strip keeps its rect; its picture holds the fills that remain (box-minus, cut-box). A float's strips are not cut: a float lies above everything."
+alternatives = ["Leave the shadow whole and rely on stack order (the bar is raised above chrome: a shadow would show through wherever the bar is not opaque)", "Cut a float's shadow by the bars too (a float above a bar keeps its shadow whole", " as today)"]
+rationale = "The oracle states that no two chrome fills share a pixel, layers of one shadow excepted; a shadow under a bar is the same defect the oracle exists to catch, and a strip's rect must stay a rect, so the picture carries the cut."
+consequences = ["box-minus and cut-box are new pure functions in src/model/chrome.lisp", " pinned by a pixel-set property", "A strip may be cut to nothing", " and then no item is made for it", "Cut pieces keep the shadow's colour and the strip's key", " so a bar appearing or moving redraws the strip"]
+decided_by = "agent"
+decided_on = "2026-12-09"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-023"

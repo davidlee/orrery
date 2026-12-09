@@ -1,0 +1,31 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 12
+slug = "how-does-the-style-value-express-a-shadows-thickness-beside-its-throw"
+title = "How does the style value express a shadow's thickness beside its throw?"
+record_kind = "question"
+status = "open"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = ["chrome", "shadow", "style"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+question = "The end-state style value is :shadow ((x y) opacity colour) (SL-023's D2): one offset pair. The geometry the user approved needs two quantities, a throw (x y) and a growth D per layer (DEC-228). What does the one pair mean for thickness: is the pair the throw and thickness a second value, or is the pair the reach and the ends inset derived from it?"
+why_matters = "Promotion is designed from D2 and D3. As written, the pair would be built as the moved box's offset, the geometry D7 rejected, or the promoter discovers the gap late. The prototype carries the throw in orrery.model::*shadow-offset* and keeps the layers in the shipped (offsets colour) value, so neither answer is forced yet."
+answer      = ""
+answered_by = ""
+answered_on = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-023"

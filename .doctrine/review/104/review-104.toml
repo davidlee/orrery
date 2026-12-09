@@ -1,0 +1,362 @@
+id    = 104
+slug  = "sl-023-shadow-prototype-keeper-or-not"
+title = "SL-023 shadow prototype: keeper or not"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "reviewer"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-023"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Expected the design's end state (D2/D3) to describe the geometry that was built and approved; observed D3 still specifies the moved-box strips D7 rejected, and D2's single (x y) cannot express the approved throw plus layer thickness"
+detail = """
+Expected: the design record a promotion is built from to describe the geometry the prototype actually draws, and its style shape to be able to express the look the user approved.
+
+Observed, in .doctrine/slice/023/design.md:
+
+- D3 (lines 70-76): "`shadow-strip-rects` takes `(dx dy)` and returns up to two strips: the moved box's x-range outside the border box's, across the moved height (`:right` or `:left`); then the border box's x-range across the moved y-range outside the border box's (`:bottom` or `:top`). The two are disjoint and together are the moved box less the border box, pixel for pixel".
+- D7 (line 92): a layer is "the border box grown by D right and down, less the border box — **not** the box moved by D, as shipped". D9 (line 121): "A thrown layer is cut by the border box, not by the thrown box".
+- The code follows D7/D8/D9 (src/model/chrome.lisp:350-361): `(:right (+ bx bw) (+ by oy) (+ ox d) (+ bh d))`, `(:bottom (+ bx ox) (+ by bh) (max 0 (- bw ox)) (+ oy d))`.
+
+So D3's text tells a promotion to build the form D7 rejected, and the property it names ("the moved box less the border box") is not the property the tests check (t/chrome.lisp:1193-1207 checks the box thrown and then grown).
+
+D2's shape (line 56) is `:shadow ((x y) opacity colour)` — one pair. The built formula needs two quantities: a throw `(ox oy)` and a growth `d` per layer. Verified at @: `(shadow-strip-rects (rect 7 11 100 50) 6 '(2 4))` answers `((:right 107 15 8 56) (:bottom 9 61 98 10))` — a right band 8 px wide (2 + 6) reaching 6 px below the box's bottom edge. The same pair under D3's words answers a right band 2 px wide ending at the moved box's bottom. The look the user approved (throw, then per-layer growth, cut by the border box) is not expressible in the shape the design says promotion will adopt, and nothing in D2 says what the one pair would mean for thickness.
+
+Consequence: promotion is designed from this text; it would build the rejected geometry or discover the gap late. This is a design-record defect, not a code defect — the code matches D7/D8/D9.
+
+Suggestion: rewrite D3's stated strip property to match D7/D8/D9 (thrown by (x y), grown by D, cut by the border box), and add to D2 that the single pair does not yet say how thickness is expressed — an open question for the promotion design, not a patch.
+"""
+disposition = "fix-now"
+response = """
+Fixed in place. design.md D3 now states the property the code has and the tests check: the border box thrown by (dx dy), grown by D right and down, less the border box, with :right from the box's right edge y below its top, x + D wide, reaching D below the bottom, then :bottom from x right of the left edge, y + D deep, absent when the box is narrower than the throw; the negative-throw limit is stated as D8 states it. D2 gained the open question the finding asked for: one pair gives only the throw, and how thickness is expressed is for the promotion design (minted as QUE-012). The code-impact table now names :offset, :bounds/:cuts, the caller's bars, the bar-cut tests and the properties' stated shadow. Checked by reading: D3's words and shadow-strip-rects (src/model/chrome.lisp:351-366) agree, and t/chrome.lisp:1220-1257 checks the grown and thrown forms.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Fixed in place. design.md D3 now states the property the code has and the tests check: the border box thrown by (dx dy), grown by D right and down, less the border box, with :right from the box's right edge y below its top, x + D wide, reaching D below the bottom, then :bottom from x right of the left edge, y + D deep, absent when the box is narrower than the throw; the negative-throw limit is stated as D8 states it. D2 gained the open question the finding asked for: one pair gives only the throw, and how thickness is expressed is for the promotion design (minted as QUE-012). The code-impact table now names :offset, :bounds/:cuts, the caller's bars, the bar-cut tests and the properties' stated shadow. Checked by reading: D3's words and shadow-strip-rects (src/model/chrome.lisp:351-366) agree, and t/chrome.lisp:1220-1257 checks the grown and thrown forms.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Expected D6's bar-cut machinery to be pinned by a test that fails when it breaks; observed two mutations of it leave all 11909 checks green"
+detail = """
+Expected: "A tile's shadow never paints over a tab bar" (D6, design.md:84-90) — a named objective of the slice — to be enforced by a test that goes red when the machinery behind it breaks.
+
+Observed, verified by running the suite on the mutated source in .worktrees/shadow-proto (both runs: "Did 11909 checks. Pass: 11909 (100%) Fail: 0", exit 0):
+
+1. src/model/chrome.lisp:414-415 `(unless floating-p bars)` changed to `bars` — every float's shadow is now notched by every bar. No test fails. The user would see bites out of a float's shadow wherever a bar lies under it (bars are not only at the output's top (t/fixtures/plans.lisp:47, `*dropped-bar-tree*`, has an inner bar under an outer one), and a float's box is the user's).
+2. src/model/chrome.lisp:78-95 `box-minus` with its two beside-the-cut bands removed — a strip cut by a bar narrower than itself loses its sides. No test fails.
+
+Why nothing catches it:
+
+- Every deterministic shadow test uses a style with `bar-height` 0 (`shadow-style` → `test-style`, t/chrome.lisp:1165), so `cuts` is nil and `cut-box` degenerates to `(list box)` everywhere. The one test with both bars and a shadow (t/chrome.lisp:1400-1410) compares kinds only.
+- The overlap oracle cannot see missing pixels: `fill-overlap-defect` (t/fixtures/plans.lisp:239-254) only reports two fills that share a pixel.
+- The property's only deterministic reach of "a window top inside a bar's outer band" carries no shadow: `give-way-exemplar-plans` (t/fixtures/plans.lisp:57-60) uses `barred-style` → `test-style`, which appends `:float-shadow nil` (t/fixtures/styles.lisp:21), so at t/properties.lisp:1103-1116 the oracle runs on plans with zero shadow fills.
+
+So D6 rests on random trials of an oracle that is blind to the failure mode, and `box-minus`/`cut-box` — new pure functions with a documented claim — are reached by no deterministic test at all.
+
+Suggestion: a direct pixel-set test of `box-minus`/`cut-box` (the pieces are disjoint, lie in the box, and together are the box less the cut); a test on a barred plan whose tile's shadow meets a bar (no shadow pixel inside a placed bar, and at least one pixel taken by a bar, so it cannot pass vacuous); a test that a float's shadow is whole under bars.
+"""
+disposition = "fix-now"
+response = """
+Three tests now pin the bar cut, and every mutation of it is red. t/chrome.lisp: a-tiles-shadow-never-paints-over-a-tab-bar (a tile's strip meeting a bar keeps its rect and its picture loses the bar's pixels), a-floats-shadow-is-whole-under-a-tab-bar (a float's strips are not cut), and box-minus-and-cut-box-leave-the-box-less-the-cuts-and-nothing-else (the pure functions, by pixel set: every pixel of the box less the cuts is drawn exactly once). Mutations run in the workspace: a float's shadow cut by the bars gives 3 failures, all in a-floats-shadow-is-whole-under-a-tab-bar; :cuts nil for tiles gives 3 failures in a-tiles-shadow-never-paints-over-a-tab-bar and turns the overlap oracle red too; box-minus without its beside pieces turns box-minus-and-cut-box-... red. just test: 11974 checks, all passing; just lint: 0 warnings; just perturb: all pass.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Three tests now pin the bar cut, and every mutation of it is red. t/chrome.lisp: a-tiles-shadow-never-paints-over-a-tab-bar (a tile's strip meeting a bar keeps its rect and its picture loses the bar's pixels), a-floats-shadow-is-whole-under-a-tab-bar (a float's strips are not cut), and box-minus-and-cut-box-leave-the-box-less-the-cuts-and-nothing-else (the pure functions, by pixel set: every pixel of the box less the cuts is drawn exactly once). Mutations run in the workspace: a float's shadow cut by the bars gives 3 failures, all in a-floats-shadow-is-whole-under-a-tab-bar; :cuts nil for tiles gives 3 failures in a-tiles-shadow-never-paints-over-a-tab-bar and turns the overlap oracle red too; box-minus without its beside pieces turns box-minus-and-cut-box-... red. just test: 11974 checks, all passing; just lint: 0 warnings; just perturb: all pass.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "Expected a shadow strip to be planned only when it has area, and a throw outside its documented domain to be refused; observed the prototype dropped main's both-axes guard and checks neither"
+detail = """
+Expected: `shadow-strip-rects` to keep only strips with area, as it did on main, and `*shadow-offset*` — documented as "both non-negative integers" (src/model/chrome.lisp:346-349) — to be refused outside that domain.
+
+Observed:
+
+- main's version kept a strip only `(and (plusp width) (plusp height))` (/workspace/orrery/src/model/chrome.lisp:322). The prototype keeps it unless the width is zero (src/model/chrome.lisp:357-359), and the height `(+ oy d)` is never checked.
+- Evaluated at @: `(shadow-strip-rects (rect 7 11 100 50) 1 '(0 -3))` → `((:right 107 8 1 51) (:bottom 7 61 100 -2))` — a strip 2 px high. `(shadow-strip-rects (rect 7 11 100 50) 6 '(-10 0))` → `((:right 107 11 -4 56) (:bottom -3 61 110 6))` — a strip of width -4, and a bottom strip that starts 10 px left of the box and is 10 px wider than it.
+- A strip without a positive width and height is refused at draw (`chrome-side` is `(integer 1 32767)`, src/wm/chrome.lisp:39-41; `buffer-layout` signals; `apply-chrome` warns per operation), so it is absent every render.
+- `(shadow-strip-rects box 6 '(0))` and a nil `*shadow-offset*` both signal from `destructuring-bind` in the model, in `desired-chrome`, above `apply-chrome`'s per-operation handler — the render is abandoned rather than the bad strip.
+
+Not reachable through the shipped config, whose handle validates two non-negative integers (~/.config/orrery/init.lisp:125-127). Reachable by setting `orrery.model::*shadow-offset*` by hand, which is how the prototype was tuned, and promotion inherits the unguarded special unless the style value checks it.
+
+Suggestion: restore the both-axes guard, refuse a throw that is not two non-negative integers with an error naming the slot and the value, and pin both with a test.
+"""
+disposition = "fix-now"
+response = """
+Both are in. shadow-strip-rects (src/model/chrome.lisp:357-366) keeps main's both-axes guard (a strip is kept only when its width and its height are positive) and refuses a throw that is not two non-negative integers, naming the offending value; the check covers nil, a non-integer, a negative axis, a one-element and a three-element list. a-throw-outside-its-domain-is-refused (t/chrome.lisp:1250) checks each of those plus a nil *shadow-offset*. It uses fiveam's bare signals, as the rest of the suite does: wrapped in (is ...) the is-bound variable is left unused, which is a style-warning under POL-001. The finding observed the code before the guard was restored; it is restored in the workspace.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Both are in. shadow-strip-rects (src/model/chrome.lisp:357-366) keeps main's both-axes guard (a strip is kept only when its width and its height are positive) and refuses a throw that is not two non-negative integers, naming the offending value; the check covers nil, a non-integer, a negative axis, a one-element and a three-element list. a-throw-outside-its-domain-is-refused (t/chrome.lisp:1250) checks each of those plus a nil *shadow-offset*. It uses fiveam's bare signals, as the rest of the suite does: wrapped in (is ...) the is-bound variable is left unused, which is a style-warning under POL-001. The finding observed the code before the guard was restored; it is restored in the workspace.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Expected the property suite to state its shadow premise and to reach a shadow meeting a bar deterministically; observed both properties inherit make-style's default shadow unstated, and the fixed bar exemplars cast none"
+detail = """
+Expected: the generators to state the style they test, and the named non-luck coverage (DEC-225) to reach the invariant's hard shape with a shadow present.
+
+Observed:
+
+- `gen-style` (t/properties.lisp:777-793) says "built with MAKE-STYLE (never from the default)" and passes no `:float-shadow`, so every generated style casts `((3 6) "#00000014")` from `make-style`'s default (src/model/style.lisp:148); `gen-chrome-style` keeps it through `style-with`.
+- The reach guards (t/properties.lisp:1129-1136) count plans with bars, giving way, band-inside tops and dropped bars. None counts a plan that drew a shadow.
+- The fixed exemplars (`give-way-exemplar-plans`, t/fixtures/plans.lisp:57-60) use `barred-style` → `test-style`, which appends `:float-shadow nil` (t/fixtures/styles.lisp:21): the oracle's deterministic reach of "a window top inside a bar's outer band" never meets a shadow.
+- Neither property binds `*shadow-offset*` (whole-repo grep: only t/chrome.lisp:1280 and 1342), so D8/D9's claim that a throw cannot move a strip out of its tile, or into a bar, rests on two fixed tests (t/chrome.lisp:1239-1247, 1339-1344) with no bars.
+
+Consequence: if the shipped default shadow ever becomes nil — plausible, since the notes record that it reads "close to invisible" — every shadow assertion in both properties becomes vacuous while staying green.
+
+Suggestion: have `gen-style` state its own `:float-shadow`; add a reach guard counting plans that drew a shadow; build the exemplars under a shadow-casting barred style; bind a random non-negative throw inside `chrome-fills-do-not-overlap`.
+"""
+disposition = "fix-now"
+response = """
+The properties now state their shadow. gen-style draws a float shadow (layers and an opaque black) and the bar exemplars cast one, so the overlap oracle sees shadows meeting bars instead of inheriting make-style's default unsaid; the invariants assert a reach guard (a shadow strip meets a bar), so the clause cannot go vacuous; the random throw is exercised through *shadow-offset*, bound per trial. Mutation check: :cuts nil for tiles turns chrome-fills-do-not-overlap red (run! 'properties returns NIL on the default seed). Seeds 1, 2, 3, 5, 6, 7 and 8 are green at 300 trials each; seed 4 fails on a camera property that never reads the shadow, filed as ISS-030.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The properties now state their shadow. gen-style draws a float shadow (layers and an opaque black) and the bar exemplars cast one, so the overlap oracle sees shadows meeting bars instead of inheriting make-style's default unsaid; the invariants assert a reach guard (a shadow strip meets a bar), so the clause cannot go vacuous; the random throw is exercised through *shadow-offset*, bound per trial. Mutation check: :cuts nil for tiles turns chrome-fills-do-not-overlap red (run! 'properties returns NIL on the default seed). Seeds 1, 2, 3, 5, 6, 7 and 8 are green at 300 trials each; seed 4 fails on a camera property that never reads the shadow, filed as ISS-030.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "Expected notes.md to record the look of the D9 build and its verdict; observed it says the build is not yet looked at, though the user looked at it and approved it the same day"
+detail = """
+Expected: plan step 4 (plan.md:42-45) — "What the screen says goes in `notes.md`, with the settings that produced it" — to be met for the build under review.
+
+Observed: `.doctrine/slice/023/notes.md:95` ends the second look with "D9 cuts by the border box instead. Not yet looked at.", and line 91 leaves "Whether a tile's shadow reads as depth is still open."
+
+In the nested session on the D9 build the user reported the shadow "just needs to be indented 1px more on each side (left and top)", then asked for more opacity, then: "ok lgtm, i'll fiddle with it when it's on main." The D9 build — the code under review — has therefore been looked at and approved.
+
+The settings are not recorded anywhere: the offset was raised by 1 from whatever was live (the notes' second look had throw (2 6), the REPL value at the time was not captured), and the opacity was raised to one of the values suggested (0.2 / 0.35 / 0.5) — which is not known to the reviewer. A fresh agent reading the notes would conclude the run's central question is unanswered.
+"""
+disposition = "fix-now"
+response = """
+notes.md, "Looking at it, nested", now records the third look (the D9 build, the code under review): the user's notes in order, and the verdict "ok lgtm, i'll fiddle with it when it's on main." It also records what is known of the settings and says plainly what is not: layers (4 8); the throw raised by 1 on each axis from (2 6), so (3 7); the opacity raised from 0.4 to one of 0.2, 0.35 or 0.5, set in the live session's REPL and not captured. The config's float-shadow handle still carries its defaults, so a fresh session starts from the shipped look.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+notes.md, "Looking at it, nested", now records the third look (the D9 build, the code under review): the user's notes in order, and the verdict "ok lgtm, i'll fiddle with it when it's on main." It also records what is known of the settings and says plainly what is not: layers (4 8); the throw raised by 1 on each axis from (2 6), so (3 7); the opacity raised from 0.4 to one of 0.2, 0.35 or 0.5, set in the live session's REPL and not captured. The config's float-shadow handle still carries its defaults, so a fresh session starts from the shipped look.
+"""
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "Expected the run's named deliverables at the decision point; observed the notes' three closing sections and the slice's Summary and Follow-Ups are empty, the reaches are prose only, and neither status has moved"
+detail = """
+Expected, per PROTOTYPE.md: step 2 ("Set the slice `started` and move it by hand"), "What makes it work" ("Deliberate rather than missed" is a section in the notes; the notes end with a reviewer's brief; each reach recorded is a candidate item) and step 8 (a `## Harvest` manifest, a DEC for each choice, a QUE for each unprobed question, the outcome on the backlog items it served).
+
+Observed:
+
+- notes.md:97 `## Deliberate rather than missed`, :99 `## Reviewer's brief`, :101 `## Harvest` — all empty.
+- slice-023.md:33 `## Summary`, :35 `## Follow-Ups` — empty.
+- slice-023.toml:4 `status = "plan"`; backlog-119.toml:8 `status = "triaged"`.
+- The reaches — `orrery.model::*shadow-offset*` (design.md:111-113) and the config handle `float-shadow ... :offset` — are described in prose, not recorded as candidate items. The third channel, `shadow-strip-rects`'s `&optional offset` (src/model/chrome.lisp:350; passed only from t/chrome.lisp:1189, 1232, 1237), is recorded nowhere and is absent from design.md's code-impact table (lines 178-188).
+
+Consequence: the decision the user is about to make has no harvest to inherit; whichever exit is chosen, the next unit starts from a half-written record.
+"""
+disposition = "fix-now"
+response = """
+The deliverables are at the decision point. notes.md: "Deliberate rather than missed" names the unreserved ring over the shadow, the properties' reserved-only generator, the stacked layers and hard ends, the non-negative throw, and the unit suite's budget (5.4 s here, 5.2 s on main); "Reviewer's brief" gives the blast radius, RV-104's findings and what a promoter must decide; "Harvest" lists the choices, the open questions, the three reaches as candidate items, the backlog outcomes and the memory. slice-023.md: Summary and Follow-Ups are written. The reaches are recorded in the notes: orrery.model::*shadow-offset*, the config handle's :offset, and shadow-strip-rects's :offset, which no production call passes; the last is also in design.md's code-impact table. Statuses moved: SL-023 plan -> started, IMP-119 triaged -> started. Records minted: DEC-227, DEC-228, DEC-229, QUE-012, QUE-013, ISS-030, mem.pattern.orrery.nested-look-session.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The deliverables are at the decision point. notes.md: "Deliberate rather than missed" names the unreserved ring over the shadow, the properties' reserved-only generator, the stacked layers and hard ends, the non-negative throw, and the unit suite's budget (5.4 s here, 5.2 s on main); "Reviewer's brief" gives the blast radius, RV-104's findings and what a promoter must decide; "Harvest" lists the choices, the open questions, the three reaches as candidate items, the backlog outcomes and the memory. slice-023.md: Summary and Follow-Ups are written. The reaches are recorded in the notes: orrery.model::*shadow-offset*, the config handle's :offset, and shadow-strip-rects's :offset, which no production call passes; the last is also in design.md's code-impact table. Statuses moved: SL-023 plan -> started, IMP-119 triaged -> started. Records minted: DEC-227, DEC-228, DEC-229, QUE-012, QUE-013, ISS-030, mem.pattern.orrery.nested-look-session.
+"""
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "Expected the slice's scope to state what the run did; observed a non-goal the built code contradicts and a scope item deferred without the scope saying so"
+detail = """
+Expected: the slice's own scope record to match the run (PROTOTYPE.md: "Corrections go where they falsified something, immediately").
+
+Observed:
+
+- slice-023.md:31, non-goal: "Changing what a float's shadow looks like beyond the new style shape." The run changed it: D7 (design.md:92-100) ends "This changes the float shadow too", D8 throws it and D9 cuts it by the border box; notes.md:44-45 says the same; a float's strips come from the same thrown, grown, border-box-cut formula as a tile's (src/model/chrome.lisp:363-395, called from 414-416 with nil bounds and nil cuts).
+- slice-023.md:23, scope item 3: "Offsets of either sign." D3 is deferred to promotion and D8 says "Non-negative only for now" (design.md:115-117); design §7 lists `src/model/style.lisp` as "none — D2 and D3 deferred". The scope list still carries item 3 as an objective.
+"""
+disposition = "fix-now"
+response = """
+slice-023.md's scope now matches the run. The non-goal "Changing what a float's shadow looks like beyond the new style shape" is struck, and the Summary says why: the float's shadow changed with D7 to D9, which is what the user's look notes asked for and was approved by eye. Scope item 3 reads "Offsets of either sign - deferred to promotion (D3). The prototype builds non-negative throws only (D8)."
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+slice-023.md's scope now matches the run. The non-goal "Changing what a float's shadow looks like beyond the new style shape" is struck, and the Summary says why: the float's shadow changed with D7 to D9, which is what the user's look notes asked for and was approved by eye. Scope item 3 reads "Offsets of either sign - deferred to promotion (D3). The prototype builds non-negative throws only (D8)."
+"""
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Expected the shadow to take its inputs as its siblings do; observed shadow-strips recomputes the placed bars its caller already has, and two signatures take same-shaped positional optionals"
+detail = """
+Expected: the new shadow code to mirror the ring and bar code it sits beside in `desired-chrome`, and its signatures to be unambiguous.
+
+Observed in src/model/chrome.lisp:
+
+- `desired-chrome` (651-653) binds `(placed-bars plan)` and passes it to `ring-strips` and `tab-bars`; `shadow-strips` (407) calls `(placed-bars plan)` again for the same plan, every render.
+- `window-shadow-strips` (363) takes `&optional bounds cuts` — a box and a list of boxes in adjacent positions, so the two can be swapped without a type error; `ring-strips` (317) takes its bars as a named parameter.
+- `shadow-strip-rects` (350) — exported (src/packages.lisp:124) — takes `&optional offset`, which no production call passes: only the tests at t/chrome.lisp:1189, 1232, 1237. The pure function carries a parameter for its tests, distinct from the global it otherwise reads.
+
+Suggestion: `(shadow-strips plan size-of &optional (bars (placed-bars plan)))` with `desired-chrome` passing its `bars`; `&key bounds cuts` on `window-shadow-strips`; `&key offset` on `shadow-strip-rects`.
+"""
+disposition = "fix-now"
+response = """
+All three signatures are as suggested. shadow-strips takes (plan size-of &optional (bars (placed-bars plan))) and desired-chrome passes the bars it already binds for ring-strips and tab-bars; window-shadow-strips takes &key bounds cuts; shadow-strip-rects takes &key offset. The finding observed the code before these were changed; they are in the workspace.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+All three signatures are as suggested. shadow-strips takes (plan size-of &optional (bars (placed-bars plan))) and desired-chrome passes the bars it already binds for ring-strips and tab-bars; window-shadow-strips takes &key bounds cuts; shadow-strip-rects takes &key offset. The finding observed the code before these were changed; they are in the workspace.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "nit"
+title = "Expected the overlap oracle to exempt only the layers of one shadow that stack by design; observed it exempts any two shadow strips of one window, including a layer's own right and bottom strips"
+detail = """
+Expected: `stacked-shadow-layers-p` (t/fixtures/plans.lisp:231-237) to exempt what its docstring says — "layers of one window's shadow, which stack by design".
+
+Observed: it compares kind and window only. The key is `(:shadow window layer edge)` (src/model/chrome.lisp:31-34), so the layer is available and unused: a layer's own right and bottom strips are exempted too.
+
+Consequence: a geometry that owned the corner twice within one layer — a visible double-darkening — would pass `chrome-fills-do-not-overlap`. Today's same-layer strips are disjoint by construction (verified by evaluation), so this weakens the oracle rather than hiding a present defect.
+
+Suggestion: also compare `(third key)` with `(third other-key)`.
+"""
+disposition = "fix-now"
+response = """
+stacked-shadow-layers-p (t/fixtures/plans.lisp:231) now exempts only two strips of different layers of one window's shadow: the two strips of one layer must not share a pixel either. A layer's right strip spans the box's height plus D, and its bottom strip starts at the box's bottom edge, so they meet along an edge and never overlap when the code is right; the oracle now says so.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+stacked-shadow-layers-p (t/fixtures/plans.lisp:231) now exempts only two strips of different layers of one window's shadow: the two strips of one layer must not share a pixel either. A layer's right strip spans the box's height plus D, and its bottom strip starts at the box's bottom edge, so they meet along an edge and never overlap when the code is right; the oracle now says so.
+"""
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "nit"
+title = "Expected a gapped tile's shadow to be visible wherever no ring is reserved; observed an unreserved ring paints over the shadow's leading columns, and the oracle's generator cannot draw one"
+detail = """
+Expected: with D1's "every visible tile with area casts a shadow", a tile's shadow to show in its gap share whatever rings the style draws.
+
+Observed:
+
+- `border-box` grows a placement by `reserved-width` (src/model/plan.lisp:287-291) while rings are drawn out to `rings-width` (src/model/style.lisp:204-212), so an unreserved ring occupies `[placement + reserved, placement + rings-width)`.
+- Each strip starts at the border box's edge (`(+ bx bw)`, `(+ by bh)`, src/model/chrome.lisp:358-359), i.e. in exactly those columns; a ring is a `:window` decoration (src/model/chrome.lisp:309) and the shadow `:window-below` (src/model/chrome.lisp:386), so the ring paints over it.
+- With an unreserved ring as deep as the gap share, a tile's shadow is never visible. `hit-rect` grows by every ring (src/model/plan.lisp:712-718), so those pixels are the window's own.
+- `gen-chrome-style` removes unreserved rings by construction (t/properties.lisp:1023), so the property never draws one.
+
+Main's own test calls the overlap intended for hit testing (t/plan.lisp:1586-1588: "a ring not reserved is drawn outside the border box, over the shadow: the window owns every pixel of its border"). This is that behaviour reaching tiles, not a contradiction — worth a line in the notes' deliberate edges, since a promoted style may well use an unreserved focus ring.
+"""
+disposition = "tolerated"
+response = """
+Recorded as a deliberate edge, not corrected: notes.md, "Deliberate rather than missed", gives the mechanism (border-box grows by reserved-width, rings are drawn to rings-width, a ring is a :window decoration over the shadow's :window-below one), the consequence (with an unreserved ring as deep as the gap share a tile's shadow is never visible), and the reason it stands (the window owns those pixels: hit-rect grows by every ring, and main's t/plan.lisp test says a ring not reserved is drawn over the shadow). The properties' gen-chrome-style keeping to reserved rings is recorded as deliberate too, since exempting ring-over-shadow would weaken the oracle. The question is minted as QUE-013 and listed in the slice's Follow-Ups, so a promoted style meets it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = """
+Recorded as a deliberate edge, not corrected: notes.md, "Deliberate rather than missed", gives the mechanism (border-box grows by reserved-width, rings are drawn to rings-width, a ring is a :window decoration over the shadow's :window-below one), the consequence (with an unreserved ring as deep as the gap share a tile's shadow is never visible), and the reason it stands (the window owns those pixels: hit-rect grows by every ring, and main's t/plan.lisp test says a ring not reserved is drawn over the shadow). The properties' gen-chrome-style keeping to reserved rings is recorded as deliberate too, since exempting ring-over-shadow would weaken the oracle. The question is minted as QUE-013 and listed in the slice's Follow-Ups, so a promoted style meets it.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

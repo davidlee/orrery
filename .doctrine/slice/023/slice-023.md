@@ -20,7 +20,8 @@ of hit state. No backlog item covered it before IMP-119.
 1. A visible tile with area casts a shadow, clipped to its own tile; a float
    casts its own as it does now.
 2. `:shadow ((x y) opacity colour)` replaces `:float-shadow`.
-3. Offsets of either sign.
+3. Offsets of either sign — **deferred to promotion** (D3). The prototype
+   builds non-negative throws only (D8).
 4. Hit state unchanged, proven by tests on both sides.
 
 ## Non-Goals
@@ -28,8 +29,26 @@ of hit state. No backlog item covered it before IMP-119.
 - Soft or blurred shadows: a picture is `:fill` and `:text` steps only.
 - Per-window shadows (IMP-033's rules), shadows under tab bars, a shadow on a
   zoomed window.
-- Changing what a float's shadow looks like beyond the new style shape.
 
 ## Summary
 
+A prototype run, in the `shadow-proto` workspace. A tile with a gap casts a
+shadow clipped to its own tile and cut by every placed tab bar; the shadow is
+thrown by an offset before its layers grow it, and each layer is cut by the
+border box (D7–D9). Hit state, the style value and the applier are untouched:
+D2 and D3 are deferred to promotion. `just gate` and `just perturb` are green,
+and the look was approved by eye in a nested session (notes, "Looking at it").
+Reviewed in RV-104.
+
+The float's shadow changed with D7–D9, which the scope's non-goals had ruled
+out ("Changing what a float's shadow looks like beyond the new style shape").
+The change is what the user's look notes asked for, and was approved by eye;
+the non-goal is struck rather than kept.
+
 ## Follow-Ups
+
+- The style value: how a throw and a thickness are expressed in one value
+  (QUE-012), replacing `orrery.model::*shadow-offset*` and the config handle's
+  `:offset`.
+- An unreserved focus ring hides a tile's shadow (QUE-013).
+- ISS-030: the camera property fails on a zero-width recent tile.

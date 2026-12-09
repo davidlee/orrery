@@ -1,0 +1,31 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 13
+slug = "does-an-unreserved-focus-ring-hide-a-tiles-shadow-and-does-that-matter"
+title = "Does an unreserved focus ring hide a tile's shadow, and does that matter?"
+record_kind = "question"
+status = "open"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = ["chrome", "ring", "shadow"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+question = "border-box grows a placement by reserved-width while rings are drawn out to rings-width, so an unreserved ring occupies the columns where a tile's shadow strips start, and the ring (a :window decoration) paints over the shadow (:window-below). With an unreserved ring as deep as the gap share a tile's shadow is never visible. Should a promoted shadow style start its strips outside every ring, or is the ring owning those pixels the intended look?"
+why_matters = "A promoted style may well use an unreserved focus ring, and then the feature the slice exists for is invisible on tiles. The window owns those pixels today (hit-rect grows by every ring, and main's t/plan.lisp test says a ring not reserved is drawn over the shadow), so the shadow starting outside the rings would need a decision about what a ring is for."
+answer      = ""
+answered_by = ""
+answered_on = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-023"
