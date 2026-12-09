@@ -52,3 +52,18 @@ tried live.
 It needed one internal reach (`master-stack-entry`, to delegate the sideways
 cases) and a slot-by-slot rebuild of the traits, because `rule-traits` has no
 "these traits, with this slot replaced". Both are gaps.
+
+## Lived with, briefly (user, 2026-12-09)
+
+- The master entry "works good now", live.
+- Dissolving the layout by moving everything out and cycling windows "can put
+  it into 'interesting' states, like a MS with a nested MS".
+- Verdict: "still an improvement", and "still better than just 'computer says
+  no'". What it highlights is the need for better observability (IDE-009) and
+  for unwrapping an outlined container (IMP-121), not a reason to refuse the
+  wrap.
+
+So DEC-175's dissolve concern is real and was reproduced, and the user's
+present weighing is that reachable odd states plus the means to see and repair
+them beat a refusal. This is evidence for revisiting DEC-175. It is not the
+revision.

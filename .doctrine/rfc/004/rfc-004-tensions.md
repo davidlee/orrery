@@ -593,6 +593,12 @@ put the window last, where the master frame was expected. That is the rule's
 own `:entry` answer, and a config replaced it by redeclaring the rule's traits:
 the layout row's resolution cell is extensible in practice, as claimed, at the
 cost of one internal reach and a slot-by-slot copy of the traits.
+After more use the user reached odd states (a master-stack nested in a
+master-stack) and still judged the wrap "better than just 'computer says no'":
+what the states call for is seeing the structure (IDE-009) and unwrapping a
+container (IMP-121). For this tension that is a data point about refusals in
+general: a refusal that protects structure was valued less than an outcome
+plus the means to inspect and undo it.
 
 **What a report must carry (for ISS-029).** That nothing changed is already
 visible: every no-op returns the tree itself. Why needs three things the run
