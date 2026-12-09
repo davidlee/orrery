@@ -29,6 +29,18 @@ Confirmed for F-2's feasibility: the virtual pointer manager is created by river
 
 New: F-6, the latched last-wins interaction slot, which sec-05's "queue" wording obscures."""
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Third pass: verification of every remaining code-adjacent claim in sec-02 to sec-07. All read in this tree.
+
+Confirmed as written: the plan carries STYLE (src/model/plan.lisp defstruct) so "chrome uses the style carried by the shown plan" holds; bar-key is (:bar id) with a non-null check (src/model/chrome.lisp:36); container-entry carries a single RESERVE slot (plan.lisp:117); the shipped cycle is *rules* '(master-stack share-h share-v overlay tabbed) (src/wm/cell.lisp:25), so "after tabbed" is the end of that list; resize climbs to the nearest ancestor whose rule's :move-edge handler takes the edge and a nil handler passes it up (src/model/resize.lisp:5-7,131,142), which is exactly the convention sec-03 invokes, and "claim as a no-op" is a distinct, implementable answer rather than a restatement of it; *property-trials* is 300 and the oracle already counts plan kinds (plans-with-bars, plans-with-shadows) in the idiom sec-06 prescribes (t/properties.lisp:1083-1094); scripts/time-tests.lisp exists.
+
+Confirmed and sharpened: chrome-operations compares content and origin only (src/model/chrome.lisp), so sec-05's reconcile change is genuinely required, not decorative; wl-region-add is available and the harness already records set-input-region and region-add requests (t/chrome-headless.lisp:786-810), which is F-7; resolve-rule accepts an internal symbol because it uses find-symbol plus fboundp (src/wm/restore.lisp:38-53), which is F-8.
+
+No claim in the drafting was found false. Two findings added, both about what the verification can and cannot prove."""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-024"
 
@@ -190,6 +202,60 @@ role = "responder"
 disposition = "design-wrong"
 route = "review"
 response = "Section 5 now states River holds one latched interaction per seat (Seat.zig:766-775, read at 879, cleared at 988); a later hit or a touch overwrites the slot, so nothing upstream is a queue. The WM records the latest named surface per seat and acts on it during manage; a second event before manage replaces the first, and the handler reads no pointer position or button state. Section 6's applier row adds two cases: two strip events for one seat before manage expand the later strip and leave the earlier folded; a strip event with no preceding pointer motion or button (as touch delivers it) expands its child. Also from F-2 follow-up: sections 5 and 7 name the one build change the headless witness needs, adding fixtures/pointer to the chrome-headless component in orrery.asd. The virtual-pointer binding already exists (t/fixtures/pointer.lisp; virtual-pointer-reaches-the-wm passes), so the raiser's note that injection needs a new binding does not hold."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "The compositor row conflates what the harness can already observe with what needs a pointer"
+detail = """
+sec-06's Compositor row asks one case to prove two different things: "One bare-button press hits the actual rendered active window +N strip, expands the labelled child, and leaves the seam filled. Keep this case with the existing headless chrome harness."
+
+The region half is already observable there, and cheaply. t/chrome-headless.lisp:786-810 defines *set-input-region* and *region-add* and empty-input-region-problems, which reads the request record for a surface's region and reports what breaks it — the same problems-function idiom the rest of that file uses for negative controls. Building the region is supported too: src/wm/chrome.lisp:229-232 already creates a wl_region, sets it and destroys it, and wl-region-add is exported by the client (already named as a constant in the harness). So "a strip's region is its placed box, and it follows the box when the bar is moved or resized" is a suite case today, with no pointer.
+
+Only the routing half needs a pointer: that river, given that region, emits shell_surface_interaction naming the surface. That is what F-2 prices.
+
+Required: split the row. Region, target and their continuity in the applier suite; the routed press as either the injected case or the by-hand demonstration. As one line, the observable half is hostage to the half that needs a compositor."""
+disposition = "design-wrong"
+route = "review"
+response = "Partly stale: the single 'Compositor' row it quotes was already split under F-2 — region, target and continuity sit in sec-06's applier row, and only the routed press is in the Headless River row (an injected virtual-pointer case, not a by-hand demonstration). Sharpened anyway: the applier row now states a targeted strip's committed region is its placed box and follows fold, move, resize and open; the Headless River row checks the strip's committed region against its placed box before the press, with a problems function generalised from empty-input-region-problems (t/chrome-headless.lisp:801), so a failed witness separates region from routing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "Partly stale: the single 'Compositor' row it quotes was already split under F-2 — region, target and continuity sit in sec-06's applier row, and only the routed press is in the Headless River row (an injected virtual-pointer case, not a by-hand demonstration). Sharpened anyway: the applier row now states a targeted strip's committed region is its placed box and follows fold, move, resize and open; the Headless River row checks the strip's committed region against its placed box before the press, with a problems function generalised from empty-input-region-problems (t/chrome-headless.lisp:801), so a failed witness separates region from routing."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "nit"
+title = "The v0 restore case passes on an internal symbol, so it does not pin the export that sec-03 requires"
+detail = """
+sec-03 says "Export it through the model and public packages". sec-04 says the old pair resolves because the built-in is "reachable through ORRERY", and sec-06 pins "A literal v0 save resolves and folds with the prototype absent".
+
+Resolution does not test reachability in the sense that matters. src/wm/restore.lisp:38-53 resolves a saved name with find-symbol in the named package and then requires fboundp, that it is not a macro and not a special operator. find-symbol returns internal symbols, so ("ORRERY" "ACCORDION") resolves against ORRERY::ACCORDION — an unexported symbol — and the restore case goes green while the public interface DEC-223 promises is absent. A user command that selects the built-in through its public symbol would then fail at read time, which is exactly the config case sec-04 says to keep working.
+
+Required: one line in the Ordinary titles or State transitions row pinning that the symbol is external, or have the restore fixture read the name through the public package rather than a literal string pair."""
+disposition = "design-wrong"
+route = "review"
+response = "Confirmed: resolve-rule (src/wm/restore.lisp:38-53) uses find-symbol, which accepts internal symbols. sec-06's State transitions row now pins that accordion is external in the model package and in ORRERY, independent of the v0 restore case."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "Confirmed: resolve-rule (src/wm/restore.lisp:38-53) uses find-symbol, which accepts internal symbols. sec-06's State transitions row now pins that accordion is external in the model package and in ORRERY, independent of the v0 restore case."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
