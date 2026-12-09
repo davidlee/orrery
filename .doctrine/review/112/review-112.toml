@@ -1,0 +1,67 @@
+id    = 112
+slug  = "design-revision-bars-fill-their-band-one-height-one-border-the-ring-outside-the-item"
+title = "Design revision: bars fill their band, one height, one border, the ring outside the item"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "adversarial"
+responder = "author"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Read the revised sec-02, sec-03 and sec-06 against the code that has to implement them (plan.lisp's request-reserve/leaf-placement, chrome.lisp's bar-box/bar-ring-fills/window-ring-strips) and against the figure the user settled. One contradiction found and fixed: the ring's give-way would have cut itself on the window's own bar. Checked and left as written: one height for every bar kind; the border drawn last inside the box, so a seam is one line; a barred item taking no leaf inset; the ring unreserved so focus changes colours only; the shipped bar height settling to the fixtures' 20; and the four evidence rows that pin each of them."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-024"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "The ring's give-way relation now contradicts the item it frames"
+detail = """
+sec-02 keeps DEC-233's give-way ("A previous bar applies to the same subject or to an item inside that subject's subtree") and says windows rings use the same relation, then defines a window's item as its client *together with its own bar* and puts the ring round that rect.
+
+The two rules collide. A window's own title reaches below the item's first painted row and its subject IS the window, so "the same relation" cuts the ring's top strip by the very bar it is meant to frame. An implementer following the prose literally gets a ring with no top edge on every titled window — the one case the change exists for.
+
+The prose must say what the implementation needs: the item's own bars are not among the bars its ring gives way to, since they lie inside the item already. Containers that hold the window, and bars outside the item's tile, keep the relation unchanged.
+
+Also unstated: whether the give-way top to test against is the item's first row (the bar's top) or the client's. It should be the item's, since that is the rect the ring is drawn round."""
+disposition = "fix-now"
+route = "control"
+response = """
+Fixed in sec-02 (revision 76, materialised at 77). Two sentences added to the give-way paragraph:
+
+- "Window rings use the same relation, judged from the item's first row, and never against the window's own bars: those lie inside the item the ring frames, so a titled window keeps all four of its edges while a bar outside its tile still cuts the ring's top."
+
+So the relation now says both things the reviewer found missing: the top it is judged from is the item's first row, and the window's own bars are excluded from the set. PHASE-07's exit criteria will carry the case (a titled window's ring keeps its top edge; a parent's title still cuts a nested item's ring)."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """
+Fixed in sec-02 (revision 76, materialised at 77). Two sentences added to the give-way paragraph:
+
+- "Window rings use the same relation, judged from the item's first row, and never against the window's own bars: those lie inside the item the ring frames, so a titled window keeps all four of its edges while a bar outside its tile still cuts the ring's top."
+
+So the relation now says both things the reviewer found missing: the top it is judged from is the item's first row, and the window's own bars are excluded from the set. PHASE-07's exit criteria will carry the case (a titled window's ring keeps its top edge; a parent's title still cuts a nested item's ring)."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Read the materialised design.md at revision 77: the give-way paragraph now carries both clauses (judged from the item's first row; never against the window's own bars), and sec-06's "The ring and the item" row pins the case. The prose no longer contradicts itself."""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

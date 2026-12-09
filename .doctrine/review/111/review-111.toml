@@ -1,0 +1,71 @@
+id    = 111
+slug  = "design-review-of-sl-024"
+title = "design review of SL-024"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = false
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The pass covers the revised design of SL-024: sec-02 (bar boxes, one height, the border, flush items, the ring round the item), sec-03 (the accordion reading one bar height, the border colour) and sec-06 (four new evidence rows: bar boxes, bar picture, the ring and the item, flush items). Each clause was read against the code that must implement it and against the figure the user settled; one contradiction was found (the ring's give-way) and fixed in the same pass."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-024"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "The ring's give-way relation contradicted the item it frames"
+detail = """
+sec-02 kept DEC-233's give-way ("a previous bar applies to the same subject or to an item inside that subject's subtree") and said windows rings use the same relation, then defined a window's item as its client *together with its own bar*, with the ring round that rect.
+
+The two rules collide: a window's own title reaches below the item's first painted row and its subject IS the window, so the relation cuts the ring's top strip by the very bar it frames — no top edge on every titled window, the one case the change exists for. The prose also did not say which row the give-way top is judged from.
+
+Fixed in sec-02 at revision 76 (materialised 77): the relation is judged from the item's first row and never against the window's own bars, so a bar outside the item's tile still cuts the ring's top while the item's own bar does not. sec-06's "The ring and the item" row pins it."""
+disposition = "fix-now"
+response = """Fixed in sec-02 at revision 76 (materialised 77): the ring's give-way is judged from the item's first row and never against the window's own bars, so a titled window keeps all four edges while a bar outside its tile still cuts the ring's top. sec-06's "The ring and the item" row pins it and PHASE-07's exit criteria carry the case."""
+route = "control"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Fixed before the pass concluded, so the finding records the round rather than an open defect. sec-02 now says: "Window rings use the same relation, judged from the item's first row, and never against the window's own bars: those lie inside the item the ring frames, so a titled window keeps all four of its edges while a bar outside its tile still cuts the ring's top." Rule after this one now derives the ring's rect from the item and excludes bars whose subject is the window itself."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the materialised design.md at revision 77 and against the code the rule has to be expressed in (chrome.lisp's window-ring-strips, which already filters bars by whether they hold the window and must additionally skip the window's own). RV-112 carries the same finding; it stays as the scratch ledger of this round."
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Reopened only to attach the route the advance gate requires; the repair itself stands as verified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """Fixed in sec-02 at revision 76 (materialised 77): the ring's give-way is judged from the item's first row and never against the window's own bars, so a titled window keeps all four edges while a bar outside its tile still cuts the ring's top. sec-06's "The ring and the item" row pins it and PHASE-07's exit criteria carry the case."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-verified after the reopen: the design text at revision 77 carries the clause, the route records it as a control on PHASE-07."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

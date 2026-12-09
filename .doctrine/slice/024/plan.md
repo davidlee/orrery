@@ -25,6 +25,7 @@ The plan takes that move in six phases, each ending green:
 | 04 | `src/model/style.lisp`, `src/model/plan.lisp` | Ordinary titles opt in (carved in evaluation); the three non-tab faces become independent settings. |
 | 05 | camera, zoom, restart | The list survives translation, maximisation, fullscreen and a v0 save. |
 | 06 | `src/wm/chrome.lisp`, `src/river/river.lisp` | A press on a strip expands its child, witnessed against headless River. |
+| 07 | `src/model/chrome.lisp`, `plan.lisp`, `style.lisp` | The painted picture: a bar fills its band at one height, one 1px border inside it, the ring round the item. |
 
 ## Sequencing & Rationale
 
@@ -63,6 +64,19 @@ before the press (EX-6), so "the press did not arrive" separates from "the regio
 was wrong", and the two-event and touch rows (EX-5) pin River's latched slot
 before the witness runs. The timing evidence (VA-1) sits here because this is
 the phase that adds runtime.
+
+**Why the picture is a phase of its own (07).** PHASE-01–06 built the
+machinery the design reasoned about: bars allocated in evaluation, strips that
+take a press. None of them made the drawing match the model, because design and
+code disagreed about what a bar's box is. PHASE-07 is that correction, taken
+after the user looked at a promoted build and said what was wrong with it: bars
+inset inside their bands left an eight-pixel gap between neighbours, a title
+painted two pixels past its seam over the ring above the client, the focused bar
+was 24 high against the strips' 14, and the ring framed the client alone. It is
+last because it depends on everything above it — the strip, the title and the
+shared tab bar all have to exist before "one height" means anything — and it is
+one phase because the box, the border, the inset and the ring are one picture:
+changing any of them alone makes the seams worse, not better.
 
 ## Notes
 

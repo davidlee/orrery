@@ -517,3 +517,74 @@ found one genuine gap and one thin test:
 
 `just gate` at this point: 12412 checks, 0 failures, lint 0 warnings;
 `just perturb`: pass.
+
+## PHASE-07: the flush model lands, and two rules it made unreachable
+
+`src/model/chrome.lisp` now frames the item: a window's item is its own bar's
+published tile bounds when it has one, else its placement rect; the style's
+rings are drawn outside it, innermost first, so they take no space and paint
+over whatever lies beyond. A bar is its reserve at the tile's full width, one
+height the style's `:bar-height`, with a 1px inner border drawn last.
+
+Corrections found on the way (all in `src/model/`):
+- the strip picture was handed the plan's windows rather than the placed
+  windows, so a window's own bar never cut its ring (`strip-fills` now reads
+  placed bars and cuts every band on the top strip, reserving none);
+- `giving-way-edge` returned the intersection of two different units (a window
+  rect and a bar rect) and gave a nonsense `:rect` to the float branch, which
+  then treated an empty rect as "cut everything"; the two cases are now one
+  function pair over the placed bars outside the item, and the float branch
+  takes the float rect alone;
+- `window-item-rect` returned the leaf outset instead of the bar's tile bounds,
+  inflating every unreserved ring by the gap shares (92 → 56 failures once
+  corrected);
+- `placement-rect` is read off the placement rather than recomputed from
+  `(leaf-outset placement …)`; for a window with its own bar they now differ,
+  and the placement *is* the flush tile;
+- a bar's `placer` and `bounds` are set inside `applied-bars` from the
+  container's placed tile, so they exist before anything asks for them.
+
+Directional focus now reads the item, not the placement: `PLAN-ITEM-RECTS` is
+the one reader of "what the picture shows" — a window's own shown bar (its tile
+bounds, so a folded leaf's strip is an item) else its visible placement — and
+`plan-neighbour` uses it for both its candidates and its starting rect. Before
+this, a folded leaf was invisible with zero height, so `focus :top`/`:bottom`
+could not cross an accordion's items at all. The component order is now
+`chrome` before `neighbour`.
+
+Two rules the flush model leaves without a witness:
+
+1. **Give-way is unreachable for tiled trees.** A bar's reserve is its tile's
+   top band and the content begins at that band's lower edge, so a nested bar's
+   planned top equals the bar-above's lower edge and DEC-224/233's
+   *strictly-below* test is never satisfied. Bars abut instead — which is the
+   design's stated claim for this geometry. The relation is still live for a
+   ring: an item whose first painted row lies below a bar's lower edge (a float
+   over a bar) still gives way. The design's verification row "Equal-subject
+   give-way cuts a nested bar" is therefore stale; it now reads as abutment,
+   with the ring case carrying the relation. Reconcile should say so.
+2. **The tab separator's colour and the 1px border's position inside a tab bar
+   are implementation choices the design does not name.** A shared tab bar now
+   draws tabs and separators under the border, so the separator is full-height
+   and the border crosses it; the separator takes the inner ring's width and the
+   focused ring's colour. Tests pin both. Design has no sentence for either —
+   the reconcile list carries it.
+
+Two more left open by this phase:
+
+3. **A folded container's strip names a window focus cannot reach.** The strip
+   belongs to the container entry, and the window it names sits inside a hidden
+   entry: invisible, with no bar of its own. Clicking a strip already activates
+   the window it names, so directional focus onto one is a gap rather than a
+   defect — the design does not state it. Candidate for a backlog item at
+   reconcile.
+4. **Bars paint over a float's rings.** Chrome is one list in plan order, so a
+   bar drawn after the float covers the float's ring band; nothing orders chrome
+   globally. The fill oracle cannot see this (it compares chrome items with each
+   other, and a ring under a bar is not an overlap of boxes). Whether the ring
+   should reach under a bar, or stop at it, is a design question — reconcile.
+
+Coverage note: with the give-way relation unreachable among tiled bars, two
+tests carry it — the float exemplar's cut and one chrome ring test. Mutating
+`giving-way-edge` to nil fails exactly those (5 assertions) and nothing else;
+mutating `bar-box` to overlap its neighbour fails the seam oracle 52 times.

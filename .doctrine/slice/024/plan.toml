@@ -224,3 +224,40 @@ verification = [
 ]
 specs        = ["SPEC-001", "SPEC-002"]
 requirements = []
+
+[[phase]]
+id        = "PHASE-07"
+name      = "Bars fill their band: one height, one border, the ring round the item"
+objective = """
+Make the painted picture agree with the model the design now states (DEC-240,
+DEC-241): a bar's box is its reserve, so bars abut on one row; every bar is the
+style's bar height; the 1px :bar-border is drawn last inside the box; an item
+with a bar takes no gap inset, so its client abuts it; and the style's rings
+frame the item from outside, reserving no space. Retune the shipped style and
+repin the chrome and plan tests that assert the old geometry.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "Bars are published per child, titles split with room for the client, and strips take a press (PHASE-01/EX-1, PHASE-02/EX-1, PHASE-06/EX-1), so what this phase changes is paint and inset and nothing else." },
+  { id = "EN-2", text = "The design is locked with DEC-240 and DEC-241 and the figure beside design.md, and the gate is green, so a red suite is attributable to this phase." }
+]
+exit_criteria = [
+  { id = "EX-1", text = "A bar's box is its reserve: the tile's full width, the reserve's height, moved down only by its give-way drop. Every bar kind is the style's bar height, so a title's box equals a strip's box and two abutting bars meet on one row, the upper bar's last row being the lower bar's first, with nothing painted past the seam." },
+  { id = "EX-2", text = "A bar paints its fill, then its label, then a 1px border inside its box on all four edges in the style's :bar-border, drawn last, so a shared tab bar's border covers its tabs and separators; a face pair of nil omits the fill and the label and keeps the border." },
+  { id = "EX-3", text = "An item with a bar takes no leaf inset: its client fills the tile below its bar, so the bar is the only thing between it and its neighbours and the cell's padding is the only frame. An item without a bar keeps the gap shares and any reserved ring width as its inset." },
+  { id = "EX-4", text = "A window's rings are drawn round its item, being its own bar's published tile bounds or its placement rect when it publishes no bar, from outside and reserving no space: they overlap what lies beyond the item, give way to a bar outside its tile, and never to the window's own bars, so a titled window keeps all four edges. A focused folded strip is framed on the strip, and focus changes no item's geometry." },
+  { id = "EX-5", text = "The style carries :bar-border through its constructor, copy and validation paths, the shipped style is the fixtures' 20 high with unreserved rings and the #a89984 border, and set-style reaches the next plan." },
+  { id = "EX-6", text = "Directional focus reaches what the picture puts in front of the seat: focus :top and :bottom move between an accordion's items, so the config's arrow bindings traverse a concertina." }
+]
+verification = [
+  { id = "VT-1", expects = "a bar's box is its reserve at full width for a title, a folded strip and a shared tab bar, every kind is the style's bar height, and abutting bars share one row", test_file = "t/chrome.lisp", keywords = ["bar-box", "bar-height"], waived = false },
+  { id = "VT-2", expects = "the border is drawn last in the style's :bar-border on all four edges, a nil face pair keeps it, and a shared tab bar's border covers its tabs", test_file = "t/chrome.lisp", keywords = ["bar-border", "border"], waived = false },
+  { id = "VT-3", expects = "a window's ring is drawn round its own bar and client, is unchanged by focus, and gives way to a bar outside its tile but not to its own bar", test_file = "t/chrome.lisp", keywords = ["ring", "item"], waived = false },
+  { id = "VT-4", expects = "a barred item's placement is its tile with no gap inset while an unbarred item keeps the gap shares and any reserved ring width", test_file = "t/plan.lisp", keywords = ["leaf-placement", "leaf-insets"], waived = false },
+  { id = "VT-5", expects = "the style carries :bar-border through copy and validation, rejects a non-colour, and the shipped style's bars and rings are the designed ones", test_file = "t/style.lisp", keywords = ["bar-border", "default-style"], waived = false },
+  { id = "VT-6", expects = "focus on a side crosses an accordion's items and a folded strip is reachable, while a float with the focus still declines", test_file = "t/commands.lisp", keywords = ["focus", "accordion"], waived = false },
+  { id = "VA-1", expect = "the fill oracle's seam check still passes, so no bar and client seam opens at the new geometry", note = "chrome-fills-do-not-overlap and the headless seam assertion are the witnesses." },
+  { id = "VA-2", expect = "the default-perturbation run is green at the phase boundary (POL-002)" },
+  { id = "VA-3", expect = "the tree compiles and lints with zero warnings at the phase boundary (POL-001)" }
+]
+specs        = ["SPEC-001", "SPEC-002", "SPEC-003"]
+requirements = []

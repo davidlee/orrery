@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="2022" viewBox="0 0 940 2022" font-family="DejaVu Sans, sans-serif">
+<rect width="940" height="2022" fill="#fbf1c7"/>
+<rect x="0" y="78" width="940" height="600" fill="#b0b0b0"/>
+<rect x="35" y="153" width="878" height="494" fill="#0c0c0c"/>
+<rect x="32" y="150" width="884" height="1" fill="#fabd2f"/>
+<rect x="32" y="650" width="884" height="1" fill="#fabd2f"/>
+<rect x="32" y="150" width="1" height="500" fill="#fabd2f"/>
+<rect x="915" y="150" width="1" height="500" fill="#fabd2f"/>
+<rect x="32" y="151" width="884" height="2" fill="#d79921"/>
+<rect x="32" y="648" width="884" height="2" fill="#d79921"/>
+<rect x="33" y="151" width="2" height="498" fill="#d79921"/>
+<rect x="913" y="151" width="2" height="498" fill="#d79921"/>
+<rect x="32" y="110" width="884" height="12" fill="#282828"/>
+<rect x="32" y="130" width="884" height="22" fill="#d79921"/>
+<rect x="32" y="642" width="884" height="12" fill="#282828"/>
+<rect x="0" y="762" width="940" height="600" fill="#b0b0b0"/>
+<rect x="28" y="830" width="892" height="492" fill="#0c0c0c"/>
+<rect x="28" y="790" width="892" height="20" fill="#282828"/>
+<rect x="28" y="810" width="892" height="20" fill="#d79921"/>
+<rect x="28" y="1322" width="892" height="20" fill="#282828"/>
+<rect x="28" y="790" width="892" height="1" fill="#a89984"/>
+<rect x="28" y="1341" width="892" height="1" fill="#a89984"/>
+<rect x="28" y="790" width="1" height="552" fill="#a89984"/>
+<rect x="919" y="790" width="1" height="552" fill="#a89984"/>
+<rect x="28" y="810" width="892" height="1" fill="#a89984"/>
+<rect x="28" y="830" width="892" height="1" fill="#a89984"/>
+<rect x="28" y="1321" width="892" height="1" fill="#a89984"/>
+<rect x="25" y="807" width="898" height="1" fill="#fabd2f"/>
+<rect x="25" y="1324" width="898" height="1" fill="#fabd2f"/>
+<rect x="25" y="807" width="1" height="518" fill="#fabd2f"/>
+<rect x="922" y="807" width="1" height="518" fill="#fabd2f"/>
+<rect x="26" y="808" width="896" height="2" fill="#d79921"/>
+<rect x="26" y="1322" width="896" height="2" fill="#d79921"/>
+<rect x="26" y="808" width="2" height="516" fill="#d79921"/>
+<rect x="920" y="808" width="2" height="516" fill="#d79921"/>
+<rect x="24" y="1436" width="880" height="496" fill="#b0b0b0"/>
+<rect x="56" y="1436" width="848" height="304" fill="#0c0c0c"/>
+<rect x="56" y="1740" width="848" height="160" fill="#282828"/>
+<rect x="56" y="1436" width="8" height="496" fill="#a89984"/>
+<rect x="56" y="1732" width="848" height="8" fill="#a89984"/>
+<rect x="56" y="1892" width="848" height="8" fill="#a89984"/>
+<rect x="32" y="1436" width="8" height="328" fill="#fabd2f"/>
+<rect x="40" y="1436" width="16" height="304" fill="#d79921"/>
+<rect x="32" y="1740" width="872" height="16" fill="#d79921"/>
+<rect x="32" y="1756" width="872" height="8" fill="#fabd2f"/>
+<rect x="24" y="1962" width="120" height="20" fill="#d79921"/>
+<rect x="24" y="1962" width="1" height="20" fill="#a89984"/>
+<rect x="143" y="1962" width="1" height="20" fill="#a89984"/>
+<rect x="319" y="1962" width="120" height="20" fill="#504945"/>
+<rect x="319" y="1962" width="1" height="20" fill="#a89984"/>
+<rect x="438" y="1962" width="1" height="20" fill="#a89984"/>
+<rect x="614" y="1962" width="120" height="20" fill="#282828"/>
+<rect x="614" y="1962" width="1" height="20" fill="#a89984"/>
+<rect x="733" y="1962" width="1" height="20" fill="#a89984"/>
+<text x="24" y="34" font-size="13" font-weight="bold" fill="#3c3836">SHIPPED</text>
+<text x="24" y="48" font-size="11" font-weight="normal" fill="#3c3836">every bar is inset 4px inside its band: a title paints 22 for a 20 band, a strip paints 12. The fill paints over the rings, so no border shows.</text>
+<text x="24" y="62" font-size="11" font-weight="normal" fill="#3c3836">The gold ring frames the client only, not the bar, and lies inside the placement.</text>
+<text x="24" y="718" font-size="13" font-weight="bold" fill="#3c3836">PROPOSED</text>
+<text x="24" y="732" font-size="11" font-weight="normal" fill="#3c3836">every bar is 20 and fills its band; a 1px inner border inside each item, drawn last, one line per seam; the 3px ring is outside the focused item.</text>
+<text x="24" y="746" font-size="11" font-weight="normal" fill="#3c3836">So the focused item's own 1px border is its last row, and the ring lies beyond it, over the top rows of the bar below.</text>
+<text x="36" y="825" font-size="11" font-weight="bold" fill="#282828">bar 20</text>
+<text x="36" y="846" font-size="11" font-weight="normal" fill="#d5c4a1">content</text>
+<text x="710" y="846" font-size="11" font-weight="normal" fill="#d5c4a1">ring 3, outside the item</text>
+<text x="710" y="1316" font-size="11" font-weight="normal" fill="#d5c4a1">1px border, the item's last row</text>
+<text x="24" y="1402" font-size="13" font-weight="bold" fill="#3c3836">PROPOSED, the bottom seam at x8</text>
+<text x="24" y="1416" font-size="11" font-weight="normal" fill="#3c3836">b's content, then its 1px inner border (row 535), then the ring's 3px (536-538) lying over c's bar's top rows, then c's bar.</text>
+<text x="150" y="1976" font-size="12" font-weight="bold" fill="#3c3836">bar-focused</text>
+<text x="150" y="1991" font-size="11" font-weight="normal" fill="#3c3836">#d79921 / #282828</text>
+<text x="445" y="1976" font-size="12" font-weight="bold" fill="#3c3836">bar-active</text>
+<text x="445" y="1991" font-size="11" font-weight="normal" fill="#3c3836">#504945 / #ebdbb2</text>
+<text x="740" y="1976" font-size="12" font-weight="bold" fill="#3c3836">bar-inactive</text>
+<text x="740" y="1991" font-size="11" font-weight="normal" fill="#3c3836">#282828 / #a89984</text>
+</svg>
