@@ -37,7 +37,7 @@ ref   = "SL-021"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01/EX-1 and EX-2 are proven only by a signature regex; bar-seam's absence is proven by nothing"
 detail = '''commitment-ledger.toml:359-361 records the only proof of PHASE-01/EX-1 and EX-2: VT-3, whose evidence is keywords = ["bar-lower-edge", "giving-way-edge"] plus patterns = ["^\\(defun giving-way-edge \\(item top bars\\)"] (plan.toml:53). That is a syntactic floor: it shows two names exist and a lambda-list shape, not what the rule returns. EX-1 (plan.toml:40) binds "returns the lowest lower edge among the bars that hold ITEM and whose box reaches below TOP, or nil when none matches"; no proof exercises that. Worse, EX-2's first clause "`bar-seam` is gone from `src/`; nothing else reads either (`rg`)" (plan.toml:41) has no proof at all: VT-3 checks presence of other names, never absence of `bar-seam`, and an unused leftover defun compiles warning-free under POL-001, so nothing fails. The design's removal of the seam (design.md:125-126, 68) is thus verified by nothing. C-01, C-05, C-06, C-09, C-15 and C-17 (commitment-ledger.toml:30-40, 83-97, 99-110, 149-160, 254-264, 286-296) all rest on EX-1 or EX-2 and are marked verdict = "proportionate"; per lib:reference/commitment-ledger.md ("weak — the proof does not exercise the commitment, e.g. a keyword floor standing in for behaviour") they are weak, and EX-2 needs an added absence check (e.g. an `rg` VA) before audit can accept it. Cited: design.md:125-126, plan.toml:41,53, commitment-ledger.toml:359-361,30-40,99-110.'''
@@ -70,9 +70,14 @@ C-05, C-06, C-09, C-15 and C-17 stay `proportionate` rather than weak — the fl
 longer describes what proves them.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "VT-1's proof row now proves PHASE-01/EX-1 as well as EX-4; VT-2 and VT-3 unchanged in shape; VA-6 exists, proves EX-2, and is an absence check (`rg -n bar-seam src` prints nothing). Read the proof table and plan.toml:50-60: no criterion now rests on a signature regex alone."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = """Missed commitment: "Why the drop stays bounded" (design.md:148-156) has no row, and no criterion protects bar-box's bottom"""
 detail = """design.md:148-156 states `bar-box` "moves a bar's top down by its drop but sets its bottom at `reserve bottom + before + O` ... **A drop moves a bar's top, never its lower edge**; a dropped bar is shorter, not lower ... so every candidate edge is at most that row plus `O`: **`0 ≤ drop ≤ O`**". That is an implicit must-not-change: the whole give-way rule is only correct while `bar-box` keeps that bottom formula, and the bound on drop is what keeps a dropped bar from painting over the row it gave way to. It appears in no [[commitment]] row — no quote in commitment-ledger.toml covers design.md:148-156 or the phrase "drop". Nor does any exit criterion protect it: PHASE-01/EX-6 (plan.toml:45) only bounds which *paths* may change, and `bar-box` lives inside an allowed path (`src/model/chrome.lisp`), so an implementer who made a dropped bar shorter *and lower* (e.g. shifting the box down with the drop, a natural misreading of "drop") would satisfy EX-6, and only VA-1's single measured geometry (plan.toml:54) — a single exemplar — would notice. Add a row quoting design.md:150-156 and a criterion that asserts the bound (the exemplar's `(:bar 2)` box `(5 27 990 1)` with drop 2 is the only current witness; say so)."""
@@ -101,9 +106,14 @@ keeps the exemplar's bar 2 box `(5 27 990 1)` as the witness — the only measur
 a box shifted down. C-23 quotes design.md:148-156.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "EX-9 binds bar-box's bottom at reserve bottom + before + O and states 0 <= drop <= O with a dropped bar shorter not lower; VA-5 reads the formula in place; VA-1 keeps the (:bar 2) box (5 27 990 1) as the witness; C-23 quotes design.md:148-156 verbatim (checked: contains 'never its lower edge')."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Missed commitment: what the two callers pass `giving-way-edge` (design.md:89-95, 97-101, 66) is bound by no criterion"
 detail = """design.md:89-95 (the call graph) fixes both call sites: `bar-drop` "calls with reserve top + before, the bars placed so far" and `ring-strips` "calls with border box top, every placed bar". design.md:97-99 adds the premise the max relies on: "`placed-bars` walks the container entries in pre-order, so every bar that can hold a nested bar is placed before it and is among the bars `bar-drop` passes". design.md:66 defines the `first painted row` argument ("for a nested bar, its reserve top plus the gap's first share"). None of this is in a [[commitment]] row: C-05 (commitment-ledger.toml:83-97) quotes design.md:97-101 but lists only PHASE-01/EX-1, which binds `giving-way-edge`'s own result, and its `how` claims only order-independence. PHASE-01/EX-2 (plan.toml:41) touches the call sites only to remove the style argument. So an implementation that passed a truncated bar list from `bar-drop` (only the immediate parent) or a different `top` would satisfy every named criterion except VA-1's single measured geometry (plan.toml:54). Also unrowed from the same subsection: the target code block design.md:105-123 (the `placed-bar-box` destructuring, the `< top edge` strictness, the `inside-p`/`container-entry-container` guard) — C-01/C-09 hold its semantics, but the ledger never quotes what the design put in code."""
@@ -130,9 +140,14 @@ quotes design.md:87-101 including the pre-order premise the maximum relies on, a
 code block now sits inside that quote rather than resting on C-01 and C-09 by inference.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "EX-9's second half fixes both call sites (bar-drop: reserve top + before, bars placed so far; ring-strips: border box top, every placed bar) and VA-5 reads both. C-24 quotes design.md:87-101 verbatim including the placed-bars pre-order premise. C-24 does not quote the target code block, which F-14 settled as correct."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = 'Missed commitment: the ISS-006 ruling "with no floor" (design.md:317) is in no row and no criterion forbids a floor'
 detail = """design.md:317: "- **ISS-006 ruling.** Satisfied: the shape is made harmless, with no floor." That is a binding constraint on the solution — the defect is fixed by stating giving way against placed boxes, not by introducing a minimum size/floor — and it is the design's own statement of what ISS-006's remedy is and is not. It appears in no [[commitment]] row (commitment-ledger.toml has rows for the ADR-003, SL-005, DEC-040 and POL/STD bullets of the same list, at C-15..C-18, and none for design.md:317) and in no exit criterion in plan.toml. A floor (e.g. clamping the outer band to a minimum row count) would be an obvious alternative fix for ISS-006/ISS-024, and no criterion, VT or VA in either phase would fail if an implementer added one. Add a row quoting design.md:317 and a criterion asserting no floor/minimum was introduced."""
@@ -159,9 +174,14 @@ Your reasoning is why it matters — a floor is an obvious alternative remedy fo
 nothing in the plan would have failed.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "EX-10 forbids a floor or minimum row count in the giving-way path; VA-5 greps the path for one; C-25 quotes design.md:317 verbatim."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "major"
 title = """EX-4's "every pre-existing pure chrome test passes unmodified" half is proven by nothing, and C-10 rides it verbatim"""
 detail = """PHASE-01/EX-4 (plan.toml:43) has two halves: the two new tests state the shapes, and "every pre-existing pure chrome test passes unmodified (invariant 4)". Its only proof, PHASE-01/VT-1 (commitment-ledger.toml:351-353), expects "both new pure tests exist under the nested-bars section and pass" with keywords naming only the two new test functions (plan.toml:51). The unmodified half is unproven: a "green unit suite" (EX-7, VA-4) is satisfied just as well by editing an existing test, and nothing checks that `t/chrome.lisp`'s existing give-way tests are unchanged — PHASE-01/VA-3 only bounds file paths, not their contents. This matters because design.md:176-179 states invariant 4 as the safety argument for the whole change ("With one bar above, the rule gives the same edge as the seam band whenever the item's top lies in that band, and nil when the top lies on or below the lower edge. Every existing pure chrome test passes unchanged"), and C-10 (commitment-ledger.toml:162-175) claims that entire quote with satisfied_by EX-4 alone, `how` = "EX-4 requires every pre-existing pure chrome test to pass unmodified". The semantic half of invariant 4 — same edge, nil on or below the lower edge — has no assertion anywhere; it is carried only by the pre-existing tests, whose coverage of the boundary is unstated. Either name the existing tests that pin the boundary in the criterion or add the assertion, and set C-10 to weak/deferred accordingly."""
@@ -192,9 +212,14 @@ two existing tests that pin the boundary — `a-nested-bar-on-the-seam-gives-way
 seam-agreement witnesses invariant 4 speaks of.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "VA-7 now proves EX-4 and checks the t/chrome.lisp diff is additions plus the ISS-006 test reading *sliver-tile-tree*. EX-4 names a-nested-bar-on-the-seam-gives-way-to-the-outer-bar and a-descendant-window-off-the-seam-does-not-give-way as the seam-agreement witnesses; C-10's how cites both, checked."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = 'Missed commitment: "Empty is nil" (design.md:145-146) has no row'
 detail = '''design.md:145-146: "- **Empty is nil.** `(loop … maximize …)` yields 0 on no match, which drops every bar; collect, then reduce only when something matched." This is an explicit implementation constraint (the collect-then-reduce shape, and the reason for it) and it appears in no [[commitment]] row — C-01 (commitment-ledger.toml:30-40) quotes the overview rule only; C-05 (83-97) quotes order-independence only. The criterion does carry it: PHASE-01/EX-1 (plan.toml:40) says "edges collected, then reduced, so an empty match yields nil and no bar drops (design § The rule, \"Empty is nil\")". So the trap the design explicitly warns about is bound by a criterion but the ledger's coverage map does not record it; @audit reads rows, not every criterion's inline citations, so the row set under-reports sec-rule by one commitment. Add a row quoting design.md:145-146, satisfied_by PHASE-01/EX-1.'''
@@ -217,9 +242,14 @@ Taken: C-26 quotes design.md:145-146, satisfied by PHASE-01/EX-1, which already 
 collect-then-reduce shape. The row set now reports sec-rule completely.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-26 quotes design.md:145-146 verbatim and is satisfied by PHASE-01/EX-1, which requires the collect-then-reduce shape so an empty match yields nil."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Accepted non-claims (design.md:193-198, 338-339) are recorded in no row, so they read as extraction gaps"
 detail = """design.md:193-198: "A level skipped ... A bar whose box clamps to nothing is not placed, so what lies under it gives way to the bars above it. Neither case needs code of its own. No pure test or fixed exemplar states them; the property's random trials may reach them, and that is accepted, not claimed as coverage." design.md:338-339 repeats it for the boundary conditions. Two things go unrowed: (i) an accepted non-claim, which lib:reference/commitment-ledger.md ("coverage") makes a first-class ledger item precisely so that @audit does not read it as an extraction gap or as scope drift; (ii) the binding "Neither case needs code of its own" — an implementer who added a level-skipped special case would satisfy every criterion in plan.toml. No row in commitment-ledger.toml quotes design.md:181-198 or 338-339."""
@@ -244,9 +274,14 @@ Taken as a recorded non-claim rather than as a gap: C-27 quotes the passage, car
 states a skipped level or a bar clamped to nothing, and neither needs code of its own.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-27 quotes the accepted non-claim, carries satisfied_by = [] and verdict = deferred, and its note records that audit reads it as deliberate rather than as an extraction gap."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-04 quotes a mid-sentence fragment whose last line binds work EX-6 does not cover"
 detail = """
@@ -273,9 +308,14 @@ line break as written. The tests/exemplars/prose sentence you identified belongs
 and is claimed there by C-14.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-04 now quotes one complete sentence, 'Nothing the appliers read changes shape.', with only its internal line break; the tests/exemplars/prose sentence is claimed in Section Code impact by C-14."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = """design.md:68's "the property's reach helpers still derive it, deliberately" is a must-not-change with no criterion, and C-16 claims it via a notes criterion"""
 detail = """
@@ -304,9 +344,14 @@ predicates. C-16 gains EX-8 alongside EX-7, so the code constraint is no longer 
 criterion.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-02/EX-8 binds the reach helpers to still derive the seam while src/ computes it nowhere; VA-6 reads the phase's diff to window-top-under-bar-p and its predicates; C-16's satisfied_by now includes PHASE-02/EX-8 alongside EX-7."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = 'C-19/C-20 are marked proportionate although the design says "at audit"; no note records the audit re-run'
 detail = """
@@ -335,9 +380,14 @@ which audit repeats and records. The ledger is what audit reads, so the obligati
 rather than only in the plan's preamble.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-19 and C-20 both carry a note stating PHASE-02/EX-5 runs the probes against that phase's tip while the design's obligation is an audit-time re-run against landed code, which audit repeats."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-12: EX-4 binds test 2 only by name, weaker than the quote's enumerated no-gap assertions"
 detail = """
@@ -364,9 +414,14 @@ bar's top to b's inner ring all painted in a column through the bars, none missi
 citing ASM-005's pinned example by name.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01/EX-4 now states test 2's assertions in words: with rows-covered, the rows from the outer bar's top to b's inner ring all painted in a column through the bars, none missing."
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = 'C-18 claims STD-001/STD-002 ("read no config") through criteria that never mention them'
 detail = """
@@ -393,9 +448,14 @@ test to supply the style it reads and read no config; C-18 gains EX-4. STD-003 w
 EX-3 and EX-8, which name the fixtures.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-18's satisfied_by now includes PHASE-01/EX-4, which requires each pure test to supply the style it reads and read no config (STD-001, STD-002); STD-003 is carried by EX-3 and EX-8, which name the fixtures."
+
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = 'C-14 is a two-phase "summary" row that needs a later-phase commitment'
 detail = """
@@ -428,9 +488,14 @@ commitment. The forward-needs rule now passes mechanically: no edge points at a 
 relying row.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-ran the needs check mechanically over all 28 rows: no edge points at a commitment whose phase is later than the relying row's earliest satisfaction phase. C-12's edge on C-11 is dropped; C-14 keeps its note that the dependencies live on C-01, C-06, C-11 and C-13."
+
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "F-3 response claims the design target code block is now quoted; C-24 quotes design.md:87-101 only"
 detail = """
@@ -453,9 +518,14 @@ response = """
 The claim was wrong and is withdrawn: C-24 quotes design.md:87-101 (the call graph and the pre-order premise), nothing more. The code block at design.md:105-123 is illustrative — it is what the rule looks like written out, not a commitment to that text — and its semantics are already bound elsewhere: C-01 quotes the rule's own statement ("the lowest lower edge among the placed bars that hold it and whose box reaches below its first painted row"), which carries both the strict "reaches below" (the `(< top edge)` test) and the `inside-p`/`container-entry-container` guard ("holds it"); EX-1 binds the return, including nil when nothing matches; C-26 binds the collect-then-reduce shape; EX-9 binds what each call site passes. Quoting the block would bind an implementation's text rather than its behaviour, which the ledger's own rules refuse. So the finding is right about the response and wrong about the ledger: no row changes, and the disposition stands for the substantive half.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The claim was withdrawn rather than defended: C-24 quotes design.md:87-101 only, and I confirmed no ledger quote contains 'destructuring-bind' or 'placed-bar-box bar'. The code block's semantics are bound where the response says: C-01 (the rule's statement), EX-1 (the nil return), C-26 (collect-then-reduce) and EX-9 (both call sites)."
+
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-04 and C-28 quote literals carry a trailing newline the source lacks, so neither is a verbatim substring of design.md"
 detail = '''
@@ -478,9 +548,14 @@ response = """
 Taken. Both literals now close on their last line — C-04 ends "shape." and C-28 ends "counting" with no trailing newline — so each is an exact substring of design.md (75-76 and 68). The reference rule you quote is the one I missed; my own check had stripped whitespace before comparing, which is exactly the leniency that hides this class. Re-ran it strictly over all 28 rows: every quote is a substring of design.md, with C-01 matching once its markdown blockquote markers are stripped.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-ran the whole-file verbatim check: all 28 quotes are substrings of design.md except C-01, whose markdown blockquote markers this finding already records as an accepted exception. C-04 closes on 'shape.' and C-28 on 'counting', neither carrying a trailing newline the source lacks."
+
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-23..C-26 are gated by PHASE-02/EN-1 although they are satisfied only in PHASE-01"
 detail = """
@@ -502,6 +577,11 @@ disposition = "fix-now"
 response = """
 Taken: C-23, C-24, C-25 and C-26 lose `gated_by`, since each is satisfied entirely inside PHASE-01 and has no needs edge, so PHASE-02/EN-1 gated nothing. They were copied from the row template without the check. The ten that remain (C-03, C-08, C-11, C-13, C-14, C-18, C-19, C-20, C-21, C-28) each have a PHASE-02 satisfaction site or a cross-phase needs edge.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "gated_by is empty on C-23, C-24, C-25 and C-26; the rows satisfied in PHASE-02 carry PHASE-02/EN-1 (C-03, C-08, C-11, C-13, C-14, C-18, C-19, C-20, C-21, and C-28, which RV-099 F-4's enumeration did not list but which is PHASE-02-only and gated by EN-1)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -22,7 +22,7 @@ ref   = "SL-021"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01 no-fill-overlap assertion has no reachable oracle (lint red, POL-001)"
 detail = """plan.toml:43 (EX-4) requires the new pure test a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge to assert "no fill overlap", but the only overlap oracle in the repo is fill-overlap-defect (t/properties.lisp:1036) with rects-intersect-p (t/properties.lisp:1029), and t/properties.lisp loads AFTER t/chrome.lisp (orrery.asd:143 vs orrery.asd:148, confirmed). FiveAM compiles each body when its fasl loads, so a call from t/chrome.lisp is an undefined-function warning that SBCL reports in lint's deferred bucket and counts (scripts/lint.lisp header, IMP-110; mem_01a253d53b1d7dc0a63344b99a97b170). Expected: just lint prints "lint: 1 warning" where plan.toml:44 (EX-7) demands zero, while just test stays green (the name is defined by suite-run time) — a lint-red/test-green boundary that reads as green. EX-6 (plan.toml:43) and VA-3 (:52) confine the phase to src/model/chrome.lisp, t/chrome.lisp and t/fixtures/plans.lisp, so the phase may not do the right thing, and copying the two functions would duplicate them (STD-003; AGENTS.md no-duplication). The move is the natural completion of an existing split: fill-overlap-defect already calls screen-fill-rects (t/fixtures/plans.lisp:80) and visible-chrome (:60), which are fixtures. Smallest fix: put the move in PHASE-01 scope — rects-intersect-p and fill-overlap-defect from t/properties.lisp into t/fixtures/plans.lisp, deleted from the former — widen EX-6/VA-3 to include t/properties.lisp, and cite that criterion in PHASE-02/EN-2 (plan.toml:64)."""
@@ -39,9 +39,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Taken, and the user chose A explicitly: the oracle moves into the fixtures rather than the design no-overlap promise being read down. I verified the premise before acting: t/chrome.lisp loads at orrery.asd:143, t/properties.lisp at :148, rects-intersect-p at t/properties.lisp:1029 and fill-overlap-defect at :1036, so a call from a pure test is an undefined-function warning at compile, and just lint reads 1 against POL-001 while just test stays green. Landed in eedb2dec. The design is amended in three places: a new paragraph in the Tests section placing the move beside screen-fill-rects and visible-chrome, which fill-overlap-defect already calls; Test 1 now asserts the row-28 cut AND no overlap through the shared oracle, on the user instruction that the first pins the original defect and the second checks every rendered fill; and two Code impact rows. The run was regressed to reviewing then adopted at revision 56. The plan gained PHASE-01/EX-8 for the relocation, EX-6 and VA-3 widened to t/properties.lisp, VT-2 keywords and proves carry both names, and PHASE-02/EN-2 reads the oracle from the fixtures. The row-28 assertion was kept, as instructed."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the premise and the fix in place: PHASE-01/EX-8 puts rects-intersect-p and fill-overlap-defect in t/fixtures/plans.lisp, EX-6 and VA-3 now allow t/properties.lisp, VT-2's keywords and proves carry both oracle names, PHASE-02/EN-2 reads the oracle from the fixtures, and design.md Section Tests carries the new paragraph citing screen-fill-rects and visible-chrome."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/VT-1 keywords pre-exist, so EX-2 (each exemplar asserts its shape) is unproven"
 detail = "commitment-ledger lists PHASE-02/VT-1 (plan.toml:78) as a proof for EX-1, EX-2 and EX-3, but two of VT-1's keywords are already literal text in t/properties.lisp before the phase: some-bar-dropped-p at t/properties.lisp:1050 (used at :1129) and top-inside-band-p at :1095 (used at :1127). Only give-way-exemplar-plans and the seed pattern are new. A phase that wires the exemplars into the property but drops the per-exemplar shape assertions still passes VT-1, leaving plan.toml:72 (EX-2) unverified. Smallest fix: add a keyword EX-2 introduces — e.g. require the assertions to name their exemplars, so *dropped-bar-tree* and *sliver-tile-tree* appear in t/properties.lisp — or add one VA row checking the two named assertions."
@@ -58,9 +63,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Taken, exactly as proposed. PHASE-02/VT-1 now also requires *dropped-bar-tree* and *sliver-tile-tree* as literal text in t/properties.lisp, and PHASE-02/EX-2 requires each exemplar shape assertion to name the exemplar it holds for, so wiring the exemplars without the per-exemplar shape assertions fails VT-1 by name."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-02/VT-1's keywords now include *dropped-bar-tree* and *sliver-tile-tree*, which are new to t/properties.lisp, alongside give-way-exemplar-plans; EX-2 requires each exemplar's shape assertion to name the exemplar it holds for."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/EX-3 leaves the *property-seed* docstring false (t/properties.lisp:16-17)"
 detail = """plan.toml:73 (EX-3) edits the very form whose docstring explains why the seed matters, and plan.toml:83 (VA-2) only checks suite time; PHASE-01/VA-2 (plan.toml:52) scopes its prose sweep to "the changed functions" in src/. So t/properties.lisp:16-17 — "Some reach counts hang on rare trials (chrome fills' bar bands): re-run the suite before changing it" — survives the slice as false, since DEC-225 is exactly the claim that chrome fills reach no longer hangs on the seed. The design's § Code impact row for t/properties.lisp also omits it. Smallest fix: extend EX-3 with "and the *property-seed* docstring no longer claims chrome fills reach hangs on rare trials"."""
@@ -77,9 +87,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Taken, and pushed one step further back: the docstring is a change to t/properties.lisp, so the design Code impact row for that file now says the docstring stops claiming the reach hangs on rare trials, and PHASE-02/EX-3 carries the clause. That gives the commitment a design source rather than leaving it a plan-side embellishment."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-02/EX-3 carries the clause that *property-seed*'s docstring no longer claims the chrome-fill reach hangs on rare trials, and design.md Section Code impact's t/properties.lisp row records the docstring change as the design source."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Ledger records gated_by once, against the SL-020 convention"
 detail = "Only C-03 records gated_by. The cross-phase commitments that PHASE-02/EN-1 (plan.toml:63) actually gates — C-11, C-12, C-13, C-21, plus C-14, C-19, C-20 — record needs but no gate. .doctrine/slice/020/commitment-ledger.toml records gated_by on essentially every cross-phase commitment, so either this ledger under-records the gates or the field is optional and should say so. The plan itself realises the gate via EN-1, so this is bookkeeping only."
@@ -95,6 +110,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Taken as bookkeeping: gated_by = [PHASE-02/EN-1] is now recorded on all nine cross-phase commitments (C-03, C-08, C-11, C-13, C-14, C-18, C-19, C-20, C-21) rather than C-03 alone, matching the SL-020 convention. C-16 stays ungated: it is PHASE-02 only and needs nothing from PHASE-01."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "gated_by = [PHASE-02/EN-1] is now on the cross-phase commitments (C-03, C-08, C-11, C-13, C-14, C-18, C-19, C-20, C-21, C-28); ten rows, matching the nine named plus C-28. C-16 remains ungated, as the response says."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

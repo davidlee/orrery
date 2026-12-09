@@ -1,9 +1,9 @@
 id = 21
 slug = "nested-bar-give-way"
 title = "Nested tab bars give way without overlap; chrome property seed-independent"
-status = "plan"
+status = "ready"
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-09"
 tags = []
 
 [relationships]
