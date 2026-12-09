@@ -46,6 +46,12 @@ exactly the room the gap gives it: with `inner-gap` 0 the tile is the border
 box and no item is made, and no offset, however large, reaches a neighbour.
 Floats stay unclipped — they lie above everything.
 
+**Chosen 2026-12-09: this clip, (a) among the three below.** The consequence,
+accepted: a tile's shadow is at most the gap share deep — `ceil(inner-gap / 2)`
+right and bottom, `floor(inner-gap / 2)` left and top — so the gap, not the
+style offset, sets its depth, and `inner-gap` 0 casts none. Thick shadows are
+not wanted today; the look step says whether half the gap reads.
+
 **D2. `:shadow ((x y) opacity colour)` replaces `:float-shadow`.** nil for
 none. `x` and `y` are integers of either sign; `opacity` is a real in [0, 1];
 `colour` is a colour designator whose alpha is replaced by the opacity
@@ -73,6 +79,17 @@ the plan proves it on both sides rather than asserting it.
 
 - **Unclipped tile shadows.** The look would depend on stack order and on
   whether the offset exceeds the gap share. D1 removes both.
+- **(b) Clip against the other windows' border boxes**, not the own tile. The
+  shadow fills the whole gap and never touches a neighbour's ring or content.
+  Pure geometry over the plan, but it needs rect subtraction and care where a
+  diagonal neighbour's ring meets a strip. Held back with (a): half the gap is
+  enough today.
+- **(c) A shadow surface under every window**, so it shows wherever nothing
+  covers it. The user's read, 2026-12-09: likely the most correct and the
+  intended API, but not motivating yet. It is z-order rather than geometry:
+  river's `river_node_v1` has `place_below` (protocol v7), orrery uses only
+  `place_top` today, and the shadow would be a shell surface with per-render
+  ordering rather than a window's below-decoration.
 - **Layers, each with an `(x y)`.** Keeps the stepped edge of today's float
   shadow, at the cost of a shape the end state does not name. If one flat fill
   reads badly, the look step says so and layers return as a follow-up.

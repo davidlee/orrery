@@ -24,6 +24,14 @@ so nothing to hot-load; the look is judged in the live session.
 - Gaps the config cannot cross, which the sketch already names: x and y offsets
   of their own (D3) and a colour per layer (D2).
 
+## Decisions taken
+
+- 2026-12-09, D1: (a) — a tile's shadow is clipped to its own tile, so it is
+  at most the gap share deep. The user does not want thick shadows today. (b)
+  (clip against the neighbours' border boxes) and (c) (a surface under every
+  window, `place_below`) are in `design.md` § 4; the user's read is that (c) is
+  likely the most correct and the intended API, but not motivating yet.
+
 ## What the code corrected
 
 ## What reading the source changed
