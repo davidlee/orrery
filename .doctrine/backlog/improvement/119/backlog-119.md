@@ -42,3 +42,27 @@ Gaps it marks:
 Served by the prototype run SL-023 (`.doctrine/slice/023/`), which answers
 whether it reads on screen and whether the style shape is right. Outcome is
 recorded here at harvest.
+
+## Outcome (SL-023, landed 2026-12-09; promote in place)
+
+**Delivered.** A visible tile with a gap casts a shadow, clipped to its own
+tile so the gap and not the style sets its depth, and cut by every placed tab
+bar so no shadow reaches a neighbour or a bar (DEC-227, DEC-229). A float's is
+whole. A layer is the border box thrown, then grown, less the box (DEC-228).
+Hit state is untouched on both sides: `hit-rect` does not grow by it and river
+passes the pointer through its empty input region. The look was approved by
+eye; the float's shape changed with D7–D9 and that change was the point.
+
+**Not delivered — the style value.** `:shadow ((x y) opacity colour)` and the
+retirement of the reaches below are what is left, and they are one piece of
+work (QUE-012 decides how one value says a throw and a thickness):
+
+- `orrery.model::*shadow-offset*` — a special holding what belongs in the
+  style (DEC-223 reach).
+- the config handle `float-shadow`'s `:offset`, which sets that special.
+- `shadow-strip-rects`'s `:offset`, which no production call passes.
+
+So this item stays `started` until the style carries the throw.
+
+**Found on the way.** ISS-030 — the camera property fails on a zero-width
+recent tile (property seed 4), never reads the shadow.

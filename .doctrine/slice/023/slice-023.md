@@ -38,7 +38,14 @@ thrown by an offset before its layers grow it, and each layer is cut by the
 border box (D7–D9). Hit state, the style value and the applier are untouched:
 D2 and D3 are deferred to promotion. `just gate` and `just perturb` are green,
 and the look was approved by eye in a nested session (notes, "Looking at it").
-Reviewed in RV-104.
+Reviewed in RV-104, which concluded with 17 findings — 15 verified, F-10
+(tolerated), F-17's repaired clause verified — after the verification pass
+raised F-11..F-17 and the strip-drop guard was repaired.
+
+**Landed on main 2026-12-09**, rebased off the stale fork `ae50ea90` onto the
+live head: `just gate` 11979 checks, 0 failures, 0 lint warnings; `just
+perturb` `all: pass`. The exit is **promote in place**: the code stays as it
+stands, and what promotion must still do is recorded on IMP-119.
 
 The float's shadow changed with D7–D9, which the scope's non-goals had ruled
 out ("Changing what a float's shadow looks like beyond the new style shape").

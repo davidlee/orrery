@@ -197,7 +197,6 @@ remains the quick way, for whoever accepts the risk.
 | `src/model/chrome.lisp` | `box-minus`, `cut-box`; `shadow-strip-rects` flush with the box (D7), thrown by `*shadow-offset*` or its `:offset` (D8) and cut by the box (D9); `window-shadow-strips` takes `:bounds` and `:cuts`; `shadow-strips` covers tiles and floats, a tile's cut to its tile (D1) and by the bars (D6), and takes the placed bars its caller has |
 | `t/chrome.lisp` | the shadow tests: the grown box, layers nesting, tiles casting and cut, the bar cut on both sides (a tile's shadow never over a bar, a float's shadow whole under one), the throw's domain, hit state |
 | `t/fixtures/plans.lisp` | `stacked-shadow-layers-p`: the overlap oracle admits the layers of one shadow, one strip per layer |
-| `t/properties.lisp` | `gen-chrome-style` states its float shadow and a seeded throw, the `plans-with-shadows` reach guard, `chrome-fills-do-not-overlap` |
-| `t/properties.lisp` | the properties state their shadow: `gen-style` draws one, the bar exemplars cast one, the invariant reaches a shadow meeting a bar |
+| `t/properties.lisp` | the properties state their shadow: `gen-style` draws one, `gen-chrome-style` states its float shadow and a seeded throw, the bar exemplars cast one; the `plans-with-shadows` reach guard; `chrome-fills-do-not-overlap` reads it |
 | `src/model/plan.lisp` | none — D4 |
 | `src/model/style.lisp`, `src/packages.lisp`, `src/wm/cell.lisp`, `scripts/perturb-defaults.lisp` | none — D2 and D3 deferred to promotion |

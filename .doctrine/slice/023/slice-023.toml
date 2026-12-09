@@ -1,7 +1,7 @@
 id = 23
 slug = "shadow-for-gapped-windows"
 title = "Shadow for every gapped window, not only floats"
-status = "started"
+status = "done"
 created = "2026-12-09"
 updated = "2026-12-09"
 tags = []
