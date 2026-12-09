@@ -206,7 +206,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     lock-session toggle-display-power screenshot-area screenshot
     switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
     split-mode group-mode resize-mode shape-mode
-    swap-next swap-previous promote demote
+    swap-next swap-previous promote demote unwrap
     rotate-next rotate-previous mirror equalise adjust-left-max
     cycle-rule set-rule cycle-root-rule
     select-parent select-child focus-next-sibling focus-previous-sibling

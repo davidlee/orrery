@@ -594,6 +594,26 @@ change nothing (see ALREADY-GROUPED-P)."
                                        members)
                                rule))))))))))
 
+(defun tree-unwrap (tree container)
+  "TREE with CONTAINER's children taking its place among CONTAINER's siblings,
+keeping their order, weights and marks. Returns (values tree stop): the tree
+unchanged with :ABSENT when CONTAINER is not in TREE, or with :ROOT when it is
+TREE itself; on success the normalised tree and NIL."
+  (check-type container container)
+  (let* ((lineage (lineage tree container))
+         (parent (second lineage)))
+    (cond ((null lineage) (values tree :absent))
+          ((null parent) (values tree :root))
+          (t
+           (let* ((children (container-children parent))
+                  (index (position container children :key #'child-item))
+                  (spliced (append (subseq children 0 index)
+                                   (container-children container)
+                                   (nthcdr (1+ index) children))))
+             (values (normalise (replant (rest lineage)
+                                         (replace-children parent spliced)))
+                     nil))))))
+
 (defun tree-swap (tree item direction)
   "TREE with ITEM exchanged with its :next or :previous sibling, each keeping
 its weight; an item at an end of its container goes to the other end."

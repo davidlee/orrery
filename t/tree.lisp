@@ -1214,6 +1214,43 @@ result literal, or :UNCHANGED for the very tree it was given."
     (is-tree '(outer () ((share-v () a b) 2) (left () p q)) result)
     (is (eq (nested-item tree 2) (nested-item result 1)))))
 
+;;; tree-unwrap: a container's children take its place (IMP-121)
+
+(test tree-unwrap-splices-weighted-children-in-order-among-their-new-siblings
+  (let* ((tree (tree-of '(share-h () a ((share-v () (b 2) c ((inner () r s) 1/2)) 3) d)))
+         (column (tree-container-of tree 'b)))
+    (is-tree '(share-h () a (b 2) c ((inner () r s) 1/2) d)
+             (tree-unwrap tree column))))
+
+(test tree-unwrap-keeps-the-ancestors-of-a-nested-container
+  (let* ((tree (tree-of '(share-h () a ((share-v () m (inner () b c)) 3) d)))
+         (inner (tree-container-of tree 'b)))
+    (is-tree '(share-h () a ((share-v () m b c) 3) d) (tree-unwrap tree inner))))
+
+(test tree-unwrap-keeps-each-childs-marks
+  (let* ((tree (marked-tree '(share-h () a ((share-v () b c) 3) d)))
+         (column (tree-container-of tree 'b))
+         (result (tree-unwrap tree column)))
+    (is-tree '(share-h () a b c d) result)
+    (dolist (window '(a b c d))
+      (is-marks (child-marks (tree-child tree window))
+                (child-marks (tree-child result window))))))
+
+(test tree-unwrap-normalises-the-tree-it-answers
+  (let* ((tree (tree-of '(share-h () a ((share-v () (tabbed () b)) 3) c)))
+         (tabs (tree-container-of tree 'b)))
+    (is-tree '(share-h () a (b 3) c) (tree-unwrap tree tabs))))
+
+(test tree-unwrap-of-the-root-or-an-absent-container-changes-nothing
+  (let* ((tree (tree-of '(share-h () a (share-v () b c))))
+         (absent (container 'overlay :children (list (child 'z)))))
+    (multiple-value-bind (result stop) (tree-unwrap tree tree)
+      (is (eq tree result) "unwrapping the root rebuilt it")
+      (is (eq :root stop)))
+    (multiple-value-bind (result stop) (tree-unwrap tree absent)
+      (is (eq tree result) "an absent container changed the tree")
+      (is (eq :absent stop)))))
+
 ;;; policy-position with a hint (DEC-025)
 
 (test policy-position-with-a-hint-on-the-focused-window-goes-beside-it

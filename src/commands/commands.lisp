@@ -477,6 +477,17 @@ there, exchange it with the one beside it."
 there, exchange it with the one beside it."
   (edit-selected-item #'tree-to-end :last))
 
+(defcommand unwrap ()
+  "Replace the outlined container with its children and select its parent.
+Does nothing without an outline. Refuses to unwrap the root container."
+  (edit-through-seat-selection
+   (lambda (selection tree focus history)
+     (multiple-value-bind (new-tree kept stop)
+         (unwrap-selection selection tree focus history)
+       (when (eq stop :root)
+         (refuse "orrery: Cannot unwrap the root container."))
+       (values new-tree kept nil)))))
+
 (defcommand cycle-root-rule ()
   "Set the root container's rule to the one after it in *RULES*. Reaches the
 root when it has no window child to focus."

@@ -88,6 +88,18 @@ lineage: the difference in their lengths."
   (- (length (lineage old-tree focus))
      (length (lineage new-tree focus))))
 
+(defun selection-after-edit (selection tree new-tree focus history &optional (levels 0))
+  "The selection to keep when an edit took TREE to NEW-TREE: FOCUS's selection,
+LEVELS above SELECTION's before the edit, lowered by the levels the edit
+removed from FOCUS's lineage, floored at 0, in NEW-TREE under HISTORY. Nil
+without FOCUS."
+  (and focus
+       (make-seat-selection
+        focus
+        (max 0 (- (+ (selection-level selection tree focus history) levels)
+                  (selection-shortening tree new-tree focus)))
+        new-tree history)))
+
 (defun edit-through-selection (selection tree focus history fn &optional predicate)
   "Apply FN, a container-to-container function, to the container SELECTION
 stands for in TREE: a selected container itself, or the container holding a
@@ -110,14 +122,8 @@ nothing; NEW-SELECTION is nil without a FOCUS."
                               (rest lineage))))))
     (if target
         (let ((new-tree (edit-lineage target fn)))
-          (if focus
-              (values new-tree
-                      (make-seat-selection
-                       focus
-                       (max 0 (- (selection-level selection tree focus history)
-                                 (selection-shortening tree new-tree focus)))
-                       new-tree history))
-              (values new-tree nil)))
+          (values new-tree
+                  (selection-after-edit selection tree new-tree focus history)))
         (values tree selection))))
 
 (defun selection-in-tree (selection tree)
@@ -145,6 +151,38 @@ or above; nil at level 0, when void, or without a FOCUS in TREE."
          (plusp (selection-level selection tree focus history))
          (container-p container)
          container)))
+
+(defun selection-after-unwrap (selection tree new-tree focus history)
+  "Select the unwrapped container's parent or its replacement after
+normalisation. It sits just below the nearest surviving ancestor above the
+old parent. Use container ids so a collapse above the parent cannot move the
+selection further down."
+  (let* ((above-parent (cddr (selected-lineage selection tree focus history)))
+         (ids (remove nil (mapcar #'container-id above-parent)))
+         (path (lineage new-tree focus))
+         (level (position-if (lambda (container)
+                               (member (container-id container) ids :test #'equal))
+                             (rest path))))
+    (cond (level (make-seat-selection focus level new-tree history))
+          ((null above-parent) (make-seat-selection focus (1- (length path))
+                                                    new-tree history))
+          (t (selection-after-edit selection tree new-tree focus history 1)))))
+
+(defun unwrap-selection (selection tree focus history)
+  "Unwrap the outlined container and select its parent or the parent's
+replacement. Returns (values new-tree new-selection stop), STOP being
+TREE-UNWRAP's reason when nothing changed. TREE and SELECTION are unchanged
+on a stop and when no container is outlined."
+  (let ((container (outlined-container selection tree focus history)))
+    (if container
+        (multiple-value-bind (new-tree stop)
+            (tree-unwrap tree container)
+          (if stop
+              (values tree selection stop)
+              (values new-tree
+                      (selection-after-unwrap selection tree new-tree focus history)
+                      nil)))
+        (values tree selection nil))))
 
 ;;; The selected item and the selection of an item
 

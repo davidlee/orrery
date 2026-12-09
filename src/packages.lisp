@@ -70,7 +70,7 @@ caller-owned memory, shared memory, and statx."))
    #:policy-position #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
-   #:tree-to-end #:tree-sibling
+   #:tree-unwrap #:tree-to-end #:tree-sibling
    #:floated #:unfloated #:floating-windows #:floating-entry
    #:floating-input-entry
    #:window-layer #:layer-windows #:other-layer-window
@@ -83,7 +83,7 @@ caller-owned memory, shared memory, and statx."))
    ;; seat selection
    #:selected-lineage #:raise-selection #:lower-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
-   #:selected-item #:selection-of #:arrived-selection #:sibling-step
+   #:unwrap-selection #:selected-item #:selection-of #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
@@ -425,7 +425,7 @@ mailbox and gate locks."))
    #:toggle-fullscreen #:toggle-maximized #:toggle-floating
    #:focus-other-layer
    ;; tree edits
-   #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
+   #:swap-next #:swap-previous #:promote #:demote #:unwrap #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
    #:focus-next-sibling #:focus-previous-sibling
    #:rotate-next #:rotate-previous #:mirror #:equalise #:adjust-left-max
@@ -527,7 +527,7 @@ mailbox and gate locks."))
    #:screenshot-area #:screenshot
    #:focus-last #:focus-next #:focus-previous
    #:toggle-fullscreen #:toggle-maximized
-   #:swap-next #:swap-previous #:promote #:demote #:cycle-rule #:set-rule
+   #:swap-next #:swap-previous #:promote #:demote #:unwrap #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child
    #:focus-next-sibling #:focus-previous-sibling
    #:rotate-next #:rotate-previous #:mirror #:equalise #:adjust-left-max

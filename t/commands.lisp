@@ -834,6 +834,55 @@ once; return the tree's literal. The seat's focus history is HISTORY."
   (is (equal '(share-h () a (overlay () b (tabbed () c d)))
              (form-after-voiding (lambda () (edit-tree (current-cell) #'identity))))))
 
+;;; unwrap (IMP-121): the selected container's children take its place, and
+;;; the selection moves to the surviving parent (the user's settled defaults)
+
+(test unwrap-keeps-the-focus-and-selects-the-surviving-parent
+  (let* ((*rules* *cycle-rules*)
+         (wm (select-up (history-wm *three-level-form* 'c) 1)))
+    (run-command wm #'unwrap)
+    (is (equal '(share-h () a (share-v () b c d)) (cell-form wm)))
+    (is (eq 'c (primary-focus wm)) "the focus left the window")
+    (let ((shown (selected-container wm)))
+      (is (container-p shown) "unwrap left nothing outlined")
+      (when (container-p shown)
+        (is (eq 'share-v (container-rule shown)))
+        (is (not (eq shown (cell-tree (current-cell wm))))
+            "the root was selected, not the surviving parent")))
+    ;; the selection acts: cycle-rule changes the parent, not the root
+    (run-command wm #'cycle-rule)
+    (is (equal '(share-h () a (overlay () b c d)) (cell-form wm)))))
+
+(test unwrap-selects-the-parent-even-when-its-ancestor-collapses
+  (let* ((form '(share-h () a (share-v () (share-v () b (tabbed () c d)))))
+         (wm (select-up (history-wm form 'c) 1)))
+    (run-command wm #'unwrap)
+    (is (equal '(share-h () a (share-v () b c d)) (cell-form wm)))
+    (is (eq (tree-container-of (cell-tree (current-cell wm)) 'c)
+            (selected-container wm)))))
+
+(test unwrap-refuses-the-root-through-the-refusal-path
+  (let* ((wm (select-up (history-wm *three-level-form* 'c) 3))
+         (before (cell-tree (current-cell wm)))
+         (refusals '()))
+    (handler-bind ((refusal (lambda (condition)
+                              (push condition refusals)
+                              (muffle-warning condition))))
+      (run-command wm #'unwrap))
+    (is (= 1 (length refusals)) "expected one refusal, got ~S" refusals)
+    (is (eq before (cell-tree (current-cell wm))) "the root was unwrapped")
+    (when refusals
+      (is (search "root" (princ-to-string (first refusals)))
+          "the refusal does not name the root: ~S" refusals))))
+
+(test unwrap-without-an-outlined-container-changes-nothing
+  (let* ((wm (history-wm *three-level-form* 'c))
+         (before (cell-tree (current-cell wm))))
+    (is (null (warnings-from (lambda () (run-command wm #'unwrap))))
+        "unwrap spoke over an unoutlined window")
+    (is (eq before (cell-tree (current-cell wm))))
+    (is (eq 'c (primary-focus wm)))))
+
 ;;; Seats (DEC-081)
 
 (defun two-seat-wm ()
