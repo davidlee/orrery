@@ -44,3 +44,7 @@ target = "DEC-039"
 [[relation]]
 label = "related"
 target = "IMP-103"
+
+[[relation]]
+label = "related"
+target = "IMP-116"
