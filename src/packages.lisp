@@ -40,8 +40,10 @@ caller-owned memory, shared memory, and statx."))
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
    #:ring-reserved-p
    #:style #:make-style #:style-inner-gap #:style-padding #:style-rings
-   #:style-bar-height #:style-tab-focused #:style-tab-active
-   #:style-tab-inactive #:style-font-family #:style-font-size
+   #:style-bar-height #:style-title-bars #:style-tab-focused
+   #:style-tab-active #:style-tab-inactive #:style-bar-focused
+   #:style-bar-active #:style-bar-inactive #:style-font-family
+   #:style-font-size
    #:style-selection-width #:style-selection-colour #:style-float-offset
    #:style-float-margin #:style-float-shadow
    #:colour #:gap-shares #:reserved-width #:rings-width #:style-with
@@ -498,8 +500,10 @@ mailbox and gate locks."))
    #:*style* #:*cursor-theme* #:set-style #:make-style #:make-ring #:ring-width
    #:ring-focused #:ring-unfocused
    #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
-   #:style-bar-height #:style-tab-focused #:style-tab-active
-   #:style-tab-inactive #:style-font-family #:style-font-size
+   #:style-bar-height #:style-title-bars #:style-tab-focused
+   #:style-tab-active #:style-tab-inactive #:style-bar-focused
+   #:style-bar-active #:style-bar-inactive #:style-font-family
+   #:style-font-size
    #:style-selection-width #:style-selection-colour
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children

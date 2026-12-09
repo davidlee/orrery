@@ -31,6 +31,10 @@
     (is (equal '(0 0 0 0) (style-padding style)))
     (is (null (style-rings style)))
     (is (eql 0 (style-bar-height style)))
+    (is (null (style-title-bars style)))
+    (is (null (style-bar-focused style)))
+    (is (null (style-bar-active style)))
+    (is (null (style-bar-inactive style)))
     (is (null (style-tab-focused style)))
     (is (null (style-tab-active style)))
     (is (null (style-tab-inactive style)))
@@ -49,6 +53,10 @@
                             :tab-focused '(#xff0000ff "#00ff00")
                             :tab-active '("#0000ff80" "#ffffff")
                             :tab-inactive '(0 1)
+                            :title-bars t
+                            :bar-focused '(#xff0000ff "#00ff00")
+                            :bar-active '("#0000ff80" "#ffffff")
+                            :bar-inactive '(0 1)
                             :font-family "Some Font" :font-size 13
                             :selection-width 3 :selection-colour "#83a598")))
     (is (eql 8 (style-inner-gap style)))
@@ -58,6 +66,10 @@
     (is (equal '(#xff0000ff #x00ff00ff) (style-tab-focused style)))
     (is (equal '(#x0000ff80 #xffffffff) (style-tab-active style)))
     (is (equal '(0 1) (style-tab-inactive style)))
+    (is (eq t (style-title-bars style)))
+    (is (equal '(#xff0000ff #x00ff00ff) (style-bar-focused style)))
+    (is (equal '(#x0000ff80 #xffffffff) (style-bar-active style)))
+    (is (equal '(0 1) (style-bar-inactive style)))
     (is (string= "Some Font" (style-font-family style)))
     (is (eql 13 (style-font-size style)))
     (is (eql 3 (style-selection-width style)))
@@ -168,8 +180,10 @@
     (let ((bad (list reserved unreserved reserved)))
       (signals error (make-style :rings bad)))))
 
-(test make-style-rejects-bad-tab-colours
-  (dolist (slot '(:tab-focused :tab-active :tab-inactive))
+(test make-style-rejects-bad-bar-and-tab-colours
+  ;; one constructor path for both palettes: a bar pair is checked like a tab's
+  (dolist (slot '(:tab-focused :tab-active :tab-inactive
+                  :bar-focused :bar-active :bar-inactive))
     (let ((one '("#000000")) (three '("#000000" "#111111" "#222222"))
           (bad-colour '("#000000" "#12")) (atom "#000000") (empty '(0 1 . 2)))
       (signals error (make-style slot one))
@@ -177,6 +191,12 @@
       (signals error (make-style slot bad-colour))
       (signals error (make-style slot atom))
       (signals error (make-style slot empty)))))
+
+(test make-style-rejects-a-non-boolean-title-bars
+  (is (eq t (style-title-bars (make-style :title-bars t))))
+  (is (null (style-title-bars (make-style :title-bars nil))))
+  (dolist (value '(1 0 "t" :yes (t)))
+    (signals error (make-style :title-bars value))))
 
 (test make-style-rejects-a-bad-float-offset
   ;; D1: a list of exactly two integers, either sign
@@ -287,7 +307,8 @@
              ;; every slot but SLOT, as in BASE
              (dolist (other '(:inner-gap :padding :bar-height :font-family
                               :font-size :tab-focused :tab-active
-                              :tab-inactive))
+                              :tab-inactive :title-bars :bar-focused
+                              :bar-active :bar-inactive))
                (unless (eq other slot)
                  (is (equal (slot-of base other) (slot-of style other))
                      "~S changed with ~S" other slot)))
@@ -312,6 +333,18 @@
       (let ((new (style-with base :tab-active '(7 8))))
         (is (equal '(7 8) (style-tab-active new)))
         (same-but :tab-active new))
+      (let ((new (style-with base :bar-focused '(13 14))))
+        (is (equal '(13 14) (style-bar-focused new)))
+        (same-but :bar-focused new))
+      (let ((new (style-with base :bar-active nil)))
+        (is (null (style-bar-active new)))
+        (same-but :bar-active new))
+      (let ((new (style-with base :bar-inactive '(15 16))))
+        (is (equal '(15 16) (style-bar-inactive new)))
+        (same-but :bar-inactive new))
+      (let ((new (style-with base :title-bars t)))
+        (is (eq t (style-title-bars new)))
+        (same-but :title-bars new))
       (let ((new (style-with base :tab-inactive nil)))
         (is (null (style-tab-inactive new)))
         (same-but :tab-inactive new))
@@ -335,7 +368,11 @@
     (:font-size (style-font-size style))
     (:tab-focused (style-tab-focused style))
     (:tab-active (style-tab-active style))
-    (:tab-inactive (style-tab-inactive style))))
+    (:tab-inactive (style-tab-inactive style))
+    (:title-bars (style-title-bars style))
+    (:bar-focused (style-bar-focused style))
+    (:bar-active (style-bar-active style))
+    (:bar-inactive (style-bar-inactive style))))
 
 (test style-with-keeps-and-changes-the-selection-slots
   (let* ((base (make-style :inner-gap 3 :selection-width 2

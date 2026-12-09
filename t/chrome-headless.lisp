@@ -703,27 +703,38 @@ test reads them here and writes none as a literal."
         (named-keys (set-difference expected live :test #'equal) leaves)
         (named-keys (set-difference live expected :test #'equal) leaves))))
 
+(defparameter *spawn-rules* '(share-h)
+  "The rule order the chrome sessions supply as *RULES* while they spawn: the
+four windows arrive in one share-h container, so each is tiled and reports its
+size before the test installs the tree it means to read. Supplied, not read:
+a new window joins the first of *RULES*, and the shipped order is config
+(STD-001).")
+
 (defun call-with-chrome-session (function)
   "Call FUNCTION with LEAVES, the alist naming the windows a to d, in a fresh
-session under the test's style, with the observers installed (sizes, releases,
-and the requests of every interface the WM thread could send between an
-emit's requests, so \"straight after\" means what it says), once the four
-windows have their planned sizes and the tree is a tabbed container holding b
-and a nested container of c and d, beside a, with b focused."
-  (with-session (nil (chrome-test-style))
-    (with-observer
-      (with-release-observer
-        (call-with-request-observer
-         *render-side-interfaces*
-         (lambda ()
-           (spawn-windows 4)
-           (await-plan-sizes)
-           (let ((leaves (in-wm (mapcar #'cons '(a b c d) (tree-windows (current-tree))))))
-             (in-wm-settled
-               (install-tree '(share-h () a (tabbed () b (share-v () c d))) leaves)
-               (setf (seat-focus (current-seat) (current-cell))
-                     (leaf 'b leaves)))
-             (funcall function leaves))))))))
+session under the test's style and *SPAWN-RULES*, with the observers installed
+(sizes, releases, and the requests of every interface the WM thread could send
+between an emit's requests, so \"straight after\" means what it says), once
+the four windows have their planned sizes and the tree is a tabbed container
+holding b and a nested container of c and d, beside a, with b focused."
+  (with-saved-values (orrery.wm:*rules*)
+    (setf orrery.wm:*rules* *spawn-rules*)
+    (with-session (nil (chrome-test-style))
+      (with-observer
+        (with-release-observer
+          (call-with-request-observer
+           *render-side-interfaces*
+           (lambda ()
+             (spawn-windows 4)
+             (await-plan-sizes)
+             (let ((leaves (in-wm (mapcar #'cons '(a b c d)
+                                          (tree-windows (current-tree))))))
+               (in-wm-settled
+                 (install-tree '(share-h () a (tabbed () b (share-v () c d)))
+                               leaves)
+                 (setf (seat-focus (current-seat) (current-cell))
+                       (leaf 'b leaves)))
+               (funcall function leaves)))))))))
 
 (defmacro with-chrome-session ((leaves) &body body)
   "Run BODY with LEAVES bound as CALL-WITH-CHROME-SESSION describes."

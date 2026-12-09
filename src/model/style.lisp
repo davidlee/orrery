@@ -17,8 +17,10 @@
 ;;; Styles
 
 (defstruct (style (:constructor %make-style
-                      (inner-gap padding rings bar-height tab-focused tab-active
-                       tab-inactive font-family font-size selection-width
+                      (inner-gap padding rings bar-height title-bars
+                       tab-focused tab-active tab-inactive
+                       bar-focused bar-active bar-inactive
+                       font-family font-size selection-width
                        selection-colour float-offset float-margin
                        float-shadow))
                   (:copier nil))
@@ -29,9 +31,13 @@ the style and must not be modified."
   (padding '(0 0 0 0) :read-only t)
   (rings '() :read-only t)
   (bar-height 0 :read-only t)
+  (title-bars nil :read-only t)
   (tab-focused nil :read-only t)
   (tab-active nil :read-only t)
   (tab-inactive nil :read-only t)
+  (bar-focused nil :read-only t)
+  (bar-active nil :read-only t)
+  (bar-inactive nil :read-only t)
   (font-family nil :read-only t)
   (font-size 0 :read-only t)
   (selection-width 0 :read-only t)
@@ -69,6 +75,12 @@ value signals an error."
   (if (typep value '(integer 0))
       value
       (bad-value slot value "a non-negative integer")))
+
+(defun checked-boolean (slot value)
+  "VALUE, which must be T or NIL, given for SLOT."
+  (if (typep value 'boolean)
+      value
+      (bad-value slot value "t or nil")))
 
 (defun checked-colour (slot value)
   "The colour designator VALUE given for SLOT, as an integer."
@@ -142,14 +154,18 @@ window. Signals an error on an invalid value."
               reserved-p))
 
 (defun make-style (&key (inner-gap 0) (padding '(0 0 0 0)) (rings '())
-                     (bar-height 0) tab-focused tab-active tab-inactive
+                     (bar-height 0) (title-bars nil)
+                     tab-focused tab-active tab-inactive
+                     bar-focused bar-active bar-inactive
                      font-family (font-size 0) (selection-width 0)
                      (selection-colour 0) (float-offset '(16 16))
                      (float-margin 32) (float-shadow '((3 6) "#00000014")))
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
-TAB-* is nil or (fill text) colour designators. SELECTION-* are the selection
+TAB-* and BAR-* is nil or (fill text) colour designators, the TAB-* pairs for a
+shared tab bar and the BAR-* pairs for a title or folded strip, independent of
+each other; TITLE-BARS gives every visible tiled window an ordinary title. SELECTION-* are the selection
 outline's width in pixels and its colour. FLOAT-OFFSET is the two integers a
 new float's box is offset by; FLOAT-MARGIN is how much of a clamped float stays
 inside the area; FLOAT-SHADOW is nil or (offsets colour) for the strips cast
@@ -159,9 +175,13 @@ value."
                (checked-padding padding)
                (checked-rings rings)
                (checked-count :bar-height bar-height)
+               (checked-boolean :title-bars title-bars)
                (checked-colour-pair :tab-focused tab-focused)
                (checked-colour-pair :tab-active tab-active)
                (checked-colour-pair :tab-inactive tab-inactive)
+               (checked-colour-pair :bar-focused bar-focused)
+               (checked-colour-pair :bar-active bar-active)
+               (checked-colour-pair :bar-inactive bar-inactive)
                (checked-font-family font-family)
                (checked-count :font-size font-size)
                (checked-count :selection-width selection-width)
@@ -179,9 +199,13 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :padding (style-padding style)
                        :rings (style-rings style)
                        :bar-height (style-bar-height style)
+                       :title-bars (style-title-bars style)
                        :tab-focused (style-tab-focused style)
                        :tab-active (style-tab-active style)
                        :tab-inactive (style-tab-inactive style)
+                       :bar-focused (style-bar-focused style)
+                       :bar-active (style-bar-active style)
+                       :bar-inactive (style-bar-inactive style)
                        :font-family (style-font-family style)
                        :font-size (style-font-size style)
                        :selection-width (style-selection-width style)

@@ -1004,6 +1004,133 @@ CONTAINERS."
 
 ;;; Narrow bars
 
+;;; Bar faces. A shared tab bar takes the TAB-* pairs, a title or folded strip
+;;; the BAR-* pairs, and each state its own pair. BARRED-STYLE's bar pairs are
+;;; never its tab pairs, so a bar taking the wrong palette reads as a failure.
+
+(defun placed-bar-of (plan window)
+  "The placed bar of WINDOW in PLAN: a title or folded strip of its own, never a
+shared tab bar."
+  (find window (placed-bars plan)
+        :key (lambda (placed) (bar-subject (placed-bar-bar placed)))
+        :test #'eq))
+
+(defun bar-item-of (plan window &key focused)
+  "The chrome item of WINDOW's bar in PLAN under FOCUSED."
+  (find (orrery.model::child-bar-key window) (bars-of plan :focused focused)
+        :key #'chrome-item-key :test #'equal))
+
+(defun personal-steps-of (plan window focused)
+  "The face steps of WINDOW's bar in PLAN, as the chrome builds them when
+FOCUSED holds the focus."
+  (let* ((placed (placed-bar-of plan window))
+         (bar (placed-bar-bar placed)))
+    (orrery.model::bar-personal-steps placed plan #'title-of
+                                      (orrery.model::bar-holds-p bar focused))))
+
+(defun step-colours (steps)
+  "The colours of the fill and text STEPS, in order."
+  (loop for step in steps
+        when (member (first step) '(:fill :text))
+          collect (if (eq :fill (first step)) (sixth step) (seventh step))))
+
+(defun tab-palette (style)
+  "Every colour of STYLE's tab pairs."
+  (append (style-tab-focused style) (style-tab-active style)
+          (style-tab-inactive style)))
+
+(defun bar-palette (style)
+  "Every colour of STYLE's bar pairs."
+  (append (style-bar-focused style) (style-bar-active style)
+          (style-bar-inactive style)))
+
+(test a-shared-tab-bar-paints-from-the-tab-pairs-and-never-the-bar-pairs
+  (let* ((style (barred-style))
+         (plan (barred-plan '(tabbed () a b) :history '(a) :style style))
+         (colours (step-colours
+                   (chrome-item-picture (first (bars-of plan :focused 'a))))))
+    (is (intersection colours (tab-palette style))
+        "the tabs paint from the tab pairs")
+    (is (null (intersection colours (bar-palette style)))
+        "and never the bar pairs: ~S" colours)))
+
+(test a-title-takes-the-bar-pair-of-its-state
+  ;; a holds the focus below its bar, so its title is focused; b is neither
+  ;; focused nor its container's active child, so its title is inactive
+  (let* ((style (barred-style :title-bars t))
+         (plan (barred-plan '(share-h () a b) :history '(a) :style style))
+         (focused-face (step-colours (personal-steps-of plan 'a 'a)))
+         (inactive-face (step-colours (personal-steps-of plan 'b 'a))))
+    (is (equal (style-bar-focused style) focused-face)
+        "the focused title's face: ~S" focused-face)
+    (is (equal (style-bar-inactive style) inactive-face))
+    (is (notany (lambda (colour) (member colour (tab-palette style)))
+                (append focused-face inactive-face))
+        "a title never takes the tab palette")))
+
+(test a-title-of-the-active-child-is-active-while-the-focus-is-elsewhere
+  ;; the focus is on a window of another container: a, its container's active
+  ;; child, is active; b is inactive. Three states, three pairs.
+  (let* ((style (barred-style :title-bars t))
+         (plan (barred-plan '(share-h () a b) :history '(a) :style style)))
+    (is (equal (style-bar-active style)
+               (step-colours (personal-steps-of plan 'a 'elsewhere))))
+    (is (equal (style-bar-inactive style)
+               (step-colours (personal-steps-of plan 'b 'elsewhere))))))
+
+(test a-folded-strip-takes-the-inactive-bar-pair
+  ;; a folded strip is inactive however the focus falls, so a focus change never
+  ;; redraws it for its state
+  (let* ((style (barred-style))
+         (plan (request-plan (lambda (rule) (list rule nil 'a))
+                             #'folded-request :history '(a) :style style)))
+    (is (equal (style-bar-inactive style)
+               (step-colours (personal-steps-of plan 'a 'a))))
+    (is (equal (style-bar-inactive style)
+               (step-colours (personal-steps-of plan 'a nil))))))
+
+(test a-bar-with-no-bar-pair-for-its-state-paints-its-rings-only
+  (let* ((style (barred-style :title-bars t :bar-focused nil
+                              :bar-active nil :bar-inactive nil))
+         (plan (barred-plan '(share-h () a b) :history '(a) :style style)))
+    (is (null (personal-steps-of plan 'a 'a))
+        "no face at all, and so no text: the rings are the whole bar")
+    (let ((picture (chrome-item-picture (bar-item-of plan 'a))))
+      (is (plusp (length picture)) "the rings still paint")
+      (is (= (length picture) (count :fill picture :key #'first))
+          "every step of the picture is a ring fill"))))
+
+(test a-focus-change-repaints-both-title-bars
+  ;; the same keys, the same boxes: a's title loses the focus and turns active,
+  ;; b's gains it. Each face repaints its own surface, and nothing is created
+  ;; or destroyed.
+  (let* ((style (barred-style :title-bars t))
+         (plan (barred-plan '(share-h () a b) :history '(a) :style style))
+         (before (chrome-of plan :focused 'a))
+         (after (chrome-of plan :focused 'b))
+         (operations (chrome-operations before after)))
+    (is (equal '((:draw (:bar :child a)) (:draw (:bar :child b)))
+               (remove-if-not (lambda (operation)
+                                (eq :bar (first (second operation))))
+                              (operation-keys operations))))
+    (is (notany (lambda (operation) (member (first operation)
+                                            '(:create :destroy)))
+                operations))))
+
+(test a-bar-colour-change-alone-draws-the-bar-that-shows-it
+  ;; the same tree, history and keys: only the style's colours change, so the
+  ;; bar's existing surface is drawn again (EX-5)
+  (let* ((form '(share-h () a b))
+         (base (barred-plan form :history '(a) :style (barred-style :title-bars t)))
+         (changed (barred-plan form :history '(a)
+                               :style (barred-style :title-bars t
+                                                    :bar-focused '(#x010203ff #x040506ff))))
+         (before (chrome-of base :focused 'a))
+         (after (chrome-of changed :focused 'a)))
+    (is (equal '((:draw (:bar :child a)))
+               (operation-keys (chrome-operations before after)))
+        "one draw, on the key that already exists")))
+
 (test a-bar-without-tab-area-has-ring-steps-only
   ;; area 16 wide: bar x 5-11, 6 wide, 22 high. R = 3, so the tab area is 6 - 6
   ;; = 0 wide: no tab steps, however many tabs. Unfocused: ring 2 (e 0, w 2) run

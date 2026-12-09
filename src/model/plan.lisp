@@ -417,6 +417,19 @@ design § Rules and published bars."
   "True when REQUEST asks for a folded strip rather than a title."
   (and request (eq (bar-request-kind request) :strip)))
 
+(defun ordinary-title-request (item placement visible-p titled-p style)
+  "The bar PLACEMENT of ITEM asks for when STYLE's :title-bars gives every
+visible tiled window an ordinary title: a title of the style's bar height. NIL
+for a container, whose own leaves are titled at their own level; when the
+placement asks for a bar itself, which wins; when it is not shown (VISIBLE-P);
+or when TITLED-P says a shared tab row already supplies the title."
+  (when (and (style-title-bars style)
+             (not (container-p item))
+             visible-p
+             (not titled-p)
+             (null (placement-request placement)))
+    (title-request (style-bar-height style))))
+
 (defun content-visible-p (visible-p request)
   "Whether the child REQUEST places shows its own content: not when its slot is
 unshown, and not when the request folds it into a strip, which hides the child
@@ -430,7 +443,10 @@ PLACEMENT), RECT through the leaf step; an empty container gives none; a
 container with children gives its own entry then its children's, in tree
 pre-order and tree order, exactly as EVALUATE's visit does. VISIBLE-P is
 inherited by a container's children and combined with each placement's own
-visibility. HISTORY picks each container's active child; a rule's reserve
+visibility. When STYLE's :title-bars is on, every visible tiled window whose
+placement asks for no bar of its own is given an ordinary title before the
+leaf step, except where a shared tab row already supplies its title; a nested
+layout's leaves are titled at their own level, not from above. HISTORY picks each container's active child; a rule's reserve
 leaves the content its children are laid out in. BARS is the one flat list the
 plan publishes: a container's shared tab bar, then the bar each child's
 placement requests, in child order, then each nested container's own bars in
@@ -486,9 +502,12 @@ a rule's or a reserve's result cannot be used."
                                                        :visible-p inner-visible
                                                        :active active)
                                  containers)
-                           (let ((layout-rect (or content content-rect))
-                                 (child-bars '())
-                                 (inside-bars '()))
+                           (let* ((layout-rect (or content content-rect))
+                                  ;; a shared tab row titles its active child
+                                  (shared-p (and inner-visible reserve
+                                                 (has-area-p reserve)))
+                                  (child-bars '())
+                                  (inside-bars '()))
                              (loop for child in (container-children container)
                                    for placed in (rule-placements container
                                                                   layout-rect
@@ -496,11 +515,18 @@ a rule's or a reserve's result cannot be used."
                                    for child-visible = (and inner-visible
                                                             (placement-visible-p
                                                              placed))
+                                   for child-request = (or (placement-request placed)
+                                                           (ordinary-title-request
+                                                            (child-item child)
+                                                            placed child-visible
+                                                            (and shared-p
+                                                                 (eq child active))
+                                                            style))
                                    do (multiple-value-bind (child-bar inside)
                                           (visit (child-item child)
                                                  (placement-rect placed)
                                                  child-visible (eq child active)
-                                                 (placement-request placed))
+                                                 child-request)
                                         (when child-bar (push child-bar child-bars))
                                         (push inside inside-bars)))
                              (values
@@ -508,8 +534,7 @@ a rule's or a reserve's result cannot be used."
                                    (bar (bar-request-kind request) container
                                         tile carved active-p))
                               (append
-                               (when (and inner-visible reserve
-                                          (has-area-p reserve))
+                               (when shared-p
                                  (list (bar :tab container rounded reserve
                                             active-p)))
                                (nreverse child-bars)

@@ -29,7 +29,11 @@
                  :rings (list (orrery.model:make-ring :width 5 :focused \"#ff0000\" :unfocused \"#00ff00\")
                               (orrery.model:make-ring :width 3 :focused \"#0000ff\" :unfocused \"#ffffff\"
                                                       :reserved-p nil))
-                 :bar-height 31 :tab-focused (list \"#111111\" \"#eeeeee\")
+                 :bar-height 31 :title-bars t
+                 :tab-focused (list \"#111111\" \"#eeeeee\")
+                 :bar-focused (list \"#222222\" \"#dddddd\")
+                 :bar-active (list \"#333333\" \"#cccccc\")
+                 :bar-inactive (list \"#444444\" \"#bbbbbb\")
                  :selection-width 5 :selection-colour \"#00ffff\"
                  :font-family \"DejaVu Sans\" :font-size 17
                  :float-offset (list 9 -5) :float-margin 11

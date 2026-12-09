@@ -26,7 +26,9 @@ MAKE-RING, where reserved-p defaults to true."
   (test-style :inner-gap inner-gap :rings '((1 0 0) (2 0 0))))
 
 (defun barred-style (&rest keys)
-  "The tab-bar test style; KEYS override its slots (test-style keywords)."
+  "The tab-bar test style; KEYS override its slots (test-style keywords). The
+bar pairs are deliberately not the tab pairs, so a bar that took the wrong
+palette reads as a failure."
   (apply #'test-style
          (append keys
                  (list :inner-gap 10
@@ -36,6 +38,9 @@ MAKE-RING, where reserved-p defaults to true."
                        :tab-focused '(#xfa0000ff #xfb0000ff)
                        :tab-active '(#x00a000ff #x00b000ff)
                        :tab-inactive '(#x0000a0ff #x0000b0ff)
+                       :bar-focused '(#xf10000ff #xf20000ff)
+                       :bar-active '(#x00f100ff #x00f200ff)
+                       :bar-inactive '(#x0000f1ff #x0000f2ff)
                        :font-family "Sans" :font-size 10))))
 
 (defparameter *outline-colour* #x83a598ff)
@@ -58,6 +63,9 @@ switch redraws a bar, and a selection outline of its own width and colour. It sh
               :tab-focused '(#x0000FFFF #xFFFFFFFF)
               :tab-active '(#x404040FF #xFFFFFFFF)
               :tab-inactive '(#x202020FF #x808080FF)
+              :bar-focused '(#x111111FF #xEEEEEEFF)
+              :bar-active '(#x222222FF #xDDDDDDFF)
+              :bar-inactive '(#x333333FF #xCCCCCCFF)
               :font-family *test-font*
               :font-size 12
               :selection-width 2

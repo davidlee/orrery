@@ -138,12 +138,14 @@ test that cycles a rule supplies the order it steps through.")
       (is (eq 'master-stack (container-rule after)))
       (is (equal '(:ratio 1/3 :left-max 2) (rule-params after))))))
 
-(test cycle-rule-reaches-the-accordion-in-the-shipped-order
-  ;; the shipped cycle lists accordion after tabbed, and wraps from it to the
-  ;; first: no test binding, so this is the order the WM ships
-  (is (eq 'accordion (orrery.commands::next-rule 'tabbed t)))
-  (is (eq 'master-stack (orrery.commands::next-rule 'accordion t)))
-  (is (equal '(accordion () a b) (form-after '(tabbed () a b) 'a #'cycle-rule))))
+(test cycle-rule-reaches-an-accordion-listed-after-tabbed
+  ;; a cycle that lists accordion after tabbed offers it next, then wraps to the
+  ;; first. The order the WM ships is config, not behaviour (STD-001): a test
+  ;; supplies the order it steps through.
+  (let ((*rules* (append *cycle-rules* '(accordion))))
+    (is (eq 'accordion (orrery.commands::next-rule 'tabbed t)))
+    (is (eq 'master-stack (orrery.commands::next-rule 'accordion t)))
+    (is (equal '(accordion () a b) (form-after '(tabbed () a b) 'a #'cycle-rule)))))
 
 (test cycle-rule-from-an-unlisted-rule-goes-to-the-first
   (let ((*rules* *cycle-rules*))

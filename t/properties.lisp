@@ -1046,7 +1046,8 @@ children has a different active child in AFTER than in BEFORE."
 
 (defun gen-chrome-style ()
   "A generator of styles like GEN-STYLE's, but with reserved rings only, a bar
-height of 4 to 40, random tab colours and a font of size 0 to 14."
+height of 4 to 40, random tab and bar colours, :title-bars on half the time and
+a font of size 0 to 14."
   (let ((base (gen-style)))
     (lambda ()
       (let ((style (funcall base)))
@@ -1056,6 +1057,10 @@ height of 4 to 40, random tab colours and a font of size 0 to 14."
                     :tab-focused (random-colour-pair)
                     :tab-active (random-colour-pair)
                     :tab-inactive (random-colour-pair)
+                    :bar-focused (random-colour-pair)
+                    :bar-active (random-colour-pair)
+                    :bar-inactive (random-colour-pair)
+                    :title-bars (chance-p 2)
                     :font-family "Sans" :font-size (random-between 0 14))))))
 
 (defun some-bar-dropped-p (plan)
@@ -1119,7 +1124,8 @@ band."
             (plans-with-shadows 0)
             (plans-with-giving-way 0)
             (plans-with-top-inside-band 0)
-            (plans-with-dropped-bar 0))
+            (plans-with-dropped-bar 0)
+            (plans-with-titles 0))
         (labels ((check (plan focused label)
                    (let* ((chrome (desired-chrome plan (reported-sizes plan)
                                                   #'princ-to-string focused nil))
@@ -1141,7 +1147,10 @@ band."
                        (when (window-top-under-bar-p plan #'top-inside-band-p)
                          (incf plans-with-top-inside-band))
                        (when (some-bar-dropped-p plan)
-                         (incf plans-with-dropped-bar))))))
+                         (incf plans-with-dropped-bar))
+                       (when (and (style-title-bars (plan-style plan))
+                                  (find :title (plan-bars plan) :key #'bar-kind))
+                         (incf plans-with-titles))))))
           ;; The give-way shapes come from these fixed plans, not from luck: each
           ;; goes through the same oracle first, and asserts the shape it exists
           ;; for, so the guards below reach it on every seed (DEC-225). The
@@ -1180,7 +1189,9 @@ band."
         (is (plusp plans-with-top-inside-band)
             "no plan had a window top inside a bar's outer band")
         (is (plusp plans-with-dropped-bar)
-            "no plan had a bar give way to a bar above it")))))
+            "no plan had a bar give way to a bar above it")
+        (is (plusp plans-with-titles)
+            "no plan with :title-bars on drew an ordinary title")))))
 
 ;;; Reconcile converges: live chrome plus the operations is desired chrome
 

@@ -391,6 +391,20 @@ own, bound inside WITH-SAVED-ROOT-KEYMAP: the shipped keymap is not read."
       (is (and plan-style (= 11 (style-inner-gap plan-style)))
           "the next plan carries ~S" plan-style))))
 
+(test set-style-title-bars-titles-the-tiled-windows-at-once
+  ;; EX-1: on through set-style, resolved from the plan's style. The style, its
+  ;; :title-bars and the rule the windows arrive in are the test's own, never
+  ;; the shipped defaults (STD-001)
+  (with-saved-values (*rules*)
+    (setf *rules* '(share-h))
+    (with-session (nil (test-style :bar-height 10 :title-bars nil))
+      (spawn-windows 2)
+      (is (null (plan-bars (current-plan))) "a bar before the option is on")
+      (set-style :title-bars t)
+      (let ((bars (plan-bars (current-plan))))
+        (is (= 2 (length bars)) "one title per tiled window: ~S" bars)
+        (is (every (lambda (bar) (eq :title (bar-kind bar))) bars))))))
+
 ;;; Button bindings (SL-012): a button is bound like a key, and river gets a
 ;;; pointer binding object for it. Each test holds a keyboard (its probes are
 ;;; root bindings) and binds what it presses.

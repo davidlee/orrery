@@ -565,12 +565,13 @@ subject is its parent layout's active child, and :inactive otherwise."
         (t :inactive)))
 
 (defun state-colours (state style)
-  "STYLE's (fill text) pair for STATE: :focused, :active or :inactive. The tab
-palette stands in for the bar palette until SL-024/PHASE-05 adds it."
+  "STYLE's (fill text) bar pair for STATE: :focused, :active or :inactive. The
+bar pairs, not the tab's: a title or folded strip is a bar of its own, and its
+palette answers to its subject's state."
   (ecase state
-    (:focused (style-tab-focused style))
-    (:active (style-tab-active style))
-    (:inactive (style-tab-inactive style))))
+    (:focused (style-bar-focused style))
+    (:active (style-bar-active style))
+    (:inactive (style-bar-inactive style))))
 
 (defun child-bar-steps (placed plan label-of state)
   "The face steps of PLACED, a title or folded strip of PLAN: its subject's label,

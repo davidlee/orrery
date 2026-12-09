@@ -108,6 +108,79 @@
         (is (= 2 (length (plan-bars plan))) "one capped title per leaf")
         (is-plan '((a 10 80 120 0 :hidden) (b 10 80 120 0 :hidden)) plan)))))
 
+;;; Ordinary titles: a style option giving every visible tiled window a title of
+;;; its own. See design § Rules and published bars → Ordinary titles.
+
+(defun title-forms (plan)
+  "The reserve of each of PLAN's titles, as (x y width height), in plan order."
+  (loop for bar in (plan-bars plan)
+        when (eq :title (bar-kind bar)) collect (rect-form (bar-reserve bar))))
+
+(test title-bars-is-off-by-default-and-titles-every-visible-tiled-window
+  ;; off publishes no ordinary title; on carves one per leaf before the leaf
+  ;; step, of the style's bar height, leaving the client below it
+  (let ((area (rect 0 0 200 200)))
+    (is (null (plan-bars (evaluated-plan '(share-v () a b) :area area
+                                         :style (barred-style)))))
+    (let ((plan (evaluated-plan '(share-v () a b) :area area
+                                :style (barred-style :title-bars t))))
+      (is-true (style-title-bars (plan-style plan))
+               "the plan carries the style its titles were resolved from")
+      (is (equal '((0 0 200 20) (0 100 200 20)) (title-forms plan)))
+      (is-plan '((a 8 28 184 64) (b 8 128 184 64)) plan))))
+
+(test an-explicit-request-wins-over-the-ordinary-title
+  ;; a rule that asks for a bar of its own keeps it: the ordinary title is not
+  ;; added on top, so one leaf carries one bar
+  (with-rules ((ruled))
+    (with-rule-functions ((ruled (titled-placements 6)))
+      (let ((plan (evaluated-plan (list ruled nil 'a 'b) :area (rect 0 0 200 200)
+                                  :style (barred-style :title-bars t))))
+        (is (= 2 (length (title-forms plan))) "one bar per leaf, not two")
+        (is (every (lambda (form) (= 6 (fourth form))) (title-forms plan))
+            "the request's 6 rows, not the style's bar height: ~S"
+            (title-forms plan))))))
+
+(test a-shared-tab-row-titles-its-active-child-and-no-ordinary-title-is-added
+  (let ((plan (evaluated-plan '(tabbed () a b) :area (rect 0 0 200 200)
+                              :style (barred-style :title-bars t))))
+    (is (equal '(:tab) (mapcar #'bar-kind (plan-bars plan)))
+        "the shared row is the only bar: the active child is titled there")))
+
+(test a-nested-layouts-leaves-are-titled-at-their-own-level
+  ;; the nested container carries no title of its own; its leaves do
+  (let ((plan (evaluated-plan '(share-v () (share-h () a b) c)
+                              :area (rect 0 0 200 200)
+                              :style (barred-style :title-bars t))))
+    (is (equal '((0 100 200 20) (0 0 100 20) (100 0 100 20)) (title-forms plan)))
+    (is-plan '((a 8 28 84 64) (b 108 28 84 64) (c 8 128 184 64)) plan)))
+
+(test a-leaf-with-no-area-gets-no-ordinary-title
+  (let ((plan (evaluated-plan '(share-h () (a 1) (b 999))
+                              :area (rect 0 0 200 200)
+                              :style (barred-style :title-bars t))))
+    (is (equal 1 (length (title-forms plan)))
+        "a's tile has no area, so nothing is published for it")))
+
+(test a-float-gets-no-ordinary-title
+  (let ((plan (evaluated-plan '(share-h () a) :area (rect 0 0 200 200)
+                              :style (barred-style :title-bars t)
+                              :floating '((f (0 0 1/2 1/2) ())))))
+    (is (equal '((0 0 200 20)) (title-forms plan))
+        "the tiled window's title only, never the float's")))
+
+(test an-accordions-own-request-leaves-the-ordinary-title-nothing-to-do
+  ;; every child's placement asks for a bar of its own: a strip for the folded,
+  ;; the rule's title for the open one. :title-bars adds none, so the picture is
+  ;; the same with the option on, and no child is bar'd twice
+  (let ((form '(accordion () a b c))
+        (area (rect 0 0 120 60)))
+    (is (equal (bar-forms (evaluated-plan form :area area
+                                         :style (barred-style)))
+               (bar-forms (evaluated-plan form :area area
+                                          :style (barred-style :title-bars t))))
+        "one bar per child, the same bars either way")))
+
 ;;;; The built-in rules and edge moves. See design § Rules → Built-in rules
 ;;;; and § The tree and its edits → Resize: moving an edge.
 ;;;;
@@ -728,15 +801,14 @@ PARAMS, when given, win over the style's by key."
   (is-tree '(outer () x (accordion () a))
            (normalise (tree-of '(outer () x (accordion () a))))))
 
-(test accordion-is-a-shipped-rule-after-tabbed-and-external
-  ;; external in both packages, so restore's find-symbol reaches it; listed
-  ;; after tabbed in the shipped cycle, so cycle-rule offers it next
-  (is (equal '(master-stack share-h share-v overlay tabbed accordion) *rules*))
+(test accordion-is-external-in-both-packages
+  ;; external in both packages, so restore's find-symbol reaches it and a config
+  ;; rule can name it. The rule order the WM ships is config, not behaviour
+  ;; (STD-001); cycle-rule's reach is tested in t/commands.lisp.
   (dolist (package '(:orrery.model :orrery))
     (multiple-value-bind (symbol status) (find-symbol "ACCORDION" package)
       (is (eq :external status) "~S is not external in ~S" 'accordion package)
-      (is (eq 'orrery.model:accordion symbol) "~S names ~S" package symbol)))
-  (is (eq 'accordion (orrery.commands::next-rule 'tabbed t))))
+      (is (eq 'orrery.model:accordion symbol) "~S names ~S" package symbol))))
 
 ;;;; Edge moves
 
