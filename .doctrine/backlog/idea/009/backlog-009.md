@@ -40,6 +40,10 @@ form here; do not invent a second naming scheme beside the ids.
 - IMP-056 (control surface) is the other consumer of a typeable name.
 - SL-008 (container selection) draws one container's outline; SL-009 gives
   containers ids that a tree display can name.
+- RFC-004 T9/T6 and ISS-029: a display cannot disambiguate what the values do
+  not. `edited-tree` returns a tree and nothing else (`cell.lisp:115-123`), so a
+  tree display can show structure but cannot say why an operation did nothing —
+  the same principle as typeable names, at the producer end.
 - IDE-010 depends on this: once structure is visible, auto-collapse may not
   be needed.
 

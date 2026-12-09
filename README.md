@@ -668,6 +668,7 @@ code of its own.
 
 - [PRD-001 — orrery: a live-editable tiling window manager for river](.doctrine/spec/product/001/spec-001.md) — `draft`
 - [PRD-002 — orrery glossary: defined terms](.doctrine/spec/product/002/spec-002.md) — `draft`
+- [PRD-003 — Extending and integrating orrery](.doctrine/spec/product/003/spec-003.md) — `draft`
 
 ### Technical Specifications
 
@@ -678,6 +679,8 @@ code of its own.
 
 - [RFC-001 — Entities, occurrences and projections: orrery as the spatial side of work](.doctrine/rfc/001/rfc-001.md) — `open`
 - [RFC-002 — Navigation and manipulation ergonomics: the selection as a subject, the four axes, and what lands when](.doctrine/rfc/002/rfc-002.md) — `open`
+- [RFC-003 — decouple context from presentation](.doctrine/rfc/003/rfc-003.md) — `open`
+- [RFC-004 — Learning from XMonad: what is settled, what is missing, and what to interrogate](.doctrine/rfc/004/rfc-004.md) — `open`
 
 ### Architecture Decision Records
 
