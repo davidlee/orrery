@@ -26,6 +26,31 @@ as its own item. This is a ruling on the path, not on the ideal.
   container id is not.
 - Kept out of IMP-113 because IMP-113 promises no behaviour change and this
   changes behaviour: a selection survives edits that now drop it.
-- Containers already carry ids from the WM's one minter (DEC-085). To check
-  first: that every edit (group, normalise, wrap, unwrap) keeps the id of each
-  container that survives it.
+- Containers already carry ids from the WM's one minter (DEC-085).
+
+### Do ids survive edits? Checked by reading, 2026-12-09
+
+Yes, in the model. Evidence:
+
+- Every change to an existing container goes through `rebuild-container`
+  (`src/model/tree.lisp:301`), whose `:id` defaults to the container's own.
+  `replace-children`, `container-with-rule-params` and `tree-set-rule` all
+  call it.
+- Only two places construct a container with no id, and both make a container
+  that did not exist before: `tree-group` (`tree.lisp:467`) and the root wrap
+  (`src/model/direction.lisp:275`). `stamp-ids` names them when the cell
+  stores the tree.
+- `normalise` drops an empty or collapsed container and keeps its child
+  untouched (`tree.lisp:856`), so the id that goes is the one whose container
+  went.
+- Tests already state two cases: `a-wrap-keeps-the-old-roots-id-and-gives-the-new-root-none`
+  and `tree-move-a-hop-keeps-the-containers-id-rule-and-other-rules-params`
+  (`t/direction.lisp`).
+
+Not checked: a container carried between cells (`move-container-to-context`,
+the output-loss graft). No property states the rule in general; one would be
+worth writing with this item.
+
+Consequence for the design: a wrap gives the *new* root a new id and the old
+root keeps its own, so a selection held by id on the old root still names the
+old root, now one level down. A root's id is not the cell's identity.
