@@ -1,0 +1,43 @@
+memory_uid = "mem_01a25845b3797fb29325411f7f0693ee"
+memory_key = "mem.pattern.doctrine.rfc-folder-evidence"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "pattern"
+status = "active"
+title = "An RFC folder may carry evidence and interpretation files beside the RFC"
+summary = "RFC dirs hold only the id-named prose+toml by default, but extra .md files are an established convention: prefix by RFC id, and keep observation tiers apart from interpretation."
+created = "2026-12-09"
+updated = "2026-12-09"
+
+[scope]
+paths = [".doctrine/rfc/"]
+globs = []
+commands = ["doctrine show", "doctrine validate"]
+tags = ["doctrine", "rfc", "authoring"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "1d0deb8861245506b9ab2b3c4a1f73977e5426b1"
+ref_name = ""
+checkout_state_id = "453d89e3989ba2344e1520eb900df6bf210e0f5a8c23e6f12b639875b917bdc0"
+base_commit = "75108898d3257db70a7729e252af0cd1df93b177"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
