@@ -45,3 +45,10 @@ already pays one per press (DEC-032).
 - A slow user rule runs once more per gated edit.
 - What publish-time containment does with the stored plan (keep the last good
   one, or empty it as now) is a separate question under T5.
+
+## Governance to amend when built
+
+SPEC-002 (arrangement engine) says rule authors are trusted to make their
+declared traits agree with what the rule places. This item checks a rule's
+result at a new point, so SPEC-002 needs a revision when it is built. RFC-004
+T5 closed on this item, 2026-12-09.

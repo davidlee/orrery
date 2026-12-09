@@ -237,6 +237,20 @@ and the tension closed on that the same day (see its head).
 
 ## T5 — When is a plan evaluated, and what happens when it fails?
 
+**Closed 2026-12-09 (user: "agreed").** Validation is both a gate and a
+repair. A rule or param change that makes the layout fail to evaluate is
+refused (IMP-123). A failure no edit caused is contained per container by a
+fallback rule, and the plan carries the failure (IMP-124). Kind: the ideal;
+nothing is built and both items are unscheduled. Killed on evidence: "the edit
+path cannot afford an evaluation" (measured below, and `focus` already pays
+it); "last known good plan"; blanking. Left open on the items, not on the
+tension: whether every tree edit is gated (IMP-123); which rule is the
+fallback and what happens to a failure outside a rule (IMP-124). SPEC-002's
+trust in rule authors needs amending when either is built. For T6: the
+failure record lives in the plan, on the container's entry; that answers T6's
+first question for failures only. The text below is kept as the record of how
+it was argued.
+
 Two facts constrain any failure contract. Evaluation is on the publish path —
 `replan` from `arrange` (`wm.lisp:563`), `fresh-plan` for the toggle
 (`:556-561`) — so a failing rule is discovered *after* the edit that caused it.
@@ -791,7 +805,7 @@ All ten are coupled except T4, and the couplings decide the sitting:
   layers live changes what a layer may claim. T3's guarantee vocabulary is also
   where T9's strengths and T10's projection legality belong, so it is the
   cheapest of the three to settle first.
-- **T5 + T6, one sitting.** The failure record is a provenance record; choosing a
+- **T5 + T6, one sitting; T5 closed 2026-12-09.** The failure record is a provenance record; choosing a
   recovery policy without a place to record it produces a silent one — which is
   ISS-029 in miniature, already in the tree.
 - **T6 behind T9 where it stops being inspection.** T9's report slots are T6's

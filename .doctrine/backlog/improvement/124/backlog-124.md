@@ -56,3 +56,10 @@ failed subtree still hides its windows.
   each time.
 - Can be tried live first: a rule in the user's config that fails on demand
   and a wrapped `rule-placements`. One internal reach.
+
+## Governance to amend when built
+
+SPEC-002 (arrangement engine) says rule authors are trusted to make their
+declared traits agree with what the rule places. This item checks a rule's
+result at a new point, so SPEC-002 needs a revision when it is built. RFC-004
+T5 closed on this item, 2026-12-09.
