@@ -137,6 +137,15 @@ RFC-003 already governs the vocabulary: realised occurrence is `(cell . window)`
 minted occurrence and mount ids are to be avoided (`:84`), and competing
 candidates across mounts are resolved by presentation elision (`:118`).
 
+**Corrected 2026-12-09** (composition with RFC-003). The lines cited above are
+RFC-003's brief. Its Outcome dropped layout roots and replaced mounts: overlays
+are display layers shown through floats (IMP-114) and tiled composition is a
+leaf in a tree (IDE-024). The `(cell . window)` key stands (Decision 1). So
+"which mount" below reads as which layer, and under IDE-024 which host leaf.
+The code this tension meets first is IMP-113, which changes the tree a
+selection is resolved against, and then IMP-093, which gives a cell several
+trees.
+
 The question the review forces is not "level or path" but **which operation
 needs which identity**:
 
