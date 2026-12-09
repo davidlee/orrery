@@ -755,7 +755,7 @@ on *WIDE-AREA* under STYLE."
                             :history '(f) :area *wide-area* :style (padded-style)
                             :floating (floats-in-box '(f :fullscreen :on))))
          (strips (strips-of (show-in-output plan))))
-    (is (ring-edges-of 'a strips) "fixture: the hidden tile keeps its rings")
+    (is (null (ring-edges-of 'a strips)) "the hidden tile keeps no rings")
     (is (null (ring-edges-of 'f strips)))))
 
 ;;; Through the WM

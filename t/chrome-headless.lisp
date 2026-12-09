@@ -754,30 +754,38 @@ holding b and a nested container of c and d, beside a, with b focused."
 (test chrome-reaches-river
   "Chrome on a real connection: a tabbed container holding a window and a
 nested container, under the test's style. After the first render the live
-table holds each window's four ring strips and one bar; a tab switch redraws
-the bar and river releases its replaced buffer; an edit removing the tabbed
-container unmaps the bar; a closed window's ring strips go with it, role, node
-and surface, and nothing is sent to them after the reap. Over the whole record, every chrome commit in a
+table holds four ring strips for each shown window and one bar; a tab switch
+redraws the bar, moves the rings to the newly shown windows, and river releases
+the replaced buffer; an edit removing the tabbed container unmaps the bar; a
+closed window's ring strips go with it, role, node and surface, and nothing is
+sent to them after the reap. Over the whole record, every chrome commit in a
 render sequence is synced and every unmapping emit is a null attach."
   (with-chrome-session (leaves)
     (let* ((windows (mapcar #'cdr leaves))
            (a (leaf 'a leaves))
+           (b (leaf 'b leaves))
+           (c (leaf 'c leaves))
+           (d (leaf 'd leaves))
            (bar (first (root-container-ids))))
-      ;; Step 1. Every window has area, hidden tabs too, so each has
-      ;; four strips; the tabbed container is the only one with a bar.
-      (let ((expected (append (ring-keys windows) (list (list :bar bar)))))
+      ;; Step 1. The picture shows the root's a and the tabbed container's
+      ;; active tab b, so only they have rings, four strips each (a placement
+      ;; the picture does not show has none, RV-113 F-1); the tabbed container
+      ;; is the only one with a bar.
+      (let ((expected (append (ring-keys (list a b)) (list (list :bar bar)))))
         (is (null (set-exclusive-or expected (desired-chrome-keys) :test #'equal))
             "fixture: the model desires other keys than the literal's")
         (check-live-keys expected leaves))
       ;; Step 2. Focusing c makes the nested container the active tab,
-      ;; which redraws the bar.
+      ;; which redraws the bar and shows c and d in place of b.
       (let ((old (bar-buffer-proxy bar)))
         (is-true old "the bar shows no buffer")
         (focus-leaf 'c leaves)
         (let ((new (bar-buffer-proxy bar)))
           (is (and new (not (eq new old))) "the tab switch left the bar's buffer ~S" new))
         (is-true (and old (await-release-of old))
-                 "river never released the bar's replaced buffer"))
+                 "river never released the bar's replaced buffer")
+        (check-live-keys (append (ring-keys (list a c d)) (list (list :bar bar)))
+                         leaves))
       ;; A tree edit that removes the tabbed container, so its bar is
       ;; destroyed: unmapped by a null attach.
       (let ((bar-surface (live-bar-surface bar)))
@@ -865,12 +873,18 @@ EX-4). With b focused, select-parent selects the tabbed container: the live
 table gains the four (:selection edge) keys, each strip has a shell surface and
 an empty input region, and its place_top follows the bar's in the render's
 request record. Focusing c drops the selection: the keys leave the live table
-and each strip is unmapped by a null attach."
+and each strip is unmapped by a null attach; the rings follow the picture,
+from a and b to a, c and d."
   (with-chrome-session (leaves)
-    (let* ((windows (mapcar #'cdr leaves))
+    (let* ((a (leaf 'a leaves))
+           (b (leaf 'b leaves))
+           (c (leaf 'c leaves))
+           (d (leaf 'd leaves))
            (bar (first (root-container-ids)))
-           (base (append (ring-keys windows) (list (list :bar bar))))
-           (with-outline (append base (selection-keys))))
+           (base (append (ring-keys (list a b)) (list (list :bar bar))))
+           (with-outline (append base (selection-keys)))
+           (after-focus-c (append (ring-keys (list a c d))
+                                  (list (list :bar bar)))))
       (check-live-keys base leaves)
       (in-wm-settled (let ((*seat* (current-seat))) (select-parent)))
       (is (null (set-exclusive-or with-outline (desired-chrome-keys) :test #'equal))
@@ -891,7 +905,7 @@ and each strip is unmapped by a null attach."
                              "empty input region"))
         (check-no-problems (place-top-problems bar-node strip-nodes entries) "raise order")
         (focus-leaf 'c leaves)
-        (check-live-keys base leaves)
+        (check-live-keys after-focus-c leaves)
         (check-null-attaches (observed-requests) (remove nil strips)))
       (is-true (wm-alive-p) "river ended the session"))))
 
@@ -1144,11 +1158,13 @@ which causes the render it fires in, and check it was contained."
 EX-3, EX-4). A fault is injected once at each of four points: in prepare-buffer
 after the wl_buffer exists (a tab switch's redraws); after the attach in a
 create (the next render recreates the item the first fault removed); after the
-attach in a ring strip's redraw (a focus change); in record-chrome on the tab
-bar's redraw (a tab switch), after the commit. Each is contained: one
-warning, the item absent, the session alive, every object the failed operation
-made destroyed (wl-buffer-destroy, and wl-surface-destroy with the role), in
-the render or the next as the side of the commit decides. orrery requests no
+attach in a ring strip's redraw (focus moving to the visible side-by-side
+window A, leaving the active tab C in place); in record-chrome on the tab bar's
+redraw (focus returning to that still-active tab, redrawing the bar), after the
+commit. Each is contained: one warning, the item absent, the session alive,
+every object the failed operation made destroyed (wl-buffer-destroy, and
+wl-surface-destroy with the role), in the render or the next as the side of the
+commit decides. orrery requests no
 render after a failure: the test causes each next one. Then a render recreates
 the bar; a tab switch replaces its buffer and river sends wl-buffer-release
 for it. Over the whole record, syncs pair with commits and every unmapping
@@ -1163,7 +1179,7 @@ emit is a null attach."
             (is (not (member removed (live-chrome-keys) :test #'equal))
                 "an extra render recreated ~S after the :prepare fault removed it" removed))
           (inject :create-attach :attach (lambda () (in-wm-settled nil)) :operation :create)
-          (inject :ring-redraw-attach :attach (focus-on 'b) :operation :draw :kind :ring)
+          (inject :ring-redraw-attach :attach (focus-on 'a) :operation :draw :kind :ring)
           (inject :bar-redraw-record :record (focus-on 'c) :operation :draw :kind :bar))
         ;; Step 4. A render recreates the bar on a new surface; a tab switch
         ;; replaces its buffer, which river then releases.

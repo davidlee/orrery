@@ -213,11 +213,10 @@ transparent unfocused."
 
 ;;; Which windows have strips
 
-(test a-hidden-window-with-area-has-four-strips
-  (let ((plan (one-ring-plan '(a 10 20 100 50 :hidden))))
-    (is (equal '((:ring a :top) (:ring a :bottom) (:ring a :left)
-                 (:ring a :right))
-               (mapcar #'chrome-item-key (strips-of plan))))))
+(test a-hidden-window-with-no-bar-of-its-own-has-no-strips
+  ;; RV-113 F-1: a ring frames an item the picture shows. A hidden placement
+  ;; that draws no bar of its own shows nothing, so it has no strips at all.
+  (is (null (strips-of (one-ring-plan '(a 10 20 100 50 :hidden))))))
 
 (test a-window-without-area-has-no-strips
   (is (null (strips-of (one-ring-plan '(a 10 20 0 50)))))
@@ -258,13 +257,15 @@ transparent unfocused."
                                (strips-of plan))))
             "~S" reports)))))
 
-(test a-hidden-window-is-ringed-on-its-placement
-  ;; a folded window's client is not drawn, but its strip is: the ring frames
-  ;; the item either way.
-  (let ((plan (one-ring-plan '(a 10 20 100 50 :hidden))))
-    (is (equal '((:screen 8 18) (:screen 8 70) (:screen 8 20) (:screen 110 20))
-               (mapcar #'chrome-item-origin
-                       (strips-of plan :reports '((a 90 40))))))))
+(test a-folded-window-keeps-the-strips-of-its-own-shown-bar
+  ;; a folded window's client is not drawn, but its strip is a bar that shows,
+  ;; so its ring frames the strip's item (RV-113 F-1; DEC-242).
+  (let ((plan (barred-plan '(accordion () a b) :history '(b))))
+    (is (equal '((:ring a :top) (:ring a :bottom) (:ring a :left)
+                 (:ring a :right))
+               (loop for strip in (strips-of plan :focused 'b)
+                     for key = (chrome-item-key strip)
+                     when (eq 'a (chrome-key-window key)) collect key)))))
 
 (test a-larger-client-is-ringed-where-it-is-placed
   ;; A client that will not shrink below its own minimum draws past its
@@ -418,9 +419,8 @@ in COLUMN."
   ;; #x888888ff here so the picture shows the design's three parts (fill, label,
   ;; border), is drawn last and adds no size. The tile of a is (0 20 500 580),
   ;; its border box (5 25 490 570), its window rect (8 28 484 564); b's window
-  ;; rect is (508 28 484 564), c's (8 28 984 564). The bar's lower edge is
-  ;; 20 + 0 = 20, above every window item's first row, 28, so no ring strip
-  ;; gives way to it and each of them keeps all four edges.
+  ;; rect is (508 28 484 564). c is hidden by the active tab, so it has no
+  ;; strips. The bar ends at y 20, above both rings' first row at y 25.
   (let* ((style (barred-style :bar-border #x888888ff))
          (plan (barred-plan *worked-tree* :style style)))
     (is (equal '((0 0 1000 20) nil) (reserve-form plan)))
@@ -446,27 +446,28 @@ in COLUMN."
          (:fill 0 0 1000 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
          (:fill 0 19 1000 1 #x888888ff) (:fill 999 1 1 18 #x888888ff))))
      (bars-of plan :focused 'a))
-    ;; The strips. Top strips (T = 3): planned (5 25 490 3) for a and b and
-    ;; (5 25 990 3) for c, origin (-3 -3). Nothing cuts them: the bar's lower
-    ;; edge, 20, is above each window item's first row, 28. Ring 1 (inner,
-    ;; width 1) is a run on strip row 2, 486 wide for a and b and 986 for c.
-    ;; Ring 2 (width 2) is a run on rows 0-1 across the whole strip plus a leg
-    ;; down each flank on row 2: x 0 and 488 for the 490-wide strips, x 0 and
-    ;; 988 for c's.
-    ;; Left and right strips: 564 high, from y 28; the right of a at x 492,
-    ;; of b at x 992, of c at x 992 (window x + 484 / 984). Bottom strips
-    ;; are planned at y 592: origin dy 564.
+    ;; The focused item's border sits inside its placement (8 28 484 564).
+    ;; Its top and bottom strips hold the border at y 28 and y 591, plus the
+    ;; existing three ring rows. The side strips start at y 29 and stop before
+    ;; y 591, so the horizontal strips own the corners. b's strips frame its
+    ;; placement with the three unfocused ring pixels and no inner border.
     (is-chrome
-     '(((:ring a :top) (:screen 5 25) 490 3
-        ((:fill 2 2 486 1 #xa1a1a1ff) (:fill 0 0 490 2 #xa2a2a2ff)
-         (:fill 0 2 2 1 #xa2a2a2ff) (:fill 488 2 2 1 #xa2a2a2ff)))
-       ((:ring a :bottom) (:screen 5 592) 490 3
-        ((:fill 2 0 486 1 #xa1a1a1ff) (:fill 0 1 490 2 #xa2a2a2ff)
-         (:fill 0 0 2 1 #xa2a2a2ff) (:fill 488 0 2 1 #xa2a2a2ff)))
-       ((:ring a :left) (:screen 5 28) 3 564
-        ((:fill 2 0 1 564 #xa1a1a1ff) (:fill 0 0 2 564 #xa2a2a2ff)))
-       ((:ring a :right) (:screen 492 28) 3 564
-        ((:fill 0 0 1 564 #xa1a1a1ff) (:fill 1 0 2 564 #xa2a2a2ff)))
+     '(((:ring a :top) (:screen 5 25) 490 4
+        ((:fill 3 3 484 1 #x888888ff) (:fill 2 2 486 1 #xa1a1a1ff)
+         (:fill 2 3 1 1 #xa1a1a1ff) (:fill 487 3 1 1 #xa1a1a1ff)
+         (:fill 0 0 490 2 #xa2a2a2ff) (:fill 0 2 2 2 #xa2a2a2ff)
+         (:fill 488 2 2 2 #xa2a2a2ff)))
+       ((:ring a :bottom) (:screen 5 591) 490 4
+        ((:fill 3 0 484 1 #x888888ff) (:fill 2 1 486 1 #xa1a1a1ff)
+         (:fill 2 0 1 1 #xa1a1a1ff) (:fill 487 0 1 1 #xa1a1a1ff)
+         (:fill 0 2 490 2 #xa2a2a2ff) (:fill 0 0 2 2 #xa2a2a2ff)
+         (:fill 488 0 2 2 #xa2a2a2ff)))
+       ((:ring a :left) (:screen 5 29) 4 562
+        ((:fill 3 0 1 562 #x888888ff) (:fill 2 0 1 562 #xa1a1a1ff)
+         (:fill 0 0 2 562 #xa2a2a2ff)))
+       ((:ring a :right) (:screen 491 29) 4 562
+        ((:fill 0 0 1 562 #x888888ff) (:fill 1 0 1 562 #xa1a1a1ff)
+         (:fill 2 0 2 562 #xa2a2a2ff)))
        ((:ring b :top) (:screen 505 25) 490 3
         ((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
          (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff)))
@@ -476,16 +477,6 @@ in COLUMN."
        ((:ring b :left) (:screen 505 28) 3 564
         ((:fill 2 0 1 564 #x111111ff) (:fill 0 0 2 564 #x222222ff)))
        ((:ring b :right) (:screen 992 28) 3 564
-        ((:fill 0 0 1 564 #x111111ff) (:fill 1 0 2 564 #x222222ff)))
-       ((:ring c :top) (:screen 5 25) 990 3
-        ((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
-         (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff)))
-       ((:ring c :bottom) (:screen 5 592) 990 3
-        ((:fill 2 0 986 1 #x111111ff) (:fill 0 1 990 2 #x222222ff)
-         (:fill 0 0 2 1 #x222222ff) (:fill 988 0 2 1 #x222222ff)))
-       ((:ring c :left) (:screen 5 28) 3 564
-        ((:fill 2 0 1 564 #x111111ff) (:fill 0 0 2 564 #x222222ff)))
-       ((:ring c :right) (:screen 992 28) 3 564
         ((:fill 0 0 1 564 #x111111ff) (:fill 1 0 2 564 #x222222ff))))
      (strips-of plan :focused 'a))))
 
@@ -546,17 +537,15 @@ in COLUMN."
          (:fill 500 0 1 20 #xa1a1a1ff) (:fill 501 0 499 20 #x0000a0ff)
          (:text "title of d" 506 0 489 20 #x0000b0ff "Sans" 10))))
      (bars-of plan :focused 'c))
-    ;; The rings frame each item from outside: c's top strip is planned
-    ;; (5 45 990 3) and a's (5 25 490 3), 3 rows above the item's first row, and
-    ;; no bar's lower edge (20 and 40) is below those rows, so both strips keep
-    ;; all three: the outer ring's two rows with a leg at each flank on row 2,
-    ;; and the inner ring's run across row 2 — screen 47 and screen 27.
+    ;; c's top strip is (5 45 990 3), immediately outside c's placement.
+    ;; It paints two outer rows and one inner row, with the outer legs on the
+    ;; inner row's sides. a is hidden and has no ring.
     (is (equal '((:fill 2 2 986 1 #xa1a1a1ff) (:fill 0 0 990 2 #xa2a2a2ff)
                  (:fill 0 2 2 1 #xa2a2a2ff) (:fill 988 2 2 1 #xa2a2a2ff))
                (strip-picture plan 'c :top :focused 'c)))
-    (is (equal '((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
-                 (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff))
-               (strip-picture plan 'a :top :focused 'c)))))
+    (is (notany (lambda (strip) (eq 'a (chrome-key-window (chrome-item-key strip))))
+                (strips-of plan :focused 'c))
+        "a is hidden by the active tab, so it has no strips")))
 
 ;;; Giving way is for descendants that a bar holding them reaches below. A bar
 ;;; is flush with its tile, so its seam is the first row after its box, and the
@@ -1423,7 +1412,6 @@ FOCUSED holds the focus."
          (chrome (desired-chrome plan size-of #'title-of 'a nil)))
     (is (equal '((:ring a :top) (:ring a :bottom) (:ring a :left) (:ring a :right)
                  (:ring b :top) (:ring b :bottom) (:ring b :left) (:ring b :right)
-                 (:ring c :top) (:ring c :bottom) (:ring c :left) (:ring c :right)
                  (:bar 1))
                (mapcar #'chrome-item-key chrome)))))
 
@@ -2147,11 +2135,10 @@ the press ACTIVATION when one is given."
                        '((:draw (:bar 2)) (:draw (:bar 3))))
                (operation-keys (chrome-operations before after))))))
 
-(test a-tab-switch-draws-its-bar-and-two-windows-strips-only
-  ;; (tabbed () a b c): history (a) to (b). Focus follows the tab. The bar's
-  ;; tab 0 and tab 1 change state, so one draw; a's and b's strips change
-  ;; colour; c's do not. Every window keeps its rect and its strips, the
-  ;; hidden ones too, so no create and no destroy.
+(test a-tab-switch-replaces-the-shown-rings-and-redraws-the-bar
+  ;; (tabbed () a b c): history (a) to (b). Focus follows the tab, and only the
+  ;; active tab's window is shown: a's four strips go and b's four come, and
+  ;; the bar's tab 0 and tab 1 change state, so one draw of it.
   (let* ((style (barred-style))
          (form '(tabbed () a b c))
          (before (chrome-of (barred-plan form :history '(a) :style style)
@@ -2159,11 +2146,9 @@ the press ACTIVATION when one is given."
          (after (chrome-of (barred-plan form :history '(b) :style style)
                            :focused 'b))
          (operations (chrome-operations before after)))
-    (is (equal (append (strip-keys 'a) (strip-keys 'b) '((:draw (:bar 1))))
-               (operation-keys operations)))
-    (is (notany (lambda (operation) (member (first operation)
-                                            '(:create :destroy)))
-                operations))))
+    (is (equal (append (strip-keys 'a :destroy) (strip-keys 'b :create)
+                       '((:draw (:bar 1))))
+               (operation-keys operations)))))
 
 (test a-client-taking-another-size-moves-no-ring-strip
   ;; (share-h () a b): a's window rect is 484 x 584 at (8 8). a reports 400 x
@@ -2207,18 +2192,19 @@ the press ACTIVATION when one is given."
                (operation-keys (chrome-operations before after))))))
 
 (test a-closing-window-destroys-its-four-strips
-  ;; (tabbed () a b c) to (tabbed () a c), a focused: a and c keep their
-  ;; rects (a tabbed container gives each child its whole rect) and their
-  ;; strips. b's four strips go, in strip order; the bar has one tab fewer,
-  ;; so it is redrawn.
+  ;; (share-h () a (tabbed () b c)) to (share-h () a (tabbed () c)), a focused:
+  ;; a keeps its rect and stays shown, so its strips stay. b's four strips go
+  ;; in strip order; c, now the active tab and shown, gets four; the bar has
+  ;; one tab fewer, so it is redrawn.
   (let* ((style (barred-style))
-         (before (chrome-of (barred-plan '(tabbed () a b c) :history '(a)
-                                                            :style style)
+         (before (chrome-of (barred-plan '(share-h () a (tabbed () b c))
+                                         :style style)
                             :focused 'a))
-         (after (chrome-of (barred-plan '(tabbed () a c) :history '(a)
-                                                         :style style)
+         (after (chrome-of (barred-plan '(share-h () a (tabbed () c))
+                                        :style style)
                            :focused 'a)))
-    (is (equal (append (strip-keys 'b :destroy) '((:draw (:bar 1))))
+    (is (equal (append (strip-keys 'b :destroy) (strip-keys 'c :create)
+                       '((:draw (:bar 2))))
                (operation-keys (chrome-operations before after))))))
 
 (defun chrome-across-edit (form edit &key focused)
@@ -2292,7 +2278,7 @@ lists, that concern a tab bar."
   ;; two plans of the same tree: fresh items, equal parts
   (let* ((before (chrome-of (barred-plan *worked-tree*) :focused 'a))
          (after (chrome-of (barred-plan *worked-tree*) :focused 'a)))
-    (is (= 13 (length after)))
+    (is (= 9 (length after)))
     (is (not (eq (first before) (first after))))
     (is (null (chrome-operations before after)))))
 
@@ -2475,8 +2461,9 @@ selected, with MARKS (a's) given to a; of the shown plan when SHOWN-P."
     (is (null (chrome-of-kind :bar items)))
     (is (null (chrome-of-kind :selection items)))
     (is (null (ring-edges-of 'a items)))
-    ;; only the fullscreen window: hidden b keeps its rings
-    (is (equal '(:top :bottom :left :right) (ring-edges-of 'b items)))))
+    ;; b is hidden under the zoom and draws no bar of its own, so it shows no
+    ;; ring either (RV-113 F-1)
+    (is (null (ring-edges-of 'b items)))))
 
 (test under-a-shown-maximized-zoom-the-window-keeps-its-rings
   (let ((items (zoom-chrome '(:maximized :on) :shown-p t)))
@@ -2653,3 +2640,162 @@ selection outline, the swap outlines.")
                (step-colours (personal-steps-of maximised 'a 'elsewhere))))
     (is (equal (style-bar-focused style)
                (step-colours (personal-steps-of maximised 'a 'a))))))
+
+;;; What the pixel ends as (SL-024 RV-113 F-13, F-14, F-15). A ring frames its
+;;; item from outside and is raised after every bar (DEC-242), so where a
+;;; focused frame meets a bar, or another item's frame, the pixel is the focused
+;;; band's or the focused item's own: never a sibling's unfocused band. The frame
+;;; is two bands over three pixels, 1px inner and 2px outer, bright over the
+;;; focused item and dark over any other; a bar draws its 1px border in tan.
+
+(defparameter *seam-inner-focused* #xff0000ff)
+(defparameter *seam-outer-focused* #xff1111ff)
+(defparameter *seam-inner-unfocused* #x00ff00ff)
+(defparameter *seam-outer-unfocused* #x002200ff)
+(defparameter *seam-border* #xa89984ff)
+
+(defun seam-style (&rest keys)
+  "BARRED-STYLE with the frame above, unreserved as the shipped style's rings
+are, its 1px bar border in *SEAM-BORDER*, and KEYS."
+  (apply #'barred-style
+         :rings (list (list 1 *seam-inner-focused* *seam-inner-unfocused* nil)
+                      (list 2 *seam-outer-focused* *seam-outer-unfocused* nil))
+         :bar-border *seam-border*
+         keys))
+
+(defun pixel-in-p (rect x y)
+  "True when the (x y width height) RECT covers the pixel (X Y)."
+  (destructuring-bind (rx ry width height) rect
+    (and (<= rx x) (< x (+ rx width)) (<= ry y) (< y (+ ry height)))))
+
+(defun final-colour-at (plan items focused x y)
+  "The colour the pixel (X Y) ends as when ITEMS are raised in RAISE-OPERATIONS
+order over PLAN's windows: the last opaque :fill covering it, else :client where
+a window does, else :background."
+  (let ((colour :background))
+    (dolist (operation (raise-operations plan items focused) colour)
+      (ecase (first operation)
+        (:top
+         (let ((rect (rect-form (placement-rect
+                                 (plan-placement plan (second operation))))))
+           (when (pixel-in-p rect x y) (setf colour :client))))
+        (:raise-chrome
+         (let ((item (find (second operation) items
+                           :key #'chrome-item-key :test #'equal)))
+           (when item
+             (multiple-value-bind (x0 y0) (item-position plan item)
+               (dolist (step (chrome-item-picture item))
+                 (when (eq :fill (first step))
+                   (destructuring-bind (sx sy width height step-colour)
+                       (rest step)
+                     (when (pixel-in-p (list (+ x0 sx) (+ y0 sy) width height)
+                                       x y)
+                       (setf colour step-colour)))))))))))))
+
+(defun seam-row (plan items focused form row)
+  "The final colours across FORM, an item's (x y width height), at ROW: just
+inside its left edge, at its middle and just inside its right edge."
+  (destructuring-bind (x y width height) form
+    (declare (ignore y height))
+    (loop for column in (list (+ x 2) (+ x (floor width 2)) (- (+ x width) 3))
+          collect (final-colour-at plan items focused column row))))
+
+(defun seam-band (plan items focused form row &rest colours)
+  "Whether each row from ROW down, taking a colour from COLOURS in order, reads
+uniformly across FORM's width."
+  (loop for colour in colours
+        for offset from 0
+        always (equal (list colour colour colour)
+                      (seam-row plan items focused form (+ row offset)))))
+
+(defun seam-edge (plan items focused form row)
+  "The final colours of ROW either side of FORM's frame: its left flank's inner
+pixel then its two outer pixels, and the same outside its right edge."
+  (destructuring-bind (x y width height) form
+    (declare (ignore y height))
+    (loop for column in (list (- x 1) (- x 2) (- x 3)
+                              (+ x width) (+ x width 1) (+ x width 2))
+          collect (final-colour-at plan items focused column row))))
+
+(test a-folded-strips-bottom-ring-does-not-cover-the-focused-childs-bar-seam
+  ;; A tabbed root over an accordion, focused on the open b with a folded above
+  ;; it: a's strip ends on b's item top, where b's own title begins. The focused
+  ;; top ring's three pixels are a's strip's last rows, then b's bar: its 1px
+  ;; tan border on the seam row and its focused face below. a's unfocused bottom
+  ;; ring, raised with the rings and so after b's bar, must not reach into it.
+  (let* ((style (seam-style :title-bars t))
+         (plan (barred-plan '(tabbed () (accordion () a b c) d)
+                            :history '(b) :style style))
+         (items (chrome-of plan :focused 'b))
+         (form (window-item-form plan 'b))
+         (above (window-item-form plan 'a))
+         (face (first (style-bar-focused style)))
+         (y (second form)))
+    (is (= (+ (second above) (fourth above)) y)
+        "fixture: the folded strip above ends where b's item begins")
+    (is (seam-band plan items 'b form (- y 3)
+                   *seam-outer-focused* *seam-outer-focused*
+                   *seam-inner-focused*)
+        "the focused ring's three pixels cover the shared boundary")
+    (is (seam-band plan items 'b form y *seam-border*)
+        "b's own 1px tan border, directly below the focus ring")
+    (is (seam-band plan items 'b form (1+ y) face face)
+        "and b's focused face directly below its border")))
+
+(test the-focused-items-bottom-corner-joins-its-side-over-a-lower-strip
+  ;; A plain accordion, b open and focused, a folded above and c below: c's strip
+  ;; begins on b's item's lower edge, so c's unfocused frame starts on the rows
+  ;; of b's focused bottom ring. The corner is b's: the tile's last row keeps the
+  ;; focused item's 1px border, the ring's inner pixel runs to both ends, the
+  ;; outer 2px wraps outside them, and the bar's side border shows below.
+  (let* ((style (seam-style :title-bars t))
+         (plan (barred-plan '(accordion () a b c) :history '(b) :style style))
+         (items (chrome-of plan :focused 'b))
+         (form (window-item-form plan 'b))
+         (bottom (+ (second form) (fourth form)))
+         (x (first form))
+         (width (third form))
+         (client-y (rect-y (placement-rect (plan-placement plan 'b)))))
+    (is (= (second (window-item-form plan 'c)) bottom)
+        "fixture: the folded strip below begins on b's lower edge")
+    (is (seam-band plan items 'b form (1- bottom) *seam-border*)
+        "the focused tile's last row keeps its 1px tan border")
+    (is (seam-band plan items 'b form bottom
+                   *seam-inner-focused* *seam-outer-focused*
+                   *seam-outer-focused*)
+        "the focused bottom band runs whole across the shared bar edge")
+    (is (equal (list *seam-inner-focused* *seam-outer-focused*
+                     *seam-outer-focused* *seam-inner-focused*
+                     *seam-outer-focused* *seam-outer-focused*)
+               (seam-edge plan items 'b form bottom))
+        "the inner pixel reaches both corners and the outer 2px wraps them")
+    (is (equal (list *seam-border* *seam-border*)
+               (list (final-colour-at plan items 'b x (+ client-y 10))
+                     (final-colour-at plan items 'b (1- (+ x width)) (+ client-y 10))))
+        "the 1px border continues along both client sides inside the ring")))
+
+(test the-focused-items-bottom-ring-keeps-both-outer-rows-over-a-lower-client
+  ;; share-v with a 4px gap and a 3px frame, neither window barred: a's item ends
+  ;; 4 rows above b's, so b's unfocused top ring, 3 rows, would cover the last
+  ;; two rows of a's bottom band. Those rows are a's: the focused frame reads
+  ;; whole, its inner pixel nearest the item and both outer rows outside it,
+  ;; across the full width and round both corners; b keeps the last row of its
+  ;; own top ring.
+  (let* ((style (seam-style :inner-gap 4))
+         (plan (barred-plan '(share-v () a b) :history '(a) :style style))
+         (items (chrome-of plan :focused 'a))
+         (form (window-item-form plan 'a))
+         (bottom (+ (second form) (fourth form))))
+    (is (= 4 (- (second (window-item-form plan 'b)) bottom))
+        "fixture: the items are one ring width and a row apart")
+    (is (seam-band plan items 'a form bottom
+                   *seam-inner-focused* *seam-outer-focused*
+                   *seam-outer-focused*)
+        "the focused bottom band runs whole above the window below")
+    (is (equal (list *seam-inner-focused* *seam-outer-focused*
+                     *seam-outer-focused* *seam-inner-focused*
+                     *seam-outer-focused* *seam-outer-focused*)
+               (seam-edge plan items 'a form bottom))
+        "the inner pixel reaches both corners and the outer 2px wraps them")
+    (is (seam-band plan items 'a form (+ bottom 3) *seam-inner-unfocused*)
+        "and the lower window keeps the last row of its own top ring")))

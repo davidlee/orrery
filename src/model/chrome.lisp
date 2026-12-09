@@ -148,6 +148,21 @@ dropped."
   (loop for (nil x y width height colour) in fills
         append (fill-steps (list x y width height) colour bounds)))
 
+(defun cut-fills (fills cut)
+  "FILLS, :fill steps, less the box CUT, in the fills' coordinates; each part
+left is a step. CUT nil leaves FILLS."
+  (if (null cut)
+      fills
+      (loop for (nil x y width height colour) in fills
+            append (loop for (cx cy cw ch)
+                           in (box-minus (list x y width height) cut)
+                         collect (list :fill cx cy cw ch colour)))))
+
+(defun local-box (box x y)
+  "BOX moved to the coordinates of a strip at screen X Y."
+  (destructuring-bind (bx by width height) box
+    (list (- bx x) (- by y) width height)))
+
 ;;; Rings. The inner ring is a style's first ring when it is reserved; the outer
 ;;; band is the reserved width outside it.
 
@@ -321,41 +336,69 @@ width of all rings."
         (:left (list flank y total height))
         (:right (list (+ x width) y total height))))))
 
-(defun strip-fills (edge total size bands giving-way-box)
-  "The picture of the strip at EDGE: the fills of each of BANDS. GIVING-WAY-BOX
-is nil, or the box of the top strip left below a bar outside the item, to
-which the top strip cuts every band: the rings lie outside the item, so all of
-them give way to what is above it (DEC-241)."
+(defun strip-fills (edge total size bands giving-way-box cut)
+  "The fills of BANDS for EDGE, clipped below GIVING-WAY-BOX on the top strip
+when supplied, then cut by CUT. Both boxes use strip coordinates."
   (loop for band in bands
         for fills = (ring-band-fills edge total size band)
-        append (if (and giving-way-box (eq edge :top))
-                   (clip-fills fills giving-way-box)
-                   fills)))
+        for kept = (if (and giving-way-box (eq edge :top))
+                       (clip-fills fills giving-way-box)
+                       fills)
+        append (cut-fills kept cut)))
 
-(defun window-ring-strips (window item style focused-p bar-edge)
-  "The ring strips of WINDOW framed on ITEM, its item, as chrome items: the
-strips go round ITEM from outside, so they take nothing from it and paint over
-what lies beyond it. Each is screen chrome placed at the strip's own rect, so
-it outranks the bars a band overlaps, and it shows though WINDOW's client is
-hidden (DEC-242). The width of the frame is ITEM's, so it goes on a folded
-strip as it goes on an open window. BAR-EDGE is nil, or the lowest lower edge
-among the bars above that the item gives way to: its top strip keeps, of the
-outer band, only the rows from that edge down."
-  (let ((total (rings-width style))
-        (bands (ring-bands style focused-p)))
-    (when (and (plusp total) (has-area-p item))
-      (let ((size (list (rect-width item) (rect-height item))))
+(defun window-ring-strips (window item style focused-p bar-edge &key
+                                                       protect-box bar-cut)
+  "The screen strips framing WINDOW's shown ITEM, with the rings outside it.
+When BAR-EDGE is set the top strip gives way to a containing bar. PROTECT-BOX
+cuts ring paint that would cover the focused item.
+
+The focused item's 1px inner border is the first band of a frame inset by one
+pixel. Growing the ring distances by one keeps their screen positions. BAR-CUT
+excludes WINDOW's own bar, which already paints the border. When the item is
+one pixel across or high, its border fills the item and the top strip draws it."
+  (let* ((border (and focused-p (style-bar-border style)))
+         (border-p (and border (opaque-p border)))
+         (inset-p (and border-p
+                       (<= 2 (rect-width item)) (<= 2 (rect-height item))))
+         (frame (if inset-p (inset-rect item 1 1 1 1) item))
+         (total (+ (rings-width style) (if inset-p 1 0)))
+         (bands (ring-bands style focused-p)))
+    (when inset-p
+      (setf bands (loop for (distance width colour) in bands
+                        collect (list (1+ distance) width colour))))
+    (when (and (or (plusp total) border-p) (has-area-p item))
+      (let ((size (list (rect-width frame) (rect-height frame))))
         (loop for edge in '(:top :bottom :left :right)
-              for (x y width height) = (strip-rect edge item total)
-              collect (make-chrome-item
-                       :key (ring-key window edge)
-                       :origin (list :screen x y)
-                       :width width :height height
-                       :picture (strip-fills
-                                 edge total size bands
-                                 (when bar-edge
-                                   (let ((row (- bar-edge y)))
-                                     (list 0 row width (- height row)))))))))))
+              for (x y width height) = (strip-rect edge frame total)
+              for solid-border-p = (and border-p (not inset-p) (eq edge :top))
+              for strip-height = (if solid-border-p
+                                     (+ height (rect-height item))
+                                     height)
+              for giving-way-box = (when (and bar-edge (eq edge :top))
+                                     (let ((row (- bar-edge y)))
+                                       (list 0 row width (- strip-height row))))
+              for own-bar = (and bar-cut (local-box bar-cut x y))
+              for border-fills =
+                (cond (inset-p
+                       (strip-fills edge total size (list (list 0 1 border))
+                                    giving-way-box own-bar))
+                      (solid-border-p
+                       (cut-fills
+                        (fill-steps (local-box (rect-box item) x y) border
+                                    (or giving-way-box
+                                        (list 0 0 width strip-height)))
+                        own-bar)))
+              when (and (plusp width) (plusp strip-height))
+                collect (make-chrome-item
+                         :key (ring-key window edge)
+                         :origin (list :screen x y)
+                         :width width :height strip-height
+                         :picture (append
+                                   border-fills
+                                   (strip-fills
+                                    edge total size bands giving-way-box
+                                    (and protect-box
+                                         (local-box protect-box x y))))))))))
 
 (defun window-bar (window bars)
   "The placed bar of BARS whose subject is WINDOW, else nil: the title or folded
@@ -394,25 +437,26 @@ window's shadow may fill."
         (leaf-outset rect style))))
 
 (defun ring-strips (plan focused bars)
-  "The ring strips of every window of PLAN with area, hidden or not, as chrome
-items: per window, in plan order, the :top, :bottom, :left and :right strips.
-FOCUSED is the focused window or nil; BARS are the placed bars of PLAN. The
-style is the plan's. The strips frame the window's item (WINDOW-ITEM-RECT) from
-outside, and give way to a bar outside that item: the item starts at the lowest
-lower edge of such a bar. The window's own bar is inside the item already, so
-it never cuts it. The window PLAN-ZOOM-OF calls fullscreen has none."
-  (let ((style (plan-style plan)))
-    (when style
-      (loop for (window . placement) in (plan-windows plan)
-            for rect = (window-item-rect window (placement-rect placement) bars)
-            for outside = (remove-if (lambda (placed)
-                                       (eq window
-                                           (bar-subject (placed-bar-bar placed))))
-                                     bars)
-            unless (eq :fullscreen (plan-zoom-of plan window))
-              append (window-ring-strips
-                      window rect style (eq window focused)
-                      (giving-way-edge window (rect-y rect) outside))))))
+  "The rings of PLAN's shown items, including a folded window's visible strip.
+The focused tiled item keeps its whole frame, over bars and other tiled rings.
+The rest still give way to containing bars. An unfocused tiled ring leaves
+every pixel inside the focused item to the focused client and its border."
+  (let* ((style (plan-style plan))
+         (items (and style (plan-item-rects plan bars)))
+         (focus-rect (cdr (assoc focused items :test #'eq)))
+         (focus-box (and focus-rect (rect-box focus-rect))))
+    (loop for (window . rect) in items
+          for focused-p = (eq window focused)
+          for tiled-p = (eq :tiled (plan-layer plan window))
+          for own-bar = (window-bar window bars)
+          unless (eq :fullscreen (plan-zoom-of plan window))
+            append (window-ring-strips
+                    window rect style focused-p
+                    (unless (and focused-p tiled-p)
+                      (giving-way-edge window (rect-y rect)
+                                       (remove own-bar bars :test #'eq)))
+                    :protect-box (and tiled-p (not focused-p) focus-box)
+                    :bar-cut (and own-bar (placed-bar-box own-bar))))))
 
 ;;; Shadows. A window casts a shadow down and to the right, so that it reads as
 ;;; lying above what is beneath it: a float above the tiles even when its rings
@@ -835,8 +879,9 @@ lets a folded strip take a press; without it no bar does."
   "Operations raising what a render shows, bottom to top: (:top FOCUSED) when
 FOCUSED has a visible entry in PLAN and its layer is :tiled; then
 \(:raise-chrome key) per :bar item of DESIRED, in DESIRED's order; then
-\(:raise-chrome key) per :ring item, so a ring band a bar abuts paints over
-that bar (DEC-242); then (:top window) per visible float of PLAN, in plan
+\(:raise-chrome key) per :ring item, with the focused tiled ring above the
+other tiled rings and the float rings above them. Each ring paints over the
+bars (DEC-242). Then (:top window) per visible float of PLAN, in plan
 order; then (:raise-chrome key) per :selection and :swap item of DESIRED, in
 its order. Shadows are never raised: a decoration below its window moves with
 it, and nothing is painted over a shadow that a bar would hide."
@@ -851,7 +896,12 @@ it, and nothing is painted over a shadow that a bar would hide."
                          (eq :tiled (plan-layer plan focused)))
                 (list (list :top focused)))
               (raised '(:bar))
-              (raised '(:ring))
+              (stable-sort (raised '(:ring)) #'<
+                           :key (lambda (operation)
+                                  (let ((window (chrome-key-window (second operation))))
+                                    (cond ((eq :floating (plan-layer plan window)) 2)
+                                          ((eq window focused) 1)
+                                          (t 0)))))
               (loop for (window . entry) in (plan-windows plan)
                     when (and (placement-visible-p entry)
                               (eq :floating (plan-layer plan window)))
