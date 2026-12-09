@@ -188,3 +188,63 @@ Carry-forwards the later phases have to decide, not inherit by accident:
   for a zero-height rect, not a bar defect, and no consumer was checked for
   reading it. Look again when PHASE-05 draws strips; a backlog item if a
   consumer appears.
+
+## PHASE-03 — accordion, the layout-param trait and the fallbacks
+
+The built-in `accordion` ships (v0's prototype retires at PHASE-06): one bar per
+child in vertical tree order, preceding siblings folded above the open child,
+following below, exact common edges, evaluation doing the rounding.
+
+The phase carried the design's one general extension point, not just a rule. An
+opt-in `:style-params` trait names a function of the effective style, and
+`rule-placements` merges what it returns *under* the container's stored params
+before the four-argument call. Two consequences worth keeping:
+
+- **A style default is never written back.** The merge is call-local, so a save
+  round trip still stores exactly what the user set. Pinned with a rule defined
+  outside the builtins, which is also the witness that the trait is general: the
+  test rule receives `:probe-bar`/`:probe-gap` from the style, keeps its own
+  `:probe-bar 7`, and its container still reads `(:probe-bar 7)` afterwards.
+- **A keyword-valued param is not mistaken for a key.** `params-over` walks the
+  defaults pairwise rather than by `getf`, so `(:fold :hide)` merged over a
+  style default cannot consume the following key as a value.
+
+Geometry decisions:
+
+- `:open-min` is `insets + 1` and `:strip-min` is the same number: the smallest
+  strip whose box still paints after both of the gap's shares are taken. Both
+  caps of the design's formula are applied — v0's `floor(height / (children +
+  1))`, then `floor((height - :open-min) / children)` — so the open child's
+  client row is protected before the paint test, and the design's worked check
+  (100 pixels, ten children, 14 pixels of insets → 8) comes out at 8, below the
+  15 a strip needs, so the fallback applies.
+- A fallback places the hidden children at the whole tile. Nothing reads those
+  rects while they are hidden; a focus change re-places from the tree.
+- A fold boundary answers the container from `accordion-move-edge`, so the edge
+  is a no-op. Answering nil would hand the boundary to an enclosing `share-v`,
+  which would trade weights on an edge the accordion owns.
+- `accordion` is **not** transparent. v0's traits said `:transparent-p t`, which
+  loses the rule when a second child arrives; keeping the container is what
+  makes the rule survive, and the one-child case splits a title when it fits.
+- Both legacy `:fold` values are inert, not translated: a folded strip has
+  bar-only folding by construction (its child is visited with zero-height
+  content), so `:hide` and the window-in-the-band it used to mean end up the
+  same. Pinned rather than reasoned away.
+
+Oracle: `chrome-fills-do-not-overlap` draws from the baseline rules *plus*
+`accordion`, and counts generated plans with a `:strip` bar. The fixture's
+`*built-in-rules*` keeps its five members and its docstring now says "baseline",
+so a rule added later cannot silently widen the corpus.
+
+Carry-forwards:
+
+- **A ten-child accordion in a 100 pixel tile is a fallback in practice.** The
+  density the design's example describes is below the paint floor: eleven
+  children need more than 121 pixels to each paint a strip over a 14 pixel gap.
+  The fallback is what a user sees. If PHASE-05's visible strips read badly at
+  density, the lever is a smaller gap for accordion containers, not a different
+  strip height.
+- **`bar-request-kind` and `bar-request-height` became public** so `t/rules.lisp`
+  can assert a request without reaching inside a struct. Curated-facade
+  membership for them is a close-out question, next to `accordion-params` and
+  `accordion-move-edge`.
