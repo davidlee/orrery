@@ -429,6 +429,32 @@ slice on a harness no open question needs.
 where equivalent operations already exist; defer replay and fault injection
 until T5 and the mount work make them load-bearing.
 
+### What changed since this was written (2026-12-09)
+
+- **T5 closed**, so fault injection has a contract: a rule or param change
+  that breaks evaluation is refused (IMP-123), and a rule that fails at
+  publish gives its container a fallback rule and a record in the plan
+  (IMP-124). The tests of those two items *are* the fault injection: a rule
+  that fails on demand, as one shared fixture (STD-003). No harness is needed
+  ahead of them.
+- **ISS-024 is resolved** (fixed), so the one named exception to generator
+  reach is gone.
+- **"Metamorphic: unexplored" was too strong.** The relations exist as
+  examples, not as properties over generated trees:
+  `tree-move-the-same-hop-again-undoes-it` and
+  `moving-the-wrapped-item-back-is-an-ordinary-move` (`t/direction.lisp`),
+  `a-drag-past-the-minimum-share-and-back-restores-the-start-tree`
+  (`t/drag.lisp`), `float-window-...-and-unfloat-window-moves-it-back`
+  (`t/cell.lisp`). `t/properties.lisp` holds 46 tests; none states a
+  there-and-back relation.
+- **A gap this RFC's own work exposed.** ISS-029's fix passed its tests and
+  left a crash: `tree-move` on a container holding every window. The tests
+  covered the cases the brief listed. No property says an operation never
+  signals for any generated tree and subject. `directional-moves-keep-the-windows`
+  moves windows, not containers.
+- Transcript replay and mutation testing: nothing has changed. The protocol
+  surface is not what is being changed.
+
 ## T8 — What is the extension surface, asked as a product question?
 
 The review is right that RFC-004's "little else to learn from contrib" was

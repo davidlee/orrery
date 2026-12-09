@@ -51,8 +51,14 @@ A container carried between cells keeps its id too: `move-container-to-context`
 inserts the container itself through `edited-tree` (`src/wm/context.lisp:390-403`),
 and `stamp-ids` mints only where there is no id. The output-loss graft is
 unbuilt (no "graft" under `src/`), so there is nothing to check there yet; it
-must keep ids when it is built. A restore keeps saved ids. No property states
-the rule in general; one would be worth writing with this item.
+must keep ids when it is built. A restore keeps saved ids.
+
+Corrected 2026-12-09: properties already state part of the rule
+(`t/properties.lisp`, from `ids-are-unique-in-a-tree` to
+`an-id-that-has-left-the-tree-does-not-come-back`). A window's holder keeps
+its id across rule, param, weight and reorder edits, and a departed id never
+returns. Not covered: the edits that change membership (move, group, wrap,
+unwrap). A property over those is worth writing with this item.
 
 RFC-003's identity audit already asks for this item's change, in its own
 words: §5 row 5 (`focus-sibling`, `change-selection`,
