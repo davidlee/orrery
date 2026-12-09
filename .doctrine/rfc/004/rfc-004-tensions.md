@@ -582,6 +582,12 @@ IMP-120, which records the conflict with DEC-175 and three internal reaches.
 What the trial does not settle: how the second press feels (the master-stack
 then dissolves, DEC-175's reason), and whether this belongs in the rule's
 `:step`, in `tree-move`, or in the tail.
+A second trial orbited one window round the master-stack and returned it,
+with no collapse, and "felt like it doing what it should". Replayed against the
+model, only the first press used the prototype: after it the root has an axis,
+so the rest is the existing wrap. The dissolve needs other stack windows pushed
+out, one press each, and the master-stack collapses only when its master is the
+last in it. Detail in IMP-120.
 
 **What a report must carry (for ISS-029).** That nothing changed is already
 visible: every no-op returns the tree itself. Why needs three things the run
