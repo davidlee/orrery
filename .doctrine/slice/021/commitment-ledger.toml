@@ -75,7 +75,7 @@ quote = '''
 Nothing the appliers read changes
 shape.'''
 satisfied_by = ["PHASE-01/EX-6"]
-how = "EX-6 bounds the phase to the model layer and the two test files, so the appliers read the same items"
+how = "EX-6 bounds the phase to chrome.lisp in the model layer and three test files, so the appliers read the same item shape"
 verdict = "proportionate"
 note = "entailed by \"Nothing the appliers read changes shape\""
 
@@ -521,3 +521,10 @@ proves = ["PHASE-01/EX-4"]
 [[proof]]
 criterion = "PHASE-02/VA-6"
 proves = ["PHASE-02/EX-8"]
+
+[[variance]]
+commitment = "C-02"
+class = "realisation"
+change = "PHASE-01/EX-2 overstates the signature change. Both callers omit style when calling giving-way-edge. bar-drop retains its style argument to compute the first painted row. ring-strips reads style from the plan. The issued criterion stays as historical evidence."
+basis = "RV-101 F-1 and RV-103 F-2, against SL-021 design § Code impact and governance and DEC-224"
+phase = "PHASE-01"

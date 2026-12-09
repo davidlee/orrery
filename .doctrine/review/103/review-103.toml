@@ -1,0 +1,96 @@
+id    = 103
+slug  = "sl-021-audit-nested-bar-give-way-and-seed-independent-reach"
+title = "SL-021 audit: nested bar give-way and seed-independent reach"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Audited SL-021's locked revision 60 and both code imports against the commitment ledger, the actual phase diffs, the pure tests, and the property. Replayed the sweep and holes probes on all ten seeds and reproduced the old reach failure at the restored seed. The unit/lint gate and full perturbation passed. Recorded the phase boundary repair and EX-2 variance, verified all three findings, and left the SL-005 wording change in the reconciliation brief."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-021"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Recorded phase ranges exclude the first code import and include unrelated commits"
+detail = "The PHASE-01 range c213882d..507fb8ff ends before its code import 8e67205f. The PHASE-02 range 6323933e..a098677e includes unrelated RFC, .smut and governance changes. Conformance reports 58 undeclared paths and misses three declared paths. The own patches of 8e67205f and b6d4cca0 cover precisely the four design targets. Re-record by import commit and read conformance back."
+disposition = "fix-now"
+response = "Re-recorded both source deltas with doctrine slice record-delta --commit, using code imports 8e67205f and b6d4cca0. The repaired conformance report matches all four design targets and lists zero undeclared and undelivered paths."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Re-recorded both source deltas with doctrine slice record-delta --commit, using code imports 8e67205f and b6d4cca0. The repaired conformance report matches all four design targets and lists zero undeclared and undelivered paths."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Confirmed both own patches in jj before updating the registry, then re-ran conformance and read back both bounds."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "PHASE-01/EX-2 overstates which function signatures change"
+detail = "EX-2 says bar-drop and ring-strips no longer take a style argument. The accepted design removes STYLE from their calls to giving-way-edge. bar-drop still uses STYLE to compute the bar's first row. RV-101 F-1 already identified the mismatch. Preserve the issued criterion and record the variance against it, with the accepted design and the two call sites as evidence."
+disposition = "fix-now"
+response = "Appended the realisation variance to SL-021 commitment-ledger.toml at C-02. The issued plan and accepted design are preserved. STYLE is needed for bar-drop's first-row calculation and is absent from both calls to the give-way predicate."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Appended the realisation variance to SL-021 commitment-ledger.toml at C-02. The issued plan and accepted design are preserved. STYLE is needed for bar-drop's first-row calculation and is absent from both calls to the give-way predicate."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked the accepted Code impact table, both current calls and the C-02 variance. EX-2 is preserved and neither call passes style to giving-way-edge."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "SL-005 still describes the retired seam-band give-way rule"
+detail = "SL-021 design explicitly leaves a cross-slice wording obligation for reconcile. SL-005 § What is under a bar gives way still describes the old seam-band test. Revise that paragraph around placed bars, nested and dropped bars, and the rows their boxes cover. Keep DEC-040’s separator use of the seam and the text from With a zero-width inner ring onward."
+disposition = "design-wrong"
+response = "RV-103 Reconciliation Brief, Per-slice entry F-3, names the SL-005 paragraph and specifies the placed-bar rewrite accepted in SL-021. Reconcile owns that prose change."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "RV-103 Reconciliation Brief, Per-slice entry F-3, names the SL-005 paragraph and specifies the placed-bar rewrite accepted in SL-021. Reconcile owns that prose change."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified that the named paragraph still specifies the old rule and that the brief is precise enough for the reconcile writer. This verifies the handoff, ahead of the prose edit."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

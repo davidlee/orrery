@@ -20,12 +20,15 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-08 · design locked (stage plan) · ec3e0bcf
+fresh-as-of: 2026-12-09 · close · 7b4e711f
 
 ### Produced
 
-- DEC-224, DEC-225 (amended: seed 20260101), ASM-005; RV-095 (concluded);
-  design.md (run dr-01a25550…, locked rev 54).
+- DEC-224, DEC-225 (seed 20260101), ASM-005; RV-095 and RV-100;
+  design.md (run dr-01a25550…, revision 60).
+- PHASE-01 `8e67205f`, PHASE-02 `b6d4cca0`; RV-103; C-02 realisation variance.
+- RV-103 F-3 records the placed-bar wording in SL-005. ISS-024 is the
+  originating overlap and reach issue.
 
 ### Learned
 
@@ -34,14 +37,15 @@ fresh-as-of: 2026-12-08 · design locked (stage plan) · ec3e0bcf
   first dispose.
 - research.md Thread 1's first reproduction was wrong (seed/rings); design
   cites seed 2 trial 919 (`research/raw/probe-sl021-review.lisp`).
+- RV-103 F-1 records why import-commit boundaries matter when other work lands
+  between phases. RV-103 F-2 records the difference between the caller's
+  arguments and the predicate's arguments.
 
 ### Open
 
-- ASM-005 held: validated by pure test 2 / `*dropped-bar-tree*` exemplar.
-- Reconcile: SL-005 design § "What is under a bar gives way" rewording
-  (design § Code impact).
-- Audit: re-run `research/raw/probe-sl021-sweep.lisp` and
-  `probe-sl021-holes.lisp` against landed code (design § Verification).
+- CHR-027 tracks the unit suite's wall-time budget. RV-103 records the
+  comparison with the PHASE-02 baseline.
+- IMP-116 owns per-child bars and their give-way geometry.
 
 ## Bar-model dependency (2026-12-09; superseded within the hour)
 
@@ -366,3 +370,32 @@ rewritten paragraph, and the bars above fill the rows the giving-way bar leaves
 inner-ring separator, and as the test-side term the overlap property's reach
 helpers use — it is no longer part of the rule. Everything from "With a zero-width
 inner ring" onward is unchanged.
+
+## Audit (RV-103)
+
+Both audit probes ran on the current source with the two code imports
+present. The ten 1000-trial seeds produced zero overlaps and zero uncovered
+rows. All 30 per-seed output lines, including the 300-trial sweep, matched
+the phase evidence. The audit gate passed with zero lint warnings. The
+default perturbation passed with 9608 unit and 1072 integration checks in a
+private `XDG_RUNTIME_DIR`; the inherited runtime directory was read-only in
+the sandbox. Perturbed timing was 5.5 s for unit and 82.6 s for integration,
+both beyond the printed budgets. The property adds no random trials.
+The unperturbed gate measured 5.4 s. Isolating the PHASE-02 change by
+reloading PHASE-01's property file and committed seed gave 5.4 s and 5.5 s
+in alternation with the current property, also 5.4 s and 5.5 s.
+
+The Quotient form probe used `read` (2 requests, $0.00077). The phase-range
+pass used `judgement` (4 requests, $0.00949) and stopped at its context cap.
+Its continuation (2 requests, $0.01088) confirmed the recorded ranges and
+lifecycle divergence. The harness lacked the host's jj executable, so the
+auditor verified both import patches locally. The remaining GPT review run
+was left unspent. DEC-225 deliberately aggregates exemplar and random
+reach, and the two sources of evidence are already distinguishable.
+
+## Closure
+
+RV-103 records the SL-005 paragraph edit. The close gate passed 9608 unit
+checks with zero lint warnings. The unit suite reported 5.5 s against its
+5 s budget, tracked by CHR-027. Both phases and all four declared paths
+were accounted for. ISS-024 records the fix and RV-103 evidence.

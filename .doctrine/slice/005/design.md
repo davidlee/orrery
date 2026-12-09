@@ -596,14 +596,15 @@ not depend on what is under the bar.
 
 **What is under a bar gives way.** Only a bar's own descendants give
 way to it: the windows and the bars of the `tabbed` containers inside
-the bar's container. Call `reserve bottom + before` the bar's **seam**;
-its outer band runs from the seam to its **lower edge**, `seam + O`. A
-descendant gives way when its top lies in `[seam, seam + O)` (ISS-006).
-A window that gives way draws nothing above the lower edge on its top
-strip. A descendant bar that gives way starts at the lower edge and
-draws no outer rings above it. In both cases the upper bar fills the
-band. When the top lies on the seam, one inner-ring line separates the
-two (DEC-040). With a zero-width inner ring (`r` = 0) nothing separates
+the bar's container. A placed bar's **lower edge** is the first row below
+its box. A descendant starts painting at the lowest lower edge among the
+enclosing bars whose boxes reach below its first painted row (DEC-224,
+ISS-006). A window clips its top strip at that row. A nested bar starts
+there and clips its upper rings. Use the placed box of each enclosing bar,
+including a bar that has itself dropped. The enclosing bars together cover
+the rows removed by the cut (ASM-005). When the top lies on the **seam**
+at `reserve bottom + before`, one inner-ring line separates the two
+(DEC-040). With a zero-width inner ring (`r` = 0) nothing separates
 them: a ring with zero width draws nothing. The test reads only the plan: descent from the containers in the
 container entries, and position from the rects. A window outside the
 container never gives way, even when its border box happens to start on

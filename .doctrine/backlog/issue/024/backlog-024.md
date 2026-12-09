@@ -66,3 +66,11 @@ A naive patch (seam includes drop; give way to the lowest matching edge)
 removes these three and introduces new overlaps at seeds 6, 7, 3, 5, 99,
 20260101, 20260102. So the give-way rule for nested, dropped bars needs
 designing, not a one-line fix. Slice-sized.
+
+## Resolution
+
+SL-021 uses the lowest placed lower edge of any enclosing bar that reaches
+below the item's first painted row (DEC-224). The two fixed exemplars share
+the property's fill oracle, keeping the reach guards independent of the
+seed, and the seed is back at 20260101 (DEC-225). RV-103 replayed ten seeds
+at 1000 trials each and found zero overlaps and zero unpainted rows.
