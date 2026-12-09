@@ -1,0 +1,154 @@
+id    = 102
+slug  = "phase-02-implementation-review-oracle-adversarial-reviewer"
+title = "PHASE-02 implementation review (oracle + adversarial reviewer)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-02 implementation review: an oracle pass verifying EX-1..EX-8, VA-1..VA-6 mechanically against the working tree (including nine seeds, both probes, and a notes-vs-fresh-run diff), and an independent reviewer pass with no shell checking the diff clause by clause against design § The property. Five findings raised — one false-witness naming defect and one evidence-accuracy defect fixed in place; three witness-strength observations tolerated with the design's trade stated."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-021"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Reach guards' names and messages claim trials while counting plans from both sources"
+detail = """The four counters (trials-with-bars / -giving-way / -top-inside-band / -dropped-bar) and their guard messages ("no trial drew a tab bar", "no trial had a window under a bar's seam", ...) read as witnesses over the random trial stream. After the exemplar block, each is incremented by 2 fixed plans as well as by 300 trials, so the name and the message assert a weaker condition than the code establishes: a reader debugging a red would look at the generator when an exemplar could be the cause. Raised by both the oracle and the reviewer; the implementer flagged it too."""
+disposition = "fix-now"
+route = "review"
+response = """Fixed at the root rather than at the message. The four counters are renamed `plans-with-bars`, `plans-with-giving-way`, `plans-with-top-inside-band`, `plans-with-dropped-bar` in the sole test that owns them (t/properties.lisp:1085-1130), and the guards now read "no plan drew a tab bar" / "no plan had a window under a bar's seam" / etc. A four-line comment at the exemplar block states what the counters sum over and why the exemplars precede the trials (DEC-225). Renaming rather than rewording is deliberate: the name is what a reader believes before they reach the message, and `trials-with-*` asserted generator reach the condition no longer establishes. Reach, the oracle and the trial count are untouched; gate 9608/9608, lint 0 warnings after the change."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """Fixed at the root rather than at the message. The four counters are renamed `plans-with-bars`, `plans-with-giving-way`, `plans-with-top-inside-band`, `plans-with-dropped-bar` in the sole test that owns them (t/properties.lisp:1085-1130), and the guards now read "no plan drew a tab bar" / "no plan had a window under a bar's seam" / etc. A four-line comment at the exemplar block states what the counters sum over and why the exemplars precede the trials (DEC-225). Renaming rather than rewording is deliberate: the name is what a reader believes before they reach the message, and `trials-with-*` asserted generator reach the condition no longer establishes. Reach, the oracle and the trial count are untouched; gate 9608/9608, lint 0 warnings after the change."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition checked against the tree after the repair: gate 9608/9608 with lint 0 warnings; the rename is confined to the one test that owns the counters; the recorded spans and timings now match the files they describe."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Aggregation means the guards no longer witness generator reach"
+detail = "Because the counters sum over exemplars and trials, `(plusp plans-with-bars)` is satisfied by the two exemplars alone and can no longer detect generator drift: a change that removed bars from the random stream entirely would leave all four guards green. This is the design's explicit trade (C-13: the counters add up across both, so the shapes are reached on every seed), not a deviation — but the property now proves exemplar reach, not generator reach. The sweep probe retains the per-seed generator reach figures, and C-19 states they are not asserted."
+disposition = "tolerated"
+route = "probe"
+response = """Accurate and design-mandated, so not a defect to fix. C-13 requires the counters to add up across both sources precisely so reach stops depending on the seed; the cost is that `(plusp plans-with-bars)` can no longer detect a generator that stopped producing bars. The sweep probe still reports generator reach per seed — 53/44/0/1 at 300 trials on seed 20260101, and 0 for the band at most seeds at 300 — and C-19 states that reach is not asserted. So generator reach is now an observed quantity, not a tested one. Recorded in notes.md under "Carried to audit" so the audit's reasoning at rows 6 and 7 accounts for it. If generator drift ever needs a witness, it belongs in the probe or in a separate property, not in this test."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+route = "probe"
+response = """Accurate and design-mandated, so not a defect to fix. C-13 requires the counters to add up across both sources precisely so reach stops depending on the seed; the cost is that `(plusp plans-with-bars)` can no longer detect a generator that stopped producing bars. The sweep probe still reports generator reach per seed — 53/44/0/1 at 300 trials on seed 20260101, and 0 for the band at most seeds at 300 — and C-19 states that reach is not asserted. So generator reach is now an observed quantity, not a tested one. Recorded in notes.md under "Carried to audit" so the audit's reasoning at rows 6 and 7 accounts for it. If generator drift ever needs a witness, it belongs in the probe or in a separate property, not in this test."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition checked against the tree after the repair: gate 9608/9608 with lint 0 warnings; the rename is confined to the one test that owns the counters; the recorded spans and timings now match the files they describe."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "plans-with-giving-way's exemplar supply is incidental, not asserted"
+detail = "The dropped-bar exemplar asserts `some-bar-dropped-p` (reading placed-bars), while the counter uses `window-top-under-bar-p ... #'top-on-seam-p`. The first does not imply the second: the counter is supplied by that exemplar only because the inner reserve's seam (20 + 1 + 5 = 26) coincides with b's border-box top 26 under barred-style. The design enumerates exactly two exemplar shape assertions and only promises the band and dropped-bar shapes, so the third assertion is outside its letter — but the guard therefore looks exemplar-backed when it is exemplar-backed by arithmetic coincidence."
+disposition = "tolerated"
+route = "review"
+response = """Correct, and the coincidence is real: the dropped-bar exemplar's inner reserve is at y 20 with height 1, so its seam is 20 + 1 + 5 = 26, and b's border-box top under barred-style is also 26 — the counter's share is arithmetic luck, not an assertion of the shape the counter counts. Left as-is because the design enumerates exactly two exemplar assertions (C-13's second bullet: `some-bar-dropped-p`, `window-top-under-bar-p … #'top-inside-band-p`) and adding a third would be a design change, not an implementation one. The failure mode is at least loud and now correctly attributed: the guard names the seam, and after F-1's repair it says "no plan", not "no trial". The coincidence is written down in the phase sheet's § Reach and in notes.md so it is not rediscovered. At audit, if the design ever gains an assertion for this counter, it should be `window-top-under-bar-p … #'top-on-seam-p` on the dropped-bar exemplar."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+route = "review"
+response = """Correct, and the coincidence is real: the dropped-bar exemplar's inner reserve is at y 20 with height 1, so its seam is 20 + 1 + 5 = 26, and b's border-box top under barred-style is also 26 — the counter's share is arithmetic luck, not an assertion of the shape the counter counts. Left as-is because the design enumerates exactly two exemplar assertions (C-13's second bullet: `some-bar-dropped-p`, `window-top-under-bar-p … #'top-inside-band-p`) and adding a third would be a design change, not an implementation one. The failure mode is at least loud and now correctly attributed: the guard names the seam, and after F-1's repair it says "no plan", not "no trial". The coincidence is written down in the phase sheet's § Reach and in notes.md so it is not rediscovered. At audit, if the design ever gains an assertion for this counter, it should be `window-top-under-bar-p … #'top-on-seam-p` on the dropped-bar exemplar."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition checked against the tree after the repair: gate 9608/9608 with lint 0 warnings; the rename is confined to the one test that owns the counters; the recorded spans and timings now match the files they describe."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "An exemplar overlap check can pass vacuously if the chrome omits fills"
+detail = "`check`'s only exemplar assertion is `(is (null defect) ...)` over `(visible-chrome plan (desired-chrome ...))`. Absence of a defect is indistinguishable from 'nothing was painted that could overlap', so if desired-chrome stopped emitting ring strips both exemplar checks stay green. Partly covered: `plans-with-bars` requires a :bar item to be present in the chrome, and PHASE-01's pure tests assert the exact ring strips and cut of these same two plans. The residual vacuity is inherent to a no-overlap oracle and predates this phase."
+disposition = "tolerated"
+route = "review"
+response = """Inherent to a no-overlap oracle and older than this phase: `(is (null defect))` cannot distinguish "no two fills share a pixel" from "nothing was painted". Two things already narrow it here — `plans-with-bars` requires a `:bar` item in the `desired-chrome` output before the counter moves, so a chrome missing bars leaves the guard red; and PHASE-01's pure tests assert the exact ring strips, cut and boxes of these same two plans (`t/fixtures/plans.lisp` `*dropped-bar-tree*`, `*sliver-tile-tree*`), so an empty chrome would break those before it could make these vacuous. Closing the residue properly means asserting a fill count per exemplar, which is a change to the oracle's contract and out of this phase's scope. Notes.md records it."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+route = "review"
+response = """Inherent to a no-overlap oracle and older than this phase: `(is (null defect))` cannot distinguish "no two fills share a pixel" from "nothing was painted". Two things already narrow it here — `plans-with-bars` requires a `:bar` item in the `desired-chrome` output before the counter moves, so a chrome missing bars leaves the guard red; and PHASE-01's pure tests assert the exact ring strips, cut and boxes of these same two plans (`t/fixtures/plans.lisp` `*dropped-bar-tree*`, `*sliver-tile-tree*`), so an empty chrome would break those before it could make these vacuous. Closing the residue properly means asserting a fill count per exemplar, which is a change to the oracle's contract and out of this phase's scope. Notes.md records it."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition checked against the tree after the repair: gate 9608/9608 with lint 0 warnings; the rename is confined to the one test that owns the counters; the recorded spans and timings now match the files they describe."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The phase sheet's reading-list spans went stale during the phase, and notes overstate the budget evidence"
+detail = "The seed docstring gained a line, shifting every recorded span in t/properties.lisp by one (some-bar-dropped-p is 1030-1044, not 1029-1043; window-top-under-bar-p 1046-1068; top-on-seam-p 1070; top-inside-band-p 1075). The sheet is what the next reader is told to trust for file:line precision, so a stale span sends them one line short. Separately, notes.md recorded 'the 5.1 s baseline, unmoved' while the quoted runs are 5.2/5.2/5.1 — the criterion holds (no trials added, CHR-027) but the phrase asserts a stillness the numbers do not show."
+disposition = "fix-now"
+route = "review"
+response = "Both fixed. The phase sheet's reading list now gives `t/properties.lisp:1030-1044`, `:1046-1068`, `:1070-1073`, `:1075-1078` and `:1079-1135`, matching the tree after the seed docstring gained a line, with a note that the counters are `plans-with-*` following F-1. The budget paragraph now quotes the five measured runs — 5.1, 5.1, 5.2, 5.2, 5.3 s — as a 0.2 s band around the reported 5.1 s baseline and says plainly that VA-2's operative clause is no trials added (CHR-027), proved from the diff, not the wall clock. I also caught my own first attempt at this sentence claiming a 0.1 s spread, which a 5.3 s run immediately contradicted; the numbers in the file are now the ones printed, not the ones I expected."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Both fixed. The phase sheet's reading list now gives `t/properties.lisp:1030-1044`, `:1046-1068`, `:1070-1073`, `:1075-1078` and `:1079-1135`, matching the tree after the seed docstring gained a line, with a note that the counters are `plans-with-*` following F-1. The budget paragraph now quotes the five measured runs — 5.1, 5.1, 5.2, 5.2, 5.3 s — as a 0.2 s band around the reported 5.1 s baseline and says plainly that VA-2's operative clause is no trials added (CHR-027), proved from the diff, not the wall clock. I also caught my own first attempt at this sentence claiming a 0.1 s spread, which a 5.3 s run immediately contradicted; the numbers in the file are now the ones printed, not the ones I expected."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition checked against the tree after the repair: gate 9608/9608 with lint 0 warnings; the rename is confined to the one test that owns the counters; the recorded spans and timings now match the files they describe."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

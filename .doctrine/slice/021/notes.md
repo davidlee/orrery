@@ -172,3 +172,197 @@ run the orchestration budgets for PHASE-01's rule and geometry had no leash. The
 packet is `/tmp/sl021-phase01-packet.md` (diff, then § The rule and § Tests
 verbatim). Nothing was substituted for it; the budget stands at 2 runs for
 PHASE-02's reach guards if needed.
+
+## PHASE-02 executed
+
+**Landed.** `chrome-fills-do-not-overlap`'s per-plan body is one local function
+`check (plan focused label)` inside a `labels`, over the four reach counters the
+surrounding `let` declares: chrome, defect, one `is`, and the four `incf`s.
+`check` is called first for both plans from `give-way-exemplar-plans`, then for
+every random trial. The focused window is a parameter because the trials pass
+`(first history)` while the exemplars' history is `'(b)`. Each exemplar also
+asserts the shape it is there for, naming its tree symbol. `*property-seed*` is
+back to 20260101 and its docstring no longer claims the chrome-fill reach hangs
+on rare trials: the give-way shapes come from the exemplars, so the seed does not
+govern reach. No generator, no `gen-chrome-style`, no `sliver-weight`, no
+`*property-trials*`, and no line inside the four reach helpers changed — the
+exemplars supply reach, not a weakened predicate.
+
+**Red first, seed alone (20260101), before the exemplars.** Exactly the one
+failure the sheet predicted, and no other:
+
+```
+Running test CHROME-FILLS-DO-NOT-OVERLAP ...f..
+ Did 6 checks.
+    Pass: 5 (83%)
+    Skip: 0 ( 0%)
+    Fail: 1 (16%)
+
+ Failure Details:
+ --------------------------------
+ CHROME-FILLS-DO-NOT-OVERLAP in PROPERTIES []:
+      no trial had a window top inside a bar's outer band
+ --------------------------------
+```
+
+**Green at the same seed, after the exemplars.** The green comes from the
+counters turning positive, not from a guard having moved:
+
+```
+Running test CHROME-FILLS-DO-NOT-OVERLAP .......
+ Did 10 checks.
+    Pass: 10 (100%)
+    Skip: 0 ( 0%)
+    Fail: 0 ( 0%)
+```
+
+10 rather than 6, and it is accounted for: the exemplars are checked *outside*
+the `for-all`, whose per-trial results FiveAM discards, so the two exemplar calls
+to `check` contribute their overlap `is` twice (+2) and the two shape assertions
+are new (+2). Nothing else in the suite's count moved except by this.
+
+**The property at nine seeds** — every seed 10/10, i.e. 6/6 of the old checks
+plus the four the exemplars add:
+
+| seed | result |
+|---|---|
+| 20260101 | Did 10 checks. Pass: 10 (100%) |
+| 20260102 | Did 10 checks. Pass: 10 (100%) |
+| 1 | Did 10 checks. Pass: 10 (100%) |
+| 2 | Did 10 checks. Pass: 10 (100%) |
+| 3 | Did 10 checks. Pass: 10 (100%) |
+| 4 | Did 10 checks. Pass: 10 (100%) |
+| 5 | Did 10 checks. Pass: 10 (100%) |
+| 6 | Did 10 checks. Pass: 10 (100%) |
+| 7 | Did 10 checks. Pass: 10 (100%) |
+
+**Gate, perturbation, budget.**
+
+```
+Did 9608 checks.
+   Pass: 9608 (100%)
+   Skip: 0 ( 0%)
+   Fail: 0 ( 0%)
+
+unit: 5.1 s, over its 5 s budget
+lint: 0 warnings
+```
+
+`just perturb`: `all: pass`. `just test`'s reported unit time: `5.1 s`, `5.1 s`,
+`5.2 s`, `5.2 s`, `5.3 s` across five runs including the worker's — a 0.2 s band
+around the reported 5.1 s baseline, which is timing noise on a suite already
+reporting over its 5 s budget. VA-2's operative clause is *no trials added*
+(CHR-027), which `git diff` proves; the wall clock does not move beyond the band
+and is not the criterion. Gate total 9604 → 9608 is the property's four extra
+checks and nothing else.
+
+**Beyond the suite: the two probes, against this tip.**
+
+`probe-sl021-holes.lisp`, 1000 trials per seed, verbatim:
+
+```
+seed 20260101  overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 24 cut-above-chosen-bar-top 1
+seed 20260102  overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 31 cut-above-chosen-bar-top 0
+seed 1         overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 32 cut-above-chosen-bar-top 2
+seed 2         overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 25 cut-above-chosen-bar-top 1
+seed 3         overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 19 cut-above-chosen-bar-top 0
+seed 4         overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 27 cut-above-chosen-bar-top 0
+seed 5         overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 40 cut-above-chosen-bar-top 0
+seed 6         overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 26 cut-above-chosen-bar-top 0
+seed 7         overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 29 cut-above-chosen-bar-top 0
+seed 99        overlaps 0 trials-with-new-holes 0 with-pre-existing 0 cuts 31 cut-above-chosen-bar-top 0
+```
+
+`probe-sl021-sweep.lisp`, verbatim:
+
+```
+== 300 trials ==
+seed 20260101  defects 0 reach (bars seam band dropped) (53 44 0 1)
+seed 20260102  defects 0 reach (bars seam band dropped) (51 48 1 1)
+seed 1         defects 0 reach (bars seam band dropped) (47 41 0 1)
+seed 2         defects 0 reach (bars seam band dropped) (55 51 0 0)
+seed 3         defects 0 reach (bars seam band dropped) (39 34 0 1)
+seed 4         defects 0 reach (bars seam band dropped) (52 47 2 1)
+seed 5         defects 0 reach (bars seam band dropped) (50 41 0 1)
+seed 6         defects 0 reach (bars seam band dropped) (45 37 1 1)
+seed 7         defects 0 reach (bars seam band dropped) (39 34 0 1)
+seed 99        defects 0 reach (bars seam band dropped) (47 43 0 3)
+
+== 1000 trials ==
+seed 20260101  defects 0 reach (bars seam band dropped) (155 133 1 5)
+seed 20260102  defects 0 reach (bars seam band dropped) (150 134 1 2)
+seed 1         defects 0 reach (bars seam band dropped) (137 120 3 4)
+seed 2         defects 0 reach (bars seam band dropped) (155 142 2 5)
+seed 3         defects 0 reach (bars seam band dropped) (144 123 0 3)
+seed 4         defects 0 reach (bars seam band dropped) (173 146 2 4)
+seed 5         defects 0 reach (bars seam band dropped) (142 122 3 7)
+seed 6         defects 0 reach (bars seam band dropped) (153 129 3 4)
+seed 7         defects 0 reach (bars seam band dropped) (164 149 0 5)
+seed 99        defects 0 reach (bars seam band dropped) (165 150 2 6)
+```
+
+0 overlaps and 0 unpainted rows at every seed and both trial counts; the band
+reach is 0 at 300 trials on seeds 20260101, 1, 2, 3, 5 and 7, which is exactly
+the shape the sliver exemplar now supplies to the suite. The reach counts are not
+asserted (C-19).
+
+**Diff.** `jj diff --stat t/properties.lisp`: 1 file changed, 39 insertions,
+25 deletions; no hunk touches `some-bar-dropped-p`, `window-top-under-bar-p`,
+`top-on-seam-p` or `top-inside-band-p`. `src/` is untouched.
+
+**Post-review repair (RV-102 F-1, F-5).** The four counters counted plans from
+two sources while being named `trials-with-*` and failing with "no trial …". Both
+the oracle and the reviewer called that a false witness, so rather than reword the
+messages the counters were renamed `plans-with-bars`, `-giving-way`,
+`-top-inside-band`, `-dropped-bar` and the guards now read "no plan …"; a comment
+at the exemplar block says what the counters sum over and why. The name was the
+root of the misreading, the messages were its symptom. This is a rename inside one
+test body, not a change of reach, oracle or trials.
+
+**Independent passes on this phase.** An oracle (bash, read-only) re-derived every
+criterion mechanically, re-ran the nine-seed property and both probes, and diffed
+the `seed …` lines recorded above against its own fresh runs: byte-identical, 10
+and 20 lines, so the evidence in this file is measured, not restated. It also
+demonstrated the decisive claim rather than assuming it — rebinding
+`give-way-exemplar-plans` in memory to return bar-free plans made seed 20260101
+fail again with the same message recorded above, while 20260102 stayed green
+without the exemplars. That is DEC-225's whole argument, shown both ways.
+A reviewer with no shell checked the diff clause by clause against § The property
+and found no unmet clause. Its three witness-strength notes are RV-102 F-2, F-3
+and F-4; none is a hole in the rule, and each is discharged below.
+
+**Carried to audit (RV-102).**
+
+- **The guards no longer witness generator reach** (F-2). Summing over exemplars and
+trials is what C-13 mandates, so a generator regression that emptied the random
+stream of a shape would leave the guards green; the sweep probe still reports that
+reach per seed, and C-19 says it is not asserted. The property now proves exemplar
+reach. Worth one line in the audit's own reasoning, not a defect.
+- **`plans-with-giving-way`'s exemplar share is arithmetic coincidence** (F-3). The
+dropped-bar exemplar asserts `some-bar-dropped-p`, which does not imply a top on a
+seam; it supplies the counter only because the inner seam `20 + 1 + 5 = 26` lands
+exactly on `b`'s border-box top 26 under `barred-style`. The design names exactly
+two exemplar assertions, so a third is outside its letter. If the drop rule or
+`barred-style`'s inner gap changes, the guard goes red naming the seam — loud, but
+not silently attributed to an exemplar.
+- **An exemplar overlap check is vacuously satisfiable** (F-4). Absence of a defect
+cannot distinguish "no two fills share a pixel" from "nothing painted". Partly
+covered by `plans-with-bars` requiring a `:bar` item in the chrome, and by
+PHASE-01's pure tests, which assert the exact ring strips and the cut of these same
+two plans. Inherent to a no-overlap oracle; predates this phase.
+- **Span shift.** The seed docstring gained a line, so every `t/properties.lisp`
+span recorded before the repair is one short: `some-bar-dropped-p` is 1030-1044,
+`window-top-under-bar-p` 1046-1068, `top-on-seam-p` 1070-1073,
+`top-inside-band-p` 1075-1078, the property 1079-1135. The phase sheet is
+corrected to match.
+
+**The SL-005 reconcile obligation.** At reconcile, SL-005's § "What is under a
+bar gives way" (`.doctrine/slice/005/design.md:597`) is rewritten around *placed
+bars* rather than a seam: a bar's lower edge is the row below its placed box, and
+a descendant gives way when a bar holding it reaches below its first row, taking
+the lowest such edge (DEC-224, ISS-006). Nested and dropped bars are named in the
+rewritten paragraph, and the bars above fill the rows the giving-way bar leaves
+(ASM-005). The seam survives twice only: as prose that locates DEC-040's
+inner-ring separator, and as the test-side term the overlap property's reach
+helpers use — it is no longer part of the rule. Everything from "With a zero-width
+inner ring" onward is unchanged.
