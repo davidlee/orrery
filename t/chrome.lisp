@@ -51,11 +51,11 @@
   ;; bottom (8 70 104 2), left (8 20 2 50) and right (110 20 2 50). The window
   ;; sits where it was proposed, (10 20), so each origin is planned - (10 20).
   (is-chrome
-   '(((:ring a :top) (:window a -2 -2) 104 2 ((:fill 0 0 104 2 #x00ff00ff)))
-     ((:ring a :bottom) (:window a -2 50) 104 2
+   '(((:ring a :top) (:screen 8 18) 104 2 ((:fill 0 0 104 2 #x00ff00ff)))
+     ((:ring a :bottom) (:screen 8 70) 104 2
       ((:fill 0 0 104 2 #x00ff00ff)))
-     ((:ring a :left) (:window a -2 0) 2 50 ((:fill 0 0 2 50 #x00ff00ff)))
-     ((:ring a :right) (:window a 100 0) 2 50 ((:fill 0 0 2 50 #x00ff00ff))))
+     ((:ring a :left) (:screen 8 20) 2 50 ((:fill 0 0 2 50 #x00ff00ff)))
+     ((:ring a :right) (:screen 110 20) 2 50 ((:fill 0 0 2 50 #x00ff00ff))))
    (strips-of (one-ring-plan '(a 10 20 100 50)))))
 
 (test strips-come-in-plan-order-then-top-bottom-left-right
@@ -73,15 +73,15 @@
                                                 (2 #x00bb00ff #x445566ff)))
                            '(a 10 20 100 50))))
     (is-chrome
-     '(((:ring a :top) (:window a -3 -3) 106 3
+     '(((:ring a :top) (:screen 7 17) 106 3
         ((:fill 2 2 102 1 #x112233ff) (:fill 0 0 106 2 #x445566ff)
          (:fill 0 2 2 1 #x445566ff) (:fill 104 2 2 1 #x445566ff)))
-       ((:ring a :bottom) (:window a -3 50) 106 3
+       ((:ring a :bottom) (:screen 7 70) 106 3
         ((:fill 2 0 102 1 #x112233ff) (:fill 0 1 106 2 #x445566ff)
          (:fill 0 0 2 1 #x445566ff) (:fill 104 0 2 1 #x445566ff)))
-       ((:ring a :left) (:window a -3 0) 3 50
+       ((:ring a :left) (:screen 7 20) 3 50
         ((:fill 2 0 1 50 #x112233ff) (:fill 0 0 2 50 #x445566ff)))
-       ((:ring a :right) (:window a 100 0) 3 50
+       ((:ring a :right) (:screen 110 20) 3 50
         ((:fill 0 0 1 50 #x112233ff) (:fill 1 0 2 50 #x445566ff))))
      (strips-of plan))))
 
@@ -167,10 +167,10 @@ distances 0, 1, 3 and 3."
   (let ((plan (placed-plan (test-style :rings '((2 #xff0000ff #x00ff0000)))
                            '(a 10 20 100 50))))
     (is-chrome
-     '(((:ring a :top) (:window a -2 -2) 104 2 ())
-       ((:ring a :bottom) (:window a -2 50) 104 2 ())
-       ((:ring a :left) (:window a -2 0) 2 50 ())
-       ((:ring a :right) (:window a 100 0) 2 50 ()))
+     '(((:ring a :top) (:screen 8 18) 104 2 ())
+       ((:ring a :bottom) (:screen 8 70) 104 2 ())
+       ((:ring a :left) (:screen 8 20) 2 50 ())
+       ((:ring a :right) (:screen 110 20) 2 50 ()))
      (strips-of plan))))
 
 ;;; The focus ring
@@ -239,42 +239,41 @@ transparent unfocused."
   (is (null (strips-of (make-plan))))
   (is (null (strips-of (make-plan) :focused 'a))))
 
-;;; Origins for a client of another size
+;;; The ring goes where the item is, not where the client sits (DEC-242)
 
-(test a-smaller-client-moves-the-origins-not-the-strips
-  ;; one ring 2 wide around (10 20 100 50); planned positions: top (8 18),
-  ;; bottom (8 70), left (8 20), right (110 20).
-  ;; 91 by 41: spare 9 and 9, floor 4 each, so the window sits at (14 24).
-  (let ((plan (one-ring-plan '(a 10 20 100 50))))
-    (is (equal '((:window a -6 -6) (:window a -6 46) (:window a -6 -4)
-                 (:window a 96 -4))
+(test a-ring-strip-keeps-its-place-whatever-size-the-client-took
+  ;; One ring 2 wide on the item (10 20 100 50): the strips are planned at top
+  ;; (8 18 104 2), bottom (8 70 104 2), left (8 20 2 50) and right (110 20 2 50).
+  ;; A ring is screen chrome, so those are its origins whether the client took
+  ;; the space proposed, took less and was aligned inside it, or drew past it
+  ;; and was clipped back: the frame stays on the item.
+  (let ((place '((:screen 8 18) (:screen 8 70) (:screen 8 20) (:screen 110 20))))
+    (dolist (reports '(nil ((a 100 50)) ((a 91 41)) ((a 90 40)) ((a 91 40))
+                       ((a 120 60)) ((a 100 90))))
+      (let ((plan (one-ring-plan '(a 10 20 100 50))))
+        (is (equal place
+                   (mapcar #'chrome-item-origin
+                           (if reports
+                               (strips-of plan :reports reports)
+                               (strips-of plan))))
+            "~S" reports)))))
+
+(test a-hidden-window-is-ringed-on-its-placement
+  ;; a folded window's client is not drawn, but its strip is: the ring frames
+  ;; the item either way.
+  (let ((plan (one-ring-plan '(a 10 20 100 50 :hidden))))
+    (is (equal '((:screen 8 18) (:screen 8 70) (:screen 8 20) (:screen 110 20))
                (mapcar #'chrome-item-origin
-                       (strips-of plan :reports '((a 91 41))))))
-    ;; 90 by 40: spare 10 and 10, the window at (15 25)
-    (is (equal '((:window a -7 -7) (:window a -7 45) (:window a -7 -5)
-                 (:window a 95 -5))
-               (mapcar #'chrome-item-origin
-                       (strips-of plan :reports '((a 90 40))))))
-    ;; odd on x and even on y: 91 by 40, the window at (14 25)
-    (is (equal '((:window a -6 -7) (:window a -6 45) (:window a -6 -5)
-                 (:window a 96 -5))
-               (mapcar #'chrome-item-origin
-                       (strips-of plan :reports '((a 91 40))))))))
+                       (strips-of plan :reports '((a 90 40))))))))
 
 (test a-larger-client-is-ringed-where-it-is-placed
   ;; A client that will not shrink below its own minimum draws past its
   ;; placement, and render clips it back to the placement: so the ring goes
-  ;; round the space proposed, not the pixel the client kept. 120 by 60 in a
-  ;; 100 by 50 placement from (10 20) sits at (10 20) (ALIGN centres only a
-  ;; smaller client) and is ringed 2 wide from (8 18). One axis wider alone
-  ;; gives the same box: the ring no longer reads the client's size at all.
+  ;; round the space proposed, not the pixel the client kept. One axis wider
+  ;; alone gives the same box: the ring does not read the client's size at all.
   (dolist (report '((120 60) (100 90) (120 90)))
     (let* ((plan (one-ring-plan '(a 10 20 100 50)))
            (strips (strips-of plan :reports (list (cons 'a report)))))
-      (is (equal '((:window a -2 -2) (:window a -2 50) (:window a -2 0)
-                   (:window a 100 0))
-                 (mapcar #'chrome-item-origin strips))
-          "~S in a 100 by 50 placement is not ringed at its origin" report)
       (is (equal '(104 104 2 50)
                  (list (chrome-item-width (first strips))
                        (chrome-item-width (second strips))
@@ -287,27 +286,6 @@ transparent unfocused."
           "and its right strip runs down it")
       (is (equal '(:top :bottom :left :right)
                  (mapcar (lambda (item) (third (chrome-item-key item))) strips))))))
-
-(test a-hidden-window-origins-follow-its-client-too
-  (let ((plan (one-ring-plan '(a 10 20 100 50 :hidden))))
-    (is (equal '((:window a -7 -7) (:window a -7 45) (:window a -7 -5)
-                 (:window a 95 -5))
-               (mapcar #'chrome-item-origin
-                       (strips-of plan :reports '((a 90 40))))))))
-
-(test a-client-resize-changes-only-the-origins
-  (let* ((plan (one-ring-plan '(a 10 20 100 50)))
-         (proposed (strips-of plan))
-         (resized (strips-of plan :reports '((a 90 40)))))
-    (flet ((without-origin (items)
-             (mapcar (lambda (form)
-                       (list (first form) (third form) (fourth form)
-                             (fifth form)))
-                     (chrome-literal items))))
-      (is (equal (without-origin proposed) (without-origin resized)))
-      (is (notevery #'equal
-                    (mapcar #'chrome-item-origin proposed)
-                    (mapcar #'chrome-item-origin resized))))))
 
 ;;; The style is the plan's
 
@@ -324,10 +302,10 @@ transparent unfocused."
 
 (test chrome-literal-reads-an-item-as-a-form
   (let ((item (make-chrome-item :key '(:ring a :top)
-                                :origin '(:window a -2 -2)
+                                :origin '(:screen 8 18)
                                 :width 104 :height 2
                                 :picture '((:fill 0 0 104 2 255)))))
-    (is (equal '(((:ring a :top) (:window a -2 -2) 104 2
+    (is (equal '(((:ring a :top) (:screen 8 18) 104 2
                   ((:fill 0 0 104 2 255))))
                (chrome-literal (list item))))
     (is-chrome (chrome-literal (list item)) (list item))
@@ -336,24 +314,24 @@ transparent unfocused."
     (is (equal (chrome-item-form item)
                (chrome-item-form
                 (make-chrome-item :key '(:ring a :top)
-                                  :origin '(:window a -2 -2)
+                                  :origin '(:screen 8 18)
                                   :width 104 :height 2
                                   :picture '((:fill 0 0 104 2 255))))))))
 
 (test is-chrome-reports-the-first-difference
-  (let* ((top (make-chrome-item :key '(:ring a :top) :origin '(:window a 0 0)
+  (let* ((top (make-chrome-item :key '(:ring a :top) :origin '(:screen 8 18)
                                 :width 4 :height 1 :picture '()))
-         (left (make-chrome-item :key '(:ring a :left) :origin '(:window a 0 0)
+         (left (make-chrome-item :key '(:ring a :left) :origin '(:screen 8 18)
                                  :width 1 :height 4 :picture '()))
          (forms (chrome-literal (list top left))))
     (is (null (chrome-difference forms (list top left))))
     ;; a differing second item: index, its key, the expected and actual forms
     (is (equal (list 1 '(:ring a :left) (second forms)
-                     '((:ring a :left) (:window a 0 0) 2 4 ()))
+                     '((:ring a :left) (:screen 8 18) 2 4 ()))
                (chrome-difference forms
                                   (list top (make-chrome-item
                                              :key '(:ring a :left)
-                                             :origin '(:window a 0 0)
+                                             :origin '(:screen 8 18)
                                              :width 2 :height 4
                                              :picture '())))))
     ;; a missing item, and an extra one
@@ -479,35 +457,35 @@ in COLUMN."
     ;; of b at x 992, of c at x 992 (window x + 484 / 984). Bottom strips
     ;; are planned at y 592: origin dy 564.
     (is-chrome
-     '(((:ring a :top) (:window a -3 -3) 490 3
+     '(((:ring a :top) (:screen 5 25) 490 3
         ((:fill 2 2 486 1 #xa1a1a1ff) (:fill 0 0 490 2 #xa2a2a2ff)
          (:fill 0 2 2 1 #xa2a2a2ff) (:fill 488 2 2 1 #xa2a2a2ff)))
-       ((:ring a :bottom) (:window a -3 564) 490 3
+       ((:ring a :bottom) (:screen 5 592) 490 3
         ((:fill 2 0 486 1 #xa1a1a1ff) (:fill 0 1 490 2 #xa2a2a2ff)
          (:fill 0 0 2 1 #xa2a2a2ff) (:fill 488 0 2 1 #xa2a2a2ff)))
-       ((:ring a :left) (:window a -3 0) 3 564
+       ((:ring a :left) (:screen 5 28) 3 564
         ((:fill 2 0 1 564 #xa1a1a1ff) (:fill 0 0 2 564 #xa2a2a2ff)))
-       ((:ring a :right) (:window a 484 0) 3 564
+       ((:ring a :right) (:screen 492 28) 3 564
         ((:fill 0 0 1 564 #xa1a1a1ff) (:fill 1 0 2 564 #xa2a2a2ff)))
-       ((:ring b :top) (:window b -3 -3) 490 3
+       ((:ring b :top) (:screen 505 25) 490 3
         ((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
          (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff)))
-       ((:ring b :bottom) (:window b -3 564) 490 3
+       ((:ring b :bottom) (:screen 505 592) 490 3
         ((:fill 2 0 486 1 #x111111ff) (:fill 0 1 490 2 #x222222ff)
          (:fill 0 0 2 1 #x222222ff) (:fill 488 0 2 1 #x222222ff)))
-       ((:ring b :left) (:window b -3 0) 3 564
+       ((:ring b :left) (:screen 505 28) 3 564
         ((:fill 2 0 1 564 #x111111ff) (:fill 0 0 2 564 #x222222ff)))
-       ((:ring b :right) (:window b 484 0) 3 564
+       ((:ring b :right) (:screen 992 28) 3 564
         ((:fill 0 0 1 564 #x111111ff) (:fill 1 0 2 564 #x222222ff)))
-       ((:ring c :top) (:window c -3 -3) 990 3
+       ((:ring c :top) (:screen 5 25) 990 3
         ((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
          (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff)))
-       ((:ring c :bottom) (:window c -3 564) 990 3
+       ((:ring c :bottom) (:screen 5 592) 990 3
         ((:fill 2 0 986 1 #x111111ff) (:fill 0 1 990 2 #x222222ff)
          (:fill 0 0 2 1 #x222222ff) (:fill 988 0 2 1 #x222222ff)))
-       ((:ring c :left) (:window c -3 0) 3 564
+       ((:ring c :left) (:screen 5 28) 3 564
         ((:fill 2 0 1 564 #x111111ff) (:fill 0 0 2 564 #x222222ff)))
-       ((:ring c :right) (:window c 984 0) 3 564
+       ((:ring c :right) (:screen 992 28) 3 564
         ((:fill 0 0 1 564 #x111111ff) (:fill 1 0 2 564 #x222222ff))))
      (strips-of plan :focused 'a))))
 
@@ -778,7 +756,7 @@ in COLUMN."
                    :key #'chrome-item-key :test #'equal)))
     (let ((cut (plan '(1/10 1/60 1/5 1/6))))
       (is (equal '(108 18 184 84) (rect-form (placement-rect (float-rect cut)))))
-      (is (equal '(((:ring f :top) (:window f -3 -3) 190 3))
+      (is (equal '(((:ring f :top) (:screen 105 15) 190 3))
                  (chrome-geometry (list (strip cut))))
           "the strip lies 3 outside the item: screen (105 15) 190 x 3")
       (is (null (chrome-item-picture (strip cut)))
@@ -2046,10 +2024,10 @@ the press ACTIVATION when one is given."
                           (chrome-operations (list live) (list desired)))))
 
 (test a-differing-origin-alone-gives-a-move
-  (let ((live (sample-item '(:ring 5 :top) :origin (list :window 5 -3 -3)))
+  (let ((live (sample-item '(:ring 5 :top) :origin (list :screen 5 3)))
         (desired (sample-item '(:ring 5 :top)
-                              :origin (list :window 5 -3 -4))))
-    (is-chrome-operations `((:move ((:ring 5 :top) (:window 5 -3 -4) 10 4
+                              :origin (list :screen 5 4))))
+    (is-chrome-operations `((:move ((:ring 5 :top) (:screen 5 4) 10 4
                                     ((:fill 0 0 10 4 #xff0000ff)))))
                           (chrome-operations (list live) (list desired)))))
 
@@ -2187,16 +2165,17 @@ the press ACTIVATION when one is given."
                                             '(:create :destroy)))
                 operations))))
 
-(test a-client-taking-another-size-moves-its-four-strips
+(test a-client-taking-another-size-moves-no-ring-strip
   ;; (share-h () a b): a's window rect is 484 x 584 at (8 8). a reports 400 x
-  ;; 500, so align moves it by (42 42) and each of its strips is offset by
-  ;; that: four moves in strip order. Sizes and pictures follow the plan, not
-  ;; the client, so nothing is redrawn; no bar.
+  ;; 500, so align moves the client by (42 42) within that rect. A ring is
+  ;; screen chrome on the item's rect (DEC-242), so no strip changes: render
+  ;; moves the window and nothing else.
   (let* ((plan (barred-plan '(share-h () a b)))
          (before (chrome-of plan :focused 'a))
          (after (chrome-of plan :focused 'a :reports '((a 400 500)))))
-    (is (equal (strip-keys 'a :move)
-               (operation-keys (chrome-operations before after))))))
+    (is (equal (chrome-literal before) (chrome-literal after))
+        "a strip changed with the client's size")
+    (is (null (chrome-operations before after)) "an operation on a strip was planned")))
 
 (test a-title-change-draws-each-bar-that-shows-it
   ;; (tabbed () (tabbed () a b) c): the outer bar is bar 0, its tab 0 reads
@@ -2521,15 +2500,14 @@ order: the order a render raises them in.")
 
 (defun raised (plan keys focused)
   "RAISE-OPERATIONS of PLAN, a SAMPLE-ITEM per key of KEYS in that order, and
-FOCUSED. A ring's item sits on its window and a shadow's below it, as desired
-chrome puts them; any other on the screen."
+FOCUSED. A shadow's item sits below its window, as desired chrome puts it, and
+any other on the screen."
   (raise-operations plan
                     (mapcar (lambda (key)
                               (sample-item key :origin
-                                           (case (chrome-key-kind key)
-                                             (:ring (list :window (chrome-key-window key) 0 0))
-                                             (:shadow (list :window-below (chrome-key-window key) 0 0))
-                                             (t (list :screen 0 0)))))
+                                           (if (eq :shadow (chrome-key-kind key))
+                                               (list :window-below (chrome-key-window key) 0 0)
+                                               (list :screen 0 0))))
                             keys)
                     focused))
 
@@ -2539,8 +2517,9 @@ chrome puts them; any other on the screen."
   "Chrome of every kind, in DESIRED-CHROME's order: rings, shadows, bars, the
 selection outline, the swap outlines.")
 
-(test with-a-tile-focused-it-is-raised-then-the-bars-the-floats-and-the-outlines
-  (is (equal '((:top a) (:raise-chrome (:bar 7)) (:top c) (:top d)
+(test with-a-tile-focused-it-is-raised-then-the-bars-the-rings-the-floats-and-the-outlines
+  (is (equal '((:top a) (:raise-chrome (:bar 7)) (:raise-chrome (:ring a :top))
+               (:top c) (:top d)
                (:raise-chrome (:selection :top)) (:raise-chrome (:selection :left))
                (:raise-chrome (:swap :grabbed :top))
                (:raise-chrome (:swap :target :top)))
@@ -2579,15 +2558,17 @@ selection outline, the swap outlines.")
              (raised (floats-over-tiles)
                      '((:swap :grabbed :top) (:swap :target :top)) 'a))))
 
-(test ring-strips-are-never-raised
-  (let ((operations (raised (floats-over-tiles) *all-chrome-keys* 'a)))
-    (is (notany (lambda (operation)
-                  (and (eq :raise-chrome (first operation))
-                       (eq :ring (chrome-key-kind (second operation)))))
-                operations)
-        "a ring was raised in ~S" operations)
-    (is (equal '() (raised (floats-over-tiles :floating '())
-                           '((:ring a :top) (:ring b :left)) nil)))))
+(test rings-are-raised-after-the-bars-and-before-the-floats
+  ;; DEC-242: a ring band that a bar abuts must paint over that bar, so every
+  ;; ring is raised above every bar; a float still paints over a tile's ring,
+  ;; and a ring is raised with no window focused too, a folded strip's ring
+  ;; having no drawn window of its own.
+  (is (equal '((:top a) (:raise-chrome (:bar 7)) (:raise-chrome (:ring a :top))
+               (:top c) (:top d))
+             (raised (floats-over-tiles) '((:ring a :top) (:bar 7)) 'a)))
+  (is (equal '((:raise-chrome (:ring a :top)) (:raise-chrome (:ring b :left)))
+             (raised (floats-over-tiles :floating '())
+                     '((:ring a :top) (:ring b :left)) nil))))
 
 (test shadow-strips-are-never-raised
   (let ((keys '((:shadow c 0 :right) (:shadow c 0 :bottom) (:shadow d 1 :right))))
@@ -2600,9 +2581,11 @@ selection outline, the swap outlines.")
         "a shadow among the other chrome changed the raise list")))
 
 (test with-no-floats-and-a-tile-focused-the-list-is-the-order-before-floats
-  ;; the tile, every bar in desired order, the selection strips, the swap
-  ;; strips: what render-operations' last :top and the screen-chrome loop made
+  ;; the tile, every bar in desired order, the rings, the selection strips, the
+  ;; swap strips: what render-operations' last :top and the screen-chrome loop
+  ;; made
   (is (equal '((:top b) (:raise-chrome (:bar 9)) (:raise-chrome (:bar 7))
+               (:raise-chrome (:ring b :top))
                (:raise-chrome (:selection :top)) (:raise-chrome (:selection :left))
                (:raise-chrome (:swap :grabbed :top)))
              (raised (floats-over-tiles :floating '())

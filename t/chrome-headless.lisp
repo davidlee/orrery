@@ -146,27 +146,29 @@ BUFFER is nil fails the last two."
   "Check RV-018 F-2's null attaches over ENTRIES (NULL-ATTACH-PROBLEMS)."
   (check-no-problems (null-attach-problems entries unmapped-surfaces) "null attach"))
 
-(defun window-strip-objects (window-proxy entries)
-  "The roles and wl_surfaces of the ring and shadow strips ENTRIES create for
-the window WINDOW-PROXY."
-  (loop for (request proxy role surface) in entries
-        when (and (member request '(rwm:river-window-v1-get-decoration-above
-                                    rwm:river-window-v1-get-decoration-below))
-                  (eq proxy window-proxy))
-          append (list role surface)))
+(defun live-strip-objects (window)
+  "The (role . wl_surface) of each live ring strip of WINDOW, read on the WM
+thread in edge order. A ring is screen chrome (DEC-242), so it is not among the
+window's decorations: the live table is where its key names its window."
+  (loop for edge in '(:top :bottom :left :right)
+        for pair = (read-live-chrome (list :ring window edge)
+                                     (lambda (chrome-surface)
+                                       (cons (chrome-surface-role chrome-surface)
+                                             (chrome-surface-surface chrome-surface))))
+        when pair collect pair))
 
-(defun check-nothing-sent-after-reap (window-proxy entries)
-  "Check that ENTRIES create ring strips for the window WINDOW-PROXY, reap it
-\(river_window_v1.destroy on it), hold a render sequence after the reap, and
-send no request on those strips' surfaces or roles after it."
-  (let* ((objects (window-strip-objects window-proxy entries))
+(defun check-nothing-sent-after-reap (window-proxy strips entries)
+  "Check that ENTRIES, which reap the window WINDOW-PROXY, hold a render
+sequence after the reap and send no request on the roles or wl_surfaces of
+STRIPS, its ring strips, after it."
+  (let* ((objects (loop for (role . surface) in strips append (list role surface)))
          (reap (find-if (lambda (entry)
                           (request-on-p entry 'rwm:river-window-v1-destroy window-proxy))
                         entries :from-end t))
          (after (rest (member reap entries :test #'eq)))
          (late (remove-if-not (lambda (entry) (member (second entry) objects)) after)))
     (is (<= 8 (length objects))
-        "the closed window got ~D ring-strip objects, not 4 surfaces and 4 roles"
+        "the closed window's strips gave ~D objects, not 4 surfaces and 4 roles"
         (length objects))
     (is-true reap "the closed window was never destroyed")
     (is (find :render-start after :key #'first) "no render sequence followed the reap")
@@ -223,40 +225,32 @@ null attach. A record with no null attach or no destroy fails."
       (push "the wl_surface was destroyed before its role" problems))
     (nreverse problems)))
 
-(defun reap-destroy-problems (window-proxy entries)
+(defun reap-destroy-problems (window-proxy strips entries)
   "What breaks the reap's order in the request record ENTRIES for the window
-WINDOW-PROXY: each of its strips' roles and wl_surfaces is destroyed before the
-window's last river_window_v1.destroy, each role before its surface."
+WINDOW-PROXY: each strip of STRIPS has its node, role and wl_surface destroyed,
+in that order, before the window's last river_window_v1.destroy."
   (let* ((entries (wm-thread-requests entries))
-         (objects (window-strip-objects window-proxy entries))
          (reap (find-if (lambda (entry)
                           (request-on-p entry 'rwm:river-window-v1-destroy window-proxy))
                         entries :from-end t))
          (problems '()))
     (unless reap (push "the window was never destroyed" problems))
-    (loop for (role surface) on objects by #'cddr
-          do (let ((role-destroy (destroy-entry 'rwm:river-decoration-v1-destroy role entries))
-                   (destroy (destroy-entry *surface-destroy* surface entries)))
-               (cond ((not (and role-destroy destroy))
-                      (push (format nil "strip ~S/~S: role destroy ~S, surface destroy ~S"
-                                    role surface role-destroy destroy)
-                            problems))
-                     (t
-                      (when (> (entry-index role-destroy entries)
-                               (entry-index destroy entries))
-                        (push (format nil "strip ~S: surface destroyed before its role" surface)
-                              problems))
-                      (when (and reap (> (entry-index destroy entries)
-                                         (entry-index reap entries)))
-                        (push (format nil "strip ~S: destroyed after the window" surface)
-                              problems))))))
+    (dolist (strip strips)
+      (let ((surface (cdr strip)))
+        (multiple-value-bind (strip-problems destroy)
+            (destroy-problems (surface-objects surface entries) entries)
+          (setf problems (append strip-problems problems))
+          (when (and reap destroy
+                     (> (entry-index destroy entries) (entry-index reap entries)))
+            (push (format nil "strip ~S: destroyed after the window" surface)
+                  problems)))))
     (nreverse problems)))
 
-(defun check-destruction-order (window-proxy bar-surface entries)
+(defun check-destruction-order (window-proxy strips bar-surface entries)
   "Check the two-step removal of BAR-SURFACE and the reap of WINDOW-PROXY's
-strips over ENTRIES."
+strips, STRIPS, over ENTRIES."
   (check-no-problems (two-step-removal-problems entries bar-surface) "two-step removal")
-  (check-no-problems (reap-destroy-problems window-proxy entries) "reap destroy order"))
+  (check-no-problems (reap-destroy-problems window-proxy strips entries) "reap destroy order"))
 
 ;;; Cleanup after a failed chrome operation (design § Applying operations,
 ;;; Failure; RV-017 F-2's teardown witness). The fault kit below marks the
@@ -514,9 +508,10 @@ DESTROY-BRACKET sends no destroy."
             (list (list 'rwm:river-window-manager-v1-render-finish :manager)))))
 
 (defun reap-record (&key (strips 2) (late nil) (destroy-surfaces t))
-  "A record in which window :WINDOW gets STRIPS decorations, each destroyed
-role then surface and then the window; LATE destroys the last strip after the
-window; DESTROY-SURFACES nil leaves out the surface destroys."
+  "A record in which window :WINDOW gets STRIPS strips, each destroyed role
+then surface and then the window; LATE destroys the last strip after the
+window; DESTROY-SURFACES nil leaves out the surface destroys. Second value: the
+strips as (role . wl_surface) pairs."
   (let* ((names (loop for i below strips
                       collect (list (intern (format nil "ROLE-~D" i) :keyword)
                                     (intern (format nil "SURFACE-~D" i) :keyword))))
@@ -525,13 +520,14 @@ window; DESTROY-SURFACES nil leaves out the surface destroys."
                                        (when destroy-surfaces
                                          (list *surface-destroy* surface)))))
          (window-destroy (list 'rwm:river-window-v1-destroy :window)))
-    (remove nil
-            (append (loop for (role surface) in names
-                          collect (list 'rwm:river-window-v1-get-decoration-above
-                                        :window role surface))
-                    (apply #'append (if late (butlast destroys) destroys))
-                    (list window-destroy)
-                    (when late (car (last destroys)))))))
+    (values (remove nil
+                    (append (loop for (role surface) in names
+                                  collect (list 'rwm:river-window-v1-get-decoration-above
+                                                :window role surface))
+                            (apply #'append (if late (butlast destroys) destroys))
+                            (list window-destroy)
+                            (when late (car (last destroys)))))
+            (loop for (role surface) in names collect (cons role surface)))))
 
 (test destruction-order-checks-reject-the-control-candidates
   (is (null (two-step-removal-problems (removal-record) :bar-surface)))
@@ -541,11 +537,14 @@ window; DESTROY-SURFACES nil leaves out the surface destroys."
       "a removal with no destroy passes")
   (is (two-step-removal-problems (removal-record :role-destroy nil) :bar-surface)
       "a removal with no role destroy passes")
-  (is (null (reap-destroy-problems :window (reap-record))))
-  (is (reap-destroy-problems :window (reap-record :late t))
-      "a strip destroyed after the window passes")
-  (is (reap-destroy-problems :window (reap-record :destroy-surfaces nil))
-      "a strip whose surface is never destroyed passes"))
+  (multiple-value-bind (record strips) (reap-record)
+    (is (null (reap-destroy-problems :window strips record))))
+  (multiple-value-bind (record strips) (reap-record :late t)
+    (is (reap-destroy-problems :window strips record)
+        "a strip destroyed after the window passes"))
+  (multiple-value-bind (record strips) (reap-record :destroy-surfaces nil)
+    (is (reap-destroy-problems :window strips record)
+        "a strip whose surface is never destroyed passes")))
 
 (defun bracketed (&rest renders)
   "A record of RENDERS, each a list of entries, each between a render-start
@@ -757,8 +756,8 @@ holding b and a nested container of c and d, beside a, with b focused."
 nested container, under the test's style. After the first render the live
 table holds each window's four ring strips and one bar; a tab switch redraws
 the bar and river releases its replaced buffer; an edit removing the tabbed
-container unmaps the bar; a closed window's chrome goes with it and nothing is
-sent to it after the reap. Over the whole record, every chrome commit in a
+container unmaps the bar; a closed window's ring strips go with it, role, node
+and surface, and nothing is sent to them after the reap. Over the whole record, every chrome commit in a
 render sequence is synced and every unmapping emit is a null attach."
   (with-chrome-session (leaves)
     (let* ((windows (mapcar #'cdr leaves))
@@ -785,16 +784,20 @@ render sequence is synced and every unmapping emit is a null attach."
         (is-true bar-surface "the bar has no surface")
         (in-wm-settled (install-tree '(share-h () a b (share-v () c d)) leaves))
         (check-live-keys (ring-keys windows) leaves)
-        ;; Close a and wait for the reap; settle, so a render follows.
-        (in-wm (request-close a))
-        (is-eventually (in-wm (not (member a (wm-windows *wm*)))) "a was never reaped")
-        (in-wm-settled nil)
-        (check-live-keys (ring-keys (remove a windows)) leaves)
-        (let ((entries (observed-requests)))
-          (check-nothing-sent-after-reap (window-proxy a) entries)
-          (check-destruction-order (window-proxy a) bar-surface entries)
-          (check-syncs-pair-with-commits entries)
-          (check-null-attaches entries (list bar-surface))))
+        ;; Close a and wait for the reap; settle, so a render follows. Its
+        ;; four ring strips are read while it lives: they are screen chrome, so
+        ;; the record alone does not say whose they are.
+        (let ((strips (live-strip-objects a)))
+          (is (= 4 (length strips)) "a did not have four live ring strips")
+          (in-wm (request-close a))
+          (is-eventually (in-wm (not (member a (wm-windows *wm*)))) "a was never reaped")
+          (in-wm-settled nil)
+          (check-live-keys (ring-keys (remove a windows)) leaves)
+          (let ((entries (observed-requests)))
+            (check-nothing-sent-after-reap (window-proxy a) strips entries)
+            (check-destruction-order (window-proxy a) strips bar-surface entries)
+            (check-syncs-pair-with-commits entries)
+            (check-null-attaches entries (list bar-surface)))))
       (is-true (wm-alive-p) "river ended the session"))))
 
 ;;; The selection outline (SL-008 PHASE-04): four screen-origin strips, each a

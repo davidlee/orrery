@@ -163,8 +163,9 @@ holds, current and retired, released or not: nothing can show them now."
 
 (defun destroy-window-chrome (wm window)
   "Destroy the ring and shadow strips of WINDOW, which river closed, live or
-unmapped, without unmapping them first: river has taken the window and its
-decorations off screen. Each leaves the live table or the unmapped list first."
+unmapped, without unmapping them first: river has taken the window off screen,
+and a shadow, being its decoration, with it. Each strip leaves the live table
+or the unmapped list first."
   (flet ((strip-p (chrome-surface) (window-chrome-p chrome-surface window)))
     (let ((chrome (wm-chrome wm)))
       ;; Removing the entry being visited is allowed during the iteration.
@@ -213,12 +214,12 @@ every operation: the table never claims content that was not committed."
         (gethash (chrome-item-key item) (wm-chrome wm)) chrome-surface))
 
 (defun place-chrome (chrome-surface origin)
-  "Send where CHROME-SURFACE goes: ORIGIN (:window window dx dy), or
-\(:window-below window dx dy) for a shadow strip, is its decoration's offset
-from its window, (:screen x y) its node's position."
+  "Send where CHROME-SURFACE goes: ORIGIN (:window-below window dx dy), for a
+shadow strip, is its decoration's offset from its window; (:screen x y) its
+node's position."
   (destructuring-bind (kind &rest arguments) origin
     (ecase kind
-      ((:window :window-below)
+      (:window-below
        (destructuring-bind (window dx dy) arguments
          (declare (ignore window))
          (river-decoration-v1-set-offset (chrome-surface-role chrome-surface) dx dy)))
@@ -244,18 +245,14 @@ get_decoration_above or get_decoration_below. The role goes into its slot."
                  (chrome-surface-surface chrome-surface))))
 
 (defun give-chrome-role (wm chrome-surface origin)
-  "Give CHROME-SURFACE's wl_surface the role ORIGIN needs: a :window item (a ring
-strip) a decoration above its window, keeping its input region, as a ring is
-part of its window; a :window-below item (a shadow strip) a decoration below its
-window; a :screen item (a tab bar, a folded strip, a selection outline strip) a
-shell surface with a node. The last two get the input region their item asks
-for, set before the surface's first commit: empty but for a folded strip, which
-takes a press. Each object goes into its slot as it is made."
+  "Give CHROME-SURFACE's wl_surface the role ORIGIN needs: a :window-below item
+(a shadow strip) a decoration below its window; a :screen item (a ring strip, a
+tab bar, a folded strip, a selection outline strip) a shell surface with a node.
+The last two get the input region their item asks for, set before the surface's
+first commit: empty but for a folded strip, which takes a press. Each object
+goes into its slot as it is made."
   (let ((surface (chrome-surface-surface chrome-surface)))
     (ecase (first origin)
-      (:window
-       (make-decoration chrome-surface #'river-window-v1-get-decoration-above
-                        (second origin)))
       (:window-below
        (make-decoration chrome-surface #'river-window-v1-get-decoration-below
                         (second origin))

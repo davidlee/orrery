@@ -424,8 +424,8 @@ given."
                     :width 4 :height 4 :picture '()))
 
 (defun ring-item (window)
-  "A ring strip item of WINDOW with an empty picture."
-  (make-chrome-item :key (list :ring window :top) :origin (list :window window 0 0)
+  "A ring strip item of WINDOW, placed on screen at (0 0), with an empty picture."
+  (make-chrome-item :key (list :ring window :top) :origin (list :screen 0 0)
                     :width 4 :height 4 :picture '()))
 
 (defun shadow-item (window &key (layer 0) (edge :right) (dx 0) (dy 0))
@@ -464,20 +464,20 @@ their wl objects are recorded and dropped. A freed buffer frees nothing more."
                  (lambda () (mapc #'orrery.wm::free-buffer (remove nil buffers)))))
 
 (defun live-chrome (kind &key activation)
-  "A WM whose live table shows a 4x4 item of KIND, :bar or :ring, taking the
+  "A WM whose live table shows a 4x4 item of KIND, :screen or :below, taking the
 press ACTIVATION, on a chrome-surface holding a real buffer. Four values: the
 WM, the chrome-surface, its buffer and its item."
   (let* ((item (ecase kind
-                 (:bar (bar-item :activation activation))
-                 (:ring (ring-item (make-window :window-proxy :window-node)))))
+                 (:screen (bar-item :activation activation))
+                 (:below (shadow-item (make-window :window-proxy :window-node)))))
          (buffer (a-real-buffer)))
     (multiple-value-bind (wm chrome)
         (wm-with-chrome :key (chrome-item-key item) :current buffer :item item
                         :surface (make-instance 'com.andrewsoutar.cl-wayland-client:wl-surface)
                         :role (make-instance (ecase kind
-                                               (:bar 'rwm:river-shell-surface-v1)
-                                               (:ring 'rwm:river-decoration-v1)))
-                        :node (when (eq kind :bar) (make-instance 'rwm:river-node-v1)))
+                                               (:screen 'rwm:river-shell-surface-v1)
+                                               (:below 'rwm:river-decoration-v1)))
+                        :node (when (eq kind :screen) (make-instance 'rwm:river-node-v1)))
       (values wm chrome buffer item))))
 
 (defun release-chrome-buffers (wm)
@@ -490,11 +490,11 @@ memory and descriptors."
 
 (defun kind-sync (kind)
   "The recording keyword of the sync_next_commit request of a KIND surface."
-  (ecase kind (:bar :shell-sync) (:ring :decoration-sync)))
+  (ecase kind (:screen :shell-sync) (:below :decoration-sync)))
 
 (defun kind-place (kind)
   "The recording keyword of the request that places a KIND surface."
-  (ecase kind (:bar :set-position) (:ring :set-offset)))
+  (ecase kind (:screen :set-position) (:below :set-offset)))
 
 (defparameter *destroy-keywords*
   '(:destroy-node :destroy-decoration :destroy-shell-surface :destroy-surface
@@ -585,7 +585,8 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 
 (test create-failing-before-the-commit-destroys-a-ring-strip-then-its-buffer
   (check-create-failing-before-the-commit (ring-item (make-window :window-proxy :window-node))
-                                          :get-decoration :destroy-decoration))
+                                          :get-shell-surface :destroy-shell-surface
+                                          :get-node))
 
 (test create-failing-before-the-commit-destroys-a-tab-bar-then-its-buffer
   (check-create-failing-before-the-commit (bar-item) :get-shell-surface :destroy-shell-surface
@@ -607,6 +608,26 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
            (is (= 1 (length (calls-named :get-node calls))))
            (is (= 1 (length (calls-named :set-input-region calls))))
            (is (null (calls-named :get-decoration calls)))
+           (is (shows-p live item)))
+      (release-real-buffers (held-buffer live)))))
+
+(test a-ring-strip-gets-a-shell-surface-a-node-and-an-empty-input-region
+  ;; DEC-242: a ring is not a decoration of its window, whose z the window owns,
+  ;; so a bar could cover it. It is a shell surface raised on its own.
+  (let* ((item (ring-item (make-window :window-proxy :window-node)))
+         (wm (chrome-test-wm))
+         (calls (applied wm (list (list :create item))))
+         (live (gethash (chrome-item-key item) (wm-chrome wm))))
+    (unwind-protect
+         (progn
+           (is (= 1 (length (calls-named :get-shell-surface calls))) "calls were ~S" calls)
+           (is (= 1 (length (calls-named :get-node calls))))
+           (is (= 1 (length (calls-named :set-input-region calls))))
+           (is (null (calls-named :add-region calls)) "the ring takes no press")
+           (is (null (calls-named :get-decoration calls)) "a decoration above was made")
+           (is (member (list :set-position (chrome-surface-node live) 0 0) calls
+                       :test #'equal)
+               "the node is placed at the strip's own rect: ~S" calls)
            (is (shows-p live item)))
       (release-real-buffers (held-buffer live)))))
 
@@ -645,7 +666,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 (test a-draw-that-changes-the-press-sets-a-new-region-before-its-commit
   ;; the item keeps its key, place and picture and names another cell: the
   ;; surface must commit the new region with the new picture
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen)
     (declare (ignore old))
     (unwind-protect
          (let* ((desired (taking-press (redrawn item) (a-press :cell :now)))
@@ -660,7 +681,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
   ;; the region serves the box and need not be sent again, but the surface's
   ;; content has changed, so it commits. Drop the activation from the content
   ;; comparison and this draw sends nothing at all.
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar :activation (a-press))
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen :activation (a-press))
     (declare (ignore old))
     (unwind-protect
          (let* ((desired (taking-press (redrawn item) (a-press :window 'other)))
@@ -671,7 +692,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 
 (test a-draw-that-keeps-the-press-sets-no-region
   ;; a repaint of a strip still taking the same press leaves the region alone
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar :activation (a-press))
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen :activation (a-press))
     (declare (ignore old))
     (unwind-protect
          (let ((calls (applied wm (list (list :draw (redrawn item))))))
@@ -681,7 +702,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 (test a-draw-that-resizes-a-strip-sets-a-region-over-the-new-box
   ;; a strip that folds, opens or follows a resize keeps its press and changes
   ;; size: the input region covers the old box until it is sent again
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar :activation (a-press))
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen :activation (a-press))
     (declare (ignore old))
     (unwind-protect
          (let* ((bigger (make-chrome-item
@@ -698,7 +719,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 
 (test a-draw-that-moves-a-strip-keeps-its-region
   ;; the region is surface-local: another origin changes it in no way
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar :activation (a-press))
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen :activation (a-press))
     (declare (ignore old))
     (unwind-protect
          (let* ((moved (make-chrome-item
@@ -713,7 +734,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 ;;; Draw, before the commit
 
 (test draw-failing-before-the-commit-removes-the-live-item-then-frees-the-new-buffer
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen)
     (unwind-protect
          (let* ((surface (chrome-surface-surface chrome))
                 (role (chrome-surface-role chrome))
@@ -736,7 +757,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
       (release-real-buffers old))))
 
 (test draw-whose-prepare-fails-removes-the-live-item-and-frees-only-its-own-pool
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen)
     (unwind-protect
          (let* ((surface (chrome-surface-surface chrome))
                 (role (chrome-surface-role chrome))
@@ -777,7 +798,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
       (release-real-buffers buffer))))
 
 (test draw-failing-after-the-commit-unmaps-the-surface-and-retires-the-old-buffer
-  (multiple-value-bind (wm chrome old item) (live-chrome :ring)
+  (multiple-value-bind (wm chrome old item) (live-chrome :below)
     (let* ((surface (chrome-surface-surface chrome))
            (role (chrome-surface-role chrome))
            (calls (applied wm (list (list :draw (redrawn item))) :failing-record t))
@@ -798,7 +819,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 ;;; Move
 
 (test move-failing-removes-the-live-item
-  (dolist (kind '(:bar :ring))
+  (dolist (kind '(:screen :below))
     (multiple-value-bind (wm chrome old item) (live-chrome kind)
       (unwind-protect
            (let* ((surface (chrome-surface-surface chrome))
@@ -819,7 +840,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 ;;; A failing unmapping emit
 
 (test destroy-whose-unmapping-emit-fails-destroys-the-surface-at-once
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen)
     (unwind-protect
          (let* ((surface (chrome-surface-surface chrome))
                 (node (chrome-surface-node chrome))
@@ -844,7 +865,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
       (release-real-buffers old))))
 
 (test draw-whose-removal-emit-fails-too-destroys-the-surface-then-frees-the-new-buffer
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen)
     (unwind-protect
          (let* ((surface (chrome-surface-surface chrome))
                 (node (chrome-surface-node chrome))
@@ -897,7 +918,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 ;;; A release that fails inside replace-buffer
 
 (test draw-whose-freeing-of-the-released-old-buffer-fails-leaves-the-rest-to-the-next-render
-  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+  (multiple-value-bind (wm chrome old item) (live-chrome :screen)
     (setf (buffer-released-p old) t)
     (let* ((old-proxy (buffer-proxy old))
            (old-pool (buffer-pool old))
@@ -975,8 +996,9 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
       (release-real-buffers (held-buffer live)))))
 
 (test raise-follows-the-desired-chrome-order
-  ;; rings, then the bars, then the outline strips: the screen items are raised
-  ;; in that order and a ring is left alone. The bars' ids, "m" then "b", sort
+  ;; the bars, then the rings, then the outline strips: the screen items are
+  ;; raised in that order, so a ring band a bar abuts paints over that bar
+  ;; (DEC-242). The bars' ids, "m" then "b", sort
   ;; opposite to plan order, so a raise that sorts by key fails. A bar with no
   ;; live surface (its create failed) is skipped. The order is RAISE-OPERATIONS',
   ;; sent one operation at a time.
@@ -989,7 +1011,7 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
                               ((:bar "b") :bar-b) ((:selection :top) :strip-top)
                               ((:selection :left) :strip-left))
           do (setf (gethash key (wm-chrome wm)) (make-chrome-surface :node node)))
-    (is (equal '((:place-top :bar-m) (:place-top :bar-b)
+    (is (equal '((:place-top :bar-m) (:place-top :bar-b) (:place-top :ring)
                  (:place-top :strip-top) (:place-top :strip-left))
                (requests-sent *render-requests*
                               (lambda ()
@@ -1189,6 +1211,43 @@ and apply the desired chrome; the calls recorded."
             (toggle-and-apply-chrome wm style)
             (is (null (live-chrome-keys-of wm :shadow)) "the shadow outlived its float"))
         (release-chrome-buffers wm)))))
+
+;;; A folded strip's ring (DEC-242, EX-4): a folded child's window is hidden, so
+;;; as a decoration its ring went off screen with it. As screen chrome it is
+;;; four live strips on the strip's item, and closing the window takes them with
+;;; it.
+
+;;; A folded strip's ring (DEC-242, EX-4): a folded child's window is hidden, so
+;;; as a decoration its ring went off screen with it. As screen chrome it is
+;;; four live strips on the strip's item, and closing the window takes them with
+;;; it.
+
+(test a-folded-windows-four-ring-strips-are-live-and-go-with-the-window
+  (let* ((plan (request-plan (lambda (rule) (list rule nil 'a 'b))
+                             (lambda () (folded-request))
+                             :layout #'share-v))
+         (window (car (find 'a (plan-windows plan) :key #'car)))
+         (items (remove-if-not (lambda (item)
+                                 (eq window (chrome-key-window (chrome-item-key item))))
+                               (strips-of plan)))
+         (wm (chrome-test-wm))
+         (live-p (lambda (item) (gethash (chrome-item-key item) (wm-chrome wm)))))
+    (is (= 4 (length items)) "fixture: a folded window has no four rings")
+    (unwind-protect
+         (progn
+           (applied wm (chrome-operations '() items))
+           (is (every live-p items) "a folded window's ring is not live")
+           (is (every (lambda (item) (chrome-surface-node (funcall live-p item))) items)
+               "a folded window's ring has no node, so it cannot be raised")
+           (let ((calls (requests-sent *applier-functions*
+                                       (lambda ()
+                                         (orrery.wm::destroy-window-chrome wm window)))))
+             (is (null (live-chrome-keys-of wm :ring)) "a ring outlived its window")
+             (is (= 4 (length (calls-named :destroy-shell-surface calls)))
+                 "the four roles were not destroyed: ~S" calls)
+             (is (= 4 (length (calls-named :destroy-node calls)))
+                 "the four nodes were not destroyed: ~S" calls)))
+      (release-chrome-buffers wm))))
 
 (test river-closing-a-float-destroys-its-shadow-surfaces-live-and-unmapped
   (let* ((window (make-window :window-proxy :proxy))

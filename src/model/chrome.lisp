@@ -332,32 +332,30 @@ them give way to what is above it (DEC-241)."
                    (clip-fills fills giving-way-box)
                    fills)))
 
-(defun window-ring-strips (window item placement style focused-p size-of
-                          bar-edge)
+(defun window-ring-strips (window item style focused-p bar-edge)
   "The ring strips of WINDOW framed on ITEM, its item, as chrome items: the
 strips go round ITEM from outside, so they take nothing from it and paint over
-what lies beyond it. Their origins are measured from the client origin of
-PLACEMENT, where the client sits; the width of the frame is ITEM's, so it goes
-on a folded strip as it goes on an open window. SIZE-OF maps WINDOW to the
-size its client reports. BAR-EDGE is nil, or the lowest lower edge among the
-bars above that the item gives way to: its top strip keeps, of the outer band,
-only the rows from that edge down."
+what lies beyond it. Each is screen chrome placed at the strip's own rect, so
+it outranks the bars a band overlaps, and it shows though WINDOW's client is
+hidden (DEC-242). The width of the frame is ITEM's, so it goes on a folded
+strip as it goes on an open window. BAR-EDGE is nil, or the lowest lower edge
+among the bars above that the item gives way to: its top strip keeps, of the
+outer band, only the rows from that edge down."
   (let ((total (rings-width style))
         (bands (ring-bands style focused-p)))
     (when (and (plusp total) (has-area-p item))
       (let ((size (list (rect-width item) (rect-height item))))
-        (multiple-value-bind (ax ay) (client-origin window placement size-of)
-          (loop for edge in '(:top :bottom :left :right)
-                for (x y width height) = (strip-rect edge item total)
-                collect (make-chrome-item
-                         :key (ring-key window edge)
-                         :origin (list :window window (- x ax) (- y ay))
-                         :width width :height height
-                         :picture (strip-fills
-                                   edge total size bands
-                                   (when bar-edge
-                                     (let ((row (- bar-edge y)))
-                                       (list 0 row width (- height row))))))))))))
+        (loop for edge in '(:top :bottom :left :right)
+              for (x y width height) = (strip-rect edge item total)
+              collect (make-chrome-item
+                       :key (ring-key window edge)
+                       :origin (list :screen x y)
+                       :width width :height height
+                       :picture (strip-fills
+                                 edge total size bands
+                                 (when bar-edge
+                                   (let ((row (- bar-edge y)))
+                                     (list 0 row width (- height row)))))))))))
 
 (defun window-bar (window bars)
   "The placed bar of BARS whose subject is WINDOW, else nil: the title or folded
@@ -395,15 +393,14 @@ window's shadow may fill."
         (bar-bounds (placed-bar-bar own))
         (leaf-outset rect style))))
 
-(defun ring-strips (plan size-of focused bars)
+(defun ring-strips (plan focused bars)
   "The ring strips of every window of PLAN with area, hidden or not, as chrome
 items: per window, in plan order, the :top, :bottom, :left and :right strips.
-SIZE-OF maps a window to the (values width height) its client reports; FOCUSED
-is the focused window or nil; BARS are the placed bars of PLAN. The style is
-the plan's. The strips frame the window's item (WINDOW-ITEM-RECT) from outside,
-and give way to a bar outside that item: the item starts at the lowest lower
-edge of such a bar. The window's own bar is inside the item already, so it
-never cuts it. The window PLAN-ZOOM-OF calls fullscreen has none."
+FOCUSED is the focused window or nil; BARS are the placed bars of PLAN. The
+style is the plan's. The strips frame the window's item (WINDOW-ITEM-RECT) from
+outside, and give way to a bar outside that item: the item starts at the lowest
+lower edge of such a bar. The window's own bar is inside the item already, so
+it never cuts it. The window PLAN-ZOOM-OF calls fullscreen has none."
   (let ((style (plan-style plan)))
     (when style
       (loop for (window . placement) in (plan-windows plan)
@@ -414,8 +411,7 @@ never cuts it. The window PLAN-ZOOM-OF calls fullscreen has none."
                                      bars)
             unless (eq :fullscreen (plan-zoom-of plan window))
               append (window-ring-strips
-                      window rect (placement-rect placement) style
-                      (eq window focused) size-of
+                      window rect style (eq window focused)
                       (giving-way-edge window (rect-y rect) outside))))))
 
 ;;; Shadows. A window casts a shadow down and to the right, so that it reads as
@@ -827,7 +823,7 @@ window to the (values width height) its client reports, LABEL-OF to its label;
 FOCUSED is the focused window or nil. CELL, the cell PLAN is of, opaque here,
 lets a folded strip take a press; without it no bar does."
   (let ((bars (placed-bars plan)))
-    (append (ring-strips plan size-of focused bars)
+    (append (ring-strips plan focused bars)
             (shadow-strips plan size-of bars)
             (bar-items plan label-of focused bars cell)
             (selection-outline plan selected)
@@ -839,9 +835,11 @@ lets a folded strip take a press; without it no bar does."
   "Operations raising what a render shows, bottom to top: (:top FOCUSED) when
 FOCUSED has a visible entry in PLAN and its layer is :tiled; then
 \(:raise-chrome key) per :bar item of DESIRED, in DESIRED's order; then
-\(:top window) per visible float of PLAN, in plan order; then (:raise-chrome
-key) per :selection and :swap item of DESIRED, in its order. Rings and shadows
-are never raised: a decoration moves with its window."
+\(:raise-chrome key) per :ring item, so a ring band a bar abuts paints over
+that bar (DEC-242); then (:top window) per visible float of PLAN, in plan
+order; then (:raise-chrome key) per :selection and :swap item of DESIRED, in
+its order. Shadows are never raised: a decoration below its window moves with
+it, and nothing is painted over a shadow that a bar would hide."
   (flet ((raised (kinds)
            (loop for item in desired
                  for key = (chrome-item-key item)
@@ -853,6 +851,7 @@ are never raised: a decoration moves with its window."
                          (eq :tiled (plan-layer plan focused)))
                 (list (list :top focused)))
               (raised '(:bar))
+              (raised '(:ring))
               (loop for (window . entry) in (plan-windows plan)
                     when (and (placement-visible-p entry)
                               (eq :floating (plan-layer plan window)))

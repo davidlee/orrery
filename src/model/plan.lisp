@@ -1062,9 +1062,8 @@ could, on an output of no height, and river ignores the clip for a fullscreen
 window anyway.
 
 The content clip, not the window clip: river trims a window's decoration
-surfaces by its window clip box, and the rings and shadows drawn round a
-placement are decorations. A window clip would cut away the chrome that frames
-the window."
+surfaces by its window clip box, and the shadows drawn below a placement are
+decorations. A window clip would cut away the chrome that frames the window."
   (let ((rect (sendable-rect placed)))
     (if (placement-visible-p placed)
         (multiple-value-bind (x y) (client-origin window rect size-of)
