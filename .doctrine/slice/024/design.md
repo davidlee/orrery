@@ -41,9 +41,10 @@ Give the title request a height so the accordion can fit the open title to the s
 
 Each immutable bar record holds its kind (shared tab bar, title, or folded strip), its subject, its rounded tile bounds and its reserve rectangle. The subject is the container for a shared tab bar, or the child item for its title or folded strip. Each child bar records whether its subject is the parent layout's active child. A container contributes its shared bar and its child bars before visiting nested containers. Child bars appear in child order. Chrome uses the list in that order for paint and raising.
 
-A bar box uses the plan's style and its published rectangles. Its final box stays within the recorded tile. Keep DEC-224's lowest matching lower edge. A previous bar applies to the same subject or to an item inside that subject's subtree, and only when its lower edge is below the item's first painted row. Window rings use the same relation. A folded sibling's strip leaves the open child's rings intact. Every placed bar box cuts tiled shadows under DEC-229.
+A bar box uses the plan's style and its published rectangles. Its final box stays within the recorded tile. Keep DEC-224's lowest matching lower edge. A previous bar applies to the same subject or to an item inside that subject's subtree, and only when its lower edge is strictly below the item's first painted row. Window rings use the same relation. A folded sibling's strip leaves the open child's rings intact. Every placed bar box cuts tiled shadows under DEC-229.
 
 Retain `(:bar container-id)` for a shared tab bar. The child key distinguishes a window's live identity from a container's stamped ID and stays the same between title and folded strip. The helper that constructs the key is the authority for its representation. A nested tab bar can coexist with its parent's title for the same subject. Its surface lifetime is independent (DEC-232).
+
 <!-- doctrine:section sec-03 -->
 ## Accordion geometry and ordinary titles
 
@@ -135,7 +136,7 @@ Extend `chrome-fills-do-not-overlap` within its current trial count. Use an orac
 | Evidence | Behaviour to pin |
 | --- | --- |
 | Shared nested fixture | Child order with the active child first, middle and last. The parent title and nested tab bar coexist with distinct keys. Folding removes the nested tab bar, retains the child surface, and hides the folded client subtree. |
-| Geometry and paint | Equal-subject give-way cuts a nested bar. A lower folded sibling leaves the open child's ring intact. Both cases retain enough paint to close the seam. Check the bar box against the client clip as well as checking fill overlap. |
+| Geometry and paint | Equal-subject give-way cuts a nested bar. A previous bar whose lower edge touches the item's first painted row does not cut it. A lower folded sibling leaves the open child's ring intact. Both cases retain enough paint to close the seam. Check the bar box against the client clip as well as checking fill overlap. |
 | Layout limits | One child retains its container and title. Explicit zero uses `share-v`. A crowded positive-height layout keeps an open client, using the fallback when no strip fits. Internal fold edges leave weights and geometry alone. |
 | Ordinary titles | Default-off preserves existing layout except for explicit bars. Opt-in covers eligible tiled leaves before insets, avoids double titles on immediate tabbed windows, and leaves floats bare. |
 | Face colours | Use different tab and bar palettes in the existing pure fixtures. Check each non-tab state, state changes on the same key, and that shared tabs use the tab pairs. Check that copying a style preserves both palettes. |

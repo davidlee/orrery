@@ -41,6 +41,18 @@ Confirmed and sharpened: chrome-operations compares content and origin only (src
 
 No claim in the drafting was found false. Two findings added, both about what the verification can and cannot prove."""
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Fourth pass: decision and governance conformance. Read DEC-230 through DEC-239 whole and checked each against the drafting, then checked that the records sec-07 proposes to revise exist as named.
+
+Governance targets all exist: ADR-004 carries a Decision section, SPEC-002 has "Reserve functions" (l.168) and "From tree to plan" (l.245), PRD-002 has "Terms" (l.99), SPEC-001 has "Render sequence" (l.151). sec-07's phrasing now names no section numbers, so nothing dangles.
+
+Decision conformance: DEC-230 to DEC-237 are carried faithfully, including the nested-tab-bar-and-parent-title coexistence that depends on DEC-232's distinct child key, the give-way relation restated from the bar's side, and DEC-236's carve before leaf insets. DEC-238's coverage list maps one-for-one onto sec-06's evidence rows.
+
+Two findings, one of them against a decision rather than the drafting: DEC-238 asks its compositor case to prove River delivery, and its rationale justifies the case that way, but a client bound to river cannot originate a shell_surface_interaction — so either the decision accepts the injection cost or it should not claim delivery as the case's justification. Second, sec-02 loses DEC-233's word "strictly", which is the whole difference at a flush edge."""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-024"
 
@@ -256,6 +268,58 @@ role = "responder"
 disposition = "design-wrong"
 route = "review"
 response = "Confirmed: resolve-rule (src/wm/restore.lisp:38-53) uses find-symbol, which accepts internal symbols. sec-06's State transitions row now pins that accordion is external in the model package and in ORRERY, independent of the v0 restore case."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "DEC-238's compositor case is asked to prove River delivery, which nothing in the harness can originate"
+detail = """
+Checked the decisions against the drafting for this round. DEC-230 to DEC-237 are faithfully carried, including the subtle ones: the nested tab bar coexisting with its parent's title for the same subject, which only works because DEC-232 gives the child bar a distinct key; the give-way relation restated from the bar's side without changing it; and DEC-236's "before leaf insets". DEC-238's coverage list maps one-for-one onto sec-06's rows, including client clip exclusion, compact layouts, passive input checks and the same live surface across a region change.
+
+The exception is the compositor case, and it is a decision problem rather than a drafting one. DEC-238 says "Demonstrate one bare press on a rendered active window +N strip with no blank seam", and its rationale says "The compositor case earns its cost by proving River delivery and the rendered outcome", with the consequence "Keep tests that need a compositor to its actual delivery and rendering contract".
+
+The compositor in that harness is river, and the harness is a Wayland client bound to it (t/chrome-headless.lisp:1-9). A client cannot send shell_surface_interaction; only the compositor can. So the case cannot prove delivery unless a press is injected (a virtual pointer binding the client library does not ship, F-2) or a person presses (which is not a suite case). As written the decision asks its case to observe an event nothing in reach can originate.
+
+Required: amend DEC-238 rather than the drafting alone. Either accept the injection cost and say so in its rationale, or split as F-7 proposes — region, target and continuity in the applier suite, the press as a by-hand demonstration — and move "proving River delivery" out of the case's justification, since the source already proves it and no case can."""
+disposition = "aligned"
+response = "Premise does not hold. The harness does not originate shell_surface_interaction: it injects a button through wlr-virtual-pointer-v1, River hit-tests it and River emits the interaction to the WM (Seat.interact, Seat.zig:766-775 — the same call for .window and .shell_surface). That path is already proven in this suite: t/pointer-headless.lisp:46 virtual-pointer-reaches-the-wm presses MouseLeft and observes River's window_interaction arrive at the WM; Codex re-ran it green this session. The strip case changes only the hit target from a window to a shell surface. So DEC-238's 'demonstrate one bare press' and its rationale 'proving River delivery and the rendered outcome' are both deliverable by the automated case sec-05/sec-06 specify; no amendment, and no virtual-pointer backlog item is needed since the binding exists (t/fixtures/pointer.lisp)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Premise does not hold. The harness does not originate shell_surface_interaction: it injects a button through wlr-virtual-pointer-v1, River hit-tests it and River emits the interaction to the WM (Seat.interact, Seat.zig:766-775 — the same call for .window and .shell_surface). That path is already proven in this suite: t/pointer-headless.lisp:46 virtual-pointer-reaches-the-wm presses MouseLeft and observes River's window_interaction arrive at the WM; Codex re-ran it green this session. The strip case changes only the hit target from a window to a shell surface. So DEC-238's 'demonstrate one bare press' and its rationale 'proving River delivery and the rendered outcome' are both deliverable by the automated case sec-05/sec-06 specify; no amendment, and no virtual-pointer backlog item is needed since the binding exists (t/fixtures/pointer.lisp)."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "nit"
+title = """Give-way drops DEC-233's "strictly""""
+detail = """
+DEC-233 chose the greatest lower edge "among placed bars whose subject is the item or is a container that contains the item, and whose lower edge is strictly below the item's first painted row".
+
+sec-02 restates it as "only when its lower edge is below the item's first painted row" — same relation, but without the word that decides the touching case. A bar whose lower edge coincides exactly with the item's first painted row must not cut it; "below" invites <=, and an equality is exactly what a bar cut flush against a tile's top row produces.
+
+Required: keep DEC-233's "strictly", or state the touching case and put it in the geometry row so the fixture pins which side of the boundary wins."""
+disposition = "design-wrong"
+route = "review"
+response = "sec-02 now says 'strictly below the item's first painted row', matching DEC-233. sec-06's geometry row pins the touching case: a previous bar whose lower edge touches the item's first painted row does not cut it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "sec-02 now says 'strictly below the item's first painted row', matching DEC-233. sec-06's geometry row pins the touching case: a previous bar whose lower edge touches the item's first painted row does not cut it."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
