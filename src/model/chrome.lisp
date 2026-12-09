@@ -179,17 +179,6 @@ the distances."
   (let ((ring (inner-ring style)))
     (if ring (ring-width ring) 0)))
 
-(defun outer-band (style)
-  "The width of STYLE's outer band: its reserved rings outside the inner ring."
-  (- (reserved-width style) (inner-ring-width style)))
-
-(defun outer-band-p (band style)
-  "True when BAND, (distance width colour) from ring-bands, is a ring of
-STYLE's outer band."
-  (let ((distance (first band)))
-    (and (<= (inner-ring-width style) distance)
-         (< distance (reserved-width style)))))
-
 ;;; Placed bars: where each bar of a plan lies, and what gives way to it. A bar
 ;;; paints its box, whose lower edge is the row just below it. A window, or a
 ;;; bar, that a bar's subject holds and that starts painting above that edge
@@ -198,9 +187,9 @@ STYLE's outer band."
 
 (defstruct (placed-bar (:copier nil))
   "A bar where the plan places it. BAR: the published bar record it draws. BOX:
-its screen box. DROP: how far below its reserve's top plus the first gap share
-it starts: down to the lowest lower edge among the bars above it that hold it
-and reach below its first row, else 0."
+its screen box. DROP: how far below its reserve's top it starts: down to the
+lowest lower edge among the bars above it that hold it and reach below its
+first row, else 0."
   (bar nil :read-only t)
   (box nil :read-only t)
   (drop 0 :read-only t))
@@ -234,26 +223,23 @@ TOP does not cut it."
                        collect edge)))
     (when edges (reduce #'max edges))))
 
-(defun bar-drop (bar bars style)
+(defun bar-drop (bar bars)
   "The drop of BAR under BARS, the placed bars drawn before it: down to the
 lowest lower edge among those that hold its subject and reach below its first
 row, else 0."
   (let* ((reserve (bar-reserve bar))
-         (top (+ (rect-y reserve) (gap-shares style)))
+         (top (rect-y reserve))
          (edge (giving-way-edge (bar-subject bar) top bars)))
     (if edge (- edge top) 0)))
 
-(defun bar-box (bar style drop)
+(defun bar-box (bar drop)
   "The screen box of BAR starting DROP lower, or nil when the bar has no area.
-The bar is its reserve moved in by the gap shares on its left, top and right
-and reaching the outer band below its seam, within its own bounds inset by the
-gap shares."
+The bar is its reserve, at the tile's full width and the reserve's height,
+moved down by DROP and kept inside its bounds: a bar takes no gap share from
+its band and paints nothing past its seam."
   (when (has-area-p (bar-reserve bar))
-    (multiple-value-bind (before after) (gap-shares style)
-      (box-overlap
-       (rect-box (inset-rect (bar-reserve bar) (+ before drop) after
-                             (- (+ before (outer-band style))) before))
-       (rect-box (inset-rect (bar-bounds bar) before after after before))))))
+    (box-overlap (rect-box (rect-moved (bar-reserve bar) 0 drop))
+                 (rect-box (bar-bounds bar)))))
 
 (defun bar-entry (plan bar)
   "The container entry of PLAN that decides whether BAR is drawn: a shared tab
@@ -292,8 +278,8 @@ it, and a bar with no area draws none."
     (when style
       (dolist (bar (plan-bars plan))
         (when (bar-shown-p plan bar)
-          (let* ((drop (bar-drop bar bars style))
-                 (box (bar-box bar style drop)))
+          (let* ((drop (bar-drop bar bars))
+                 (box (bar-box bar drop)))
             (when box
               (push (make-placed-bar :bar bar :box box :drop drop) bars))))))
     (nreverse bars)))
@@ -335,59 +321,102 @@ width of all rings."
         (:left (list flank y total height))
         (:right (list (+ x width) y total height))))))
 
-(defun strip-fills (edge total size bands style giving-way-box)
+(defun strip-fills (edge total size bands giving-way-box)
   "The picture of the strip at EDGE: the fills of each of BANDS. GIVING-WAY-BOX
-is nil, or the box of the top strip left below a tab bar, to which the top
-strip cuts each band of STYLE's outer band."
+is nil, or the box of the top strip left below a bar outside the item, to
+which the top strip cuts every band: the rings lie outside the item, so all of
+them give way to what is above it (DEC-241)."
   (loop for band in bands
         for fills = (ring-band-fills edge total size band)
-        append (if (and giving-way-box (eq edge :top)
-                        (outer-band-p band style))
+        append (if (and giving-way-box (eq edge :top))
                    (clip-fills fills giving-way-box)
                    fills)))
 
-(defun window-ring-strips (window rect style focused-p size-of bar-edge)
-  "The ring strips of WINDOW placed at RECT under STYLE, as chrome items. The
-strips go round RECT, the placement: render clips the window to it, so a client
-that outgrows its tile is ringed where it is placed, not where it paints.
-Their origins follow the size the client reports through SIZE-OF. BAR-EDGE is
-nil, or the lowest lower edge among the tab bars above that the window gives
-way to: its top strip keeps, of the outer band, only the rows from that edge
-down."
+(defun window-ring-strips (window item placement style focused-p size-of
+                          bar-edge)
+  "The ring strips of WINDOW framed on ITEM, its item, as chrome items: the
+strips go round ITEM from outside, so they take nothing from it and paint over
+what lies beyond it. Their origins are measured from the client origin of
+PLACEMENT, where the client sits; the width of the frame is ITEM's, so it goes
+on a folded strip as it goes on an open window. SIZE-OF maps WINDOW to the
+size its client reports. BAR-EDGE is nil, or the lowest lower edge among the
+bars above that the item gives way to: its top strip keeps, of the outer band,
+only the rows from that edge down."
   (let ((total (rings-width style))
         (bands (ring-bands style focused-p)))
-    (when (and (plusp total) (has-area-p rect))
-      (let ((size (list (rect-width rect) (rect-height rect))))
-        (multiple-value-bind (ax ay) (client-origin window rect size-of)
+    (when (and (plusp total) (has-area-p item))
+      (let ((size (list (rect-width item) (rect-height item))))
+        (multiple-value-bind (ax ay) (client-origin window placement size-of)
           (loop for edge in '(:top :bottom :left :right)
-                for (x y width height) = (strip-rect edge rect total)
+                for (x y width height) = (strip-rect edge item total)
                 collect (make-chrome-item
                          :key (ring-key window edge)
                          :origin (list :window window (- x ax) (- y ay))
                          :width width :height height
                          :picture (strip-fills
-                                   edge total size bands style
+                                   edge total size bands
                                    (when bar-edge
                                      (let ((row (- bar-edge y)))
                                        (list 0 row width (- height row))))))))))))
+
+(defun window-bar (window bars)
+  "The placed bar of BARS whose subject is WINDOW, else nil: the title or folded
+strip the window publishes for itself."
+  (find-if (lambda (placed) (eq window (bar-subject (placed-bar-bar placed))))
+           bars))
+
+(defun window-item-rect (window rect bars)
+  "The item of WINDOW placed at RECT: its own bar's published tile bounds when
+BARS has one for it, else RECT itself, the placement. The bar and the client
+are one item, so this is the rect the style's rings frame from outside."
+  (let ((own (window-bar window bars)))
+    (if own
+        (bar-bounds (placed-bar-bar own))
+        rect)))
+
+(defun plan-item-rects (plan bars)
+  "PLAN's visible items as (window . rect) in plan order: what the picture
+shows. A window whose own bar BARS has is visible through that bar — a folded
+strip shows while its client does not — and its item is WINDOW-ITEM-RECT; else
+it shows only when its placement does, and its item is that rect."
+  (loop for (window . placement) in (plan-windows plan)
+        for own = (window-bar window bars)
+        when (or own (placement-visible-p placement))
+          collect (cons window (window-item-rect window
+                                                 (placement-rect placement)
+                                                 bars))))
+
+(defun window-tile-rect (window rect style bars)
+  "The tile of WINDOW placed at RECT: its own bar's published tile bounds when
+BARS has one for it, else RECT grown back through the leaf step. The room the
+window's shadow may fill."
+  (let ((own (window-bar window bars)))
+    (if own
+        (bar-bounds (placed-bar-bar own))
+        (leaf-outset rect style))))
 
 (defun ring-strips (plan size-of focused bars)
   "The ring strips of every window of PLAN with area, hidden or not, as chrome
 items: per window, in plan order, the :top, :bottom, :left and :right strips.
 SIZE-OF maps a window to the (values width height) its client reports; FOCUSED
 is the focused window or nil; BARS are the placed bars of PLAN. The style is
-the plan's. A window whose border box top lies above the lower edge of a tab
-bar of a container holding it gives way: it starts at the lowest such lower
-edge. The window PLAN-ZOOM-OF calls fullscreen has none."
+the plan's. The strips frame the window's item (WINDOW-ITEM-RECT) from outside,
+and give way to a bar outside that item: the item starts at the lowest lower
+edge of such a bar. The window's own bar is inside the item already, so it
+never cuts it. The window PLAN-ZOOM-OF calls fullscreen has none."
   (let ((style (plan-style plan)))
     (when style
       (loop for (window . placement) in (plan-windows plan)
-            for rect = (placement-rect placement)
+            for rect = (window-item-rect window (placement-rect placement) bars)
+            for outside = (remove-if (lambda (placed)
+                                       (eq window
+                                           (bar-subject (placed-bar-bar placed))))
+                                     bars)
             unless (eq :fullscreen (plan-zoom-of plan window))
               append (window-ring-strips
-                      window rect style (eq window focused) size-of
-                      (giving-way-edge window (rect-y (border-box rect style))
-                                       bars))))))
+                      window rect (placement-rect placement) style
+                      (eq window focused) size-of
+                      (giving-way-edge window (rect-y rect) outside))))))
 
 ;;; Shadows. A window casts a shadow down and to the right, so that it reads as
 ;;; lying above what is beneath it: a float above the tiles even when its rings
@@ -474,37 +503,30 @@ under any zoom every other entry is hidden, so no window casts one."
                 append (window-shadow-strips
                         window rect style size-of
                         :bounds (unless floating-p
-                                   (rect-box (leaf-outset rect style)))
+                                  (rect-box (window-tile-rect window rect style
+                                                              bars)))
                         :cuts (unless floating-p bar-boxes)))))))
 
-;;; Tab bar pictures, in bar coordinates. A bar's own rings run along its top,
-;;; left and right, outermost first; it has no bottom edge. Its tabs share the
-;;; width inside the reserved rings.
+;;; Tab bar pictures, in bar coordinates. A bar is its band, so its tabs share
+;;; the whole of its width; its edge is a 1px border drawn after them.
 
-(defun bar-ring-fills (placed style focused-p)
-  "The ring steps of PLACED under STYLE: per reserved ring, outermost first, a
-top run, less the rows of the band the bar dropped over, then a column down
-each side. In a bar too narrow for its rings the left columns stay left of
-the middle and the right ones right of it."
-  (destructuring-bind (x y width height) (placed-bar-box placed)
-    (declare (ignore x y))
-    (loop with drop = (placed-bar-drop placed)
-          with reserved = (reserved-width style)
-          with bounds = (list 0 0 width height)
-          with middle = (floor width 2)
-          with left-bounds = (list 0 0 middle height)
-          with right-bounds = (list middle 0 (- width middle) height)
-          for (distance w colour) in (reverse (ring-bands style focused-p))
-          for e = (- reserved distance w)
-          for top = (max 0 (+ (- e drop) w))
-          when (< distance reserved)
-            append (append
-                    (fill-steps (list e (- e drop) (- width (* 2 e)) w)
-                                colour bounds)
-                    (fill-steps (list e top w (- height top))
-                                colour left-bounds)
-                    (fill-steps (list (- width e w) top w (- height top))
-                                colour right-bounds)))))
+(defun border-steps (width height colour &key (bottom-p t) (right-p t))
+  "The :fill steps of a 1px border drawn inside a box WIDTH by HEIGHT, in bar
+coordinates, in COLOUR: the top row and a column down the left, then the bottom
+row and the right column unless BOTTOM-P or RIGHT-P is nil. Those two are the
+edges a bar leaves to the bar that follows it: boxes are half open, so two
+abutting bars would otherwise draw two rows, and the bar that starts the seam
+draws the one line it is. One step, filling the box, when a side is one pixel
+or less; nothing when the box has no area or COLOUR is transparent."
+  (when (and (plusp width) (plusp height) (opaque-p colour))
+    (if (or (<= width 2) (<= height 2))
+        (fill-steps (list 0 0 width height) colour)
+        (append (fill-steps (list 0 0 width 1) colour)
+                (fill-steps (list 0 1 1 (- height 2)) colour)
+                (when bottom-p
+                  (fill-steps (list 0 (1- height) width 1) colour))
+                (when right-p
+                  (fill-steps (list (1- width) 1 1 (- height 2)) colour))))))
 
 (defun tab-spans (width count)
   "The (start . end) columns of COUNT tabs sharing WIDTH: tab k spans
@@ -550,32 +572,26 @@ otherwise, its inactive colours for every other child."
   "The tab steps of PLACED, a shared tab bar of PLAN: per child of its subject,
 in order, a separator in the inner ring's colour for each tab but the first,
 then the tab's fill and text. The separator is no wider than its tab. The steps
-lie inside the tab area, the bar inside its rings; a bar with none has no
-tabs."
+cover the whole bar, which is its band; the border is drawn over them."
   (destructuring-bind (x y width height) (placed-bar-box placed)
     (declare (ignore x y))
     (let* ((container (bar-subject (placed-bar-bar placed)))
            (style (plan-style plan))
-           (reserved (reserved-width style))
-           (area-width (- width (* 2 reserved)))
            (separator (inner-ring-width style))
            (active (active-child container (plan-history plan)))
-           (children (container-children container))
-           (y (- reserved (placed-bar-drop placed)))
-           (tab-height (- height y)))
-      (when (plusp area-width)
+           (children (container-children container)))
+      (when (plusp width)
         (loop for child in children
-              for (start . end) in (tab-spans area-width (length children))
+              for (start . end) in (tab-spans width (length children))
               for k from 0
-              for x = (+ reserved start)
               for gap = (if (zerop k) 0 (min separator (- end start)))
               append (append
                       (when (plusp gap)
-                        (fill-steps (list x y gap tab-height)
+                        (fill-steps (list start 0 gap height)
                                     (ring-colour (inner-ring style) focused-p)))
                       (tab-face-steps (tab-label child plan label-of)
-                                      (list (+ x gap) y (- end start gap)
-                                            tab-height)
+                                      (list (+ start gap) 0
+                                            (- end start gap) height)
                                       (tab-colours child active style focused-p)
                                       style)))))))
 
@@ -636,20 +652,38 @@ CHILD-BAR-KEY of its subject for a title or folded strip."
       (bar-key (container-id (bar-subject bar)))
       (child-bar-key (bar-subject bar))))
 
-(defun bar-item (placed plan label-of focused activation)
+(defun following-bar-p (placed bars edge)
+  "Whether a bar of BARS starts on EDGE of PLACED, :below or :right, over the
+same span: the two boxes share a seam, and the bar that follows draws the one
+line between them."
+  (destructuring-bind (x y width height) (placed-bar-box placed)
+    (flet ((follows (other)
+             (destructuring-bind (ox oy ow oh) (placed-bar-box other)
+               (ecase edge
+                 (:below (and (= ox x) (= ow width) (= oy (+ y height))))
+                 (:right (and (= oy y) (= oh height) (= ox (+ x width))))))))
+      (loop for other in bars
+            when (and (not (eq other placed)) (follows other)) return t))))
+
+(defun bar-item (placed plan label-of focused activation &key follow-bottom-p
+                 follow-right-p)
   "The chrome item of PLACED, a bar of PLAN: keyed by what it is a bar of,
 focused where its subject is or holds the focused window, and taking the press
-ACTIVATION names."
+ACTIVATION names. FOLLOW-BOTTOM-P and FOLLOW-RIGHT-P: another bar follows it
+below or to the right, so it leaves that edge to the line the following bar
+draws."
   (let ((bar (placed-bar-bar placed)))
     (destructuring-bind (x y width height) (placed-bar-box placed)
       (make-chrome-item
        :key (bar-item-key bar)
        :origin (list :screen x y)
        :width width :height height
-       :picture (append (bar-ring-fills placed (plan-style plan)
-                                        (bar-holds-p bar focused))
-                        (bar-personal-steps placed plan label-of
-                                            (bar-holds-p bar focused)))
+       :picture (append (bar-personal-steps placed plan label-of
+                                            (bar-holds-p bar focused))
+                        (border-steps width height
+                                      (style-bar-border (plan-style plan))
+                                      :bottom-p (not follow-bottom-p)
+                                      :right-p (not follow-right-p)))
        :activation activation))))
 
 ;;; The selection outline and the swap outlines. One outline is a frame of
@@ -781,7 +815,9 @@ is the focused window or nil. The style is the plan's, and CELL is the cell the
 plan is of, which a strip's activation carries."
   (loop for placed in bars
         collect (bar-item placed plan label-of focused
-                          (bar-activation plan (placed-bar-bar placed) cell))))
+                          (bar-activation plan (placed-bar-bar placed) cell)
+                          :follow-bottom-p (following-bar-p placed bars :below)
+                          :follow-right-p (following-bar-p placed bars :right))))
 
 (defun desired-chrome (plan size-of label-of focused selected &key drag cell)
   "The chrome PLAN asks for: its ring strips, then its shadow strips, then its

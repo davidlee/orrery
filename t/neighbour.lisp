@@ -206,3 +206,28 @@ style, shown from the origin camera with HISTORY: columns a b c d at canvas x 0,
   (let ((plan (shown-strip '(c))))
     (is (equal '(984 0 500 800) (rect-form (placement-rect (plan-placement plan 'd)))))
     (is (eq 'd (plan-neighbour plan 'c :right)))))
+
+;;; Directional focus across an accordion (SL-024 PHASE-07 EX-6)
+
+(test directional-focus-crosses-an-accordions-items
+  ;; with a open, b and c are folded: each publishes no client, only the strip
+  ;; that is the whole of its tile, so the picture shows three items down the
+  ;; column — a under its title bar, then b's strip, then c's. Focus crosses
+  ;; them in that order, and a folded item is reachable like any other.
+  (let ((plan (barred-plan '(accordion () a b c))))
+    (is (eq 'b (plan-neighbour plan 'a :bottom)))
+    (is (eq 'c (plan-neighbour plan 'b :bottom)))
+    (is (eq 'b (plan-neighbour plan 'c :top)))
+    (is (eq 'a (plan-neighbour plan 'b :top)))
+    (is (null (plan-neighbour plan 'c :bottom)))
+    (is (null (plan-neighbour plan 'a :top)))))
+
+(test directional-focus-does-not-reach-a-window-inside-a-folded-container
+  ;; the accordion folds the container, so its strip is the only thing the
+  ;; picture shows of d and e: neither is an item, however near it lies, so
+  ;; there is nothing below a and nothing below or above d
+  (let ((plan (barred-plan '(accordion () a (share-v () d e)))))
+    (is (null (plan-neighbour plan 'a :bottom)))
+    (is (null (plan-neighbour plan 'd :bottom)))
+    ;; a hidden window may still be where a query starts
+    (is (eq 'a (plan-neighbour plan 'e :top)))))

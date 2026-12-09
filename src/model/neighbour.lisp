@@ -1,8 +1,8 @@
 (in-package #:orrery.model)
 
 ;;;; Directional focus: the nearest visible window of a plan towards a side.
-;;;; Visible entries only and no wrap, though a hidden window may be the
-;;;; starting point. See design § Directional focus.
+;;;; Visible items only (what the picture shows) and no wrap, though a hidden
+;;;; window may be the starting point. See design § Directional focus.
 
 (defun side-span (rect side)
   "The extent of RECT along SIDE's axis as (values near far), signed so that
@@ -48,21 +48,25 @@ centre is nearest FROM's; nil when there are none."
 (defun plan-neighbour (plan window side)
   "The visible window nearest WINDOW towards SIDE in PLAN, or nil. Only windows
 of WINDOW's own layer (see PLAN-LAYER) are candidates, so a tile ignores the
-floats over it and a float ignores the tiles beneath it. WINDOW's own rect is
+floats over it and a float ignores the tiles beneath it. WINDOW's own item is
 read even when it is hidden; with no entry the answer is nil. Of the other
-visible entries, those strictly past WINDOW's far edge form the pool, or all
-those whose centre is past WINDOW's when none is (the diagonal fallback). The
-nearest centre wins, a tie going to the earlier entry; no wrap."
-  (let ((me (plan-placement plan window)))
-    (when me
-      (let* ((from (placement-rect me))
+visible items (PLAN-ITEM-RECTS: what the picture shows, so a folded strip is a
+candidate and a window inside a folded container is not), those strictly past
+WINDOW's far edge form the pool, or all those whose centre is past WINDOW's
+when none is (the diagonal fallback). The nearest centre wins, a tie going to
+the earlier item; no wrap."
+  (let ((placement (plan-placement plan window)))
+    (when placement
+      (let* ((bars (placed-bars plan))
+             (items (plan-item-rects plan bars))
+             (from (or (cdr (assoc window items :test #'eq))
+                       (window-item-rect window (placement-rect placement) bars)))
              (layer (plan-layer plan window))
-             (beyond (loop for (other . placed) in (plan-windows plan)
+             (beyond (loop for (other . rect) in items
                            when (and (not (eq other window))
                                      (eq layer (plan-layer plan other))
-                                     (placement-visible-p placed)
-                                     (beyond-p (placement-rect placed) from side))
-                             collect (cons other (placement-rect placed))))
+                                     (beyond-p rect from side))
+                             collect (cons other rect)))
              (strict (remove-if-not (lambda (candidate)
                                       (strict-p (cdr candidate) from side))
                                     beyond)))

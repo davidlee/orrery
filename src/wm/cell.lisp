@@ -28,21 +28,25 @@ supplies a layout. A new cell's root container takes the first.")
 
 (defun default-style ()
   "The style orrery starts with: an inner gap of 8, padding of 4 on every
-side, a reserved ring 1 wide inside a reserved ring 2 wide, tab bars 22 high,
-ordinary titles off, one palette for tabs and bars, a selection outline 3 wide,
-a 13 pixel font, a first float box offset (16 16), a float margin of 32 and a
-float shadow of ((3 6) \"#00000014\"). A matter of taste: no test reads it."
+side, an unreserved ring 1 wide inside an unreserved ring 2 wide, bars 20 high
+with a 1px border, ordinary titles off, one palette for tabs and bars, a
+selection outline 3 wide, a 13 pixel font, a first float box offset (16 16), a
+float margin of 32 and a float shadow of ((3 6) \"#00000014\"). A matter of
+taste: no test reads it."
   (make-style :inner-gap 8
               :padding '(4 4 4 4)
-              :rings (list (make-ring :width 1 :focused "#fabd2f" :unfocused "#504945")
-                           (make-ring :width 2 :focused "#d79921" :unfocused "#282828"))
-              :bar-height 22
+              :rings (list (make-ring :width 1 :reserved-p nil
+                                      :focused "#fabd2f" :unfocused "#504945")
+                           (make-ring :width 2 :reserved-p nil
+                                      :focused "#d79921" :unfocused "#282828"))
+              :bar-height 20
               :tab-focused '("#d79921" "#282828")
               :tab-active '("#504945" "#ebdbb2")
               :tab-inactive '("#282828" "#a89984")
               :bar-focused '("#d79921" "#282828")
               :bar-active '("#504945" "#ebdbb2")
               :bar-inactive '("#282828" "#a89984")
+              :bar-border "#a89984"
               :selection-width 3
               :selection-colour "#83a598"
               :font-family "Hasklug Nerd Font Propo"
