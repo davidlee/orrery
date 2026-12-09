@@ -359,8 +359,8 @@ or an error."
       (unless (and (integerp ox) (integerp oy) (<= 0 ox) (<= 0 oy))
         (error "orrery: a shadow is thrown by two non-negative integers, not ~S."
                (or offset *shadow-offset*)))
-      (remove-if-not (lambda (strip) (and (plusp (third strip))
-                                          (plusp (fourth strip))))
+      (remove-if-not (lambda (strip) (and (plusp (fourth strip))
+                                          (plusp (fifth strip))))
                      (list (list :right (+ bx bw) (+ by oy) (+ ox d) (+ bh d))
                            (list :bottom (+ bx ox) (+ by bh)
                                  (max 0 (- bw ox)) (+ oy d)))))))

@@ -1247,6 +1247,20 @@ at least as big as the throw."
   (is (equal '((:right 8 15 8 7))
              (shadow-strip-rects (rect 7 11 1 1) 6 :offset '(2 4)))))
 
+(test a-strip-is-dropped-for-want-of-area-and-not-for-where-it-lies
+  ;; A strip goes when it has no area, wherever it is: a box at the top of the
+  ;; area has its right strip start at 0, and a box wholly above the area has
+  ;; both strips start below 0.
+  (is (equal '((:right 107 0 6 56) (:bottom 7 50 100 6))
+             (shadow-strip-rects (rect 7 0 100 50) 6)))
+  (is (equal '((:right 107 -60 6 56) (:bottom 7 -10 100 6))
+             (shadow-strip-rects (rect 7 -60 100 50) 6)))
+  ;; and a plan's tile at the very top casts both of its strips, cut at its
+  ;; tile as any other: a's border box is (-2 -2 104 54), its tile (-6 -6 112 62)
+  (is (equal '((102 -2 4 58) (-2 52 104 4))
+             (strips-of-window (gapped-shadow-plan '(6) :tiles '((a 0 0 100 50)))
+                              'a))))
+
 (test a-throw-outside-its-domain-is-refused
   ;; (0 -3) would plan a strip of negative height and (-2 4) one that starts
   ;; left of the box: neither is a shadow, so the model refuses the throw.
@@ -1255,6 +1269,23 @@ at least as big as the throw."
       (signals error (shadow-strip-rects box 6 :offset offset)))
     (signals error (let ((orrery.model::*shadow-offset* nil))
                      (shadow-strip-rects box 6)))))
+
+(test the-two-strips-of-one-shadow-layer-must-not-share-a-pixel
+  ;; The overlap oracle exempts different layers of one window's shadow, which
+  ;; stack by design, and never the two strips of a single layer.
+  (let* ((plan (gapped-shadow-plan '(3 6)))
+         (fill (list (list :fill 0 0 10 10 *shadow-colour*)))
+         (layer-strip (lambda (layer edge x y)
+                        (make-chrome-item :key (shadow-key 'a layer edge)
+                                          :origin (list :screen x y)
+                                          :width 10 :height 10 :picture fill)))
+         (right (funcall layer-strip 0 :right 0 0))
+         (bottom (funcall layer-strip 0 :bottom 5 5)))
+    (is (equal (list (shadow-key 'a 0 :right) '(0 0 10 10)
+                     (shadow-key 'a 0 :bottom) '(5 5 10 10))
+               (fill-overlap-defect plan (list right bottom))))
+    (is (null (fill-overlap-defect
+               plan (list right (funcall layer-strip 1 :bottom 5 5)))))))
 
 (test box-minus-and-cut-box-leave-the-box-less-the-cuts-and-nothing-else
   ;; Every piece lies in the box, no two pieces share a pixel, and together
