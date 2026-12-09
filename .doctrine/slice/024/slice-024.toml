@@ -126,6 +126,30 @@ selector = "t/headless.lisp"
 intent = "design-target"
 note = "the headless fixtures the strip witness builds on; added at audit, the plan's list omitted it"
 
+[[selector]]
+selector = "t/neighbour.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/neighbour.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/bindings.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/styles.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "references"
 role = "originates_from"
