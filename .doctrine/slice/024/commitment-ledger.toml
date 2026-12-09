@@ -1,6 +1,6 @@
 schema = "commitment-ledger/1"
 
-# Extracted from the locked design run (revision 70): seven sections, 49 commitments.
+# Extracted from the locked design run (revision 70): seven sections, 51 commitments.
 
 [[extracted]]
 section = "sec-01"
@@ -160,8 +160,8 @@ source = { section = "sec-02", heading = "Rules and published bars" }
 quote = '''
 `tabbed` keeps the exported `:reserve` trait. Evaluation validates the reserve, publishes a shared tab bar, and calls the rule with the remaining content. The container entry still holds the content and active child. Its single published reserve is replaced by the common bar list.
 '''
-satisfied_by = ["PHASE-01/EX-4"]
-how = "EX-4 keeps the exported `:reserve` trait and the shared tab bar and drops the container entry's single reserve rectangle in favour of the bar list."
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-6"]
+how = "PHASE-01/EX-4 keeps the container entry's reserve and requires the bar's reserve rectangle to agree with it; PHASE-02/EX-6 retires the container reserve once chrome reads the list alone."
 verdict = "proportionate"
 note = ""
 
@@ -265,7 +265,7 @@ The folded tiles occupy their strip height. Their overflow-free edge calculation
 satisfied_by = ["PHASE-03/EX-1"]
 how = "EX-1 reads the strip order off the bars, with preceding siblings above the open child and following siblings below, in child order."
 verdict = "proportionate"
-note = "\"keep exact coordinates until evaluation rounds the common edges\" is not named by any criterion."
+note = ""
 
 [[commitment]]
 id = "C-22"
@@ -384,8 +384,8 @@ satisfied_by = ["PHASE-05/EX-2"]
 how = "EX-2 carves a fresh title from the padded maximised tile before the leaf step, prefers the window's own title over the innermost open group title, caps it with room for a client row, paints it passive, and takes none from a shared tab row alone."
 needs = ["C-26"]
 verdict = "proportionate"
-note = "the needs edge crosses from PHASE-04 to PHASE-05 but PHASE-05/EN-1 names only the published bars and the accordion export, so no entry criterion of PHASE-05 gates the ordinary-title policy this depends on."
-gated_by = ["PHASE-05/EN-3"]
+note = "PHASE-05/EN-4 gates both the accordion expansion and the ordinary-title carve this depends on."
+gated_by = ["PHASE-05/EN-4"]
 
 [[commitment]]
 id = "C-32"
@@ -456,6 +456,7 @@ Chrome reconciliation compares region and activation metadata as well as paint a
 satisfied_by = ["PHASE-06/EX-3"]
 how = "EX-3 compares region and activation metadata with paint and origin, commits a region change or a changed target even when the picture is unchanged, publishes the live item only after the render requests succeed, and drops a failed or unmapped surface from the live table."
 verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-38"
@@ -488,7 +489,7 @@ quote = '''
 River evaluates pointer bindings before hit-testing the scene. For a bare left press to reach the strip, the active keymap must leave it unbound. The shipped bindings leave bare `MouseLeft` available. A custom matching binding takes precedence and receives the button instead. Bars are raised above tiled clients, with floats above bars.
 '''
 satisfied_by = ["PHASE-06/EX-6", "PHASE-06/EX-2"]
-how = "EX-6's witness needs the active keymap to leave the bare left press unbound, which the pointer fixture installs and checks, and needs the strip raised above its client to be hit at its placed box."
+how = "PHASE-06/EX-6 installs the empty root keymap, asserts no bare MouseLeft binding after seat reconciliation, and gives a custom matching binding precedence; PHASE-06/EX-2 names the stacking that puts the bar above the client."
 verdict = "proportionate"
 note = "stacking is named on PHASE-06/EX-2; the unbound-keymap half is installed and checked by the pointer fixture the witness uses."
 
@@ -500,7 +501,7 @@ quote = '''
 Run one automated case in `t/chrome-headless.lisp` against headless River. Use `with-virtual-pointer` and `click-at` from `t/fixtures/pointer.lisp`, and add `fixtures/pointer` to the `chrome-headless` component's dependencies in `orrery.asd`. The fixture installs its own empty root keymap and checks for no matching bare `MouseLeft` binding after seat reconciliation. Wait for the recorded render-finish covering the `active window +N` strip commit, then click inside its placed box. River queues input that arrives during a render transaction until it finishes. A test-only shell-interaction observer in the chrome case checks that River named the strip's role. Await the new frame in which the labelled child has focus and is expanded. Check the seam against that frame's placed geometry and submitted chrome fills. The existing Wayland test client supplies the input end to end.
 '''
 satisfied_by = ["PHASE-06/EX-6"]
-how = "EX-6 is that case: the fixture's unbound bare left press inside the `active window +N` strip's placed box, a committed-region check first, the named role observed, and the labelled child focused and expanded with no blank seam in the submitted fills."
+how = "PHASE-06/EX-6 waits for the recorded render-finish covering the strip's commit before the press and checks the committed region against the placed box."
 verdict = "proportionate"
 
 [[commitment]]
@@ -521,8 +522,8 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Verification and runtime" }
 quote = '''
 Extend `chrome-fills-do-not-overlap` within its current trial count. Use an oracle-local rule set by passing `:rules` to `gen-tree-literal`. Add `accordion` only to this rule set. Allocate existing samples to accordion trees and ordinary-title styles. Count generated plans with a folded strip and with an ordinary title independently from the fixed exemplars.'''
-satisfied_by = ["PHASE-03/EX-8"]
-how = "EX-5 keeps the fill-overlap property green for the shipped rules on the shared rule set, which the oracle-local set leaves untouched; the accordion samples are what exercise EX-1's order on generated trees."
+satisfied_by = ["PHASE-03/EX-8", "PHASE-04/EX-6"]
+how = "PHASE-03/EX-8 passes an oracle-local set that is the baseline rules with accordion added, keeps the fixture's built-in set and rules-without-reserve at their membership, and counts folded-strip plans from the samples within the current trial count."
 verdict = "proportionate"
 note = ""
 
@@ -533,7 +534,7 @@ source = { section = "sec-06", heading = "Verification and runtime" }
 quote = '''
 Keep the shared fixture rule set and `rules-without-reserve` at their current membership. Update the shared set's docstring to describe the baseline corpus. Retain tabbed and shadow coverage.'''
 satisfied_by = ["PHASE-03/EX-8"]
-how = "EX-5 requires the shared fixture's rule set and the shadow oracle to stay green, which is what keeping `rules-without-reserve` and the tabbed and shadow coverage amounts to."
+how = "PHASE-03/EX-8 keeps the fixture's built-in set at five and rules-without-reserve at four, and updates the shared set's docstring to describe the baseline corpus; PHASE-02/EX-5 keeps the shadow oracle green on that set."
 verdict = "proportionate"
 note = ""
 
@@ -545,8 +546,9 @@ quote = '''
 Preserve the DEC-034 size-stability property for overlay and tabbed. Accordion gets its own activation-resize case.
 '''
 satisfied_by = ["PHASE-05/EX-3"]
-how = "EX-3 keeps overlay and tabbed at their DEC-034 proposed size on switch and lets a newly visible accordion client resize, which is the separate case the quote asks for."
+how = "PHASE-05/EX-3 names accordion's own activation-resize case, distinct from the overlay and tabbed ones, and PHASE-05/VT-2 pins it."
 verdict = "proportionate"
+note = ""
 
 [[commitment]]
 id = "C-46"
@@ -598,12 +600,21 @@ note = "checked at audit against each phase's exit set; nothing may require gene
 
 [[commitment]]
 id = "C-50"
-kind = "implicit"
+kind = "explicit"
 source = { section = "sec-06", heading = "Verification and runtime" }
 quote = '''
 Retain tabbed and shadow coverage. Preserve the DEC-034 size-stability property for overlay and tabbed.'''
-satisfied_by = ["PHASE-02/EX-5"]
-how = "PHASE-02/EX-5 keeps the fill-overlap property and the shadow oracle green for the shipped rules after the bar list replaces the container reserve; the DEC-034 stability lines are PHASE-05/EX-3's."
+satisfied_by = ["PHASE-02/EX-5", "PHASE-05/EX-3"]
+how = "PHASE-02/EX-5 keeps the fill-overlap property and the shadow oracle green for the shipped rules; PHASE-05/EX-3 keeps overlay and tabbed size-stable through the camera and zoom, pinned by PHASE-05/VT-4."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-06", heading = "Verification and runtime" }
+quote = '''Check each non-tab state, state changes on the same key, and that shared tabs use the tab pairs.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-04/EX-5"]
+how = "PHASE-04/EX-3 says a shared tab bar paints from the tab pairs and never the bar pairs; EX-4 selects the state pair; EX-5 repaints on a style change."
 verdict = "proportionate"
 
 [[proof]]
@@ -620,7 +631,7 @@ proves = ["PHASE-01/EX-4"]
 
 [[proof]]
 criterion = "PHASE-02/VT-1"
-proves = ["PHASE-02/EX-1"]
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-6"]
 
 [[proof]]
 criterion = "PHASE-02/VT-2"
@@ -652,7 +663,7 @@ proves = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
 
 [[proof]]
 criterion = "PHASE-04/VT-2"
-proves = ["PHASE-04/EX-3"]
+proves = ["PHASE-04/EX-3", "PHASE-04/EX-5"]
 
 [[proof]]
 criterion = "PHASE-04/VT-3"
@@ -664,7 +675,7 @@ proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
 
 [[proof]]
 criterion = "PHASE-05/VT-2"
-proves = ["PHASE-05/EX-3"]
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-2"]
 
 [[proof]]
 criterion = "PHASE-05/VT-3"
@@ -705,3 +716,15 @@ proves = ["PHASE-03/EX-7"]
 [[proof]]
 criterion = "PHASE-01/VT-4"
 proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VT-5"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VT-4"
+proves = ["PHASE-05/EX-3"]

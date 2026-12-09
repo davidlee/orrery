@@ -20,9 +20,9 @@ The plan takes that move in six phases, each ending green:
 | Phase | Surface | The move |
 | --- | --- | --- |
 | 01 | `src/model/rule.lisp`, `plan.lisp` | A placement can request a bar; evaluation carves it; the plan publishes one ordered list. |
-| 02 | `src/model/chrome.lisp` | Chrome paints, keys and gives way from that list instead of a container's reserved rectangle. |
-| 03 | `src/model/builtin-rules.lisp` | `accordion` ships: a strip per child, clamped against one client row, with fallbacks. |
-| 04 | `src/model/style.lisp` | Ordinary titles opt in; the three non-tab faces become independent settings. |
+| 02 | `src/model/chrome.lisp` | Chrome paints, keys and gives way from that list, and the container's reserved rectangle is retired once nothing reads it. |
+| 03 | `src/model/builtin-rules.lisp` | `accordion` ships: a strip per child, clamped against one client row, with fallbacks, and the overlap oracle generates accordion trees. |
+| 04 | `src/model/style.lisp`, `src/model/plan.lisp` | Ordinary titles opt in (carved in evaluation); the three non-tab faces become independent settings. |
 | 05 | camera, zoom, restart | The list survives translation, maximisation, fullscreen and a v0 save. |
 | 06 | `src/wm/chrome.lisp`, `src/river/river.lisp` | A press on a strip expands its child, witnessed against headless River. |
 
@@ -66,6 +66,19 @@ the phase that adds runtime.
 
 ## Notes
 
+- **PHASE-01 does not retire the container reserve.** `src/model/chrome.lisp`
+  still reads it (`bar-box`, `bar-drop`, `placed-bars`), so removing it in
+  PHASE-01 would end that phase red. PHASE-01 keeps it and requires the bar's
+  reserve rectangle to equal it; PHASE-02/EX-6 retires it, which is why
+  PHASE-02/EN-2 can honestly claim the chrome suites are green on entry.
+- **PHASE-06 is one unit, with a checkpoint.** Its first three exits — regions,
+  reconciliation, seat policy — are independently green, so execution stops
+  there for a sanity gate before the compositor witness.
+- **The ledger is 51 rows and 28 proofs.** Two review ledgers (RV-107
+  commitments, RV-108 sequencing) each found real defects; every finding is
+  verified and its fix is in the plan. The strongest: the PHASE-01 reserve
+  removal above, an oracle rule set that dropped four rules from the generator,
+  and a maximised-title face asserted a phase before maximised titles exist.
 - **Three rows prove no exit, deliberately.** PHASE-06/VA-1 (matched timings),
   VA-2 (perturbation) and VA-3 (zero warnings) are process gates. They are
   evidence for the slice's policies, not proof of a behaviour, so they carry no

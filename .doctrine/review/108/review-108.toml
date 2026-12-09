@@ -8,9 +8,281 @@ title = "plan review of SL-024"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "sequencing"
 responder = "planner"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Full pass over the plan: criteria against the locked design, the commitment ledger, phase order, and each verification row against the tree."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-024"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "PHASE-01/EX-4 makes the tree red while PHASE-02/EN-2 asserts the opposite"
+detail = "EX-4 retired the container entry's reserve rectangle, but chrome still reads it: src/model/chrome.lisp:217 bar-box and :203 bar-drop destructure container-entry-reserve, and placed-bars emits nothing without it. Casualties at the PHASE-01 boundary: t/plan.lisp:1859, t/chrome.lisp:435 and :520, t/properties.lisp:1130. PHASE-02/EN-2 then claimed the chrome suites were green."
+disposition = "fix-now"
+response = "PHASE-01 keeps the reserve: EX-4 now requires the entry's reserve rectangle to equal the rectangle its bar publishes, and PHASE-01's objective says retiring it is PHASE-02's work. Reserve retirement moved to new PHASE-02/EX-6, proved by PHASE-02/VT-1, and ledger C-12 re-pointed to both exits."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01 keeps the reserve: EX-4 now requires the entry's reserve rectangle to equal the rectangle its bar publishes, and PHASE-01's objective says retiring it is PHASE-02's work. Reserve retirement moved to new PHASE-02/EX-6, proved by PHASE-02/VT-1, and ledger C-12 re-pointed to both exits."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "PHASE-04/EX-4 and VT-3 verify a maximised title that only PHASE-05 creates"
+detail = "EX-4 said a maximised window is active, and VT-3 pinned 'a maximised title is active', but maximisation publishes no title until PHASE-05/EX-2. At PHASE-04's boundary there is no such title to select a face for."
+disposition = "fix-now"
+response = "'as is a maximised window' removed from PHASE-04/EX-4 and from VT-3; PHASE-05/EX-2 now requires a maximised window's title to paint the active face while focus is elsewhere, and PHASE-05/VT-2 pins it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "'as is a maximised window' removed from PHASE-04/EX-4 and from VT-3; PHASE-05/EX-2 now requires a maximised window's title to paint the active face while focus is elsewhere, and PHASE-05/VT-2 pins it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "PHASE-03/EX-8 counts ordinary-title plans, which PHASE-04 introduces"
+detail = "EX-8 required counting generated plans with an ordinary title, but ordinary titles arrive with PHASE-04/EX-1's :title-bars option, and PHASE-03/VT-3 covered only the folded-strip half."
+disposition = "fix-now"
+response = "EX-8 now counts folded-strip plans only; new PHASE-04/EX-6 requires the ordinary-title count when :title-bars is on, with new PHASE-04/VT-4 in t/properties.lisp, and ledger C-43 maps to both exits."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-8 now counts folded-strip plans only; new PHASE-04/EX-6 requires the ordinary-title count when :title-bars is on, with new PHASE-04/VT-4 in t/properties.lisp, and ledger C-43 maps to both exits."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "the cross-phase needs edge C-31 -> C-26 has no matching gate"
+detail = "C-31 needs C-26 (PHASE-04/EX-2) but PHASE-05's entry criteria named only PHASE-04/EX-3 and EX-4, and PHASE-05/EX-2's accordion clause needs PHASE-03/EX-1 and EX-2, gated only by the export criterion."
+disposition = "fix-now"
+response = "PHASE-05/EN-4 added, naming PHASE-03/EX-1, PHASE-03/EX-2 and PHASE-04/EX-2; C-31's gated_by re-pointed to it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EN-4 added, naming PHASE-03/EX-1, PHASE-03/EX-2 and PHASE-04/EX-2; C-31's gated_by re-pointed to it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "PHASE-05/EX-3's DEC-034 clause has no proof that can reach it"
+detail = "EX-3 claims overlay and tabbed keep DEC-034 size stability, but its only proof was PHASE-05/VT-2 in t/chrome.lisp, while the property lives in t/properties.lisp (the hidden-tab size test)."
+disposition = "fix-now"
+response = "New PHASE-05/VT-4 in t/properties.lisp, keywords size-stability and hidden-tab, proves EX-3; PHASE-05/VT-2 also now proves EX-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New PHASE-05/VT-4 in t/properties.lisp, keywords size-stability and hidden-tab, proves EX-3; PHASE-05/VT-2 also now proves EX-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "PHASE-02's title and folded-strip cases need a requesting rule that ships only at PHASE-03"
+detail = "EX-1 and VT-1 exercise title-to-folded-strip transitions, but no shipped rule issues those requests until accordion arrives in PHASE-03, and nothing said the case supplies its own rule."
+disposition = "fix-now"
+response = "PHASE-02/EX-1 now says the case uses a test-local rule that issues the title and folded-strip requests, naming the with-rules idiom."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-1 now says the case uses a test-local rule that issues the title and folded-strip requests, naming the with-rules idiom."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "PHASE-01/EX-6's rejection clause has no proof in the right suite"
+detail = "The negative-height rejection is a placement-layer check, but its only proof was PHASE-01/VT-4 in t/plan.lisp, which does not exercise the placement request vocabulary."
+disposition = "fix-now"
+response = "New PHASE-01/VT-5 in t/rules.lisp, keywords title-request and capped, proves EX-6; VT-4 keeps only the geometry cases it can reach."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New PHASE-01/VT-5 in t/rules.lisp, keywords title-request and capped, proves EX-6; VT-4 keeps only the geometry cases it can reach."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "three keyword floors are already satisfied by existing text"
+detail = "PHASE-05/VT-1's show-camera and zoom both appear at t/plan.lisp:2638 and :1418; PHASE-06/VT-3's secondary and primary both appear at t/seat.lisp:792-807; PHASE-03/VT-3's 'rules' is ubiquitous. verify-vt could pass with no new test."
+disposition = "fix-now"
+response = "Keywords replaced with distinctive names: bar-camera-translation (PHASE-05/VT-1), strip-event-secondary-seat (PHASE-06/VT-3), folded-strip-count (PHASE-03/VT-3)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Keywords replaced with distinctive names: bar-camera-translation (PHASE-05/VT-1), strip-event-secondary-seat (PHASE-06/VT-3), folded-strip-count (PHASE-03/VT-3)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "PHASE-06 is larger than one executable unit"
+detail = "Six exit criteria plus four VT and three VA rows cover region commit ordering, reconciliation, seat policy, the latched two-event case and the compositor witness."
+disposition = "tolerated"
+response = "Kept as one phase: the press cannot be witnessed before the region work, and splitting would leave the witness's prerequisites in a separate phase with no green boundary of its own. The phase sheet will name EX-1 to EX-3 as the first green checkpoint so execution stops there for a sanity gate."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Kept as one phase: the press cannot be witnessed before the region work, and splitting would leave the witness's prerequisites in a separate phase with no green boundary of its own. The phase sheet will name EX-1 to EX-3 as the first green checkpoint so execution stops there for a sanity gate."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "PHASE-04's surface list omits the file its own EX-1 needs"
+detail = "plan.md lists src/model/style.lisp for PHASE-04 while EX-1 requires the ordinary-title carve, which lands in the evaluation code (design sec-07 lists style.lisp and plan.lisp)."
+disposition = "fix-now"
+response = "plan.md's surface list gained src/model/plan.lisp for PHASE-04, where the carve lands."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "plan.md's surface list gained src/model/plan.lisp for PHASE-04, where the carve lands."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "PHASE-03/EX-2's worked check contains two divisors"
+detail = "The cap read floor(height/(child-count+1)) while the same criterion claimed 100 pixels with ten children and 14 pixels of insets allows at most 8 per bar - floor(100/11) is 9, floor(86/10) is 8 - and then said the gap consumes those 8."
+disposition = "fix-now"
+response = "EX-2 states the division once: the strip height is the smaller of floor(height/(child-count+1)) and floor((height-insets)/child-count), and the worked check now reads 'the smaller of 9 and 8'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "EX-2 states the division once: the strip height is the smaller of floor(height/(child-count+1)) and floor((height-insets)/child-count), and the worked check now reads 'the smaller of 9 and 8'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the tree: the phase boundary is green, the gating criterion exists, and the proof row reaches the suite that can run it."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

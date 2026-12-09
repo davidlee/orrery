@@ -63,3 +63,39 @@ further prose pass would re-read the design without new evidence:
 
 If implementation falsifies one of these, the answer is a design revision on
 that point, not a broader pass: each is bounded by a decision already accepted.
+
+## Plan authored (design locked at r70)
+
+Six phases, 37 exit criteria, 23 verification rows, 3 process gates, 28 proof
+rows, and a commitment ledger of 51 rows whose 51 quotes are verbatim slices of
+the design. Coverage is clean in both directions: every exit meets a
+commitment, every exit is proved, and only the three process gates prove
+nothing (deliberate, recorded in plan.md).
+
+Two independent plan reviews ran on fresh contexts, each on its own ledger
+(RV-107 commitments, RV-108 sequencing), raiser labelled for its viewpoint. All
+24 findings were verified; two were answered without change (a VA row cannot sit
+in `satisfied_by`, which maps exits only; PHASE-06 stays one unit with a named
+checkpoint). What they caught, in order of consequence:
+
+- **PHASE-01 would have ended red.** Retiring `container-entry-reserve` there
+  breaks `chrome.lisp:203,217,238` and four shipped assertions, while
+  PHASE-02/EN-2 claimed those suites green. The reserve now survives PHASE-01
+  with an equality requirement, and PHASE-02/EX-6 retires it.
+- **The overlap oracle would have lost four rules.** "accordion only" in the
+  local `:rules` set replaces the baseline for every container, silently
+  dropping `share-h`, `share-v`, `master-stack` and `overlay` from
+  `chrome-fills-do-not-overlap`. EX-8 now says baseline plus accordion.
+- **A maximised title's face was asserted a phase early** (PHASE-04/EX-4,
+  PHASE-04/VT-3), before PHASE-05 carves any maximised title.
+- **`shared tabs use the tab pairs`** had no commitment row and no criterion, so
+  a shared tab could have painted from `:bar-*` and passed everything. C-51 and
+  PHASE-04/EX-3 close it.
+- **Three keyword floors were already satisfied** by existing text, so
+  `verify-vt` would have passed with no new test; all three now name their own
+  new symbol.
+
+Lifecycle note: `slice status` moved `proposed → plan [skip]` because the design
+lock lives in the design run state rather than a lifecycle transition. The lock
+is real (revision 70, gate cleared, RV-105 and RV-106 concluded); only the
+transition was skipped.

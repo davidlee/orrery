@@ -8,9 +8,321 @@ title = "plan review of SL-024"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "commitments"
 responder = "planner"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Full pass over the plan: criteria against the locked design, the commitment ledger, phase order, and each verification row against the tree."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-024"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "PHASE-03/EX-8 narrows the overlap oracle's rule set to accordion alone"
+detail = "EX-8 required a set containing accordion and only accordion. C-43 quotes the design as 'Add accordion only to this rule set', i.e. accordion added to a copy of the baseline, and review-105 F-4's resolution kept the baseline membership. gen-tree-literal draws one rule per container from :rules, so an accordion-only set silently drops share-h, share-v, master-stack and overlay from chrome-fills-do-not-overlap while EX-8 still passes."
+disposition = "fix-now"
+response = "PHASE-03/EX-8 now requires 'an oracle-local rule set that is the baseline rules with accordion added', keeps the fixture's built-in set at five and rules-without-reserve at four, and updates the shared docstring. C-43's how names EX-8 for the oracle work."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-8 now requires 'an oracle-local rule set that is the baseline rules with accordion added', keeps the fixture's built-in set at five and rules-without-reserve at four, and updates the shared docstring. C-43's how names EX-8 for the oracle work."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-2"
+status = "withdrawn"
+severity = "blocker"
+title = "PHASE-03/EX-8 narrows the overlap oracle's rule set to accordion alone"
+detail = "EX-8 required a set containing accordion and only accordion. C-43 quotes the design as 'Add accordion only to this rule set' - accordion added to a copy of the baseline - and review-105 F-4's resolution kept the baseline membership. gen-tree-literal draws one rule per container from :rules, so an accordion-only set silently drops share-h, share-v, master-stack and overlay from chrome-fills-do-not-overlap while EX-8 still passes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "duplicate of F-1, raised twice by a retried script"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "PHASE-05's entry criteria do not gate C-31's needs edge"
+detail = "C-31 declares needs C-26 and gated_by PHASE-05/EN-3, but C-26 is satisfied by PHASE-04/EX-2 while EN-3 named only PHASE-04/EX-3 and EX-4. PHASE-05/EX-2 needs the ordinary title, and also needs accordion expansion, gated nowhere."
+disposition = "fix-now"
+response = "PHASE-05/EN-4 added: 'accordion expands to one child (PHASE-03/EX-1, PHASE-03/EX-2) and ordinary titles are carved before the leaf step (PHASE-04/EX-2)'. C-31's gated_by re-pointed to PHASE-05/EN-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EN-4 added: 'accordion expands to one child (PHASE-03/EX-1, PHASE-03/EX-2) and ordinary titles are carved before the leaf step (PHASE-04/EX-2)'. C-31's gated_by re-pointed to PHASE-05/EN-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "C-45's 'own activation-resize case' is satisfied by no criterion"
+detail = "C-45 quotes 'Accordion gets its own activation-resize case.' and was satisfied only by PHASE-05/EX-3, which said accordion expansion 'may' resize - a permission, not a case - and VT-2 omitted accordion."
+disposition = "fix-now"
+response = "PHASE-05/EX-3 now requires 'accordion gets its own activation-resize case, distinct from the overlay and tabbed ones', and PHASE-05/VT-2 pins it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-3 now requires 'accordion gets its own activation-resize case, distinct from the overlay and tabbed ones', and PHASE-05/VT-2 pins it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "the design's 'shared tabs use the tab pairs' check has no row and no criterion"
+detail = "sec-06's Face colours evidence row states 'Check each non-tab state, state changes on the same key, and that shared tabs use the tab pairs.' No commitment quoted it and no criterion said which palette a shared tab bar paints from, so a shared tab painted with :bar-* passed everything."
+disposition = "fix-now"
+response = "C-51 added, quoting that clause, mapped to PHASE-04/EX-3, EX-4 and EX-5. PHASE-04/EX-3 now reads 'so a shared tab bar paints from the tab pairs and never the bar pairs', and PHASE-04/VT-3 pins it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-51 added, quoting that clause, mapped to PHASE-04/EX-3, EX-4 and EX-5. PHASE-04/EX-3 now reads 'so a shared tab bar paints from the tab pairs and never the bar pairs', and PHASE-04/VT-3 pins it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "C-43 and C-44 rest on criteria their how fields do not describe"
+detail = "Both rows cited PHASE-03/EX-8 while their how text described PHASE-03/EX-5, which is the fold-edge no-op criterion, and neither named rules-without-reserve."
+disposition = "fix-now"
+response = "Both how fields rewritten to PHASE-03/EX-8 and PHASE-02/EX-5, and EX-8 now names the built-in set's five members and rules-without-reserve's four."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both how fields rewritten to PHASE-03/EX-8 and PHASE-02/EX-5, and EX-8 now names the built-in set's five members and rules-without-reserve's four."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "C-37 silently drops the live-table publication ordering"
+detail = "The quote includes 'Commit-backed updates publish their live item only after successful render requests.' PHASE-06/EX-3 stopped at the live table and VT-1 did not cover publish-after-commit."
+disposition = "fix-now"
+response = "PHASE-06/EX-3 now ends 'and a commit-backed update publishes its live item only after the render requests succeed.'"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-3 now ends 'and a commit-backed update publishes its live item only after the render requests succeed.'"
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "C-21 is proportionate while its own note says a clause is unproven"
+detail = "C-21's note admitted that 'keep exact coordinates until evaluation rounds the common edges' is named by no criterion, yet the verdict was proportionate."
+disposition = "fix-now"
+response = "PHASE-03/EX-1 now requires the strip's near edge to sit at the open child's first painted row in exact coordinates with only the common edge rounded, and C-21's note is cleared."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-1 now requires the strip's near edge to sit at the open child's first painted row in exact coordinates with only the common edge rounded, and C-21's note is cleared."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "C-40 and C-41's delivery premises have no criterion"
+detail = "Neither row's cited criterion mentioned installing the empty root keymap, asserting no bare MouseLeft binding after seat reconciliation, or waiting for the render-finish covering the strip's commit, and t/fixtures/pointer.lisp installs no keymap today."
+disposition = "fix-now"
+response = "PHASE-06/EX-6 now names the keymap install, the post-reconciliation assertion, the render-finish wait, and custom-binding precedence, which is new fixture work owned by the exit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-6 now names the keymap install, the post-reconciliation assertion, the render-finish wait, and custom-binding precedence, which is new fixture work owned by the exit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "C-34's how cites PHASE-05/VA-1, which satisfied_by omits"
+detail = "C-34's how says VA-1 checks the fresh-image load, while satisfied_by lists only PHASE-05/EX-5."
+disposition = "aligned"
+response = "satisfied_by is the exit-criterion map by the ledger's own contract; a VA row is evidence, not an exit. VA-1 stays the named evidence in the how field and EX-5 remains the exit, which is what the how already says."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "satisfied_by is the exit-criterion map by the ledger's own contract; a VA row is evidence, not an exit. VA-1 stays the named evidence in the how field and EX-5 remains the exit, which is what the how already says."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "PHASE-05/EX-2 drops two clauses of C-31's quote"
+detail = "The quote says 'Render a title for the actual window' and 'Use the qualifying title's height'; EX-2 said only that the title is carved when an ordinary or accordion child title 'represents the window', naming neither the actual window nor the height source."
+disposition = "fix-now"
+response = "PHASE-05/EX-2 now reads 'taking the qualifying title's height, for the actual window rather than for its whole group'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-2 now reads 'taking the qualifying title's height, for the actual window rather than for its whole group'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "C-50 duplicates C-44's quote range and is mislabelled"
+detail = "C-50 quoted the paragraph tail that C-44 already covered, was marked implicit, and its how assigned the size-stability sentence to PHASE-05/EX-3, which satisfied_by did not list."
+disposition = "fix-now"
+response = "C-50 is explicit, keeps its own verbatim clause, and cites PHASE-02/EX-5 and PHASE-05/EX-3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-50 is explicit, keeps its own verbatim clause, and cites PHASE-02/EX-5 and PHASE-05/EX-3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "the ledger header count is stale and PHASE-02/EX-1's 'that order' has no antecedent"
+detail = "The header said 49 commitments while rows run to C-51, and EX-1 said 'Chrome paints and raises in that order' with no order named inside the criterion."
+disposition = "fix-now"
+response = "Header count corrected and EX-1 now says 'in the plan's child order (PHASE-01/EX-5)'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Header count corrected and EX-1 now says 'in the plan's child order (PHASE-01/EX-5)'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against plan.toml and the ledger: the cited criterion carries the quoted clause, and the coverage cross-check is now clean in both directions."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
