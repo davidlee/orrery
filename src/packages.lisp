@@ -42,8 +42,8 @@ caller-owned memory, shared memory, and statx."))
    #:style #:make-style #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-title-bars #:style-tab-focused
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
-   #:style-bar-active #:style-bar-inactive #:style-font-family
-   #:style-font-size
+   #:style-bar-active #:style-bar-inactive #:style-bar-border
+   #:style-font-family #:style-font-size
    #:style-selection-width #:style-selection-colour #:style-float-offset
    #:style-float-margin #:style-float-shadow
    #:colour #:gap-shares #:reserved-width #:rings-width #:style-with
@@ -178,7 +178,6 @@ caller-owned memory, shared memory, and statx."))
    #:invalid-placements #:invalid-placements-rule #:active-child #:recent-window
    #:leaf-placement #:make-chrome-item #:chrome-item-p
    #:placed-bars #:bar-tab-steps #:placed-bar-bar #:placed-bar-box
-   #:outer-band
    #:make-key #:key-p #:make-button #:button-p
    #:invalid-key-text #:invalid-key-token
    #:invalid-key-reason #:keymap-p
@@ -506,8 +505,8 @@ mailbox and gate locks."))
    #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-title-bars #:style-tab-focused
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
-   #:style-bar-active #:style-bar-inactive #:style-font-family
-   #:style-font-size
+   #:style-bar-active #:style-bar-inactive #:style-bar-border
+   #:style-font-family #:style-font-size
    #:style-selection-width #:style-selection-colour
    ;; reading a rule's children and a plan, and moving edges
    #:child-item #:child-weight #:container-rule #:container-children

@@ -298,21 +298,29 @@ before (top, left) or after (right, bottom), plus the reserved ring width."
     (let ((ring (reserved-width style)))
       (values (+ before ring) (+ after ring) (+ after ring) (+ before ring)))))
 
-(defun leaf-placement (rect visible-p style)
+(defun leaf-placement (rect visible-p style &key barred-p)
   "The placement of a window given its tile RECT: rounded by round-rect, then
 inset by LEAF-INSETS, whole pixels (the floor share left and top, the ceiling
-share right and bottom). Visible when VISIBLE-P and the result has area; a
-hidden placement keeps the inset rect."
-  (let ((inset (multiple-value-call #'inset-rect (round-rect rect)
-                                    (leaf-insets style))))
+share right and bottom). A BARRED-P window has its own bar on RECT's top edge,
+and a bar already separates it from its neighbours, so its placement is the
+tile: no gap and no reserved ring is taken from it, and its client fills what
+its bar leaves. Visible when VISIBLE-P and the result has area; a hidden
+placement keeps the inset rect."
+  (let* ((rounded (round-rect rect))
+         (inset (if barred-p
+                    rounded
+                    (multiple-value-call #'inset-rect rounded
+                                         (leaf-insets style)))))
     (placement inset (and visible-p (has-area-p inset)))))
 
-(defun leaf-outset (rect style)
+(defun leaf-outset (rect style &key barred-p)
   "RECT grown by the four amounts of LEAF-INSETS: the tile a placement RECT was
 made from, the inverse of the inset inside LEAF-PLACEMENT. Whole pixels for an
-integer placement."
-  (multiple-value-bind (top right bottom left) (leaf-insets style)
-    (inset-rect rect (- top) (- right) (- bottom) (- left))))
+integer placement. A BARRED-P placement was not inset, so RECT is its tile."
+  (if barred-p
+      rect
+      (multiple-value-bind (top right bottom left) (leaf-insets style)
+        (inset-rect rect (- top) (- right) (- bottom) (- left)))))
 
 (defun border-box (window-rect style)
   "WINDOW-RECT grown by STYLE's reserved ring width on every side. A window
@@ -474,7 +482,8 @@ a rule's or a reserve's result cannot be used."
                                (leaf-placement (or content rect)
                                                (content-visible-p visible-p
                                                                   request)
-                                               style))
+                                               style
+                                               :barred-p (not (null reserve))))
                          windows)
                    (values (and visible-p reserve
                                 (bar (bar-request-kind request) window
@@ -982,7 +991,7 @@ any reserve."
                                (- (rect-height padded-rect)
                                   (rect-height (bar-reserve bar))))
                          padded-rect)
-                      t style)))
+                      t style :barred-p (not (null bar)))))
 
 (defun show-zoom (plan requested-p output-rect)
   "PLAN, a rule plan, with the zoom of its active occurrence applied, a tile or
