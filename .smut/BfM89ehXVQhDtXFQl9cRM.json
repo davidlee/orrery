@@ -1,0 +1,20 @@
+{
+  "smut_id": "c-save-format-cheap",
+  "adjudication": "user, 2026-12-09: 'never say never', but persistence across restarts has little value for its cost; not part of the ideal as now believed. Not a decision against IDE-014.",
+  "body": "Of the four things the RFC's criterion calls expensive later, the save format costs one fresh start per change. It would become expensive only under persistence across restart (IDE-014).",
+  "claimant": "claude-fable-5-2 (session 2026-12-09, composition and T4/T5/T7)",
+  "evidence": [
+    {
+      "smut_id": "e-restart-format"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "q-composition-rfc003"
+    }
+  ],
+  "ruling-kind": "current (the cost) and ideal (persistence)",
+  "status": "agreed",
+  "title": "The save format is cheap to change today",
+  "type": "claim"
+}

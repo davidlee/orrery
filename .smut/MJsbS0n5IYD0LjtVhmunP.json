@@ -1,12 +1,15 @@
 {
   "smut_id": "q-test-increment",
+  "backlog": "IMP-125, IMP-126",
   "body": "The simulated-compositor harness exists and five headless suites drive the real code, so the gap is narrower than the review assumed: recorded transcript replay and fault injection are absent, metamorphic properties are unexplored, mutation testing is a backlog item. Fault injection has no meaning before T5 has a contract to verify.",
   "part-of": [
     {
       "smut_id": "graph-index"
     }
   ],
-  "status": "open",
+  "ruling": "user, 2026-12-09: fault injection lands inside IMP-123 and IMP-124; a totality property (IMP-125); there-and-back properties (IMP-126); transcript replay and mutation testing deferred.",
+  "ruling-kind": "path",
+  "status": "closed",
   "tension": "T7",
   "title": "What is the test strategy's next increment?",
   "type": "question"

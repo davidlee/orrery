@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-t5-timing",
+  "body": "Flat and master-stack roots: about 2 us at 10 windows, 22 us at 100. Nested to depth 5: 158 us at 100. Three to twenty-five times the edit before it. One fast machine, the model's evaluate only, zero style, shipped rules. The delegate's first table ran two columns together and read 100 times high; corrected and re-run by hand.",
+  "method": "run",
+  "part-of": [
+    {
+      "smut_id": "q-failure-timing"
+    }
+  ],
+  "title": "evaluate costs at most 0.16 ms at 100 windows",
+  "type": "evidence",
+  "where": ".doctrine/rfc/004/rfc-004-t5-timing.lisp (run 2026-12-09)"
+}

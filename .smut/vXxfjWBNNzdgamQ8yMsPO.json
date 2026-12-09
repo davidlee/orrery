@@ -1,0 +1,25 @@
+{
+  "smut_id": "c-058-is-two-changes",
+  "adjudication": "user, 2026-12-09: IMP-058 changes naming only; DEC-069 and DEC-083 stand.",
+  "body": "The eq tree does two jobs in DEC-069: it says which tree, and that nothing was edited. An id does the first. The lifetime rule is IDE-028.",
+  "claimant": "claude-fable-5-2 (session 2026-12-09, composition and T4/T5/T7)",
+  "disputes": [
+    {
+      "smut_id": "c-058-changes-behaviour"
+    }
+  ],
+  "evidence": [
+    {
+      "smut_id": "e-selection-enumeration"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "q-selection-identity"
+    }
+  ],
+  "ruling-kind": "path",
+  "status": "agreed",
+  "title": "Naming and lifetime are separable; IMP-058 is naming only",
+  "type": "claim"
+}

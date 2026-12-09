@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-restart-format",
+  "body": "'starting fresh' on a format mismatch; the file lives in the runtime directory and is refused when it is from another river session. No migration exists.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-composition-rfc003"
+    }
+  ],
+  "title": "A restart file of another format number is discarded",
+  "type": "evidence",
+  "where": "src/session/restart-state.lisp:111, :115"
+}

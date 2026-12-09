@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-dec-032-pays",
+  "body": "DEC-032: 'one extra evaluation per plan-reading command'. The drags and the float toggle do the same.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-failure-timing"
+    }
+  ],
+  "title": "focus and group already evaluate a fresh plan per press",
+  "type": "evidence",
+  "where": "src/commands/commands.lisp:520; src/wm/drag.lisp:119, :184; src/wm/context.lisp:289"
+}

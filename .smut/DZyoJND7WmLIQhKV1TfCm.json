@@ -1,0 +1,20 @@
+{
+  "smut_id": "c-order-with-rfc003",
+  "adjudication": "user, 2026-12-09: both placements agreed.",
+  "body": "IMP-113 changes which tree a selection resolves against and IMP-093 gives a cell several, so the selection is named by id between them. move-to-context's detach-only branch is silent and IMP-114 makes it the mechanism of pinning, so it returns a stop first (IMP-122).",
+  "claimant": "claude-fable-5-2 (session 2026-12-09, composition and T4/T5/T7)",
+  "evidence": [
+    {
+      "smut_id": "e-audit-s5"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "q-composition-rfc003"
+    }
+  ],
+  "ruling-kind": "path",
+  "status": "agreed",
+  "title": "IMP-058 rides after IMP-113; move-to-context gets a stop before IMP-114",
+  "type": "claim"
+}

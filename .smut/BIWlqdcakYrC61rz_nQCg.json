@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-audit-s5",
+  "body": "Rows 5 and 6: focus-sibling, change-selection, edit-through-seat-selection infer 'tree := current cell's tree'; the selection's 'anchor is a bare tree'. Row 15: move-to-context and its siblings. move is not in section 5. Gathered by a delegate, rows checked by hand.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-composition-rfc003"
+    }
+  ],
+  "title": "RFC-003's identity audit, section 5, names the same sites",
+  "type": "evidence",
+  "where": ".doctrine/rfc/003/rfc-003-identity-audit.md:183-206"
+}

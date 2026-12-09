@@ -1,0 +1,20 @@
+{
+  "smut_id": "c-totality-gap",
+  "adjudication": "user, 2026-12-09: agreed; IMP-125 and IMP-126 filed.",
+  "body": "Ranked above the there-and-back properties, which restate what examples cover.",
+  "claimant": "claude-fable-5-2 (session 2026-12-09, composition and T4/T5/T7)",
+  "evidence": [
+    {
+      "smut_id": "e-iss029-crash"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "q-test-increment"
+    }
+  ],
+  "ruling-kind": "path",
+  "status": "agreed",
+  "title": "No property says an operation never signals for any generated tree and subject",
+  "type": "claim"
+}

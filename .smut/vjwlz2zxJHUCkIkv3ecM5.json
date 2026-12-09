@@ -1,0 +1,19 @@
+{
+  "smut_id": "c-selection-marks-cluster",
+  "adjudication": "user, 2026-12-09: agreed; T4 closed on it.",
+  "body": "Kills 'both identities now'. An occurrence identity has no consumer until one container is realised twice.",
+  "claimant": "claude-fable-5-2 (session 2026-12-09, composition and T4/T5/T7)",
+  "evidence": [
+    {
+      "smut_id": "e-selection-enumeration"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "q-selection-identity"
+    }
+  ],
+  "status": "agreed",
+  "title": "The marks cluster: one identity suffices today, and it is structural",
+  "type": "claim"
+}

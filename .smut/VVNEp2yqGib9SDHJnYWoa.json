@@ -1,0 +1,14 @@
+{
+  "smut_id": "q-composition-rfc003",
+  "backlog": "IMP-113, IMP-058, IMP-093, IMP-122, IMP-114",
+  "body": "Six touchpoints classed as same code, same stored format or same idea only, in rfc-004.md. Order agreed for two placements: IMP-113 -> IMP-058 -> IMP-093 -> IMP-122 -> IMP-114 -> IDE-024. T1+T2 and T10 have no order against RFC-003 until IDE-024 is scheduled. SL-025 scopes IMP-113.",
+  "idea": "IDE-024",
+  "part-of": [
+    {
+      "smut_id": "graph-index"
+    }
+  ],
+  "status": "narrowed",
+  "title": "How does RFC-004 compose and sequence with RFC-003?",
+  "type": "question"
+}

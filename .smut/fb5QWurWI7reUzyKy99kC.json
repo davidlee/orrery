@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-iss029-crash",
+  "body": "tree-move on a container holding every window called normalise on a nil from wrap-root. The move generator's subject is always a window (random-move picks by index).",
+  "method": "conversation",
+  "part-of": [
+    {
+      "smut_id": "q-test-increment"
+    }
+  ],
+  "title": "ISS-029's fix passed its tests and left a crash",
+  "type": "evidence",
+  "where": "QUOTIENT-META.md, 2026-12-09; t/properties.lisp:184"
+}

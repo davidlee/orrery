@@ -1,0 +1,13 @@
+{
+  "smut_id": "c-058-changes-behaviour",
+  "body": "Read the drops as accidents. They are decided: DEC-069 voids on a changed tree, DEC-083 on a focus change, CPT-005 names void as the policy. Kept as a record of the error: the decision records were not searched first, the same error the T9 audit made.",
+  "claimant": "claude-fable-5-2 (session 2026-12-09, composition and T4/T5/T7)",
+  "part-of": [
+    {
+      "smut_id": "q-selection-identity"
+    }
+  ],
+  "status": "refuted",
+  "title": "IMP-058 changes behaviour: a selection survives edits that now drop it",
+  "type": "claim"
+}

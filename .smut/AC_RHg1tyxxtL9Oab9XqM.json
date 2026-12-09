@@ -1,0 +1,23 @@
+{
+  "smut_id": "c-gate-affordable",
+  "adjudication": "user, 2026-12-09: a rule or param change that breaks evaluation is refused.",
+  "body": "Kills 'a gate is unaffordable'.",
+  "claimant": "claude-fable-5-2 (session 2026-12-09, composition and T4/T5/T7)",
+  "evidence": [
+    {
+      "smut_id": "e-t5-timing"
+    },
+    {
+      "smut_id": "e-dec-032-pays"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "q-failure-timing"
+    }
+  ],
+  "ruling-kind": "ideal",
+  "status": "agreed",
+  "title": "The edit path can afford an evaluation, so 'reject the triggering edit' is available",
+  "type": "claim"
+}

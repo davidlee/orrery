@@ -1,12 +1,16 @@
 {
   "smut_id": "q-selection-identity",
+  "backlog": "IMP-058",
   "body": "Today a seat selection is (window, levels, tree, history), occurrence-keyed by tree identity, resolving by nthcdr. An outlined container can be selected by identity, but only when it lies on some window's lineage. Editing needs an identity that survives the edit; interacting needs an occurrence; keeping a selection across an edit needs a third. Closeable by enumerating the verbs that take a selection.",
+  "idea": "IDE-024, IDE-028",
   "part-of": [
     {
       "smut_id": "graph-index"
     }
   ],
-  "status": "open",
+  "ruling": "user, 2026-12-09: a selection's identity is structural, a container id within the tree being edited; an occurrence identity is added when one container can be realised twice (IDE-024), not before.",
+  "ruling-kind": "current and path",
+  "status": "closed",
   "tension": "T4",
   "title": "Which identity does a selection need: structural, occurrence, or both per operation?",
   "type": "question"

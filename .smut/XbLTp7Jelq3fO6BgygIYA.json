@@ -1,12 +1,15 @@
 {
   "smut_id": "q-failure-timing",
+  "backlog": "IMP-123, IMP-124",
   "body": "Evaluation is on the publish path, so a bad rule is found after the edit that caused it and 'reject the edit' is unavailable today. Four recovery policies, of which only the empty cell exists. A gate at config and rule changes plus containment at publish is the leaning; the open question is what eager evaluation costs on the edit path.",
   "part-of": [
     {
       "smut_id": "graph-index"
     }
   ],
-  "status": "open",
+  "ruling": "user, 2026-12-09: validation is a gate and a repair. A rule or param change that breaks evaluation is refused (IMP-123); a failure no edit caused is contained per container by a fallback rule and the plan carries the failure (IMP-124).",
+  "ruling-kind": "ideal",
+  "status": "closed",
   "tension": "T5",
   "title": "When is a plan evaluated, and what happens to live windows when it fails?",
   "type": "question"

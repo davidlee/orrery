@@ -1,0 +1,15 @@
+{
+  "smut_id": "c-last-good-plan-dead",
+  "adjudication": "user, 2026-12-09: a failing rule's container takes a fallback rule and the plan records the failure.",
+  "body": "Once the gate exists, what is left is a window arriving or closing, an area change, a rule redefined. After an arrival the old plan lacks the window; after a close it holds a dead one. Inference from the code's shape, not run. It was this tension's own leaning.",
+  "claimant": "claude-fable-5-2 (session 2026-12-09, composition and T4/T5/T7)",
+  "part-of": [
+    {
+      "smut_id": "q-failure-timing"
+    }
+  ],
+  "ruling-kind": "ideal",
+  "status": "agreed",
+  "title": "'Last known good plan' is wrong for the failures a gate leaves",
+  "type": "claim"
+}
