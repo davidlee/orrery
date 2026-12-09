@@ -10,6 +10,20 @@ Kept as the run goes: a fresh agent and the harvest read this, not the chat.
   worktree's working copy is still a child of the previous main, so it sees
   these files once it moves onto main.
 
+## Step 1 in config, not in the workspace
+
+Step 1 (the style value) is being tried in the user's config first:
+`~/.config/orrery/init.lisp` has `float-shadow`, a REPL handle that sets
+`:float-shadow` through `set-style` with opacity as a real. No source change,
+so nothing to hot-load; the look is judged in the live session.
+
+- The shipped look is close to invisible: two layers at 3 and 6, each
+  `#00000014` (about 8% alpha), stacking to about 15% in the inner 3 px. The
+  user did not notice floats had a shadow until looking for it. Whatever the
+  slice lands must be seen at a glance.
+- Gaps the config cannot cross, which the sketch already names: x and y offsets
+  of their own (D3) and a colour per layer (D2).
+
 ## What the code corrected
 
 ## What reading the source changed
