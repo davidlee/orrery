@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-four-ops",
+  "body": "move wraps the root when nothing has a place; focus is geometric, same layer, no wrap; split stores a hint consulted at manage time; group needs a neighbour and refuses a root-only rule.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "move, focus, group and split each resolve a failed premise differently",
+  "type": "evidence",
+  "where": "src/commands/commands.lisp:504-546; src/model/neighbour.lisp:48-55; src/model/direction.lisp:253-269"
+}

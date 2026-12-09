@@ -1,0 +1,7 @@
+{
+  "smut_id": "thread-derived-structure",
+  "body": "Containers whose children are the current extension of a relationship (recency, urgency, zmx state, VCS state, doctrine relations). Needs a trigger when nothing happens, and a legality story for writes through the projection. Expensive, and it lands on T1's territory.",
+  "status": "open",
+  "title": "Derived structure: containers whose membership is a projection",
+  "type": "thread"
+}

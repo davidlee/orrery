@@ -1,0 +1,21 @@
+{
+  "smut_id": "c-cascade-not-composable",
+  "body": "Both assessments reached this independently, and it is the load-bearing claim of T9.",
+  "claimant": "web agent",
+  "evidence": [
+    {
+      "smut_id": "e-tree-move-cascade"
+    },
+    {
+      "smut_id": "e-default-handlers"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "agreed",
+  "title": "The individual decisions are extensible; the composition of decisions is not",
+  "type": "claim"
+}

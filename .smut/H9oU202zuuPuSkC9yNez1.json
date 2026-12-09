@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-command-header",
+  "body": "'Placement is decided in the model (ADR-003): these only gather the inputs and apply the result.'",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "The command layer states that placement is decided in the model",
+  "type": "evidence",
+  "where": "src/commands/commands.lisp:3-9"
+}

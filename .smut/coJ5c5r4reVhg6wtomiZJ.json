@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-manage-arranges",
+  "body": "A sequence drains the mailbox, reaps, adopts, tidies, reconciles bindings, then arranges, which replans each cell. Re-evaluation is therefore free when something happens.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-observation-model"
+    }
+  ],
+  "title": "Every manage sequence replans and arranges",
+  "type": "evidence",
+  "where": "src/wm/wm.lisp:324-330; cell.lisp:263-277"
+}

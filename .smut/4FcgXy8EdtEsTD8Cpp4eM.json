@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-entry-policy-devvar",
+  "body": "*entry-policy* (:after-recent or :last) decides where a carried window lands among children, judged by the invoking seat's focus history. Exported, so a config can set it today; the only existing precedent for a policy value.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-cascade-ownership"
+    }
+  ],
+  "title": "A placement policy is a defvar in the command layer",
+  "type": "evidence",
+  "where": "src/commands/commands.lisp:30-35; exported at src/packages.lisp:432"
+}

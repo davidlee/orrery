@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-wrap-root-traits",
+  "body": "wrap-root asks the root's rule for an axis, refuses when SIDE runs along it, and refuses a root-only rule. So outcome admissibility is already rule-consulted, just not composable.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "The one structural outcome already consults the rule's traits",
+  "type": "evidence",
+  "where": "src/model/direction.lisp:253-269"
+}

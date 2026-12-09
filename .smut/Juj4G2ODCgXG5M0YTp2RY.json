@@ -1,0 +1,12 @@
+{
+  "smut_id": "q-cascade-ownership",
+  "body": "One function holds an 'or' of three outcomes then normalise. The outcomes exist as code paths and are not values, so 'refuse instead of wrapping' is not expressible. Cheapest experiment available today: *entry-policy* is already an exported special variable, so try to express the cascade as one such value and see whether focus, group and split fold into the same enumeration. A negative result is the informative one.",
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "open",
+  "title": "Where does move's outcome cascade live, and may config change it?",
+  "type": "question"
+}

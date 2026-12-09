@@ -1,0 +1,12 @@
+{
+  "smut_id": "q-view-update",
+  "body": "Moving a window to the front of a recency-ordered container: change the history, override the order, pin it, switch to manual ordering, or refuse? Dragging a terminal out of a doctrine-derived container: change the graph, exclude it from this view, or nothing? Deriving a view is straightforward; interpreting a write to it is a separate policy. Read-only projections are a legitimate first answer.",
+  "part-of": [
+    {
+      "smut_id": "thread-derived-structure"
+    }
+  ],
+  "status": "open",
+  "title": "What does a manual edit to a derived container mean?",
+  "type": "question"
+}

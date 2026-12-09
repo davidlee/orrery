@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-no-trigger",
+  "body": "The only hits are xkb modifier watching. Weak evidence by nature: it establishes that no such mechanism was found by name, not that none exists under another name.",
+  "method": "absence",
+  "part-of": [
+    {
+      "smut_id": "q-observation-model"
+    }
+  ],
+  "title": "No clock and no subscription: nothing requests a sequence when nothing happens",
+  "type": "evidence",
+  "where": "src/wm/*.lisp, src/model/*.lisp (grep for timer, idle, subscribe, poll)"
+}

@@ -1,0 +1,12 @@
+{
+  "smut_id": "q-policy-scopes",
+  "body": "A layout knows local adjacency, insertion, ordering and resize; it does not know whether leaving is desirable, whether another output should be considered, or whether the context permits structural edits. Four scopes proposed: layout, container, context, session. This is a grid with T9's three altitudes, not a second algebra: rules fill the layout column and the other three are the missing rows.",
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "open",
+  "title": "Which scope may decide: layout, container, context, session?",
+  "type": "question"
+}

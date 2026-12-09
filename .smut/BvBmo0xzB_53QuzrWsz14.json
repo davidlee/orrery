@@ -1,0 +1,13 @@
+{
+  "smut_id": "c-observe-not-io",
+  "body": "Preserves determinism and makes external state simulable, which is also what makes T7's fault injection possible at all.",
+  "claimant": "web agent",
+  "part-of": [
+    {
+      "smut_id": "thread-derived-structure"
+    }
+  ],
+  "status": "proposed",
+  "title": "Policies must not perform IO; integrations supply observations against snapshots",
+  "type": "claim"
+}

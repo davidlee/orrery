@@ -1,0 +1,18 @@
+{
+  "smut_id": "c-laws-are-tests",
+  "body": "'A declined operation leaves the model unchanged' is already true and already documented in tree-move's docstring, which is evidence the law is cheap to state and cheap to test.",
+  "claimant": "web agent",
+  "evidence": [
+    {
+      "smut_id": "e-tree-move-cascade"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "title": "Laws over operations are both extension contracts and property tests",
+  "type": "claim"
+}

@@ -1,0 +1,13 @@
+{
+  "smut_id": "q-composition-contract",
+  "body": "A layer preserves, transforms, invalidates or introduces a trait. Test it against the nine existing traits or against SPEC-002's guarantees (partition, non-overlap, visibility, reserve fits); whichever makes the properties shorter is the right vocabulary. The unification worth testing: the transform shape a direction question would need is the same concept as a trait-transforming modifier.",
+  "part-of": [
+    {
+      "smut_id": "thread-rule-composition"
+    }
+  ],
+  "status": "open",
+  "tension": "T3",
+  "title": "How does a composition declare its contract: per trait, or per guarantee?",
+  "type": "question"
+}

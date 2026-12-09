@@ -1,0 +1,8 @@
+{
+  "smut_id": "e-xmonad-layoutclass",
+  "body": "runLayout and handleMessage, with every wrapper seeing every message and no contract or record of who acted. The warning behind the over-abstraction claim.",
+  "method": "report",
+  "title": "XMonad's layout class is two methods and message-based composition",
+  "type": "evidence",
+  "where": ".doctrine/rfc/004/rfc-004-research-xmonad-core.md; rfc-004-research-xmonad-contrib.md section 1"
+}

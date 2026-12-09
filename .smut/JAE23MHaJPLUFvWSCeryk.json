@@ -1,0 +1,13 @@
+{
+  "smut_id": "c-four-scopes",
+  "body": "Better than a flat outcome set because it says who may decide, and it blocks the naive inversion (make every rule answer every command). Reads as a grid with the premise/outcome/admissibility altitudes.",
+  "claimant": "web agent",
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "title": "Policy has four scopes: layout, container, context, session",
+  "type": "claim"
+}

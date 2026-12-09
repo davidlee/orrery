@@ -1,0 +1,26 @@
+{
+  "smut_id": "c-trigger-not-evaluator",
+  "body": "What remains genuinely separate is the legality of a write through a derived view, which belongs with T3's guarantee vocabulary rather than with T9's outcomes. That split keeps T9 cheap.",
+  "claimant": "synthesis",
+  "disputes": [
+    {
+      "smut_id": "c-dynamic-is-separate-joint"
+    }
+  ],
+  "evidence": [
+    {
+      "smut_id": "e-manage-arranges"
+    },
+    {
+      "smut_id": "e-no-trigger"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-derived-structure"
+    }
+  ],
+  "status": "proposed",
+  "title": "Intents and observations may share one evaluator; the new mechanism is the trigger",
+  "type": "claim"
+}

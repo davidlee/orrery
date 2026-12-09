@@ -1,0 +1,8 @@
+{
+  "smut_id": "q-selection-identity",
+  "body": "Today a seat selection is (window, levels, tree, history), occurrence-keyed by tree identity, resolving by nthcdr. An outlined container can be selected by identity, but only when it lies on some window's lineage. Editing needs an identity that survives the edit; interacting needs an occurrence; keeping a selection across an edit needs a third. Closeable by enumerating the verbs that take a selection.",
+  "status": "open",
+  "tension": "T4",
+  "title": "Which identity does a selection need: structural, occurrence, or both per operation?",
+  "type": "question"
+}

@@ -1,0 +1,21 @@
+{
+  "smut_id": "c-policy-knobs-scattered",
+  "body": "Rules (traits), model functions (cascades), command-layer specials (*entry-policy*, the rule cycle and root-only refusal). The entry policy is a placement decision living above the layer that claims to own placement.",
+  "claimant": "author",
+  "evidence": [
+    {
+      "smut_id": "e-entry-policy-devvar"
+    },
+    {
+      "smut_id": "e-command-header"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "agreed",
+  "title": "Policy knobs are scattered across three altitudes",
+  "type": "claim"
+}

@@ -1,0 +1,13 @@
+{
+  "smut_id": "q-rule-identity",
+  "body": "Definition, instance, expression, registry, evaluation. Registry or none: a rule need not exist to be installed. Params: a side table keyed by an expression path, or carried in the expression value. The choice is downstream of T1 and decides what DEC-207's retention is for. Hands the shape to every config author via IMP-105.",
+  "part-of": [
+    {
+      "smut_id": "thread-rule-composition"
+    }
+  ],
+  "status": "open",
+  "tension": "T2",
+  "title": "What is a rule's identity, and where do instance params live?",
+  "type": "question"
+}

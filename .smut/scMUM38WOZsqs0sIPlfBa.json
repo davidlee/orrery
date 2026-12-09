@@ -1,0 +1,7 @@
+{
+  "smut_id": "thread-rule-composition",
+  "body": "RFC-004's identified seam. A rule is a symbol whose traits are trusted and whose params are keyed by name. T1 (layer or node) and T2 (identity and instance params) are one decision; T3 (what a layer does to a rule's contract) follows. Dossier: rfc-004-tensions.md.",
+  "status": "open",
+  "title": "Rule composition: where a policy layer lives",
+  "type": "thread"
+}

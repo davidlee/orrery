@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-attributes-no-consumer",
+  "body": "A merged alist of key strings to strings, arrays or nil, capped at 32 keys and 256-byte values, sorted by key. Nothing reads an attribute to decide placement, order or membership.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-derived-structure"
+    }
+  ],
+  "title": "Window attributes are data with no policy consumer",
+  "type": "evidence",
+  "where": "src/model/attributes.lisp:17-40"
+}

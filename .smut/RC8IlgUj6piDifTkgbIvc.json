@@ -1,0 +1,13 @@
+{
+  "smut_id": "q-derived-structure",
+  "body": "Three composable policies - membership, ordering, arrangement - plus a fourth: how operations against the projection are interpreted. A dynamic container is state-driven membership, which is T1's territory: the node that carries it is structure by definition. Deferred until T1 is settled, and it should not inflate T9.",
+  "part-of": [
+    {
+      "smut_id": "thread-derived-structure"
+    }
+  ],
+  "status": "open",
+  "tension": "T10",
+  "title": "Should a container's membership be a relationship whose current extension is its children?",
+  "type": "question"
+}

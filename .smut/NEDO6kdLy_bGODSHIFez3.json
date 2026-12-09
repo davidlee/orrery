@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-default-handlers",
+  "body": "rule-handler answers the trait slot when set, else default-step, default-beside, default-entry or default-move-edge. That is a default policy already in place.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "Each direction question has a default handler a rule may override",
+  "type": "evidence",
+  "where": "src/model/rule.lisp:68-76; src/model/direction.lisp:43-60"
+}

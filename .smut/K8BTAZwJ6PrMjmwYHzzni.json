@@ -1,0 +1,13 @@
+{
+  "smut_id": "q-op-policy",
+  "body": "The composition of decisions is fixed while individual decisions are extensible. Candidate decomposition: premise (does it apply), outcome (which admissible outcome), admissibility (may this outcome apply here), with the rule answering premise and the policy choosing outcome. Test before designing: six concrete cases across four operations, asking whether each is expressible as premise plus outcome set plus readable state with the command supplying only the primitive.",
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "open",
+  "tension": "T9",
+  "title": "Should an operation construct an intent that a policy interprets, rather than decide its own outcome?",
+  "type": "question"
+}

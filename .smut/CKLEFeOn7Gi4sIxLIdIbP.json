@@ -1,0 +1,21 @@
+{
+  "smut_id": "c-model-owns-cascade",
+  "body": "Corrects the web agent's 'the command still owns the behavioural sequence'. Blast radius matters: the seam is one function, not forty commands.",
+  "claimant": "author",
+  "evidence": [
+    {
+      "smut_id": "e-tree-move-cascade"
+    },
+    {
+      "smut_id": "e-command-header"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "agreed",
+  "title": "The outcome cascade lives in the model, not in the commands",
+  "type": "claim"
+}

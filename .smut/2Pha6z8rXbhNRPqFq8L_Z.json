@@ -1,0 +1,13 @@
+{
+  "smut_id": "q-layer-or-node",
+  "body": "Layer of a rule expression: lineage and selection untouched, but the tree stops naming policy and instance addressing becomes explicit. Tree node: params and identity free, but a level-based selection re-points, :step's immediate parent changes, and normalise must be told not to collapse it. Slot beside the rule: two rule-shaped mechanisms where one would do. Membership compositions are structural either way; only geometry and presentation face the choice.",
+  "part-of": [
+    {
+      "smut_id": "thread-rule-composition"
+    }
+  ],
+  "status": "open",
+  "tension": "T1",
+  "title": "Where does a policy layer live: rule expression, tree node, or a slot beside the rule?",
+  "type": "question"
+}

@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-climb-answer",
+  "body": "The protocol names who answered everywhere and records it nowhere. Corrects an earlier draft of the RFC that claimed the tail was discarded.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-explainability"
+    }
+  ],
+  "title": "climb-answer returns its respondent and every caller keeps the tail",
+  "type": "evidence",
+  "where": "src/model/tree.lisp:226-238; resize.lisp:134; direction.lisp:240; drag.lisp:121"
+}

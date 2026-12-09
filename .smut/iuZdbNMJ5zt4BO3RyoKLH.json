@@ -1,0 +1,12 @@
+{
+  "smut_id": "q-observation-model",
+  "body": "An intent and an observed fact are not interchangeable but may both lead to policy evaluation against a snapshot. Policies should not perform IO, so integrations supply observations and the run stays deterministic and simulable. The genuinely new mechanism is not the evaluator but the trigger: continuous, event-driven, or explicit refresh.",
+  "part-of": [
+    {
+      "smut_id": "thread-derived-structure"
+    }
+  ],
+  "status": "open",
+  "title": "Do intents and observations share one evaluator, and who triggers evaluation?",
+  "type": "question"
+}

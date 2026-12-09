@@ -1,0 +1,13 @@
+{
+  "smut_id": "c-dynamic-is-separate-joint",
+  "body": "Half right. Evaluating per manage sequence is free and the evaluator is shared; what is missing is a trigger when nothing happens. So the joints differ in the trigger and in the legality of writes through a projection, not in the evaluation.",
+  "claimant": "author",
+  "part-of": [
+    {
+      "smut_id": "thread-derived-structure"
+    }
+  ],
+  "status": "refuted",
+  "title": "Dynamic, state-driven structure is a different joint from operation policy",
+  "type": "claim"
+}

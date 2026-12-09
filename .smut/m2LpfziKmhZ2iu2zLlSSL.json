@@ -1,0 +1,21 @@
+{
+  "smut_id": "c-direction-algebra-exists",
+  "body": "Four questions, asked of the container, climbed, answered by the rule or by a default handler, with the respondent's tail returned. Roughly fifteen lines. What it lacks is an outcome vocabulary, not an algebra.",
+  "claimant": "author",
+  "evidence": [
+    {
+      "smut_id": "e-default-handlers"
+    },
+    {
+      "smut_id": "e-climb-answer"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "agreed",
+  "title": "A small policy engine already exists for direction, with defaults a rule may override",
+  "type": "claim"
+}

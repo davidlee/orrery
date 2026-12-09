@@ -1,0 +1,18 @@
+{
+  "smut_id": "c-family-table-premature",
+  "body": "Disputes the proposal's own family table (seven families, about five verbs each) by its own advice to derive the abstraction from the operands. Recorded against a claim the same author made, not against the scopes claim itself; kept separate so the disagreement is about vocabulary size, not about who decides.",
+  "claimant": "author",
+  "disputes": [
+    {
+      "smut_id": "c-four-scopes"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "title": "A seven-family operation inventory is premature before the operands are known",
+  "type": "claim"
+}

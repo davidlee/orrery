@@ -1,0 +1,13 @@
+{
+  "smut_id": "c-view-update-problem",
+  "body": "Not raised by the author's assessment and not yet examined here. It is the sharpest unexamined question in the pair of reports: it decides whether dynamic containers are read-only, overridable, or authoritative.",
+  "claimant": "web agent",
+  "part-of": [
+    {
+      "smut_id": "thread-derived-structure"
+    }
+  ],
+  "status": "proposed",
+  "title": "A manual edit to a derived container is a view-update problem with its own policy",
+  "type": "claim"
+}

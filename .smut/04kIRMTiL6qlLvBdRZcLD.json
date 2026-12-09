@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-tree-move-cascade",
+  "body": "The rule's :step handler, else climb-beside, else wrap-root, then one normalise; TREE itself when nothing has a place. The rule may answer :step with a structural rewrite, so the escape hatch exists inside one branch.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-cascade-ownership"
+    }
+  ],
+  "title": "tree-move is an or of step, climb and wrap, then normalise",
+  "type": "evidence",
+  "where": "src/model/direction.lisp:271-300"
+}

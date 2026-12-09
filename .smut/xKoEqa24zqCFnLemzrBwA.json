@@ -1,0 +1,18 @@
+{
+  "smut_id": "c-over-abstraction-risk",
+  "body": "XMonad's layout class is two methods and survived eighteen years. Countermeasure: every policy answer names itself, which T6 needs anyway; an anonymous function as the whole representation of policy is the one shape that kills explainability.",
+  "claimant": "both",
+  "evidence": [
+    {
+      "smut_id": "e-xmonad-layoutclass"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "agreed",
+  "title": "The failure mode is over-abstraction; derive the vocabulary from the cases",
+  "type": "claim"
+}

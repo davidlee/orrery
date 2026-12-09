@@ -1,0 +1,8 @@
+{
+  "smut_id": "q-failure-timing",
+  "body": "Evaluation is on the publish path, so a bad rule is found after the edit that caused it and 'reject the edit' is unavailable today. Four recovery policies, of which only the empty cell exists. A gate at config and rule changes plus containment at publish is the leaning; the open question is what eager evaluation costs on the edit path.",
+  "status": "open",
+  "tension": "T5",
+  "title": "When is a plan evaluated, and what happens to live windows when it fails?",
+  "type": "question"
+}
