@@ -13,8 +13,16 @@
   description = "orrery: tools, for dev-envs";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+  inputs.smut = {
+    url = "github:davidlee/smut";
+    inputs.nixpkgs.follows = "nixpkgs";
+  };
 
-  outputs = {nixpkgs, ...}: let
+  outputs = {
+    nixpkgs,
+    smut,
+    ...
+  }: let
     # A river WM is Linux-only.
     systems = ["x86_64-linux" "aarch64-linux"];
     forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
@@ -65,6 +73,7 @@
     # shells use the host's install (DEC-128).
     tools = pkgs:
       [(sbcl pkgs) (orreryRun pkgs)]
+      ++ [smut.packages.${pkgs.stdenv.hostPlatform.system}.default]
       ++ (with pkgs; [
         just
         (river pkgs) # nested compositor for development; share/river-protocols
