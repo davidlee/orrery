@@ -1528,3 +1528,147 @@ a mode with a pending switch over that history: it previews b, and that is sent.
                     (rwm:river-seat-v1-window-interaction
                      proxy (make-instance 'rwm:river-window-v1)))))
         "a stranger posted work")))
+
+(test river-seat-shell-surface-interaction-only-posts
+  (let* ((proxy (make-instance 'rwm:river-seat-v1))
+         (seat (make-seat proxy))
+         (wm (make-test-wm :seats (list seat)))
+         (surface :strip-surface))
+    (let ((message (posted-message-of
+                    wm (lambda ()
+                         (rwm:river-seat-v1-shell-surface-interaction proxy surface)))))
+      (is (null (seat-shell-interaction seat)) "the handler acted on the WM thread")
+      (when (functionp message)
+        (funcall message)
+        (is (eq surface (seat-shell-interaction seat)))))
+    ;; a seat the WM does not hold posts nothing
+    (is (null (posted-by-river
+               wm (lambda ()
+                    (rwm:river-seat-v1-shell-surface-interaction
+                     (make-instance 'rwm:river-seat-v1) surface))))
+        "a stranger's press posted work")))
+
+(test a-second-interaction-before-manage-replaces-the-first
+  ;; river hit tests each press and reports it, and two may arrive between one
+  ;; manage step and the next -- a touch delivers one with no pointer motion and
+  ;; no button state the handler could read. The latch keeps the last, so the
+  ;; later strip opens and the earlier stays folded.
+  (let* ((wm (click-wm))
+         (seat (first (wm-seats wm)))
+         (cell (current-cell wm))
+         (a (window-in wm 'a))
+         (b (window-in wm 'b))
+         (proxy (setf (seat-proxy seat) (make-instance 'rwm:river-seat-v1))))
+    (a-live-surface wm (list :bar :child 'a) :role-a (a-strip-item a a cell))
+    (a-live-surface wm (list :bar :child 'b) :role-b (a-strip-item b b cell))
+    (dolist (message (posted-by-river
+                      wm (lambda ()
+                           (rwm:river-seat-v1-shell-surface-interaction proxy :role-a)
+                           (rwm:river-seat-v1-shell-surface-interaction proxy :role-b))))
+      (when (functionp message) (funcall message)))
+    (is (eq :role-b (seat-shell-interaction seat)) "the earlier press stayed latched")
+    (let ((*wm* wm)) (press-strips wm))
+    (is (eq 'b (focus-name wm)) "the earlier strip took the press")))
+
+;;; A press on a folded strip (SL-024, EX-2, EX-3). River hit tests the frame on
+;;; screen and names the shell surface, so the WM resolves the name against its
+;;; live table, checks the press still holds in the current cell, and takes the
+;;; focus the strip stands for. A press on any other chrome resolves to no
+;;; press at all.
+
+(defun a-strip-item (window subject cell &key (key (list :bar :child window)))
+  "A folded strip item of WINDOW inside SUBJECT, drawn from CELL."
+  (make-chrome-item :key key :origin (list :screen 0 0) :width 10 :height 10
+                    :picture '()
+                    :activation (make-strip-activation :window window
+                                                       :subject subject :cell cell)))
+
+(defun a-live-surface (wm key role item)
+  "WM's live chrome table holding a surface of ROLE showing ITEM under KEY."
+  (setf (gethash key (wm-chrome wm))
+        (make-chrome-surface :role role :item item :surface :surface)))
+
+(defun pressed-strip (wm role &key (seat (first (wm-seats wm))))
+  "The focus requests one PRESS-STRIPS of WM makes, its only seat's recorded
+press on ROLE, after the focus already sent is read."
+  (focus-sent wm)
+  (setf (seat-shell-interaction seat) role)
+  (let ((*wm* wm))
+    (press-strips wm))
+  (focus-sent wm))
+
+(test a-press-on-a-live-strip-focuses-the-window-it-stands-for
+  (let* ((wm (click-wm))                        ; a b c, focused on c
+         (seat (first (wm-seats wm)))
+         (cell (current-cell wm))
+         (role :strip-role)
+         (a (window-in wm 'a)))
+    (a-live-surface wm (list :bar :child 'a) role (a-strip-item a a cell))
+    (is (equal '((:focus :seat a)) (pressed-strip wm role)))
+    (is (eq 'a (focus-name wm)))
+    (is (null (seat-shell-interaction seat)) "the press stayed recorded")
+    (is (null (focus-sent wm)) "the press was acted on twice")))
+
+(test a-press-on-a-surface-no-longer-live-focuses-nothing
+  ;; the surface was destroyed after the plan was drawn, so the name river
+  ;; reports resolves to nothing
+  (let* ((wm (click-wm))
+         (cell (current-cell wm))
+         (a (window-in wm 'a)))
+    (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item a a cell))
+    (is (null (pressed-strip wm :another-role)))))
+
+(test a-press-on-a-surface-that-takes-none-focuses-nothing
+  ;; a tab bar: river reports its press only while it takes one, and it takes
+  ;; none
+  (let* ((wm (click-wm))
+         (role :bar-role))
+    (a-live-surface wm (list :bar 0) role
+                    (make-chrome-item :key (list :bar 0) :origin (list :screen 0 0)
+                                      :width 10 :height 10 :picture '()))
+    (is (null (pressed-strip wm role)))))
+
+(test a-press-drawn-from-another-cell-focuses-nothing
+  ;; the strip still names its window, but the cell it was drawn from is no
+  ;; longer the one showing
+  (let* ((wm (click-wm))
+         (cell (current-cell wm))
+         (a (window-in wm 'a)))
+    (a-live-surface wm (list :bar :child 'a) :strip-role
+                    (a-strip-item a a :another-cell))
+    (is (null (pressed-strip wm :strip-role)))
+    (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item a a cell))
+    (is (equal '((:focus :seat a)) (pressed-strip wm :strip-role))
+        "the same strip drawn from the current cell takes its press")))
+
+(test a-press-whose-window-left-its-subject-focuses-nothing
+  ;; the subject is the window itself and the strip names another: a window
+  ;; moved out of a folded container leaves its strip stale
+  (let* ((wm (click-wm))
+         (cell (current-cell wm))
+         (a (window-in wm 'a))
+         (b (window-in wm 'b)))
+    (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item b a cell))
+    (is (null (pressed-strip wm :strip-role)))))
+
+(test a-press-whose-subject-left-the-cell-focuses-nothing
+  ;; the subject left the cell -- closed, or moved to another context -- so
+  ;; nothing it holds can be focused here
+  (let* ((wm (click-wm))
+         (cell (current-cell wm))
+         (gone (adopted-window 'gone :gone-node)))
+    (a-live-surface wm (list :bar :child 'gone) :strip-role
+                    (a-strip-item gone gone cell))
+    (is (null (pressed-strip wm :strip-role)))))
+
+(test a-press-a-seat-that-is-not-the-primary-holds-focuses-nothing
+  ;; the recording is consumed either way, so no press is acted on twice
+  (let* ((wm (click-wm))
+         (second (make-seat :second))
+         (cell (current-cell wm))
+         (a (window-in wm 'a)))
+    (setf (wm-seats wm) (append (wm-seats wm) (list second)))
+    (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item a a cell))
+    (is (null (pressed-strip wm :strip-role :seat second)))
+    (is (null (seat-shell-interaction second)))
+    (is (eq 'c (focus-name wm)) "the press moved the focus")))

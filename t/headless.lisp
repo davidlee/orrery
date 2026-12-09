@@ -293,12 +293,14 @@ show it."
 ;;; what river sends a bindings-seat: the modifier bits of each modifiers_update
 ;;; (OBSERVER-MODIFIERS, newest first) and how many ate_unbound_key events came
 ;;; (OBSERVER-EATEN-COUNT); each window_interaction's window proxy
-;;; (OBSERVED-INTERACTIONS, oldest first); each drag event river sends and each
-;;; manage_start, in one ordered record (OBSERVER-EVENTS, newest first, which
-;;; OBSERVED-SEQUENCES groups into finished sequences); and whether river sent
-;;; finished, which ends a graceful stop (OBSERVER-FINISHED). The test thread
-;;; reads the record under its lock, which asks river for nothing. The methods
-;;; stay defined but record only while an observer is installed.
+;;; (OBSERVED-INTERACTIONS, oldest first), each shell surface_interaction's
+;;; surface proxy (OBSERVED-SURFACE-INTERACTIONS, oldest first); each drag event
+;;; river sends and each manage_start, in one ordered record (OBSERVER-EVENTS,
+;;; newest first, which OBSERVED-SEQUENCES groups into finished sequences); and
+;;; whether river sent finished, which ends a graceful stop (OBSERVER-FINISHED).
+;;; The test thread reads the record under its lock, which asks river for
+;;; nothing. The methods stay defined but record only while an observer is
+;;; installed.
 
 (defstruct (observer (:constructor make-observer ()))
   (lock (sb-thread:make-mutex :name "orrery test observer"))
@@ -307,6 +309,7 @@ show it."
   (modifiers '())                       ; NEW bits of each modifiers_update, newest first
   (eaten-count 0)                       ; ate_unbound_key events
   (interactions '())                    ; window proxies, newest first
+  (surfaces '())                        ; shell surface proxies, newest first
   (events '())                          ; drag and manage_start events, newest first
   (finished nil))                       ; true once river sent finished
 
@@ -356,6 +359,12 @@ nothing when OBSERVER is NIL."
   (call-observing *observer*
                   (lambda (observer) (push window (observer-interactions observer)))))
 
+(defmethod rwm:river-seat-v1-shell-surface-interaction :after
+    ((proxy rwm:river-seat-v1) surface)
+  (declare (ignore proxy))
+  (call-observing *observer*
+                  (lambda (observer) (push surface (observer-surfaces observer)))))
+
 (defmethod rwm:river-seat-v1-op-delta :after
     ((proxy rwm:river-seat-v1) dx dy)
   (declare (ignore proxy))
@@ -404,6 +413,11 @@ KNOWN; return that proxy, or NIL if none came."
 (defun observed-manage-count ()
   "How many manage sequences have finished since the observer was installed."
   (observed #'observer-manage-count))
+
+(defun observed-surface-interactions ()
+  "The shell surface proxies river reported interacting with since the observer
+was installed, oldest first."
+  (observed (lambda (observer) (reverse (observer-surfaces observer)))))
 
 (defun observed-interactions ()
   "The window proxies river reported interacting with since the observer was

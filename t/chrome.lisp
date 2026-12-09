@@ -373,10 +373,10 @@ transparent unfocused."
   "The label of WINDOW: \"title of \" and its name."
   (format nil "title of ~(~A~)" window))
 
-(defun bars-of (plan &key focused (label-of #'title-of))
-  "The tab bars of PLAN with FOCUSED focused."
+(defun bars-of (plan &key focused (label-of #'title-of) cell)
+  "The tab bars of PLAN with FOCUSED focused, drawn from CELL."
   (chrome-of-kind :bar (desired-chrome plan (reported-sizes plan) label-of
-                                       focused nil)))
+                                       focused nil :cell cell)))
 
 (defun bar-keys (plan)
   "The chrome keys of the tab bars of PLAN, in plan order."
@@ -562,7 +562,10 @@ in COLUMN."
                  (:fill 488 2 2 1 #x222222ff))
                (strip-picture plan 'a :top :focused 'c)))))
 
-;;; Giving way is for descendants that a bar holding them reaches below
+;;; Giving way is for descendants that a bar holding them reaches below. The
+;;; bar-seam is where that edge falls: the row the bar's lower edge reaches,
+;;; which a descendant's first painted row must clear, and which a bar flush with
+;;; that row leaves uncovered.
 
 (test a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge
   ;; The outer reserve is 20 high and the inner one 1: the outer bar is
@@ -1004,6 +1007,59 @@ CONTAINERS."
 
 ;;; Narrow bars
 
+;;; A press on a folded strip (SL-024, EX-1). River hit tests the frame on
+;;; screen, so a strip that takes a press carries the window to focus, the
+;;; subject the WM checks still holds it, and the cell it was drawn from. Only a
+;;; folded strip takes one; everything else orrery draws is passive.
+
+(test a-folded-strip-takes-a-press-on-the-window-it-captions
+  (let* ((plan (request-plan (lambda (rule) (list rule nil 'a)) #'folded-request))
+         (cell (gensym "CELL"))
+         (activation (chrome-item-activation (first (bars-of plan :cell cell)))))
+    (is (eq 'a (strip-activation-window activation)))
+    (is (eq 'a (strip-activation-subject activation)))
+    (is (eq cell (strip-activation-cell activation)))))
+
+(test a-folded-containers-press-names-the-window-its-caption-comes-from
+  ;; the caption of a folded container names its active window, so the press
+  ;; follows the history through the container's own actives
+  (labels ((activation-of (history)
+             (chrome-item-activation
+              (first (bars-of (request-plan (lambda (rule)
+                                              (list rule nil '(tabbed () a b)))
+                                            #'folded-request :containers t
+                                            :history history)
+                              :cell (gensym "CELL"))))))
+    (let ((activation (activation-of '())))
+      (is (eq 'a (strip-activation-window activation)))
+      (is (container-p (strip-activation-subject activation))
+          "the subject is the container, not the window it names"))
+    (is (eq 'b (strip-activation-window (activation-of '(b)))))))
+
+(test a-folded-container-holding-no-window-takes-no-press
+  ;; an empty container captions nothing, so the strip it publishes names no
+  ;; window to focus
+  (let* ((plan (request-plan (lambda (rule) (list rule nil 'a)) #'folded-request))
+         (empty (container 'share-v))
+         (strip (orrery.model::bar :strip empty (rect 0 0 10 10)
+                                   (rect 0 0 10 10) nil)))
+    (is (null (orrery.model::bar-activation plan strip (gensym "CELL"))))))
+
+(test a-strip-drawn-with-no-cell-takes-no-press
+  ;; a plan no cell owns names no cell a press could still be current for
+  (let ((plan (request-plan (lambda (rule) (list rule nil 'a)) #'folded-request)))
+    (is (null (chrome-item-activation (first (bars-of plan)))))))
+
+(test a-title-a-tab-bar-and-a-shadow-take-no-press
+  (let* ((plan (request-plan (lambda (rule) (list rule nil '(tabbed () a b)))
+                             (lambda () (title-request 10)) :containers t))
+         (items (bars-of plan :cell (gensym "CELL"))))
+    (is (= 2 (length items)) "fixture: a title and the tab bar inside it")
+    (is (null (chrome-item-activation (first items))))
+    (is (null (chrome-item-activation (second items))))
+    (is (null (chrome-item-activation
+               (first (shadow-strips-of (shadowed-plan '(3 6)))))))))
+
 ;;; Bar faces. A shared tab bar takes the TAB-* pairs, a title or folded strip
 ;;; the BAR-* pairs, and each state its own pair. BARRED-STYLE's bar pairs are
 ;;; never its tab pairs, so a bar taking the wrong palette reads as a failure.
@@ -1015,9 +1071,9 @@ shared tab bar."
         :key (lambda (placed) (bar-subject (placed-bar-bar placed)))
         :test #'eq))
 
-(defun bar-item-of (plan window &key focused)
-  "The chrome item of WINDOW's bar in PLAN under FOCUSED."
-  (find (orrery.model::child-bar-key window) (bars-of plan :focused focused)
+(defun bar-item-of (plan window &key focused cell)
+  "The chrome item of WINDOW's bar in PLAN under FOCUSED, drawn from CELL."
+  (find (orrery.model::child-bar-key window) (bars-of plan :focused focused :cell cell)
         :key #'chrome-item-key :test #'equal))
 
 (defun personal-steps-of (plan window focused)
@@ -1765,10 +1821,12 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
 ;;; Reconcile (design § Reconcile)
 
 (defun sample-item (key &key (origin (list :screen 0 0)) (width 10) (height 4)
-                          (picture (list (list :fill 0 0 10 4 #xff0000ff))))
-  "A chrome item of KEY whose other parts are fresh values unless given."
+                          (picture (list (list :fill 0 0 10 4 #xff0000ff)))
+                          activation)
+  "A chrome item of KEY whose other parts are fresh values unless given, taking
+the press ACTIVATION when one is given."
   (make-chrome-item :key key :origin origin :width width :height height
-                    :picture picture))
+                    :picture picture :activation activation))
 
 (test a-live-item-that-is-not-desired-is-destroyed
   (let ((old (sample-item '(:bar 0))))
@@ -1804,6 +1862,29 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
                               :origin (list :window 5 -3 -4))))
     (is-chrome-operations `((:move ((:ring 5 :top) (:window 5 -3 -4) 10 4
                                     ((:fill 0 0 10 4 #xff0000ff)))))
+                          (chrome-operations (list live) (list desired)))))
+
+(test a-changed-press-is-content-the-surface-must-draw
+  ;; the same picture, the same place, a different cell: the region the old
+  ;; surface carries no longer answers the press, so the surface draws
+  (let* ((live (sample-item '(:bar :child a)
+                            :activation (orrery.model::make-strip-activation
+                                         :window 'a :subject 'a :cell :before)))
+         (desired (sample-item '(:bar :child a)
+                               :activation (orrery.model::make-strip-activation
+                                            :window 'a :subject 'a :cell :now))))
+    (is-chrome-operations `((:draw ,(chrome-item-form desired)))
+                          (chrome-operations (list live) (list desired)))))
+
+(test an-unchanged-press-on-a-moved-surface-is-still-a-move
+  ;; the press is the same, the place is not: a move, and the region stays
+  (let* ((activation (orrery.model::make-strip-activation
+                      :window 'a :subject 'a :cell :now))
+         (live (sample-item '(:bar :child a) :origin (list :screen 0 0)
+                            :activation activation))
+         (desired (sample-item '(:bar :child a) :origin (list :screen 7 9)
+                               :activation activation)))
+    (is-chrome-operations `((:move ,(chrome-item-form desired)))
                           (chrome-operations (list live) (list desired)))))
 
 (test distinct-items-equal-by-parts-give-nothing
@@ -2172,7 +2253,7 @@ X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
   (let* ((drag (swap-drag-at '(700 . 300) :style (outline-style)))
          (plan (drag-plan drag))
          (root (container-entry-container (first (plan-containers plan))))
-         (items (desired-chrome plan (reported-sizes plan) #'title-of nil root drag)))
+         (items (desired-chrome plan (reported-sizes plan) #'title-of nil root :drag drag)))
     (is (equal '(:selection :selection :selection :selection
                  :grabbed :grabbed :grabbed :grabbed :target :target :target :target)
                (mapcar (lambda (item)
@@ -2188,7 +2269,7 @@ X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
   (let* ((drag (swap-drag-at '(700 . 300) :style (outline-style 0)))
          (plan (drag-plan drag))
          (root (container-entry-container (first (plan-containers plan))))
-         (items (desired-chrome plan (reported-sizes plan) #'title-of nil root drag)))
+         (items (desired-chrome plan (reported-sizes plan) #'title-of nil root :drag drag)))
     (is-chrome (append (swap-frame :grabbed 0 0 500 600)
                        (swap-frame :target 500 0 500 600))
                items)))

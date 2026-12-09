@@ -15,6 +15,7 @@
   (watched 0)                                 ; the mask last sent with modifiers_watch
   (known 0)                                   ; the bits MODIFIERS can vouch for
   (pointer-position nil)                      ; (x . y) global logical, or NIL
+  (shell-interaction nil)                     ; the shell surface river named last, or NIL
   (drag nil)                                  ; a drag, :ending, or NIL
   (eating-p nil)                              ; whether the last eat request was ensure
   (xkb-seat nil)                              ; river_xkb_bindings_seat_v1, or NIL
@@ -104,6 +105,51 @@ USER-FOCUS. Otherwise nothing (DEC-020)."
     (when (and (not (seat-removed-p seat)) (cell-holds-window-p cell window))
       (user-focus seat cell window))))
 
+;;; A press on a strip. River hit tests the frame it has on screen, so a press
+;;; names a shell surface of that frame and nothing else: the live table is what
+;;; resolves it (design § Act on River's chosen surface).
+
+(defun named-chrome-surface (wm role)
+  "The live chrome-surface whose river role is ROLE, or nil: a surface river has
+unmapped takes no press by name."
+  (loop for chrome-surface being the hash-values of (wm-chrome wm)
+        when (eq role (chrome-surface-role chrome-surface))
+          return chrome-surface))
+
+(defun strip-activation-holds-p (activation cell)
+  "Whether ACTIVATION, read off a plan of CELL, still holds in CELL: the window
+it names is its subject or inside it, and that subject is still in the cell's
+tree. A window gone, moved out of its subject or moved out of the cell leaves
+the strip stale."
+  (let ((window (strip-activation-window activation))
+        (subject (strip-activation-subject activation)))
+    (and (or (eq subject window) (inside-p window subject))
+         (inside-p subject (cell-tree cell)))))
+
+(defun press-strip (wm seat role)
+  "Act on a press river reported on ROLE for SEAT: focus the window the strip
+names, by CLICK-FOCUS. An item taking no press, one whose cell is no longer the
+current one and one that no longer holds its window give no focus action."
+  (let* ((chrome-surface (named-chrome-surface wm role))
+         (activation (and chrome-surface
+                          (chrome-item-activation (chrome-surface-item chrome-surface))))
+         (cell (current-cell wm)))
+    (when (and activation
+               (eq cell (strip-activation-cell activation))
+               (strip-activation-holds-p activation cell))
+      (click-focus seat (strip-activation-window activation)))))
+
+(defun press-strips (wm)
+  "Act on the shell surface interactions river reported since the last manage
+sequence: the primary seat's press on a strip focuses what it stands for. A
+press another seat holds is dropped, its own focus being none of orrery's
+business, and the recording is consumed either way, so no press is acted on
+twice."
+  (dolist (seat (wm-seats wm))
+    (let ((role (shiftf (seat-shell-interaction seat) nil)))
+      (when (and role (eq seat (primary-seat wm)))
+        (press-strip wm seat role)))))
+
 (defun remember-window (seat cell window)
   "Add WINDOW in CELL to SEAT's history last when it is not there already,
 leaving the focus alone: an attach to a cell that is not current. Returns
@@ -130,14 +176,15 @@ the next window of its own history in that cell."
           (and (seat-switch seat) (switch-drop (seat-switch seat) predicate)))))
 
 (defun mark-seat-removed (seat)
-  "Record that river removed SEAT: no keymap, no pending switch and no drag.
-The drag slot goes with the seat it would be ended on, so no op_end is sent
-(DEC-120). Reconcile destroys its bindings and REAP-REMOVED-SEATS its proxy
-(DEC-007)."
+  "Record that river removed SEAT: no keymap, no pending switch, no drag and no
+press on a strip still to act on. The drag slot goes with the seat it would be
+ended on, so no op_end is sent (DEC-120). Reconcile destroys its bindings and
+REAP-REMOVED-SEATS its proxy (DEC-007)."
   (setf (seat-removed-p seat) t
         (seat-keymap seat) nil
         (seat-switch seat) nil
-        (seat-drag seat) nil))
+        (seat-drag seat) nil
+        (seat-shell-interaction seat) nil))
 
 (defun primary-seat (wm)
   "The first seat in WM that river has not removed, or NIL."

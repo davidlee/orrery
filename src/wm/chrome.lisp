@@ -225,10 +225,15 @@ from its window, (:screen x y) its node's position."
       (:screen (destructuring-bind (x y) arguments
                  (river-node-v1-set-position (chrome-surface-node chrome-surface) x y))))))
 
-(defun clear-input-region (wm surface)
-  "Give SURFACE an empty input region: pointer and touch pass through it."
+(defun apply-input-region (wm chrome-surface item)
+  "Give CHROME-SURFACE the input region ITEM asks for: the whole surface for a
+folded strip, which takes a press, and an empty one for every other item, so
+pointer and touch pass through it to what lies beneath. Called before the
+surface's commit, so the region and the picture arrive in one transaction."
   (let ((region (wl-compositor-create-region (wm-compositor wm) (make-instance 'wl-region))))
-    (wl-surface-set-input-region surface region)
+    (when (chrome-item-activation item)
+      (wl-region-add region 0 0 (chrome-item-width item) (chrome-item-height item)))
+    (wl-surface-set-input-region (chrome-surface-surface chrome-surface) region)
     (wl-region-destroy region)))
 
 (defun make-decoration (chrome-surface request window)
@@ -242,10 +247,10 @@ get_decoration_above or get_decoration_below. The role goes into its slot."
   "Give CHROME-SURFACE's wl_surface the role ORIGIN needs: a :window item (a ring
 strip) a decoration above its window, keeping its input region, as a ring is
 part of its window; a :window-below item (a shadow strip) a decoration below its
-window; a :screen item (a tab bar, a selection outline strip) a shell surface
-with a node. The last two get an empty input region, so pointer and touch pass
-through them to what lies beneath, set before the surface's first commit. Each
-object goes into its slot as it is made."
+window; a :screen item (a tab bar, a folded strip, a selection outline strip) a
+shell surface with a node. The last two get the input region their item asks
+for, set before the surface's first commit: empty but for a folded strip, which
+takes a press. Each object goes into its slot as it is made."
   (let ((surface (chrome-surface-surface chrome-surface)))
     (ecase (first origin)
       (:window
@@ -254,14 +259,14 @@ object goes into its slot as it is made."
       (:window-below
        (make-decoration chrome-surface #'river-window-v1-get-decoration-below
                         (second origin))
-       (clear-input-region wm surface))
+       (apply-input-region wm chrome-surface (chrome-surface-item chrome-surface)))
       (:screen
        (let ((role (river-window-manager-v1-get-shell-surface
                     (wm-manager wm) (make-instance 'river-shell-surface-v1) surface)))
          (setf (chrome-surface-role chrome-surface) role
                (chrome-surface-node chrome-surface)
                (river-shell-surface-v1-get-node role (make-instance 'river-node-v1))))
-       (clear-input-region wm surface)))))
+       (apply-input-region wm chrome-surface (chrome-surface-item chrome-surface))))))
 
 (defun unmap-chrome (wm chrome-surface)
   "Take CHROME-SURFACE, which no live table entry names, off screen with the
@@ -310,16 +315,40 @@ it."
       (when (buffer-released-p old)
         (free-retired chrome-surface old)))))
 
+(defun takes-press-p (item)
+  "True when ITEM, a chrome item, takes a press: it carries an activation."
+  (and item (chrome-item-activation item) t))
+
+(defun input-region-changed-p (chrome-surface item)
+  "Whether ITEM asks for a different input region than CHROME-SURFACE carries.
+The region is ITEM's box when it takes a press and empty otherwise, so a strip
+that starts or stops taking one changes region, and so does one whose box
+changes size: a fold, a resize, a move of what its tile follows. A move alone
+changes none, the region being surface-local; a press on another window changes
+none either. A surface whose item is unrecorded was given its region when it was
+created, so it needs none."
+  (let ((old (chrome-surface-item chrome-surface)))
+    (cond ((null old) nil)
+          ((not (eq (takes-press-p old) (takes-press-p item)))
+           t)
+          ((takes-press-p item)
+           (not (and (eql (chrome-item-width old) (chrome-item-width item))
+                     (eql (chrome-item-height old) (chrome-item-height item)))))
+          (t nil))))
+
 (defun draw-chrome (wm item)
-  "Show ITEM, whose picture or size changed, on its live chrome-surface: prepare,
-place, emit, replace the buffer, record. On a failure the live item is removed;
-before the commit the new buffer is then freed, after it the surface owns it."
+  "Show ITEM, whose picture, size or press changed, on its live chrome-surface:
+prepare, give it ITEM's input region when that changed, place, emit, replace
+the buffer, record. On a failure the live item is removed; before the commit
+the new buffer is then freed, after it the surface owns it."
   (let* ((key (chrome-item-key item))
          (chrome-surface (gethash key (wm-chrome wm)))
          (buffer nil))
     (on-failure ((unwind-protect (remove-chrome wm key)
                    (when buffer (free-buffer buffer))))
       (setf buffer (prepare-buffer wm item))
+      (when (input-region-changed-p chrome-surface item)
+        (apply-input-region wm chrome-surface item))
       (place-chrome chrome-surface (chrome-item-origin item))
       (emit-buffer chrome-surface buffer (chrome-item-width item) (chrome-item-height item)))
     (on-failure ((remove-chrome wm key))

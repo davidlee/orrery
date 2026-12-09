@@ -183,6 +183,15 @@
     (when (and seat window)
       (post (wm-mailbox *wm*) (lambda () (click-focus seat window))))))
 
+(defmethod river-seat-v1-shell-surface-interaction ((proxy river-seat-v1) surface-proxy)
+  ;; Posts, like window_interaction: a press changes the seat only on the WM
+  ;; thread. River names at most one surface per seat per manage sequence, and
+  ;; the manage sequence resolves the name against the frame it hit tested
+  ;; (PRESS-STRIPS). A proxy no seat holds posts nothing.
+  (let ((seat (seat-of proxy)))
+    (when seat
+      (post (wm-mailbox *wm*) (lambda () (setf (seat-shell-interaction seat) surface-proxy))))))
+
 (defmethod river-seat-v1-op-delta ((proxy river-seat-v1) dx dy)
   ;; Posts, like pointer_position: the drag steps only on the WM thread. A
   ;; proxy no seat holds posts nothing.

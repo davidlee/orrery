@@ -2686,7 +2686,9 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
     (is (plusp still) "~D trials began with the tile in view" still)))
 
 ;;; A camera keeps the tab group one tile (SL-024, EX-5): the switch inside it
-;;; moves neither the camera nor a size, and a zoom of it publishes no bar
+;;; moves neither the camera nor a size, and a zoom of it publishes no bar. Both
+;;; are DEC-034's size-stability, which overlay and tabbed keep: a hidden-tab has
+;;; the visible tab's extent while the camera and a zoom change.
 
 (defun extent-of (plan window)
   "The (width height) PLAN gives the window WINDOW."

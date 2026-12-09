@@ -16,12 +16,33 @@ client, the client being the window as sized by the client itself, or
 its drawing steps in item coordinates, painted in order: (:fill x y width
 height colour), and (:text string x y width height colour family size),
 STRING on one line from the left of its rect, centred vertically and clipped
-to it. Colours are integers #xRRGGBBAA."
+to it. Colours are integers #xRRGGBBAA. ACTIVATION is what a press on it does,
+a STRIP-ACTIVATION, or nil for chrome that takes no press."
   (key nil :read-only t)
   (origin nil :read-only t)
   (width 0 :read-only t)
   (height 0 :read-only t)
-  (picture '() :read-only t))
+  (picture '() :read-only t)
+  (activation nil :read-only t))
+
+(defstruct (strip-activation (:copier nil))
+  "What a press on a folded strip does. WINDOW: the representative window its
+caption names, the one the press focuses. SUBJECT: the window or container
+WINDOW must still belong to, what the WM checks. CELL: the cell the plan it was
+derived from is of, opaque here, so a press is acted on only while that cell is
+the current one."
+  (window nil :read-only t)
+  (subject nil :read-only t)
+  (cell nil :read-only t))
+
+(defun same-strip-activation-p (a b)
+  "Whether strip activations A and B name the same window, subject and cell: the
+same press, so a surface that carries one needs no new one."
+  (or (eq a b)
+      (and a b
+           (eq (strip-activation-window a) (strip-activation-window b))
+           (eq (strip-activation-subject a) (strip-activation-subject b))
+           (eq (strip-activation-cell a) (strip-activation-cell b)))))
 
 ;;; Keys. A key stays a list; read it only through the readers.
 
@@ -615,9 +636,10 @@ CHILD-BAR-KEY of its subject for a title or folded strip."
       (bar-key (container-id (bar-subject bar)))
       (child-bar-key (bar-subject bar))))
 
-(defun bar-item (placed plan label-of focused)
-  "The chrome item of PLACED, a bar of PLAN: keyed by what it is a bar of, and
-focused where its subject is or holds the focused window."
+(defun bar-item (placed plan label-of focused activation)
+  "The chrome item of PLACED, a bar of PLAN: keyed by what it is a bar of,
+focused where its subject is or holds the focused window, and taking the press
+ACTIVATION names."
   (let ((bar (placed-bar-bar placed)))
     (destructuring-bind (x y width height) (placed-bar-box placed)
       (make-chrome-item
@@ -627,7 +649,8 @@ focused where its subject is or holds the focused window."
        :picture (append (bar-ring-fills placed (plan-style plan)
                                         (bar-holds-p bar focused))
                         (bar-personal-steps placed plan label-of
-                                            (bar-holds-p bar focused)))))))
+                                            (bar-holds-p bar focused)))
+       :activation activation))))
 
 ;;; The selection outline and the swap outlines. One outline is a frame of
 ;;; strips cut from a tile rect, each strip of the frame's width, so on the rect
@@ -738,23 +761,39 @@ or \"\" when it has none."
 
 ;;; Desired chrome
 
-(defun bar-items (plan label-of focused bars)
+(defun bar-activation (plan bar cell)
+  "The activation of BAR, a bar of PLAN drawn from CELL, or nil: a folded strip
+takes a press and nothing else does, and only for a window its caption names --
+a container's active window through PLAN's own actives -- so a container that
+holds no window takes none."
+  (when (and cell (eq :strip (bar-kind bar)))
+    (let* ((subject (bar-subject bar))
+           (window (if (container-p subject)
+                       (active-window subject plan)
+                       subject)))
+      (when window
+        (make-strip-activation :window window :subject subject :cell cell)))))
+
+(defun bar-items (plan label-of focused bars cell)
   "The bars of PLAN as chrome items, in bar-list order: one per placed bar in
 BARS, those whose reserve has area. LABEL-OF maps a window to its label; FOCUSED
-is the focused window or nil. The style is the plan's."
+is the focused window or nil. The style is the plan's, and CELL is the cell the
+plan is of, which a strip's activation carries."
   (loop for placed in bars
-        collect (bar-item placed plan label-of focused)))
+        collect (bar-item placed plan label-of focused
+                          (bar-activation plan (placed-bar-bar placed) cell))))
 
-(defun desired-chrome (plan size-of label-of focused selected &optional drag)
+(defun desired-chrome (plan size-of label-of focused selected &key drag cell)
   "The chrome PLAN asks for: its ring strips, then its shadow strips, then its
 bars, then the selection outline of SELECTED, a container of PLAN's tree or
 nil, then the swap outlines of DRAG, a running swap drag or nil. SIZE-OF maps a
 window to the (values width height) its client reports, LABEL-OF to its label;
-FOCUSED is the focused window or nil."
+FOCUSED is the focused window or nil. CELL, the cell PLAN is of, opaque here,
+lets a folded strip take a press; without it no bar does."
   (let ((bars (placed-bars plan)))
     (append (ring-strips plan size-of focused bars)
             (shadow-strips plan size-of bars)
-            (bar-items plan label-of focused bars)
+            (bar-items plan label-of focused bars cell)
             (selection-outline plan selected)
             (swap-outlines drag))))
 
@@ -791,10 +830,15 @@ are never raised: a decoration moves with its window."
   (find key items :key #'chrome-item-key :test #'equal))
 
 (defun same-chrome-content-p (a b)
-  "Whether chrome items A and B show the same picture at the same size."
+  "Whether chrome items A and B show the same picture at the same size, and
+what a press on each would do. A strip's input region follows its activation,
+so a press that changes without the picture changing is a change of content:
+the surface must commit to carry the new region."
   (and (equal (chrome-item-width a) (chrome-item-width b))
        (equal (chrome-item-height a) (chrome-item-height b))
-       (equal (chrome-item-picture a) (chrome-item-picture b))))
+       (equal (chrome-item-picture a) (chrome-item-picture b))
+       (same-strip-activation-p (chrome-item-activation a)
+                                (chrome-item-activation b))))
 
 (defun chrome-operations (live desired)
   "Operations that turn the LIVE chrome items into the DESIRED ones, matched by

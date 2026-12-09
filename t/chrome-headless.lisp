@@ -710,6 +710,14 @@ size before the test installs the tree it means to read. Supplied, not read:
 a new window joins the first of *RULES*, and the shipped order is config
 (STD-001).")
 
+(defmacro with-spawn-rules (&body body)
+  "Run BODY with *RULES* supplied by *SPAWN-RULES* for the window spawn: every
+chrome test that spawns without installing a tree first takes its spawn shape
+from here, not from the shipped order (STD-001)."
+  `(with-saved-values (orrery.wm:*rules*)
+     (setf orrery.wm:*rules* *spawn-rules*)
+     ,@body))
+
 (defun call-with-chrome-session (function)
   "Call FUNCTION with LEAVES, the alist naming the windows a to d, in a fresh
 session under the test's style and *SPAWN-RULES*, with the observers installed
@@ -717,8 +725,7 @@ session under the test's style and *SPAWN-RULES*, with the observers installed
 between an emit's requests, so \"straight after\" means what it says), once
 the four windows have their planned sizes and the tree is a tabbed container
 holding b and a nested container of c and d, beside a, with b focused."
-  (with-saved-values (orrery.wm:*rules*)
-    (setf orrery.wm:*rules* *spawn-rules*)
+  (with-spawn-rules
     (with-session (nil (chrome-test-style))
       (with-observer
         (with-release-observer
@@ -809,19 +816,23 @@ render sequence is synced and every unmapping emit is a null attach."
                   (eq surface (fourth entry))))
            entries))
 
-(defun empty-input-region-problems (surface entries)
-  "What breaks SURFACE's empty input region in the request record ENTRIES: one
-set_input_region on it, with a region that no wl_region.add put anything in."
+(defun input-region-problems (surface box entries)
+  "What breaks SURFACE's input region in the request record ENTRIES: its last
+set_input_region names a region whose wl_region.add calls are exactly the one
+box BOX, (x y width height), or none when BOX is nil. A surface set twice is
+judged by what it carries last, as a strip that changes shape is."
   (let ((sets (remove-if-not (lambda (entry)
                                (request-on-p entry *set-input-region* surface))
                              entries)))
-    (if (/= 1 (length sets))
-        (list (format nil "~S got ~D set_input_region requests, not one" surface (length sets)))
-        (let* ((region (third (first sets)))
+    (if (null sets)
+        (list (format nil "~S got no set_input_region request" surface))
+        (let* ((region (third (first (last sets))))
                (adds (remove-if-not (lambda (entry) (request-on-p entry *region-add* region))
-                                    entries)))
-          (when adds
-            (list (format nil "the input region of ~S is not empty: ~S" surface adds)))))))
+                                    entries))
+               (rects (mapcar (lambda (entry) (subseq entry 2)) adds)))
+          (unless (equal (if box (list box) '()) rects)
+            (list (format nil "the input region of ~S is ~S, not ~S"
+                          surface rects (or box '()))))))))
 
 (defun place-top-problems (bar-node strip-nodes entries)
   "What breaks the raise order in the request record ENTRIES: each of STRIP-NODES
@@ -873,7 +884,7 @@ and each strip is unmapped by a null attach."
         (dolist (surface (remove nil strips))
           (is-true (shell-surface-given-p surface entries)
                    "~S was given no shell surface" surface)
-          (check-no-problems (empty-input-region-problems surface entries)
+          (check-no-problems (input-region-problems surface nil entries)
                              "empty input region"))
         (check-no-problems (place-top-problems bar-node strip-nodes entries) "raise order")
         (focus-leaf 'c leaves)
@@ -1194,3 +1205,129 @@ emit is a null attach."
             (is-true new-surface "the new container has no bar")
             (is (not (member new-surface (list first-surface second-surface)))
                 "the new bar took over an earlier bar's surface")))))))
+
+;;; A press on a folded strip (SL-024, EX-6, design § The press). River hit tests
+;;; the frame and reports shell_surface_interaction only where a surface's input
+;;; region holds the point, so the region, river's name for the strip and the
+;;; frame the press produces are all witnessed end to end. The strip here stands
+;;; for a container, so its caption names the container's active window and the
+;;; child it folds, and its press names a window inside it. The tree is an
+;;; accordion: the focused window open with a title, a nested container folded.
+
+(defun live-strip-of-subject (subject)
+  "The live chrome-surface of the folded strip standing for SUBJECT, a window or
+a container, or nil."
+  (in-wm (loop for chrome being the hash-values of (wm-chrome *wm*)
+               for item = (chrome-surface-item chrome)
+               for activation = (and item (chrome-item-activation item))
+               when (and activation (eq subject (strip-activation-subject activation)))
+                 return chrome)))
+
+(defun settled-bar-of (subject)
+  "The placed bar of the settled plan whose bar's subject is SUBJECT, or nil."
+  (in-wm (find subject (placed-bars (current-plan))
+               :key (lambda (placed) (bar-subject (placed-bar-bar placed))))))
+
+(defun item-box (item)
+  "The (x y width height) box ITEM places, its origin and size."
+  (let ((origin (chrome-item-origin item)))
+    (list (second origin) (third origin)
+          (chrome-item-width item) (chrome-item-height item))))
+
+(defun fills-on-row (item row)
+  "The (start . end) column spans of ITEM's :fill steps that hold ROW."
+  (loop for (op x y width height) in (chrome-item-picture item)
+        when (and (eq op :fill) (<= y row) (< row (+ y height)))
+          collect (cons x (+ x width))))
+
+(defun covered-columns (spans width)
+  "How many of the columns below WIDTH some span of SPANS holds."
+  (loop for column below width
+        count (loop for (start . end) in spans
+                    thereis (and (<= start column) (< column end)))))
+
+(defun uncovered-rows (item)
+  "The rows of ITEM's box its :fill steps leave partly or wholly unpainted."
+  (loop with width = (chrome-item-width item)
+        for row below (chrome-item-height item)
+        unless (= width (covered-columns (fills-on-row item row) width))
+          collect row))
+
+(defun strip-rendered-p (surface entries)
+  "True when a commit on SURFACE lies in a render bracket ENTRIES close: river
+holds input that arrives during a render until it finishes."
+  (let ((commit (find-if (lambda (entry) (request-on-p entry *commit* surface))
+                         entries)))
+    (and commit
+         (some (lambda (bracket) (member commit bracket :test #'eq))
+               (render-brackets entries)))))
+
+(defun bar-coverage-problems (wm)
+  "What leaves a bar of WM's live chrome partly unpainted: a row of its box its
+own fills do not cover. A blank seam between two abutting bars shows as such a
+row, and so does a bar whose face colour went missing."
+  (loop for chrome being the hash-values of (wm-chrome wm)
+        for item = (chrome-surface-item chrome)
+        when (and item (eq :bar (chrome-key-kind (chrome-item-key item))))
+          append (let ((rows (uncovered-rows item)))
+                   (when rows
+                     (list (format nil "the bar ~S leaves rows ~S unpainted"
+                                   (chrome-item-key item) rows))))))
+
+(test a-press-on-a-folded-strip-opens-its-child
+  "The strip of a folded container, on a real connection: its committed input
+region is its placed box (a checked reading generalised from the selection
+outline's, so a failure separates region from routing), the caption names the
+container's active window and its folded count, a render-finish closes the
+render its commit is in, an unbound left press inside the box reaches the WM,
+river names the strip's surface, and the frame the press produces focuses the
+container's window with the container open, every bar of it fully painted."
+  (with-spawn-rules
+    (with-session (display (chrome-test-style))
+      (with-all-requests-observed
+        (with-observer
+          (spawn-windows 3)
+          (await-plan-sizes)
+          (let* ((leaves (named-windows '(a b c)))
+                 (a (leaf 'a leaves))
+                 (b (leaf 'b leaves)))
+            (in-wm-settled (install-tree '(accordion () a (share-v () b c)) leaves)
+                           (setf (seat-focus (current-seat) (current-cell)) a))
+            (let ((group (in-wm (tree-container-of (current-tree) b))))
+              (is-true group "fixture: b is in a nested container")
+              (is (eq :strip (bar-kind (placed-bar-bar (settled-bar-of group))))
+                  "fixture: the nested container is folded")
+              (let* ((chrome (live-strip-of-subject group))
+                     (item (chrome-surface-item chrome))
+                     (activation (chrome-item-activation item))
+                     (child (strip-activation-window activation))
+                     (surface (chrome-surface-surface chrome))
+                     (role (chrome-surface-role chrome))
+                     (box (placed-bar-box (settled-bar-of group))))
+                (is-true chrome "the folded container's strip never reached river")
+                (is (equal box (item-box item))
+                    "the strip's live box ~S is not the plan's ~S" (item-box item) box)
+                (is (string= "foot +1"
+                             (second (find :text (chrome-item-picture item) :key #'first)))
+                    "the strip's caption is ~S" (chrome-item-picture item))
+                (check-no-problems
+                 (input-region-problems surface (list 0 0 (third box) (fourth box))
+                                        (observed-requests))
+                 "the strip's input region")
+                (is-eventually (strip-rendered-p surface (observed-requests))
+                               "the strip's commit never closed a render")
+                (with-held-modifiers (display)
+                  (with-virtual-pointer (display)
+                    (click-at (+ (first box) (floor (third box) 2))
+                              (+ (second box) (floor (fourth box) 2)))
+                    (is-eventually (eq child (primary-seat-focus))
+                                   "the press did not focus ~S; focus is ~S"
+                                   child (primary-seat-focus))
+                    (is-true (member role (observed-surface-interactions) :test #'eq)
+                             "river never named the strip's surface")
+                    (is-eventually (eq :title (bar-kind (placed-bar-bar
+                                                         (settled-bar-of group))))
+                                   "the press did not open the container")
+                    (check-no-problems (bar-coverage-problems *wm*)
+                                       "the bars' paint")))))
+            (is-true (wm-alive-p) "river ended the session")))))))

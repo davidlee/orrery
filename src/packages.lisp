@@ -70,7 +70,7 @@ caller-owned memory, shared memory, and statx."))
    #:container-children
    #:child #:child-item #:child-weight #:child-marks #:tree-child
    #:zoom #:zoom-mark #:marks #:with-mark #:tree-set-marks #:toggled-marks
-   #:tree-windows #:tree-container-of #:find-container #:stamp-ids
+   #:tree-windows #:inside-p #:tree-container-of #:find-container #:stamp-ids
    #:policy-position #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
@@ -127,9 +127,12 @@ caller-owned memory, shared memory, and statx."))
    #:grid-edges #:nearest-edge
    ;; desired chrome
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
-   #:chrome-item-height #:chrome-item-picture #:chrome-key-kind
-   #:chrome-key-window #:shadow-key #:shadow-strip-rects #:shadow-strips
-   #:swap-key #:desired-chrome
+   #:chrome-item-height #:chrome-item-picture #:chrome-item-activation
+   #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
+   #:shadow-strips #:swap-key #:desired-chrome
+   #:strip-activation #:make-strip-activation #:strip-activation-window
+   #:strip-activation-subject #:strip-activation-cell
+   #:same-strip-activation-p
    #:chrome-operations #:rect-outline #:swap-outlines #:raise-operations
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    ;; mailbox
@@ -331,13 +334,14 @@ mailbox and gate locks."))
    #:write-float-box
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
    #:seat-switch #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
-   #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats #:reconcile-cursor-themes
+   #:seat-shell-interaction #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
+   #:reconcile-cursor-themes
    #:reap-removed-seats
    #:seat-layer-seat #:reconcile-layer-seats #:send-focus
    #:reconcile-layer-outputs #:reconcile-workspaces #:activation-work
    #:wm-stopping #:leave-for-stop #:cancel-eating #:wm-exit-requested
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
-   #:apply-chrome #:destroy-window-chrome
+   #:apply-chrome #:press-strips #:destroy-window-chrome
    #:chrome-surface #:make-chrome-surface #:chrome-surface-item
    #:chrome-surface-surface #:chrome-surface-role #:chrome-surface-node
    #:chrome-surface-buffer #:chrome-surface-retired

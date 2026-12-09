@@ -299,7 +299,9 @@ ordinary steps run, after LEAVE-FOR-STOP when a mailbox message has marked WM
 :REQUESTED, so no failing step can hold up the cancel. No window is adopted
 while the WM is held (see RELEASE-RESTORE). A message that unwinds
 the drain asks for one more sequence for those it left queued, unless the stop
-had already happened. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
+had already happened. PRESS-STRIPS runs right before ARRANGE, so a press
+on a strip focuses what it stands for in this sequence and the arrangement that
+follows its own. SETTLE-DRAGS runs right after ARRANGE, so a drag whose
 premises an earlier step broke ends in this sequence. A request to end the
 session goes after them all, so nothing orrery sends follows it (see
 REQUEST-EXIT). SETTLE-RESTORE runs before the drain, so every message this
@@ -334,6 +336,7 @@ the sequence ends, it publishes the state it leaves to WM's state subscribers
            (reconcile-layer-outputs wm)
            (reconcile-workspaces wm)
            (reap-removed-seats wm)
+           (press-strips wm)
            (arrange wm)
            (settle-drags wm)
            (send-focus wm)
@@ -628,15 +631,18 @@ nothing."
 
 (defun wm-desired-chrome (wm)
   "The chrome the current cell's stored plan asks for: for the primary seat its
-focus rings and its selection outline (DEC-008, DEC-081), and the outlines of
-the running swap drag, whichever seat holds it."
-  (let* ((plan (cell-plan (current-cell wm)))
+focus rings and its selection outline (DEC-008, DEC-081), the outlines of the
+running swap drag, whichever seat holds it, and strips whose press carries the
+cell they were drawn from."
+  (let* ((cell (current-cell wm))
+         (plan (cell-plan cell))
          (seat (primary-seat wm))
-         (focused (seat-focus seat (current-cell wm))))
+         (focused (seat-focus seat cell)))
     (desired-chrome plan #'window-size #'window-label focused
                     (outlined-container (seat-selection seat) (plan-tree plan)
                                         focused (seat-stored-history seat))
-                    (running-swap-drag wm))))
+                    :cell cell
+                    :drag (running-swap-drag wm))))
 
 (defun live-windows (wm)
   "WM's windows that river has as live: adopted and not yet closed. A window

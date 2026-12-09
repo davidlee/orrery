@@ -20,6 +20,7 @@
     (:create-buffer . com.andrewsoutar.cl-wayland-client:wl-shm-pool-create-buffer)
     (:create-surface . com.andrewsoutar.cl-wayland-client:wl-compositor-create-surface)
     (:create-region . com.andrewsoutar.cl-wayland-client:wl-compositor-create-region)
+    (:add-region . com.andrewsoutar.cl-wayland-client:wl-region-add)
     (:get-decoration . rwm:river-window-v1-get-decoration-above)
     (:get-decoration-below . rwm:river-window-v1-get-decoration-below)
     (:get-shell-surface . rwm:river-window-manager-v1-get-shell-surface)
@@ -406,10 +407,16 @@ record-chrome fails, a failure after the commit."
                     (lambda () (apply-chrome wm operations))))
                  :results *constructor-results* :signals signals))
 
-(defun bar-item (&key (n 0) (width 4) (height 4))
-  "A tab bar item with an empty picture."
+(defun bar-item (&key (n 0) (width 4) (height 4) activation)
+  "A tab bar item with an empty picture, taking the press ACTIVATION when one is
+given."
   (make-chrome-item :key (list :bar n) :origin (list :screen 0 0)
-                    :width width :height height :picture '()))
+                    :width width :height height :picture '()
+                    :activation activation))
+
+(defun a-press (&key (window 'w) (subject window) (cell :cell))
+  "A press on WINDOW inside SUBJECT, drawn from CELL."
+  (make-strip-activation :window window :subject subject :cell cell))
 
 (defun selection-item (&key (edge :top))
   "A selection outline strip item on EDGE with an empty picture."
@@ -429,10 +436,16 @@ empty picture."
                     :width 4 :height 4 :picture '()))
 
 (defun redrawn (item)
-  "A new item at ITEM's key, origin and size."
+  "A new item at ITEM's key, origin, size and press, its picture empty."
   (make-chrome-item :key (chrome-item-key item) :origin (chrome-item-origin item)
                     :width (chrome-item-width item) :height (chrome-item-height item)
-                    :picture '()))
+                    :picture '() :activation (chrome-item-activation item)))
+
+(defun taking-press (item activation)
+  "ITEM drawn taking the press ACTIVATION instead."
+  (make-chrome-item :key (chrome-item-key item) :origin (chrome-item-origin item)
+                    :width (chrome-item-width item) :height (chrome-item-height item)
+                    :picture (chrome-item-picture item) :activation activation))
 
 (defun a-real-buffer ()
   "A buffer prepare-buffer made over real shared memory; its wl objects are
@@ -450,12 +463,12 @@ their wl objects are recorded and dropped. A freed buffer frees nothing more."
   (requests-sent *applier-requests*
                  (lambda () (mapc #'orrery.wm::free-buffer (remove nil buffers)))))
 
-(defun live-chrome (kind)
-  "A WM whose live table shows a 4x4 item of KIND, :bar or :ring, on a
-chrome-surface holding a real buffer. Four values: the WM, the chrome-surface,
-its buffer and its item."
+(defun live-chrome (kind &key activation)
+  "A WM whose live table shows a 4x4 item of KIND, :bar or :ring, taking the
+press ACTIVATION, on a chrome-surface holding a real buffer. Four values: the
+WM, the chrome-surface, its buffer and its item."
   (let* ((item (ecase kind
-                 (:bar (bar-item))
+                 (:bar (bar-item :activation activation))
                  (:ring (ring-item (make-window :window-proxy :window-node)))))
          (buffer (a-real-buffer)))
     (multiple-value-bind (wm chrome)
@@ -596,6 +609,92 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
            (is (null (calls-named :get-decoration calls)))
            (is (shows-p live item)))
       (release-real-buffers (held-buffer live)))))
+
+;;; Input regions (SL-024, EX-1, EX-3). Only a surface that takes a press takes
+;;; a region over its box: a press on any other would go nowhere, so the rest go
+;;; on taking an empty one and passing pointer and touch through.
+
+(test a-strip-that-takes-a-press-takes-a-region-over-its-whole-box
+  (let* ((item (bar-item :width 30 :height 12 :activation (a-press)))
+         (wm (chrome-test-wm))
+         (calls (applied wm (list (list :create item))))
+         (live (gethash (chrome-item-key item) (wm-chrome wm))))
+    (unwind-protect
+         (let ((region (made :create-region calls)))
+           (is (member (list :add-region region 0 0 30 12) calls :test #'equal)
+               "calls were ~S" calls)
+           (is (member (list :set-input-region (chrome-surface-surface live) region) calls
+                       :test #'equal)
+               "calls were ~S" calls))
+      (release-real-buffers (held-buffer live)))))
+
+(test a-chrome-that-takes-no-press-takes-an-empty-region
+  ;; a fresh region with no rect added is the empty one
+  (let* ((item (bar-item))
+         (wm (chrome-test-wm))
+         (calls (applied wm (list (list :create item))))
+         (live (gethash (chrome-item-key item) (wm-chrome wm))))
+    (unwind-protect
+         (let ((region (made :create-region calls)))
+           (is (null (calls-named :add-region calls)) "calls were ~S" calls)
+           (is (member (list :set-input-region (chrome-surface-surface live) region) calls
+                       :test #'equal)
+               "calls were ~S" calls))
+      (release-real-buffers (held-buffer live)))))
+
+(test a-draw-that-changes-the-press-sets-a-new-region-before-its-commit
+  ;; the item keeps its key, place and picture and names another cell: the
+  ;; surface must commit the new region with the new picture
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar)
+    (declare (ignore old))
+    (unwind-protect
+         (let* ((desired (taking-press (redrawn item) (a-press :cell :now)))
+                (calls (applied wm (list (list :draw desired)))))
+           (is (= 1 (length (calls-named :add-region calls))) "calls were ~S" calls)
+           (is (< (first-index :set-input-region calls) (first-index :commit calls))
+               "the region came after the commit: ~S" calls))
+      (release-real-buffers (held-buffer chrome)))))
+
+(test a-draw-that-keeps-the-press-sets-no-region
+  ;; a repaint of a strip still taking the same press leaves the region alone
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar :activation (a-press))
+    (declare (ignore old))
+    (unwind-protect
+         (let ((calls (applied wm (list (list :draw (redrawn item))))))
+           (is (null (calls-named :add-region calls))) "calls were ~S" calls)
+      (release-real-buffers (held-buffer chrome)))))
+
+(test a-draw-that-resizes-a-strip-sets-a-region-over-the-new-box
+  ;; a strip that folds, opens or follows a resize keeps its press and changes
+  ;; size: the input region covers the old box until it is sent again
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar :activation (a-press))
+    (declare (ignore old))
+    (unwind-protect
+         (let* ((bigger (make-chrome-item
+                         :key (chrome-item-key item) :origin (chrome-item-origin item)
+                         :width 40 :height 16 :picture '()
+                         :activation (chrome-item-activation item)))
+                (calls (applied wm (list (list :draw bigger)))))
+           (let ((region (made :create-region calls)))
+             (is (member (list :add-region region 0 0 40 16) calls :test #'equal)
+                 "calls were ~S" calls)
+             (is (< (first-index :set-input-region calls) (first-index :commit calls))
+                 "the region came after the commit: ~S" calls)))
+      (release-real-buffers (held-buffer chrome)))))
+
+(test a-draw-that-moves-a-strip-keeps-its-region
+  ;; the region is surface-local: another origin changes it in no way
+  (multiple-value-bind (wm chrome old item) (live-chrome :bar :activation (a-press))
+    (declare (ignore old))
+    (unwind-protect
+         (let* ((moved (make-chrome-item
+                        :key (chrome-item-key item) :origin (list :screen 30 40)
+                        :width (chrome-item-width item)
+                        :height (chrome-item-height item) :picture '()
+                        :activation (chrome-item-activation item)))
+                (calls (applied wm (list (list :move moved)))))
+           (is (null (calls-named :set-input-region calls))) "calls were ~S" calls)
+      (release-real-buffers (held-buffer chrome)))))
 
 ;;; Draw, before the commit
 
