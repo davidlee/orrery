@@ -77,3 +77,8 @@ Kept per `quotient help leash`. Tune later briefs from these.
   brief listed. Brief the unhappy paths by name, and probe them when reviewing.
   A `judgement` citation check of one RFC section: 13 requests, $0.02, no
   false positives.
+- 2026-12-09, two read-only checks in one `judgement` run (an audit section
+  against a claim; id survival across a container carry): stopped at the
+  request ceiling, 15 of 14, with the whole answer already written ($0.016,
+  48 s). `final` was false, so the answer was verified by hand: every citation
+  held. Two tasks in one brief want about 20 requests, or one run each.
