@@ -150,6 +150,10 @@ intent = "design-target"
 selector = "t/layers.lisp"
 intent = "design-target"
 
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "references"
 role = "originates_from"

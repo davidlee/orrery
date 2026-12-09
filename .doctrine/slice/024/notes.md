@@ -457,9 +457,21 @@ Carry-forwards:
 
 ## Conformance, at the handover to audit
 
-`doctrine slice conformance 24` after the deltas were repaired (see below):
-11 undeclared, 3 undelivered, 24 conformant. Neither class is a code defect;
-both are records to dispose at audit.
+`doctrine slice conformance 24` at the handover to audit, after PHASE-07 and
+its delta `[fcdf372f, b56b90b2]`: 31 undeclared, 3 undelivered, 31 conformant.
+Neither class is a code defect; both are records to dispose at audit.
+
+Undeclared at handover, and what each is: `.doctrine/**` (the slice's own
+design, plan, notes, review ledgers, the DEC-240/241 records, a backlog chore
+and one memory item) — knowledge, not source, riding inside phase ranges that
+cannot exclude the doctrine committed between code commits; and `AUTOLITH.org`,
+`flake.lock`, `flake.nix`, which are the user's own working-copy edits, left
+uncommitted by intent. `scripts/perturb-defaults.lisp` was the last code path
+the slice touched without a selector (PHASE-03/04); it is now declared, as are
+`t/bindings.lisp`, `t/commands.lisp`, `t/fixtures/styles.lisp` and
+`t/layers.lisp`, which PHASE-04 changed and the plan's selector list never
+named — a *plan* under-declaration, not scope creep. `src/model/neighbour.lisp`
+and `t/neighbour.lisp` join them with PHASE-07's focus repair.
 
 The deltas were wrong before the repair, and the reason is worth keeping
 (`mem.pattern.doctrine.late-completed-flip-rebinds-delta`): a phase flipped
@@ -477,15 +489,8 @@ Undeclared, and what each is:
   are knowledge, not source; the range is honest about the phase's two code
   commits and cannot exclude the doctrine between them (one delta row per
   phase). Disposed here: not source, no selector wanted.
-- `scripts/perturb-defaults.lisp`, `t/bindings.lisp`, `t/commands.lisp`,
-  `t/fixtures/styles.lisp`, `t/layers.lisp` — PHASE-03 and PHASE-04 touched
-  these and the plan's selector list did not name them. Each edit is in scope
-  under inspection (folding keys in `t/bindings.lisp`, the rule row and its
-  command in PHASE-03, the perturbed style in PHASE-04), so this is a *plan*
-  under-declaration, not scope creep. Left as the signal it is; audit disposes
-  it. `src/wm/seat.lisp` and `t/headless.lisp` were the same omission in
-  PHASE-06 and are the two selectors added at this handover, with notes saying
-  so and why.
+(Superseded at the PHASE-07 handover: those selectors are now declared — see
+the updated count above.)
 
 Undelivered selectors: `src/model/resize.lisp`, `t/fixtures/pointer.lisp`,
 `t/tree-literal.lisp` were declared and no phase touched them. The first two
@@ -493,7 +498,22 @@ were foreseen work that proved unnecessary (a strip needs no resize special
 case; the existing `t/fixtures/pointer.lisp` virtual pointer served the witness
 as it stood); `t/tree-literal.lisp` likewise. Over-forecast, not omission.
 
-`doctrine slice verify-vt 24` was not run in this handover; the audit should.
+`doctrine slice verify-vt 24` at the PHASE-07 handover: 33 of 35 PASS, two
+FAIL, both *keyword mandates*, not behaviour:
+
+- **PHASE-02 VT-2, keyword `bar-seam`.** The behaviour is pinned
+  (`a-nested-bar-on-the-seam-abuts-the-outer-bar`, `t/chrome.lisp:535`: the
+  outer bar's last row and the inner's first share an edge, no gap and no
+  overlap) but the literal token never came to be. It was PHASE-02 vocabulary;
+  PHASE-07's flush model made abutment the general case and renamed the concept
+  (seam, abutment, give-way). Disposition: plan amendment at reconcile —
+  drop the keyword; do not sprinkle the token into a comment to satisfy a grep.
+- **PHASE-07 VT-5, keyword `default-style`.** This one is a *governance
+  conflict*, not drift: DEC-048 (user-decided) says "no test may break when the
+  default style is edited; every test supplies its own style", so a test named
+  in `t/style.lisp` that reads `default-style` is forbidden. VT-5's "and the
+  shipped style's bars and rings are the designed ones" must be retired from
+  the plan rather than satisfied. Needs the user's ruling at audit.
 
 ### The two VT gaps closed, and what closing them added
 
