@@ -75,6 +75,33 @@ A box with a negative width or height shares none."
         (when (and (< x0 x1) (< y0 y1))
           (list x0 y0 (- x1 x0) (- y1 y0)))))))
 
+(defun box-minus (box cut)
+  "BOX less the part of it inside CUT, both boxes, as a list of boxes: the bands
+above and below the cut, and the parts beside it between them. BOX itself when
+they share no pixel; none when CUT covers it."
+  (let ((part (box-overlap box cut)))
+    (if (null part)
+        (list box)
+        (destructuring-bind (x y width height) box
+          (destructuring-bind (px py pw ph) part
+            (remove nil
+                    (list (when (< y py)
+                            (list x y width (- py y)))
+                          (when (< (+ py ph) (+ y height))
+                            (list x (+ py ph) width (- (+ y height) (+ py ph))))
+                          (when (< x px)
+                            (list x py (- px x) ph))
+                          (when (< (+ px pw) (+ x width))
+                            (list (+ px pw) py (- (+ x width) (+ px pw)) ph)))))))))
+
+(defun cut-box (box cuts)
+  "BOX less each of the boxes CUTS, as a list of the boxes left; none when
+together they cover it."
+  (loop with parts = (list box)
+        for cut in cuts
+        do (setf parts (loop for part in parts append (box-minus part cut)))
+        finally (return parts)))
+
 (defun opaque-p (colour)
   "True when COLOUR, #xRRGGBBAA, has a non-zero alpha."
   (plusp (ldb (byte 8 0) colour)))
@@ -305,29 +332,37 @@ edge. The window PLAN-ZOOM-OF calls fullscreen has none."
                       (giving-way-edge window (rect-y (border-box rect style))
                                        bars))))))
 
-;;; Shadows. A float casts a shadow down and to the right, so it reads as lying
-;;; above the tiles even when its rings match theirs. A shadow layer at offset
-;;; D shows where the float's border box, moved D right and D down, is not
-;;; covered by the border box itself: a strip down the right side, which owns
-;;; the corner, and the rest of it along the bottom.
+;;; Shadows. A window casts a shadow down and to the right, so that it reads as
+;;; lying above what is beneath it: a float above the tiles even when its rings
+;;; match theirs, a tile above its own half of the gap. A shadow layer at offset
+;;; D is the border box thrown by *SHADOW-OFFSET*, then grown by D to the right
+;;; and D down, less the thrown box itself: a strip down the right side, which
+;;; owns the corner, and the rest of it along the bottom. Each strip starts at
+;;; the thrown box, so a layer lies inside every larger one, and the shadow's
+;;; ends stand in from the box's left and top edges by the throw.
 
-(defun shadow-strip-rects (border-box d)
+(defparameter *shadow-offset* '(0 0)
+  "PROTOTYPE (SL-023's D3): the (x y) pixels a shadow is thrown right and down
+from its border box before its layers grow it, both non-negative integers. The
+style value has no room for it yet, so the config sets this.")
+
+(defun shadow-strip-rects (border-box d &optional offset)
   "The (edge x y width height) strips of BORDER-BOX's shadow at offset D, a
-positive integer: :right first, then :bottom, only those with area."
+positive integer, thrown by OFFSET, or by *SHADOW-OFFSET* when that is nil:
+:right first, then :bottom."
   (destructuring-bind (bx by bw bh) (rect-box border-box)
-    (loop for (edge x y width height)
-            in (list (list :right (+ bx (max bw d)) (+ by d) (min bw d) bh)
-                     (list :bottom (+ bx d) (+ by (max bh d)) (- bw d)
-                           (min bh d)))
-          when (and (plusp width) (plusp height))
-            collect (list edge x y width height))))
+    (destructuring-bind (ox oy) (or offset *shadow-offset*)
+      (list (list :right (+ bx bw ox) (+ by oy) d (+ bh d))
+            (list :bottom (+ bx ox) (+ by bh oy) bw d)))))
 
-(defun window-shadow-strips (window rect style size-of)
+(defun window-shadow-strips (window rect style size-of &optional bounds cuts)
   "The shadow strips of WINDOW placed at RECT under STYLE, as chrome items: per
-layer of the style's float shadow, in order, its right then its bottom strip,
-one fill of the shadow's colour. The shadow goes round RECT, the placement
-render clips the window to, and the origins follow the size the client reports
-through SIZE-OF."
+layer of the style's float shadow, in order, its right then its bottom strip.
+The shadow goes round RECT, the placement render clips the window to, and the
+origins follow the size the client reports through SIZE-OF. BOUNDS, a box,
+keeps only the part of each strip inside it; CUTS, boxes, take their parts out
+of what is left. Each item keeps its strip's rect and its picture holds the
+fills of the shadow's colour that remain."
   (destructuring-bind (offsets colour) (style-float-shadow style)
     (multiple-value-bind (ax ay) (client-origin window rect size-of)
       (loop with box = (border-box rect style)
@@ -335,28 +370,45 @@ through SIZE-OF."
             for layer from 0
             append (loop for (edge x y width height)
                            in (shadow-strip-rects box d)
-                         collect (make-chrome-item
-                                  :key (shadow-key window layer edge)
-                                  :origin (list :window-below window
-                                                (- x ax) (- y ay))
-                                  :width width :height height
-                                  :picture (list (list :fill 0 0 width height
-                                                       colour))))))))
+                         for part = (if bounds
+                                        (box-overlap (list x y width height)
+                                                     bounds)
+                                        (list x y width height))
+                         for pieces = (when part (cut-box part cuts))
+                         when pieces
+                           collect (destructuring-bind (px py pw ph) part
+                                     (make-chrome-item
+                                      :key (shadow-key window layer edge)
+                                      :origin (list :window-below window
+                                                    (- px ax) (- py ay))
+                                      :width pw :height ph
+                                      :picture (loop for (fx fy fw fh) in pieces
+                                                     collect (list :fill
+                                                                   (- fx px)
+                                                                   (- fy py)
+                                                                   fw fh
+                                                                   colour)))))))))
 
 (defun shadow-strips (plan size-of)
-  "The shadow strips of PLAN's floats, in plan order, as chrome items: per
-float, per layer, the strips of its border box. SIZE-OF maps a window to the
-\(values width height) its client reports. None when PLAN has no style, its
-style has no float shadow, or PLAN shows a zoom: under any zoom every other
-entry is hidden, so no float casts one."
+  "The shadow strips of PLAN's floats and visible tiles, in plan order, as chrome
+items: per window, per layer, the strips of its border box. A tile's strips are
+cut to its own tile, the room its gap share gives, and by the tab bars, so that
+no shadow reaches a neighbour or paints over a bar; a float's are whole. SIZE-OF
+maps a window to the (values width height) its client reports. None when PLAN
+has no style, its style has no float shadow, or PLAN shows a zoom: under any
+zoom every other entry is hidden, so no window casts one."
   (let ((style (plan-style plan)))
     (when (and style (style-float-shadow style) (null (plan-zoom plan)))
-      (loop for (window . placed) in (plan-windows plan)
-            for rect = (placement-rect placed)
-            when (and (eq :floating (plan-layer plan window))
-                      (placement-visible-p placed)
-                      (has-area-p rect))
-              append (window-shadow-strips window rect style size-of)))))
+      (let ((bars (mapcar #'placed-bar-box (placed-bars plan))))
+        (loop for (window . placed) in (plan-windows plan)
+              for rect = (placement-rect placed)
+              for floating-p = (eq :floating (plan-layer plan window))
+              when (and (placement-visible-p placed) (has-area-p rect))
+                append (window-shadow-strips
+                        window rect style size-of
+                        (unless floating-p
+                          (rect-box (leaf-outset rect style)))
+                        (unless floating-p bars)))))))
 
 ;;; Tab bar pictures, in bar coordinates. A bar's own rings run along its top,
 ;;; left and right, outermost first; it has no bottom edge. Its tabs share the

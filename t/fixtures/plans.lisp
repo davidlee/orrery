@@ -228,15 +228,26 @@ The strip ends at 1620, so the camera ranges over 0..640.")
       (and (< x (+ other-x other-width)) (< other-x (+ x width))
            (< y (+ other-y other-height)) (< other-y (+ y height))))))
 
+(defun stacked-shadow-layers-p (one other)
+  "True when ONE and OTHER are layers of one window's shadow, which stack by
+design: a smaller layer darkens the inner band of a larger one."
+  (let ((key (chrome-item-key one)) (other-key (chrome-item-key other)))
+    (and (eq :shadow (chrome-key-kind key))
+         (eq :shadow (chrome-key-kind other-key))
+         (eq (chrome-key-window key) (chrome-key-window other-key)))))
+
 (defun fill-overlap-defect (plan items)
   "NIL, or (KEY RECT OTHER-KEY OTHER-RECT) for the first two :fill steps of
-different ITEMS in PLAN, in screen coordinates, that share a pixel."
+different ITEMS in PLAN, in screen coordinates, that share a pixel, layers of
+one window's shadow excepted."
   (let ((fills (loop for item in items
                      append (loop for rect in (screen-fill-rects plan item)
                                   collect (cons item rect)))))
     (loop for (one . later) on fills
           thereis (loop for other in later
                         when (and (not (eq (car one) (car other)))
+                                  (not (stacked-shadow-layers-p (car one)
+                                                                (car other)))
                                   (rects-intersect-p (cdr one) (cdr other)))
                           return (list (chrome-item-key (car one)) (cdr one)
                                        (chrome-item-key (car other))

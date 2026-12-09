@@ -1183,32 +1183,61 @@ having taken that size."
                              (or (< (car a) (car b))
                                  (and (= (car a) (car b)) (< (cdr a) (cdr b)))))))
 
-(defun check-strips-cover-the-moved-box-less-the-border-box (border-box d)
-  "Check that the strips of BORDER-BOX at D, together, are the pixels of the box
-moved D right and down that the box itself does not cover, each pixel once."
-  (destructuring-bind (x y width height) (rect-form border-box)
-    (let ((expected (set-difference (box-pixels (+ x d) (+ y d) width height)
-                                    (box-pixels x y width height) :test #'equal))
-          (drawn (loop for (nil sx sy swidth sheight) in (shadow-strip-rects border-box d)
-                       append (box-pixels sx sy swidth sheight))))
-      (is (equal (sorted-pixels expected) (sorted-pixels drawn))
-          "the strips of ~S at ~D are not the moved box less the box" (rect-form border-box) d))))
+(defun shadow-pixels (border-box d &optional offset)
+  "The (x . y) of each pixel the strips of BORDER-BOX at D, thrown by OFFSET,
+draw."
+  (loop for (nil x y width height) in (shadow-strip-rects border-box d offset)
+        append (box-pixels x y width height)))
 
-(test the-usual-box-has-a-d-wide-right-strip-and-a-bottom-strip-the-rest-of-the-way
+(defun check-strips-cover-the-grown-box-less-the-border-box (border-box d
+                                                            &optional offset)
+  "Check that the strips of BORDER-BOX at D, thrown by OFFSET, together, are the
+pixels of the box grown by D to the right and D down that the box itself does
+not cover, each pixel once."
+  (destructuring-bind (ox oy) (or offset '(0 0))
+    (destructuring-bind (x y width height) (rect-form border-box)
+      (let ((expected (set-difference (box-pixels (+ x ox) (+ y oy)
+                                                     (+ width d) (+ height d))
+                                      (box-pixels (+ x ox) (+ y oy)
+                                                  width height)
+                                      :test #'equal)))
+        (is (equal (sorted-pixels expected)
+                   (sorted-pixels (shadow-pixels border-box d offset)))
+            "the strips of ~S at ~D thrown by ~S are not the grown box less the box"
+            (rect-form border-box) d offset)))))
+
+(test a-shadow-layer-is-the-box-grown-by-d-right-and-down-less-the-box
   (let ((box (rect 7 11 100 50)))
-    (is (equal '((:right 107 17 6 50) (:bottom 13 61 94 6))
+    (is (equal '((:right 107 11 6 56) (:bottom 7 61 100 6))
                (shadow-strip-rects box 6)))
-    (check-strips-cover-the-moved-box-less-the-border-box box 6)))
+    (check-strips-cover-the-grown-box-less-the-border-box box 6)))
 
-(test a-box-narrower-than-d-has-the-whole-moved-box-as-its-right-strip
-  (let ((box (rect 7 11 4 10)))
-    (is (equal '((:right 13 17 4 10)) (shadow-strip-rects box 6)))
-    (check-strips-cover-the-moved-box-less-the-border-box box 6)))
+(test a-box-smaller-than-d-has-both-strips-whole
+  (dolist (box (list (rect 7 11 4 10) (rect 7 11 10 4) (rect 7 11 1 1)))
+    (check-strips-cover-the-grown-box-less-the-border-box box 6)))
 
-(test a-box-shorter-than-d-has-a-right-strip-as-tall-as-it-and-a-bottom-strip-beside-it
-  (let ((box (rect 7 11 10 4)))
-    (is (equal '((:right 17 17 6 4) (:bottom 13 17 4 4)) (shadow-strip-rects box 6)))
-    (check-strips-cover-the-moved-box-less-the-border-box box 6)))
+(test each-shadow-layer-lies-inside-the-next-larger-one
+  (let ((box (rect 7 11 100 50)))
+    (loop for (smaller larger) in '((3 6) (2 5) (1 4))
+          do (is (null (set-difference (shadow-pixels box smaller)
+                                       (shadow-pixels box larger) :test #'equal))
+                 "the layer at ~D sticks out past the layer at ~D" smaller larger))))
+
+(test a-shadow-thrown-by-an-offset-starts-that-far-in-from-the-box
+  ;; Thrown 2 right and 4 down, a layer of 6 starts 2 in from the box's left
+  ;; edge and 4 in from its top one, and reaches 8 right and 10 down of it.
+  (let ((box (rect 7 11 100 50)))
+    (is (equal '((:right 109 15 6 56) (:bottom 9 65 100 6))
+               (shadow-strip-rects box 6 '(2 4))))
+    (check-strips-cover-the-grown-box-less-the-border-box box 6 '(2 4))))
+
+(test each-thrown-shadow-layer-lies-inside-the-next-larger-one
+  (let ((box (rect 7 11 100 50)))
+    (loop for (smaller larger) in '((3 6) (2 5) (1 4))
+          do (is (null (set-difference (shadow-pixels box smaller '(2 4))
+                                       (shadow-pixels box larger '(2 4))
+                                       :test #'equal))
+                 "the layer at ~D sticks out past the layer at ~D" smaller larger))))
 
 (defparameter *shadowed-float* '((a 0 0 5 5) (f 10 20 100 50))
   "A tile a and a float f, whose border box, under a ring of 2, is (8 18 104 54).")
@@ -1222,17 +1251,31 @@ has OFFSETS, showing ZOOM."
   (tiled-plan tiles :floating floating :zoom zoom :style (ringed-shadow-style offsets)))
 
 (test a-float-has-a-right-and-a-bottom-strip-per-layer-measured-from-its-border-box
+  ;; The style has no gap, so the float's tile is its border box and these
+  ;; strips are the shadow whole: a float's is never cut.
   (let ((plan (shadowed-plan '(3 6)))
         (fill (lambda (width height) (list (list :fill 0 0 width height *shadow-colour*)))))
     (is-chrome
-     `(((:shadow f 0 :right) (:window-below f 102 1) 3 54 ,(funcall fill 3 54))
-       ((:shadow f 0 :bottom) (:window-below f 1 52) 101 3 ,(funcall fill 101 3))
-       ((:shadow f 1 :right) (:window-below f 102 4) 6 54 ,(funcall fill 6 54))
-       ((:shadow f 1 :bottom) (:window-below f 4 52) 98 6 ,(funcall fill 98 6)))
+     `(((:shadow f 0 :right) (:window-below f 102 -2) 3 57 ,(funcall fill 3 57))
+       ((:shadow f 0 :bottom) (:window-below f -2 52) 104 3 ,(funcall fill 104 3))
+       ((:shadow f 1 :right) (:window-below f 102 -2) 6 60 ,(funcall fill 6 60))
+       ((:shadow f 1 :bottom) (:window-below f -2 52) 104 6 ,(funcall fill 104 6)))
      (shadow-strips-of plan))
-    (is (equal '((112 21 3 54) (11 72 101 3) (112 24 6 54) (14 72 98 6))
+    (is (equal '((112 18 3 57) (8 72 104 3) (112 18 6 60) (8 72 104 6))
                (loop for item in (shadow-strips-of plan)
                      append (screen-fill-rects plan item))))))
+
+(test the-model-throws-a-shadow-by-its-own-offset
+  ;; The style has no room for a throw yet (SL-023's D3), so the model holds it.
+  (let ((plan (shadowed-plan '(3 6))))
+    (is (equal '((112 18 3 57) (8 72 104 3) (112 18 6 60) (8 72 104 6))
+               (loop for item in (shadow-strips-of plan)
+                     append (screen-fill-rects plan item)))
+        "fixture: unthrown")
+    (let ((orrery.model::*shadow-offset* '(2 4)))
+      (is (equal '((114 22 3 57) (10 76 104 3) (114 22 6 60) (10 76 104 6))
+                 (loop for item in (shadow-strips-of plan)
+                       append (screen-fill-rects plan item)))))))
 
 (test shadows-come-per-float-in-plan-order-then-per-layer-right-then-bottom
   (let ((plan (shadowed-plan '(3 6)
@@ -1244,8 +1287,77 @@ has OFFSETS, showing ZOOM."
                  (:shadow f 1 :right) (:shadow f 1 :bottom))
                (shadow-chrome-keys plan)))))
 
-(test a-tile-casts-no-shadow
-  (is (null (shadow-strips-of (shadowed-plan '(3) :floating '())))))
+(defparameter *shadow-tiles* '((a 10 20 100 50) (b 130 20 100 50))
+  "Two tiles a and b side by side: under an inner gap of 8 and a reserved ring of
+2, a's border box is (8 18 104 54) and its tile (4 14 112 62).")
+
+(defun gapped-shadow-plan (offsets &key (inner-gap 8) (tiles *shadow-tiles*)
+                                        (floating '()) zoom)
+  "A TILED-PLAN of TILES, FLOATING floating, showing ZOOM, under a style of
+INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
+  (tiled-plan tiles :floating floating :zoom zoom
+               :style (shadow-style offsets :inner-gap inner-gap
+                                              :rings '((2 0 0)))))
+
+(defun strips-of-window (plan window)
+  "The screen rects of PLAN's shadow strips of WINDOW."
+  (loop for item in (shadow-strips-of plan)
+        when (eq window (chrome-key-window (chrome-item-key item)))
+          append (screen-fill-rects plan item)))
+
+(test a-gapped-tile-casts-a-right-and-a-bottom-strip-per-layer
+  (is (equal '((:shadow a 0 :right) (:shadow a 0 :bottom)
+               (:shadow a 1 :right) (:shadow a 1 :bottom)
+               (:shadow b 0 :right) (:shadow b 0 :bottom)
+               (:shadow b 1 :right) (:shadow b 1 :bottom))
+             (shadow-chrome-keys (gapped-shadow-plan '(3 6))))))
+
+(test every-pixel-of-a-tiles-shadow-lies-in-its-own-tile
+  (let ((plan (gapped-shadow-plan '(3 6 40))))
+    (loop for (window . placed) in (plan-windows plan)
+          for tile = (rect-form (leaf-outset (placement-rect placed)
+                                             (plan-style plan)))
+          for drawn = (loop for (x y width height) in (strips-of-window plan window)
+                            append (box-pixels x y width height))
+          do (is (null (set-difference drawn (apply #'box-pixels tile) :test #'equal))
+                 "~S's shadow leaves its tile ~S" window tile))))
+
+(test a-tile-without-a-gap-casts-no-shadow
+  (is (null (shadow-strips-of (gapped-shadow-plan '(3 6) :inner-gap 0)))))
+
+(test a-tiles-shadow-is-cut-at-the-edge-of-its-tile
+  ;; a's border box ends at x 112 and y 72, its tile at 116 and 76: a layer of
+  ;; 6 shows 4 px.
+  (is (equal '((112 18 4 58) (8 72 104 4))
+             (strips-of-window (gapped-shadow-plan '(6)) 'a))))
+
+(test a-thrown-tiles-shadow-is-still-cut-at-the-edge-of-its-tile
+  ;; Thrown 2 right and 4 down, a's layer of 6 starts below its tile's bottom
+  ;; edge and reaches 4 px past its right one: 2 px show.
+  (let ((orrery.model::*shadow-offset* '(2 4)))
+    (is (equal '((114 22 2 54))
+               (strips-of-window (gapped-shadow-plan '(6)) 'a)))))
+
+(test a-hidden-tile-casts-no-shadow
+  (is (equal '((:shadow b 0 :right) (:shadow b 0 :bottom))
+             (shadow-chrome-keys
+              (gapped-shadow-plan '(3) :tiles '((a 10 20 100 50 :hidden)
+                                               (b 130 20 100 50)))))))
+
+(test a-tile-without-area-casts-no-shadow
+  (is (equal '((:shadow b 0 :right) (:shadow b 0 :bottom))
+             (shadow-chrome-keys
+              (gapped-shadow-plan '(3) :tiles '((a 10 20 0 50)
+                                               (b 130 20 100 50)))))))
+
+(test no-pixel-of-a-tiles-shadow-is-hit
+  (let ((plan (gapped-shadow-plan '(3 6))))
+    (loop for item in (shadow-strips-of plan)
+          do (loop for (x y width height) in (screen-fill-rects plan item)
+                   do (loop for point in (box-pixels x y width height)
+                            do (is (null (hit-tile plan point))
+                                   "~S's shadow pixel ~S is hit"
+                                   (chrome-item-key item) point))))))
 
 (test a-hidden-float-casts-no-shadow
   (is (null (shadow-strips-of
@@ -1276,8 +1388,8 @@ has OFFSETS, showing ZOOM."
 
 (test a-shadow-follows-the-clients-reported-size-as-its-rings-do
   ;; 90 by 40 in (10 20 100 50): spare 10 and 10, the window sits at (15 25);
-  ;; the strips are planned at (112 21) and (11 72).
-  (is (equal '((:window-below f 97 -4) (:window-below f -4 47))
+  ;; the strips are planned at (112 18) and (8 72).
+  (is (equal '((:window-below f 97 -7) (:window-below f -7 47))
              (mapcar #'chrome-item-origin
                      (shadow-strips-of (shadowed-plan '(3)) :reports '((f 90 40)))))))
 

@@ -1078,8 +1078,9 @@ first share) and the style's outer band."
 
 (test chrome-fills-do-not-overlap
   ;; reserved rings only, every client at its proposed size: the border boxes
-  ;; and the bars are disjoint, so no two fills of different visible items
-  ;; (strips of visible windows, all bars) share a pixel
+  ;; and the bars are disjoint, and a tile's shadow lies in its own tile, so no
+  ;; two fills of different visible items (strips of visible windows, all bars)
+  ;; share a pixel, bar the layers of one window's shadow, which stack
   (with-fixed-random-state
     (with-centred-reach ()
       (let ((plans-with-bars 0)
