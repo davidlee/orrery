@@ -588,6 +588,11 @@ model, only the first press used the prototype: after it the root has an axis,
 so the rest is the existing wrap. The dissolve needs other stack windows pushed
 out, one press each, and the master-stack collapses only when its master is the
 last in it. Detail in IMP-120.
+The user's one complaint was the return: entering the master-stack from above
+put the window last, where the master frame was expected. That is the rule's
+own `:entry` answer, and a config replaced it by redeclaring the rule's traits:
+the layout row's resolution cell is extensible in practice, as claimed, at the
+cost of one internal reach and a slot-by-slot copy of the traits.
 
 **What a report must carry (for ISS-029).** That nothing changed is already
 visible: every no-op returns the tree itself. Why needs three things the run

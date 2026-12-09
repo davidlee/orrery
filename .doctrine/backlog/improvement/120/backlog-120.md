@@ -34,3 +34,21 @@ What this shows, and what it does not:
   window.
 - DEC-175's other reason, that the wrap answers every stray press against an
   edge, is a matter of living with it and is not yet tested.
+
+## The return (user, 2026-12-09)
+
+On the last press of the orbit the window re-entered the master-stack from
+above and landed last, at the bottom of the stack. The user: "if anything
+returning it vertically into the layout should have put it in the Master frame
+not the bottom right".
+
+That is master-stack's `:entry` handler (`master-stack-entry`,
+`src/model/direction.lisp`): `:last` travelling `:top` or `:bottom`. A
+prototype in the user's config replaces the rule's entry trait so that a
+vertical arrival answers `:first`; sideways arrivals keep orrery's answer.
+Against the model: from above or below, `(master-stack w m s1 s2)`. Not yet
+tried live.
+
+It needed one internal reach (`master-stack-entry`, to delegate the sideways
+cases) and a slot-by-slot rebuild of the traits, because `rule-traits` has no
+"these traits, with this slot replaced". Both are gaps.
