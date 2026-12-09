@@ -170,6 +170,55 @@ realisations of one container ordinary rather than exotic.
 seat selection's tree-keyed occurrence-ness is the part worth keeping. Expand
 IMP-058 rather than mint a parallel item.
 
+### The enumeration (2026-12-09)
+
+Every verb that reads, uses or keeps the seat selection, read against source.
+Gathered by a delegated read; the citations the findings rest on were checked
+by hand. The tension stays open: this is the evidence it asked for. E is "edit
+a structure", R "interact with a realisation", K "find it again after the
+edit".
+
+| verbs | through | needs | afterwards |
+|---|---|---|---|
+| `select-parent`, `select-child` | `change-selection` | a level only | level moved, clamped (`moved-selection`) |
+| `focus-next-sibling`, `focus-previous-sibling` | `focus-sibling` | R | re-found, `selection-of` the sibling |
+| `rotate-*`, `mirror`, `equalise`, `adjust-left-max`, `cycle-rule`, `cycle-root-rule`, `set-rule` | `edit-selected-container` | E+K | kept by level arithmetic (`selection-after-edit`) |
+| the same rule verbs with an explicit target | `edit-command-container` | E | void, by its docstring |
+| `swap-*`, `promote`, `demote`, `move-*`, `grow-*`, `shrink-*` | `edit-selected-item` | E+K | re-found, `selection-of` the item (DEC-176) |
+| `unwrap` | `edit-through-seat-selection` | E+K | re-found **by container id** (`selection-after-unwrap`, `selection.lisp:158`) |
+| `carry-to-*-context` | `carry-item`, `outline-arrived` | E+K, across two cells | re-found in the destination (`arrived-selection`) |
+| `move-to-*-context` | `move-item` | E | void |
+| `swap-last`, `group` | `edit-focused-window` | do not read it | void: the tree is no longer `eq` |
+| `toggle-floating` | `toggle-floating-in-context` | does not read it | set to nil (`context.lisp:281`) |
+| render | `outlined-container`, `selection-outline` | R | read only |
+
+Not found: any read of the selection in the drags or in click-to-focus.
+
+What it shows:
+
+1. **The marks cluster.** Every command that needs a container needs it as
+   structure, and most must find it again after their own edit. One reader
+   needs a realisation: the outline, which finds the container's entry in the
+   plan by `eq` on the container object (`chrome.lisp:586`). By this tension's
+   own test, one type suffices today, and it is structural. An occurrence
+   identity has no consumer until one container is realised twice (IDE-024).
+2. **Four ways to find it again.** Level arithmetic, `selection-of`, container
+   ids, and `arrived-selection`. Each was added for the edit that needed it.
+   The newest, `unwrap`, reached for ids because level arithmetic could not
+   survive a collapse above the parent.
+3. **The voids are decided, not accidents.** DEC-069 makes a selection valid
+   only while the cell's tree is `eq` to the tree it was taken in, so that a
+   window-level command voids it "with no per-command rule". DEC-083 adds the
+   focus history, so any focus change voids it. CPT-005 gives the transient
+   kind the policy "void". So naming the container by id (IMP-058) is two
+   changes that can be taken apart: *how* a selection names its container, and
+   *when* it is valid.
+4. **What RFC-003 presses on is the tree check, not the lifetime.** IMP-113
+   changes which tree a selection is resolved against and IMP-093 gives a cell
+   several. The `eq` tree does two jobs in DEC-069: it says which tree, and it
+   says nothing has been edited. An id can do the first. The second is a
+   lifetime rule, and whether to keep it is a separate question.
+
 ## T5 — When is a plan evaluated, and what happens when it fails?
 
 Two facts constrain any failure contract. Evaluation is on the publish path —

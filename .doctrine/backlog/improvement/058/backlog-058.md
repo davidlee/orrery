@@ -64,3 +64,23 @@ is left.
 Consequence for the design: a wrap gives the *new* root a new id and the old
 root keeps its own, so a selection held by id on the old root still names the
 old root, now one level down. A root's id is not the cell's identity.
+
+## Corrected 2026-12-09 (RFC-004 T4's enumeration)
+
+The note above says this item "changes behaviour: a selection survives edits
+that now drop it". That reads the drops as accidents. They are decided:
+DEC-069 voids a selection when the tree is no longer `eq`, DEC-083 when the
+focus history is not, and CPT-005 names "void" as the transient selection's
+policy. So this item is two changes:
+
+1. **Naming**: the selection names its container by id, where it now stores a
+   level and an `eq` tree. This is what IMP-113 and IMP-093 need, and it can
+   keep today's lifetime: void on a focus change, void after a window-level
+   edit.
+2. **Lifetime**: whether a selection should outlive the edits that void it
+   today. That revisits DEC-069 and DEC-083 and needs the user.
+
+Four mechanisms find a selection again after an edit: level arithmetic
+(`selection-after-edit`), `selection-of` (DEC-176), container ids
+(`selection-after-unwrap`), and `arrived-selection`. Change 1 could replace
+them with one. Table in `rfc-004-tensions.md` §T4, "The enumeration".
