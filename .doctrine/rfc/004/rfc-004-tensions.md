@@ -312,6 +312,13 @@ What it shows, and what it does not:
   have refused: a float `:ratio` set at the REPL made every master-stack
   evaluation fail.
 
+**Ruled (user, 2026-12-09: "agreed"; ideal).** When a rule or param change
+makes the layout fail to evaluate, the change is refused and the tree stays as
+it was. Containment at publish stays for failures no edit caused. Filed as
+IMP-123. Not ruled: whether every tree edit is gated; what containment does
+with the stored plan; the other policies in the table above. The tension stays
+open on those.
+
 ## T6 — How much explainability, and at what altitude?
 
 The review's three levels — inspection, provenance, explanation — are a better
