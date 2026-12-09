@@ -1,0 +1,122 @@
+id    = 101
+slug  = "phase-01-of-sl-021-oracle-and-design-fidelity-passes"
+title = "PHASE-01 of SL-021 — oracle and design-fidelity passes"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "review-passes"
+responder = "orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two independent read-only passes over the uncommitted PHASE-01 tree: an oracle verifying EX-1..EX-10 and VA-1..VA-7 mechanically, each with its own command, plus an independent hand-derivation of the exemplar geometry from the code; and a design-fidelity reviewer with no shell, given the diff and design.md § The rule and § Tests verbatim. The oracle found no blocking defect and derived the same geometry (bars (5 5 990 22) edge 27, (5 27 990 1) edge 28, b's border box (5 26 990 569), first row 26, cut 28 removing the outer band's run entirely); the reviewer met every design clause and confirmed neither test is green for the wrong reason. Four findings raised, three disposed fix-now or follow-up, one tolerated with its reason."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-021"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "PHASE-01/EX-2's second clause is false of bar-drop"
+detail = "plan.toml's PHASE-01/EX-2 reads 'bar-drop and ring-strips no longer take a style argument'. ring-strips is (plan size-of focused bars), but bar-drop is still (entry bars style) and must be: it needs (gap-shares style) to compute the reserve top plus the first gap share, and it has no plan in scope. The design claims only that they stop PASSING it (design.md:125-126, 'The test reads boxes only; bar-drop and ring-strips stop passing it'), and that holds: neither call site passes style to giving-way-edge. The code is right and the criterion text overstates, so an audit reading EX-2 literally would fail a correct tree."
+disposition = "follow-up"
+route = "review"
+response = "Taken as a plan-text defect, not a code one. The tree is correct: bar-drop keeps (entry bars style) because it needs the gap share to compute top, and neither call site passes style to giving-way-edge, which is all design.md:125-126 claims. Correcting PHASE-01/EX-2's wording is a plan change, so it belongs to /reconcile with a variance rather than to a mid-phase edit of plan.toml: the criterion's text becomes what the design says ('neither call site passes style to giving-way-edge; bar-drop keeps its style argument for the gap share'). Routed to review so the audit does not read a literal EX-2 as a failure of a correct tree."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+route = "review"
+response = "Taken as a plan-text defect, not a code one. The tree is correct: bar-drop keeps (entry bars style) because it needs the gap share to compute top, and neither call site passes style to giving-way-edge, which is all design.md:125-126 claims. Correcting PHASE-01/EX-2's wording is a plan change, so it belongs to /reconcile with a variance rather than to a mid-phase edit of plan.toml: the criterion's text becomes what the design says ('neither call site passes style to giving-way-edge; bar-drop keeps its style argument for the gap share'). Routed to review so the audit does not read a literal EX-2 as a failure of a correct tree."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: the code is right and the criterion text is what needs correcting, which is /reconcile's job with a variance. Nothing in the tree changes for it."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "The reworded section comment headed only the pre-existing give-way tests"
+detail = "design.md:262-265 makes the section comment carry the new rule ('Giving way is for descendants that a bar holding them reaches below'), and the two new tests are the rule's primary statement. The implementation placed the comment below both new tests (t/chrome.lisp:614), so it headed only a-window-outside-the-bars-container, the off-the-seam test and the ISS-006 test — the tests that state the rule sat under no header naming it."
+disposition = "fix-now"
+response = "Fixed. The reworded section comment now sits above a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge, so it heads the two tests that state the rule as well as the pre-existing give-way tests; it was moved out from below them. Gate re-run after the move: 9604 checks, 100% pass, lint 0 warnings."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed. The reworded section comment now sits above a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge, so it heads the two tests that state the rule as well as the pre-existing give-way tests; it was moved out from below them. Gate re-run after the move: 9604 checks, 100% pass, lint 0 warnings."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in the tree: t/chrome.lisp's ;;; Giving way is for descendants that a bar holding them reaches below now precedes the first new test, and no copy remains below them."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "test 2 hardcoded its expected row count as 24"
+detail = "t/chrome.lisp's a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted asserted (subseq (rows-covered rects 500) 0 24) against the rows 5..28 collected by a loop, so the 24 was the row count written twice. Its trailing comment also claimed 'below the cut, b's bottom strip is the next', which the assertion does not check: rows-covered in column 500 continues at 592-594, not at b's bottom strip."
+disposition = "fix-now"
+response = "Fixed both halves. The assertion now binds the expected rows once and compares a prefix of the same length — (let ((expected (loop for row from 5 to 28 collect row))) (is (equal expected (subseq (rows-covered rects 500) 0 (length expected))))) — so the row count cannot drift from the range, and the comparison keeps the strength the subseq form had: the column's first covered row is 5 and nothing between 5 and 28 is missing. The comment's overclaim is gone: rows-covered in column 500 continues at 592-594, so it no longer says b's bottom strip is the next row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed both halves. The assertion now binds the expected rows once and compares a prefix of the same length — (let ((expected (loop for row from 5 to 28 collect row))) (is (equal expected (subseq (rows-covered rects 500) 0 (length expected))))) — so the row count cannot drift from the range, and the comparison keeps the strength the subseq form had: the column's first covered row is 5 and nothing between 5 and 28 is missing. The comment's overclaim is gone: rows-covered in column 500 continues at 592-594, so it no longer says b's bottom strip is the next row."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified: the expected rows are bound once and the prefix length derives from them; the comment no longer claims b's bottom strip follows."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "test 1 asserts the dropped bar's box twice"
+detail = "t/chrome.lisp test 1 asserts ((:bar 2) (:screen 5 27) 990 1) in the chrome-geometry equality and again as (equal '(5 27 990 1) (placed-bar-box bar)) in the let. The second assertion duplicates the first's evidence — but it is also the only thing tying the let's (second (placed-bars plan)) to bar 2, which the following intersection assertion depends on: without it, a placed-bars order change would make the intersection check compare the strip against bar 1's box and pass vacuously."
+disposition = "tolerated"
+response = "Kept, with the reason recorded. You are right that the box is asserted twice, but the duplicate is load-bearing for a different claim: (second (placed-bars plan)) is how the let binds the dropped bar, and if placed-bars' order ever changed, the following rects-intersect-p assertion would compare b's top strip against the WRONG bar's box and pass vacuously. The equality is the guard that the binding is bar 2. Removing it trades a harmless duplicate for a silent false green, so it stays; the design's geometry claim is still stated once in the chrome-geometry equality above, and this line is a binding guard that happens to read as an assertion."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Kept, with the reason recorded. You are right that the box is asserted twice, but the duplicate is load-bearing for a different claim: (second (placed-bars plan)) is how the let binds the dropped bar, and if placed-bars' order ever changed, the following rects-intersect-p assertion would compare b's top strip against the WRONG bar's box and pass vacuously. The equality is the guard that the binding is bar 2. Removing it trades a harmless duplicate for a silent false green, so it stays; the design's geometry claim is still stated once in the chrome-geometry equality above, and this line is a binding guard that happens to read as an assertion."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Toleration accepted on the stated ground: the second equality is the only tie between the let's binding and bar 2, which the intersection assertion's non-vacuity depends on."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

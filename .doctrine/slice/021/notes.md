@@ -102,3 +102,73 @@ after the amendment (quotes are verbatim, so a design edit is a re-extraction, n
 an edit of the quote). Plan review RV-099's other three findings — VT-1's keywords
 pre-existing so EX-2 was unprovable, the `*property-seed*` docstring turning false,
 and a lone `gated_by` — are fixed in the same revision.
+
+**ASM-005 is a preservation invariant, not a second reproducer** (found in
+PHASE-01 execution, from a worker STOP). The exemplar cannot distinguish the two
+rules by gaps: at the old cut of 27 the top strip's outer band keeps its row 1
+(screen 27) and the inner ring run at strip row 2 (screen 28) is never clipped
+(it is not an outer band), so rows 5..28 in a column through the bars are
+painted at either cut. What differs is that under the old rule row 27 is painted
+twice — `(:bar 2)`'s box `(5 27 990 1)` and the strip's outer run. **The defect
+this slice fixes is overlap; the hole probe is a preservation check.** The design
+already says so (`design.md:255`, "old rule: cut to 27, b's top strip overlaps
+(:bar 2)"; `:263`, "ASM-005's pinned example"), so test 2 is a pin — green before
+and after, and failing the phase if it ever goes red. The phase sheet's red-first
+clause claimed otherwise and was corrected during execution: writing "TDD red
+first" over an invariant that both rules satisfy is the mistake to avoid, not a
+defect in the design.
+
+## PHASE-01 executed
+
+**Landed.** `giving-way-edge (item top bars)` replaces the seam-band test, byte
+for byte as `design.md:106-123` writes it; `bar-seam` deleted; both call sites
+keep the design's arguments (`bar-drop`: reserve top + before, every bar placed
+so far; `ring-strips`: border box top, the whole `bars` list); `bar-box`
+untouched, so a drop moves a bar's top and never its lower edge. `barred-plan`,
+the two exemplars, `give-way-exemplar-plans` and the overlap oracle
+(`rects-intersect-p`, `fill-overlap-defect`) now live in `t/fixtures/plans.lisp`,
+appended after `screen-fill-rects`/`visible-chrome` so no forward reference
+warns under POL-001. Two pure tests state the rule.
+
+**Evidence.** `just gate`: **9604 checks, 9604 pass, `lint: 0 warnings`**
+(baseline 9597, +7: 6 checks in test 1, 1 in test 2). `just perturb`: `all:
+pass`. Red first: test 1 failed 3 of 6 pre-change — the cut picture, the strip
+against `(:bar 2)`'s box, and `fill-overlap-defect` returning
+`((:ring b :top) (5 27 990 1) (:bar 2) (5 27 2 1))`.
+
+**Two independent passes, both clearing it.** The oracle verified EX-1..EX-10
+and VA-1..VA-7, each with its own command, and hand-derived the exemplar
+geometry from the code rather than the test — arriving at the same boxes, edges
+and cut. VA-6: `rg -n bar-seam src` prints nothing; the term is gone from the
+repo. VA-7: the only removals from `t/chrome.lisp` are moved `barred-plan`, the
+old section comment and the ISS-006 test's tree literal; no assertion was
+removed or altered. The design-fidelity reviewer, with no shell, met every
+clause of § The rule and found neither test green for the wrong reason: the
+numbers are derivable from `barred-style` alone, not copied from output.
+
+**RV-101** (implementation, `SL-021@PHASE-01`) records the four findings and
+their dispositions. Two matter beyond the phase:
+
+- **PHASE-01/EX-2's second clause is false of `bar-drop`.** It reads "`bar-drop`
+  and `ring-strips` no longer take a style argument". `ring-strips` does not;
+  `bar-drop` still does and must, because it needs `(gap-share style)` for `top`
+  and has no plan in scope. The design only claims they stop *passing* it, and
+  that holds. Disposed **follow-up, routed to review**: `/reconcile` corrects
+  the criterion text with a variance. Do not read a literal EX-2 as a failure of
+  a correct tree.
+- **The reworded section comment headed only the pre-existing tests**, though it
+  now names the new rule. Moved above the two new tests.
+
+**Carried for audit.** `bar-box`'s docstring still says "reaching the outer band
+below its seam" (`src/model/chrome.lisp:189`). EX-5 enumerates five prose sites
+and `bar-box` is deliberately not among them — its body must not move — so this
+is in scope by the letter and stale by the spirit. Candidate cleanup, not a
+criterion failure. Also: test 2 pins ASM-005 but cannot catch an *over*-cut (a
+cut past 28 stays green); the exact cut is test 1's picture, which is where the
+design puts it.
+
+**Second opinion unspent.** `quotient` is not on this jail's PATH, so the GPT
+run the orchestration budgets for PHASE-01's rule and geometry had no leash. The
+packet is `/tmp/sl021-phase01-packet.md` (diff, then § The rule and § Tests
+verbatim). Nothing was substituted for it; the budget stands at 2 runs for
+PHASE-02's reach guards if needed.
