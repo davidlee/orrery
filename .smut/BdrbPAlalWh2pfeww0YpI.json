@@ -1,0 +1,14 @@
+{
+  "smut_id": "c-conflict-pair-collapses",
+  "body": "Never-leave-the-context (a constraint) versus spill-to-adjacent-output (a preference) resolves by filtering under the web agent's own taxonomy, which is the right answer but not the question: no precedence rule is needed, so nothing is learned about contest. Design the conflict as preference versus preference across two scopes. A second case where both are admissible and the model invariant still bites finishes the set.",
+  "claimant": "synthesis",
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T9",
+  "title": "The proposed conflict pair is constraint-versus-preference and so does not test precedence",
+  "type": "claim"
+}

@@ -1,0 +1,26 @@
+{
+  "smut_id": "c-failure-kinds-conflated",
+  "backlog": "ISS-029",
+  "body": "tree-move returns TREE unchanged for two different reasons: no candidate at any ancestor, and a structural outcome the root rule's traits refuse (the axis forbids the wrap, or the rule is root-only). A caller cannot tell a full container from a refused one. Corrected from an earlier phrasing that counted three reasons: the two trait refusals are one kind, admissibility. group already warns on its refusal, so the in-tree precedent for speaking exists; split lapses silently a third time, when its hint target departs and clear-hint drops the intent without report. Filed as ISS-029.",
+  "claimant": "synthesis",
+  "evidence": [
+    {
+      "smut_id": "e-tree-move-cascade"
+    },
+    {
+      "smut_id": "e-wrap-root-traits"
+    },
+    {
+      "smut_id": "e-group-warns"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T9",
+  "title": "No candidate and refused-by-a-trait are the same value today",
+  "type": "claim"
+}

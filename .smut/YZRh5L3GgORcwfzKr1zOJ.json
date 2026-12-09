@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-hint-lifecycle",
+  "body": "set-hint creates a (target, side) record, take-hint consumes it once, clear-hint cancels it when its target leaves the tiles. Fourteen lines, and the cancellation is the part a design would most likely omit. Missing: expiration, and any notion of the intent becoming inapplicable at fulfilment time rather than silently degrading to the default entry.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "A deferred intent already has create, consume and cancel",
+  "type": "evidence",
+  "where": "src/wm/cell.lisp:222-235; consumed at src/wm/context.lisp:242"
+}

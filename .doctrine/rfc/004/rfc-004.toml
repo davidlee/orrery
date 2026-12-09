@@ -54,3 +54,15 @@ target = "IMP-051"
 label = "related"
 target = "IMP-033"
 
+[[relation]]
+label = "related"
+target = "ISS-029"
+
+[[relation]]
+label = "related"
+target = "IDE-009"
+
+[[relation]]
+label = "related"
+target = "IDE-027"
+

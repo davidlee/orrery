@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-insert-beside-groups",
+  "body": "insert-beside asks only the target container and, told nil, groups the newcomer with the target under side-rule. climb-beside asks each ancestor and tree-move then wraps the root. One premise failure, two fixed resolutions, each owned by its operation.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-cascade-ownership"
+    }
+  ],
+  "title": "split answers a nil :beside by grouping in place, move by climbing",
+  "type": "evidence",
+  "where": "src/model/tree.lisp:487-500; src/model/direction.lisp:236-251"
+}

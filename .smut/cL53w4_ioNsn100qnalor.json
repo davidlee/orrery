@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-entry-cannot-decline",
+  "body": "The entry handler contract is always a container position. The source parent step names the sibling and take-step enters it. Nothing under src/model has a capacity (absence: grep for capacity, max-children, full).",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-policy-scopes"
+    }
+  ],
+  "title": "A destination container cannot decline an entrant",
+  "type": "evidence",
+  "where": "src/model/direction.lisp:9, 188-193, 202-215"
+}

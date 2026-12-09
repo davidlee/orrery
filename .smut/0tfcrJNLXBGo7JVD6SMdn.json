@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-edit-tree-chokepoint",
+  "body": "edited-tree is (stamp-ids (funcall function tree) minter) and edit-tree stores its result: an edit function may know what it declined and why, and that knowledge cannot leave. The chokepoint is one function for the tree and one for the two-cell case, so a report has exactly one place to be added.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-explainability"
+    }
+  ],
+  "title": "One function writes the tree and it takes a tree",
+  "type": "evidence",
+  "where": "src/wm/cell.lisp:115-123; store-edited-trees at :125-132"
+}

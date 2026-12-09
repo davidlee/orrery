@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-refusal-condition",
+  "body": "refuse signals a refusal, a simple-warning subclass; perform-call collects refusals apart from other warnings and answers (:refused texts). The by-context verbs use it for an unattachable window and a source that does not hold the window. root-only-refused-p uses plain warn instead.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "A typed refusal already exists and reaches the wire",
+  "type": "evidence",
+  "where": "src/model/control.lisp:9-15, 279-299; src/wm/context.lisp:232, 344"
+}

@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-audit-run",
+  "body": "tree-move returns the tree itself (eq) for five inputs: a window at the end of the root axis moving along it; a lone window; a master-stack root, stack window moving outwards (no axis); a run-h root moving up (root-only); an absent window. A window steps into a five-tab container unasked. tree-insert (:beside w :top) in a share-h gives (share-h a (share-v new w)). First evidence in this graph that was executed, not read.",
+  "method": "run",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "The move and split cases, run against the model",
+  "type": "evidence",
+  "where": ".doctrine/rfc/004/rfc-004-audit-cases.lisp (run 2026-12-09)"
+}

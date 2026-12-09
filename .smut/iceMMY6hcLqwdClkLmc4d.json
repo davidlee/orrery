@@ -8,6 +8,7 @@
     }
   ],
   "status": "proposed",
+  "tension": "T10",
   "title": "A manual edit to a derived container is a view-update problem with its own policy",
   "type": "claim"
 }

@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-group-warns",
+  "body": "A root-only rule produces a warn naming the operation and the constraint, and 'nothing changed'. The precedent for loud refusal already exists in the command layer.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "group is the one operation that says it did nothing",
+  "type": "evidence",
+  "where": "src/commands/commands.lisp:49-51, 533-546"
+}

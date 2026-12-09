@@ -1,6 +1,11 @@
 {
   "smut_id": "q-test-increment",
   "body": "The simulated-compositor harness exists and five headless suites drive the real code, so the gap is narrower than the review assumed: recorded transcript replay and fault injection are absent, metamorphic properties are unexplored, mutation testing is a backlog item. Fault injection has no meaning before T5 has a contract to verify.",
+  "part-of": [
+    {
+      "smut_id": "graph-index"
+    }
+  ],
   "status": "open",
   "tension": "T7",
   "title": "What is the test strategy's next increment?",

@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-no-cell-adjacency",
+  "body": "move-window takes source and destination contexts; contexts are named and ordered, not spatially related. The cross-cell primitive exists, but 'the adjacent output in the pressed direction' does not, so the conflict pair's spill outcome needs a new pure function over plan rects.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "Windows move between cells by designated context, not by adjacency",
+  "type": "evidence",
+  "where": "src/commands/commands.lisp:690-698"
+}

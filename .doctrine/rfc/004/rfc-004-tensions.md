@@ -1,6 +1,6 @@
 <!--
 Provenance: interpretation artefact for RFC-004 — the author's synthesis, not
-observation. Eight inflection points, none decided. Each states the question,
+observation. Ten inflection points, none decided. Each states the question,
 the levers, the evidence (pointing at rfc-004-research-*.md), the cost of
 getting it wrong, what would settle it, and — clearly marked — the author's
 current leaning, which carries no authority and is expected to move.
@@ -11,8 +11,8 @@ evidence kills the alternatives, not when a reading feels adequate.
 
 # Inflection points
 
-Eight decisions RFC-004 does not take. Six are coupled; the couplings are
-listed in §Reading order because they determine what can be settled in one
+Ten decisions RFC-004 does not take, and all but T4 are coupled; the couplings
+are listed in §Reading order because they determine what can be settled in one
 sitting.
 
 The recurring failure mode these guard against is the one the review named:
@@ -221,6 +221,17 @@ The open questions:
 3. **What represents an admission rule?** The review's named, ordered descriptors
    containing predicates, with no algebra until a requirement asks for one.
 
+**The ceiling is the type.** An explanation cannot distinguish what the value
+does not. `edit-tree` hands an edit function's result to `edited-tree` and keeps
+the tree (`cell.lisp:115-123`), so every operation's account of what it did — or
+refused to do — is discarded at one boundary; `tree-move` returning `TREE` is the
+instance of it, not the disease. That puts this tension in order behind T9:
+inspection is available today, provenance needs the plan written by something
+that knows why, and explanation needs operations whose return values can carry a
+reason. IDE-009's rule that drawn names must be typeable is the same principle at
+the other end of the wire — a name must survive being drawn; a reason must
+survive returning.
+
 **Settles it:** one concrete question a user actually asks ("why is this window
 here?"), answered on paper under each option. If two options answer it equally
 well, take the cheaper.
@@ -287,17 +298,289 @@ consistent one.
 expressibility pass after IMP-105, and let the census's "cannot be expressed"
 column feed T1 and T3.
 
+## T9 — Should an operation construct an intent for a policy to interpret?
+
+`commands.lisp:3-9` claims the boundary: "Placement is decided in the model
+(ADR-003): these only gather the inputs and apply the result." The claim holds.
+`move` is six lines and knows nothing; `tree-move` decides
+(`direction.lisp:271-300`). So the seam is real, and its altitude is the model:
+**the individual decisions are extensible, their composition is not.** `:step`,
+`:beside`, `:entry` and `:move-edge` are each answered by the rule or by a
+default handler (`rule.lisp:68-76`, `direction.lisp:43-60`); the cascade that
+orders them is a literal `or`.
+
+The exhibit, before any audit — four operations, four answers to one question:
+
+| operation | when the premise fails | feedback |
+|---|---|---|
+| `move` | `wrap-root`, else return `TREE` (`direction.lisp:271-300`) | none |
+| `focus` | nothing; geometric, same layer only (`neighbour.lisp:48-55`) | none |
+| `split` | stores an intent, fulfilled at manage time (`commands.lisp:524-531`, `cell.lisp:222-235`, used at `context.lisp:242`) | none, and none when the intent lapses |
+| `group` | refuses a root-only rule (`commands.lisp:533-546`) | warns (`commands.lisp:49-51`) |
+
+Each is defensible alone. Together they are four dialects of "what if the premise
+fails", one of which speaks.
+
+The vocabulary now on the table, from two rounds of adversarial review — neither
+authoritative, both to be argued with:
+
+- **Three stages.** Premise generates candidates, admissibility filters them,
+  resolution selects one. The third stage is a *strategy* — first-applicable,
+  cycle, refuse — not a preference weighting, which would import the constraint
+  solver both reports reject.
+- **Three strengths, orthogonal to scope.** Invariants (the model's guarantees:
+  partition, non-overlap, reserve fits) are unliftable; constraints
+  (`root-only-p`, the axis check in `wrap-root`) are liftable by an explicit
+  `force`; resolutions are selectable. Without the distinction, composition
+  degenerates into a precedence contest between scopes.
+- **Four scopes.** Layout, container, context, session. Origin, not authority.
+- **Four moments.** Command, manage, publish, observation. A shared evaluator is
+  not shared semantics: a deferred intent has a lifecycle — create, apply,
+  fulfil, cancel, expire — that a derived presentation does not.
+
+**Open questions:**
+
+1. **What does an operation report when it does nothing?** `tree-move` returns
+   `TREE` unchanged for two different reasons: no candidate at any ancestor, and
+   a structural outcome the root rule's traits refuse (the axis forbids the wrap,
+   or the rule is root-only). A caller cannot tell a full container from a
+   refused one, no policy could prefer one over the other, and T6 has no slot to
+   fill — while `climb-answer` returns its respondent and every caller keeps it
+   (`tree.lisp:226-238`). `group` already warns, so the precedent for loud
+   refusal exists. Filed as ISS-029; the fix is small, its *vocabulary* is this
+   tension's. And the ceiling is the return type rather than the reporting
+   mechanism: `edit-tree` keeps the tree and drops the edit function's account
+   (`cell.lisp:115-123`), one boundary for every operation — the same principle
+   as IDE-009's typeable names, at the other end of the wire.
+2. **Where does the cascade live, and may config reach it?** `*entry-policy*` is
+   an exported special variable (`commands.lisp:30-35`) — the only policy value a
+   config can set today. Whether the outcome cascade joins it, and in what shape,
+   is the audit's result rather than a design decision taken in advance.
+3. **Do the four scopes exist, or are they four wishes?** Nothing today
+   distinguishes "the container forbids it" from "the session prefers
+   otherwise". A grid cell is either occupied by a mechanism or it is a name.
+4. **What is the smallest interface change that keeps T10 from costing a
+   rewrite?** Membership edits already funnel through one functional constructor
+   (`replace-children`, `tree.lisp:342`; no `setf` on children anywhere under
+   `src/model` or `src/wm`), so "do not assume displayed membership is writable"
+   is a documented invariant rather than work.
+
+**Settles it:** the audit — six cases across the four operations (move outside
+the root; move into a full container; move to a window in another cell; focus at
+an edge; `group` with no neighbour; `split` at a boundary), each classified by
+stage, scope and strength, producing a filled scope × stage grid rather than a
+verdict on an abstraction. Plus one **conflict pair**, because a single
+replaceable policy proves configurability and two prove composability. The pair
+must pit two *resolutions* against each other: "never leave this context" versus
+"spill to the adjacent output" resolves by filtering under the strengths above —
+correct, and no evidence about precedence.
+
+**Cost of being wrong:** medium to high, and mostly in the config API. Policies
+are what users write; a vocabulary that cannot separate refusal from
+inapplicability, or that makes every operation negotiate, is expensive to
+retire. It touches no persistence unless policies are stored — which argues for
+values now, storage later.
+
+**Leaning (author, no authority):** the pipeline, with the strengths and the four
+moments as its vocabulary; no algebra, no policy DSL, no generic evaluation
+framework; fix the silent no-op first; close the tension only after the conflict
+pair, and only if the grid is filled by mechanisms rather than by names.
+
+### The audit (IDE-027, 2026-12-09)
+
+Read against source at today's line numbers, and the move and split cases run
+against the model (`rfc-004-audit-cases.lisp`, the first thing in this folder
+that was executed). The tension stays open: this fills the grid and disputes
+three of the claims above.
+
+**The six cases.** "Scope" is who holds the decision today, not who should.
+
+| # | Case | Stage that decides | Scope that holds it | Strength | Says why |
+|---|---|---|---|---|---|
+| 1 | move outside the root | admissibility, when the root rule's traits refuse the wrap; premise, for a lone window; else resolution picks the wrap | traits are declared by the layout and applied to the root by the model (`direction.lisp:264`); the choice of wrap is the `or` (`:285-297`), which no scope holds | constraint (root-only, by DEC-222; the other two have no rationale I found) | no: five reasons, one value |
+| 2 | move into a full container | none: no premise exists to fail | nobody | nothing | n/a |
+| 3 | move to a window in another cell | the directional verbs never leave their tree; in the by-context verbs, premise and admissibility both | context (`context.lisp:328-363`) | precondition (see below) | partly: two of four speak |
+| 4 | focus at an edge | premise | none of the four: the plan's geometry (`neighbour.lisp:48-69`); no rule is asked | nothing to lift; "no wrap" is fixed | no, and one reason only |
+| 5 | `group` with no neighbour | premise, borrowed from focus (`commands.lisp:498-502`) | as case 4 | nothing | no |
+| 6 | `split` at a boundary | resolution, at arrival and not at the command | the operation: `insert-beside` (`tree.lisp:487-500`) | fixed | no, and it has three silent ends |
+
+Case notes, each a finding rather than a gloss:
+
+1. **Five reasons, two kinds.** The run returns the tree itself (`eq`) for: a
+   window at the end of the root's axis moving along it; a lone window; a root
+   with no axis (master-stack, a stack window moving outwards); a root-only root
+   (run-h); an absent window. Two are premise (no subject, no other window) and
+   three admissibility. ISS-029's count of two *kinds* holds.
+2. **Fullness is a name.** Nothing under `src/model` has a capacity. A
+   destination cannot decline an entrant: the `:entry` contract is "always a
+   container position" (`direction.lisp:9`), and the source parent's `:step`
+   names the sibling which `take-step` then enters (`:202-215`). Run: a window
+   steps into a five-tab container without a question. So admission is decided by
+   the container being left, never by the one being entered.
+3. **The directional verbs stop at the tree.** `tree-move` takes one tree and
+   `plan-neighbour` one plan. Crossing is `move-window` (by designator) and
+   `move-to-next-context` (by place in the context sequence,
+   `commands.lisp:735-738`), and there the answers differ again: the end of the
+   sequence and the same context twice are silent; an unattachable window and a
+   source that does not hold it call `refuse` (`context.lisp:232`, `:344`); a
+   destination that already holds the window silently becomes a different
+   outcome, detach only (`:346-347`).
+4. **Focus asks no rule.** It is the one directional verb outside the
+   question protocol, so "focus at an edge" cannot be answered by a layout
+   today. The layer filter is the only constraint, and its lift is a separate
+   verb (`focus-other-layer`).
+5. **The constraint is checked after the premise.** `group` looks for a partner
+   first, so the warning needs a neighbour to fire. It is a plain `warn`, not
+   `refuse`, and `group-left` and its siblings pass a rule that is never
+   root-only, so from a key it is unreachable.
+6. **Split and move answer the same question differently.** Both ask `:beside`
+   and both can be told nil. `move` then climbs and at last wraps the root;
+   `split` groups the target where it stands and never climbs (run: `:top` of a
+   window in a share-h gives `(share-h a (share-v new w))`). Two fixed
+   resolutions of one premise failure, each owned by its operation. The intent
+   lapses silently three ways: the anchor changed, the target left the tiles
+   (`cell.lisp:231-236`), a later `split` replaced it. And it is fulfilled by any
+   arrival through `entry-position` (`context.lisp:235-242`): an attach, an
+   unfloat, a move from another context, not only "the next new window" the
+   docstring names. Whether that is intended is DEC-025's to say; not checked.
+
+**The grid.** A cell holds a mechanism or the word *name*.
+
+| scope | premise | admissibility | resolution |
+|---|---|---|---|
+| layout | `:step`, `:beside` (rule or default) | `axis`, `root-only-p`, read by `wrap-root`; trusted | `:entry`; a `(:replace …)` step, as master-stack's hop |
+| container | *name* (rule params such as `:left-max` are the layout's data) | *name* | *name* |
+| context | the context sequence; which cell holds the window | attachable, held by the source | the new-window policy and the hint (`tree.lisp:421-433`) |
+| session | *name* (no output adjacency) | *name* | `*entry-policy*`, an input the layout's entry reads; it chooses within one outcome, not among outcomes |
+| **the operation** | `plan-neighbour` for focus and group | the layer filter; `group`'s root-only check | `tree-move`'s `or`; `insert-beside`'s fall to grouping; focus's "no wrap" |
+
+Seven of twelve cells are occupied, and the fifth row is the finding. Every
+resolution that chooses *among kinds of outcome* sits in a row the four-scope
+vocabulary does not have. Context is occupied, but only for the by-context
+verbs; no directional verb reaches it.
+
+**Three disputes with the vocabulary above.**
+
+1. **Four scopes are two, plus an owner nobody listed.** Layout and context
+   hold mechanisms. Container holds none that is not the layout's. Session
+   holds one knob. The operation holds the rest. "Origin, not authority" needs
+   the operation as an origin or it describes a system that is not this one.
+2. **Three strengths do not cover the code, and one of them is nearly empty.**
+   The tree already separates kinds by *channel*: `error` for a handler or
+   caller bug (`direction.lisp:223-225`, `tree.lisp:567-571`); `refuse`, a typed
+   `refusal` that the control path answers as `(:refused …)`
+   (`control.lisp:9-15`, `:279-299`), for a request about the wrong subject;
+   silence for no candidate. A refused *subject* is none of invariant,
+   constraint or resolution. Call it a precondition. And "constraint, liftable
+   by an explicit force" has one clear instance, root-only, whose lift is
+   calling the model directly (DEC-222: "the model stays general"). Nothing in
+   the tree is liftable on purpose.
+3. **The ceiling is `tree-move`'s return, not `edit-tree`.**
+   `edit-through-seat-selection` already carries a second value past that
+   boundary in a closure (the kept selection, `commands.lisp:299-308`). The
+   boundary drops nothing an edit offers; no edit offers anything. This narrows
+   T6's "one boundary for every operation" and makes ISS-029 smaller than it
+   read.
+
+**The conflict pair, on paper.** A share-h root `(a b w)`, `w` at the right end,
+another cell on the output to the right; `move right`. Today nothing changes
+(case 1). Two resolutions, both admissible, neither filtering the other: the
+session's *spill* (`w` goes to the cell on the right) and the container's
+*cycle* (`w` goes to the front).
+
+- The cascade already has a precedence, and it is **nearest first**: the
+  window's parent (`:step`), then each ancestor outwards (`:beside`), then the
+  root (wrap). Put the pair in that order and cycle answers before spill is
+  asked. No rule about scopes is needed, so this pair collapses too, by order
+  where the first collapsed by filter.
+- It becomes a contest only when the outer is meant to win over an inner that
+  would answer: spill at this output's edge *although* master-stack would hop.
+  Under nearest-first that needs the inner made to decline, which is a policy
+  wrapped round a rule. That is T1, not T9.
+- The other way out, one authored list at one place, cannot conflict because it
+  has one author. It proves configurability, which was never in doubt.
+- The invariant case exists in the tree. A cell holds a window once (ADR-005
+  lets two cells hold it). Spill towards a cell that already holds `w` would,
+  by today's mechanism, detach it from this one and add it nowhere
+  (`context.lisp:346-347`): the window leaves the screen. So spill needs an
+  admissibility check against another cell, which `tree-move`'s signature
+  cannot make and whose result is not a tree.
+
+What the pair teaches, as inference from the above rather than as a decision:
+the cheap half of T9 is the **tail** of the cascade, what to do when every
+container has declined, and that is one list with one author. Composition
+between a rule's own answer and an outer preference is the same problem as T1's
+layer, so "T9 is one function and one exported variable from being testable"
+is true of the tail only. And an outcome that leaves the tree makes the
+operation's result a decision value, not a tree with a reason beside it.
+
+**What a report must carry (for ISS-029).** That nothing changed is already
+visible: every no-op returns the tree itself. Why needs three things the run
+found distinct: the stage that stopped it (no subject, no candidate, refused);
+for a refusal, the constraint and the container that held it (always the root
+today); and a channel. The typed `refusal` already exists and already reaches
+the wire, so the open choice is which stops are refusals. An edge is not one.
+
+## T10 — Should a container's children be the current extension of a relationship?
+
+A container whose members are "windows of the orrery project, by recency"
+rather than a stored child list.
+
+| Option | What it buys | What it costs |
+|---|---|---|
+| **A. No — membership stays structural; a rule may reorder what it is given** | nothing new to persist, no trigger, operations unchanged | membership cannot be derived; the desktop remains a record of manual placement |
+| **B. A node whose membership is derived, recomputed per sequence** | the desktop becomes a projection of relationships | membership *is* structure, so it inherits T1's costs; needs a trigger; needs write-through legality; feedback loops |
+| **C. Read-only projection — derived, displayable, not editable** | B's value without the write-through question | two kinds of container, and the difference must be visible or it will be guessed wrong |
+
+Evidence narrows the question. Ordering is **already** a rule's business: a
+`:step` handler may answer `(:replace CHILDREN ENTRY)` (`direction.lisp`), so a
+rule can reorder its children today. What no mechanism can do is change *which*
+children, or be asked **when nothing happens** — after a manage sequence the cell
+replans and arranges (`wm.lisp:324-330`), and nothing requests a sequence
+otherwise (no clock, no subscription; weak evidence, a grep that found nothing).
+So the residual question is **membership plus trigger**, not arrangement.
+
+The unexamined half is the write. If a container is ordered by recency and a
+window is dragged to the front, the operation means: change the history, override
+the order, pin it, switch to manual, or refuse. Dragging a window out of a
+doctrine-derived container means: change the graph, exclude it from this view, or
+nothing. Deriving a view is easy; interpreting a write to it is a separate
+policy, and it is what decides whether B is read-only, overridable or
+authoritative.
+
+**Settles it:** one worked derived container, read-only, ordered by a window
+attribute, with no external integration — enough to price the trigger and prove
+the operation interface survives it. It cannot settle before T1 (a derived node
+is a node), and it must not inflate T9.
+
+**Cost of being wrong:** high — schema, cardinality, feedback loops, and every
+operation's assumption that displayed membership is membership.
+
+**Leaning (author, no authority):** not before T1; C first; and adopt now the one
+constraint that costs nothing — membership edits go through `replace-children`
+and must not assume they may write.
+
 ## Reading order
 
-Six of the eight are coupled, and the couplings decide the sitting:
+All ten are coupled except T4, and the couplings decide the sitting:
 
 - **T1 + T2, one sitting.** Layer-or-node decides whether instance addressing is
   a new problem (layer) or a free one (node). Answering either alone produces a
   design that contradicts the other.
 - **T3 after T1.** A contract transformation is a property of a layer; where
-  layers live changes what a layer may claim.
+  layers live changes what a layer may claim. T3's guarantee vocabulary is also
+  where T9's strengths and T10's projection legality belong, so it is the
+  cheapest of the three to settle first.
 - **T5 + T6, one sitting.** The failure record is a provenance record; choosing a
-  recovery policy without a place to record it produces a silent one.
+  recovery policy without a place to record it produces a silent one — which is
+  ISS-029 in miniature, already in the tree.
+- **T6 behind T9 where it stops being inspection.** T9's report slots are T6's
+  provenance: distinguishing refusal from inapplicability is a reporting decision
+  before it is an outcome decision, and the record T6 wants cannot be written by
+  an operation whose return value is a tree and nothing else.
+- **T10 after T1 and after T9's interface question.** A derived node is a node;
+  and the operation interface must not assume displayed membership is writable
+  before anything derives membership.
 - **T4 independently.** It is about existing code, needs no new mechanism, and is
   the one tension a reviewer can settle by enumeration alone.
 - **T7 anytime, T8 after IMP-105.**

@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-kept-selection-closure",
+  "body": "edit-through-seat-selection sets a closed-over variable to the edit function second value (the kept selection) and returns the tree to edit-tree.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-explainability"
+    }
+  ],
+  "title": "A second value already crosses edit-tree, in a closure",
+  "type": "evidence",
+  "where": "src/commands/commands.lisp:289-308"
+}

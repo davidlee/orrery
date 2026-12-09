@@ -1,12 +1,12 @@
 {
   "smut_id": "q-op-policy",
-  "body": "The composition of decisions is fixed while individual decisions are extensible. Candidate decomposition: premise (does it apply), outcome (which admissible outcome), admissibility (may this outcome apply here), with the rule answering premise and the policy choosing outcome. Test before designing: six concrete cases across four operations, asking whether each is expressible as premise plus outcome set plus readable state with the command supplying only the primitive.",
+  "body": "The composition of decisions is fixed while individual decisions are extensible. Current vocabulary: a pipeline of three stages — premise generates candidate outcomes, admissibility filters them, resolution selects one — with resolution strategies (first-applicable, cycle, refuse) filling the third stage. Not 'outcome' for the third stage: an outcome is what gets selected, not the policy that selects it. Candidate scopes for each stage: layout, container, context, session. Test before designing: six cases across four operations plus one conflict pair, each case classified by stage, scope and strength.",
   "part-of": [
     {
       "smut_id": "thread-operation-policy"
     }
   ],
-  "status": "open",
+  "status": "narrowed",
   "tension": "T9",
   "title": "Should an operation construct an intent that a policy interprets, rather than decide its own outcome?",
   "type": "question"

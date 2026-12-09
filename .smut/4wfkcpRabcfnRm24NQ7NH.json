@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-detach-only",
+  "body": "move-to-context, when the destination holds the window, detaches it from the source and adds it nowhere. Silent.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-op-policy"
+    }
+  ],
+  "title": "Moving to a context that already holds the window only detaches",
+  "type": "evidence",
+  "where": "src/wm/context.lisp:346-347"
+}

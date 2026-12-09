@@ -1,0 +1,24 @@
+{
+  "smut_id": "c-type-is-the-ceiling",
+  "backlog": "ISS-029",
+  "body": "Explanation is capped by the type of the value the operation returns, so no amount of later provenance machinery can recover a reason that was never in a value. edit-tree keeps the tree and discards the edit function's account, for every operation at one boundary. IDE-009's rule that drawn names must be typeable is the same principle at the other end of the wire: a name must survive being drawn, a reason must survive returning. Consequence for ordering: T6 is inspection today, provenance and explanation only after T9's return types.",
+  "claimant": "user",
+  "evidence": [
+    {
+      "smut_id": "e-edit-tree-chokepoint"
+    },
+    {
+      "smut_id": "e-tree-move-cascade"
+    }
+  ],
+  "idea": "IDE-009",
+  "part-of": [
+    {
+      "smut_id": "q-explainability"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T6",
+  "title": "A display cannot disambiguate what the return type does not",
+  "type": "claim"
+}

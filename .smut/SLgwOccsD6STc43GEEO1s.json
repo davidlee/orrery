@@ -1,0 +1,19 @@
+{
+  "smut_id": "c-kind-not-scope",
+  "body": "Invariants are unconditional model guarantees and cannot be lifted; constraints are configurable restrictions a force may override; resolutions are configurable choices among admissible outcomes. Without the distinction, composition degenerates into a precedence contest between scopes. Orrery already splits along this line: SPEC-002's guarantees are model invariants, root-only-p is a constraint, the cascade is a resolution. Scope says where a decision originates, not how binding it is.",
+  "claimant": "web agent",
+  "evidence": [
+    {
+      "smut_id": "e-wrap-root-traits"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T9",
+  "title": "Binding force is orthogonal to scope: invariants, constraints, resolutions",
+  "type": "claim"
+}

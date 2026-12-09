@@ -1,0 +1,22 @@
+{
+  "smut_id": "c-spill-result-not-a-tree",
+  "body": "Spill towards a cell that already holds the window would, by today mechanism, detach it here and add it nowhere. The check needs the other cell, which tree-move signature cannot see, and the result is not a tree.",
+  "claimant": "claude-fable-5-2 (audit, IDE-027)",
+  "evidence": [
+    {
+      "smut_id": "e-detach-only"
+    },
+    {
+      "smut_id": "e-no-cell-adjacency"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T9",
+  "title": "An outcome that leaves the tree makes the result a decision value, and needs admissibility against another cell",
+  "type": "claim"
+}

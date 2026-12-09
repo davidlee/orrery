@@ -1,0 +1,28 @@
+{
+  "smut_id": "c-ceiling-is-tree-move",
+  "backlog": "ISS-029",
+  "body": "edit-tree drops nothing an edit offers: one caller already carries a second value past it in a closure. No edit function offers an account. Narrows the claim that one boundary discards every operation account, and makes ISS-029 smaller.",
+  "claimant": "claude-fable-5-2 (audit, IDE-027)",
+  "disputes": [
+    {
+      "smut_id": "c-type-is-the-ceiling"
+    }
+  ],
+  "evidence": [
+    {
+      "smut_id": "e-kept-selection-closure"
+    },
+    {
+      "smut_id": "e-edit-tree-chokepoint"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "q-explainability"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T6",
+  "title": "The ceiling is tree-move return, not edit-tree",
+  "type": "claim"
+}

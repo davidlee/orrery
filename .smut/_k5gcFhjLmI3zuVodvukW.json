@@ -1,6 +1,11 @@
 {
   "smut_id": "vocab",
-  "body": "types: thread (a line of enquiry), question (an open inflection point), claim (an assertion with a named claimant), evidence (an observation with a location), vocab (this register).\nstatuses: open (unresolved), narrowed (fewer live options), agreed (not contested on evidence), proposed (offered, not examined), refuted (evidence went the other way; kept as a record of the error), unverified (rests on a report not re-checked).\nrelations: part-of (child -> parent; the one direction, so 'what hangs off X' is a backlinks query), evidence (claim -> evidence, neutral: the claim's status says which way it bore), disputes (later claim -> the claim it contradicts).\nevidence.method: read (grep or read of this tree), report (a research artefact), conversation (asserted in session, not re-checked), absence (a grep that found nothing, which is weak evidence).\nMap to the RFC: every question carries its tension tag (T1..T10) so the graph and rfc-004-tensions.md name the same thing.",
+  "body": "types: index (the entry node, one per graph), thread (a line of enquiry), question (an open inflection point), claim (an assertion with a named claimant), evidence (an observation with a location), vocab (this register).\nstatuses: open (unresolved), narrowed (fewer live options), agreed (not contested on evidence), proposed (offered, not examined), refuted (evidence went the other way; kept as a record of the error), unverified (rests on a report not re-checked).\nrelations: part-of (child -> parent; the one direction, so what hangs off X is a backlinks query), evidence (claim -> evidence, neutral: the claim status says which way it bore), disputes (later claim -> the claim it contradicts).\nplain fields that name doctrine entities: tension (T1..T10), backlog, idea.\nevidence.method: read (grep or read of this tree), run (executed against the model; the script is named in where), report (a research artefact), conversation (asserted in session, not re-checked), absence (a grep that found nothing, which is weak evidence).\nShape: graph-index <- thread <- question <- claim/evidence.",
+  "part-of": [
+    {
+      "smut_id": "graph-index"
+    }
+  ],
   "title": "Label register for the orrery design graph",
   "type": "vocab"
 }

@@ -1,6 +1,11 @@
 {
   "smut_id": "q-extension-census",
   "body": "Which contrib interaction patterns endured, which modules duplicate each other because the abstractions are inadequate, which could be written in ten lines of configuration, which cannot be expressed at all. The expressibility pass presupposes define-rule and a chrome mechanism, so run it twice. Its 'cannot be expressed' column is the cheapest evidence about whether T1's answer is the right shape.",
+  "part-of": [
+    {
+      "smut_id": "graph-index"
+    }
+  ],
   "status": "open",
   "tension": "T8",
   "title": "What is orrery's extension surface, asked as a product question?",

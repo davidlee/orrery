@@ -1,0 +1,25 @@
+{
+  "smut_id": "c-pair-collapses-by-order",
+  "body": "Spill (session) versus cycle (container) at the right end of a share-h root. The cascade orders parent step, then ancestors outwards, then the root wrap, so cycle answers before spill is asked and no rule about scopes is needed. A contest needs the outer to beat an inner that would answer, which means making the inner decline: a policy wrapped round a rule, which is T1. A single authored tail list cannot conflict. So the cheap half of T9 is the tail only. Inference, not decision.",
+  "claimant": "claude-fable-5-2 (audit, IDE-027)",
+  "evidence": [
+    {
+      "smut_id": "e-tree-move-cascade"
+    },
+    {
+      "smut_id": "e-climb-answer"
+    },
+    {
+      "smut_id": "e-audit-run"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T9",
+  "title": "The resolution-versus-resolution pair collapses too, by order: the cascade is already nearest-first",
+  "type": "claim"
+}

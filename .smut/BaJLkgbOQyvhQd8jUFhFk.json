@@ -1,0 +1,13 @@
+{
+  "smut_id": "e-replace-children-chokepoint",
+  "body": "Edits rebuild the tree rather than mutate it, so 'the interface must not assume children are directly writable' is already true and costs nothing to keep. replace-children is the single chokepoint where an authoritative-versus-projected distinction would live if a derived container ever arrives.",
+  "method": "read",
+  "part-of": [
+    {
+      "smut_id": "q-derived-structure"
+    }
+  ],
+  "title": "Children are replaced through one functional constructor, with no setf anywhere",
+  "type": "evidence",
+  "where": "src/model/tree.lisp:342 (replace-children); no setf sites under src/model or src/wm"
+}

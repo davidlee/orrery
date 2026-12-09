@@ -1,0 +1,30 @@
+{
+  "smut_id": "c-strengths-miss-precondition",
+  "body": "The tree separates kinds by channel: error for a handler or caller bug, refuse (typed) for a request about the wrong subject, silence for no candidate. A refused subject is none of invariant, constraint, resolution. Liftable constraint has one clear instance, root-only, lifted only by calling the model directly (DEC-222). Nothing is liftable on purpose.",
+  "claimant": "claude-fable-5-2 (audit, IDE-027)",
+  "disputes": [
+    {
+      "smut_id": "c-kind-not-scope"
+    }
+  ],
+  "evidence": [
+    {
+      "smut_id": "e-refusal-condition"
+    },
+    {
+      "smut_id": "e-wrap-root-traits"
+    },
+    {
+      "smut_id": "e-group-warns"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T9",
+  "title": "Three strengths do not cover the code: preconditions are a fourth, and constraint is nearly empty",
+  "type": "claim"
+}

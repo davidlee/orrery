@@ -1,0 +1,22 @@
+{
+  "smut_id": "c-three-stages",
+  "body": "Not three parallel altitudes but a pipeline: the first two produce the candidate set, the third chooses from it. tree-move's or, with its rule handler and wrap-root's trait checks, is all three stages collapsed into one function. This is the smallest useful algebra in the pair of reports, and it invents no verbs.",
+  "claimant": "synthesis (from web agent's altitudes and kinds)",
+  "evidence": [
+    {
+      "smut_id": "e-tree-move-cascade"
+    },
+    {
+      "smut_id": "e-default-handlers"
+    }
+  ],
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T9",
+  "title": "Premise generates, admissibility filters, resolution selects: three stages of one pipeline",
+  "type": "claim"
+}

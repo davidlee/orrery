@@ -1,0 +1,37 @@
+{
+  "smut_id": "c-grid-filled",
+  "body": "Layout: all three stages. Context: all three, but only for the by-context verbs. Container: none that is not the layout data. Session: one cell, *entry-policy*, which chooses within one outcome. Every resolution among kinds of outcome (tree-move or, insert-beside fall to grouping, focus no-wrap) is held by the operation, a row the four-scope vocabulary lacks. Full table in rfc-004-tensions.md T9.",
+  "claimant": "claude-fable-5-2 (audit, IDE-027)",
+  "disputes": [
+    {
+      "smut_id": "c-four-scopes"
+    }
+  ],
+  "evidence": [
+    {
+      "smut_id": "e-audit-run"
+    },
+    {
+      "smut_id": "e-tree-move-cascade"
+    },
+    {
+      "smut_id": "e-insert-beside-groups"
+    },
+    {
+      "smut_id": "e-entry-cannot-decline"
+    },
+    {
+      "smut_id": "e-entry-policy-devvar"
+    }
+  ],
+  "idea": "IDE-027",
+  "part-of": [
+    {
+      "smut_id": "thread-operation-policy"
+    }
+  ],
+  "status": "proposed",
+  "tension": "T9",
+  "title": "The scope x stage grid: seven of twelve cells occupied, and a fifth row",
+  "type": "claim"
+}

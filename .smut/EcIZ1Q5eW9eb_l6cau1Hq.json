@@ -1,6 +1,11 @@
 {
   "smut_id": "thread-operation-policy",
   "body": "The verb half of the same seam. Four operations resolve their own premise failure four different ways, each in its own dialect (q-four-dialects). Direction already has a small policy engine with default handlers; what it lacks is an outcome vocabulary. Cheap to test: one function, and a config variable that already exists.",
+  "part-of": [
+    {
+      "smut_id": "graph-index"
+    }
+  ],
   "status": "open",
   "title": "Operation policy: who interprets an intent",
   "type": "thread"
