@@ -310,3 +310,71 @@ Carry-forwards:
   corpus proves the option is exercised; the exact title rects come from fixed
   cases only. If a future perturbation of the carve is wanted, extend the
   generators rather than the sample count.
+
+## PHASE-05 — camera, maximisation, fullscreen and the v0 restart
+
+Beyond what the phase sheet records, what must survive:
+
+Semantics, as shipped:
+
+- **A zoom publishes no other bar; a maximised one publishes exactly one.**
+  `show-zoom` replaces the plan's bar list. Fullscreen: empty. Maximised: one
+  `:title` bar for the *window*, at the top of the padded maximised tile, as
+  high as the title the normal plan already had for it (`maximised-title`),
+  capped at one less than the tile's height so a client row remains.
+- **"A shared tab row alone supplies none" now means what it looks like.** The
+  tab row is not a title, so a maximised window whose group shows only tabs gets
+  no bar — the group's tile is already the frame. A titled container (PHASE-01
+  F-1's nested tab bar, PHASE-04's option) does supply one.
+- **A title "represents" a window it contains.** `maximised-title` prefers the
+  window's own title, else the innermost group title whose container holds it.
+  The bar's subject becomes the window, so the face and the PHASE-06 region
+  answer for the window, not for the group.
+- **A zoom hides container entries, and `bar-shown-p` now admits the zoom's own
+  bar.** PHASE-02 implemented EX-3's "fullscreen shows no bar" by hiding every
+  entry; without this the maximised title would have been published and then
+  dropped by the chrome, invisible in `plan-bars` but absent from the screen.
+  The rule is `(eq (bar-subject bar) (car (plan-zoom plan)))`.
+- **The maximised title's face is active, not inactive.** A maximised plan's
+  children are all windows, so no layout says which child is active;
+  `bar-subject-active-p` reads the *pre-zoom* rule plan through `maximised-title`
+  and the zoomed plan's `plan-zoom`, giving :active while the seat's focus is
+  elsewhere and :focused when it is there. Nothing in the saved state or style
+  records this.
+- **The camera is translation, not geometry.** `show-camera` moves tiles and
+  entry rects and records the camera; bars are derived from the shown plan's
+  rects, so they move by construction. `t/properties.lisp` pins the consequence
+  rather than the mechanism: a tab switch under a followed camera proposes no
+  new size, and the hidden tab keeps the visible tab's extent.
+- **The restart contract needed no codec change.** `encode-rule` already wrote
+  `(package-name symbol-name)`; the v0 prototype could not be named by orrery
+  because it lived in the user's package, which the prototype registered as
+  `("ORRERY" "ACCORDION")` by hand. Now `ORRERY:ACCORDION` exists, that pair
+  resolves through the existing lookup, params arrive as data (the per-rule
+  plist key `:accordion`), and a fresh save names `("ORRERY.MODEL" "ACCORDION")`.
+  Both legacy `:fold` values (`:hide`, `:window`) fold bars only.
+
+Repairs this phase forced:
+
+- **`show-zoom-keeps-every-plan-slot-it-does-not-change`** allowed three slots to
+  differ (`:windows :containers :zoom`); the bar list is now a fourth. A POL-002
+  style repair, not a design change.
+
+The config (`~/.config/orrery/init.lisp`), change stated plainly:
+
+- Removed the prototype `accordion` defun, its `(setf (rule-traits 'accordion)
+  …)` override and its duplicate `(setf *rules* (append *rules* '(accordion)))`
+  registration; the comment now records the promotion and the unchanged params.
+- Kept `fold` and `fold-root`: they select the built-in through `'accordion`,
+  which is now `ORRERY:ACCORDION`.
+
+Carry-forwards:
+
+- **VA-1's live half is not run in the jail.** No wayland display: form 51 of
+  the config (`orrery:start :display "wayland-1"`) and form 52 (slynk) fail for
+  environment reasons. What was checked in a fresh image: every other form
+  loads, the config defines no `accordion`, the built-in is fbound, appears once
+  in `*rules*` with its traits, and both commands still exist. The user should
+  run `just nested` (or start orrery) once on a real display before close.
+- **A folded leaf's zero-height rect and a gap** (PHASE-01's F-6 note) is still
+  open; nothing here touches it.
