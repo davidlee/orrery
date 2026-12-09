@@ -39,7 +39,7 @@ keypress.
 return a reason from the tree edit; or adopt the pipeline stages from T9 so a
 report names the stage that stopped it.
 
-## Sketch, after the audit (2026-12-09) — proposed, not agreed
+## Sketch, after the audit (2026-12-09) — superseded by "Agreed shape" below
 
 The audit (RFC-004 §T9, IDE-027) changes three things above:
 
@@ -75,3 +75,48 @@ only).
 Open for the user: whether `:along-axis` and `:no-axis` are refusals worth a
 sentence, or only `:root-only`. The first two fire at an ordinary screen edge
 in ordinary layouts.
+
+## Agreed shape (user, 2026-12-09)
+
+The user's steer: `:along-axis` and `:no-axis` need no sentence (they fire at
+an ordinary edge, and a sentence only shows at the REPL). What matters is that
+the reason is **returned as data**, so that something can intercept it, for
+example a policy that makes `:along-axis` in a given context trigger another
+action.
+
+1. `tree-move` returns `(values tree stop)`. `stop` is nil when an outcome was
+   taken, else plain data: `(:no-subject)`, `(:no-candidate)`, or
+   `(:inadmissible CONSTRAINT ROOT-RULE)` with `CONSTRAINT` one of
+   `:along-axis`, `:no-axis`, `:root-only`. The kind is named for the stage,
+   and not `:refused`, which is the control reply's word.
+2. Premise before admissibility: a window with no other window beside it is
+   `(:no-candidate)` whatever the root's rule.
+3. `move` returns `stop`. That is the interception point, and it adds no hook:
+   a config wraps `move` and reads its value. Only `:root-only` is also a
+   `refuse` sentence.
+4. `root-only-refused-p` calls `refuse`, so `group` and `set-rule` answer
+   `:refused` on the socket.
+5. No policy variable, no handler registry. Where the cascade's tail lives is
+   T9's question and stays open.
+
+
+## Done (2026-12-09)
+
+- `wrap-constraint` (pure, `src/model/direction.lisp`) names the constraint;
+  `wrap-root` and `tree-move` both read it. `tree-move` returns
+  `(values tree stop)`.
+- `edit-through-seat-selection` returns a third value of its edit, beside the
+  kept selection; `edit-selected-item` passes the edit's second value up;
+  `move` returns the stop and refuses only `:root-only`.
+- `root-only-refused-p` refuses, through the shared `refuse-root-only`.
+- Order when several constraints hold: `:no-axis`, `:along-axis`, `:root-only`.
+- A container item that holds every window is `(:no-candidate)` too. The first
+  implementation crashed there under a root that admits the wrap; a test pins it.
+- The stop does not cross the control socket: a command's value is answered as
+  `{"ok": null}`. It is visible to an in-process caller, which is the
+  interception point agreed. Putting it on the wire is a separate decision.
+- Evidence: `just gate` 9630 checks pass, lint 0 warnings; `just perturb` all
+  pass (both suites, every default perturbed).
+
+Not done, as scoped out above: `focus` and `group` with no neighbour, the
+lapsing hint, the by-context verbs' silent ends.
