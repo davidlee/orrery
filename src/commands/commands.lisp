@@ -991,6 +991,7 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("m" mirror)
   ("e" equalise)
   ("o" pick-orphan)
+  ("u" unwrap)
   ;; a mode's keys are not looked up in the root keymap
   ("Super+i" select-parent)
   ("Super+Shift+i" select-child)
@@ -1043,6 +1044,7 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+f" toggle-fullscreen)
   ("Super+m" toggle-maximized)
   ("Super+v" toggle-floating)
+  
   ("Super+Shift+v" focus-other-layer)
   ("Super+Alt+v" focus-other-layer) ; easier because home row mods
   ("Super+w" cycle-rule)
