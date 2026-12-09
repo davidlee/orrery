@@ -1,0 +1,27 @@
+id    = 106
+slug  = "design-review-of-sl-024"
+title = "design review of SL-024"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Final pre-lock pass over revision 66, the design as it will be locked. Every concrete reference in design.md resolves against the current tree: 28 backticked names checked mechanically (paths for existence, symbols across src/ and t/). The only misses are the things this slice creates — accordion, :strip-height, :title-bars and the three bar colour pairs — plus fixtures/pointer, which is an ASDF component name and resolves in orrery.asd:191. Nothing in the drafting has moved out from under it.
+
+Substantive review is RV-105: ten findings, eight verified, F-1 and F-9 withdrawn, none open or contested. Scope reconciled to the decisions under this stage (DEC-008/DEC-234 primary seat only; DEC-233's touching-edge case; DEC-232/223 externality in objective 3). Selectors healthy with the pointer fixture added."""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-024"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

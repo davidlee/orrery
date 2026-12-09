@@ -81,7 +81,7 @@ note = """Withdrawn as stale, not as answered. I raised this against revision 42
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The press witness is described as two incompatible things: a live compositor demonstration and a case in the headless suite"
 detail = """
@@ -107,9 +107,17 @@ disposition = "design-wrong"
 route = "review"
 response = "Sections 5–6 now specify one automated headless River case. Reuse with-virtual-pointer and click-at in t/fixtures/pointer.lisp, the same Lisp Wayland client already exercised by t/pointer-headless.lisp. The case waits for the render containing the strip, records the actual shell role named by River, checks focus and expansion, and reads seam coverage from the new frame's submitted fills. No additional manual press or framebuffer capture is part of this requirement."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified in the drafting and in the tree. sec-06 l.127 now specifies one automated case: with-virtual-pointer and click-at from t/fixtures/pointer.lisp, add fixtures/pointer to the chrome-headless component, install an empty root keymap, wait for the render-finish covering the strip commit, then click inside its placed box. Both helpers exist (t/fixtures/pointer.lisp:78,133), the fixture is already a component (orrery.asd:191) and chrome-headless currently depends only on headless (orrery.asd:186), so the promised change is exactly one dependency edge.
+
+Correcting the record on my finding: its premise was false. The harness does inject a pointer, and I found that out only after the response pointed at t/fixtures/pointer.lisp. The drafting was still two descriptions of one mechanism, and the response made them one, so the finding earns its keep as an ambiguity rather than as the impossibility I claimed."""
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = '"Open evidence is the compositor delivery probe" contradicts the research and invites an unnecessary scope cut'
 detail = """
@@ -135,9 +143,17 @@ disposition = "design-wrong"
 route = "review"
 response = "Sections 5 and 7 and scope objective 4 now treat River's hit-test and shell-event path as established by source and the headless case as implementation verification. Cursor.zig:478–499 applies pointer bindings before the scene hit test. The witness sets an empty root keymap and asserts bare MouseLeft is unbound after reconciliation. The shipped keymap already uses Super+MouseLeft. An explicit custom match continues to take precedence under River. Only a demonstrated compositor incompatibility with a correctly committed, unobscured region and unbound press can invoke the accepted DEC-234 fallback. Diagnose a failed witness first."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified. The words "open evidence" are gone from the design. sec-05 l.125 now states the mechanism — evaluate pointer bindings before hit-testing, bare MouseLeft unbound in the shipped bindings, a custom matching binding taking precedence, bars above clients and floats above bars — and sec-06 l.129 makes source inspection the basis, requires a failed run to be diagnosed first, and confines the fallback to a confirmed incompatibility with a correctly committed unobscured region and an unbound press, recorded against IMP-067/117/118. That is the invariant I asked for rather than a probe.
+
+One correction in the response's favour: the unbound-press precondition is testable rather than merely claimed, since the fixture installs its own empty root keymap."""
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "sec-06 promises allocated oracle samples for accordion but not how accordion reaches the generator, and the obvious route widens four other suites"
 detail = """
@@ -163,9 +179,14 @@ disposition = "design-wrong"
 route = "review"
 response = "Section 6 specifies passing a local rule set to the existing gen-tree-literal :rules argument in t/properties.lisp:101 and :1134. Only the overlap oracle adds accordion to its generated input set. Keep the shared baseline fixture membership and rules-without-reserve callers intact, document the fixture's baseline role, and retain the existing trial budget and separate generated coverage guards."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified. sec-06 l.134 now says: oracle-local rule set by passing :rules to gen-tree-literal, accordion added only there, shared fixture membership and rules-without-reserve left alone, the shared set's docstring describing its baseline role, trial budget and separate generated guards retained. The route exists as described — gen-tree-literal takes :rules and t/properties.lisp:1134 already passes one — so accordion enters the overlap oracle without widening the four suites F-4 named."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = '"Require the current primary seat" has no stated observable'
 detail = """
@@ -189,9 +210,14 @@ disposition = "design-wrong"
 route = "review"
 response = "Section 5 states that a secondary-seat strip interaction changes neither seat's focus history nor the open child. Section 6 requires a two-seat unit check with the same eligible strip and primary interaction as the positive control. src/river/river.lisp:49 appends each announced seat and src/wm/seat.lisp:142 selects the first live one. t/seat.lisp:792 already models primary and secondary seats in a unit fixture."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified. sec-05 l.121 now states the observable: a secondary-seat strip interaction leaves both seats' focus histories and the open child unchanged, with the shared shown layout still primary-seat driven under DEC-008. sec-06 l.144 asks for a two-seat unit fixture with the primary interaction as positive control. The fixture support the response cites is real: t/seat.lisp:792 already builds primary and secondary seats in one test, src/river/river.lisp:49 appends announced seats, and primary-seat is the first live one (src/wm/seat.lisp:142-144)."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = """sec-05's "queue the action for manage" assumes a queue River does not have: the interaction slot is latched and last-wins"""
 detail = """
@@ -215,9 +241,14 @@ disposition = "design-wrong"
 route = "review"
 response = "Section 5 now states River holds one latched interaction per seat (Seat.zig:766-775, read at 879, cleared at 988); a later hit or a touch overwrites the slot, so nothing upstream is a queue. The WM records the latest named surface per seat and acts on it during manage; a second event before manage replaces the first, and the handler reads no pointer position or button state. Section 6's applier row adds two cases: two strip events for one seat before manage expand the later strip and leave the earlier folded; a strip event with no preceding pointer motion or button (as touch delivers it) expands its child. Also from F-2 follow-up: sections 5 and 7 name the one build change the headless witness needs, adding fixtures/pointer to the chrome-headless component in orrery.asd. The virtual-pointer binding already exists (t/fixtures/pointer.lisp; virtual-pointer-reaches-the-wm passes), so the raiser's note that injection needs a new binding does not hold."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified. sec-05 l.119 now states the model correctly: one latched pending interaction per seat, a later hit before manage replaces an earlier one, a touch writes the same slot, nothing upstream is a queue, the WM records the latest named surface per seat and reads no pointer position or button state. sec-06 l.144 carries the two cases that pin it — two events before manage expand the later strip and leave the earlier folded, and an event with no preceding motion or button expands its child."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The compositor row conflates what the harness can already observe with what needs a pointer"
 detail = """
@@ -243,9 +274,17 @@ disposition = "design-wrong"
 route = "review"
 response = "Partly stale: the single 'Compositor' row it quotes was already split under F-2 — region, target and continuity sit in sec-06's applier row, and only the routed press is in the Headless River row (an injected virtual-pointer case, not a by-hand demonstration). Sharpened anyway: the applier row now states a targeted strip's committed region is its placed box and follows fold, move, resize and open; the Headless River row checks the strip's committed region against its placed box before the press, with a problems function generalised from empty-input-region-problems (t/chrome-headless.lisp:801), so a failed witness separates region from routing."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified, and the response is right that the row was already split under F-2 when I raised this: sec-06 now has an Applier and event path row (l.144) carrying region, target and continuity, and a Headless River row (l.145) carrying the press. The sharpening is real: the Headless River row checks the strip's committed region against its placed box before pressing, through a problems function generalised from empty-input-region-problems, so region and routing failures separate.
+
+Partly stale by my own error: I claimed the routing half needed something the suite does not have. It has it (F-9)."""
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "The v0 restore case passes on an internal symbol, so it does not pin the export that sec-03 requires"
 detail = """
@@ -269,9 +308,14 @@ disposition = "design-wrong"
 route = "review"
 response = "Confirmed: resolve-rule (src/wm/restore.lisp:38-53) uses find-symbol, which accepts internal symbols. sec-06's State transitions row now pins that accordion is external in the model package and in ORRERY, independent of the v0 restore case."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified. sec-06 l.143 now pins that accordion is external in the model package and in ORRERY, and says why — restore's find-symbol also accepts an internal symbol — so the export is proven independently of the v0 restore case."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "withdrawn"
 severity = "minor"
 title = "DEC-238's compositor case is asked to prove River delivery, which nothing in the harness can originate"
 detail = """
@@ -295,9 +339,17 @@ role = "responder"
 disposition = "aligned"
 response = "Premise does not hold. The harness does not originate shell_surface_interaction: it injects a button through wlr-virtual-pointer-v1, River hit-tests it and River emits the interaction to the WM (Seat.interact, Seat.zig:766-775 — the same call for .window and .shell_surface). That path is already proven in this suite: t/pointer-headless.lisp:46 virtual-pointer-reaches-the-wm presses MouseLeft and observes River's window_interaction arrive at the WM; Codex re-ran it green this session. The strip case changes only the hit target from a window to a shell surface. So DEC-238's 'demonstrate one bare press' and its rationale 'proving River delivery and the rendered outcome' are both deliverable by the automated case sec-05/sec-06 specify; no amendment, and no virtual-pointer backlog item is needed since the binding exists (t/fixtures/pointer.lisp)."
 
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = """
+Retracted: the premise is false, and I confirmed it by running the suite rather than by reading code. Held for the whole review that the headless harness is only a Wayland client that cannot originate shell_surface_interaction, so DEC-238's "prove River delivery" was unreachable. It is reachable. t/fixtures/pointer.lisp drives zwlr_virtual_pointer_v1 against a real river, and t/pointer-headless.lisp:46 virtual-pointer-reaches-the-wm presses MouseLeft and observes river's window interaction reach the WM. I ran the pointer-headless suite in this tree: 40 checks, 40 pass, including VIRTUAL-POINTER-REACHES-THE-WM. River hit-tests the injected press and emits the interaction itself, so a strip case changes only the hit target. DEC-238 needs no amendment and no virtual-pointer backlog item is warranted; the binding already exists.
+
+My error was search scope: I grepped t/chrome-headless.lisp and vendor/ for pointer machinery and never grepped t/ for the fixture that has it."""
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = """Give-way drops DEC-233's "strictly""""
 detail = """
@@ -320,6 +372,11 @@ role = "responder"
 disposition = "design-wrong"
 route = "review"
 response = "sec-02 now says 'strictly below the item's first painted row', matching DEC-233. sec-06's geometry row pins the touching case: a previous bar whose lower edge touches the item's first painted row does not cut it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified. sec-02 l.44 now says a previous bar applies only when its lower edge is strictly below the item's first painted row, matching DEC-233, and sec-06's Geometry and paint row (l.139) pins the touching case: a bar whose lower edge touches the item's first painted row does not cut it."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

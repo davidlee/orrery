@@ -1,0 +1,219 @@
+# Implementation plan for SL-024 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-024"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = ["SPEC-002"]
+collaborators = ["PRD-002", "SPEC-001", "ADR-004"]
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored. Criterion ids are local to their phase, bare, and
+# equally immutable.
+
+[[phase]]
+id        = "PHASE-01"
+name      = "Bars in the model: placement requests and the published bar list"
+objective = """
+Extend pure evaluation so a placement can request a bar and the plan publishes
+one ordered bar list. A title splits a top reserve before the leaf step; a
+folded strip publishes its tile as a full reserve and visits the child
+invisible. `tabbed` keeps its `:reserve` trait and its shared tab bar, but the
+container entry's single reserve rectangle gives way to the common list. Every
+existing four-argument rule keeps its meaning.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "The design is locked (revision 70) and sec-02's rule interface table is the reference for every request kind." },
+  { id = "EN-2", text = "The rule and plan suites are green, so a regression in placement, evaluate or plan-with is attributable to this phase." }
+]
+exit_criteria = [
+  { id = "EX-1", text = "A placement can carry a bar request of three kinds — none, a title of a requested height, a folded strip — and a four-argument rule that passes no request evaluates exactly as it did before." },
+  { id = "EX-2", text = "Evaluation allocates a title reserve before the leaf step, rounds the title's shared edge with the content it borders, and hands the remainder to the rest of evaluation, including a nested rule run." },
+  { id = "EX-3", text = "A folded strip publishes its tile as a full reserve and visits the child with visibility false and zero-height remaining content, keeping the entries the focus history and the plan need." },
+  { id = "EX-4", text = "tabbed keeps its exported :reserve trait, still publishes its shared tab bar, and its container entry still holds the content and its active child, and it no longer carries the reserve rectangle that the bar list replaces." },
+  { id = "EX-5", text = "The plan carries one ordered list of bar records; each holds its kind, its subject, its rounded tile bounds, its reserve rectangle and whether its subject is the parent layout's active child. A container contributes its shared bar and its child bars before nested containers, child bars in child order." },
+  { id = "EX-6", text = "A title height that is negative is rejected at the placement, a height larger than the tile is capped, a non-positive painted extent produces no bar record and therefore no chrome item, and an invisible ancestor suppresses the bars contributed inside it while the visible parent still publishes the strips for the children it folds." }
+]
+verification = [
+  { id = "VT-1", expects = "every existing rule still evaluates to the same placements and the new request kinds land as the interface table says", test_file = "t/rules.lisp", keywords = ["placement", "title", "folded"], waived = false },
+  { id = "VT-2", expects = "the plan publishes bars in child order with kind, subject, bounds, reserve and active flag; a nested container's bars follow its parent's", test_file = "t/plan.lisp", keywords = ["plan-bars", "container-entry"], waived = false },
+  { id = "VT-3", expects = "tabbed's shared bar is published through the list and its container entry reserve is gone", test_file = "t/plan.lisp", keywords = ["tabbed", "reserve"], waived = false },
+  { id = "VT-4", expects = "a negative title height is rejected, one larger than the tile is capped, a zero painted extent yields no bar, and an invisible ancestor suppresses the bars inside it", test_file = "t/plan.lisp", keywords = ["invisible", "capped"], waived = false }
+]
+specs        = ["SPEC-002"]
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "Chrome paints from the bar list: keys, boxes, give-way and clip"
+objective = """
+Derive desired chrome from the published bar list instead of a container's
+single reserve. Retain (:bar container-id) for a shared tab bar and add the
+child bar key, stable through folding and distinct for a nested tab bar. Bound
+each painted box within its published tile, apply DEC-233's give-way with the
+strictly-below test and the touching case, keep rings and tiled shadow cuts, and
+check each bar box against the client clip.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "The plan publishes the bar list with kind, subject, bounds, reserve and active flag (PHASE-01/EX-5)." },
+  { id = "EN-2", text = "The chrome and fill-overlap suites are green, so a paint regression is attributable to this phase." }
+]
+exit_criteria = [
+  { id = "EX-1", text = "A shared tab bar keeps (:bar container-id). A title and the folded strip that replaces it share one child key, and that key differs from the shared tab bar's key for the same container, so a parent title and a nested tab bar coexist with independent surface lifetimes. Chrome paints and raises in that order." },
+  { id = "EX-2", text = "A bar's painted box stays within its published tile, clears the client clip of the window beneath it, and a bar box with no area produces no chrome item." },
+  { id = "EX-3", text = "Give-way takes the lowest matching lower edge among bars whose subject is the item or contains it, only when that edge is strictly below the item's first painted row; a bar whose lower edge touches that row does not cut it." },
+  { id = "EX-4", text = "Window rings follow the same give-way relation, a lower folded sibling's strip leaves the open child's rings intact, and every placed bar box still cuts tiled shadows under DEC-229." },
+  { id = "EX-5", text = "Existing layouts keep their pictures: the fill-overlap property and the shadow oracle stay green for the shipped rules on the shared fixture's rule set." }
+]
+verification = [
+  { id = "VT-1", expects = "keys are distinct for a nested tab bar and its parent title, and stable across title-to-folded-strip in the live table", test_file = "t/chrome.lisp", keywords = ["bar-key", "placed-bars"], waived = false },
+  { id = "VT-2", expects = "give-way, ring and shadow relations hold, including the touching-edge case and the bar-within-tile bound", test_file = "t/chrome.lisp", keywords = ["bar-box", "bar-seam", "giving-way-edge"], waived = false },
+  { id = "VT-3", expects = "no two fills of different visible items share a pixel for the shipped rules", test_file = "t/properties.lisp", keywords = ["chrome-fills-do-not-overlap"], waived = false }
+]
+specs        = ["SPEC-002"]
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Accordion: concertina geometry, trait parameters and fallbacks"
+objective = """
+Ship accordion as a built-in rule. It places one bar per child in vertical
+tree order, folded siblings above and below the open child, with an opt-in rule
+trait supplying :strip-height, the minimum open-tile height and the gap a painted
+strip needs from the effective style. Clamp positive heights to leave one client
+row and the open title, and fall back to the whole tile when no strip would
+paint. Register it after tabbed, export it, and read both legacy :fold values as
+bar-only folding.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "Evaluation carves title and folded-strip reserves and publishes them in child order (PHASE-01/EX-2, PHASE-01/EX-3, PHASE-01/EX-5)." },
+  { id = "EN-2", text = "Chrome paints and gives way from the bar list (PHASE-02/EX-1, PHASE-02/EX-3), so a strip's picture is trustworthy before the layout that makes many of them." }
+]
+exit_criteria = [
+  { id = "EX-1", text = "With three children and the middle one active, the strips for the first sit above it and for the last below it; with the first active, every strip sits below; child order reads top to bottom from the bars alone." },
+  { id = "EX-2", text = "A positive :strip-height is clamped so the open child keeps the open title and at least one client row after vertical leaf insets, and for multiple children the strip height never exceeds floor(height / (child-count + 1)), the open child's title is fitted to the same strip height as the folded strips, and the design's worked check holds: 100 pixels of height with ten children and 14 pixels of vertical insets allows at most 8 pixels per bar while leaving a client row, and when the gap consumes those 8 pixels the full-tile fallback applies." },
+  { id = "EX-3", text = "When no folded strip would have painted area the active child takes the whole tile with no accordion bars and the other children stay reachable through focus-next and focus-previous in tree order; an explicit zero :strip-height uses share-v and emits no accordion bars." },
+  { id = "EX-4", text = "At one child the container remains, the child takes the whole tile with one title bar when it fits with client room, and nothing folds. A nested accordion allocates from its own remaining content." },
+  { id = "EX-5", text = "The accordion's internal fold boundaries claim an edge move as a no-op, leaving weights and geometry alone, while an outer edge passes to an enclosing layout through the existing :move-edge nil convention." },
+  { id = "EX-7", text = "The layout-parameter trait is a general rule extension point: a rule defined outside the builtins receives the same parameters resolved from the effective style, an explicit rule parameter overrides the style default, and stored or restored parameters stay as supplied." },
+  { id = "EX-8", text = "The overlap oracle extends within its current trial count: an oracle-local rule set containing accordion and only accordion is passed to the generator, generated plans with a folded strip and with an ordinary title are counted from the samples rather than from fixed exemplars, and the shared fixture's rule set and its docstring still describe the baseline corpus." },
+  { id = "EX-6", text = "accordion is external in the model package and in ORRERY, appears in the shipped cycle after tabbed, is selectable through set-rule and cycle-rule, and both legacy :fold param values produce bar-only folding." }
+]
+verification = [
+  { id = "VT-1", expects = "concertina order, clamping, the no-painted-strip fallback, explicit zero and the one-child case behave as stated", test_file = "t/rules.lisp", keywords = ["accordion", "strip-height"], waived = false },
+  { id = "VT-2", expects = "the fold edges move neither weights nor geometry, and the tree-order focus commands reach folded children", test_file = "t/rules.lisp", keywords = ["move-edge", "focus-next"], waived = false },
+  { id = "VT-3", expects = "the overlap oracle generates accordion trees from an oracle-local rule set and counts plans with a folded strip, while the shared fixture's rule set is unchanged", test_file = "t/properties.lisp", keywords = ["accordion", "rules"], waived = false },
+  { id = "VT-4", expects = "the built-in is external in both packages and the shipped cycle lists it after tabbed", test_file = "t/rules.lisp", keywords = ["external", "cycle-rule"], waived = false },
+  { id = "VT-5", expects = "a rule defined outside the builtins receives the same style-resolved layout parameters, and an explicit parameter overrides the style default", test_file = "t/rules.lisp", keywords = ["params", "style"], waived = false }
+]
+specs        = ["SPEC-002"]
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Ordinary titles and the three bar faces"
+objective = """
+Add the default-off :title-bars style option resolved at the plan-input
+boundary, and give every non-tab bar its state face: independent :bar-focused,
+:bar-active and :bar-inactive fill-and-text pairs, validated and copied like the
+tab pairs, seeded from the shipped palette, and painted from the style the shown
+plan carries.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "Bars carry their subject and active flag (PHASE-01/EX-5) and the title carve works for a requested height (PHASE-01/EX-2)." },
+  { id = "EN-2", text = "The style suite is green, so a validation or copy regression is attributable to this phase." }
+]
+exit_criteria = [
+  { id = "EX-1", text = "With :title-bars at its default the existing layouts keep their placements; when set through set-style a visible tiled window receives an ordinary title carved before the leaf step, and the option needs no saved-context field and no new per-rule parameter." },
+  { id = "EX-2", text = "An explicit rule request for a tile wins over the ordinary title; a shared tab row supplies the title of its immediate active window child, so a tabbed window is not titled twice; a nested layout's leaves are eligible at their own level; floats receive none." },
+  { id = "EX-3", text = "Each of :bar-focused, :bar-active and :bar-inactive is a fill-and-text pair or nil, validated and copied through the same constructor and style-with path as tab colours, nil omitting both paint steps, seeded with the same shipped palette, and independent of the tab pairs." },
+  { id = "EX-4", text = "A title whose subject is or contains the primary seat's focused window is focused; the active child of a layout while focus is elsewhere is active, as is a maximised window; another child and every folded strip are inactive." },
+  { id = "EX-5", text = "Chrome paints a bar's face from the style carried by the shown plan, a colour change repaints the existing surface, and the bar's region continues to follow its placed box." }
+]
+verification = [
+  { id = "VT-1", expects = "the option is off by default, on through set-style, resolved from the plan's style, and floats and tabbed windows are not double-titled", test_file = "t/rules.lisp", keywords = ["title-bars", "plan-style"], waived = false },
+  { id = "VT-2", expects = "the three pairs validate, reject a bad colour, omit both steps when nil, copy through style-with, and stay independent of the tab pairs", test_file = "t/style.lisp", keywords = ["bar-focused", "bar-inactive"], waived = false },
+  { id = "VT-3", expects = "each state selects its pair, a folded strip is inactive, a maximised title is active, and a state change on the same key repaints", test_file = "t/chrome.lisp", keywords = ["bar-focused", "repaint"], waived = false }
+]
+specs        = ["SPEC-002"]
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Camera, maximisation, fullscreen and the v0 restart"
+objective = """
+Make the bar list survive the transitions that replace geometry: the camera
+translates both bar rectangles, maximisation carves a fresh passive title at the
+maximised bounds when the normal plan represents the window, fullscreen
+publishes none, and leaving zoom restores through normal evaluation. Then land
+the restart contract: the old (ORRERY ACCORDION) pair resolves, both legacy :fold
+values fold bars only, and the prototype leaves the user's config.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "Bars are published, painted and keyed (PHASE-01/EX-5, PHASE-02/EX-1), so translating or rebuilding one changes an existing object rather than introducing a new one." },
+  { id = "EN-2", text = "accordion exists and is exported (PHASE-03/EX-6), which is what the legacy snapshot names." },
+  { id = "EN-3", text = "The three non-tab faces exist and select by state (PHASE-04/EX-3, PHASE-04/EX-4), so a maximised title has a face to paint." }
+]
+exit_criteria = [
+  { id = "EX-1", text = "A camera translation moves each bar's tile bounds and its reserve by the same offset as the tiles, and paint and input use the shown plan's coordinates with the bar's identity and subject unchanged." },
+  { id = "EX-2", text = "Under maximisation a title is carved from the padded maximised tile before the leaf step when an ordinary or accordion child title in the normal plan represents the window, preferring the window's own title over the innermost open group title; it is painted passive and capped with room for a client row. A shared tab row alone supplies none." },
+  { id = "EX-3", text = "Fullscreen publishes an empty bar list and uses the full output rect, leaving zoom restores the bars through normal evaluation, overlay and tabbed keep their DEC-034 size stability, and accordion expansion may resize the newly visible client." },
+  { id = "EX-4", text = "A v0 snapshot naming (ORRERY ACCORDION) resolves with the prototype definition absent, keeps its params, and produces a folded plan; object lists still save by package and symbol with params as data and no bar, surface or style choice." },
+  { id = "EX-5", text = "The prototype rule, its traits and the duplicate cycle registration are gone from the user's config, and any command selecting the built-in through its public symbol still works." }
+]
+verification = [
+  { id = "VT-1", expects = "the camera moves both bar rectangles and the maximised title is carved at the new bounds, passive, only when a normal-plan title represents the window", test_file = "t/plan.lisp", keywords = ["show-camera", "zoom"], waived = false },
+  { id = "VT-2", expects = "fullscreen yields no bars, leaving zoom restores them, and overlay and tabbed keep their size stability", test_file = "t/chrome.lisp", keywords = ["fullscreen", "zoom"], waived = false },
+  { id = "VT-3", expects = "a literal v0 save resolves the old pair with the prototype absent, keeps params, and both legacy fold values fold bars only", test_file = "t/restore.lisp", keywords = ["ORRERY", "ACCORDION"], waived = false },
+  { id = "VA-1", expects = "the user's config no longer defines the prototype rule, and a fresh image loads the built-in through its public symbol with the config's own commands intact", note = "Read the user's init.lisp for the removed definition; the fresh-image load is run by hand because no test may read the user's config (STD-001)." }
+]
+specs        = ["SPEC-002", "PRD-002"]
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "The press: regions, live metadata and River's named surface"
+objective = """
+Let a folded strip take a press. Derive its activation target from the shown
+plan, give the strip's existing shell surface a region covering its placed box
+while passive chrome keeps an empty one, reconcile region and activation
+metadata alongside paint and origin, and expand the named child during manage
+for the primary seat only. River carries one latched interaction per seat, so
+nothing upstream queues. Close with the headless witness and the timing
+evidence.
+"""
+entrance_criteria = [
+  { id = "EN-1", text = "Folded strips are published and painted with subjects and keys (PHASE-02/EX-1, PHASE-03/EX-1), and maximisation and fullscreen behave (PHASE-05/EX-2, PHASE-05/EX-3), so the strip a press lands on exists in a stable frame." },
+  { id = "EN-2", text = "The chrome applier suite is green, so a regression in surface lifecycle is attributable to this phase." }
+]
+exit_criteria = [
+  { id = "EX-1", text = "A strip's activation target is the representative window of its caption, followed through active children for a container; an empty target yields an empty region, and the chrome item carries the target's identity, the subject the WM checks and the source cell." },
+  { id = "EX-2", text = "A strip keeps its screen origin, River shell role and node as it folds or opens, a targeted strip's committed region is its placed box, passive screen chrome keeps an empty region, and a changed region is sent before the buffer commit in the same transaction. Folding, moving, resizing and opening the same strip update the region as needed, a rectangle with no area produces no surface, and bars are raised above tiled clients with floats above bars so the press meets the bar rather than the client under it." },
+  { id = "EX-3", text = "Reconciliation compares region and activation metadata as well as paint and origin, so a region change or a changed target with identical paint commits and updates the live item; a failed or unmapped surface leaves the live table and cannot be selected by name." },
+  { id = "EX-4", text = "River's named surface expands its child when it names a live strip whose source cell is still current and whose subject still holds the window, reusing the click-focus path; a refused case changes nothing. A secondary seat's interaction leaves both seats' focus histories and the open child unchanged." },
+  { id = "EX-5", text = "Two interactions for one seat before manage expand the later strip and leave the earlier folded; an interaction arriving with no preceding pointer motion or button, as touch delivers it, expands its child; the handler reads no pointer position or button state." },
+  { id = "EX-6", text = "The headless witness presses an unbound bare left button on the rendered active window +N strip, checks the strip's committed region against its placed box first, and observes the labelled child focused and expanded with no blank seam in the submitted fills." }
+]
+verification = [
+  { id = "VT-1", expects = "passive items keep empty regions, a targeted strip's region is its placed box and follows fold, move, resize and open, and target metadata updates on the same key", test_file = "t/chrome-applier.lisp", keywords = ["region", "target"], waived = false },
+  { id = "VT-2", expects = "the primary seat's named surface expands its child, a wrong-cell or superseded surface changes nothing, two events keep the later, and touch behaves like a press", test_file = "t/chrome-applier.lisp", keywords = ["shell-surface", "seat"], waived = false },
+  { id = "VT-3", expects = "a secondary-seat strip interaction leaves both focus histories and the open child unchanged while the primary seat's expands it", test_file = "t/seat.lisp", keywords = ["secondary", "primary"], waived = false },
+  { id = "VT-4", expects = "the committed region is checked against the placed box and the injected unbound press expands the labelled child in the rendered frame with no blank seam", test_file = "t/chrome-headless.lisp", keywords = ["with-virtual-pointer", "click-at"], waived = false },
+  { id = "VA-1", expects = "matched before-and-after suite timings are compared and any measured increase is attributed to a distinct regression it catches", note = "Run scripts/time-tests.lisp across the affected suites; the numbers and their attribution go in the phase notes." },
+  { id = "VA-2", expects = "the default-perturbation run is green at the phase boundary (POL-002)" },
+  { id = "VA-3", expects = "the tree compiles and lints with zero warnings at the phase boundary (POL-001)" }
+]
+specs        = ["SPEC-001", "SPEC-002"]
+requirements = []

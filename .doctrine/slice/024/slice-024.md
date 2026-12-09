@@ -75,17 +75,18 @@ re-deriving them:
    list is depth-bearing for the same reason). Evaluation publishes one ordered
    bar list (DEC-230). The same child key follows a title through folding and
    a shared tab bar keeps its own key (DEC-232). DEC-233 scopes give-way to the
-   bar's subject and subtree. DEC-235 defines the exceptions for explicit zero
-   height and a tile too short to paint usable strips.
+   bar's subject and subtree, and a bar whose lower edge only touches an item's
+   first painted row does not cut it. DEC-235 defines the exceptions for
+   explicit zero height and a tile too short to paint usable strips.
 2. **The band is an evaluation, not paint over client pixels.** A folded
    child's band takes its tile and hides the client subtree; an ordinary title
    band is split from the child's tile **before** the leaf insets or a nested
    rule run (DEC-231). Verify that the bar clears the client clip as well as
    checking chrome fill overlap (DEC-238).
 3. **`accordion` ships as a built-in rule**: in `src/model/builtin-rules.lisp`
-   beside `overlay` and `tabbed`, in `*rules*` after `tabbed`, reachable
-   through `set-rule` and `cycle-rule`, with its traits keyed by symbol
-   (DEC-039). `:strip-height` overrides the style's bar height. DEC-235 loads
+   beside `overlay` and `tabbed`, in `*rules*` after `tabbed`, exported by the
+   model package and by `ORRERY`, reachable through `set-rule` and
+   `cycle-rule`, with its traits keyed by symbol (DEC-039). `:strip-height` overrides the style's bar height. DEC-235 loads
    both v0 `:fold` values and gives both the same chrome strip with the child
    subtree hidden. The config copy in the user's `init.lisp` is retired in
    the same landing.
@@ -99,7 +100,10 @@ re-deriving them:
    that live surface (DEC-234).
    Run this witness against headless River with the existing virtual pointer
    and an unbound left button. Prove focus and expansion, and check the seam
-   against the submitted fills. A failed test is a defect to diagnose. If
+   against the submitted fills. Only the primary seat's press acts: a secondary
+   seat's press leaves both seats' focus histories and the open child unchanged,
+   and the shown layout stays primary-seat driven (DEC-008, DEC-234). A failed
+   test is a defect to diagnose. If
    River demonstrably cannot route an unbound press to the correctly
    committed, unobscured region, record a **keyboard-only** scope cut and
    leave press delivery with IMP-067, IMP-117 and IMP-118.

@@ -1,0 +1,707 @@
+schema = "commitment-ledger/1"
+
+# Extracted from the locked design run (revision 70): seven sections, 49 commitments.
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "d10ea1a07e87"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "75946b02e2a7"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "d924a8478250"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "790c10ae15ad"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "8d538bbd0e16"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "7b9270ec4920"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "226882804559"
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "Design and system boundary" }
+quote = '''
+The evaluator publishes one ordered list of bars with the window and container geometry. It allocates space for each bar as part of layout, before a client or nested rule uses the remaining tile.'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-01/EX-5"]
+how = "EX-5 publishes the one ordered bar list in the plan from window and container geometry; EX-2 carves each bar's space during evaluation, before a client or nested rule sees the remainder."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "Design and system boundary" }
+quote = '''
+Chrome reads that list and derives the paint and input regions from it.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-06/EX-2"]
+how = "EX-2 derives each painted box from the published bar records; PHASE-06/EX-2 derives the committed input region from the same placed box, on create and redraw."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "Design and system boundary" }
+quote = '''
+The WM reconciles the surfaces and uses the surface named by River to reach the window represented by a strip.
+'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4"]
+how = "EX-3 reconciles region and activation metadata onto the live item; EX-4 turns River's named surface into a focus action on the represented window."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-04"
+kind = "implicit"
+source = { section = "sec-01", heading = "Design and system boundary" }
+quote = '''
+The rule plan serves layout queries. The shown plan serves render and chrome.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 keeps paint and input on the shown plan's coordinates while identity and subject ride along, so the shown plan remains the render source."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-01", heading = "Design and system boundary" }
+quote = '''
+An input event identifies a surface from the displayed frame, and the manage step validates that the target still belongs to the current cell.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "EX-4 refuses a superseded surface or a changed cell, so dispatch needs the named surface plus a cell test at manage."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-01", heading = "Design and system boundary" }
+quote = '''
+The current layout is driven by the primary seat's focus history (DEC-008). The slice uses that existing policy for expansion.
+'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "EX-4 reuses the click-focus path so expansion updates the history the evaluator reads, and leaves both histories untouched for a secondary seat."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-07"
+kind = "implicit"
+source = { section = "sec-01", heading = "Design and system boundary" }
+quote = '''
+ADR-002 keeps focus and protocol state on the WM thread. ADR-003 keeps layout and paint decisions in the model. ADR-004 owns published geometry, and ADR-005 scopes it to a cell.
+'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-06/EX-4"]
+how = "EX-5 keeps the bar list a model-side plan value; EX-4 keeps the focus action on the manage path and gated on the item's source cell."
+verdict = "deferred"
+note = "structural: the ADR-002/ADR-003 layering is a package-boundary property, not a behaviour a criterion states; audited by reading the change boundaries, which the plan already separates into a model phase and a wm phase."
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-02", heading = "Rules and published bars" }
+quote = '''
+Keep the four-argument rule function `(children params rect active)` and one placement per child. An optional bar request travels with a placement. Existing calls to `placement` keep their meaning.
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "EX-1 keeps the four-argument call and adds the request as an optional placement field, so a rule passing no request evaluates as before."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-02", heading = "Rules and published bars" }
+quote = '''
+| Request | Evaluation |
+| --- | --- |
+| No request | Use the tile as given, subject to the ordinary-title policy. |
+| Title of a requested height | Split a top reserve from the tile. Round its shared edge with the content and visit the remainder. |
+| Folded strip | Publish the tile as a full reserve. Visit the child with visibility false and zero-height remaining content. Keep the entries needed for layout and focus history. |
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-04/EX-1"]
+how = "EX-1 makes the three request kinds available and leaves no-request evaluation as it was; EX-2 rounds the title's shared edge and visits the remainder; EX-3 publishes the folded tile as a full reserve and visits the child invisible with zero-height content; PHASE-04/EX-1 gates the no-request case on the default-off title policy."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-02", heading = "Rules and published bars" }
+quote = '''
+Give the title request a height so the accordion can fit the open title to the same scale as the folded strips. Evaluation checks the request with the placement. A title height is non-negative and capped by the tile.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-6", "PHASE-03/EX-2"]
+how = "EX-1's third request kind carries the height; EX-6 rejects a negative height and caps one larger than the tile, checked with the placement."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-02", heading = "Rules and published bars" }
+quote = '''
+A non-positive painted extent produces no chrome item. An invisible ancestor suppresses all bars contributed inside it. The visible parent still publishes its own strips for the children it folds.
+'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-02/EX-2"]
+how = "EX-6 drops a non-positive extent and suppresses every bar inside an invisible ancestor while the visible parent keeps the strips of the children it folds; PHASE-02/EX-2 turns an area-less bar box into no chrome item."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-02", heading = "Rules and published bars" }
+quote = '''
+`tabbed` keeps the exported `:reserve` trait. Evaluation validates the reserve, publishes a shared tab bar, and calls the rule with the remaining content. The container entry still holds the content and active child. Its single published reserve is replaced by the common bar list.
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 keeps the exported `:reserve` trait and the shared tab bar and drops the container entry's single reserve rectangle in favour of the bar list."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-02", heading = "Rules and published bars" }
+quote = '''
+Each immutable bar record holds its kind (shared tab bar, title, or folded strip), its subject, its rounded tile bounds and its reserve rectangle. The subject is the container for a shared tab bar, or the child item for its title or folded strip. Each child bar records whether its subject is the parent layout's active child. A container contributes its shared bar and its child bars before visiting nested containers. Child bars appear in child order. Chrome uses the list in that order for paint and raising.
+'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-1"]
+how = "EX-5 fixes the record's five fields, the container-before-nested contribution order and child order; the plan's bar list is the ordered list the last sentence paints and raises from."
+verdict = "proportionate"
+note = "paint and raising order are named on PHASE-02/EX-1."
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-02", heading = "Rules and published bars" }
+quote = '''
+A bar box uses the plan's style and its published rectangles. Its final box stays within the recorded tile. Keep DEC-224's lowest matching lower edge. A previous bar applies to the same subject or to an item inside that subject's subtree, and only when its lower edge is strictly below the item's first painted row.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3"]
+how = "EX-2 keeps the painted box inside the published tile; EX-3 takes the lowest matching lower edge for the item's own subject bar or one holding its subject and only when strictly below its first painted row."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-02", heading = "Rules and published bars" }
+quote = '''
+Window rings use the same relation. A folded sibling's strip leaves the open child's rings intact. Every placed bar box cuts tiled shadows under DEC-229.
+'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4 puts rings on the same give-way relation, keeps the open child's rings when a folded sibling's strip sits lower, and cuts tiled shadows under DEC-229 for every placed bar box."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-02", heading = "Rules and published bars" }
+quote = '''
+Retain `(:bar container-id)` for a shared tab bar. The child key distinguishes a window's live identity from a container's stamped ID and stays the same between title and folded strip. The helper that constructs the key is the authority for its representation. A nested tab bar can coexist with its parent's title for the same subject. Its surface lifetime is independent (DEC-232).
+'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 keeps `(:bar container-id)`, gives a title and the folded strip that replaces it one child key, and separates that key from the shared tab key so a parent title and a nested tab bar coexist."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+The built-in `accordion` has a vertical axis and keeps its container at one child. Export it through the model and public packages. Include it after `tabbed` in the shipped cycle.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 makes the symbol external in the model package and `ORRERY` and places it in the shipped cycle after `tabbed`; the vertical axis and one-child container are the built-in's definition."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+Accordion keeps child order for directional edits. Its internal fold boundaries claim edge moves as a no-op because they have no weight to trade. An outer edge can pass to an enclosing layout through the existing resize handler convention.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "EX-5 makes an internal fold edge's move a no-op that leaves weights and geometry alone and lets an outer edge pass on through the existing `:move-edge` nil convention."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+The evaluator has the effective style. An opt-in rule trait supplies call-local layout parameters from that style before the four-argument rule call. For accordion these are the style default for `:strip-height`, the minimum tile height for one client row after vertical leaf insets, and the gap needed for a painted strip. An explicit `:strip-height` wins, including zero. Use the same trait for user-defined rules. Stored or restored rule params stay as supplied.
+'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-7", "PHASE-05/EX-4"]
+how = "EX-2's clamp works from the trait's `:strip-height` default, its minimum open-tile height and the gap a strip needs; EX-3 fixes explicit zero as an override; PHASE-05/EX-4 keeps saved params as supplied."
+verdict = "proportionate"
+note = "PHASE-03/EX-7 is the trait as an extension point and its reuse for a user-defined rule; PHASE-05/EX-4 keeps stored params as supplied."
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+For a positive height, compute a strip height that fits all child bars, including the open child's title, and leaves at least the minimum open tile height for content. Preserve v0's cap of `floor(height / (child-count + 1))` for multiple children and tighten it as needed for the open title and content.'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 clamps a positive strip height so the open child keeps the open title plus a client row after leaf insets and never exceeds `floor(height / (child-count + 1))`."
+needs = ["C-19"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+The folded tiles occupy their strip height. Their overflow-free edge calculation puts the preceding siblings first, the open child next, then the following siblings. Keep exact coordinates until evaluation rounds the common edges.
+'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 reads the strip order off the bars, with preceding siblings above the open child and following siblings below, in child order."
+verdict = "proportionate"
+note = "\"keep exact coordinates until evaluation rounds the common edges\" is not named by any criterion."
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+If that height cannot produce a painted strip, give the active child the whole tile without forced accordion bars. The other children remain reachable by the tree-order focus commands. Explicit zero uses `share-v` and emits no accordion bars.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "EX-3 gives the whole tile to the active child with no accordion bars when no strip would paint, keeps the other children reachable through `focus-next`/`focus-previous` in tree order, and routes an explicit zero to `share-v` with no bars."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+At one child, use the whole tile and split a title when it fits with client room. Keeping the container preserves the rule and its identity when a second child arrives. Nested rules allocate from their own remaining content.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 keeps the container, gives the single child the whole tile with one title bar when it fits with client room, and lets a nested accordion allocate from its own remaining content."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+As a check, 100 pixels with ten children and vertical insets totalling 14 pixels permit at most 8 pixels per bar while leaving a client row. If the gap consumes those 8 pixels, use the full-tile fallback. A positive slot alone is insufficient evidence of a usable strip.
+'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "EX-2's clamp is the arithmetic the check performs; EX-3's full-tile fallback is what the quote requires once the gap consumes the slot."
+verdict = "proportionate"
+note = "PHASE-03/EX-2 now carries the worked figures (100 pixels, ten children, 14 pixels of insets, at most 8 pixels per bar)."
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+Use the effective style selected by `plan-inputs`. A boolean style option, `:title-bars`, defaults to off and uses the existing `set-style` path. Evaluation reads the resolved style. A future settings cascade can resolve defaults before evaluation. The global option requires no saved-context field or new per-rule params.
+'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-05/EX-4"]
+how = "EX-1 defaults the option off, reads it from the plan's effective style and sets it through `set-style`; PHASE-05/EX-4 keeps the restart format free of any style choice, so no saved-context field appears."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+When enabled, evaluation gives a visible tiled window its ordinary title before the leaf step. An explicit rule request for that tile wins. A shared tab bar supplies the title for its immediate active window child. A nested layout's leaves are eligible at their own level. Floats receive no ordinary title. The four-argument rule output for existing layouts remains valid.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "EX-2 gives the title before the leaf step, lets an explicit rule request win, has the shared tab row supply its immediate active window child's title, makes nested leaves eligible at their own level, leaves floats bare and keeps the four-argument output valid."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+Non-tab bars use the style's independent `:bar-focused`, `:bar-active` and `:bar-inactive` pairs (DEC-239). Each is a list of fill and text colour designators, or `nil` to omit those two paint steps. Validate and copy them through the same constructor and `style-with` path as tab colours. Seed both sets with the same shipped palette. The bar pairs and tab pairs are independent settings.
+'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "EX-3 defines the three pairs as fill-and-text pair or nil, validated and copied through the tab colours' constructor and `style-with` path, seeded from the shipped palette, and independent of the tab pairs."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+| State | Which child bar uses it |
+| --- | --- |
+| Focused | A title whose subject is or contains the primary seat's focused window. |
+| Active | A title for the active child in its parent layout while focus is elsewhere. A maximised window remains active. |
+| Inactive | A title for another child, or a folded strip. |
+'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "EX-4 selects focused for a subject that is or holds the primary seat's focused window, active for the active child while focus is elsewhere and for a maximised window, and inactive for every folded strip and other child."
+needs = ["C-13"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-03", heading = "Accordion geometry and ordinary titles" }
+quote = '''
+Chrome uses the style carried by the shown plan. The same face-painting function can take the selected pair from either palette. The ring stack and font still come from their existing style fields. A colour change changes the picture on the existing surface. The bar's input region continues to follow its placed box and target.
+'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "EX-5 paints from the shown plan's style so a colour change repaints the existing surface, and keeps the region following the placed box and target."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-04", heading = "Zoom, camera and restart" }
+quote = '''
+`show-camera` translates both rectangles of each bar in the same pass as tiles and container entries. The bar's identity and subject stay with the translated geometry. Paint and input use the shown plan's coordinates.
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 translates each bar's tile bounds and reserve by the same offset as the tiles, keeps identity and subject with the geometry, and has paint and input read the shown plan."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-04", heading = "Zoom, camera and restart" }
+quote = '''
+Maximisation starts from the padded maximised tile. If a title in the normal plan represents the window, split a fresh title from that tile before the leaf step. Prefer the window's own title, then the innermost open group title that represents it. Use the qualifying title's height, capped to the maximised bounds with room for a client row. Render a title for the actual window and leave it passive. A shared tab row alone supplies no maximised title.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "EX-2 carves a fresh title from the padded maximised tile before the leaf step, prefers the window's own title over the innermost open group title, caps it with room for a client row, paints it passive, and takes none from a shared tab row alone."
+needs = ["C-26"]
+verdict = "proportionate"
+note = "the needs edge crosses from PHASE-04 to PHASE-05 but PHASE-05/EN-1 names only the published bars and the accordion export, so no entry criterion of PHASE-05 gates the ordinary-title policy this depends on."
+gated_by = ["PHASE-05/EN-3"]
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-04", heading = "Zoom, camera and restart" }
+quote = '''
+Fullscreen publishes an empty bar list and uses the full output rect. Leaving zoom restores the bars through normal evaluation. Overlay and tabbed tabs keep the same proposed size on switch under DEC-034. Accordion expansion can resize the newly visible client.
+'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 publishes no bars under fullscreen with the full output rect, restores them through normal evaluation on leaving zoom, keeps overlay and tabbed size stability under DEC-034, and allows an accordion expansion to resize the newly visible client."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-04", heading = "Zoom, camera and restart" }
+quote = '''
+The restart format still names rules by package and symbol and saves params as data. It stores no bar rectangles, surfaces or global style choice. Make the built-in symbol reachable through `ORRERY` so the old pair `("ORRERY" "ACCORDION")` resolves through the existing lookup. The runtime reads both legacy `:fold` values as bar-only folding. A literal v0 snapshot tests the old lookup, preserved params and resulting folded plan with the config definition absent. A snapshot made by the new encoder can instead name the model package.
+'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-05/EX-4"]
+how = "EX-4 resolves `(\"ORRERY\" \"ACCORDION\")` through the existing lookup with the definition absent, keeps the params and saves no bar, surface or style choice; PHASE-03/EX-6 reads both legacy `:fold` values as bar-only folding."
+needs = ["C-17"]
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = "EX-4 says \"no bar, surface or style choice\" where the quote says \"global style choice\"."
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-04", heading = "Zoom, camera and restart" }
+quote = '''
+At promotion, remove the prototype rule definition, prototype traits and duplicate cycle registration from the user's config. Keep any user commands that can select the built-in through its public symbol. Verify the restore in a fresh image with the built-in loaded.
+'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "EX-5 removes the prototype rule, its traits and the duplicate cycle registration from the user's config and keeps commands that select the built-in through its public symbol; VA-1 checks the fresh-image load."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-05", heading = "Pressing a folded strip" }
+quote = '''
+A folded strip carries the representative window used in its caption as its activation target. For a container, follow active children in the plan to the window in the caption. An empty target gives an empty input region. Resolve the target from the shown plan while deriving desired chrome and attach its identity to the chrome item. The item also identifies the subject whose membership the WM will check. The WM supplies the source cell identity as opaque data for activation, so the item carries the cell that produced its target.
+'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "EX-1 takes the caption's representative window as the target, follows active children for a container, gives an empty target an empty region, and carries the target identity, the checked subject and the source cell on the chrome item."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-05", heading = "Pressing a folded strip" }
+quote = '''
+Keep the existing screen origin, River shell role and node when a title becomes a folded strip. A strip with a target receives a local region covering its placed box. Passive screen chrome keeps an empty region. Rectangles with no area produce no surface. Use the same region logic when creating and redrawing a bar. Send a changed region before the buffer commit, within the same render transaction. On resize, update the region with the new buffer. Moving with the same local region changes the node position only.
+'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 keeps origin, role and node across the fold, gives a targeted strip the region of its placed box while passive chrome stays empty, sends a changed region before the buffer commit in the same transaction, and updates the region on fold, move, resize and open."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-05", heading = "Pressing a folded strip" }
+quote = '''
+Chrome reconciliation compares region and activation metadata as well as paint and origin. A region change must commit even when the picture is unchanged. A changed source cell or target with identical geometry and paint updates the live item. Commit-backed updates publish their live item only after successful render requests. Failed or unmapped surfaces leave the live table and cannot be selected by name.
+'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "EX-3 compares region and activation metadata with paint and origin, commits a region change or a changed target even when the picture is unchanged, publishes the live item only after the render requests succeed, and drops a failed or unmapped surface from the live table."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-05", heading = "Pressing a folded strip" }
+quote = '''
+Find the named shell role in live chrome. The compositor has applied the region and z-order of the displayed frame. Each strip has one target. River holds one pending interaction per seat. A later hit before the next manage sequence replaces an earlier one, and a touch writes the same slot as a button press. River therefore sends at most one interaction per seat per manage sequence, and nothing upstream is a queue. Record the latest named surface per seat, as other River seat callbacks do, and act on it during manage. A second event for the seat before manage replaces the first. The handler reads no pointer position or button state, so a touch and a press select the target the same way.
+'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-06/EX-5"]
+how = "EX-4 acts on the named live strip during manage; EX-5 keeps the later interaction before manage, treats a touch as a button press and reads neither pointer position nor button state, so nothing is treated as a queue."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-05", heading = "Pressing a folded strip" }
+quote = '''
+For expansion, require the current primary seat, the item's source cell still being current, and a live window still belonging to the represented subject in that cell. A closed or moved window, a superseded surface or a changed cell yields no focus action. Reuse the click-focus path for the primary seat so it updates the history the evaluator reads. A secondary-seat strip interaction leaves both seats' focus histories and the open child unchanged. The shared shown layout stays primary-seat driven under DEC-008.
+'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "EX-4 expands only for the primary seat, only while the source cell is current and the subject still holds the window, changes nothing on a refused case, reuses the click-focus path, and leaves a secondary seat's histories and open child unchanged."
+needs = ["C-35"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-05", heading = "Pressing a folded strip" }
+quote = '''
+River evaluates pointer bindings before hit-testing the scene. For a bare left press to reach the strip, the active keymap must leave it unbound. The shipped bindings leave bare `MouseLeft` available. A custom matching binding takes precedence and receives the button instead. Bars are raised above tiled clients, with floats above bars.
+'''
+satisfied_by = ["PHASE-06/EX-6", "PHASE-06/EX-2"]
+how = "EX-6's witness needs the active keymap to leave the bare left press unbound, which the pointer fixture installs and checks, and needs the strip raised above its client to be hit at its placed box."
+verdict = "proportionate"
+note = "stacking is named on PHASE-06/EX-2; the unbound-keymap half is installed and checked by the pointer fixture the witness uses."
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-05", heading = "Pressing a folded strip" }
+quote = '''
+Run one automated case in `t/chrome-headless.lisp` against headless River. Use `with-virtual-pointer` and `click-at` from `t/fixtures/pointer.lisp`, and add `fixtures/pointer` to the `chrome-headless` component's dependencies in `orrery.asd`. The fixture installs its own empty root keymap and checks for no matching bare `MouseLeft` binding after seat reconciliation. Wait for the recorded render-finish covering the `active window +N` strip commit, then click inside its placed box. River queues input that arrives during a render transaction until it finishes. A test-only shell-interaction observer in the chrome case checks that River named the strip's role. Await the new frame in which the labelled child has focus and is expanded. Check the seam against that frame's placed geometry and submitted chrome fills. The existing Wayland test client supplies the input end to end.
+'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "EX-6 is that case: the fixture's unbound bare left press inside the `active window +N` strip's placed box, a committed-region check first, the named role observed, and the labelled child focused and expanded with no blank seam in the submitted fills."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-05", heading = "Pressing a folded strip" }
+quote = '''
+Source inspection establishes River's region hit test and event contract. A failed integration run needs diagnosis of the input fixture, region or commit order, stacking, and focus dispatch. Keep the keyboard-only fallback for a confirmed compositor incompatibility with a correctly committed, unobscured region and an unbound press. Record such a scope cut with IMP-067, IMP-117 and IMP-118.
+'''
+satisfied_by = []
+how = "none: no exit criterion claims the fallback, because PHASE-06/EX-6 requires the witness to pass."
+verdict = "deferred"
+note = "a confirmed compositor incompatibility would be recorded at execute as a variance on this row and on C-40's stacking premise; the plan has no criterion that admits it."
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-06", heading = "Verification and runtime" }
+quote = '''
+Extend `chrome-fills-do-not-overlap` within its current trial count. Use an oracle-local rule set by passing `:rules` to `gen-tree-literal`. Add `accordion` only to this rule set. Allocate existing samples to accordion trees and ordinary-title styles. Count generated plans with a folded strip and with an ordinary title independently from the fixed exemplars.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "EX-5 keeps the fill-overlap property green for the shipped rules on the shared rule set, which the oracle-local set leaves untouched; the accordion samples are what exercise EX-1's order on generated trees."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-06", heading = "Verification and runtime" }
+quote = '''
+Keep the shared fixture rule set and `rules-without-reserve` at their current membership. Update the shared set's docstring to describe the baseline corpus. Retain tabbed and shadow coverage.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "EX-5 requires the shared fixture's rule set and the shadow oracle to stay green, which is what keeping `rules-without-reserve` and the tabbed and shadow coverage amounts to."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-06", heading = "Verification and runtime" }
+quote = '''
+Preserve the DEC-034 size-stability property for overlay and tabbed. Accordion gets its own activation-resize case.
+'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 keeps overlay and tabbed at their DEC-034 proposed size on switch and lets a newly visible accordion client resize, which is the separate case the quote asks for."
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-06", heading = "Verification and runtime" }
+quote = '''
+| Geometry and paint | Equal-subject give-way cuts a nested bar. A previous bar whose lower edge touches the item's first painted row does not cut it. A lower folded sibling leaves the open child's ring intact. Both cases retain enough paint to close the seam. Check the bar box against the client clip as well as checking fill overlap. |
+'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+how = "EX-3 pins the equal-subject cut and the touching-edge non-cut, EX-4 pins the lower folded sibling leaving the open child's ring intact with paint enough to close the seam, and EX-2 bounds the bar box."
+verdict = "proportionate"
+note = "the client-clip check is named on PHASE-02/EX-2 beside the fill-overlap check."
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-06", heading = "Verification and runtime" }
+quote = '''
+Keep exact geometry, state and request checks in the model and applier suites. Use observable state transitions for the compositor witness. Compare affected suite timings before and after under matched conditions. Use the existing suite output and `scripts/time-tests.lisp` when attribution is needed (IMP-087). Any measured increase needs a distinct regression it can detect, or a cheaper proof. Retain the zero-warning gate and the default-perturbation run. Fixtures supply their own config and shared test support lives in `t/fixtures/` (POL-001, POL-002 and STD-001–003).
+'''
+satisfied_by = []
+how = "none: PHASE-06/VA-1 measures and attributes the timings and PHASE-06/VA-2 runs the perturbation, but neither is an exit criterion; POL-001, POL-002 and STD-001–003 are gates checked at phase boundaries and at close."
+verdict = "deferred"
+note = "process gates, not exits: timing attribution at PHASE-06/VA-1, perturbation at PHASE-06/VA-2, zero-warning compile and lint at PHASE-06/VA-3, and the coverage gates at audit."
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code and governance impact" }
+quote = '''
+Revise ADR-004's plan representation and SPEC-002's rule, plan and style contracts. The shared reserve trait remains a rule input, with its published geometry in the bar list. Update PRD-002's chrome terminology and SPEC-001's render description where it names the bars. DEC-224's ownership relation follows DEC-233. The fullscreen and overlay sizing lines follow DEC-236. Record these governance changes with the slice so the new published plan and chrome contracts are authoritative together.
+'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "EX-4 is the reserve-trait half: `tabbed` keeps the exported `:reserve` trait while its published geometry moves into the bar list."
+verdict = "deferred"
+note = "the governance revisions (ADR-004, SPEC-002, PRD-002, SPEC-001, DEC-224, DEC-236) have no criterion: they land at reconcile, where this plan has no phase."
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code and governance impact" }
+quote = '''
+General settings inheritance and per-context configuration are deferred because this slice uses the effective style. Tab controls, minimise, animation and geometry-algebra changes remain outside the accordion's layout and activation contract.
+'''
+satisfied_by = []
+how = "none: these are exclusions, proved by no phase building them."
+verdict = "deferred"
+note = "checked at audit against each phase's exit set; nothing may require general inheritance, tab controls, minimise, animation or geometry algebra."
+
+[[commitment]]
+id = "C-50"
+kind = "implicit"
+source = { section = "sec-06", heading = "Verification and runtime" }
+quote = '''
+Retain tabbed and shadow coverage. Preserve the DEC-034 size-stability property for overlay and tabbed.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "PHASE-02/EX-5 keeps the fill-overlap property and the shadow oracle green for the shipped rules after the bar list replaces the container reserve; the DEC-034 stability lines are PHASE-05/EX-3's."
+verdict = "proportionate"
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-03/EX-6", "PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-4", "PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-4"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = []
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = []
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-6"]
