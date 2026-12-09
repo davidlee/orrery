@@ -1,57 +1,45 @@
 # Plan — shadow for every gapped window
 
-Six steps, each saying what it must show when it is done. TDD-lite: the tests
-are written to steer the step and are kept. `just gate` after every step.
+Four steps, each saying what it must show when it is done. TDD: the tests are
+written to steer the step and are kept. `just gate` after every step.
 
-## 1. The style value
+The prototype keeps the shipped style value, `(offsets colour)`, and changes
+what casts and where the strips start. The style shape the end state names
+(an x and a y offset, an opacity, a colour) is left to promotion.
 
-`style` gains `shadow` and loses `float-shadow`: `checked-shadow`, the
-`style-shadow` reader, the package exports, `default-style`, and the
-perturbation row.
+## 1. Strips flush with the border box
 
-**Shows:** `t/style.lisp` proves the shipped default, a legal value of each
-sign, `nil`, and a refusal for each bad shape (offsets not two integers,
-opacity outside [0, 1], a bad colour); the derived fill colour is
-`#xRRGGBB` + `round(opacity × 255)`; `just gate` is green with the
-`:float-shadow` references gone.
+`shadow-strip-rects` answers the border box grown by D to the right and D
+down, less the border box: the right strip from the box's top edge, the bottom
+strip from its left edge. Each layer then lies inside every larger one, where
+today the inner layer sticks out past the outer one at the bottom-left and
+top-right corners (the user's look note, 2026-12-09).
 
-## 2. Strips for an `(x y)` of either sign
+**Shows:** for the usual box and for boxes smaller than D, the strips are the
+grown box less the border box, each pixel once; with ascending offsets each
+layer's pixels lie within the next layer's; a float's strips are still planned
+from its border box and follow the size its client reports.
 
-`shadow-strip-rects` takes `(dx dy)` and answers the strips of D3; `shadow-key`
-loses its layer; `window-shadow-strips` draws one layer.
-
-**Shows:** for each sign combination and for the boxes smaller than the
-offset, the strips are the moved box less the border box, each pixel once; a
-float's strips under a positive offset keep the rects SL-016 recorded.
-
-## 3. Tiles cast, clipped to their tile
+## 2. Tiles cast, clipped to their tile
 
 `shadow-strips` covers visible tiles with area as well as floats, each tile's
-strips intersected with `leaf-outset` of its placement.
+strips cut to `leaf-outset` of its placement (D1).
 
 **Shows:** a gapped tile has strips inside its tile and none outside it; a
-style with `inner-gap` 0 gives a tile none; an offset larger than the gap is
-cut at the tile's edge; a float's shadow is unclipped; hidden entries, entries
-without area and a plan showing a zoom give none.
+style with `inner-gap` 0 gives a tile none; an offset larger than the gap
+share is cut at the tile's edge; a float's shadow is whole; hidden entries,
+entries without area and a plan showing a zoom give none.
 
-## 4. Hit state
+## 3. Hit state
 
 No change to `src/model/plan.lisp`; tests on both sides.
 
-**Shows:** `hit-tile` answers nil for a point in a tile's shadow strip that no
-`hit-rect` holds, and the tile beneath a float's shadow for a point in both;
-headless, a click on a shadow pixel in a gap does not focus the window that
-casts it, and one on its border does.
+**Shows:** `hit-tile` answers nil for every pixel of a tile's shadow strips;
+headless, a click on a float's shadow still focuses the tile beneath it.
 
-## 5. Gate and perturbation
+## 4. Gate, perturbation, look
 
-**Shows:** `just gate` and `just perturb` green (POL-001, POL-002).
-
-## 6. Look
-
-Hot-load or nest (design § 5) and iterate with the user: offset, opacity and
-colour on a gapped tiling, a float over tiles, a small gap, a large one.
-Record what the screen says in `notes.md`, with the settings that produced it.
-
-**Shows:** a screenshot the user accepts, or a note of what reads badly and
-which of D1/D2 it indicts.
+**Shows:** `just gate` and `just perturb` green (POL-001, POL-002); then the
+nested session (design § 5) with the user: offset, opacity and colour on a
+gapped tiling, a float over tiles, a small gap, a large one. What the screen
+says goes in `notes.md`, with the settings that produced it.

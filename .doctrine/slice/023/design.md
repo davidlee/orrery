@@ -13,13 +13,14 @@ shadow on a gapped tile read as depth, or as clutter? And is
 
 ## 2. What the code and river already do
 
-- **The float shadow today.** `style-float-shadow` is `(offsets colour)`:
+- **The float shadow as shipped.** `style-float-shadow` is `(offsets colour)`:
   one positive integer per layer, applied to both axes, with the opacity in the
-  colour's alpha byte (`src/model/style.lisp:41,116-129`). A layer draws the
+  colour's alpha byte (`src/model/style.lisp:41,116-129`). A layer drew the
   border box moved `d` right and down, less the border box, as a right strip
-  and a bottom strip; `shadow-strips` makes them for visible `:floating`
+  and a bottom strip; `shadow-strips` made them for visible `:floating`
   entries with area, and for none when the plan shows a zoom
-  (`src/model/chrome.lisp:308-360`).
+  (`src/model/chrome.lisp:308-360`). D7 changes the strips; D6 extends what
+  casts.
 - **Where it is drawn.** A `:window-below` origin asks river for
   `get_decoration_below` and gives the surface an empty input region
   (`src/wm/chrome.lisp:228-264`).
@@ -61,6 +62,11 @@ One layer, not a list: the user's end state names three knobs, and the layers
 were a two-step stand-in for softness. Softness is a later question — a
 picture is `:fill` and `:text` steps, and a blur is neither.
 
+Deferred to promotion (2026-12-09): the prototype keeps `(offsets colour)` and
+its layers. What only the screen can answer is whether a shadow on a tile
+reads; the shape of the style value is pure model code, settled with tests
+when the slice is promoted. The config handle `float-shadow` keeps working.
+
 **D3. Offsets of either sign.** `shadow-strip-rects` takes `(dx dy)` and
 returns up to two strips: the moved box's x-range outside the border box's,
 across the moved height (`:right` or `:left`); then the border box's x-range
@@ -74,6 +80,23 @@ the shadow stays outside `hit-rect` and keeps its empty input region. Step 4 of
 the plan proves it on both sides rather than asserting it.
 
 **D5. A plan showing a zoom casts no shadow**, as today.
+
+**D6. A tile's shadow never paints over a tab bar.** A tile's strips are cut
+by every placed bar's box, as well as by its own tile. The overlap oracle
+(`chrome-fills-do-not-overlap` in `t/properties.lisp`) found the shape: a
+window top inside a bar's outer band (ISS-006) has a tile whose top lies above
+the bar's lower edge, so its right strip ran into the bar. A strip keeps its
+rect; its picture holds the pieces left (`box-minus`, `cut-box`). Floats are
+not cut: they lie above everything.
+
+**D7. A layer is the border box grown by D right and down, less the border
+box** — not the box moved by D, as shipped. The user's look note, 2026-12-09:
+the inner layer stuck out past the outer one at the bottom-left and top-right
+corners, which stopped the shadow feeling like it had depth. Moved, each
+layer's strips began D px in from those corners, a larger layer further in
+than a smaller one; grown, the right strip starts at the box's top edge and
+the bottom strip at its left, and a layer lies inside every larger one. This
+changes the float shadow too.
 
 ## 4. Alternatives that lost
 
@@ -100,33 +123,29 @@ the plan proves it on both sides rather than asserting it.
 ## 5. How it gets looked at
 
 The live session runs from `~/dev/orrery`; the prototype is in
-`.worktrees/shadow-proto`. Two ways, the user's choice:
-
-- **Hot-load** the workspace's `src/model/style.lisp`, `src/model/chrome.lisp`
-  and `src/wm/cell.lisp` from SLY, then `(set-style :shadow '((4 6) 1/8
-  "#000000"))`. Cheap, but redefines functions in a running session (ISS-003,
-  IMP-046).
-- **Nested**: `just nested` from the workspace, and start orrery there against
-  it. Slower, and nothing in the live session is redefined.
+`.worktrees/shadow-proto`. The user's choice, 2026-12-09: **nested**, so that
+nothing in the live session is redefined (ISS-003, IMP-046). `just nested` from
+the workspace starts a river in a window and prints the `WAYLAND_DISPLAY` to
+start orrery against. The look is then tuned with the `float-shadow` handle of
+the config, which works unchanged, the style value being the shipped one.
+Hot-loading the workspace's `src/model/chrome.lisp` into the live session
+remains the quick way, for whoever accepts the risk.
 
 ## 6. Deliberate rough edges
 
 - `leaf-outset` inverts `leaf-placement` only up to `round-rect`, so a tile's
   clip may sit a pixel off the true tile. Not corrected.
-- A tile under a tab bar: the bar lies outside the tile, so the shadow cannot
-  reach it.
-- One flat fill per strip; no softness, no rounding.
-- `float-shadow` is gone, not aliased: a config or test naming it breaks. A
-  prototype may do that; promotion decides whether it stays.
+- No softness or rounding: the picture is one flat fill per piece.
+- The layers still stack in one colour: a smaller layer darkens the inner band
+  of a larger one. That is the shipped value, kept (D2 deferred).
 
-## 7. Code impact
+## 7. Code impact, as built
 
 | path | change |
 |---|---|
-| `src/model/style.lisp` | `shadow` slot, `style-shadow`, `checked-shadow`; `float-shadow` removed |
-| `src/model/chrome.lisp` | `shadow-strip-rects` takes `(dx dy)`; `shadow-key` loses its layer; `shadow-strips` covers tiles (clipped) and floats |
-| `src/packages.lisp` | the two exported names |
-| `src/wm/cell.lisp` | `default-style` |
-| `scripts/perturb-defaults.lisp` | the style row (STD-001) |
-| `t/fixtures/styles.lisp`, `t/style.lisp`, `t/chrome.lisp`, `t/chrome-applier.lisp`, `t/chrome-headless.lisp` | the shadow tests and fixtures |
+| `src/model/chrome.lisp` | `box-minus`, `cut-box`; `shadow-strip-rects` flush with the box (D7); `window-shadow-strips` takes bounds and cuts; `shadow-strips` covers tiles and floats, a tile's cut to its tile (D1) and by the bars (D6) |
+| `t/chrome.lisp` | the shadow tests: the grown box, layers nesting, tiles casting and cut, hit state |
+| `t/fixtures/plans.lisp` | `stacked-shadow-layers-p`: the overlap oracle admits the layers of one shadow |
+| `t/properties.lisp` | the invariant's comment |
 | `src/model/plan.lisp` | none — D4 |
+| `src/model/style.lisp`, `src/packages.lisp`, `src/wm/cell.lisp`, `scripts/perturb-defaults.lisp` | none — D2 and D3 deferred to promotion |

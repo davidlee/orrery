@@ -34,6 +34,36 @@ so nothing to hot-load; the look is judged in the live session.
 
 ## What the code corrected
 
+- **The inner layer stuck out past the outer one** at the bottom-left and
+  top-right corners (the user's look note). A layer was the border box *moved*
+  by D, less the box, so each layer's strips began D px in from those corners,
+  a larger layer further in than a smaller one. A layer is now the box *grown*
+  by D right and down, less the box: the right strip starts at the box's top
+  edge, the bottom strip at its left, and a layer lies inside every larger one
+  (D7). This changes the float shadow too.
+- **A tile's shadow painted over a tab bar.** The overlap oracle
+  (`chrome-fills-do-not-overlap`) found it on the shipped seed: a window top
+  inside a bar's outer band (ISS-006) has a tile whose top lies above the bar's
+  lower edge, so the tile's right strip ran into the bar. A tile's strips are
+  now cut by every placed bar's box (D6).
+- **A fixture name clash**: `*gapped-tiles*` already named a fixture of
+  `t/plan.lisp`, in the same package. The shadow tests' is `*shadow-tiles*`.
+- **LOOP binds later `for ... in` lists before the earlier variable**: the hit
+  test's loops are nested.
+
+## What landed in code
+
+- `src/model/chrome.lisp`: `box-minus`, `cut-box`, `shadow-strip-rects` flush
+  with the box, `window-shadow-strips` taking bounds and cuts, `shadow-strips`
+  covering tiles and floats.
+- `t/chrome.lisp`: the grown-box and nesting properties, a tile's strips inside
+  its tile and cut at its edge, no gap giving none, hidden and zero-area tiles
+  giving none, no shadow pixel hit.
+- `t/fixtures/plans.lisp`: the overlap oracle admits the layers of one shadow.
+- `just gate` and `just perturb` green. The properties suite also green on
+  seeds 1 to 8 (300 trials each), the fixed seed alone not being much of an
+  oracle for a new clip.
+
 ## What reading the source changed
 
 ## Deliberate rather than missed
