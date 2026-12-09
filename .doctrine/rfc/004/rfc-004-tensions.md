@@ -319,6 +319,17 @@ IMP-123. Not ruled: whether every tree edit is gated; what containment does
 with the stored plan; the other policies in the table above. The tension stays
 open on those.
 
+**Ruled (user, 2026-12-09: "yes, agreed"; ideal).** A container whose rule
+fails is laid out by a fallback rule, and the plan records the failure, in
+place of blanking the cell. Filed as IMP-124. Killed on evidence: "last known
+good plan", this section's own leaning. After a window arrives the old plan
+lacks it, and after one closes the old plan still holds it; those are the
+failures left once the gate exists. Emptying, of the cell or of the subtree,
+loses access to live windows, which is the contract this tension set.
+
+So of the four policies in the table: reject the triggering edit (IMP-123) and
+fallback rule (IMP-124) are taken; empty and last-good are dead.
+
 ## T6 — How much explainability, and at what altitude?
 
 The review's three levels — inspection, provenance, explanation — are a better
