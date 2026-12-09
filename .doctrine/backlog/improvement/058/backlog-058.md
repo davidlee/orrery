@@ -47,9 +47,19 @@ Yes, in the model. Evidence:
   and `tree-move-a-hop-keeps-the-containers-id-rule-and-other-rules-params`
   (`t/direction.lisp`).
 
-Not checked: a container carried between cells (`move-container-to-context`,
-the output-loss graft). No property states the rule in general; one would be
-worth writing with this item.
+A container carried between cells keeps its id too: `move-container-to-context`
+inserts the container itself through `edited-tree` (`src/wm/context.lisp:390-403`),
+and `stamp-ids` mints only where there is no id. The output-loss graft is
+unbuilt (no "graft" under `src/`), so there is nothing to check there yet; it
+must keep ids when it is built. A restore keeps saved ids. No property states
+the rule in general; one would be worth writing with this item.
+
+RFC-003's identity audit already asks for this item's change, in its own
+words: §5 row 5 (`focus-sibling`, `change-selection`,
+`edit-through-seat-selection`: "tree := current cell's tree") and row 6
+(`selection`: "anchor is a bare tree", needs a "root-bearing anchor"). With
+layout roots dropped by RFC-003's Outcome, a container id is the anchor that
+is left.
 
 Consequence for the design: a wrap gives the *new* root a new id and the old
 root keeps its own, so a selection held by id on the old root still names the
