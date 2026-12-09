@@ -343,3 +343,25 @@ One card per question rather than one per thought: IMP-116 is the mechanism,
 IMP-117 and IMP-118 are its first consumers, and this card remains the
 track the accordion rides on. IMP-118 carries the press-region gap recorded
 above.
+
+## SL-021: a strip is a placed bar, and depth now composes (2026-12-09)
+
+The correction above says the concertina either turns the reserve into a list of
+bands or places bars per strip. SL-021 (DEC-224) removed the part of the bar
+model that made the second option hard. `giving-way-edge` now starts an item at
+the lowest lower edge among the placed bars whose container holds it and whose
+box ends below its first painted row; it reads placed boxes rather than a seam,
+and `bar-seam` is gone from `src/`.
+
+- **Strips above and below the open child are bars at different depths.** Under
+  the old seam test a top gave way only if it lay in one band, first match
+  winning, so a lower bar could still be painted over by a higher bar's band.
+  DEC-224 states the lowest edge instead, so the concertina's geometry no longer
+  depends on a band being deep enough for the drop.
+- **What is left is bar identity, not geometry.** A bar belongs to a container
+  today (DEC-042/DEC-088 key it `(:bar container-id)`); a strip belongs to a
+  child. That change is IMP-116's, and the "either/or" above resolves toward
+  placed bars per strip.
+
+Untouched by SL-021: the fold, the strips' places, and the wipe. This note only
+records that the give-way rule stopped being an obstacle.

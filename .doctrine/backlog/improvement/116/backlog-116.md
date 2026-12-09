@@ -49,6 +49,30 @@ Both need the same chrome-identity change. DEC-042 / DEC-088 key a bar
 decisions, not a workaround, and the raise order in `raise-screen-chrome`
 (desired order) still holds.
 
+## SL-021 removed the stacked-bars risk (2026-12-09)
+
+`giving-way-edge` no longer tests an item's top against a seam band. It starts
+the item at the lowest lower edge among the placed bars whose container holds it
+and whose box ends below the item's first painted row (DEC-224, SL-021).
+`bar-seam` and the band term are gone from `src/`.
+
+Two consequences for this item:
+
+- **Bars at different depths no longer collide by construction.** Under the seam
+test the first matching band won, so a bar dropped by another bar — or a bar
+nested below a third — was invisible to it and could be painted over. This item
+puts bars at many depths in one container, which is exactly the shape the seam
+test could not see. Depth now needs no new case.
+- **Shape (A) is narrower than written.** Its list of call sites to thread named
+`bar-seam`; that function no longer exists. What remains is `giving-way-edge`,
+`bar-drop`, `bar-box` and `placed-bars`, all of which already read placed bars
+from the plan.
+
+The give-way question below narrows rather than closes. A per-child bar is now
+just another placed bar, so correctness needs nothing new from the rule; what the
+design still has to say is whether a bar drawn inside its own child's rect takes
+part in giving way at all.
+
 ## Questions the design must answer
 
 - **Where does the opt-in live?** A style input (DEC-036), a cell field, or a
