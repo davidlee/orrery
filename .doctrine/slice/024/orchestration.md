@@ -304,6 +304,19 @@ reconciliation, seat policy — and report before the compositor witness.
   concluded, and the governance revisions (ADR-004, SPEC-002, SPEC-001, PRD-002)
   named but **unwritten** — they belong to reconcile.
 
+## User rulings (this session)
+
+- **Execute in the main worktree** `/workspace/orrery`. The scope's Path line
+  ("stack-tabs") is stale and is not honoured; the sketch's recommendation was
+  accepted as written.
+- **`src/commands/commands.lisp`** was the user's own edit; committed as-is
+  (`cb0915fb`) so the working copy is clean. Not part of this slice.
+- **Verify every repair.** A repair is a change like any other: it gets the gate
+  and the oracle's re-check of the criteria it touched, not just the diff read.
+  Repairs are the most common source of new faults.
+- **Opus review offered after 1–2 phases**: stop and ask before spending it.
+- **End of run**: stop and hand over for `/audit`; do not run audit myself.
+
 ## Decisions taken
 
 - **Seat, not dispatch.** In-session subagents in the executing worktree, one
@@ -316,7 +329,11 @@ reconciliation, seat policy — and report before the compositor witness.
 - **Phase sheets are the seat's work.** They are runtime state and they are the
   brief; a worker-authored sheet is a worker-authored scope decision.
 
+## Run log
+
+Append one line per phase: what landed, what the gate said, what the oracle
+proved, what a repair touched.
+
 ## Open
 
-- **Executing worktree** — main worktree (recommended) or a rebased `stack-tabs`
-  workspace. Needs one word from the user before PHASE-01.
+- Nothing blocking. PHASE-01 starts on the main worktree with a clean tree.

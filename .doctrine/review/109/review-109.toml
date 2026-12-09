@@ -1,0 +1,414 @@
+id    = 109
+slug  = "phase-01-implementation-bars-in-the-model"
+title = "PHASE-01 implementation: bars in the model"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "orchestrator"
+responder = "worker"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-01 implementation reviewed against design sec-02 (lines 24-48) and the phase's EX-1..EX-6: the record shape, request validation, carve order, folded strip, container subjects, bar ordering, suppression and the :tab/entry-reserve agreement, plus the test that carries each criterion. Three majors and seven minors repaired; two follow-ups assigned to PHASE-03 and PHASE-05; three nits tolerated or deferred with reasons."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-024"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A bar request on a container child was dropped"
+detail = "item-entries dispatched a container child to visit-container and never consulted (placement-request placed). EX-2/EX-3 and DEC-231 cover container subjects: a title must carve from the container's rounded tile before its rule runs, a folded strip must hide the whole subtree with zero-height content. Found by evaluating (ruled [(overlay b c), a]); the suite was green because no test placed a request on a container child."
+disposition = "fix-now"
+route = "control"
+response = "Repaired: visit passes the request to visit-container; a title carves before the container-reserve and the rule runs on the remainder; a strip publishes the tile and hides the subtree, entries kept. Tests a-title-request-on-a-container-child-carves-before-its-nested-rule and a-folded-request-on-a-container-child-publishes-a-strip-and-hides-it, both red before the fix. Re-verified by an independent evaluation probe."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Repaired: visit passes the request to visit-container; a title carves before the container-reserve and the rule runs on the remainder; a strip publishes the tile and hides the subtree, entries kept. Tests a-title-request-on-a-container-child-carves-before-its-nested-rule and a-folded-request-on-a-container-child-publishes-a-strip-and-hides-it, both red before the fix. Re-verified by an independent evaluation probe."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Bar order was depth-first where EX-5 requires breadth-within-a-container"
+detail = "A container appended each child's whole subtree, so a nested container's bars preceded its siblings' bars. EX-5: a container contributes its shared bar and its child bars before nested containers, child bars in child order. Probe (ruled [(titled b c), a]) gave (tab, b, c, a); required (tab, a, b, c)."
+disposition = "fix-now"
+route = "control"
+response = "Repaired: item-entries collects each child's own bar, then descends, so a container emits its shared bar, its children's bars in child order, then nested containers' bars. Test a-container-childs-bars-come-after-its-parents-own-child-bars pins it; the older nested test could not, its children being leaf-first."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Repaired: item-entries collects each child's own bar, then descends, so a container emits its shared bar, its children's bars in child order, then nested containers' bars. Test a-container-childs-bars-come-after-its-parents-own-child-bars pins it; the older nested test could not, its children being leaf-first."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "bar-bounds was set to the reserve, so the subject's tile was never recorded"
+detail = "Both visit paths built the record as (bar kind subject reserve reserve active-p). EX-5 and DEC-230 name distinct fields: the subject's rounded tile and the reserve removed from it. With bounds = reserve PHASE-02 has no tile to clip a painted box to, and a give-way drop leaves the only rect it has."
+disposition = "fix-now"
+route = "control"
+response = "Repaired: bounds is the rounded tile for :title and :strip, the rounded rect the container's rule laid out for :tab; reserve the removed rectangle. bar-form expectations in the phase's own new tests were updated; test a-tab-bars-bounds-are-the-containers-tile-and-its-reserve-the-strip pins the distinction."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Repaired: bounds is the rounded tile for :title and :strip, the rounded rect the container's rule laid out for :tab; reserve the removed rectangle. bar-form expectations in the phase's own new tests were updated; test a-tab-bars-bounds-are-the-containers-tile-and-its-reserve-the-strip pins the distinction."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The nested-ordering test could not fail on the regression it named"
+detail = "t/plan.lisp's a-nested-containers-bars-come-after-its-parents-child-bars had children [leaf, tabbed], where depth-first and bread-within-a-container produce the same list."
+disposition = "fix-now"
+route = "control"
+response = "Rebuilt round a container child first ([tabbed(b c), a]), so the two orders disagree. The sibling test still witnesses the shared-bar-first order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Rebuilt round a container child first ([tabbed(b c), a]), so the two orders disagree. The sibling test still witnesses the shared-bar-first order."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The title cap was asserted on a rectangle the cap cannot change"
+detail = "a-title-height-taller-than-the-tile-is-capped-to-it asserted bar-bounds, which is the subject's tile whether or not the request exceeded it. Only bar-reserve shows the cap."
+disposition = "fix-now"
+route = "control"
+response = "Now asserts (bar-reserve …) = the whole tile height, with the bounds assertion kept and its message made honest."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Now asserts (bar-reserve …) = the whole tile height, with the bounds assertion kept and its message made honest."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The leaf half of the folded-strip test cannot pin 'visibility false'"
+detail = "leaf-placement hides any zero-area rect, so a folded leaf's :hidden entry is guaranteed by geometry whether or not the child was visited invisible. The container witness is the only test that carries the clause."
+disposition = "fix-now"
+route = "control"
+response = "Comment added at the leaf case naming the container case as the witness and saying why."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Comment added at the leaf case naming the container case as the witness and saying why."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "No test folded a child that declares its own reserve"
+detail = "A strip gives the folded child a zero-height rect and container-reserve then runs on it; only a clamping reserve (tab-reserve) survives. PHASE-03 folds tabbed children, so the path was one reserve-rule change away from invalid-placements with nothing to catch it."
+disposition = "fix-now"
+route = "control"
+response = "New test a-folded-request-on-a-tabbed-child-keeps-the-subtree-and-its-strip: strip bar, hidden subtree, the tabbed entry keeping its clamped zero-height reserve, nothing signalled. Green on the current source; red if tab-reserve's clamp is removed (verified)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "New test a-folded-request-on-a-tabbed-child-keeps-the-subtree-and-its-strip: strip bar, hidden subtree, the tabbed entry keeping its clamped zero-height reserve, nothing signalled. Green on the current source; red if tab-reserve's clamp is removed (verified)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "bar's docstring stated BOUNDS falsely for a :tab on a carven container"
+detail = "It said 'the subject's rounded tile', but a container that carried a title publishes its shared bar with the post-carve rect."
+disposition = "fix-now"
+route = "review"
+response = "Docstring now says: the subject's rounded tile, or for a shared tab bar the rounded rect its rule laid out."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Docstring now says: the subject's rounded tile, or for a shared tab bar the rounded rect its rule laid out."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "request-reserve's docstring was false for :strip"
+detail = "It said a request whose bar would paint nothing cuts nothing and evaluation keeps the tile. A strip on a no-area tile returns the zero-height bottom-edge rect, which callers use."
+disposition = "fix-now"
+route = "review"
+response = "Docstring names the strip exception."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Docstring names the strip exception."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "bar-form and bar-forms were shared test support living in a test file"
+detail = "They sat in the body of t/plan.lisp; PHASE-02's chrome tests need them, and STD-003 puts shared support in t/fixtures/."
+disposition = "fix-now"
+route = "review"
+response = "Moved to t/fixtures/plans.lisp with the other form helpers; asd load order checked."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Moved to t/fixtures/plans.lisp with the other form helpers; asd load order checked."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Evidence in the response: the repair is in the working copy and just gate is green."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "Bars do not move with the camera, and PHASE-02 will read them from the shown plan"
+detail = "moved-plan translates :windows and :containers only, and show-zoom carries the rule plan's bars unchanged. design.md gives bar translation to PHASE-05/EX-1, which lands after PHASE-02's chrome switch. Until then a camera-translated or maximised shown plan publishes bars in rule-plan coordinates."
+disposition = "follow-up"
+route = "review"
+response = "Deliberate: PHASE-05/EX-1 owns the translation. Carried into PHASE-02's sheet as an explicit constraint — its chrome tests must not build a picture from a shown plan with a non-origin camera — and recorded in the slice notes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+route = "review"
+response = "Deliberate: PHASE-05/EX-1 owns the translation. Carried into PHASE-02's sheet as an explicit constraint — its chrome tests must not build a picture from a shown plan with a non-origin camera — and recorded in the slice notes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "The ORRERY facade does not export the request constructors"
+detail = "ORRERY.MODEL exports title-request, folded-request and placement-request; the ORRERY facade exports placement and its readers but not these, so a rule written in the user's config cannot ask for a bar through the public API."
+disposition = "follow-up"
+route = "review"
+response = "Not a PHASE-01 exit. Goes with PHASE-03, where a rule defined outside the built-ins is exercised through the facade."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+route = "review"
+response = "Not a PHASE-01 exit. Goes with PHASE-03, where a rule defined outside the built-ins is exercised through the facade."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "bar has no copier and no bar-with"
+detail = "Every other read-only record here carries one (placement-with, plan-with, container-entry-with). PHASE-05/EX-1 must move both rectangles of each bar."
+disposition = "follow-up"
+route = "review"
+response = "Deferred to PHASE-05/EX-1, which adds bar-with with the translation rather than hand-building records in a second place."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+route = "review"
+response = "Deferred to PHASE-05/EX-1, which adds bar-with with the translation rather than hand-building records in a second place."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "nit"
+title = "valid-request-p accepts a non-finite title height"
+detail = "A non-finite float reaches (round …) as a raw type error rather than invalid-placements. Reachable only from code holding make-bar-request."
+disposition = "tolerated"
+route = "review"
+response = "Accepted: the internal constructor is the only route, and a raw type error still fails the test that would meet it. Revisit if requests become user-reachable (see the facade finding)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+route = "review"
+response = "Accepted: the internal constructor is the only route, and a raw type error still fails the test that would meet it. Revisit if requests become user-reachable (see the facade finding)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "nit"
+title = "Placement docstrings still spoke of leaves after requests spread to children"
+detail = "placement and title-request said 'leaf', but a request rides a placement and a container child carries one."
+disposition = "fix-now"
+route = "review"
+response = "Docstrings corrected by the seat: title-request says a child that is a container asks for one too; placement says 'where a child goes'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Docstrings corrected by the seat: title-request says a child that is a container asks for one too; placement says 'where a child goes'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -99,3 +99,47 @@ Lifecycle note: `slice status` moved `proposed → plan [skip]` because the desi
 lock lives in the design run state rather than a lifecycle transition. The lock
 is real (revision 70, gate cleared, RV-105 and RV-106 concluded); only the
 transition was skipped.
+
+## PHASE-01 — bars in the model (completed)
+
+What landed. A placement may carry a bar request: `title-request height` or
+`folded-request`. Evaluation carves a title's top reserve from the child's
+rounded tile before the leaf step and before a nested rule runs, rounding the
+shared edge once; a folded strip publishes the whole tile and visits the subtree
+invisible with zero-height content, keeping the entries the plan and the focus
+history need. The plan publishes one flat `plan-bars` list: a container's shared
+tab bar, its children's bars in child order, then the bars inside nested
+containers. A bar record carries kind, subject, the subject's rounded tile, the
+reserve removed from it, and whether the subject is its parent's active child.
+`tabbed` is untouched and its published reserve is `equal` to its container
+entry's. Chrome is untouched; `container-entry-reserve` still exists.
+
+**The first pass was wrong in three ways, and the sheet caused two of them.**
+The sheet's assumptions narrowed the design without a decision: it said a
+container never requests a bar, and that `bar-bounds` is the reserve. An
+independent oracle found both, plus a depth-first bar order where EX-5 asks for
+breadth-within-a-container. All three were repaired with tests that fail on the
+first pass's code. Lesson for the remaining sheets: expand the design's own
+words, do not restate them in narrower ones. The correction is recorded in the
+phase sheet under "Correction after the first verification round".
+
+Verification. `just gate`: 12080 checks, 0 failures, `lint: 0 warnings`, run by
+the seat after every repair. An oracle then re-checked EX-1..EX-6 on the repaired
+tree by evaluating trees directly, not by trusting the suite, and an adversarial
+review read the diff against design sec-02: no blocker, no major left, seven
+minors and five nits, all dispositioned on RV-109 (15 findings, all verified).
+
+Two follow-ups the phases ahead must honour:
+
+- **Bars are not moved by the camera.** `moved-plan` translates tiles and
+  container entries only; PHASE-05/EX-1 owns bar translation, and it lands after
+  PHASE-02 switches chrome onto `plan-bars`. PHASE-02 must therefore not build a
+  chrome picture from a shown plan with a non-origin camera: on a `run-h` strip
+  the bars would be ruled in canvas coordinates.
+- **A config rule cannot ask for a bar yet.** The request constructors are
+  exported from `ORRERY.MODEL` only, not the `ORRERY` facade. PHASE-03, which
+  exercises a rule defined outside the built-ins, is where the facade catches up.
+
+Also deferred to PHASE-05/EX-1: a `bar-with` copier, so the translation has one
+place to build records. Tolerated: `valid-request-p` accepts a non-finite height,
+reachable only through the internal constructor.
