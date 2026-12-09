@@ -2684,3 +2684,45 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
               form area history))))
     (is (plusp moved) "~D trials moved the camera" moved)
     (is (plusp still) "~D trials began with the tile in view" still)))
+
+;;; A camera keeps the tab group one tile (SL-024, EX-5): the switch inside it
+;;; moves neither the camera nor a size, and a zoom of it publishes no bar
+
+(defun extent-of (plan window)
+  "The (width height) PLAN gives the window WINDOW."
+  (let ((rect (placement-rect (plan-placement plan window))))
+    (list (rect-width rect) (rect-height rect))))
+
+(test a-tab-switch-under-a-camera-proposes-no-new-size
+  ;; the group's tile is wide enough that the camera follows it (329 left, see
+  ;; *STRIP*), and c and d hold that one tile: switching between them moves
+  ;; neither the camera nor a window's size, and the hidden tab keeps the
+  ;; visible tab's extent
+  (let* ((c-plan (show-camera (strip-plan *strip* '(c d)) (camera-at 0)))
+         (d-plan (show-camera (strip-plan *strip* '(d c)) (camera-at 0))))
+    (is (equalp (camera-at 329) (plan-camera c-plan))
+        "fixture: the camera did not follow the group's tile")
+    (is (equalp (plan-camera c-plan) (plan-camera d-plan))
+        "the tab switch moved the camera")
+    (is (equal (arrange-operations c-plan) (arrange-operations d-plan))
+        "the tab switch proposed a new size")
+    (dolist (plan (list c-plan d-plan))
+      (is (equal (extent-of plan 'c) (extent-of plan 'd))
+          "the hidden tab changed extent"))))
+
+(test a-zoom-of-a-tab-group-publishes-no-bar
+  ;; a fullscreen zoom publishes no bar and keeps the camera the strip plan
+  ;; had: a group whose tab row is its only bar asks for no maximised title,
+  ;; because its children are windows the bar already covers
+  (let* ((camera-plan
+          (show-camera (marked-plan *strip* '((c :fullscreen :on))
+                                    :area *strip-area* :history '(c d)
+                                    :style (strip-style))
+                       (camera-at 0)))
+         (zoomed (show-in-output camera-plan)))
+    (is (plusp (length (plan-bars camera-plan)))
+        "fixture: the strip plan draws the tab row")
+    (is (equalp (plan-camera camera-plan) (plan-camera zoomed))
+        "the zoom dropped the camera")
+    (is (null (plan-bars zoomed)))
+    (is (null (bar-keys zoomed)))))

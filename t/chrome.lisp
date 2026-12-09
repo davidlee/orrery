@@ -2367,3 +2367,36 @@ selection outline, the swap outlines.")
         "fixture: the plan shows windows")
     (is (null (find :top (render-operations plan '(a b c d) (reported-sizes plan))
                     :key #'first)))))
+
+;;; Bars under a zoom (SL-024): a fullscreen plan publishes none, and a
+;;; maximised window's title is the window's own, active while the seat's focus
+;;; is elsewhere
+
+(test fullscreen-publishes-no-bars-and-leaving-the-zoom-restores-them
+  ;; the same tree, unzoomed and fullscreen: the shared tab bar is there and
+  ;; then gone, with no other bar to take its place; the plan with no zoom is
+  ;; the rule plan itself, so leaving the zoom restores the bar untouched
+  (let* ((style (barred-style))
+         (unzoomed (marked-plan '(tabbed () a b) nil :area *wide-area*
+                                :history '(a) :style style))
+         (zoomed (marked-plan '(tabbed () a b) '((a :fullscreen :on))
+                              :area *wide-area* :history '(a) :style style)))
+    (is (equal '(:tab) (mapcar #'bar-kind (plan-bars unzoomed)))
+        "fixture: the group's tab row is a bar")
+    (is (null (bars-of (show-in-output zoomed))))
+    (is (eq unzoomed (show-in-output unzoomed))
+        "with no zoom the shown plan is the rule plan itself")))
+
+(test a-maximised-title-paints-the-active-face-while-the-focus-is-elsewhere
+  ;; a is maximised and its title is a's own: the seat's focus on b leaves a's
+  ;; title active, the focus on a makes it focused, and neither takes the tab
+  ;; palette
+  (let* ((style (barred-style :title-bars t))
+         (maximised (show-in-output
+                     (marked-plan '(share-h () a b) '((a :maximized :on))
+                                  :area *wide-area* :history '(a) :style style))))
+    (is (equal '((:bar :child a)) (bar-keys maximised)))
+    (is (equal (style-bar-active style)
+               (step-colours (personal-steps-of maximised 'a 'elsewhere))))
+    (is (equal (style-bar-focused style)
+               (step-colours (personal-steps-of maximised 'a 'a))))))

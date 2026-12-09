@@ -1863,3 +1863,45 @@ otherwise."
         (is (every (lambda (window) (cell-holds-window-p (current-cell wm) window)) (list a b g))
             "adoption did not follow the restore")
         (is (= 1 (call-count calls)))))))
+
+;;; A rule the user's own init file declared (SL-024, EX-4): the prototype
+;;; ACCORDION lived in a package of the user's, so a v0 save names it
+;;; ("ORRERY" "ACCORDION"). The built-in carries that name, so the container
+;;; resolves to it, keeps its params as data, and folds bars only.
+
+(test a-v0-snapshot-naming-the-prototype-rule-restores-the-built-in-accordion
+  (dolist (fold '(:hide :window))
+    (let* ((entry (list :fold fold :strip-height 20))
+           (params (list :accordion entry))
+           (saved (saved-state-named
+                   (list (context-literal
+                          :id "cxa" :ordinal 1
+                          :tree (container-literal "ka2" '("a" "b" "c")
+                                                   :rule '("ORRERY" "ACCORDION")
+                                                   :params params)))
+                   '("a" "b" "c"))))
+      (with-restore (wm (a b c) calls) saved
+        (settled wm)
+        (let* ((tree (cell-tree (current-cell wm)))
+               (plan (evaluate tree *wide-area* '(a)
+                               (test-style :bar-height 20))))
+          (is (eq 'accordion (container-rule tree))
+              "~S: the saved rule name did not resolve" fold)
+          (is (equal entry (rule-params tree))
+              "~S: the params are not the saved data" fold)
+          ;; folding is bars only: the open child's title, then two strips
+          ;; below the open child's content, each the saved strip height
+          (is (equal '(:title :strip :strip)
+                     (mapcar #'bar-kind (plan-bars plan))) "~S" fold)
+          (is (equal '((0 0 1000 20) (0 560 1000 20) (0 580 1000 20))
+                     (mapcar (lambda (bar) (rect-form (bar-reserve bar)))
+                             (plan-bars plan)))
+              "~S: the strip height is not the saved param" fold))
+        (multiple-value-bind (encoded notes) (round-trip (state-snapshot wm))
+          (declare (ignore notes))
+          (let ((tree-form (saved-context-tree
+                            (first (saved-state-contexts encoded)))))
+            (is (equal '("ORRERY.MODEL" "ACCORDION") (third tree-form))
+                "a fresh save does not name the rule's home package")
+            (is (equal params (fourth tree-form))
+                "a fresh save does not keep the params' rule key")))))))

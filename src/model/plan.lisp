@@ -929,24 +929,76 @@ order (EQ), each with a rect that is EQUALP and the same visibility."
 
 ;;; The shown plan
 
-(defun zoom-placement (zoom padded-rect output-rect style)
+;;; The shown plan: bars under a zoom
+
+(defun title-bars (plan)
+  "PLAN's title bars, in publication order: a rule's or the style's title for a
+leaf or a container. A shared tab row and a folded strip are not titles."
+  (remove-if-not (lambda (bar) (eq :title (bar-kind bar))) (plan-bars plan)))
+
+(defun title-represents-p (bar window)
+  "True when BAR's title represents WINDOW: it is the window's own title, or a
+group title whose container holds the window."
+  (let ((subject (bar-subject bar)))
+    (or (eq subject window)
+        (and (container-p subject) (member window (tree-windows subject))))))
+
+(defun maximised-title (plan window)
+  "The bar of PLAN whose title a maximised WINDOW takes its height from: the
+window's own title when it has one, else the innermost group title that
+represents it (the last in publication order, which runs outermost first), and
+NIL when no title represents it -- a shared tab row alone included."
+  (let ((titles (title-bars plan)))
+    (or (find window titles :key #'bar-subject :test #'eq)
+        (car (last (remove-if-not (lambda (bar) (title-represents-p bar window))
+                                  titles))))))
+
+(defun maximised-title-height (title tile)
+  "The height a maximised title TITLE takes from TILE: its own reserve's height,
+but no more than TILE less one client row."
+  (min (rect-height (bar-reserve title)) (max 0 (1- (rect-height tile)))))
+
+(defun maximised-title-bar (window title tile)
+  "The title bar WINDOW shows when maximised in TILE: as high as TITLE is, at
+the top of TILE, passive, and for the window itself rather than for the group
+whose title gave the height. NIL when no bar would paint."
+  (let ((reserve (rect (rect-x tile) (rect-y tile) (rect-width tile)
+                       (maximised-title-height title tile))))
+    (when (has-area-p reserve)
+      (bar :title window tile reserve nil))))
+
+(defun zoom-placement (zoom padded-rect output-rect style bar)
   "The placement of a window showing ZOOM: the whole OUTPUT-RECT when
-:fullscreen, else PADDED-RECT, the plan's padded area, through the leaf step
-with STYLE, so a maximised window covers any reserve."
+:fullscreen, else PADDED-RECT below BAR's reserve -- the maximised tile with its
+title carved -- through the leaf step with STYLE, so a maximised window covers
+any reserve."
   (if (eq zoom :fullscreen)
       (placement output-rect)
-      (leaf-placement padded-rect t style)))
+      (leaf-placement (if bar
+                         (rect (rect-x padded-rect)
+                               (+ (rect-y padded-rect)
+                                  (rect-height (bar-reserve bar)))
+                               (rect-width padded-rect)
+                               (- (rect-height padded-rect)
+                                  (rect-height (bar-reserve bar))))
+                         padded-rect)
+                      t style)))
 
 (defun show-zoom (plan requested-p output-rect)
   "PLAN, a rule plan, with the zoom of its active occurrence applied, a tile or
 a float. REQUESTED-P answers whether a window's client requests a zoom.
 OUTPUT-RECT is the whole output. PLAN itself when its active occurrence shows
-no zoom, or when it has no window."
+no zoom, or when it has no window. A zoomed plan publishes no other bar: a
+maximised window shows one title carved from the padded maximised tile, for the
+window and passive, and a fullscreen window shows none."
   (let* ((child (active-occurrence plan))
          (window (and child (child-item child)))
          (zoom (and window (occurrence-zoom window (child-marks child)
                                             requested-p)))
-         (padded (and zoom (padded-area (plan-area plan) (plan-style plan)))))
+         (style (plan-style plan))
+         (padded (and zoom (padded-area (plan-area plan) style)))
+         (title (and zoom (maximised-title plan window)))
+         (bar (and title (maximised-title-bar window title padded))))
     (if (null zoom)
         plan
         (plan-with plan
@@ -955,12 +1007,11 @@ no zoom, or when it has no window."
                                    collect (cons entry-window
                                                  (if (eq entry-window window)
                                                      (zoom-placement
-                                                      zoom
-                                                      padded
-                                                      output-rect
-                                                      (plan-style plan))
+                                                      zoom padded output-rect
+                                                      style bar)
                                                      (hidden-placement placed))))
                    :containers (mapcar #'hidden-entry (plan-containers plan))
+                   :bars (and bar (list bar))
                    :zoom (cons window zoom)))))
 
 ;;; Operations

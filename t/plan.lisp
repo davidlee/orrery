@@ -2240,10 +2240,11 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
                      (container-entry-active shown-entry))))))
 
 (test show-zoom-keeps-every-plan-slot-it-does-not-change
-  ;; whatever slot another slice adds is kept: only these three may differ
+  ;; whatever slot another slice adds is kept: only these four may differ, the
+  ;; bars with the maximal title a maximised plan publishes (SL-024)
   (multiple-value-bind (plan shown) (maximized-b-plans)
     (is (null (set-difference (differing-slots plan shown)
-                              '(:windows :containers :zoom))))
+                              '(:windows :containers :zoom :bars))))
     (is (eq (plan-style plan) (plan-style shown)))))
 
 (test show-zoom-does-not-touch-the-rule-plan
@@ -2419,6 +2420,79 @@ zoom the plan shows it in, and the operations for A in order.")
                                         '(elsewhere-too . :maximized)
                                         '(lost . :fullscreen-lost))
                              'out))))
+
+;;; The maximised title (SL-024): a title carved from the maximised tile
+
+(def-suite* zoom-titles :in :unit)
+
+(test a-maximised-window-carves-its-own-title-from-the-maximised-tile
+  ;; the normal plan titles a 10 high; maximised, a's tile is the padded
+  ;; maximised tile (the whole area: the style pads nothing), the title is split
+  ;; from it before the leaf step, and the window takes the rows below
+  (let* ((style (test-style :title-bars t :bar-height 10))
+         (normal (marked-plan '(share-h () a b) '((a :maximized :on))
+                              :area *wide-area* :history '(a) :style style))
+         (maximised (show-in-output normal)))
+    (is (equal '(:title a (0 0 500 600) (0 0 500 10) t)
+               (bar-form (first (plan-bars normal))))
+        "fixture: the normal plan titles a")
+    (is (equal '((:title a (0 0 1000 600) (0 0 1000 10) nil))
+               (bar-forms maximised))
+        "one title, for the window, passive, at the maximised bounds")
+    (is (equal '(0 10 1000 590) (window-form maximised 'a)))
+    (is (equal (append (subseq (window-form normal 'b) 0 4) '(:hidden))
+               (window-form maximised 'b))
+        "b is hidden where it was")))
+
+(test a-maximised-window-with-no-title-of-its-own-takes-its-groups-title
+  ;; the root titles its container child 6 high and leaves its leaves untitled:
+  ;; the innermost group title that represents a supplies the height, and the
+  ;; bar published is still a's own, for the window and not for its group
+  (with-rules ((grouped))
+    (with-rule-functions
+        ((grouped (lambda (children params rect active)
+                    (loop for child in children
+                          for placed in (funcall #'share-h children params rect
+                                                 active)
+                          collect (if (container-p (child-item child))
+                                      (placement-with placed
+                                                      :request (title-request 6))
+                                      placed)))))
+      (let* ((normal (marked-plan (list grouped nil (list 'share-v nil 'a 'b))
+                                  '((a :maximized :on)) :area *wide-area*
+                                  :history '(a) :style (test-style)))
+             (maximised (show-in-output normal))
+             (group-bar (first (plan-bars normal))))
+        (is (eq (child-item (first (container-children (plan-tree normal))))
+                (bar-subject group-bar))
+            "fixture: the only title is the group's")
+        (is (equal '((:title a (0 0 1000 600) (0 0 1000 6) nil))
+                   (bar-forms maximised)))
+        (is (equal '(0 6 1000 594) (window-form maximised 'a)))))))
+
+(test a-shared-tab-row-alone-supplies-no-maximised-title
+  ;; a tabbed group's bar is a tab row, not a title: maximised, a has nothing
+  ;; to carve and the plan publishes no bar at all
+  (let* ((normal (marked-plan '(tabbed () a b) '((a :maximized :on))
+                              :area *wide-area* :history '(a)
+                              :style (barred-style)))
+         (maximised (show-in-output normal)))
+    (is (equal '(:tab) (mapcar #'bar-kind (plan-bars normal))))
+    (is (null (plan-bars maximised)))
+    (is (equal (append (subseq (window-form normal 'b) 0 4) '(:hidden))
+               (window-form maximised 'b)))))
+
+(test a-maximised-title-is-capped-leaving-one-client-row
+  ;; a title taller than the maximised tile keeps one row for the client: the
+  ;; normal plan's title takes the whole 600, the maximised one 599
+  (let* ((style (test-style :title-bars t :bar-height 700))
+         (normal (marked-plan '(share-h () a b) '((a :maximized :on))
+                              :area *wide-area* :history '(a) :style style))
+         (maximised (show-in-output normal)))
+    (is (equal '(0 0 500 600) (rect-form (bar-reserve (first (plan-bars normal))))))
+    (is (equal '((:title a (0 0 1000 600) (0 0 1000 599) nil))
+               (bar-forms maximised)))
+    (is (equal '(0 599 1000 1) (window-form maximised 'a)))))
 
 ;;; leaf-insets: the amounts the leaf step insets a tile by
 
@@ -3073,3 +3147,26 @@ as forms."
   (let ((shown (show-camera (strip-plan *three-columns* '(a)) (camera-at 480))))
     (is (equalp (camera-at 0) (plan-camera shown)))
     (is (equal '(27 17 466 566) (window-form shown 'a)))))
+
+(test bar-camera-translation-moves-both-bar-rects-with-the-tiles
+  ;; *STRIP*'s tab group publishes a shared bar at (980 10 320 20); the camera
+  ;; moves that bar and its reserve by the same offset as the tiles, and the
+  ;; bar keeps its kind and subject, which is what the chrome keys read, so
+  ;; paint and input use the shown plan's coordinates
+  (let* ((unshown (strip-plan *strip* '(d c)))
+         (shown (show-camera unshown (camera-at 0))))
+    (is-true (plan-bars unshown) "fixture: the strip publishes a bar")
+    (is (equalp (camera-at 329) (plan-camera shown)))
+    (is (equal (mapcar (lambda (form)
+                         (list* (first form) (second form)
+                                (slid-left (third form) 329)
+                                (slid-left (fourth form) 329)
+                                (cddddr form)))
+                       (bar-forms unshown))
+               (bar-forms shown))
+        "a bar's bounds or reserve did not move with the tiles")
+    (is (equal (mapcar (lambda (bar) (list (bar-kind bar) (bar-subject bar)))
+                       (plan-bars unshown))
+               (mapcar (lambda (bar) (list (bar-kind bar) (bar-subject bar)))
+                       (plan-bars shown)))
+        "the camera changed a bar's kind or subject")))

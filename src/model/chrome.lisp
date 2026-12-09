@@ -251,9 +251,12 @@ shows, so a child bar hangs on the entry that holds it."
 
 (defun bar-shown-p (plan bar)
   "Whether PLAN draws BAR: the entry BAR-ENTRY finds is visible, or there is
-none. A zoom hides every container entry, so a zoom hides every bar."
+none. A zoom hides every container entry, and so every bar but the title it
+publishes for the zoomed window."
   (let ((entry (bar-entry plan bar)))
-    (or (null entry) (container-entry-visible-p entry))))
+    (or (null entry)
+        (container-entry-visible-p entry)
+        (eq (bar-subject bar) (car (plan-zoom plan))))))
 
 (defun visible-entries (plan)
   "PLAN's visible container entries, in plan order."
@@ -555,14 +558,23 @@ tabs."
                                       (tab-colours child active style focused-p)
                                       style)))))))
 
-(defun child-bar-state (bar focused-p)
+(defun child-bar-state (bar focused-p active-p)
   "The state BAR's face takes: :inactive for a folded strip, else :focused when
 its subject is or holds the focused window (FOCUSED-P), :active when its
-subject is its parent layout's active child, and :inactive otherwise."
+subject is its parent layout's active child (ACTIVE-P), and :inactive
+otherwise."
   (cond ((eq :strip (bar-kind bar)) :inactive)
         (focused-p :focused)
-        ((bar-active-p bar) :active)
+        (active-p :active)
         (t :inactive)))
+
+(defun bar-subject-active-p (plan bar)
+  "Whether BAR's subject is the active child of its parent layout in PLAN: its
+own flag, or the window a maximised plan draws, which is the layout the zoom
+flattened, so its title stays active while the seat's focus is elsewhere."
+  (or (bar-active-p bar)
+      (and (eq :title (bar-kind bar))
+           (eq (bar-subject bar) (car (plan-zoom plan))))))
 
 (defun state-colours (state style)
   "STYLE's (fill text) bar pair for STATE: :focused, :active or :inactive. The
@@ -592,7 +604,9 @@ one pair."
   (if (eq :tab (bar-kind (placed-bar-bar placed)))
       (bar-tab-steps placed plan label-of focused-p)
       (child-bar-steps placed plan label-of
-                       (child-bar-state (placed-bar-bar placed) focused-p))))
+                       (child-bar-state (placed-bar-bar placed) focused-p
+                                        (bar-subject-active-p
+                                         plan (placed-bar-bar placed))))))
 
 (defun bar-item-key (bar)
   "The chrome key of BAR: BAR-KEY of its subject's id for a shared tab bar,
