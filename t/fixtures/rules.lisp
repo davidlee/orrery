@@ -48,16 +48,26 @@ items of its left column, its master item, and the items of its right column."
 ;;; child it places, leaf or container. These leave container children alone
 ;;; unless asked, so a test says which child carries the request.
 
+(defun requesting-bars (rule request &key containers)
+  "A rule function: RULE's placements, a bar request from (FUNCALL REQUEST)
+riding each leaf child's, and each container child's too when CONTAINERS."
+  (lambda (children params rect active)
+    (loop for child in children
+          for placed in (funcall rule children params rect active)
+          collect (if (or containers (not (container-p (child-item child))))
+                      (placement-with placed :request (funcall request))
+                      placed))))
+
 (defun requesting-placements (request &key containers)
   "A rule function giving each leaf child the whole rect and a bar request from
 (FUNCALL REQUEST); with CONTAINERS, each container child carries one too."
-  (lambda (children params rect active)
-    (declare (ignore params active))
-    (mapcar (lambda (child)
-              (if (or containers (not (container-p (child-item child))))
-                  (placement rect t (funcall request))
-                  (placement rect)))
-            children)))
+  (requesting-bars (lambda (children params rect active)
+                (declare (ignore params active))
+                (mapcar (lambda (child)
+                          (declare (ignore child))
+                          (placement rect))
+                        children))
+              request :containers containers))
 
 (defun titled-placements (height &key containers)
   "A rule function giving each leaf child the whole rect and a title bar HEIGHT

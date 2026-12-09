@@ -64,9 +64,12 @@ the bar's outer band.")
   (rect-form (border-box (placement-rect (plan-placement plan window)) style)))
 
 (defun reserve-form (plan)
-  "The reserves of the container entries of PLAN as (x y width height) or nil."
+  "The reserve of the shared tab bar drawn for each container entry of PLAN, as
+(x y width height) or nil, in container order: a hidden entry draws no bar."
   (mapcar (lambda (entry)
-            (let ((reserve (container-entry-reserve entry)))
+            (let ((reserve (and (container-entry-visible-p entry)
+                                (container-bar-reserve
+                                 plan (container-entry-container entry)))))
               (and reserve (rect-form reserve))))
           (plan-containers plan)))
 

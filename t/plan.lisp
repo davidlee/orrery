@@ -590,7 +590,7 @@ for the duration as the rule function of RESULT-FN."
   (dolist (writer '((setf plan-windows) (setf plan-containers) (setf plan-style)
                     (setf plan-area) (setf plan-history) (setf plan-zoom)
                     (setf container-entry-container) (setf container-entry-rect)
-                    (setf container-entry-reserve) (setf container-entry-content)
+                    (setf container-entry-content)
                     (setf container-entry-visible-p) (setf container-entry-active)))
     (is-false (fboundp writer) "~S exists" writer)))
 
@@ -778,12 +778,15 @@ tile the span from AREA-X of AREA-WIDTH, with side widths at most 2 apart."
     (is (eq style (plan-style (evaluated-plan '(share-h ()) :style style))))
     (is-plan (list :style style) (evaluated-plan '(overlay () a) :style style))))
 
-(test the-reserve-of-every-container-entry-without-a-reserve-rule-is-nil
-  (let ((plan (evaluated-plan *nested-form*
-                              :style (test-style :rings '((2 "#112233" "#445566"))))))
+(test a-container-whose-rule-reserves-nothing-keeps-its-whole-tile
+  (let* ((style (test-style :rings '((2 "#112233" "#445566"))))
+         (plan (evaluated-plan *nested-form* :style style)))
     (is (plusp (length (plan-containers plan))))
-    (is (every (lambda (entry) (null (container-entry-reserve entry)))
-               (plan-containers plan)))))
+    (is (every (lambda (entry)
+                 (equal (rect-form (container-entry-rect entry))
+                        (rect-form (container-entry-content entry))))
+               (plan-containers plan)))
+    (is (null (plan-bars plan)))))
 
 ;;; The reserve of a container entry. A rule's reserve function is written as
 ;;; data in the test, as a rule is above.
@@ -863,8 +866,7 @@ The caller declares RESERVE as the reserve trait of RULE."
            (evaluated-plan '(tabbed (:bar-height 15) a b) :area *wide-area*
                            :style (test-style)))
   (is-plan (list :windows '((a 0 0 1000 600) (b 0 0 1000 600 :hidden))
-                 :containers '((tabbed 0 0 1000 600 :active a
-                                :reserve (0 0 1000 0))))
+                 :containers '((tabbed 0 0 1000 600 :active a)))
            (evaluated-plan '(tabbed () a b) :area *wide-area*
                            :style (test-style)))
   ;; the param wins over the style, in both directions
@@ -872,8 +874,7 @@ The caller declares RESERVE as the reserve trait of RULE."
                                 :reserve (0 0 1000 15))))
            (evaluated-plan '(tabbed (:bar-height 15) a b) :area *wide-area*
                            :style (test-style :bar-height 40)))
-  (is-plan (list :containers '((tabbed 0 0 1000 600 :active a
-                                :reserve (0 0 1000 0))))
+  (is-plan (list :containers '((tabbed 0 0 1000 600 :active a)))
            (evaluated-plan '(tabbed (:bar-height 0) a b) :area *wide-area*
                            :style (test-style :bar-height 40)))
   (is-plan (list :containers '((tabbed 0 0 1000 600 :active a
@@ -956,15 +957,15 @@ signals invalid-placements naming the rule, and calls the rule never."
                          :area area)))
 
 (test evaluation-accepts-a-reserve-result-that-fills-the-rounded-rect
-  ;; the edge case of the within check: all reserve, or all content
+  ;; the edge case of the within check: all reserve, or all content. A reserve
+  ;; of no height publishes no bar, so the container form gives none
   (with-rules ((ruled :reserve reserve) (reserve))
     (is-plan (list :containers (list (list ruled 10 20 120 60 :active 'a
                                            :reserve '(10 20 120 60))))
              (evaluate-reserved-by ruled reserve
                                    (lambda (rect)
                                      (values rect (rect 10 80 120 0)))))
-    (is-plan (list :containers (list (list ruled 10 20 120 60 :active 'a
-                                           :reserve '(10 20 120 0))))
+    (is-plan (list :containers (list (list ruled 10 20 120 60 :active 'a)))
              (evaluate-reserved-by ruled reserve
                                    (lambda (rect)
                                      (values (rect 10 20 120 0) rect))))))
@@ -1104,7 +1105,7 @@ signals invalid-placements naming the rule, and calls the rule never."
                                '(10 20 120 6) t))
                    (bar-forms plan)))))))
 
-(test tabbed-publishes-one-tab-bar-whose-reserve-is-the-container-entries
+(test tabbed-publishes-a-tab-bar-inside-the-containers-rect
   ;; PHASE-02 clips the painted box to a bar's bounds, so for a :tab the bounds
   ;; have to be the container's rounded rect and the reserve the strip removed
   ;; from it: one is not the other
@@ -1115,9 +1116,6 @@ signals invalid-placements naming the rule, and calls the rule never."
     (is (= 1 (length (plan-bars plan))) "~S" (bar-forms plan))
     (is (eq :tab (bar-kind tab)))
     (is (eq (plan-tree plan) (bar-subject tab)))
-    ;; the published reserve is the entry's, exactly: not near it
-    (is (equal (rect-form (container-entry-reserve entry))
-               (rect-form (bar-reserve tab))))
     (is (equal (rect-form (container-entry-rect entry))
                (rect-form (bar-bounds tab))))
     (is (equal '(0 0 1000 20) (rect-form (bar-reserve tab))))
@@ -1141,10 +1139,7 @@ signals invalid-placements naming the rule, and calls the rule never."
                          (list :tab subject '(10 26 120 54) '(10 26 120 20) t))
                    (bar-forms plan)))
         (is (equal '(10 26 120 54) (rect-form (container-entry-rect entry)))
-            "the entry's rect is the carved remainder, not the outer tile")
-        (is (equal (rect-form (container-entry-reserve entry))
-                   (rect-form (bar-reserve (second (plan-bars plan)))))
-            "the tab bar holds the entry's reserve")))))
+            "the entry's rect is the carved remainder, not the outer tile")))))
 
 (test a-folded-request-on-an-unshown-placement-publishes-no-bar
   ;; a placement's visible-p says whether its slot is shown at all; a strip
@@ -1173,11 +1168,11 @@ signals invalid-placements naming the rule, and calls the rule never."
     (is-true (bar-active-p (first bars)))))
 
 (test a-tab-bar-of-no-painted-extent-is-not-published
-  ;; the zero style's bar height is 0: the entry still records its reserve, and
-  ;; there is nothing for a bar to paint
+  ;; the zero style's bar height is 0: the rule reserved nothing, the content is
+  ;; the whole tile, and there is nothing for a bar to paint
   (let ((plan (evaluated-plan '(tabbed () a b) :style (test-style))))
-    (is (equal '(10 20 120 0)
-               (rect-form (container-entry-reserve
+    (is (equal '(10 20 120 60)
+               (rect-form (container-entry-content
                            (first (plan-containers plan))))))
     (is (null (plan-bars plan)))))
 
@@ -1292,8 +1287,7 @@ signals invalid-placements naming the rule, and calls the rule never."
                            :containers (list (list folder 10 20 120 60
                                                    :active '(tabbed nil b c))
                                              (list 'tabbed 10 80 120 0 :hidden
-                                                   :active 'b
-                                                   :reserve '(10 80 120 0))))
+                                                   :active 'b)))
                      plan)
             (is (equal (list (list :strip tabbed '(10 20 120 60)
                                    '(10 20 120 60) t)
@@ -1597,8 +1591,7 @@ WINDOWS-LITERAL and CONTAINER-ENTRY-FORM.")
         for plan = (regression-plan tree style area history)
         do (is (equal windows (windows-literal plan))
                "window entries of ~S" (list tree style area history))
-           (is (equal containers (mapcar #'container-entry-form
-                                         (plan-containers plan)))
+           (is (equal containers (container-entry-forms plan))
                "container entries of ~S" (list tree style area history))))
 
 ;;; plan-current-p
@@ -1753,10 +1746,10 @@ rebuilt: the same children, each box a fresh equal rect."
 
 ;;; item-entries
 
-(defun entries-plan (windows containers)
-  "A plan of the window entries WINDOWS and container entries CONTAINERS, to
-read them with the plan literals."
-  (make-plan :windows windows :containers containers))
+(defun entries-plan (windows containers &key bars)
+  "A plan of the window entries WINDOWS and container entries CONTAINERS, with
+BARS the bars the rule published, to read them with the plan literals."
+  (make-plan :windows windows :containers containers :bars bars))
 
 (test item-entries-places-a-window-through-the-leaf-step
   (let ((rect (rect 1/2 1/2 100 41))
@@ -1783,13 +1776,13 @@ read them with the plan literals."
            (history (last (tree-windows tree)))
            (style (barred-style))
            (plan (evaluate tree *wide-area* history style)))
-      (multiple-value-bind (windows containers)
+      (multiple-value-bind (windows containers bars)
           (item-entries tree *wide-area* t history style)
-        (let ((entries (entries-plan windows containers)))
+        (let ((entries (entries-plan windows containers :bars bars)))
           (is (equal (windows-literal plan) (windows-literal entries))
               "window entries of ~S" name)
-          (is (equal (mapcar #'container-entry-form (plan-containers plan))
-                     (mapcar #'container-entry-form containers))
+          (is (equal (container-entry-forms plan)
+                     (container-entry-forms entries))
               "container entries of ~S" name))))))
 
 (test item-entries-with-visible-p-nil-hides-every-entry
@@ -2084,7 +2077,6 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
   ;; added later reaches the shown plan (EX-7)
   (let* ((entry (make-container-entry :container (container 'tabbed :id 1)
                                       :rect (rect 0 0 100 50)
-                                      :reserve (rect 0 0 100 10)
                                       :content (rect 0 10 100 40)
                                       :visible-p t
                                       :active (child 'a)))
@@ -2147,7 +2139,7 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
          (plan (marked-plan '(tabbed () a b) '((a :maximized :on))
                             :history '(a) :area *wide-area* :style style))
          (root (first (plan-containers plan)))
-         (reserve (container-entry-reserve root))
+         (reserve (container-bar-reserve plan (container-entry-container root)))
          (shown (show-in-output plan))
          (shown-rect (placement-rect (plan-placement shown 'a)))
          (tiled-rect (placement-rect (plan-placement plan 'a))))
@@ -2774,8 +2766,8 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
                                                                 :style style))
          (shown (show-floating plan '())))
     (is (equal (windows-literal plan) (windows-literal shown)))
-    (is (equal (mapcar #'container-entry-form (plan-containers plan))
-               (mapcar #'container-entry-form (plan-containers shown))))
+    (is (equal (container-entry-forms plan)
+               (container-entry-forms shown)))
     (is (null (plan-floating shown)))
     (is (eq (plan-tree plan) (plan-tree shown)))))
 
@@ -2918,11 +2910,13 @@ or NIL."
 ;;; run of columns wider than its viewport. See t/fixtures/plans.lisp.
 
 (defun entry-rects (plan)
-  "The rect, reserve and content of each container entry of PLAN, as forms."
+  "The rect, shared tab bar reserve and content of each container entry of PLAN,
+as forms."
   (mapcar (lambda (entry)
             (mapcar (lambda (rect) (and rect (rect-form rect)))
                     (list (container-entry-rect entry)
-                          (container-entry-reserve entry)
+                          (container-bar-reserve
+                           plan (container-entry-container entry))
                           (container-entry-content entry))))
           (plan-containers plan)))
 

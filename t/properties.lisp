@@ -1032,12 +1032,12 @@ height of 4 to 40, random tab colours and a font of size 0 to 14."
                     :font-family "Sans" :font-size (random-between 0 14))))))
 
 (defun some-bar-dropped-p (plan)
-  "True when a tab bar of PLAN starts below its reserve's top plus the gap's
-first share: it gave way to a bar above it."
+  "True when a bar of PLAN starts below its reserve's top plus the gap's first
+share: it gave way to a bar above it."
   (let ((before (gap-shares (plan-style plan))))
-    (some (lambda (bar)
-            (let ((reserve (container-entry-reserve (placed-bar-entry bar))))
-              (> (second (placed-bar-box bar))
+    (some (lambda (placed)
+            (let ((reserve (bar-reserve (placed-bar-bar placed))))
+              (> (second (placed-bar-box placed))
                  (+ (rect-y reserve) before))))
           (placed-bars plan))))
 
@@ -1048,28 +1048,25 @@ some tiles round to a few pixels: below a bar, a top inside its outer band
   (if (chance-p 3) (/ 1 (random-between 50 500)) (random-weight)))
 
 (defun window-top-under-bar-p (plan top-p)
-  "True when some window of PLAN with area, inside the container of a visible
-container entry whose reserve has area, has a border box top that TOP-P
-accepts. TOP-P takes the top, the bar's seam (reserve bottom plus the gap's
-first share) and the style's outer band."
+  "True when some window of PLAN with area, inside the subject of a published
+shared tab bar, has a border box top that TOP-P accepts. TOP-P takes the top,
+the bar's seam (reserve bottom plus the gap's first share) and the style's outer
+band."
   (let* ((style (plan-style plan))
          (band (outer-band style)))
-    (loop for entry in (plan-containers plan)
-          for reserve = (container-entry-reserve entry)
-            thereis (and reserve (container-entry-visible-p entry)
-                         (has-area-p reserve)
-                         (let ((seam (+ (rect-y reserve) (rect-height reserve)
-                                        (gap-shares style))))
-                           (loop for window in (tree-windows
-                                                (container-entry-container
-                                                 entry))
-                                 for rect = (placement-rect
-                                             (plan-placement plan window))
-                                 thereis (and (has-area-p rect)
-                                              (funcall top-p
-                                                       (rect-y (border-box
-                                                                rect style))
-                                                       seam band))))))))
+    (loop for bar in (plan-bars plan)
+          thereis (and (eq :tab (bar-kind bar))
+                       (let ((seam (+ (rect-y (bar-reserve bar))
+                                      (rect-height (bar-reserve bar))
+                                      (gap-shares style))))
+                         (loop for window in (tree-windows (bar-subject bar))
+                               for rect = (placement-rect
+                                           (plan-placement plan window))
+                               thereis (and (has-area-p rect)
+                                            (funcall top-p
+                                                     (rect-y (border-box
+                                                              rect style))
+                                                     seam band))))))))
 
 (defun top-on-seam-p (top seam band)
   "True when TOP is SEAM."

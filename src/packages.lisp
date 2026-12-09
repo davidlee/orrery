@@ -47,7 +47,7 @@ caller-owned memory, shared memory, and statx."))
    #:colour #:gap-shares #:reserved-width #:rings-width #:style-with
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:placement-request
-   #:hidden-placement #:title-request #:folded-request
+   #:placement-with #:hidden-placement #:title-request #:folded-request
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
@@ -111,7 +111,7 @@ caller-owned memory, shared memory, and statx."))
    #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
    #:active-occurrence
    #:container-entry #:container-entry-container #:container-entry-rect
-   #:container-entry-reserve #:container-entry-content
+   #:container-entry-content
    #:container-entry-visible-p
    #:container-entry-active #:hidden-entry
    ;; the drag
@@ -169,7 +169,7 @@ caller-owned memory, shared memory, and statx."))
    #:master-stack-step #:master-stack-beside #:master-stack-entry #:side-span
    #:invalid-placements #:invalid-placements-rule #:active-child #:recent-window
    #:leaf-placement #:make-chrome-item #:chrome-item-p
-   #:placed-bars #:bar-tab-steps #:placed-bar-entry #:placed-bar-box
+   #:placed-bars #:bar-tab-steps #:placed-bar-bar #:placed-bar-box
    #:outer-band
    #:make-key #:key-p #:make-button #:button-p
    #:invalid-key-text #:invalid-key-token

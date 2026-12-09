@@ -155,8 +155,9 @@ that forgets x or y.")
 ;;; ...), or full: (:windows W :containers C :style S), W a window-only literal,
 ;;; C container forms (rule x y width height [:hidden] :active ACTIVE
 ;;; [:reserve (x y width height)]) in plan order, ACTIVE the item-form of the
-;;; active child's item, and S the style object. A full literal may leave any
-;;; part out; IS-PLAN checks the parts it gives.
+;;; active child's item, :reserve the space the container's own rule reserved,
+;;; which becomes its shared tab bar's reserve, and S the style object. A full
+;;; literal may leave any part out; IS-PLAN checks the parts it gives.
 
 (defun full-literal-p (form)
   "True when FORM is a full plan literal, not a window-only one."
@@ -167,35 +168,56 @@ that forgets x or y.")
   (loop for (window . placement) in (plan-windows plan)
         collect (cons window (placement-form placement))))
 
-(defun container-entry-form (entry)
-  "ENTRY as a container form of a full plan literal."
+(defun container-bar-reserve (plan container)
+  "The reserve PLAN publishes for CONTAINER's shared tab bar, or nil when it
+publishes no such bar: every container whose rule reserved space has one."
+  (let ((bar (find-if (lambda (bar)
+                        (and (eq :tab (bar-kind bar))
+                             (eq container (bar-subject bar))))
+                      (plan-bars plan))))
+    (and bar (bar-reserve bar))))
+
+(defun container-entry-form (plan entry)
+  "ENTRY of PLAN as a container form of a full plan literal: its rule, rect,
+visibility, active child and the reserve its shared tab bar publishes."
   (append (list (container-rule (container-entry-container entry)))
           (rect-form (container-entry-rect entry))
           (unless (container-entry-visible-p entry) '(:hidden))
           (list :active (item-form (child-item (container-entry-active entry))))
-          (when (container-entry-reserve entry)
-            (list :reserve (rect-form (container-entry-reserve entry))))))
+          (let ((reserve (container-bar-reserve
+                          plan (container-entry-container entry))))
+            (when reserve (list :reserve (rect-form reserve))))))
+
+(defun container-entry-forms (plan)
+  "The container forms of PLAN's entries, in plan order."
+  (loop for entry in (plan-containers plan)
+        collect (container-entry-form plan entry)))
 
 (defun plan-literal (plan)
   "PLAN as a full literal: (:windows W :containers C :style S), in plan order,
 then :zoom (window . zoom) when PLAN shows one."
   (list* :windows (windows-literal plan)
-         :containers (mapcar #'container-entry-form (plan-containers plan))
+         :containers (container-entry-forms plan)
          :style (plan-style plan)
          (when (plan-zoom plan) (list :zoom (plan-zoom plan)))))
 
-(defun container-entry-from-form (form id)
+(defun container-entry-and-bar (form id)
   "The container entry of the container form FORM, over a fresh empty container
-of its rule with ID; the active child is a child of weight 1."
+of its rule with ID, and the shared tab bar its :reserve publishes, whose bounds
+are the entry's rect; the active child is a child of weight 1."
   (destructuring-bind (rule x y width height &rest flags) form
     (let* ((options (remove :hidden flags))
-           (reserve (getf options :reserve)))
-      (make-container-entry
-       :container (container rule :id id)
-       :rect (rect x y width height)
-       :reserve (and reserve (apply #'rect reserve))
-       :visible-p (not (member :hidden flags))
-       :active (child (item-of (getf options :active)))))))
+           (rect (rect x y width height))
+           (reserve (getf options :reserve))
+           (entry (make-container-entry
+                   :container (container rule :id id)
+                   :rect rect
+                   :visible-p (not (member :hidden flags))
+                   :active (child (item-of (getf options :active))))))
+      (values entry
+              (and reserve
+                   (orrery.model::bar :tab (container-entry-container entry)
+                                      rect (apply #'rect reserve) nil))))))
 
 (defun plan-from-literal (form)
   "A plan from the literal FORM, window-only or full: the inverse of
@@ -204,14 +226,20 @@ out is empty (the style nil). The container of the n-th container entry has the
 id n, from 1."
   (destructuring-bind (&key windows containers style zoom)
       (if (full-literal-p form) form (list :windows form))
-    (make-plan
-     :windows (loop for (window x y width height hidden) in windows
-                    collect (cons window (placement (rect x y width height) (null hidden))))
-     :containers (loop for container-form in containers
-                       for id from 1
-                       collect (container-entry-from-form container-form id))
-     :style style
-     :zoom zoom)))
+    (let ((entries '()) (bars '()))
+      (loop for container-form in containers
+            for id from 1
+            do (multiple-value-bind (entry bar)
+                   (container-entry-and-bar container-form id)
+                 (push entry entries)
+                 (when bar (push bar bars))))
+      (make-plan
+       :windows (loop for (window x y width height hidden) in windows
+                      collect (cons window (placement (rect x y width height) (null hidden))))
+       :containers (nreverse entries)
+       :bars (nreverse bars)
+       :style style
+       :zoom zoom))))
 
 (defun plan-difference (expected-form actual-form)
   "NIL when the two lists of entries are equal, else (INDEX KEY EXPECTED-ENTRY
@@ -243,7 +271,7 @@ Report the first entry that differs."
     (when containers-p
       (let ((difference (plan-difference
                          containers
-                         (mapcar #'container-entry-form (plan-containers actual-plan)))))
+                         (container-entry-forms actual-plan))))
         (is (null difference) "~@[~A: ~]plan differs at container ~D (~S): expected ~S, got ~S"
             reason (first difference) (second difference)
             (third difference) (fourth difference))))

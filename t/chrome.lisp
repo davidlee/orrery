@@ -401,12 +401,10 @@ does."
 
 (defun tab-steps (plan &key focused (bar 0) (label-of #'title-of))
   "The tab steps of the bar BAR of PLAN: separators, fills, texts, without the
-ring fills. A bar is focused when FOCUSED lies inside its container."
+ring fills. A bar is focused when its subject is FOCUSED or holds it."
   (let ((placed (nth bar (placed-bars plan))))
     (bar-tab-steps placed plan label-of
-                   (member focused (tree-windows
-                                    (container-entry-container
-                                     (placed-bar-entry placed)))))))
+                   (orrery.model::bar-holds-p (placed-bar-bar placed) focused))))
 
 (defun tab-texts (plan bar)
   "The strings of the :text steps of the bar BAR of PLAN."
@@ -727,6 +725,114 @@ in COLUMN."
                  (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
                (strip-picture plan 'c :top)))))
 
+;;; The bars a placement requests (SL-024): titles and folded strips
+
+(defun request-plan (form-of-rule request &key containers history
+                                            (layout #'share-v)
+                                            (area *wide-area*)
+                                            (style (barred-style)))
+  "The plan of the tree FORM-OF-RULE builds around the rule symbol REQUESTED,
+a rule laying its children out by LAYOUT and giving each leaf child a bar
+request from (FUNCALL REQUEST), and each container child one too when
+CONTAINERS."
+  (with-rules ((requested))
+    (with-rule-functions ((requested (requesting-bars
+                                      layout request :containers containers)))
+      (evaluated-plan (funcall form-of-rule requested)
+                      :area area :history history :style style))))
+
+(test a-title-on-a-leaf-is-a-bar-inside-its-bounds-and-above-the-clip
+  ;; the whole 1000 x 600 tile, a title 10 high: the bar reserves the top 10
+  ;; rows of the child's tile, its box lies within that tile, and it reaches no
+  ;; lower than the first row of the client's clip, which the rings inset
+  (let* ((plan (request-plan (lambda (rule) (list rule nil 'a))
+                             (lambda () (title-request 10))))
+         (bar (first (plan-bars plan))))
+    (is (equal (rect-form (bar-reserve bar)) '(0 0 1000 10)))
+    (is (equal (rect-form (bar-bounds bar)) '(0 0 1000 600))
+        "a title's tile is the child's, not the container's")
+    (is (equal (chrome-geometry (bars-of plan))
+               '(((:bar :child a) (:screen 5 5) 990 12))))
+    (is (equal (window-form plan 'a) '(8 18 984 574)))
+    (is (<= (+ 5 12) (second (window-form plan 'a)))
+        "the bar's box runs into the client's clip")))
+
+(test a-folding-bar-keeps-the-key-its-title-had-and-never-the-tab-key
+  (let ((title (request-plan (lambda (rule) (list rule nil 'a))
+                             (lambda () (title-request 10))))
+        (strip (request-plan (lambda (rule) (list rule nil 'a))
+                             #'folded-request)))
+    (is (equal (bar-keys title) '((:bar :child a))))
+    (is (equal (bar-keys title) (bar-keys strip)))
+    (is (equal (mapcar (lambda (bar) (rect-form (bar-reserve bar)))
+                       (plan-bars strip))
+               '((0 0 1000 600)))
+        "a folded strip is its whole tile")
+    (let* ((tabs (barred-plan '(tabbed () a b)))
+           (tab-key (list :bar (first (container-ids tabs)))))
+      (is (equal (bar-keys tabs) (list tab-key)))
+      (is (not (equal (first (bar-keys title)) tab-key))))))
+
+(test a-parents-title-and-a-nested-tab-bar-coexist-and-do-not-overlap
+  ;; a rule placing a tabbed container in the whole tile and asking for a title
+  ;; 10 high: the title's bar above, the container's own tab bar below it, the
+  ;; two boxes meeting and not crossing
+  (let ((plan (request-plan (lambda (rule) (list rule nil '(tabbed () a b)))
+                            (lambda () (title-request 10))
+                            :containers t)))
+    (is (equal (chrome-geometry (bars-of plan))
+               '(((:bar :child 2) (:screen 5 5) 990 12)
+                 ((:bar 2) (:screen 5 17) 990 20))))))
+
+(test folding-a-container-removes-its-nested-tab-bar-and-keeps-one-strip-each
+  ;; side by side, both folded: a strip over the tabbed container's whole tile
+  ;; and one over c, and no tab bar inside the folded container
+  (let* ((plan (request-plan (lambda (rule)
+                               (list rule nil '(tabbed () a b) 'c))
+                             #'folded-request :containers t
+                             :layout #'share-h))
+         (tabbed (second (container-ids plan))))
+    (is (equal (bar-keys plan)
+               (list (list :bar :child tabbed) '(:bar :child c))))
+    (is (equal (mapcar (lambda (bar) (rect-form (bar-reserve bar)))
+                       (plan-bars plan))
+               '((0 0 500 600) (500 0 500 600))))))
+
+(test a-folded-sibling-above-leaves-the-open-childs-rings-whole
+  ;; a strip over the top half and an open child below asking for a title 10
+  ;; high: the strip's subject is the sibling, which does not hold the open
+  ;; child, so the title's box starts a gap share into its reserve and is not
+  ;; cut down to the strip's lower edge, row 295
+  (with-rules ((asked))
+    (with-rule-functions ((asked (lambda (children params rect active)
+                                   (loop for child in children
+                                         for placed in (funcall #'share-v
+                                                                children params
+                                                                rect active)
+                                         collect (placement-with
+                                                  placed
+                                                  :request (if (eq (child-item child) 'a)
+                                                               (folded-request)
+                                                               (title-request 10)))))))
+      (let ((plan (evaluated-plan (list asked nil 'a 'b)
+                                  :area *wide-area* :style (barred-style))))
+        (is (equal (chrome-geometry (bars-of plan))
+                   '(((:bar :child a) (:screen 5 5) 990 290)
+                     ((:bar :child b) (:screen 5 305) 990 12))))))))
+
+(test a-bar-box-with-no-area-draws-nothing
+  (is (null (bars-of (request-plan (lambda (rule) (list rule nil 'a))
+                                   (lambda () (title-request 0)))))))
+
+(test a-bar-whose-lower-edge-touches-a-row-cuts-nothing-from-it
+  ;; the tab bar's box is (5 5 990 22), so its lower edge is row 27: an item
+  ;; whose first painted row is 27 keeps it whole, one at 26 gives way to it
+  (let* ((plan (barred-plan '(tabbed () a b) :history '(a)))
+         (bars (orrery.model::placed-bars plan)))
+    (is (= 27 (orrery.model::bar-lower-edge (first bars))))
+    (is (null (orrery.model::giving-way-edge 'a 27 bars)))
+    (is (= 27 (orrery.model::giving-way-edge 'a 26 bars)))))
+
 ;;; Which containers get a bar
 
 (test no-bar-for-a-reserve-without-area
@@ -745,15 +851,15 @@ in COLUMN."
   (is (equal '(:bar "k7") (orrery.model::bar-key "k7"))))
 
 (test no-bar-for-a-hidden-container-and-the-visible-ones-key-is-its-id
-  ;; overlay (no reserve) over two tabbed containers, each with the reserve
+  ;; overlay (no reserve) over two tabbed containers, each reserving
   ;; (0 0 1000 20); with the history c only the second is visible. The hidden
-  ;; one comes first in the container entries and has no bar.
+  ;; one comes first in the container entries and draws no bar.
   (let* ((form '(overlay () (tabbed () a b) (tabbed () c d)))
          (tree (stamped form))
          (plan (barred-plan tree :history '(c)))
          (entries (plan-containers plan)))
     (is (equal '(t nil t) (mapcar #'container-entry-visible-p entries)))
-    (is (equal '(nil (0 0 1000 20) (0 0 1000 20)) (reserve-form plan)))
+    (is (equal '(nil nil (0 0 1000 20)) (reserve-form plan)))
     (is (equal (list (list :bar (third (container-ids plan)))) (bar-keys plan)))
     (is (equal '(((:bar 3) (:screen 5 5) 990 22))
                (chrome-geometry (bars-of plan))))

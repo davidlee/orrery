@@ -96,6 +96,11 @@ published bars."
   (reserve nil :read-only t)
   (active-p nil :read-only t))
 
+(defun bar-with (bar &key (bounds (bar-bounds bar)) (reserve (bar-reserve bar)))
+  "BAR with its BOUNDS and RESERVE replaced, and its kind, subject and active-p
+kept."
+  (bar (bar-kind bar) (bar-subject bar) bounds reserve (bar-active-p bar)))
+
 (defun plan-zoom-of (plan window)
   "The zoom PLAN shows WINDOW in, or nil."
   (let ((zoom (plan-zoom plan)))
@@ -135,20 +140,18 @@ opaque here, is the output a :fullscreen operation names."
 (defstruct (container-entry (:copier nil))
   "A container as evaluated: CONTAINER, good for reading this plan's tree and
 for nothing across plans; its RECT, rounded edge by edge like a tile; its
-RESERVE, rounded, or nil; its CONTENT, the rect its rule laid out, the rect
-left after the reserve when it has one and its exact tile otherwise; VISIBLE-P,
-inherited from its parent's entry and its parent's rule; and ACTIVE, the child
-the evaluator passed to its rule."
+CONTENT, the rect its rule laid out, the rect left after the reserve when it
+has one and its exact tile otherwise; VISIBLE-P, inherited from its parent's
+entry and its parent's rule; and ACTIVE, the child the evaluator passed to its
+rule. What its rule reserved lives in the plan's bar list, not here."
   (container nil :read-only t)
   (rect nil :read-only t)
-  (reserve nil :read-only t)
   (content nil :read-only t)
   (visible-p nil :read-only t)
   (active nil :read-only t))
 
 (defun container-entry-with (entry &key (container (container-entry-container entry))
                                    (rect (container-entry-rect entry))
-                                   (reserve (container-entry-reserve entry))
                                    (content (container-entry-content entry))
                                    (visible-p (container-entry-visible-p entry))
                                    (active (container-entry-active entry)))
@@ -157,7 +160,6 @@ replaced. The one place, with CONTAINER-ENTRY, that names a container entry's
 slots for a copy."
   (make-container-entry :container container
                         :rect rect
-                        :reserve reserve
                         :content content
                         :visible-p visible-p
                         :active active))
@@ -459,7 +461,6 @@ a rule's or a reserve's result cannot be used."
                              (container-reserve container rounded style)
                            (push (make-container-entry :container container
                                                        :rect rounded
-                                                       :reserve reserve
                                                        :content (or content
                                                                     content-rect)
                                                        :visible-p inner-visible
@@ -503,7 +504,7 @@ in AREA inset by STYLE's padding (top right bottom left). HISTORY lists
 windows, most recent first, and picks each container's active child. An empty
 container has no container entry and its rule is not called. The plan records
 its TREE, STYLE, AREA and HISTORY, with no floating input. A rule with a reserve
-function lays out the content left after the reserve, which its container entry
+function lays out the content left after the reserve, which the plan's bar list
 records; without one an entry's content is its exact tile. The plan's BARS are
 the ones ITEM-ENTRIES publishes. Signals invalid-placements when a rule's or a
 reserve's result cannot be used."
@@ -529,20 +530,25 @@ reserve's result cannot be used."
   (placement-with placed :rect (camera-rect camera (placement-rect placed))))
 
 (defun moved-container-entry (camera entry)
-  "ENTRY, a container entry, with its rect, its reserve when it has one, and
-its content, each where CAMERA shows it."
+  "ENTRY, a container entry, with its rect and its content where CAMERA shows
+them."
   (container-entry-with entry
                         :rect (camera-rect camera
                                            (container-entry-rect entry))
-                        :reserve (moved-rect camera
-                                             (container-entry-reserve entry))
                         :content (moved-rect camera
                                              (container-entry-content entry))))
 
+(defun moved-bar (camera bar)
+  "BAR with its bounds and its reserve where CAMERA shows them."
+  (bar-with bar :bounds (camera-rect camera (bar-bounds bar))
+                 :reserve (camera-rect camera (bar-reserve bar))))
+
 (defun moved-plan (plan camera)
-  "PLAN with every tile and container entry where CAMERA shows it, and CAMERA
-recorded."
+  "PLAN with every tile, container entry and bar where CAMERA shows it, and
+CAMERA recorded."
   (plan-with plan
+             :bars (mapcar (lambda (bar) (moved-bar camera bar))
+                           (plan-bars plan))
              :windows (loop for (window . placed) in (plan-windows plan)
                             collect (cons window
                                           (moved-placement camera placed)))
