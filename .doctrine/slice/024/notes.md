@@ -378,3 +378,79 @@ Carry-forwards:
   run `just nested` (or start orrery) once on a real display before close.
 - **A folded leaf's zero-height rect and a gap** (PHASE-01's F-6 note) is still
   open; nothing here touches it.
+
+## PHASE-06 — the press: region, metadata and River's named surface
+
+Beyond what the phase sheet records, what must survive:
+
+Semantics, as shipped:
+
+- **River names, orrery decides.** A press on a strip arrives as
+  `river_seat_v1.shell_surface_interaction` carrying the `river_shell_surface_v1`
+  river hit tested in the frame it has on screen. `PRESS-STRIPS` resolves that
+  name against the live table (`NAMED-CHROME-SURFACE`) and acts only when the
+  activation it finds still holds: the cell the plan was drawn from is still the
+  current one, the activation's window is still its subject or inside it, and
+  the subject is still in that cell's tree. A stale strip therefore focuses
+  nothing; it does not focus *something else*. The staleness is real and
+  expected: chrome is applied in river's render phase, after the manage
+  sequence, so the item a press resolves against was drawn from the previous
+  sequence's plan — the cell guard and the holds check are what make that
+  harmless.
+- **Primary seat only**, and the recording is consumed whichever seat sent it,
+  so no press is acted on twice (`PRESS-STRIPS`); a removed seat's pending name
+  goes with the seat (`MARK-SEAT-REMOVED`).
+- **`PRESS-STRIPS` runs right before `ARRANGE`**, so the focus a press produces
+  is the one this sequence arranges for, and the sequence that arranges it is
+  also the one that repaints (a title replaces the strip).
+- **The input region is derived, not remembered.** `APPLY-INPUT-REGION` gives
+  the whole surface to a strip that takes a press and an empty region to
+  everything else; `INPUT-REGION-CHANGED-P` decides when that must be re-sent —
+  a change of taking-a-press, or of the box while taking one. A move alone
+  changes nothing (the region is surface-local), and a press on another window
+  changes nothing either.
+- **Activation is content.** `SAME-STRIP-ACTIVATION-P` is part of
+  `SAME-CHROME-CONTENT-P`: two items with the same picture and size but a
+  different press are different content, because the region follows the press.
+  Without this a strip whose box changed would keep its old region.
+- **Only a folded strip takes a press.** `BAR-ACTIVATION` answers for a `:strip`
+  bar alone, and for a container's bar it takes the container's active window
+  through the *plan's* actives, so a container holding no window takes none.
+
+Repairs POL-002 forced (both found by `just perturb`, neither a design change):
+
+- **A fixture helper name was defined twice, in two suites.** The new headless
+  helper `placed-bar-of (subject)` shadowed the pure-chrome suite's
+  `placed-bar-of (plan window)` — the same symbol in `orrery/tests`, in
+  `t/chrome-headless.lisp` and `t/chrome.lisp`. `just test` never saw it (each
+  suite runs in its own image); the perturbation child loads both systems, so
+  the second definition won and five CHROME tests died with "invalid number of
+  arguments: 2". Renamed to `SETTLED-BAR-OF`; a sweep of every `defun`,
+  `defmacro`, `defvar`, `defparameter`, `defclass` and `test` name across
+  `t/*.lisp` and `t/fixtures/*.lisp` now reports no other duplicate.
+- **The new headless test spawned under the live `*RULES*`.** Reversing the
+  shipped order (`just perturb rules`) put `accordion` first, whose folded
+  children have no area, and the fixture's wait for planned sizes never ended.
+  The "spawn under the fixture's rules" prelude existed inline in
+  `CALL-WITH-CHROME-SESSION`; it is now the `WITH-SPAWN-RULES` fixture, used by
+  both that and the new test (STD-003, one helper per idea).
+
+Timing (VA-1), `scripts/time-tests.lisp`, before = `1da94e57`, after = this
+phase's tree, same host and image:
+
+| suite | before | after | delta |
+| --- | --- | --- | --- |
+| unit, 2374 → 2396 tests | 5.7511 s | 5.7461 s | −0.005 s (22 new tests total 0.004 s) |
+| integration, 173 → 174 tests | 82.87 s | 83.49 s | +0.62 s (one new test, 0.81 s) |
+| CHROME-HEADLESS | 10.85 s | 11.63 s | +0.78 s (the same new test) |
+
+No existing test grew by more than 0.5 s (integration) or 0.02 s (unit): the
+region and activation reconciliation costs nothing measurable per manage
+sequence.
+
+Carry-forwards:
+
+- **A helper name may not be repeated across suite files.** `just test` runs
+  each suite in its own image, so a duplicate is silent there; only
+  `just perturb`, which loads both systems in one child, sees it. Worth a check
+  of its own (offered as a backlog item, not taken here).
