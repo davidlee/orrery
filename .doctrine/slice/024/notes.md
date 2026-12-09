@@ -143,3 +143,48 @@ Two follow-ups the phases ahead must honour:
 Also deferred to PHASE-05/EX-1: a `bar-with` copier, so the translation has one
 place to build records. Tolerated: `valid-request-p` accepts a non-finite height,
 reachable only through the internal constructor.
+
+**A second review round, external and in a fresh context, narrowed nothing and
+pinned one picture.** A strong outside reader checked the land against design
+sec-02 clause by clause and against the suite. It read the three readings the
+repairs had adopted as correct, and added the case the suite was missing: a
+container carrying both the title its placement requests and the shared tab bar
+of a home rule. Its bars are `(:title subject (10 20 120 60) (10 20 120 6) t)`
+then `(:tab subject (10 26 120 54) (10 26 120 20) t)`, so a nested tab bar's
+bounds are the carved remainder and cannot encroach on its parent's title. No
+blocker, no major; three minors and four nits, all answered.
+
+Four fixes landed, none touching a decision:
+
+- **A folded strip's child is visited invisible explicitly, leaf as much as
+  container.** `strip-request-p` and `content-visible-p` are now one rule for
+  both branches; before, the container said it outright and the leaf left it to
+  `leaf-placement` hiding a zero-height rect. No plan output can witness the
+  difference, since a zero-area rect is hidden either way. The point is the next
+  phase: an ordinary title's test reads `visible-p` before the leaf step, and a
+  folded leaf now reaches it `nil`, as the design's clause says.
+- **`folded-request` states the contract the code always had.** A placement's
+  `visible-p` says whether its slot is shown at all; a strip hides the child's
+  own content, not the slot. So place the child visible: a strip on an unshown
+  slot publishes nothing, silently. Pinned by a test, so a PHASE-03 accordion
+  author cannot lose every strip to a `nil`.
+- **The titled-container picture is pinned** (above), with `container-entry-of`
+  as the one name for "the entry for this container".
+- **`bar-bounds` is documented as one concept:** the rect its reserve was cut
+  from, whether that rect is the subject's rounded tile or the remainder a title
+  left of it.
+
+Carry-forwards the later phases have to decide, not inherit by accident:
+
+- **The selection outline would now exclude a container's own title.**
+  `selection-outline` (`src/model/chrome.lisp:591`) draws inside
+  `container-entry-rect`, which for a titled container is the carved remainder
+  (`(10 26 120 54)`), not the tile. No shipped rule requests a bar, so nothing
+  is affected today; PHASE-02 must settle it on purpose, with its outline test,
+  rather than discover it.
+- **A folded leaf's hidden rect can lie outside its own tile when a gap is set.**
+  With `:inner-gap 8` the leaves of a folded `share-v` land at `(14 84 112 0)`
+  where the tile ends at row 80. That is `leaf-placement`'s existing behaviour
+  for a zero-height rect, not a bar defect, and no consumer was checked for
+  reading it. Look again when PHASE-05 draws strips; a backlog item if a
+  consumer appears.

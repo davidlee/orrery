@@ -1,0 +1,206 @@
+id    = 110
+slug  = "phase-01-external-review-bars-in-the-model-second-round"
+title = "PHASE-01 external review: bars in the model, second round"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "orchestrator"
+responder = "worker"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "An external fresh-context review of PHASE-01 against design sec-02: the whole land read clause by clause, the suite's criterion coverage mapped, and the bar record judged for PHASE-02's use. Seven findings raised (3 minor, 4 nit), six fixed and one tolerated-and-recorded; six repair checks re-proved by an independent oracle, all PASS."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-024"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "A folded leaf is not visited invisible; only the container says so"
+detail = "`visit-container` computes a strip's inner visibility explicitly; `visit-window` passes the placement's visibility through unchanged, so a folded leaf reaches the leaf step visible and is hidden only because `leaf-placement` hides a zero-height rect. Design sec-02 says the child is visited with visibility false. The danger is PHASE-04: an ordinary title's test reads a visible tiled window before the leaf step, and a folded leaf currently arrives visible. Smallest fix: decide the child's content visibility once, `(and visible-p (not strip))`, and pass it to both branches, removing the local `strip-p` from `visit-container`."
+disposition = "fix-now"
+route = "control"
+response = "Fixed as proposed. `strip-request-p` and `content-visible-p` now hold the one rule, and both branches ask it: `visit-window` passes `(content-visible-p visible-p request)` to `leaf-placement`, and `visit-container` binds `inner-visible` to the same call, so its local `strip-p` is gone. `request-reserve`, `item-entries` and the folded-leaf test comment say so. No plan output can witness the change — a zero-height rect was hidden either way — so the evidence is structural, and the point is PHASE-04's ordinary title, which reads a folded leaf's `visible-p` and now finds `nil`."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Fixed as proposed. `strip-request-p` and `content-visible-p` now hold the one rule, and both branches ask it: `visit-window` passes `(content-visible-p visible-p request)` to `leaf-placement`, and `visit-container` binds `inner-visible` to the same call, so its local `strip-p` is gone. `request-reserve`, `item-entries` and the folded-leaf test comment say so. No plan output can witness the change — a zero-height rect was hidden either way — so the evidence is structural, and the point is PHASE-04's ordinary title, which reads a folded leaf's `visible-p` and now finds `nil`."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. The oracle traced the argument: a leaf with a strip request and `visible-p` t calls `LEAF-PLACEMENT` with rect `(10 80 120 0)` and `NIL`, where the same tree with no request passes `T`. Both branches call `content-visible-p`; no `strip-p` remains in `src/model/`. The plan-level equality is unwitnessable, as the finding said, and the bar is still gated on the outer visibility."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "A strip on an unshown placement publishes nothing, and no docstring says so"
+detail = "Evaluating `(placement rect nil (folded-request))` publishes no bar at all: the request is honoured only while the slot is shown. That is defensible — a placement's visible-p means the slot is shown at all, as `overlay` uses it — but it is unwritten, so a PHASE-03 accordion author can write exactly that placement and silently lose every strip. Smallest fix: state the contract in `folded-request`'s docstring and pin it with one test."
+disposition = "fix-now"
+route = "control"
+response = """Written down and pinned. `folded-request`'s docstring: "Place the child visible: a placement's VISIBLE-P says whether its slot is shown at all, and a strip on an unshown slot publishes nothing." New test `a-folded-request-on-an-unshown-placement-publishes-no-bar` evaluates the same rule with `(placement rect nil (folded-request))` and expects no bars, which contrasts with the existing visible-placement test that publishes two."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """Written down and pinned. `folded-request`'s docstring: "Place the child visible: a placement's VISIBLE-P says whether its slot is shown at all, and a strip on an unshown slot publishes nothing." New test `a-folded-request-on-an-unshown-placement-publishes-no-bar` evaluates the same rule with `(placement rect nil (folded-request))` and expects no bars, which contrasts with the existing visible-placement test that publishes two."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. Oracle: PASS — the docstring states the contract, and the new test contrasts an unshown slot (no bars) with the existing shown-slot test (two bars), so the test is discriminating rather than blind."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The titled-container-with-a-shared-tab-bar picture is pinned by no test"
+detail = "The readings the repairs adopted for a titled container child are correct but tested only in part: no test combines a title request with a child that reserves its own bar. Unpinned: a `:tab` bar's bounds being the rect left after the title is carved, the design's 'a nested tab bar can coexist with its parent's title for the same subject', and the title-before-tab order for one subject. Smallest fix: add the case as a test."
+disposition = "fix-now"
+route = "control"
+response = "Pinned. New test `a-title-and-a-shared-tab-bar-coexist-for-the-same-subject`: a titled container whose home rule is `tabbed` publishes `(:title subject (10 20 120 60) (10 20 120 6) t)` then `(:tab subject (10 26 120 54) (10 26 120 20) t)`, with the entry's rect `(10 26 120 54)` and its reserve equal to the tab bar's. That covers the carve-then-tab bounds, the coexistence, and the title-before-tab order. The lookup is named once, in the new fixture `container-entry-of`."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Pinned. New test `a-title-and-a-shared-tab-bar-coexist-for-the-same-subject`: a titled container whose home rule is `tabbed` publishes `(:title subject (10 20 120 60) (10 20 120 6) t)` then `(:tab subject (10 26 120 54) (10 26 120 20) t)`, with the entry's rect `(10 26 120 54)` and its reserve equal to the tab bar's. That covers the carve-then-tab bounds, the coexistence, and the title-before-tab order. The lookup is named once, in the new fixture `container-entry-of`."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. Oracle: PASS — it evaluated the tree itself and got `(:title subject (10 20 120 60) (10 20 120 6) T)` then `(:tab subject (10 26 120 54) (10 26 120 20) T)` with the entry's rect `(10 26 120 54)`, and confirmed the assertion would go red if the bounds were the outer tile."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "The fractional-title comment names the wrong row and the wrong rounding"
+detail = "`t/plan.lisp` says 'the leaf starts on the bar's last row'; the bar covers rows 20-27 and the leaf starts at 28, the row after it. Related: `request-reserve` rounds the height, not the shared edge (which `round-rect` rounds). The two differ only at an exact half on an odd tile y, and the edge is rounded once either way, so this is not a defect — but the comment must state the reading the code takes."
+disposition = "fix-now"
+route = "control"
+response = """Corrected. The comment now reads: 15/2 rounds to 8 (halves to even), the bar is rows 20-27 of the tile (10 20 120 60), and the leaf starts on the row after it, 28 — adding that the height is rounded rather than the edge, and that the edge is an integer row either way. `request-reserve`'s docstring now says "its height rounded". Kept the height-rounding reading: the tile y is already integral after `round-rect`, so rounding the height is the reading that keeps the shared edge integral."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = """Corrected. The comment now reads: 15/2 rounds to 8 (halves to even), the bar is rows 20-27 of the tile (10 20 120 60), and the leaf starts on the row after it, 28 — adding that the height is rounded rather than the edge, and that the edge is an integer row either way. `request-reserve`'s docstring now says "its height rounded". Kept the height-rounding reading: the tile y is already integral after `round-rect`, so rounding the height is the reading that keeps the shared edge integral."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. Oracle: PASS — the bar covers rows 20-27 and the leaf starts at 28 on the tile (10 20 120 60), so the corrected comment matches the code, and the height-rounding reading is stated."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "`a-four-argument-rule-asks-for-no-bars` cannot fail as described"
+detail = "No built-in rule constructs a request, so the test's assertion is trivially true today; EX-1's 'evaluates exactly as before' is carried by the unchanged existing suite, not by this test. Smallest fix: either drop it, or say in its comment what it really guards — that no built-in rule acquires a request by accident."
+disposition = "fix-now"
+route = "control"
+response = "Reworded, not dropped: the test guards the trait — that no built-in rule's placements change shape or acquire a request by accident — and its comment now says so and names the unchanged suite as EX-1's evidence, so nobody reads it as behaviour proof again."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Reworded, not dropped: the test guards the trait — that no built-in rule's placements change shape or acquire a request by accident — and its comment now says so and names the unchanged suite as EX-1's evidence, so nobody reads it as behaviour proof again."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. The comment now names what the test guards (the trait) and points EX-1's behaviour claim at the unchanged suite, which is what the finding asked for either way."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Two tab-bar tests duplicate each other"
+detail = "`tabbed-publishes-one-tab-bar-whose-reserve-is-the-container-entries` and `a-tab-bars-bounds-are-the-containers-tile-and-its-reserve-the-strip` both assert that a `:tab` bar's bounds are the container entry's rect. Smallest fix: fold the second's bounds-versus-reserve assertion into the first and drop it."
+disposition = "fix-now"
+route = "dedupe"
+response = "Folded. `a-tab-bars-bounds-are-the-containers-tile-and-its-reserve-the-strip` is deleted; `tabbed-publishes-one-tab-bar-whose-reserve-is-the-container-entries` now asserts the entry's rect equals the bar's bounds, the reserve is `(0 0 1000 20)`, and bounds and reserve are distinct — its new comment states why, that PHASE-02 clips the painted box to the bounds."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "dedupe"
+response = "Folded. `a-tab-bars-bounds-are-the-containers-tile-and-its-reserve-the-strip` is deleted; `tabbed-publishes-one-tab-bar-whose-reserve-is-the-container-entries` now asserts the entry's rect equals the bar's bounds, the reserve is `(0 0 1000 20)`, and bounds and reserve are distinct — its new comment states why, that PHASE-02 clips the painted box to the bounds."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. Oracle: PASS — the duplicate test is gone, its bounds-versus-reserve assertion lives in `tabbed-publishes-one-tab-bar-whose-reserve-is-the-container-entries`, and nothing else asserted the same pair."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "A hidden folded leaf's rect can lie outside its own tile when a gap is set"
+detail = "With `:inner-gap 8`, the leaves of a folded `share-v` are placed at `(14 84 112 0)` while the tile ends at row 80. This is `leaf-placement`'s existing behaviour for a zero-height rect, not a bar defect, and no consumer was checked for reading it. Recorded as an observation for PHASE-05, where strips are drawn, rather than fixed here."
+disposition = "tolerated"
+route = "review"
+response = "Recorded rather than fixed. Reproduced: with `:inner-gap 8`, the leaves of a folded `share-v` land at `(14 84 112 0)` while the tile ends at row 80 — `leaf-placement`'s existing behaviour for a zero-height rect, outside this phase's rule. Written up in `.doctrine/slice/024/notes.md` under the round-two carry-forwards, with a note to look again when PHASE-05 draws strips and to raise a backlog item if a consumer appears."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+route = "review"
+response = "Recorded rather than fixed. Reproduced: with `:inner-gap 8`, the leaves of a folded `share-v` land at `(14 84 112 0)` while the tile ends at row 80 — `leaf-placement`'s existing behaviour for a zero-height rect, outside this phase's rule. Written up in `.doctrine/slice/024/notes.md` under the round-two carry-forwards, with a note to look again when PHASE-05 draws strips and to raise a backlog item if a consumer appears."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as tolerated. Reproduced by the seat and by the external reader with `:inner-gap 8` (`(14 84 112 0)` against a tile ending at row 80), and written into the slice notes with PHASE-05 as the place to look again. No code change in this phase."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
