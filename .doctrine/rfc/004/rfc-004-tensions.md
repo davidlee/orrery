@@ -562,6 +562,14 @@ learn is to make the behaviour changeable in the running WM and try it. The
 tail is therefore prototyped in the user's config before anything is worked on
 paper.
 
+**The prototype (2026-12-09).** In the user's config: `*move-tail*`, a function
+of the stop and the side, run by `move-then-tail` when `move` returns a stop;
+the four move keys are bound to it. The first tail carries the window to the
+next context on `:along-axis` moving right. Not yet tried in a running WM. It
+reaches no internals, and it marks two gaps: no cell "on the output to the
+right" exists, so the next context stands in for spill; and nothing exported
+sends a window to the front of its row, so cycle cannot be tried yet.
+
 **What a report must carry (for ISS-029).** That nothing changed is already
 visible: every no-op returns the tree itself. Why needs three things the run
 found distinct: the stage that stopped it (no subject, no candidate, refused);

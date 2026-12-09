@@ -1,0 +1,43 @@
+memory_uid = "mem_01a2586af4147df2b23b8ad789d2e62c"
+memory_key = "mem.pattern.smut.design-graph"
+schema_version = 1
+lifespan = "procedural"
+memory_type = "pattern"
+status = "active"
+title = "Design graphs live in a repo-root smut store, entered at graph-index"
+summary = "Orrery's design questions, claims and evidence live in /workspace/orrery/.smut; boot with smut -C, enter at graph-index, read the label register in vocab."
+created = "2026-12-09"
+updated = "2026-12-09"
+
+[scope]
+paths = []
+globs = []
+commands = ["smut"]
+tags = ["smut", "design-graph", "rfc", "navigation"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "d174d0daed7af791b6669895a984ca640b0acdc3"
+ref_name = ""
+checkout_state_id = "2561d5ed8d3216cb0a4ab2f1644155e0fce5c3dfdda7216ae0a7ee53ea1b9cbc"
+base_commit = "a098677ee41a4c674b8e12910af9be46ae6f849d"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
