@@ -35,6 +35,7 @@
     (is (null (style-bar-focused style)))
     (is (null (style-bar-active style)))
     (is (null (style-bar-inactive style)))
+    (is (eql 0 (style-bar-border style)))
     (is (null (style-tab-focused style)))
     (is (null (style-tab-active style)))
     (is (null (style-tab-inactive style)))
@@ -57,6 +58,7 @@
                             :bar-focused '(#xff0000ff "#00ff00")
                             :bar-active '("#0000ff80" "#ffffff")
                             :bar-inactive '(0 1)
+                            :bar-border "#a1a1a1"
                             :font-family "Some Font" :font-size 13
                             :selection-width 3 :selection-colour "#83a598")))
     (is (eql 8 (style-inner-gap style)))
@@ -70,6 +72,7 @@
     (is (equal '(#xff0000ff #x00ff00ff) (style-bar-focused style)))
     (is (equal '(#x0000ff80 #xffffffff) (style-bar-active style)))
     (is (equal '(0 1) (style-bar-inactive style)))
+    (is (eql #xa1a1a1ff (style-bar-border style)))
     (is (string= "Some Font" (style-font-family style)))
     (is (eql 13 (style-font-size style)))
     (is (eql 3 (style-selection-width style)))

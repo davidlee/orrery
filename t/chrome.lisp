@@ -363,11 +363,13 @@ transparent unfocused."
                (chrome-difference (list (first forms) (second forms))
                                   (list top left left))))))
 
-;;; Tab bars. One style throughout: gap 10 (shares 5 and 5), rings 1 and 2
-;;; (r = 1, O = 2, R = 3), bars 20 high, "Sans" 10 (text inset 5). Colours,
-;;; focused / unfocused: ring 1 #xa1a1a1ff / #x111111ff, ring 2 #xa2a2a2ff /
-;;; #x222222ff. Tabs, (fill text): focused (#xfa0000ff #xfb0000ff), active
-;;; (#x00a000ff #x00b000ff), inactive (#x0000a0ff #x0000b0ff).
+;;; Tab bars. One style throughout: gap 10 (shares 5 and 5), rings 1 and 2 (the
+;;; inner ring 1 wide, which is the width of a tab separator), bars 20 high,
+;;; "Sans" 10 (text inset 5). A bar is its reserve: full tile width, bar height,
+;;; with a 1px border inside its box in the style's :bar-border, drawn last.
+;;; Colours, focused / unfocused: ring 1 #xa1a1a1ff / #x111111ff, ring 2
+;;; #xa2a2a2ff / #x222222ff. Tabs, (fill text): focused (#xfa0000ff #xfb0000ff),
+;;; active (#x00a000ff #x00b000ff), inactive (#x0000a0ff #x0000b0ff).
 
 (defun title-of (window)
   "The label of WINDOW: \"title of \" and its name."
@@ -431,45 +433,55 @@ in COLUMN."
 (defparameter *worked-tree* '(tabbed () (share-h () a b) c))
 
 (test worked-example-tab-bar-and-strips-value-for-value
-  ;; reserve (0 0 1000 20); seam 20 + 5 = 25; bar x 5-995, y 5 to 25 + 2 = 27:
-  ;; (5 5) 990 x 22. The tile of a is (0 20 500 580), its border box (5 25
-  ;; 490 570), its window rect (8 28 484 564); b's window rect is (508 28 484
-  ;; 564), c's (8 28 984 564). a, b and c all have border top 25: all give
-  ;; way.
-  (let* ((style (barred-style))
+  ;; The root tabbed's reserve is (0 0 1000 20): its tile's top band, at the
+  ;; tile's full width. A bar paints that reserve, so the bar is (0 0) 1000 x
+  ;; 20, 20 being the style's bar height. Its two tabs share the whole width.
+  ;; The border, 1px inside the box in the style's :bar-border, set to
+  ;; #x888888ff here so the picture shows the design's three parts (fill, label,
+  ;; border), is drawn last and adds no size. The tile of a is (0 20 500 580),
+  ;; its border box (5 25 490 570), its window rect (8 28 484 564); b's window
+  ;; rect is (508 28 484 564), c's (8 28 984 564). The bar's lower edge is
+  ;; 20 + 0 = 20, above every window item's first row, 28, so no ring strip
+  ;; gives way to it and each of them keeps all four edges.
+  (let* ((style (barred-style :bar-border #x888888ff))
          (plan (barred-plan *worked-tree* :style style)))
     (is (equal '((0 0 1000 20) nil) (reserve-form plan)))
     (is (equal '(5 25 490 570) (border-box-form plan 'a style)))
     (is (equal '(505 25 490 570) (border-box-form plan 'b style)))
     (is (equal '(5 25 990 570) (border-box-form plan 'c style)))
-    ;; The bar. Rings, outermost first, focused (a is inside): ring 2 (e 0, w
-    ;; 2) top run 990 x 2, columns from y 2 down (22 - 2 = 20 high) at x 0 and
-    ;; 988; ring 1 (e 2, w 1) run x 2, y 2, 986 wide; columns from y 3 (19
-    ;; high) at x 2 and 987. Tabs: w = 990 - 6 = 984; two spans [0 492) and
-    ;; [492 984), offset 3; y 3 to 22, 19 high. Tab 1 begins with a separator
-    ;; x 495; its rect x 496, 491 wide. Text rects: inset 5 each side.
+    ;; The bar. Its box is the reserve at full width, 1000 x 20. Tabs, two
+    ;; children: spans floor(k * 1000 / 2) = [0 500) and [500 1000). Tab 0 is
+    ;; the active child (no history names one) and holds the focus (a is in
+    ;; it), so it takes tab-focused; tab 1 takes tab-inactive. Text is inset
+    ;; floor(10 / 2) = 5 each side. Tab 1 gives its first column, x 500, to the
+    ;; inner ring's separator, inner-ring-width 1 wide, in the focused ring
+    ;; colour #xa1a1a1ff, so its face starts at 501 and is 499 wide. Then the
+    ;; border over all of it: top row 1000 x 1 at y 0, left column 1 x 18 from
+    ;; y 1, bottom row 1000 x 1 at y 19, right column 1 x 18 at x 999, no bar
+    ;; following this one below or to the right.
     (is-chrome
-     '(((:bar 1) (:screen 5 5) 990 22
-        ((:fill 0 0 990 2 #xa2a2a2ff) (:fill 0 2 2 20 #xa2a2a2ff)
-         (:fill 988 2 2 20 #xa2a2a2ff)
-         (:fill 2 2 986 1 #xa1a1a1ff) (:fill 2 3 1 19 #xa1a1a1ff)
-         (:fill 987 3 1 19 #xa1a1a1ff)
-         (:fill 3 3 492 19 #xfa0000ff)
-         (:text "title of a +1" 8 3 482 19 #xfb0000ff "Sans" 10)
-         (:fill 495 3 1 19 #xa1a1a1ff) (:fill 496 3 491 19 #x0000a0ff)
-         (:text "title of c" 501 3 481 19 #x0000b0ff "Sans" 10))))
+     '(((:bar 1) (:screen 0 0) 1000 20
+        ((:fill 0 0 500 20 #xfa0000ff)
+         (:text "title of a +1" 5 0 490 20 #xfb0000ff "Sans" 10)
+         (:fill 500 0 1 20 #xa1a1a1ff) (:fill 501 0 499 20 #x0000a0ff)
+         (:text "title of c" 506 0 489 20 #x0000b0ff "Sans" 10)
+         (:fill 0 0 1000 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
+         (:fill 0 19 1000 1 #x888888ff) (:fill 999 1 1 18 #x888888ff))))
      (bars-of plan :focused 'a))
     ;; The strips. Top strips (T = 3): planned (5 25 490 3) for a and b and
-    ;; (5 25 990 3) for c, origin (-3 -3). Ring 1 keeps its run on strip row 2
-    ;; (screen 27). Ring 2 loses its run (rows 0-1) and keeps its legs on row
-    ;; 2: x 0 and 488 for the 490-wide strips, 0 and 988 for c's.
+    ;; (5 25 990 3) for c, origin (-3 -3). Nothing cuts them: the bar's lower
+    ;; edge, 20, is above each window item's first row, 28. Ring 1 (inner,
+    ;; width 1) is a run on strip row 2, 486 wide for a and b and 986 for c.
+    ;; Ring 2 (width 2) is a run on rows 0-1 across the whole strip plus a leg
+    ;; down each flank on row 2: x 0 and 488 for the 490-wide strips, x 0 and
+    ;; 988 for c's.
     ;; Left and right strips: 564 high, from y 28; the right of a at x 492,
     ;; of b at x 992, of c at x 992 (window x + 484 / 984). Bottom strips
     ;; are planned at y 592: origin dy 564.
     (is-chrome
      '(((:ring a :top) (:window a -3 -3) 490 3
-        ((:fill 2 2 486 1 #xa1a1a1ff) (:fill 0 2 2 1 #xa2a2a2ff)
-         (:fill 488 2 2 1 #xa2a2a2ff)))
+        ((:fill 2 2 486 1 #xa1a1a1ff) (:fill 0 0 490 2 #xa2a2a2ff)
+         (:fill 0 2 2 1 #xa2a2a2ff) (:fill 488 2 2 1 #xa2a2a2ff)))
        ((:ring a :bottom) (:window a -3 564) 490 3
         ((:fill 2 0 486 1 #xa1a1a1ff) (:fill 0 1 490 2 #xa2a2a2ff)
          (:fill 0 0 2 1 #xa2a2a2ff) (:fill 488 0 2 1 #xa2a2a2ff)))
@@ -478,8 +490,8 @@ in COLUMN."
        ((:ring a :right) (:window a 484 0) 3 564
         ((:fill 0 0 1 564 #xa1a1a1ff) (:fill 1 0 2 564 #xa2a2a2ff)))
        ((:ring b :top) (:window b -3 -3) 490 3
-        ((:fill 2 2 486 1 #x111111ff) (:fill 0 2 2 1 #x222222ff)
-         (:fill 488 2 2 1 #x222222ff)))
+        ((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
+         (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff)))
        ((:ring b :bottom) (:window b -3 564) 490 3
         ((:fill 2 0 486 1 #x111111ff) (:fill 0 1 490 2 #x222222ff)
          (:fill 0 0 2 1 #x222222ff) (:fill 488 0 2 1 #x222222ff)))
@@ -488,8 +500,8 @@ in COLUMN."
        ((:ring b :right) (:window b 484 0) 3 564
         ((:fill 0 0 1 564 #x111111ff) (:fill 1 0 2 564 #x222222ff)))
        ((:ring c :top) (:window c -3 -3) 990 3
-        ((:fill 2 2 986 1 #x111111ff) (:fill 0 2 2 1 #x222222ff)
-         (:fill 988 2 2 1 #x222222ff)))
+        ((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
+         (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff)))
        ((:ring c :bottom) (:window c -3 564) 990 3
         ((:fill 2 0 986 1 #x111111ff) (:fill 0 1 990 2 #x222222ff)
          (:fill 0 0 2 1 #x222222ff) (:fill 988 0 2 1 #x222222ff)))
@@ -500,99 +512,110 @@ in COLUMN."
      (strips-of plan :focused 'a))))
 
 (test worked-example-outline-is-continuous-on-the-left-edge
-  ;; columns 5 and 6 (the left outer rings): the bar's from y 5 to 26, a's top
-  ;; strip legs on row 27, a's left strip from y 28 to 591, a's bottom strip
-  ;; (leg on row 592, run on rows 593-594): rows 5 to 594, none missing.
+  ;; columns 5 and 6, the band of the ring left of a's item, whose left edge is
+  ;; x 8: the bar's rows 0 to 19 — the root tile's top band, (0 0 1000 20), the
+  ;; style's bar height, at the tile's full width — then the gap share's 5 rows,
+  ;; 20 to 24, which no item takes, then a's top strip (5 25 490 3) rows 25 to
+  ;; 27, a's left strip (5 28 3 564) rows 28 to 591, and a's bottom strip rows
+  ;; 592 to 594. So columns 5 and 6 are covered from the bar's first row 0 down
+  ;; through the ring's last row 594, the gap's 5 rows the only ones missing.
   (let* ((plan (barred-plan *worked-tree*))
          (rects (loop for item in (visible-chrome
                                    plan (desired-chrome
                                          plan (reported-sizes plan)
                                          #'title-of 'a nil))
                       append (screen-fill-rects plan item)))
-         (rows (loop for row from 5 below 595 collect row)))
+         (rows (append (loop for row from 0 below 20 collect row)
+                       (loop for row from 25 below 595 collect row))))
     (is (equal rows (rows-covered rects 5)))
     (is (equal rows (rows-covered rects 6)))))
 
 ;;; Nested bars
 
-(test a-nested-bar-on-the-seam-gives-way-to-the-outer-bar
-  ;; c is a tabbed container and the active child (history c). Its entry is
-  ;; (0 20 1000 580), its reserve (0 20 1000 20): planned top 25, the outer
-  ;; seam, so it starts 2 lower, y 27, and ends at seam 20 + 20 + 5 = 45, +2 =
-  ;; 47: (5 27) 990 x 20. The windows c and d have border top 45 (tile y 40):
-  ;; the inner seam, so they give way to the inner bar only; a and b (border
-  ;; top 25) give way to the outer bar.
+(test a-nested-bar-on-the-seam-abuts-the-outer-bar
+  ;; c is a tabbed container and the active child (history c). The plan's first
+  ;; reserve is the root tile's top band, (0 0 1000 20): its bar is the whole of
+  ;; it — (0 0) 1000 x 20, one bar height — and its lower edge is row 20. The
+  ;; inner container's tile is the content below that, (0 20 1000 580), so its
+  ;; reserve (0 20 1000 20) begins on the seam row: the outer bar's lower edge is
+  ;; not strictly below it, the inner bar drops by nothing, and it is (0 20)
+  ;; 1000 x 20. The bars abut: the outer's last row 19 and the inner's first row
+  ;; 20, each painted once. c and d's item is the content below the inner bar,
+  ;; inset by the gap share 5 and the ring 3: (8 48 984 544); a and b's is
+  ;; (8 28 484 564).
   (let* ((style (barred-style))
          (plan (barred-plan '(tabbed () (share-h () a b) (tabbed () c d))
                             :history '(c) :style style)))
     (is (equal '((0 0 1000 20) nil (0 20 1000 20)) (reserve-form plan)))
-    (is (equal '(5 45 990 550) (border-box-form plan 'c style)))
-    (is (equal '(5 25 490 570) (border-box-form plan 'a style)))
-    ;; Both bars are focused (c is in both). Outer: tab 0 is the share-h,
-    ;; inactive, "title of a +1"; tab 1 the inner container, focused, c +1.
-    ;; Inner (20 high, c = 2): no ring 2 run, its columns from y 0 (20 high);
-    ;; ring 1 run at y 0 (e - c = 0), its columns from y 1 (19 high); tabs
-    ;; from y R - c = 1, 19 high.
+    (is (equal '(8 48 984 544) (window-item-form plan 'c)))
+    (is (equal '(8 28 484 564) (window-item-form plan 'a)))
+    ;; Both bars are focused (c is in both). Each holds two tabs sharing its
+    ;; width, spans [0 500) and [500 1000): a tab after the first starts with the
+    ;; 1px inner-ring separator, in the focused ring colour, and its face begins
+    ;; at 501; text is inset floor(10 / 2) = 5 and fills the bar's height. The
+    ;; outer bar's tab 0 is the share-h, inactive; its tab 1 the inner container,
+    ;; active and focused. The inner bar's tab 0 is c, active and focused; its
+    ;; tab 1 d, inactive. No border is drawn: the style's :bar-border is 0.
     (is-chrome
-     '(((:bar 1) (:screen 5 5) 990 22
-        ((:fill 0 0 990 2 #xa2a2a2ff) (:fill 0 2 2 20 #xa2a2a2ff)
-         (:fill 988 2 2 20 #xa2a2a2ff)
-         (:fill 2 2 986 1 #xa1a1a1ff) (:fill 2 3 1 19 #xa1a1a1ff)
-         (:fill 987 3 1 19 #xa1a1a1ff)
-         (:fill 3 3 492 19 #x0000a0ff)
-         (:text "title of a +1" 8 3 482 19 #x0000b0ff "Sans" 10)
-         (:fill 495 3 1 19 #xa1a1a1ff) (:fill 496 3 491 19 #xfa0000ff)
-         (:text "title of c +1" 501 3 481 19 #xfb0000ff "Sans" 10)))
-       ((:bar 3) (:screen 5 27) 990 20
-        ((:fill 0 0 2 20 #xa2a2a2ff) (:fill 988 0 2 20 #xa2a2a2ff)
-         (:fill 2 0 986 1 #xa1a1a1ff) (:fill 2 1 1 19 #xa1a1a1ff)
-         (:fill 987 1 1 19 #xa1a1a1ff)
-         (:fill 3 1 492 19 #xfa0000ff)
-         (:text "title of c" 8 1 482 19 #xfb0000ff "Sans" 10)
-         (:fill 495 1 1 19 #xa1a1a1ff) (:fill 496 1 491 19 #x0000a0ff)
-         (:text "title of d" 501 1 481 19 #x0000b0ff "Sans" 10))))
+     '(((:bar 1) (:screen 0 0) 1000 20
+        ((:fill 0 0 500 20 #x0000a0ff)
+         (:text "title of a +1" 5 0 490 20 #x0000b0ff "Sans" 10)
+         (:fill 500 0 1 20 #xa1a1a1ff) (:fill 501 0 499 20 #xfa0000ff)
+         (:text "title of c +1" 506 0 489 20 #xfb0000ff "Sans" 10)))
+       ((:bar 3) (:screen 0 20) 1000 20
+        ((:fill 0 0 500 20 #xfa0000ff)
+         (:text "title of c" 5 0 490 20 #xfb0000ff "Sans" 10)
+         (:fill 500 0 1 20 #xa1a1a1ff) (:fill 501 0 499 20 #x0000a0ff)
+         (:text "title of d" 506 0 489 20 #x0000b0ff "Sans" 10))))
      (bars-of plan :focused 'c))
-    ;; c's top strip (focused): the inner ring run and the outer legs on row
-    ;; 2 (screen 47, the inner bar's lower edge). a's (unfocused): row 2
-    ;; (screen 27, the outer bar's).
-    (is (equal '((:fill 2 2 986 1 #xa1a1a1ff) (:fill 0 2 2 1 #xa2a2a2ff)
-                 (:fill 988 2 2 1 #xa2a2a2ff))
+    ;; The rings frame each item from outside: c's top strip is planned
+    ;; (5 45 990 3) and a's (5 25 490 3), 3 rows above the item's first row, and
+    ;; no bar's lower edge (20 and 40) is below those rows, so both strips keep
+    ;; all three: the outer ring's two rows with a leg at each flank on row 2,
+    ;; and the inner ring's run across row 2 — screen 47 and screen 27.
+    (is (equal '((:fill 2 2 986 1 #xa1a1a1ff) (:fill 0 0 990 2 #xa2a2a2ff)
+                 (:fill 0 2 2 1 #xa2a2a2ff) (:fill 988 2 2 1 #xa2a2a2ff))
                (strip-picture plan 'c :top :focused 'c)))
-    (is (equal '((:fill 2 2 486 1 #x111111ff) (:fill 0 2 2 1 #x222222ff)
-                 (:fill 488 2 2 1 #x222222ff))
+    (is (equal '((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
+                 (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff))
                (strip-picture plan 'a :top :focused 'c)))))
 
-;;; Giving way is for descendants that a bar holding them reaches below. The
-;;; bar-seam is where that edge falls: the row the bar's lower edge reaches,
-;;; which a descendant's first painted row must clear, and which a bar flush with
-;;; that row leaves uncovered.
+;;; Giving way is for descendants that a bar holding them reaches below. A bar
+;;; is flush with its tile, so its seam is the first row after its box, and the
+;;; item a container hands down begins at that seam or below it: no bar cuts a
+;;; descendant's rings. What the seam leaves is the gap share and the ring's
+;;; width, the inset the rings paint over.
 
-(test a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge
+(test a-window-below-abutting-bars-keeps-its-rings-whole
   ;; The outer reserve is 20 high and the inner one 1: the outer bar is
-  ;; (5 5) 990 x 22, lower edge 27; the inner bar's first row is 20 + 5 = 25,
-  ;; above 27, so it drops 2 to y 27 and keeps its lower edge, 20 + 5 + 1 + 5
-  ;; + 2 = 28: (5 27) 990 x 1. b's border box is (5 26 990 569), first row
-  ;; 26; both bars hold b and both boxes reach below 26, so b gives way to
-  ;; the lowest edge, 28. Its top strip, planned (5 26 990 3), keeps only row
-  ;; 2 (screen 28): the inner ring's run, and the outer ring's legs.
+  ;; (0 0) 1000 x 20, its seam row 20. The inner container's tile is the content
+  ;; below it, (0 20 1000 580), so the inner bar's first row is 20 — the seam
+  ;; itself, where the bar above ends — and it is (0 20) 1000 x 1. Neither drops:
+  ;; the bars abut, sharing no row. b's item is the content below both,
+  ;; (8 29 984 563), whose first row 29 is below both lower edges, 20 and 21, so
+  ;; nothing gives way and its top strip, planned (5 26 990 3), keeps all three
+  ;; rows: ring 1's run on its row 2 (screen 28) and ring 2's rows 0-1 with a leg
+  ;; at each flank.
   (let* ((style (barred-style))
-         (plan (barred-plan *dropped-bar-tree* :history '(b) :style style)))
-    (is (equal '(((:bar 1) (:screen 5 5) 990 22)
-                 ((:bar 2) (:screen 5 27) 990 1))
+         (plan (barred-plan *dropped-bar-tree* :history '(b) :style style))
+         (bars (orrery.model::placed-bars plan)))
+    (is (equal '(((:bar 1) (:screen 0 0) 1000 20)
+                 ((:bar 2) (:screen 0 20) 1000 1))
                (chrome-geometry (bars-of plan))))
-    (is (equal '(5 26 990 569) (border-box-form plan 'b style)))
-    (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 2 2 1 #x222222ff)
-                 (:fill 988 2 2 1 #x222222ff))
+    (is (equal '(0 0) (mapcar #'orrery.model::placed-bar-drop bars))
+        "both bars keep the rows their reserves give them")
+    (is (equal '(8 29 984 563) (window-item-form plan 'b)))
+    (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
+                 (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
                (strip-picture plan 'b :top)))
-    ;; The defect pinned as geometry: cut to 27 the strip's outer ring run
-    ;; keeps its row 1, screen 27, and shares it with the dropped bar's box;
-    ;; cut to 28 nothing the strip keeps reaches that row.
-    (let ((bar (second (placed-bars plan)))
-          (top-strip (find '(:ring b :top) (strips-of plan)
+    ;; the defect pinned as geometry: nothing the strip keeps reaches a bar,
+    ;; every bar's box ending above the strip's first row, 26
+    (let ((top-strip (find '(:ring b :top) (strips-of plan)
                            :key #'chrome-item-key :test #'equal)))
-      (is (equal '(5 27 990 1) (placed-bar-box bar)))
       (is (null (some (lambda (rect)
-                        (rects-intersect-p rect (placed-bar-box bar)))
+                        (some (lambda (bar)
+                                (rects-intersect-p rect (placed-bar-box bar)))
+                              bars))
                       (screen-fill-rects plan top-strip)))))
     ;; and no two fills of different visible items share a pixel
     (is (null (fill-overlap-defect
@@ -601,128 +624,198 @@ in COLUMN."
                 plan (desired-chrome plan (reported-sizes plan)
                                      #'title-of nil nil)))))))
 
-(test a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted
-  ;; In column 500 the outer bar paints rows 5 to 26, the dropped bar row 27,
-  ;; and b's inner ring its top strip's last row, 28: no row between the
-  ;; outer bar's top and that ring is unpainted (ASM-005). These are the
-  ;; first rows the column covers, in order; what lies below the cut follows.
+(test nested-bars-stack-with-no-gap-and-the-gap-share-follows
+  ;; In column 500 the outer bar paints rows 0 to 19, the inner bar row 20, and
+  ;; b's top strip rows 26 to 28. The bars stack, no row between them unpainted
+  ;; (ASM-005); rows 21 to 25 are the gap share between the bars' seam and b's
+  ;; item, which no item takes, and the ring follows them.
   (let* ((plan (barred-plan *dropped-bar-tree* :history '(b)
                             :style (barred-style)))
          (chrome (desired-chrome plan (reported-sizes plan) #'title-of nil nil))
          (rects (loop for item in (visible-chrome plan chrome)
                       append (screen-fill-rects plan item)))
-         (expected (loop for row from 5 to 28 collect row)))
-    (is (equal expected
-               (subseq (rows-covered rects 500) 0 (length expected))))))
+         (rows (rows-covered rects 500)))
+    (is (equal (loop for row from 0 to 20 collect row)
+               (subseq rows 0 21))
+        "the bars stack with no row between them unpainted")
+    (is (equal (loop for row from 26 to 28 collect row)
+               (subseq rows 21 24))
+        "the gap share's five rows, then b's top strip")))
 
 (test a-window-outside-the-bars-container-does-not-give-way
-  ;; The tabbed pane is (0 0 500 600): reserve (0 0 500 20), seam 25, bar
-  ;; (5 5) 490 x 22. c's tile is (500 20 500 580) (x is 1/30 of 600 = 20
-  ;; high), its border box (505 25 490 570): top 25, the seam row, but c is
-  ;; not in the container. a's border box is (5 25 490 570): it gives way.
+  ;; The tabbed pane is (0 0 500 600): its reserve (0 0 500 20), so its bar is
+  ;; (0 0) 500 x 20 and its seam is row 20. a's item is (8 28 484 564) — the
+  ;; pane's content, inset by the gap share 5 and the ring 3 — and c's is
+  ;; (508 28 484 564), the same rows in the second column (x is 1/30 of 600 = 20
+  ;; high). Both first rows are below the bar's seam, so neither gives way as
+  ;; things stand; judged from a row above the seam, 19, a gives way to it and c,
+  ;; which the pane does not hold, does not.
   (let* ((style (barred-style))
          (plan (barred-plan '(share-h () (tabbed () a b)
                               (share-v () (x 1) (c 29)))
-                            :style style)))
+                            :style style))
+         (bars (orrery.model::placed-bars plan)))
     (is (equal '(nil (0 0 500 20) nil) (reserve-form plan)))
-    (is (equal '(505 25 490 570) (border-box-form plan 'c style)))
-    (is (equal '(5 25 490 570) (border-box-form plan 'a style)))
-    (is (equal '(((:bar 2) (:screen 5 5) 490 22)) (chrome-geometry
+    (is (equal '(508 28 484 564) (window-item-form plan 'c)))
+    (is (equal '(8 28 484 564) (window-item-form plan 'a)))
+    (is (equal '(((:bar 2) (:screen 0 0) 500 20)) (chrome-geometry
                                                    (bars-of plan))))
+    (is (= 20 (orrery.model::giving-way-edge 'a 19 bars)))
+    (is (null (orrery.model::giving-way-edge 'c 19 bars)))
+    ;; both top strips are whole: 4 fills, ring 1's run on row 2 and ring 2's
+    ;; rows 0-1 with a leg at each flank
     (is (equal '((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff))
                (strip-picture plan 'c :top)))
-    (is (equal '((:fill 2 2 486 1 #x111111ff) (:fill 0 2 2 1 #x222222ff)
-                 (:fill 488 2 2 1 #x222222ff))
+    (is (equal '((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
+                 (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff))
                (strip-picture plan 'a :top)))))
 
 (test a-descendant-window-off-the-seam-does-not-give-way
-  ;; a share-v in the tabbed pane: a's tile (0 20 1000 290), border top 25,
-  ;; the seam; b's tile (0 310 1000 290), border top 315.
+  ;; a share-v in the tabbed pane: the pane's content is (0 20 1000 580), so a's
+  ;; tile is (0 20 1000 290) and b's (0 310 1000 290). Their items, inset by 8,
+  ;; are (8 28 984 274) and (8 318 984 274): the bar's seam, row 20, is above
+  ;; both, so neither gives way and both top strips keep every row.
   (let* ((style (barred-style))
          (plan (barred-plan '(tabbed () (share-v () a b)) :style style)))
-    (is (equal '(5 315 990 280) (border-box-form plan 'b style)))
+    (is (equal '(8 318 984 274) (window-item-form plan 'b)))
+    (is (equal '(8 28 984 274) (window-item-form plan 'a)))
     (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
                (strip-picture plan 'b :top)))
-    (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 2 2 1 #x222222ff)
-                 (:fill 988 2 2 1 #x222222ff))
+    (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
+                 (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
                (strip-picture plan 'a :top)))))
 
-;;; Inside the outer band (ISS-006): a's tile rounds to 1 px and has no area,
-;;; so what follows it starts at row 26, below the seam 25 but inside the
-;;; outer band (rows 25 and 26). It gives way to the bar's lower edge, 27.
+;;; ISS-006's sliver (a's tile rounds to 1 px and takes no area): what follows it
+;;; starts a row below the bar's seam, inside the gap share and the ring's
+;;; width, the inset the rings paint over. No bar reaches it, so the ring is
+;;; whole; and a nested bar there keeps its full height rather than dropping.
 
-(test a-descendant-window-inside-the-outer-band-gives-way-to-the-bars-lower-edge
-  ;; b's border top 26; its top strip starts at screen 26, so the outer ring's
-  ;; run keeps only strip row 1 (screen 27); the legs and inner ring are below.
+(test a-descendant-window-below-the-seam-keeps-its-top-ring
+  ;; The bar is (0 0) 1000 x 20, its seam row 20. a's tile is (0 20 1000 1) and
+  ;; takes no area; the share-v's second child starts at row 21, so b's item is
+  ;; (8 29 984 563) and its top strip is planned (5 26 990 3): rows 26 to 28,
+  ;; with rows 21 to 25 the gap share before it. Nothing gives way, so the strip
+  ;; keeps all three rows.
   (let* ((style (barred-style))
          (plan (barred-plan *sliver-tile-tree* :style style)))
-    (is (equal '(5 26 990 569) (border-box-form plan 'b style)))
-    (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 1 990 1 #x222222ff)
+    (is (equal '(8 29 984 563) (window-item-form plan 'b)))
+    (is (null (orrery.model::giving-way-edge 'b 29 (orrery.model::placed-bars plan))))
+    (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
                (strip-picture plan 'b :top)))))
 
-(test a-nested-bar-inside-the-outer-band-starts-at-the-bars-lower-edge
-  ;; The inner reserve is (0 21 1000 20): planned top 26, so the bar drops 1
-  ;; to 27 and keeps its lower edge, 21 + 20 + 5 + 2 = 48: 21 high. Ring 2's
-  ;; run keeps one row; ring 1's run is at row 1; tabs from row R - 1 = 2.
+(test a-nested-bar-below-the-seam-starts-in-the-next-row-and-keeps-its-height
+  ;; The root bar is (0 0) 1000 x 20, its seam row 20, and a's 1-px tile takes
+  ;; row 20 without painting it. The nested container's tile begins at row 21,
+  ;; so its reserve (0 21 1000 20) is its bar's box exactly: (0 21) 1000 x 20,
+  ;; the style's bar height, starting a row below the bar above and dropping by
+  ;; nothing. The inner bar's two tabs share 1000: spans [0 500) and [500 1000),
+  ;; the tab after the first starting with the 1px inner-ring separator in the
+  ;; focused ring colour, its face from 501, its text inset 5. b is the active
+  ;; child and is focused (history b).
   (let* ((style (barred-style))
          (plan (barred-plan '(tabbed () (share-v () (a 1)
                                          ((tabbed () b c) 999)))
                             :history '(b) :style style)))
+    (is (equal '((0 0 1000 20) nil (0 21 1000 20)) (reserve-form plan)))
+    (is (equal '(((:bar 1) (:screen 0 0) 1000 20)
+                 ((:bar 3) (:screen 0 21) 1000 20))
+               (chrome-geometry (bars-of plan))))
     (is-chrome
-     '(((:bar 3) (:screen 5 27) 990 21
-        ((:fill 0 0 990 1 #x222222ff) (:fill 0 1 2 20 #x222222ff)
-         (:fill 988 1 2 20 #x222222ff)
-         (:fill 2 1 986 1 #x111111ff) (:fill 2 2 1 19 #x111111ff)
-         (:fill 987 2 1 19 #x111111ff)
-         (:fill 3 2 492 19 #x00a000ff)
-         (:text "title of b" 8 2 482 19 #x00b000ff "Sans" 10)
-         (:fill 495 2 1 19 #x111111ff) (:fill 496 2 491 19 #x0000a0ff)
-         (:text "title of c" 501 2 481 19 #x0000b0ff "Sans" 10))))
-     (rest (bars-of plan)))))
+     '(((:bar 3) (:screen 0 21) 1000 20
+        ((:fill 0 0 500 20 #xfa0000ff)
+         (:text "title of b" 5 0 490 20 #xfb0000ff "Sans" 10)
+         (:fill 500 0 1 20 #xa1a1a1ff) (:fill 501 0 499 20 #x0000a0ff)
+         (:text "title of c" 506 0 489 20 #x0000b0ff "Sans" 10))))
+     (rest (bars-of plan :focused 'b)))))
 
 (test a-bar-outside-the-earlier-bars-container-does-not-give-way
-  ;; the first tabbed pane is (0 0 500 600): seam 20 + 5 = 25. The second is
-  ;; the share-v's lower child (500 20 500 580), its reserve (500 20 500 20):
-  ;; its bar top is 20 + 5 = 25, on that seam, but it is not inside the first
-  ;; pane's container: bar (505 25) 490 x 22 with its outer ring's top run
-  ;; intact, 490 x 2 (unfocused).
+  ;; the first tabbed pane is (0 0 500 600): its reserve (0 0 500 20), its bar
+  ;; (0 0) 500 x 20, its seam row 20. The second is the share-v's lower child:
+  ;; x takes 1/30 of 600 = 20 rows, so that child's tile is (500 20 500 580),
+  ;; its reserve (500 20 500 20) beginning on the seam of the bar above but
+  ;; outside its container, so it keeps every row: (500 20) 500 x 20. Neither
+  ;; bar has a ring inside it: a bar is a fill, its texts, then its border, and
+  ;; the style draws no border.
   (let ((plan (barred-plan '(share-h () (tabbed () a)
                              (share-v () (x 1) ((tabbed () c) 29))))))
-    (is (equal '(((:bar 2) (:screen 5 5) 490 22)
-                 ((:bar 4) (:screen 505 25) 490 22))
+    (is (equal '(((:bar 2) (:screen 0 0) 500 20)
+                 ((:bar 4) (:screen 500 20) 500 20))
                (chrome-geometry (bars-of plan))))
-    (is (equal '((:fill 0 0 490 2 #x222222ff) (:fill 0 2 2 20 #x222222ff)
-                 (:fill 488 2 2 20 #x222222ff))
-               (subseq (bar-picture plan 1) 0 3)))))
+    (is (equal '((:fill 0 0 500 20 #x00a000ff)
+                 (:text "title of a" 5 0 490 20 #x00b000ff "Sans" 10))
+               (bar-picture plan 0)))
+    (is (equal '((:fill 0 0 500 20 #x00a000ff)
+                 (:text "title of c" 5 0 490 20 #x00b000ff "Sans" 10))
+               (bar-picture plan 1)))))
+
+;;; A float is the one item a bar outside it can reach below: it is placed by its
+;;; box, not handed down by the container whose bar it sits over, so its first
+;;; row can fall inside that bar's band. Then the bar cuts its ring.
+
+(test a-bars-lower-edge-below-a-floats-first-row-cuts-its-top-ring
+  ;; f is in the tabbed container and also floats at (1/10 1/60 1/5 1/6) of the
+  ;; area, its tile (100 10 200 100). The container's bar is (0 0) 1000 x 20, its
+  ;; seam row 20. f's float placement is the tile inset by the gap share 5 and
+  ;; the ring 3, (108 18 184 84): first row 18, above the seam, so the bar holds
+  ;; f and reaches below its first row (20 > 18) and the top strip gives way.
+  ;; That strip is planned (105 15 190 3), rows 15 to 17, cut above row 20: it
+  ;; keeps nothing. Moved down to (1/10 1/50 ...) the tile is (100 12 200 100),
+  ;; the placement (108 20 184 84) and its first row 20 the seam itself, which
+  ;; no bar reaches below: the strip, planned (105 17 190 3), then keeps all
+  ;; three rows, the bottom one painting over the bar's last row 19.
+  (labels ((plan (box)
+             (evaluated-plan '(tabbed () (share-v () (f 1) (a 999)))
+                             :area *wide-area* :style (barred-style)
+                             :floating (list (list 'f box nil))))
+           (float-rect (plan)
+             (cdr (car (last (remove-if-not (lambda (entry) (eq 'f (car entry)))
+                                            (plan-windows plan))))))
+           (strip (plan)
+             (find '(:ring f :top) (strips-of plan)
+                   :key #'chrome-item-key :test #'equal)))
+    (let ((cut (plan '(1/10 1/60 1/5 1/6))))
+      (is (equal '(108 18 184 84) (rect-form (placement-rect (float-rect cut)))))
+      (is (equal '(((:ring f :top) (:window f -3 -3) 190 3))
+                 (chrome-geometry (list (strip cut))))
+          "the strip lies 3 outside the item: screen (105 15) 190 x 3")
+      (is (null (chrome-item-picture (strip cut)))
+          "a strip whose every row is above the bar's seam keeps none")
+      (is (equal '((:fill 2 0 186 1 #x111111ff) (:fill 0 1 190 2 #x222222ff)
+                   (:fill 0 0 2 1 #x222222ff) (:fill 188 0 2 1 #x222222ff))
+                 (strip-picture cut 'f :bottom))
+          "the strips below the seam are untouched"))
+    (let ((touch (plan '(1/10 1/50 1/5 1/6))))
+      (is (equal '(108 20 184 84) (rect-form (placement-rect (float-rect touch)))))
+      (is (equal '((:fill 2 2 186 1 #x111111ff) (:fill 0 0 190 2 #x222222ff)
+                   (:fill 0 2 2 1 #x222222ff) (:fill 188 2 2 1 #x222222ff))
+                 (strip-picture touch 'f :top))
+          "a first row on the seam gives way to nothing"))))
 
 ;;; A pane only as high as its reserve
 
 (test a-bar-in-a-pane-as-high-as-its-reserve-stays-inside-its-container
-  ;; the tabbed pane is (0 0 1000 20), its reserve (0 0 1000 20), no content.
-  ;; The bar would reach 20 + 5 + 2 = 27 but may not pass container bottom -
-  ;; after = 15: the reserve inset by 5 on every side, (5 5) 990 x 10, no
-  ;; outer band. Rings: ring 2 run 990 x 2, columns from y 2 (8 high); ring 1
-  ;; run on y 2, columns from y 3 (7 high); tabs y 3, 7 high. The sibling c's
-  ;; tile is (0 20 1000 580): border top 25, a seam-row window outside the
-  ;; container, whose top strip is complete.
+  ;; the tabbed pane is (0 0 1000 20) — 1/30 of 600 — and its reserve is
+  ;; (0 0 1000 20): the bar is the pane, its whole band at full width, with no
+  ;; content below it. A bar takes no gap share and paints nothing past its
+  ;; seam, row 20, so it fills the pane rather than insetting itself. Its two
+  ;; tabs share 1000: spans [0 500) and [500 1000), the second starting with the
+  ;; 1px inner-ring separator, unfocused here (#x111111ff); faces and text
+  ;; (inset 5) fill the bar's 20 rows. The sibling c's tile is (0 20 1000 580)
+  ;; and its item (8 28 984 564), below the seam: its top strip is whole.
   (let* ((style (barred-style))
          (plan (barred-plan '(share-v () ((tabbed () a b) 1) (c 29))
                             :style style)))
     (is (equal '(nil (0 0 1000 20)) (reserve-form plan)))
-    (is (equal '(5 25 990 570) (border-box-form plan 'c style)))
+    (is (equal '(8 28 984 564) (window-item-form plan 'c)))
     (is-chrome
-     '(((:bar 2) (:screen 5 5) 990 10
-        ((:fill 0 0 990 2 #x222222ff) (:fill 0 2 2 8 #x222222ff)
-         (:fill 988 2 2 8 #x222222ff)
-         (:fill 2 2 986 1 #x111111ff) (:fill 2 3 1 7 #x111111ff)
-         (:fill 987 3 1 7 #x111111ff)
-         (:fill 3 3 492 7 #x00a000ff)
-         (:text "title of a" 8 3 482 7 #x00b000ff "Sans" 10)
-         (:fill 495 3 1 7 #x111111ff) (:fill 496 3 491 7 #x0000a0ff)
-         (:text "title of b" 501 3 481 7 #x0000b0ff "Sans" 10))))
+     '(((:bar 2) (:screen 0 0) 1000 20
+        ((:fill 0 0 500 20 #x00a000ff)
+         (:text "title of a" 5 0 490 20 #x00b000ff "Sans" 10)
+         (:fill 500 0 1 20 #x111111ff) (:fill 501 0 499 20 #x0000a0ff)
+         (:text "title of b" 506 0 489 20 #x0000b0ff "Sans" 10))))
      (bars-of plan))
     (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
@@ -746,8 +839,11 @@ CONTAINERS."
 
 (test a-title-on-a-leaf-is-a-bar-inside-its-bounds-and-above-the-clip
   ;; the whole 1000 x 600 tile, a title 10 high: the bar reserves the top 10
-  ;; rows of the child's tile, its box lies within that tile, and it reaches no
-  ;; lower than the first row of the client's clip, which the rings inset
+  ;; rows of the child's tile at its full width and is that band — (0 0) 1000 x
+  ;; 10, one bar height — with its label inset 5 and no ring inside it. The
+  ;; client below takes the content: (0 10 1000 590) inset by the gap share 5
+  ;; and the ring 3, (8 18 984 574), so the bar ends at its seam, row 10, above
+  ;; the client's first row and clear of the ring that frames them both.
   (let* ((plan (request-plan (lambda (rule) (list rule nil 'a))
                              (lambda () (title-request 10))))
          (bar (first (plan-bars plan))))
@@ -755,10 +851,17 @@ CONTAINERS."
     (is (equal (rect-form (bar-bounds bar)) '(0 0 1000 600))
         "a title's tile is the child's, not the container's")
     (is (equal (chrome-geometry (bars-of plan))
-               '(((:bar :child a) (:screen 5 5) 990 12))))
-    (is (equal (window-form plan 'a) '(8 18 984 574)))
-    (is (<= (+ 5 12) (second (window-form plan 'a)))
-        "the bar's box runs into the client's clip")))
+               '(((:bar :child a) (:screen 0 0) 1000 10))))
+    (is (equal (bar-picture plan 0)
+               '((:fill 0 0 1000 10 #x00f100ff)
+                 (:text "title of a" 5 0 990 10 #x00f200ff "Sans" 10))))
+    (is (equal (window-form plan 'a) '(0 10 1000 590))
+        "a window with a bar of its own is flush: the client fills the content")
+    (is (equal '(0 0 1000 600) (window-item-form plan 'a))
+        "the item is the bar's tile: the client with the bar it owns")
+    (is (<= (orrery.model::bar-lower-edge (first (orrery.model::placed-bars plan)))
+            (second (window-form plan 'a)))
+        "the bar ends at its seam, above the client's clip")))
 
 (test a-folding-bar-keeps-the-key-its-title-had-and-never-the-tab-key
   (let ((title (request-plan (lambda (rule) (list rule nil 'a))
@@ -778,14 +881,16 @@ CONTAINERS."
 
 (test a-parents-title-and-a-nested-tab-bar-coexist-and-do-not-overlap
   ;; a rule placing a tabbed container in the whole tile and asking for a title
-  ;; 10 high: the title's bar above, the container's own tab bar below it, the
-  ;; two boxes meeting and not crossing
+  ;; 10 high: the title reserves the tile's top 10 rows, (0 0 1000 10), and the
+  ;; container gets the content below it, (0 10 1000 590), where its own reserve
+  ;; (0 10 1000 20) begins on the title's seam: the two boxes meet at row 10 and
+  ;; do not cross.
   (let ((plan (request-plan (lambda (rule) (list rule nil '(tabbed () a b)))
                             (lambda () (title-request 10))
                             :containers t)))
     (is (equal (chrome-geometry (bars-of plan))
-               '(((:bar :child 2) (:screen 5 5) 990 12)
-                 ((:bar 2) (:screen 5 17) 990 20))))))
+               '(((:bar :child 2) (:screen 0 0) 1000 10)
+                 ((:bar 2) (:screen 0 10) 1000 20))))))
 
 (test folding-a-container-removes-its-nested-tab-bar-and-keeps-one-strip-each
   ;; side by side, both folded: a strip over the tabbed container's whole tile
@@ -803,9 +908,12 @@ CONTAINERS."
 
 (test a-folded-sibling-above-leaves-the-open-childs-rings-whole
   ;; a strip over the top half and an open child below asking for a title 10
-  ;; high: the strip's subject is the sibling, which does not hold the open
-  ;; child, so the title's box starts a gap share into its reserve and is not
-  ;; cut down to the strip's lower edge, row 295
+  ;; high: the strip's box is a's whole tile, (0 0 1000 300), and b's title is
+  ;; its own tile's top band, (0 300 1000 10) — it begins on the strip's lower
+  ;; edge and keeps all ten rows, the strip's subject being the sibling that
+  ;; does not hold b. b's item is the bar's tile, (0 300 1000 300), so its rings
+  ;; frame it from outside and its top strip, planned (-3 297 1006 3), paints
+  ;; over the strip's last three rows: no bar cuts it.
   (with-rules ((asked))
     (with-rule-functions ((asked (lambda (children params rect active)
                                    (loop for child in children
@@ -820,21 +928,25 @@ CONTAINERS."
       (let ((plan (evaluated-plan (list asked nil 'a 'b)
                                   :area *wide-area* :style (barred-style))))
         (is (equal (chrome-geometry (bars-of plan))
-                   '(((:bar :child a) (:screen 5 5) 990 290)
-                     ((:bar :child b) (:screen 5 305) 990 12))))))))
+                   '(((:bar :child a) (:screen 0 0) 1000 300)
+                     ((:bar :child b) (:screen 0 300) 1000 10))))
+        (is (equal '(0 300 1000 300) (window-item-form plan 'b)))
+        (is (equal '((:fill 2 2 1002 1 #x111111ff) (:fill 0 0 1006 2 #x222222ff)
+                     (:fill 0 2 2 1 #x222222ff) (:fill 1004 2 2 1 #x222222ff))
+                   (strip-picture plan 'b :top)))))))
 
 (test a-bar-box-with-no-area-draws-nothing
   (is (null (bars-of (request-plan (lambda (rule) (list rule nil 'a))
                                    (lambda () (title-request 0)))))))
 
 (test a-bar-whose-lower-edge-touches-a-row-cuts-nothing-from-it
-  ;; the tab bar's box is (5 5 990 22), so its lower edge is row 27: an item
-  ;; whose first painted row is 27 keeps it whole, one at 26 gives way to it
+  ;; the tab bar's box is (0 0 1000 20), so its seam is row 20: an item whose
+  ;; first painted row is 20 keeps it whole, one at 19 gives way to it
   (let* ((plan (barred-plan '(tabbed () a b) :history '(a)))
          (bars (orrery.model::placed-bars plan)))
-    (is (= 27 (orrery.model::bar-lower-edge (first bars))))
-    (is (null (orrery.model::giving-way-edge 'a 27 bars)))
-    (is (= 27 (orrery.model::giving-way-edge 'a 26 bars)))))
+    (is (= 20 (orrery.model::bar-lower-edge (first bars))))
+    (is (null (orrery.model::giving-way-edge 'a 20 bars)))
+    (is (= 20 (orrery.model::giving-way-edge 'a 19 bars)))))
 
 ;;; Which containers get a bar
 
@@ -856,7 +968,8 @@ CONTAINERS."
 (test no-bar-for-a-hidden-container-and-the-visible-ones-key-is-its-id
   ;; overlay (no reserve) over two tabbed containers, each reserving
   ;; (0 0 1000 20); with the history c only the second is visible. The hidden
-  ;; one comes first in the container entries and draws no bar.
+  ;; one comes first in the container entries and draws no bar. The visible
+  ;; bar is its reserve, full tile width and bar height: 1000 x 20 at (0 0).
   (let* ((form '(overlay () (tabbed () a b) (tabbed () c d)))
          (tree (stamped form))
          (plan (barred-plan tree :history '(c)))
@@ -864,7 +977,7 @@ CONTAINERS."
     (is (equal '(t nil t) (mapcar #'container-entry-visible-p entries)))
     (is (equal '(nil nil (0 0 1000 20)) (reserve-form plan)))
     (is (equal (list (list :bar (third (container-ids plan)))) (bar-keys plan)))
-    (is (equal '(((:bar 3) (:screen 5 5) 990 22))
+    (is (equal '(((:bar 3) (:screen 0 0) 1000 20))
                (chrome-geometry (bars-of plan))))
     (is (equal '("title of c" "title of d") (tab-texts plan 0)))
     ;; by default the first child is active: its bar is the first one's
@@ -873,13 +986,14 @@ CONTAINERS."
     (is (equal '((:bar 2)) (bar-keys (barred-plan tree))))))
 
 (test bar-keys-are-the-ids-of-the-containers-with-a-bar-in-entry-order
-  ;; two sibling tabbed panes (0 0 500 600) and (500 0 500 600): bars x 5-495
-  ;; and x 505-995
+  ;; two sibling tabbed panes (0 0 500 600) and (500 0 500 600), each reserving
+  ;; its own top bar height 20: the bars are (0 0) 500 x 20 and (500 0) 500 x
+  ;; 20, each the full width of its pane and abutting at the column x 500
   (let ((plan (barred-plan '(share-h () (tabbed () a b) (tabbed () c d)))))
     (is (equal (mapcar (lambda (id) (list :bar id)) (rest (container-ids plan)))
                (bar-keys plan)))
-    (is (equal '(((:bar 2) (:screen 5 5) 490 22)
-                 ((:bar 3) (:screen 505 5) 490 22))
+    (is (equal '(((:bar 2) (:screen 0 0) 500 20)
+                 ((:bar 3) (:screen 500 0) 500 20))
                (chrome-geometry (bars-of plan))))
     (is (equal '("title of a" "title of b") (tab-texts plan 0)))
     (is (equal '("title of c" "title of d") (tab-texts plan 1)))))
@@ -908,82 +1022,90 @@ CONTAINERS."
   "An area whose bar's tab width, 985, no tab count here divides.")
 
 (test one-tab-has-a-bar-and-no-separator
-  ;; area 1001: bar (5 5) 991 x 22; w = 985; one span [0 985): x 3. An empty
-  ;; label still has its text step. Size 13: inset 6, so x 9, 985 - 12 = 973.
+  ;; area 1001: the reserve is the tile's top band, so the bar is (0 0) 1001 x
+  ;; 20, its bar height. One tab spans the whole box, [0 1001), and has no
+  ;; separator, so its face is the box. An empty label still has its text step.
+  ;; Size 13: inset floor(13 / 2) = 6 a side, so x 6, 1001 - 12 = 989 wide.
   (let ((plan (barred-plan '(tabbed () a) :area *odd-area*
                                           :style (barred-style :font-size 13))))
-    (is (equal '(((:bar 1) (:screen 5 5) 991 22))
+    (is (equal '(((:bar 1) (:screen 0 0) 1001 20))
                (chrome-geometry (bars-of plan :label-of (constantly "")))))
-    (is (equal '((:fill 3 3 985 19 #x00a000ff)
-                 (:text "" 9 3 973 19 #x00b000ff "Sans" 13))
+    (is (equal '((:fill 0 0 1001 20 #x00a000ff)
+                 (:text "" 6 0 989 20 #x00b000ff "Sans" 13))
                (tab-steps plan :label-of (constantly ""))))))
 
 (test two-tabs-share-the-width-and-the-second-has-a-separator
-  ;; w = 985: spans [0 492) and [492 985), offset 3: x 3-495 and 495-988. The
-  ;; second gives its first column to a separator, so its rect is x 496,
-  ;; 492 wide; texts inset 5.
+  ;; the bar is (0 0) 1001 x 20 and its two tabs share all of it: spans
+  ;; floor(k * 1001 / 2) = [0 500) and [500 1001). The second gives its first
+  ;; column, x 500, to a separator (inner-ring-width 1), so its face is
+  ;; x 501, 1001 - 500 - 1 = 500 wide; texts inset 5.
   (let ((plan (barred-plan '(tabbed () a b) :area *odd-area*)))
-    (is (equal '((:fill 3 3 492 19 #x00a000ff)
-                 (:text "title of a" 8 3 482 19 #x00b000ff "Sans" 10)
-                 (:fill 495 3 1 19 #x111111ff)
-                 (:fill 496 3 492 19 #x0000a0ff)
-                 (:text "title of b" 501 3 482 19 #x0000b0ff "Sans" 10))
+    (is (equal '((:fill 0 0 500 20 #x00a000ff)
+                 (:text "title of a" 5 0 490 20 #x00b000ff "Sans" 10)
+                 (:fill 500 0 1 20 #x111111ff)
+                 (:fill 501 0 500 20 #x0000a0ff)
+                 (:text "title of b" 506 0 490 20 #x0000b0ff "Sans" 10))
                (tab-steps plan)))))
 
 (test three-tabs-share-the-width-by-floors
-  ;; w = 985: edges floor(985 k / 3) = 0, 328, 656, 985; offset 3: x 3, 331,
-  ;; 659, 988. Separators at x 331 and 659; rects x 332 (327 wide) and x 660
-  ;; (328 wide).
+  ;; the bar is (0 0) 1001 x 20: tab edges floor(1001 k / 3) = 0, 333, 667,
+  ;; 1001. Separators at x 333 and x 667 take each following tab's first
+  ;; column, so the faces are x 334 (333 wide) and x 668 (1001 - 667 - 1 = 333
+  ;; wide), the first one 333 wide too.
   (let ((plan (barred-plan '(tabbed () a b c) :area *odd-area*)))
-    (is (equal '((:fill 3 3 328 19 #x00a000ff)
-                 (:text "title of a" 8 3 318 19 #x00b000ff "Sans" 10)
-                 (:fill 331 3 1 19 #x111111ff)
-                 (:fill 332 3 327 19 #x0000a0ff)
-                 (:text "title of b" 337 3 317 19 #x0000b0ff "Sans" 10)
-                 (:fill 659 3 1 19 #x111111ff)
-                 (:fill 660 3 328 19 #x0000a0ff)
-                 (:text "title of c" 665 3 318 19 #x0000b0ff "Sans" 10))
+    (is (equal '((:fill 0 0 333 20 #x00a000ff)
+                 (:text "title of a" 5 0 323 20 #x00b000ff "Sans" 10)
+                 (:fill 333 0 1 20 #x111111ff)
+                 (:fill 334 0 333 20 #x0000a0ff)
+                 (:text "title of b" 339 0 323 20 #x0000b0ff "Sans" 10)
+                 (:fill 667 0 1 20 #x111111ff)
+                 (:fill 668 0 333 20 #x0000a0ff)
+                 (:text "title of c" 673 0 323 20 #x0000b0ff "Sans" 10))
                (tab-steps plan)))))
 
 (test tab-states-follow-the-active-child-and-the-focus
-  ;; b is active (history b); area 1001, three tabs as above
+  ;; b is active (history b); area 1001, three tabs as above: spans [0 333),
+  ;; [333 667) and [667 1001), the tabs after the first losing their first
+  ;; column to a separator, so faces at x 0 (333 wide), x 334 (333) and x 668
+  ;; (333). Focus changes tab pairs and the separator's ring colour only.
   (let ((plan (barred-plan '(tabbed () a b c) :area *odd-area* :history '(b))))
     ;; focused: b takes tab-focused, the separators the focused inner ring
-    (is (equal '((:fill 3 3 328 19 #x0000a0ff)
-                 (:text "title of a" 8 3 318 19 #x0000b0ff "Sans" 10)
-                 (:fill 331 3 1 19 #xa1a1a1ff)
-                 (:fill 332 3 327 19 #xfa0000ff)
-                 (:text "title of b" 337 3 317 19 #xfb0000ff "Sans" 10)
-                 (:fill 659 3 1 19 #xa1a1a1ff)
-                 (:fill 660 3 328 19 #x0000a0ff)
-                 (:text "title of c" 665 3 318 19 #x0000b0ff "Sans" 10))
+    (is (equal '((:fill 0 0 333 20 #x0000a0ff)
+                 (:text "title of a" 5 0 323 20 #x0000b0ff "Sans" 10)
+                 (:fill 333 0 1 20 #xa1a1a1ff)
+                 (:fill 334 0 333 20 #xfa0000ff)
+                 (:text "title of b" 339 0 323 20 #xfb0000ff "Sans" 10)
+                 (:fill 667 0 1 20 #xa1a1a1ff)
+                 (:fill 668 0 333 20 #x0000a0ff)
+                 (:text "title of c" 673 0 323 20 #x0000b0ff "Sans" 10))
                (tab-steps plan :focused 'b)))
     ;; the container holds no focus (nobody, or a window outside): active
     (dolist (focused '(nil outside))
-      (is (equal '((:fill 3 3 328 19 #x0000a0ff)
-                   (:text "title of a" 8 3 318 19 #x0000b0ff "Sans" 10)
-                   (:fill 331 3 1 19 #x111111ff)
-                   (:fill 332 3 327 19 #x00a000ff)
-                   (:text "title of b" 337 3 317 19 #x00b000ff "Sans" 10)
-                   (:fill 659 3 1 19 #x111111ff)
-                   (:fill 660 3 328 19 #x0000a0ff)
-                   (:text "title of c" 665 3 318 19 #x0000b0ff "Sans" 10))
+      (is (equal '((:fill 0 0 333 20 #x0000a0ff)
+                   (:text "title of a" 5 0 323 20 #x0000b0ff "Sans" 10)
+                   (:fill 333 0 1 20 #x111111ff)
+                   (:fill 334 0 333 20 #x00a000ff)
+                   (:text "title of b" 339 0 323 20 #x00b000ff "Sans" 10)
+                   (:fill 667 0 1 20 #x111111ff)
+                   (:fill 668 0 333 20 #x0000a0ff)
+                   (:text "title of c" 673 0 323 20 #x0000b0ff "Sans" 10))
                  (tab-steps plan :focused focused))))))
 
 (test a-missing-tab-colour-or-font-leaves-out-its-steps
-  ;; two tabs, area 1000: tab 0 (active) x 3 w 492; separator x 495; tab 1
-  ;; (inactive) x 496 w 491
-  (is (equal '((:fill 3 3 492 19 #x00a000ff)
-               (:text "title of a" 8 3 482 19 #x00b000ff "Sans" 10)
-               (:fill 495 3 1 19 #x111111ff))
+  ;; two tabs, area 1000: the bar is (0 0) 1000 x 20, spans [0 500) and
+  ;; [500 1000). Tab 0 (active) fills x 0, 500 wide; the separator is x 500, 1
+  ;; wide; tab 1 (inactive) fills x 501, 1000 - 500 - 1 = 499 wide.
+  (is (equal '((:fill 0 0 500 20 #x00a000ff)
+               (:text "title of a" 5 0 490 20 #x00b000ff "Sans" 10)
+               (:fill 500 0 1 20 #x111111ff))
              (tab-steps (barred-plan '(tabbed () a b)
                                      :style (barred-style :tab-inactive nil)))))
   ;; no family, or a size of 0: fills only
   (dolist (style (list (barred-style :font-family nil)
                        (barred-style :font-size 0)))
-    (is (equal '((:fill 3 3 492 19 #x00a000ff)
-                 (:fill 495 3 1 19 #x111111ff)
-                 (:fill 496 3 491 19 #x0000a0ff))
+    (is (equal '((:fill 0 0 500 20 #x00a000ff)
+                 (:fill 500 0 1 20 #x111111ff)
+                 (:fill 501 0 499 20 #x0000a0ff))
                (tab-steps (barred-plan '(tabbed () a b) :style style))))))
 
 (test tab-labels-name-windows-and-the-active-descendant-of-containers
@@ -1145,16 +1267,36 @@ FOCUSED holds the focus."
     (is (equal (style-bar-inactive style)
                (step-colours (personal-steps-of plan 'a nil))))))
 
-(test a-bar-with-no-bar-pair-for-its-state-paints-its-rings-only
+(test a-bar-whose-state-pair-has-no-colour-paints-its-border-only
+  ;; A bar paints no rings: its picture is the face, then a 1px border in the
+  ;; one :bar-border colour, #x888888ff here, drawn last inside its box. A title
+  ;; with no bar pair for its state has no face, so the border is all of it.
+  ;; share-h gives a the tile (0 0 500 600) and b (500 0 500 600); each title is
+  ;; its tile's top band, so the boxes are (0 0) 500 x 20 and (500 0) 500 x 20,
+  ;; abutting on the column 500. b, which follows a to the right, draws the seam
+  ;; line: a leaves it its right column, and its border is the top row (500 x
+  ;; 1), the left column (1 x 18, rows 1-18) and the bottom row (at y 19).
   (let* ((style (barred-style :title-bars t :bar-focused nil
-                              :bar-active nil :bar-inactive nil))
+                              :bar-active nil :bar-inactive nil
+                              :bar-border #x888888ff))
          (plan (barred-plan '(share-h () a b) :history '(a) :style style)))
     (is (null (personal-steps-of plan 'a 'a))
-        "no face at all, and so no text: the rings are the whole bar")
-    (let ((picture (chrome-item-picture (bar-item-of plan 'a))))
-      (is (plusp (length picture)) "the rings still paint")
+        "no face at all, and so no text: the border is the whole bar")
+    (is (equal '(((:bar :child a) (:screen 0 0) 500 20)
+                 ((:bar :child b) (:screen 500 0) 500 20))
+               (chrome-geometry (chrome-of-kind :bar (bars-of plan
+                                                             :focused 'a)))))
+    (let ((picture (chrome-item-picture (bar-item-of plan 'a :focused 'a))))
+      (is (plusp (length picture)) "the border still paints")
+      (is (equal '((:fill 0 0 500 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
+                   (:fill 0 19 500 1 #x888888ff))
+                 picture))
       (is (= (length picture) (count :fill picture :key #'first))
-          "every step of the picture is a ring fill"))))
+          "every step of the picture is a border fill"))
+    (is (equal '((:fill 0 0 500 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
+                 (:fill 0 19 500 1 #x888888ff) (:fill 499 1 1 18 #x888888ff))
+               (chrome-item-picture (bar-item-of plan 'b :focused 'a)))
+        "b, the bar that follows, draws the seam in its own left column")))
 
 (test a-focus-change-repaints-both-title-bars
   ;; the same keys, the same boxes: a's title loses the focus and turns active,
@@ -1187,78 +1329,113 @@ FOCUSED holds the focus."
                (operation-keys (chrome-operations before after)))
         "one draw, on the key that already exists")))
 
-(test a-bar-without-tab-area-has-ring-steps-only
-  ;; area 16 wide: bar x 5-11, 6 wide, 22 high. R = 3, so the tab area is 6 - 6
-  ;; = 0 wide: no tab steps, however many tabs. Unfocused: ring 2 (e 0, w 2) run
-  ;; 6 x 2 and columns from y 2 at x 0 and 4; ring 1 (e 2, w 1) run x 2, y 2, 6
-  ;; - 4 = 2 wide; columns from y 3 (19 high) at x 2 and 6 - 3 = 3.
+(test a-narrow-bar-takes-its-tabs-from-the-whole-band
+  ;; A bar is its reserve, which always has area, and its tabs start at column
+  ;; 0: nothing is spent on a ring inset first, however narrow the bar. Area 16
+  ;; wide: the box is (0 0) 16 x 20, its bar height. Two tabs share all 16
+  ;; columns: spans [0 8) and [8 16), the second losing its first column to a
+  ;; 1-wide separator. No tab is as wide as the 5 + 5 text inset, so each draws
+  ;; the fill of its span and no text.
   (let ((plan (barred-plan '(tabbed () a b) :area (rect 0 0 16 600))))
-    (is (equal '(((:bar 1) (:screen 5 5) 6 22))
+    (is (equal '(((:bar 1) (:screen 0 0) 16 20))
                (chrome-geometry (bars-of plan))))
-    (is (equal '((:fill 0 0 6 2 #x222222ff) (:fill 0 2 2 20 #x222222ff)
-                 (:fill 4 2 2 20 #x222222ff)
-                 (:fill 2 2 2 1 #x111111ff) (:fill 2 3 1 19 #x111111ff)
-                 (:fill 3 3 1 19 #x111111ff))
+    (is (equal '((:fill 0 0 8 20 #x00a000ff) (:fill 8 0 1 20 #x111111ff)
+                 (:fill 9 0 7 20 #x0000a0ff))
                (bar-picture plan 0)))))
 
 (test a-separator-is-no-wider-than-its-tab
-  ;; rings 3 and 2: r = 3, O = 2, R = 5. Area 23: bar x 5-18, 13 wide; tab area
-  ;; 13 - 10 = 3 wide, x 5-8; two tabs: spans [0 1) and [1 3). The bar is 20 -
-  ;; 5 + 7 = 22 high: tabs from y R = 5, 17 high. Tab 0, x 5, 1 wide: a fill
-  ;; with no room for text (inset 5). Tab 1, x 6, 2 wide: a separator of
-  ;; min(r, 2) = 2 columns takes all of it. Nothing leaves x 5-8.
-  (let ((plan (barred-plan '(tabbed () a b) :area (rect 0 0 23 600)
-                           :style (barred-style
-                                   :rings '((3 #xa1a1a1ff #x111111ff)
-                                            (2 #xa2a2a2ff #x222222ff))))))
-    (is (equal '(((:bar 1) (:screen 5 5) 13 22))
-               (chrome-geometry (bars-of plan))))
-    (is (equal '((:fill 5 5 1 17 #x00a000ff) (:fill 6 5 2 17 #x111111ff))
-               (tab-steps plan)))))
+  ;; The separator is the inner ring's width, 3 here, but never wider than the
+  ;; tab it starts. The bar is the reserve, 20 high and as wide as the pane.
+  ;; Two tabs on a bar W wide: spans [0 floor(W / 2)) and that edge to W. Area
+  ;; 7: tab 0 is 3 columns, 0-2, and has no separator, its face x 0, 3 wide and
+  ;; too narrow for the 5 + 5 text inset; tab 1 is 4 columns, 3-6, gives 3 of
+  ;; them to the separator at x 3 and keeps a 1-wide face at x 6.
+  (let ((style (barred-style :rings '((3 #xa1a1a1ff #x111111ff)
+                                       (2 #xa2a2a2ff #x222222ff)))))
+    (let ((plan (barred-plan '(tabbed () a b) :area (rect 0 0 7 600)
+                             :style style)))
+      (is (equal '(((:bar 1) (:screen 0 0) 7 20))
+                 (chrome-geometry (bars-of plan))))
+      (is (equal '((:fill 0 0 3 20 #x00a000ff) (:fill 3 0 3 20 #x111111ff)
+                   (:fill 6 0 1 20 #x0000a0ff))
+                 (tab-steps plan))))
+    ;; area 5: tab 1 is 3 columns, 2-4, exactly the separator's width, so it is
+    ;; all separator and keeps no face; nothing leaves the tab
+    (is (equal '((:fill 0 0 2 20 #x00a000ff) (:fill 2 0 3 20 #x111111ff))
+               (tab-steps (barred-plan '(tabbed () a b)
+                                       :area (rect 0 0 5 600) :style style))))))
 
-(test a-rings-columns-do-not-cross-in-a-bar-narrower-than-the-rings
-  ;; rings 1 and 2 (R = 3), unfocused. Width 4 (area 14): ring 2's columns at x
-  ;; 0 and 2 meet at the middle, x = 4 / 2 = 2; ring 1's left column (x 2)
-  ;; and right one (x 4 - 3 = 1) would cross it: the left is cut to x < 2, the
-  ;; right to x >= 2, and both are gone; its run is 4 - 4 = 0 wide.
-  (is (equal '((:fill 0 0 4 2 #x222222ff) (:fill 0 2 2 20 #x222222ff)
-               (:fill 2 2 2 20 #x222222ff))
-             (bar-picture (barred-plan '(tabbed () a b)
-                                       :area (rect 0 0 14 600))
-                          0)))
-  ;; Width 5 (area 15), the middle x = 2: ring 2's columns at x 0 and 3; ring
-  ;; 1's run is 1 wide at x 2; its left column (x 2) is cut away, its right
-  ;; one (x 5 - 3 = 2) stays.
-  (is (equal '((:fill 0 0 5 2 #x222222ff) (:fill 0 2 2 20 #x222222ff)
-               (:fill 3 2 2 20 #x222222ff)
-               (:fill 2 2 1 1 #x111111ff) (:fill 2 3 1 19 #x111111ff))
-             (bar-picture (barred-plan '(tabbed () a b)
-                                       :area (rect 0 0 15 600))
-                          0))))
+(test a-bar-narrower-than-its-font-inset-paints-inside-its-box-only
+  ;; A bar is its reserve, its tile's full width, and paints nothing past it: no
+  ;; ring is drawn inside a bar, so there is nothing to cross. Width W: the box
+  ;; is (0 0) W x 20; two tabs span [0 floor(W / 2)) and that edge to W, the
+  ;; second losing its first column to the 1-wide separator, so the faces are x
+  ;; 0 (floor(W / 2) wide), the separator, then x (edge + 1) (W - edge - 1
+  ;; wide). Neither face is as wide as the 5 + 5 text inset, so no text step.
+  ;; The border is drawn last, inside the box: top row W x 1, left column 1 x
+  ;; 18, bottom row at y 19 and the right column at x W - 1.
+  (labels ((outside-box-p (step width height)
+             ;; a step's rect: (:fill x y w h colour) or (:text label x y w h ...)
+             (destructuring-bind (x y w h &rest colours)
+                 (if (eq :text (first step)) (cddr step) (rest step))
+               (declare (ignore colours))
+               (or (minusp x) (minusp y) (< width (+ x w)) (< height (+ y h)))))
+           (check (width expected)
+             (let ((plan (barred-plan '(tabbed () a b)
+                                      :area (rect 0 0 width 600)
+                                      :style (barred-style
+                                              :bar-border #x888888ff))))
+               (is (equal (list (list (list :bar 1) (list :screen 0 0) width 20))
+                          (chrome-geometry (bars-of plan))))
+               (is (equal expected (bar-picture plan 0)))
+               (is (notany (lambda (step) (outside-box-p step width 20))
+                           (bar-picture plan 0))
+                   "no step of the picture leaves the box ~D x 20" width))))
+    (check 14 '((:fill 0 0 7 20 #x00a000ff) (:fill 7 0 1 20 #x111111ff)
+                (:fill 8 0 6 20 #x0000a0ff)
+                (:fill 0 0 14 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
+                (:fill 0 19 14 1 #x888888ff) (:fill 13 1 1 18 #x888888ff)))
+    (check 15 '((:fill 0 0 7 20 #x00a000ff) (:fill 7 0 1 20 #x111111ff)
+                (:fill 8 0 7 20 #x0000a0ff)
+                (:fill 0 0 15 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
+                (:fill 0 19 15 1 #x888888ff) (:fill 14 1 1 18 #x888888ff)))))
 
 ;;; Colours follow the focus
 
-(test bar-rings-are-focused-when-the-container-holds-the-focus
-  ;; ring 2 (outer) steps are the first three, ring 1 the next three
-  (let ((plan (barred-plan '(share-h () (tabbed () a b) (tabbed () c d)))))
-    (flet ((ring-colours (bar focused)
-             (mapcar #'sixth (subseq (bar-picture plan bar :focused focused)
-                                     0 6))))
-      (is (equal '(#xa2a2a2ff #xa2a2a2ff #xa2a2a2ff
-                   #xa1a1a1ff #xa1a1a1ff #xa1a1a1ff)
-                 (ring-colours 0 'a)))
-      (is (equal '(#x222222ff #x222222ff #x222222ff
-                   #x111111ff #x111111ff #x111111ff)
-                 (ring-colours 1 'a)))
-      ;; a hidden tab's window counts as inside
-      (is (equal '(#xa2a2a2ff #xa1a1a1ff) (list (first (ring-colours 1 'd))
-                                                (fourth (ring-colours 1 'd)))))
-      (is (equal '(#x222222ff #x111111ff) (list (first (ring-colours 0 'd))
-                                                (fourth (ring-colours 0 'd)))))
-      (dolist (focused '(nil outside))
-        (is (equal '(#x222222ff #x222222ff #x222222ff
-                     #x111111ff #x111111ff #x111111ff)
-                   (ring-colours 0 focused)))))))
+(test a-tab-bars-tabs-follow-the-focus-while-its-border-does-not
+  ;; A bar paints no rings, and its border is the single :bar-border colour, so
+  ;; a focus change cannot change the border. Two sibling tab bars, each its
+  ;; pane's reserve at full width: (0 0) 500 x 20 and (500 0) 500 x 20.
+  (let* ((border #x888888ff)
+         (style (barred-style :bar-border border))
+         (plan (barred-plan '(share-h () (tabbed () a b) (tabbed () c d))
+                            :style style)))
+    (flet ((border-steps (picture)
+             (remove-if-not (lambda (step)
+                              (and (eq :fill (first step))
+                                   (eql border (sixth step))))
+                            picture))
+           (fills (picture)
+             (loop for step in picture
+                   when (eq :fill (first step)) collect (sixth step))))
+      (is (equal '(((:bar 2) (:screen 0 0) 500 20)
+                   ((:bar 3) (:screen 500 0) 500 20))
+                 (chrome-geometry (bars-of plan))))
+      (let ((focused (bar-picture plan 1 :focused 'c))
+            (elsewhere (bar-picture plan 1 :focused 'a)))
+        (is (= 4 (length (border-steps focused)))
+            "nothing abuts the bar on its right, so all four edges are its own")
+        (is (equal '((:fill 0 0 500 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
+                     (:fill 0 19 500 1 #x888888ff)
+                     (:fill 499 1 1 18 #x888888ff))
+                   (border-steps focused)))
+        (is (equal (border-steps focused) (border-steps elsewhere))
+            "the border colour does not follow the focus")
+        (is (member #xfa0000ff (fills focused))
+            "c, the active tab, takes tab-focused while its container holds it")
+        (is (not (member #xfa0000ff (fills elsewhere)))
+            "and tab-active once the focus is outside: the tabs do follow")
+        (is (not (equal focused elsewhere)) "a focus change repaints the tabs")))))
 
 ;;; desired-chrome
 
@@ -1701,9 +1878,14 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
                (strips-of-window (gapped-shadow-plan '(6)) 'a)))))
 
 (test a-tiles-shadow-never-paints-over-a-tab-bar
-  ;; Two columns, each under a sliver: b's border box starts inside the bar's
-  ;; outer band and its right strip lies under the bar's box, so the bar takes
-  ;; the top row of the strip, and nothing else goes missing.
+  ;; Two columns, each under a sliver (a's tile takes no area): b's tile is
+  ;; (0 21 500 579) and its item (8 29 484 563), so its border box is
+  ;; (5 26 490 569) and the two layers of the shadow, 3 and 6 thick, are the
+  ;; right strips (495 26 3 572) and (495 26 6 575) and the bottom strips
+  ;; (5 595 490 3) and (5 595 490 6), the second of each clipped to the tile —
+  ;; (495 26 5 574) and (5 595 490 5). Every band begins below the bar's seam,
+  ;; row 20: the right strip at the tile's top 21 plus the gap share 5. So no
+  ;; strip meets a bar, and none loses a pixel to one.
   (let* ((plan (barred-plan '(tabbed () (share-h () (share-v () (a 1) (b 999))
                                                  (share-v () (c 1) (d 999))))
                             :history '(b)
@@ -1715,9 +1897,16 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
                              (rects-intersect-p (list (car point) (cdr point) 1 1)
                                                 bar))
                            bars))))
-    (is (loop for item in (shadow-strips-of plan)
-              thereis (plusp (length (nth-value 1 (shadow-item-pixels plan item)))))
-        "fixture: no strip meets a bar")
+    (is (equal '((0 0 1000 20))
+               (mapcar #'orrery.model::placed-bar-box
+                       (orrery.model::placed-bars plan))))
+    (is (equal '((495 26 3 572) (5 595 490 3)
+                 (495 26 5 574) (5 595 490 5))
+               (strips-of-window plan 'b)))
+    (is (null (loop for item in (shadow-strips-of plan)
+                    when (some in-bar-p (shadow-item-pixels plan item))
+                      collect (chrome-item-key item)))
+        "no shadow strip reaches a bar: every band begins below its seam")
     (loop for item in (shadow-strips-of plan)
           do (multiple-value-bind (filled unfilled) (shadow-item-pixels plan item)
                (is (null (remove-if-not in-bar-p filled))

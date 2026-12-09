@@ -45,23 +45,46 @@ less than WIDTH by HEIGHT: a zero origin and that extent (IMP-091)."
 ;;; pure chrome tests and by the overlap property.
 
 (defparameter *dropped-bar-tree* '(tabbed () (tabbed (:bar-height 1) b c))
-  "A bar dropped by the bar above it, a window under both, and a cut above the
-inner bar's top: its reserve is 1 high, so its bar's first row is above the
-outer bar's lower edge and it gives way. B, the active window, has its first
-row above the dropped bar's top.")
+  "Two bars that meet on one row: the outer reserve is 20 high and the inner
+one 1, and the inner container's tile begins at the outer bar's lower edge, so
+its bar is that lower edge's row itself. Neither bar drops: flush chrome makes
+such bars abut, the outer's last row above the inner's first (DEC-240), and b,
+the active window, has every ring row.")
 
 (defparameter *sliver-tile-tree* '(tabbed () (share-v () (a 1) (b 999)))
-  "ISS-006's 1-px tile: a's tile has no area, so b's first row starts inside
-the bar's outer band.")
+  "ISS-006's 1-px tile: a's tile takes no area, so b's first row starts a row
+below the bar's lower edge, inside the gap share and ring width the rings paint
+over. The bar reaches above it, so b's top ring is whole.")
+
+(defparameter *float-over-bar-tree* '(tabbed () (share-v () (f 1) (a 999)))
+  "A float over a tab bar: f's box is *float-over-bar*, and a float is placed by
+that box rather than handed down from the container whose bar it sits over, so
+f's first row can fall inside the bar's band. Then the bar cuts f's top ring.")
+
+(defparameter *float-over-bar* '(1/10 1/60 1/5 1/6)
+  "f's box in *float-over-bar-tree*: the tile (100 10 200 100), whose first row
+10 is above the bar's lower edge, 20.")
 
 (defun give-way-exemplar-plans (&optional (style (barred-style)))
-  "The plans of the give-way exemplars under STYLE, b most recent."
-  (mapcar (lambda (form) (barred-plan form :history '(b) :style style))
-          (list *dropped-bar-tree* *sliver-tile-tree*)))
+  "The plans of the give-way exemplars under STYLE: bars that abut, a window
+under a bar whose rings are whole, and a float whose top ring a bar cuts."
+  (list (barred-plan *dropped-bar-tree* :history '(b) :style style)
+        (barred-plan *sliver-tile-tree* :history '(b) :style style)
+        (evaluated-plan *float-over-bar-tree* :area *wide-area* :history '(f)
+                        :style style
+                        :floating (list (list 'f *float-over-bar* nil)))))
 
 (defun border-box-form (plan window style)
   "The border box of WINDOW in PLAN under STYLE as (x y width height)."
   (rect-form (border-box (placement-rect (plan-placement plan window)) style)))
+
+(defun window-item-form (plan window)
+  "The item of WINDOW in PLAN as (x y width height): the rect the style's rings
+frame from outside, the window's own bar's published tile bounds when it
+publishes one, else its placement."
+  (rect-form (orrery.model::window-item-rect
+              window (placement-rect (plan-placement plan window))
+              (placed-bars plan))))
 
 (defun reserve-form (plan)
   "The reserve of the shared tab bar drawn for each container entry of PLAN, as
@@ -245,6 +268,18 @@ The strip ends at 1620, so the camera ranges over 0..640.")
       (and (< x (+ other-x other-width)) (< other-x (+ x width))
            (< y (+ other-y other-height)) (< other-y (+ y height))))))
 
+(defun ring-drawn-outside-p (one other)
+  "True when ONE or OTHER is a window's ring. A ring is drawn round its item
+from outside, so it paints over what lies beyond it: a bar outside the item's
+tile, a float's ring under the bar it lies over, another ring at the corner
+where both bands leave their items, a neighbour's shadow in the neighbour's tile
+(DEC-241). A bar never shares a pixel with a bar or a shadow, which is what this
+property is left to guard; a ring's own placement is pinned value for value in
+the chrome suite."
+  (let ((one-key (chrome-item-key one)) (other-key (chrome-item-key other)))
+    (or (eq :ring (chrome-key-kind one-key))
+        (eq :ring (chrome-key-kind other-key)))))
+
 (defun stacked-shadow-layers-p (one other)
   "True when ONE and OTHER are different layers of one window's shadow, which
 stack by design: a smaller layer darkens the inner band of a larger one. The
@@ -258,7 +293,7 @@ two strips of one layer are not exempt: they must not share a pixel."
 (defun fill-overlap-defect (plan items)
   "NIL, or (KEY RECT OTHER-KEY OTHER-RECT) for the first two :fill steps of
 different ITEMS in PLAN, in screen coordinates, that share a pixel, layers of
-one window's shadow excepted."
+one window's shadow and a ring's paint beyond its item excepted."
   (let ((fills (loop for item in items
                      append (loop for rect in (screen-fill-rects plan item)
                                   collect (cons item rect)))))
@@ -267,6 +302,8 @@ one window's shadow excepted."
                         when (and (not (eq (car one) (car other)))
                                   (not (stacked-shadow-layers-p (car one)
                                                                 (car other)))
+                                  (not (ring-drawn-outside-p (car one)
+                                                             (car other)))
                                   (rects-intersect-p (cdr one) (cdr other)))
                           return (list (chrome-item-key (car one)) (cdr one)
                                        (chrome-item-key (car other))

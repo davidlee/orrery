@@ -1063,57 +1063,72 @@ a font of size 0 to 14."
                     :title-bars (chance-p 2)
                     :font-family "Sans" :font-size (random-between 0 14))))))
 
-(defun some-bar-dropped-p (plan)
-  "True when a bar of PLAN starts below its reserve's top plus the gap's first
-share: it gave way to a bar above it."
-  (let ((before (gap-shares (plan-style plan))))
-    (some (lambda (placed)
-            (let ((reserve (bar-reserve (placed-bar-bar placed))))
-              (> (second (placed-bar-box placed))
-                 (+ (rect-y reserve) before))))
-          (placed-bars plan))))
+(defun some-bar-abuts-p (plan)
+  "True when two of PLAN's placed bars meet on one row: one's last row is the
+other's first. Flush chrome makes bars abut rather than drop (DEC-240)."
+  (let ((boxes (mapcar #'placed-bar-box (placed-bars plan))))
+    (labels ((right-of (box) (+ (first box) (third box)))
+             (below (box) (+ (second box) (fourth box)))
+             (columns-meet-p (one other)
+               (and (< (first one) (right-of other))
+                    (< (first other) (right-of one)))))
+      (some (lambda (one)
+              (some (lambda (other)
+                      (and (columns-meet-p one other)
+                           (or (= (below one) (second other))
+                               (= (below other) (second one)))))
+                    boxes))
+            boxes))))
+
+(defun plan-ring-items (plan)
+  "The items PLAN frames with rings, as (WINDOW FIRST-ROW), in plan-windows
+order: the rect the style's rings frame from outside, so a window's own bar's
+top when it has one. A float is placed twice, among the tiles and among the
+floats, and framed once per placement."
+  (let ((style (plan-style plan))
+        (bars (placed-bars plan)))
+    (when style
+      (loop for (window . placement) in (plan-windows plan)
+            for rect = (placement-rect placement)
+            when (and (not (eq :fullscreen (plan-zoom-of plan window)))
+                      (has-area-p rect))
+              collect (cons window
+                            (rect-y (orrery.model::window-item-rect
+                                     window rect bars)))))))
+
+(defun outside-bars (plan window)
+  "PLAN's placed bars but those of WINDOW's own items: a bar inside the item it
+frames never cuts the ring."
+  (remove-if (lambda (placed) (eq window (bar-subject (placed-bar-bar placed))))
+             (placed-bars plan)))
+
+(defun ring-cut-by-a-bar-p (plan)
+  "True when some item PLAN frames has a bar reaching strictly below its first
+row, so that bar cuts the ring's top (DEC-224, DEC-233)."
+  (some (lambda (item)
+          (orrery.model::giving-way-edge
+           (car item) (cdr item) (outside-bars plan (car item))))
+        (plan-ring-items plan)))
+
+(defun window-item-top-on-a-bar-seam-p (plan)
+  "True when some item PLAN frames has its first row on a bar's lower edge,
+where no bar may cut its ring."
+  (let ((seams (mapcar #'orrery.model::bar-lower-edge (placed-bars plan))))
+    (some (lambda (item) (member (cdr item) seams)) (plan-ring-items plan))))
 
 (defun sliver-weight ()
   "A weight from random-weight, or a third of the time 1/50 to 1/500, so that
-some tiles round to a few pixels: below a bar, a top inside its outer band
-(ISS-006)."
+some tiles round to a few pixels: below a bar, a sliver whose first row lies
+inside the gap share and ring width the rings paint over (ISS-006)."
   (if (chance-p 3) (/ 1 (random-between 50 500)) (random-weight)))
 
-(defun window-top-under-bar-p (plan top-p)
-  "True when some window of PLAN with area, inside the subject of a published
-shared tab bar, has a border box top that TOP-P accepts. TOP-P takes the top,
-the bar's seam (reserve bottom plus the gap's first share) and the style's outer
-band."
-  (let* ((style (plan-style plan))
-         (band (outer-band style)))
-    (loop for bar in (plan-bars plan)
-          thereis (and (eq :tab (bar-kind bar))
-                       (let ((seam (+ (rect-y (bar-reserve bar))
-                                      (rect-height (bar-reserve bar))
-                                      (gap-shares style))))
-                         (loop for window in (tree-windows (bar-subject bar))
-                               for rect = (placement-rect
-                                           (plan-placement plan window))
-                               thereis (and (has-area-p rect)
-                                            (funcall top-p
-                                                     (rect-y (border-box
-                                                              rect style))
-                                                     seam band))))))))
-
-(defun top-on-seam-p (top seam band)
-  "True when TOP is SEAM."
-  (declare (ignore band))
-  (= top seam))
-
-(defun top-inside-band-p (top seam band)
-  "True when TOP lies below SEAM but inside the outer BAND under it."
-  (< seam top (+ seam band)))
-
 (test chrome-fills-do-not-overlap
-  ;; reserved rings only, every client at its proposed size: the border boxes
-  ;; and the bars are disjoint, and a tile's shadow lies in its own tile, so no
-  ;; two fills of different visible items (strips of visible windows, all bars)
-  ;; share a pixel, bar the layers of one window's shadow, which stack
+  ;; reserved rings only, every client at its proposed size: bars are disjoint
+  ;; from each other and from every item but the ring of the item they frame,
+  ;; and a tile's shadow lies in its own tile, so no two fills of different
+  ;; visible items (strips of visible windows, all bars) share a pixel, bar the
+  ;; layers of one window's shadow, which stack, and a ring over a bar, which
+  ;; the design draws from outside the item (DEC-241)
   (with-fixed-random-state
     (with-centred-reach ()
       ;; the oracle-local rule set: the baseline corpus plus the accordion,
@@ -1122,9 +1137,8 @@ band."
             (plans-with-bars 0)
             (folded-strip-count 0)
             (plans-with-shadows 0)
-            (plans-with-giving-way 0)
-            (plans-with-top-inside-band 0)
-            (plans-with-dropped-bar 0)
+            (plans-with-cut-ring 0)
+            (plans-with-abutting-bars 0)
             (plans-with-titles 0))
         (labels ((check (plan focused label)
                    (let* ((chrome (desired-chrome plan (reported-sizes plan)
@@ -1142,12 +1156,10 @@ band."
                        (incf plans-with-bars)
                        (when (find :strip (plan-bars plan) :key #'bar-kind)
                          (incf folded-strip-count))
-                       (when (window-top-under-bar-p plan #'top-on-seam-p)
-                         (incf plans-with-giving-way))
-                       (when (window-top-under-bar-p plan #'top-inside-band-p)
-                         (incf plans-with-top-inside-band))
-                       (when (some-bar-dropped-p plan)
-                         (incf plans-with-dropped-bar))
+                       (when (ring-cut-by-a-bar-p plan)
+                         (incf plans-with-cut-ring))
+                       (when (some-bar-abuts-p plan)
+                         (incf plans-with-abutting-bars))
                        (when (and (style-title-bars (plan-style plan))
                                   (find :title (plan-bars plan) :key #'bar-kind))
                          (incf plans-with-titles))))))
@@ -1155,17 +1167,29 @@ band."
           ;; goes through the same oracle first, and asserts the shape it exists
           ;; for, so the guards below reach it on every seed (DEC-225). The
           ;; counts below add up over both sources, hence "plans", not "trials".
-          (destructuring-bind (dropped sliver)
+          (destructuring-bind (abutting sliver float)
               (give-way-exemplar-plans (barred-style :float-shadow
                                                      '((3 6) #x112233aa)))
-            (check dropped 'b (format nil "the exemplar ~S" '*dropped-bar-tree*))
-            (is (some-bar-dropped-p dropped)
-                "~S no longer has a bar give way to a bar above it"
+            (check abutting 'b (format nil "the exemplar ~S" '*dropped-bar-tree*))
+            (is (some-bar-abuts-p abutting)
+                "~S no longer has two bars meet on one row"
                 '*dropped-bar-tree*)
             (check sliver 'b (format nil "the exemplar ~S" '*sliver-tile-tree*))
-            (is (window-top-under-bar-p sliver #'top-inside-band-p)
-                "~S no longer has a window top inside a bar's outer band"
-                '*sliver-tile-tree*))
+            (is (not (ring-cut-by-a-bar-p sliver))
+                "~S now has a bar reaching below b's first row"
+                '*sliver-tile-tree*)
+            (check float 'f (format nil "the exemplar ~S" '*float-over-bar-tree*))
+            (is (ring-cut-by-a-bar-p float)
+                "~S no longer has a bar cut f's top ring"
+                '*float-over-bar-tree*))
+          ;; A titled child's item is its own bar, so its first row is the
+          ;; container bar's lower edge: the seam a bar may not cut.
+          (let ((titled (barred-plan '(tabbed () (share-v () a b))
+                                     :style (barred-style :title-bars t))))
+            (check titled 'a (format nil "the titled exemplar ~S"
+                                     '(tabbed () (share-v () a b))))
+            (is (window-item-top-on-a-bar-seam-p titled)
+                "the titled exemplar no longer has an item top on a bar's seam"))
           ;; A throw of its own (SL-023's D8), so that every plan's shadow is
           ;; thrown before its layers grow it.
           (let ((orrery.model::*shadow-offset*
@@ -1184,12 +1208,10 @@ band."
         (is (plusp folded-strip-count)
             "no plan drew a folded strip")
         (is (plusp plans-with-shadows) "no plan drew a shadow")
-        (is (plusp plans-with-giving-way)
-            "no plan had a window under a bar's seam")
-        (is (plusp plans-with-top-inside-band)
-            "no plan had a window top inside a bar's outer band")
-        (is (plusp plans-with-dropped-bar)
-            "no plan had a bar give way to a bar above it")
+        (is (plusp plans-with-cut-ring)
+            "no plan had a bar cut a window's ring")
+        (is (plusp plans-with-abutting-bars)
+            "no plan had two bars meet on one row")
         (is (plusp plans-with-titles)
             "no plan with :title-bars on drew an ordinary title")))))
 

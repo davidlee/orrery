@@ -118,7 +118,12 @@
 
 (test title-bars-is-off-by-default-and-titles-every-visible-tiled-window
   ;; off publishes no ordinary title; on carves one per leaf before the leaf
-  ;; step, of the style's bar height, leaving the client below it
+  ;; step, of the style's bar height: two tiles of 200 by 100, each reserved a
+  ;; 20 high title at its tile's full width. A bar separates a leaf from its
+  ;; neighbours, so a barred window is placed flush on its tile, taking neither
+  ;; the gap (10, so 5 a side) nor the reserved rings (1 + 2 = 3), and its
+  ;; client fills the rest: (0 20 200 80) and (0 120 200 80), not the
+  ;; (8 28 184 64) a leaf without a bar of its own keeps
   (let ((area (rect 0 0 200 200)))
     (is (null (plan-bars (evaluated-plan '(share-v () a b) :area area
                                          :style (barred-style)))))
@@ -127,7 +132,7 @@
       (is-true (style-title-bars (plan-style plan))
                "the plan carries the style its titles were resolved from")
       (is (equal '((0 0 200 20) (0 100 200 20)) (title-forms plan)))
-      (is-plan '((a 8 28 184 64) (b 8 128 184 64)) plan))))
+      (is-plan '((a 0 20 200 80) (b 0 120 200 80)) plan))))
 
 (test an-explicit-request-wins-over-the-ordinary-title
   ;; a rule that asks for a bar of its own keeps it: the ordinary title is not
@@ -148,12 +153,18 @@
         "the shared row is the only bar: the active child is titled there")))
 
 (test a-nested-layouts-leaves-are-titled-at-their-own-level
-  ;; the nested container carries no title of its own; its leaves do
+  ;; the nested container carries no title of its own; its leaves do. The outer
+  ;; share-v gives the nested row and c 200 by 100 each, the inner one gives a
+  ;; and b 100 by 100; each leaf's 20 high title spans its own tile, so the
+  ;; reserves are c (0 100 200 20), a (0 0 100 20) and b (100 0 100 20). A
+  ;; barred leaf keeps its whole tile — no gap share, no reserved ring — and
+  ;; its client fills what its bar leaves: (0 20 100 80), (100 20 100 80) and
+  ;; (0 120 200 80)
   (let ((plan (evaluated-plan '(share-v () (share-h () a b) c)
                               :area (rect 0 0 200 200)
                               :style (barred-style :title-bars t))))
     (is (equal '((0 100 200 20) (0 0 100 20) (100 0 100 20)) (title-forms plan)))
-    (is-plan '((a 8 28 84 64) (b 108 28 84 64) (c 8 128 184 64)) plan)))
+    (is-plan '((a 0 20 100 80) (b 100 20 100 80) (c 0 120 200 80)) plan)))
 
 (test a-leaf-with-no-area-gets-no-ordinary-title
   (let ((plan (evaluated-plan '(share-h () (a 1) (b 999))
