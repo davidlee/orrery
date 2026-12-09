@@ -135,16 +135,16 @@ STYLE's outer band."
          (< distance (reserved-width style)))))
 
 ;;; Placed bars: where each tab bar of a plan lies, and what gives way to it.
-;;; A bar's seam is its reserve bottom plus the first gap share; it reaches
-;;; the outer band below it, to its lower edge. A window or a bar inside the
-;;; bar's container whose top lies in that band gives way: the bar paints the
-;;; band, and what gives way starts showing at the lower edge (ISS-006).
+;;; A bar paints its box, whose lower edge is the row just below it. A window
+;;; or a bar inside the bar's container that starts painting above that edge
+;;; gives way: it starts at the lowest lower edge among the bars that hold it
+;;; and reach below its first row (DEC-224, ISS-006).
 
 (defstruct (placed-bar (:copier nil))
   "Where a tab bar lies. ENTRY: the container entry it is drawn for. BOX: its
 screen box. DROP: how far below its reserve's top plus the first gap share it
-starts: down to the lower edge of a bar above it that it gives way to (the
-outer band when its top is on that bar's seam), else 0."
+starts: down to the lowest lower edge among the bars above it that hold it and
+reach below its first row, else 0."
   (entry nil :read-only t)
   (box nil :read-only t)
   (drop 0 :read-only t))
@@ -154,31 +154,32 @@ outer band when its top is on that bar's seam), else 0."
 depth. CONTAINER is not inside itself."
   (rest (lineage container item)))
 
-(defun bar-seam (entry style)
-  "The seam of the bar of ENTRY, a container entry with a reserve."
-  (let ((reserve (container-entry-reserve entry)))
-    (+ (rect-y reserve) (rect-height reserve) (gap-shares style))))
+(defun bar-lower-edge (bar)
+  "The row just below the last row BAR, a placed bar, paints."
+  (destructuring-bind (x y width height) (placed-bar-box bar)
+    (declare (ignore x width))
+    (+ y height)))
 
-(defun giving-way-edge (item top bars style)
-  "The lower edge of the bar of BARS, placed bars, that ITEM gives way to, or
-nil. ITEM, a window or a container whose top is on row TOP, gives way to a bar
-when it lies inside the bar's container and TOP lies in the bar's outer band:
-from its seam to its lower edge, the seam plus STYLE's outer band."
-  (loop with band = (outer-band style)
-        for bar in bars
-        for entry = (placed-bar-entry bar)
-        for seam = (bar-seam entry style)
-        when (and (<= seam top) (< top (+ seam band))
-                  (inside-p item (container-entry-container entry)))
-          return (+ seam band)))
+(defun giving-way-edge (item top bars)
+  "The row from which ITEM starts painting, or nil when it does not give way:
+the lowest lower edge among BARS, placed bars, whose container holds ITEM and
+whose box reaches below TOP, ITEM's first painted row."
+  (let ((edges (loop for bar in bars
+                     for edge = (bar-lower-edge bar)
+                     when (and (< top edge)
+                               (inside-p item (container-entry-container
+                                               (placed-bar-entry bar))))
+                       collect edge)))
+    (when edges (reduce #'max edges))))
 
 (defun bar-drop (entry bars style)
   "The drop of the bar of ENTRY under BARS, the placed bars drawn before it:
-down to the lower edge of the one it gives way to, else 0."
+down to the lowest lower edge among those that hold it and reach below its
+first row, else 0."
   (let* ((reserve (container-entry-reserve entry))
          (top (and reserve (+ (rect-y reserve) (gap-shares style))))
          (edge (and top (giving-way-edge (container-entry-container entry)
-                                         top bars style))))
+                                         top bars))))
     (if edge (- edge top) 0)))
 
 (defun bar-box (entry style drop)
@@ -266,8 +267,9 @@ strip cuts each band of STYLE's outer band."
 strips go round RECT, the placement: render clips the window to it, so a client
 that outgrows its tile is ringed where it is placed, not where it paints.
 Their origins follow the size the client reports through SIZE-OF. BAR-EDGE is
-nil, or the lower edge of the tab bar above that the window gives way to: its
-top strip keeps, of the outer band, only the rows from that edge down."
+nil, or the lowest lower edge among the tab bars above that the window gives
+way to: its top strip keeps, of the outer band, only the rows from that edge
+down."
   (let ((total (rings-width style))
         (bands (ring-bands style focused-p)))
     (when (and (plusp total) (has-area-p rect))
@@ -290,9 +292,9 @@ top strip keeps, of the outer band, only the rows from that edge down."
 items: per window, in plan order, the :top, :bottom, :left and :right strips.
 SIZE-OF maps a window to the (values width height) its client reports; FOCUSED
 is the focused window or nil; BARS are the placed bars of PLAN. The style is
-the plan's. A window whose border box top lies in the outer band below a tab
-bar of a container holding it gives way. The window PLAN-ZOOM-OF calls
-fullscreen has none."
+the plan's. A window whose border box top lies above the lower edge of a tab
+bar of a container holding it gives way: it starts at the lowest such lower
+edge. The window PLAN-ZOOM-OF calls fullscreen has none."
   (let ((style (plan-style plan)))
     (when style
       (loop for (window . placement) in (plan-windows plan)
@@ -301,7 +303,7 @@ fullscreen has none."
               append (window-ring-strips
                       window rect style (eq window focused) size-of
                       (giving-way-edge window (rect-y (border-box rect style))
-                                       bars style))))))
+                                       bars))))))
 
 ;;; Shadows. A float casts a shadow down and to the right, so it reads as lying
 ;;; above the tiles even when its rings match theirs. A shadow layer at offset

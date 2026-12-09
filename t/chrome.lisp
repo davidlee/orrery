@@ -369,11 +369,6 @@ transparent unfocused."
 ;;; #x222222ff. Tabs, (fill text): focused (#xfa0000ff #xfb0000ff), active
 ;;; (#x00a000ff #x00b000ff), inactive (#x0000a0ff #x0000b0ff).
 
-(defun barred-plan (form &key history (area *wide-area*)
-                           (style (barred-style)))
-  "The plan of the tree literal FORM in AREA under STYLE."
-  (evaluated-plan form :area area :history history :style style))
-
 (defun title-of (window)
   "The label of WINDOW: \"title of \" and its name."
   (format nil "title of ~(~A~)" window))
@@ -569,7 +564,55 @@ in COLUMN."
                  (:fill 488 2 2 1 #x222222ff))
                (strip-picture plan 'a :top :focused 'c)))))
 
-;;; Giving way is for descendants whose top lies in the outer band
+;;; Giving way is for descendants that a bar holding them reaches below
+
+(test a-window-under-a-dropped-bar-gives-way-to-the-dropped-bars-lower-edge
+  ;; The outer reserve is 20 high and the inner one 1: the outer bar is
+  ;; (5 5) 990 x 22, lower edge 27; the inner bar's first row is 20 + 5 = 25,
+  ;; above 27, so it drops 2 to y 27 and keeps its lower edge, 20 + 5 + 1 + 5
+  ;; + 2 = 28: (5 27) 990 x 1. b's border box is (5 26 990 569), first row
+  ;; 26; both bars hold b and both boxes reach below 26, so b gives way to
+  ;; the lowest edge, 28. Its top strip, planned (5 26 990 3), keeps only row
+  ;; 2 (screen 28): the inner ring's run, and the outer ring's legs.
+  (let* ((style (barred-style))
+         (plan (barred-plan *dropped-bar-tree* :history '(b) :style style)))
+    (is (equal '(((:bar 1) (:screen 5 5) 990 22)
+                 ((:bar 2) (:screen 5 27) 990 1))
+               (chrome-geometry (bars-of plan))))
+    (is (equal '(5 26 990 569) (border-box-form plan 'b style)))
+    (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 2 2 1 #x222222ff)
+                 (:fill 988 2 2 1 #x222222ff))
+               (strip-picture plan 'b :top)))
+    ;; The defect pinned as geometry: cut to 27 the strip's outer ring run
+    ;; keeps its row 1, screen 27, and shares it with the dropped bar's box;
+    ;; cut to 28 nothing the strip keeps reaches that row.
+    (let ((bar (second (placed-bars plan)))
+          (top-strip (find '(:ring b :top) (strips-of plan)
+                           :key #'chrome-item-key :test #'equal)))
+      (is (equal '(5 27 990 1) (placed-bar-box bar)))
+      (is (null (some (lambda (rect)
+                        (rects-intersect-p rect (placed-bar-box bar)))
+                      (screen-fill-rects plan top-strip)))))
+    ;; and no two fills of different visible items share a pixel
+    (is (null (fill-overlap-defect
+               plan
+               (visible-chrome
+                plan (desired-chrome plan (reported-sizes plan)
+                                     #'title-of nil nil)))))))
+
+(test a-cut-above-a-dropped-bars-top-leaves-no-row-unpainted
+  ;; In column 500 the outer bar paints rows 5 to 26, the dropped bar row 27,
+  ;; and b's inner ring its top strip's last row, 28: no row between the
+  ;; outer bar's top and that ring is unpainted (ASM-005). These are the
+  ;; first rows the column covers, in order; what lies below the cut follows.
+  (let* ((plan (barred-plan *dropped-bar-tree* :history '(b)
+                            :style (barred-style)))
+         (chrome (desired-chrome plan (reported-sizes plan) #'title-of nil nil))
+         (rects (loop for item in (visible-chrome plan chrome)
+                      append (screen-fill-rects plan item)))
+         (expected (loop for row from 5 to 28 collect row)))
+    (is (equal expected
+               (subseq (rows-covered rects 500) 0 (length expected))))))
 
 (test a-window-outside-the-bars-container-does-not-give-way
   ;; The tabbed pane is (0 0 500 600): reserve (0 0 500 20), seam 25, bar
@@ -613,8 +656,7 @@ in COLUMN."
   ;; b's border top 26; its top strip starts at screen 26, so the outer ring's
   ;; run keeps only strip row 1 (screen 27); the legs and inner ring are below.
   (let* ((style (barred-style))
-         (plan (barred-plan '(tabbed () (share-v () (a 1) (b 999)))
-                            :style style)))
+         (plan (barred-plan *sliver-tile-tree* :style style)))
     (is (equal '(5 26 990 569) (border-box-form plan 'b style)))
     (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 1 990 1 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))

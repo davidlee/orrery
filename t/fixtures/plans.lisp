@@ -36,6 +36,29 @@ less than WIDTH by HEIGHT: a zero origin and that extent (IMP-091)."
 (defparameter *wide-area* (rect 0 0 1000 600)
   "The area of the leaf step's worked case.")
 
+(defun barred-plan (form &key history (area *wide-area*)
+                           (style (barred-style)))
+  "The plan of the tree literal FORM in AREA under STYLE."
+  (evaluated-plan form :area area :history history :style style))
+
+;;; The give-way exemplars (DEC-224, DEC-225, ASM-005): named once, read by the
+;;; pure chrome tests and by the overlap property.
+
+(defparameter *dropped-bar-tree* '(tabbed () (tabbed (:bar-height 1) b c))
+  "A bar dropped by the bar above it, a window under both, and a cut above the
+inner bar's top: its reserve is 1 high, so its bar's first row is above the
+outer bar's lower edge and it gives way. B, the active window, has its first
+row above the dropped bar's top.")
+
+(defparameter *sliver-tile-tree* '(tabbed () (share-v () (a 1) (b 999)))
+  "ISS-006's 1-px tile: a's tile has no area, so b's first row starts inside
+the bar's outer band.")
+
+(defun give-way-exemplar-plans ()
+  "The plans of the give-way exemplars under barred-style, b most recent."
+  (mapcar (lambda (form) (barred-plan form :history '(b)))
+          (list *dropped-bar-tree* *sliver-tile-tree*)))
+
 (defun border-box-form (plan window style)
   "The border box of WINDOW in PLAN under STYLE as (x y width height)."
   (rect-form (border-box (placement-rect (plan-placement plan window)) style)))
@@ -197,3 +220,24 @@ The strip ends at 1620, so the camera ranges over 0..640.")
 (defun strip-plan (&optional (form *strip*) history (style (strip-style)))
   "The rule plan of FORM in *STRIP-AREA* under STYLE, STRIP-STYLE by default."
   (evaluated-plan form :history history :area *strip-area* :style style))
+
+(defun rects-intersect-p (one other)
+  "True when the (x y width height) rects ONE and OTHER share a pixel."
+  (destructuring-bind (x y width height) one
+    (destructuring-bind (other-x other-y other-width other-height) other
+      (and (< x (+ other-x other-width)) (< other-x (+ x width))
+           (< y (+ other-y other-height)) (< other-y (+ y height))))))
+
+(defun fill-overlap-defect (plan items)
+  "NIL, or (KEY RECT OTHER-KEY OTHER-RECT) for the first two :fill steps of
+different ITEMS in PLAN, in screen coordinates, that share a pixel."
+  (let ((fills (loop for item in items
+                     append (loop for rect in (screen-fill-rects plan item)
+                                  collect (cons item rect)))))
+    (loop for (one . later) on fills
+          thereis (loop for other in later
+                        when (and (not (eq (car one) (car other)))
+                                  (rects-intersect-p (cdr one) (cdr other)))
+                          return (list (chrome-item-key (car one)) (cdr one)
+                                       (chrome-item-key (car other))
+                                       (cdr other))))))

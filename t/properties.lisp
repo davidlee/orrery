@@ -1026,27 +1026,6 @@ height of 4 to 40, random tab colours and a font of size 0 to 14."
                     :tab-inactive (random-colour-pair)
                     :font-family "Sans" :font-size (random-between 0 14))))))
 
-(defun rects-intersect-p (one other)
-  "True when the (x y width height) rects ONE and OTHER share a pixel."
-  (destructuring-bind (x y width height) one
-    (destructuring-bind (other-x other-y other-width other-height) other
-      (and (< x (+ other-x other-width)) (< other-x (+ x width))
-           (< y (+ other-y other-height)) (< other-y (+ y height))))))
-
-(defun fill-overlap-defect (plan items)
-  "NIL, or (KEY RECT OTHER-KEY OTHER-RECT) for the first two :fill steps of
-different ITEMS in PLAN, in screen coordinates, that share a pixel."
-  (let ((fills (loop for item in items
-                     append (loop for rect in (screen-fill-rects plan item)
-                                  collect (cons item rect)))))
-    (loop for (one . later) on fills
-          thereis (loop for other in later
-                        when (and (not (eq (car one) (car other)))
-                                  (rects-intersect-p (cdr one) (cdr other)))
-                          return (list (chrome-item-key (car one)) (cdr one)
-                                       (chrome-item-key (car other))
-                                       (cdr other))))))
-
 (defun some-bar-dropped-p (plan)
   "True when a tab bar of PLAN starts below its reserve's top plus the gap's
 first share: it gave way to a bar above it."
