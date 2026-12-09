@@ -1,0 +1,42 @@
+memory_uid = "mem_01a25cd0923570c2a218a365d0a0da58"
+memory_key = "mem.pattern.doctrine.vt-keyword-vs-accepted-decision"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A plan VT keyword can mandate testing what an accepted decision forbids"
+summary = "Retire the criterion by plan amendment; satisfying it would break the decision."
+created = "2026-12-09"
+updated = "2026-12-09"
+
+[scope]
+paths = []
+globs = []
+commands = ["doctrine slice verify-vt"]
+tags = ["audit", "verify-vt", "plan"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "47a9e12cfb14b064a61e32c9c31843b7756a84de"
+ref_name = ""
+checkout_state_id = "419cce4cea968be95ed3d265cf0ab2963e6173fc3d08dc5e831386b14f25d529"
+base_commit = "23e9181b0b64e21feda278b3b5f0f87ffcc18e06"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

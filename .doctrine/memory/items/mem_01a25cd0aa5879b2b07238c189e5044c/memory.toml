@@ -1,0 +1,42 @@
+memory_uid = "mem_01a25cd0aa5879b2b07238c189e5044c"
+memory_key = "mem.pattern.orrery.green-model-vs-the-picture"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A model-green chrome change is not evidence the picture is right: draw it, then have it looked at"
+summary = "Oracles prove invariants, not the picture; the human's look is the witness, and drawing the geometry early settles it."
+created = "2026-12-09"
+updated = "2026-12-09"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["chrome", "verification", "prototype"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "47a9e12cfb14b064a61e32c9c31843b7756a84de"
+ref_name = ""
+checkout_state_id = "14555f2be8a77d6e699a8872356a46601ad01c3a797a3dd35bb84b4b1963cfc7"
+base_commit = "23e9181b0b64e21feda278b3b5f0f87ffcc18e06"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+

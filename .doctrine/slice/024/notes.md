@@ -608,3 +608,41 @@ Coverage note: with the give-way relation unreachable among tiled bars, two
 tests carry it — the float exemplar's cut and one chrome ring test. Mutating
 `giving-way-edge` to nil fails exactly those (5 assertions) and nothing else;
 mutating `bar-box` to overlap its neighbour fails the seam oracle 52 times.
+
+## Harvest
+<!-- single-copy: updated in place each harvest; ids only, never restated content -->
+fresh-as-of: 2026-12-10 · audit-handover · 23e9181b
+
+### Produced
+- PHASE-01..07 done — bars in the model, chrome paints them, a bar per window,
+  shared tab bars, the accordion, the press, and the flush picture the user read
+  (`702e78e0..23e9181b`; per-phase boundary rows on `dispatch/024`)
+- DEC-240 — an accordion child with a zero-height display keeps its bar as a strip
+- DEC-241 — a bar paints its reserve; tile and item are different rects, and an
+  item's rect includes its own bar
+- `bars.svg` — the geometry figure, the artefact the user's readings corrected
+- `[selector]` rows for every path the slice touched (PHASE-07)
+- RV-109, RV-110 (design, inquisition) closed; RV-111, RV-112 (implementation,
+  code review) — repairs landed and re-reviewed
+- gate 12455 checks / 0 failures, lint 0 (POL-001), `just perturb` green (POL-002)
+
+### Learned
+- mem.pattern.orrery.green-model-vs-the-picture — oracles prove invariants, not
+  the picture; the human's look is the witness, and an early figure settles
+  geometry that prose cannot
+- mem.pattern.doctrine.vt-keyword-vs-accepted-decision — a VT keyword can mandate
+  testing what an accepted DEC forbids; retire the clause, do not satisfy it
+- mem.pattern.doctrine.late-completed-flip-rebinds-delta — why PHASE-06 needed
+  its recorded delta rewritten
+
+### Open
+- QUE-014 — where a ring meets an adjacent bar: under it or over it
+- give-way among tiled bars is unreachable; the design's equal-subject row and
+  its verification row still describe a cut that flush bars cannot produce
+- a folded *container*'s strip names a window directional focus cannot reach
+  (clicking it works) — backlog candidate, not minted
+- PHASE-02 VT-2 — keyword `bar-seam`; the behaviour is pinned under another name
+- PHASE-07 VT-5 — keyword `default-style`; DEC-048 forbids the test, so the
+  clause needs retiring by plan amendment (user's ruling)
+- the tab separator's colour and the 1px border's position inside a shared tab
+  bar are implementation choices the design does not name
