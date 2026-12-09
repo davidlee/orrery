@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 232
+slug = "child-bar-keeps-child-identity-through-folding"
+title = "A child bar keeps the child's identity through folding"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A tabbed container inside an accordion can simultaneously have a child bar of the accordion and its own shared tab bar. Keys drive reconciliation and must distinguish the two surfaces."
+choice = "Keep the existing shared tab bar key based on container id. Use a distinct child-bar key of the bar kind for a title or folded strip, typed by subject kind and keyed by the child's stamped container id or the window's live identity. Clip each painted box to its published tile. Paint and raise bars in the plan list order."
+alternatives = ["Include the parent identity in the child-bar key, retiring and recreating the surface when the child is reparented"]
+rationale = "The child bar persists when the same subject changes between title and folded strip. The nested shared tab bar retains its separate identity and lifetime."
+consequences = ["Use key constructors and readers for identity checks.", "Exercise a nested tabbed child: its two bars coexist when open, folding retires the shared tab bar, and the surviving child bar keeps its surface.", "The same subject that is reparented can keep its child bar while the bar is continuously desired."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"

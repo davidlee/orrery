@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 231
+slug = "rule-placement-can-request-child-bar"
+title = "A rule placement can request a child bar"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-230 gives published bars one plan list. Accordion must designate each title or folded strip at the same time as it places the child. Tabbed reserves a shared bar before calling its rule."
+choice = "A rule placement can request a title bar on its child's tile or designate the whole tile as a folded strip. Evaluation carves the title before leaf insets or nested evaluation. A folded strip takes its tile and hides the child subtree. Tabbed retains the container reserve input for its shared bar. Both inputs publish through the same plan list."
+alternatives = ["Return a second list of bar requests next to the placements"]
+rationale = "The placement carries the request on the tile it affects. Evaluation has the style and owns the split. Tabbed retains its existing reserve contract for the shared bar."
+consequences = ["The same placement capability is available to config rules. Ordinary opt-in titles are supplied centrally by evaluation.", "The four-argument rule call stays in place. Accordion opts into a style-derived default for :strip-height in its params for the call. Explicit values including zero take precedence. Evaluation leaves the stored params alone.", "The fold clamp and zero-height behaviour belong to inq-6."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"

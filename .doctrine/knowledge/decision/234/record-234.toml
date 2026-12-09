@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 234
+slug = "folded-strips-activate-through-named-shell-surface"
+title = "Folded strips activate through their named shell surface"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "River dispatches shell_surface_interaction to the surface its input-region hit test selected. The event carries the shell surface but neither coordinates nor input source. The separate pointer position may describe the mouse during a touch interaction."
+choice = "Keep the same screen origin and River shell role as the child folds or opens. Carry the input region as chrome item data. A folded strip accepts input across its placed box and ordinary bars and outlines have empty regions. Resolve the named live surface during manage, using the focus target selected alongside the strip caption. Focus it through the existing click path when the rendered cell is still current and the target is live in the represented subtree."
+alternatives = ["Require pointer-position containment as well as matching the named shell surface"]
+rationale = "One surface names one target. River has already resolved geometry and z-order. A pointer-position gate can reject a valid interaction when the pointer and touch positions differ."
+consequences = ["Apply region changes on creation or redraw in the same surface commit as the buffer. A region-only change must be reconciled, and changed target metadata must be recorded even if the pictures are equal. Pure moves with the same local region need no new region.", "Correct the scope's last-pointer-position premise. Keep the unbound-button compositor probe, including an active window +N label and no blank seam, and the recorded keyboard-only fallback.", "Use rendered live item data and the current cell/tree validity checks rather than selecting from a later plan at stale coordinates."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"

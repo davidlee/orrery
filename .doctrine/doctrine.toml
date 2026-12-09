@@ -42,4 +42,7 @@ reach = "local"
 [priority]
 
 [priority.coefficients]
-risk = 0.2
+risk = 0.1
+
+[priority.tag_coefficients]
+next = 5.0

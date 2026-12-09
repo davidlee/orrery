@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 233
+slug = "bar-give-way-follows-subject-and-subtree"
+title = "Bar give-way follows the subject and its subtree"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-224 cuts paint to the lowest matching lower edge. A folded strip belongs to its own child, and that strip may be below an open sibling. A parent's title bar and a nested shared tab bar can refer to the same child container."
+choice = "Use the greatest lower edge among placed bars whose subject is the item or is a container that contains the item, and whose lower edge is strictly below the item's first painted row. A bar considers only earlier placed bars. Window rings consider the placed bar list. Tiled shadow cuts still use every placed bar box under DEC-229."
+alternatives = ["Publish an explicit coverage list per bar during evaluation"]
+rationale = "The subject already allocates ownership. Equality lets a title bar cut its own child container's nested tab bar. The subject boundary prevents a lower folded sibling from cutting the open child's rings."
+consequences = ["Amend the holder relation in DEC-224. Give-way tests exercise both equality and sibling exclusion with the painted rectangles.", "Focus colour uses the bar subject and its subtree to determine whether the bar represents the focused window."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"

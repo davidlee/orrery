@@ -1,0 +1,195 @@
+id    = 105
+slug  = "adversarial-design-review-bar-model-accordion-press"
+title = "Adversarial design review: bar model, accordion, press"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "adversarial-reviewer"
+responder = "drafter"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """Read design.md end to end (sec-01 to sec-07) against the slice scope's eight objectives, DEC-230 through DEC-239, ADR-002/003/004/005, the research artefact and its raw river thread, and the shipped code. Verified as sound: every path in sec-07's file table exists; the v0 strip cap in the config is floor(height / (count + 1)), matching sec-03; the legacy restart pair is genuinely ("ORRERY" "ACCORDION") because init.lisp does (in-package #:orrery), and encode-rule stores (package-name symbol); bars are raised before floats in the shipped order (src/model/chrome.lisp:668-676), which is what sec-05 claims; accordion is absent from rules-without-reserve today, which is why the generator question in F-4 is live. Five findings raised: one coverage gap (DEC-239 absent), two on the press (witness conflation, and an over-stated risk that invites a cut against evidence the slice holds), two minor (generator fixture route, primary-seat observable)."""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Second pass: verification of the premises F-2 and F-3 rest on, read in river's source and in this tree rather than taken from research/raw/river-press.md.
+
+Confirmed: Scene.at documents and applies surface input regions (Scene.zig:95-104); a press in .passthrough mode with no accepting surface falls through to ignore and clearFocus with no delivery (Cursor.zig:496-519); a matching pointer binding fires first and returns before any hit test (Cursor.zig:478-492); no unmodified pointer binding ships — the default table has only Super+MouseLeft and Super+MouseRight (src/commands/commands.lisp:1060-1061), so I withdraw my own doubt about that citation, which I had failed to match by grepping for BTN_ rather than the MouseLeft spelling.
+
+Confirmed for F-2's feasibility: the virtual pointer manager is created by river (InputManager.zig:37,51,64,92) and its global is visible to any client holding no security context — globalFilter returns true for unsandboxed clients and applies allow/block lists only to sandboxed ones, with user-configurable lists still TODO (Server.zig:308-332). Injection is therefore permitted, though nothing on this box can perform it yet: the vendored cl-wayland-client carries no virtual-pointer binding and no wlr-protocols XML was found. So automating the press costs an XML and a generated binding, which is the cost F-2 should be read as pricing.
+
+New: F-6, the latched last-wins interaction slot, which sec-05's "queue" wording obscures."""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-024"
+
+[[finding]]
+id = "F-1"
+status = "withdrawn"
+severity = "major"
+title = "DEC-239 (non-tab bar face colours) is not represented in the drafting at all"
+detail = """
+Scope §5 requires title bars and folded strips to "have their own focused, active and inactive fill/text pairs (DEC-239)", and §8 lists "colour selection" among the fixed cases that must be pinned. DEC-239 chose the mechanism: three fill/text pairs per bar kind on the same immutable style; focus within the subject selects focused, the enclosing layout's active child without focus selects active, everything else inactive; a folded strip uses inactive; an eligible maximised title represents the active window.
+
+The design has no counterpart. sec-02 "Rules and published bars" and sec-03 "Accordion geometry and ordinary titles" describe captions, heights, clamping and eligibility, and never mention a face, a fill or a text colour; a search for "colour" across design.md returns only unrelated sentences. sec-06's evidence table has a row for geometry, layout limits, ordinary titles, state transitions, applier and compositor, and no colour row.
+
+Consequence: an implementer following design.md draws every title bar and folded strip with one face, and the slice closes without the behaviour DEC-239 decides and the scope demands.
+
+Required: name the style's new pairs, say which existing resolution selects the state (the shipped tab colouring already resolves focused/active/inactive per child in src/model/chrome.lisp:482-490, so the child bars can reuse that decision rather than invent a second one), and add the colour row to sec-06 covering a folded strip (inactive), an open title that is active, one that is focused, and the maximised title representing the active window."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = """Withdrawn as stale, not as answered. I raised this against revision 42; the drafting has since gained a "Title and folded-strip colours" subsection in sec-03 and a "Face colours" row in sec-06 (revision 49), which is exactly the coverage the finding demanded. Checked the new text against the code rather than taking it at face value: the pairs are validated and copied through the existing constructor path (src/model/style.lisp:144-176), the state table matches DEC-239's three conditions and names the maximised title, and "Seed both sets with the same shipped palette" is buildable because src/wm/cell.lisp:35-48 does ship a palette (:tab-focused "#d79921"/"#282828" and its siblings). Nothing left to dispose."""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "The press witness is described as two incompatible things: a live compositor demonstration and a case in the headless suite"
+detail = """
+sec-05: "A live compositor witness must press the strip labelled active window +N with an unbound button and see the child expand without a blank seam." sec-06: "One bare-button press hits the actual rendered active window +N strip, expands the labelled child, and leaves the seam filled. Keep this case with the existing headless chrome harness."
+
+The headless harness cannot produce that press. t/chrome-headless.lisp:1-9 is "Chrome on a real river connection", witnessed through a request record it observes; it injects no pointer, and a search for pointer, button or interaction in that file finds nothing. So the case as written cannot run there, and the live witness is a person at a compositor.
+
+Meanwhile the press is likely automatable. river implements wlr-virtual-pointer-v1 (river/river/InputManager.zig, river/river/Server.zig), which injects button events at a coordinate through the same input path a device takes; a virtual pointer would drive the whole chain in the existing harness and settle delivery empirically rather than by argument.
+
+Required: pick one and say which. Either a synthetic injection case in the suite, naming the client that binds the virtual pointer (and the fallback if the Lisp Wayland client cannot), or a human-observed demonstration recorded as a by-human criterion outside the suite. Leaving both is how this criterion quietly becomes a manual click nobody performs."""
+disposition = "design-wrong"
+route = "review"
+response = "Sections 5–6 now specify one automated headless River case. Reuse with-virtual-pointer and click-at in t/fixtures/pointer.lisp, the same Lisp Wayland client already exercised by t/pointer-headless.lisp. The case waits for the render containing the strip, records the actual shell role named by River, checks focus and expansion, and reads seam coverage from the new frame's submitted fills. No additional manual press or framebuffer capture is part of this requirement."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "Sections 5–6 now specify one automated headless River case. Reuse with-virtual-pointer and click-at in t/fixtures/pointer.lisp, the same Lisp Wayland client already exercised by t/pointer-headless.lisp. The case waits for the render containing the strip, records the actual shell role named by River, checks focus and expansion, and reads seam coverage from the new frame's submitted fills. No additional manual press or framebuffer capture is part of this requirement."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = '"Open evidence is the compositor delivery probe" contradicts the research and invites an unnecessary scope cut'
+detail = """
+sec-07 closes with "Open evidence is the compositor delivery probe. The scope's keyboard-only fallback is the disposition if that probe fails."
+
+That risk is retired. research/raw/river-press.md read river's source: the only hit test is the scene's interactive tree, which honours surface input regions (Scene.zig:96-101); a point accepted by nothing yields the ignore branch and no interaction at all (Cursor.zig:498-519); the interaction names the shell surface and is emitted only when no pointer binding matched (Cursor.zig:478-492). The design already specifies the two things delivery needs — a region covering the placed box (sec-05) and bars raised above tiled clients, which the shipped order gives (src/model/chrome.lisp:668-676 raises bars, then the floats above them).
+
+One precondition is unguarded and belongs in the design rather than in the probe: a pointer binding matching only a button swallows the press globally and delivers it nowhere (Cursor.zig:548-556). orrery ships just one pointer binding, Super+MouseLeft (src/commands/commands.lisp:1060), so a bare left press is free today — but nothing pins that, and a user config adding an unmodified BTN_LEFT binding would make every strip dead with no diagnostic.
+
+Required: drop "open evidence"; state the invariant that no unmodified pointer binding may shadow a bar press and add the check that holds it; and let the closing witness be the demonstration in the previous finding, not a gate on the model. A fallback that discards the press because a probe "might" fail would cut scope against evidence the slice already holds."""
+disposition = "design-wrong"
+route = "review"
+response = "Sections 5 and 7 and scope objective 4 now treat River's hit-test and shell-event path as established by source and the headless case as implementation verification. Cursor.zig:478–499 applies pointer bindings before the scene hit test. The witness sets an empty root keymap and asserts bare MouseLeft is unbound after reconciliation. The shipped keymap already uses Super+MouseLeft. An explicit custom match continues to take precedence under River. Only a demonstrated compositor incompatibility with a correctly committed, unobscured region and unbound press can invoke the accepted DEC-234 fallback. Diagnose a failed witness first."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "Sections 5 and 7 and scope objective 4 now treat River's hit-test and shell-event path as established by source and the headless case as implementation verification. Cursor.zig:478–499 applies pointer bindings before the scene hit test. The witness sets an empty root keymap and asserts bare MouseLeft is unbound after reconciliation. The shipped keymap already uses Super+MouseLeft. An explicit custom match continues to take precedence under River. Only a demonstrated compositor incompatibility with a correctly committed, unobscured region and unbound press can invoke the accepted DEC-234 fallback. Diagnose a failed witness first."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "sec-06 promises allocated oracle samples for accordion but not how accordion reaches the generator, and the obvious route widens four other suites"
+detail = """
+sec-06: "Extend chrome-fills-do-not-overlap within its current trial count. Allocate existing samples to accordion trees and ordinary-title styles."
+
+The generator draws its rules from a shared fixture: t/properties.lisp:101 gen-tree-literal takes :rules defaulting to rules-without-reserve, and two more sites draw a random rule from the same helper (t/properties.lisp:214, t/properties.lisp:226); t/rules.lisp:361 iterates it too. t/fixtures/rules.lisp:5 defines *built-in-rules* as '(share-h share-v master-stack overlay tabbed) with the docstring "All five built-in rules", and rules-without-reserve (l.9) is remove-if rule-reserve over it.
+
+So accordion reaches the oracle only by changing that list, which silently changes the input space of four other suites and falsifies the list's own docstring and count. STD-003 asks for one helper per idea.
+
+Required: name the fixture decision in sec-06 — either a dedicated rule set for the bar oracle, or an explicit widening of *built-in-rules* with the four other call sites and their trial budgets acknowledged."""
+disposition = "design-wrong"
+route = "review"
+response = "Section 6 specifies passing a local rule set to the existing gen-tree-literal :rules argument in t/properties.lisp:101 and :1134. Only the overlap oracle adds accordion to its generated input set. Keep the shared baseline fixture membership and rules-without-reserve callers intact, document the fixture's baseline role, and retain the existing trial budget and separate generated coverage guards."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "Section 6 specifies passing a local rule set to the existing gen-tree-literal :rules argument in t/properties.lisp:101 and :1134. Only the overlap oracle adds accordion to its generated input set. Keep the shared baseline fixture membership and rules-without-reserve callers intact, document the fixture's baseline role, and retain the existing trial budget and separate generated coverage guards."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = '"Require the current primary seat" has no stated observable'
+detail = """
+sec-05: "For expansion, require the current primary seat, the item's source cell still being current, and a live window still belonging to the represented subject in that cell."
+
+The other two clauses name a refusal. This one does not say what happens to a press from a seat that is not primary, and if orrery holds a single river_seat_v1 (src/wm/seat.lisp) the condition can never fire, so it reads as a guard that proves nothing. DEC-008 keeps focus histories per seat while the shown layout follows the primary seat, so the behaviour is a real choice: a secondary seat's press either does nothing or focuses for that seat without changing the shown plan.
+
+Required: state the behaviour as an observable in sec-06's applier row, or drop the clause."""
+disposition = "design-wrong"
+route = "review"
+response = "Section 5 states that a secondary-seat strip interaction changes neither seat's focus history nor the open child. Section 6 requires a two-seat unit check with the same eligible strip and primary interaction as the positive control. src/river/river.lisp:49 appends each announced seat and src/wm/seat.lisp:142 selects the first live one. t/seat.lisp:792 already models primary and secondary seats in a unit fixture."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "Section 5 states that a secondary-seat strip interaction changes neither seat's focus history nor the open child. Section 6 requires a two-seat unit check with the same eligible strip and primary interaction as the positive control. src/river/river.lisp:49 appends each announced seat and src/wm/seat.lisp:142 selects the first live one. t/seat.lisp:792 already models primary and secondary seats in a unit fixture."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = """sec-05's "queue the action for manage" assumes a queue River does not have: the interaction slot is latched and last-wins"""
+detail = """
+Verified against river's source, not the research note. seat.interact assigns seat.wm_scheduled.interaction outright, with no test for one already pending (river/river/Seat.zig:766-775); the manage step reads that slot (Seat.zig:879) and clears it (Seat.zig:988). One interaction per seat per manage sequence, and the later one overwrites the earlier. Touch and button presses write the same slot, so by the time orrery sees it a touch and a press are indistinguishable.
+
+sec-05 says "Queue the action for manage as other River seat callbacks do", and "Each strip has one target". Read together, that invites a design that queues presses and honours both, when River carries one. The behaviour to pin is the opposite: two presses inside one manage sequence expand the later strip and leave the earlier one alone.
+
+Required: say the WM reads the latched interaction while managing — there is nothing to queue upstream — and add the two-presses case, plus touch-as-press, to the applier row in sec-06."""
+disposition = "design-wrong"
+route = "review"
+response = "Section 5 now states River holds one latched interaction per seat (Seat.zig:766-775, read at 879, cleared at 988); a later hit or a touch overwrites the slot, so nothing upstream is a queue. The WM records the latest named surface per seat and acts on it during manage; a second event before manage replaces the first, and the handler reads no pointer position or button state. Section 6's applier row adds two cases: two strip events for one seat before manage expand the later strip and leave the earlier folded; a strip event with no preceding pointer motion or button (as touch delivers it) expands its child. Also from F-2 follow-up: sections 5 and 7 name the one build change the headless witness needs, adding fixtures/pointer to the chrome-headless component in orrery.asd. The virtual-pointer binding already exists (t/fixtures/pointer.lisp; virtual-pointer-reaches-the-wm passes), so the raiser's note that injection needs a new binding does not hold."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "Section 5 now states River holds one latched interaction per seat (Seat.zig:766-775, read at 879, cleared at 988); a later hit or a touch overwrites the slot, so nothing upstream is a queue. The WM records the latest named surface per seat and acts on it during manage; a second event before manage replaces the first, and the handler reads no pointer position or button state. Section 6's applier row adds two cases: two strip events for one seat before manage expand the later strip and leave the earlier folded; a strip event with no preceding pointer motion or button (as touch delivers it) expands its child. Also from F-2 follow-up: sections 5 and 7 name the one build change the headless witness needs, adding fixtures/pointer to the chrome-headless component in orrery.asd. The virtual-pointer binding already exists (t/fixtures/pointer.lisp; virtual-pointer-reaches-the-wm passes), so the raiser's note that injection needs a new binding does not hold."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

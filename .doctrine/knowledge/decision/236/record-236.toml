@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 236
+slug = "maximisation-preserves-eligible-title-fullscreen-clears-bars"
+title = "Maximisation preserves an eligible title and fullscreen clears bars"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-230 publishes bars alongside the other plan geometry. The camera translates that geometry, and show-zoom replaces the normal arrangement. V0 saved the accordion under ORRERY in the user's config."
+choice = "Translate every published bar's tile bounds and reserve with the camera. On maximisation, carve a fresh title for the actual window from the maximised bounds before leaf insets if an ordinary or accordion child title in the normal plan represents it directly or through its open group. A shared tab row alone does not qualify. Fullscreen publishes no bars. Re-evaluate the normal bars on leaving zoom."
+alternatives = ["Give every maximised window a title regardless of its normal layout"]
+rationale = "Zoom keeps an existing title policy while allocating from the new geometry. The fullscreen exception applies to all bars. Restoring the published list from normal evaluation avoids retaining stale rectangles."
+consequences = ["Load a literal v0 snapshot with the saved name pair (ORRERY ACCORDION), legacy fold params and no config definition. Verify the restored built-in identity and folded plan, rather than relying on a new round trip.", "DEC-034 continues to govern overlay and tabbed size stability. Expanding a folded accordion child can resize it.", "Exercise camera-translated bars, maximised layout with and without a qualifying title, and fullscreen with no bars."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"

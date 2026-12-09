@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 235
+slug = "accordion-clamps-bars-to-leave-room-for-open-child"
+title = "Accordion clamps bars to leave room for the open child"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The prototype's cap reserved room for the open tile before it acquired a title bar. At 100 pixels and ten children, 9-pixel strips leave 19 pixels open; a 9-pixel title and 14 pixels of vertical leaf insets can hide the open client."
+choice = "Accordion places one child bar per child in vertical tree order, folded siblings above and below the open child. Strip height comes from explicit :strip-height or the style default. Clamp positive heights to leave room for the open title and at least one client row after normal vertical leaf insets. If no folded strip would have painted area, show the active child in the full tile without accordion bars, keeping siblings reachable in keyboard tree order. Explicit zero uses share-v without accordion bars."
+alternatives = ["Keep the prototype clamp unchanged, even when the open title and insets use the remaining client area"]
+rationale = "The bars and open content must coexist. The short-layout fallback keeps the active child usable when there is insufficient room for visible strips."
+consequences = ["Keep the one-child accordion container. Its child gets the full tile with one title bar when it fits, and no fold.", "Continue loading v0 :fold :hide and :fold :slice params, both using the chrome strip while hiding the folded subtree. Retire the clipped client preview deliberately to satisfy objective 2.", "Test the 100-pixel witness, explicit zero, and the one-child title surviving normalisation."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"

@@ -60,11 +60,9 @@ re-deriving them:
   Three of its inferences are premises here: (1) *the plan must publish
   container geometry, not windows alone*; (2) *chrome lifecycle needs a stable
   container id, because trees are immutable values and `eq` keys break on every
-  edit* — that is now IMP-058's landing; (3) *`river_shell_surface_v1` gets
-  `shell_surface_interaction`, so a press on chrome is reachable, and carries
-  no coordinates, so it must be resolved from the last pointer position* —
-  objective 4. Do not re-enumerate the drawing mechanisms; the prototype's
-  notes already do.
+  edit* — that is now IMP-058's landing; (3) *River can report an interaction
+  with chrome*. DEC-234 uses the shell surface named by that event since the
+  compositor already tested its input region.
 
 ## Scope & Objectives
 
@@ -74,50 +72,65 @@ re-deriving them:
    from the bands alone. A band is bound to **that child's own tile and
    subtree**, never to an enclosing container's, and enclosing bands are placed
    before the bands inside them (the notes' band-ordering rule; DEC-229's cut
-   list is depth-bearing for the same reason).
+   list is depth-bearing for the same reason). Evaluation publishes one ordered
+   bar list (DEC-230). The same child key follows a title through folding and
+   a shared tab bar keeps its own key (DEC-232). DEC-233 scopes give-way to the
+   bar's subject and subtree. DEC-235 defines the exceptions for explicit zero
+   height and a tile too short to paint usable strips.
 2. **The band is an evaluation, not paint over client pixels.** A folded
    child's band takes its tile and hides the client subtree; an ordinary title
    band is split from the child's tile **before** the leaf insets or a nested
-   rule run, so `chrome-fills-do-not-overlap` cannot pass while a bar covers
-   client pixels (the notes' amendment 1).
+   rule run (DEC-231). Verify that the bar clears the client clip as well as
+   checking chrome fill overlap (DEC-238).
 3. **`accordion` ships as a built-in rule**: in `src/model/builtin-rules.lisp`
    beside `overlay` and `tabbed`, in `*rules*` after `tabbed`, reachable
    through `set-rule` and `cycle-rule`, with its traits keyed by symbol
-   (DEC-039). Params keep v0's meaning: the strip height (`:strip-height`, else
-   `style-bar-height` via `tab-reserve`, DEC-036) and the fold presentation.
-   The config copy in the user's `init.lisp` is retired in the same landing.
+   (DEC-039). `:strip-height` overrides the style's bar height. DEC-235 loads
+   both v0 `:fold` values and gives both the same chrome strip with the child
+   subtree hidden. The config copy in the user's `init.lisp` is retired in
+   the same landing.
 4. **A press on a strip expands its child — proven before the unit is kept.**
-   A folded child is an invisible placement and `plan-neighbour` keeps only
-   visible entries (DEC-027), so a press is the *only* route to a named folded
-   child; the keyboard route is `focus-next`/`focus-previous` over history.
-   Prove one action: press a strip, its child expands, no blank seam is left
-   behind — including a strip labelled `active window +N`. `research/research.md`
-   says the mechanism exists: river routes unbound buttons to the surface with
-   pointer focus, `river_seat_v1.shell_surface_interaction` needs no `wl_seat`
-   binding and carries no coordinates, so the point is read from
-   `seat-pointer-position`. The cost is a *second* chrome-surface kind, because
-   today every `:screen` item gets an empty input region and two tests pin that.
-   If a probe shows river will not route a press to a region orrery set, the
-   slice lands **keyboard-only**, the click story stays with IMP-067/117/118,
-   and that fallback is recorded as a scope cut rather than discovered later.
-5. **Nothing else changes shape.** A per-context opt-in supplies ordinary title
-   bars centrally, so `master-stack`, `share-h`, `share-v` and `overlay` emit
-   today's placements unchanged. `chrome-fills-do-not-overlap` and the shadow
-   oracle stay green on the shipped seed and under perturbation.
+   Directional focus follows visible entries (DEC-027). The keyboard route to
+   folded children is `focus-next` and `focus-previous` in tree order. A press
+   on the strip labelled `active window +N` must expand its child without a
+   blank seam. The placed strip has an input region on its existing shell
+   surface. River reports the surface it hit through
+   `river_seat_v1.shell_surface_interaction`. Use the target associated with
+   that live surface (DEC-234).
+   Run this witness against headless River with the existing virtual pointer
+   and an unbound left button. Prove focus and expansion, and check the seam
+   against the submitted fills. A failed test is a defect to diagnose. If
+   River demonstrably cannot route an unbound press to the correctly
+   committed, unobscured region, record a **keyboard-only** scope cut and
+   leave press delivery with IMP-067, IMP-117 and IMP-118.
+5. **Ordinary title bars are opt-in.** A global style setting, off by default,
+   supplies ordinary title bars in evaluation. `master-stack`, `share-h`,
+   `share-v` and `overlay` keep emitting the same placements. Use the effective
+   layout style at evaluation so future settings can inherit across global and
+   narrower scopes. Explicit rule requests take precedence for the tile. The
+   shared tab row supplies its immediate active window's title. Ordinary
+   titles apply to visible tiled windows (DEC-237). Title bars and folded
+   strips have their own focused, active and inactive fill/text pairs
+   (DEC-239). A general inheritance mechanism is future work.
+   `chrome-fills-do-not-overlap` and the shadow oracle stay green on the shipped
+   seed and under perturbation.
 6. **The transitions that replace geometry.** Camera movement carries bands
-   with the plan; a zoomed cell gives a maximised band fresh geometry at the
-   maximised bounds rather than none; fullscreen emits no bands (DEC-146); and a
-   snapshot written by v0 (`("ORRERY" "ACCORDION")`) loads against the built-in
-   symbol it now names.
-7. **One child collapses.** A single-child container gives the whole rect with
-   one band over it and no fold, as v0's `:transparent-p` gave for free.
+   with the plan. Maximisation gives an eligible title fresh geometry at the
+   maximised bounds. Fullscreen emits no bars (DEC-146, DEC-236). A snapshot
+   written by v0 (`("ORRERY" "ACCORDION")`) loads against the built-in symbol.
+7. **One child keeps its title.** A single-child accordion keeps its container,
+   gives its child the whole tile with one title bar when it fits, and does not
+   fold (DEC-235).
+8. **Verification earns its runtime.** Exercise both new bar forms within the
+   existing generated trial budget. Use fixed cases to pin visibility, surface
+   identity, clipping, colour selection, zoom and v0 restore. Use the
+   headless River case for the actual press and rendered result. Compare matched
+   before and after suite timings and keep added runtime only where it proves
+   distinct behaviour
+   (DEC-238). The default-perturbation run remains required (POL-002).
 
-Left to design, and named so the design does not treat them as given: the band
-shape (a list of reserves on the entry versus bars placed per child); whether
-one trait produces both `tabbed` and per-child bands; exactly what "one child
-collapses" means; the DEC-034 line; and the noun — *band* is already a ring's
-word in PRD-002 (`ring`, `ring-bands`, `outer-band`), so the design picks
-between a *bar* with one *tab* and a *strip* per child.
+The design calls these surfaces *bars*. An open child has a *title bar*. A
+folded child has a *folded strip*. The shared `tabbed` bar holds tabs.
 
 ## Non-Goals
 
@@ -145,3 +158,7 @@ between a *bar* with one *tab* and a *strip* per child.
 ## Summary
 
 ## Follow-Ups
+
+- Settings that inherit across global, context, cell and container scopes.
+  The per-context title control proposed in IMP-116 remains a candidate for
+  that work (DEC-237).

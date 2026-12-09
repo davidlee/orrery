@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 237
+slug = "ordinary-title-bars-use-global-default-for-this-slice"
+title = "Ordinary title bars use a global default for this slice"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-116 proposed a per-context opt-in. The user prefers a global setting for SL-024 and wants to leave room for settings to inherit across levels in future."
+choice = "Use a global, default-off ordinary-title setting for this slice, routed into pure evaluation through the effective style selected at the plan-input boundary. Treat the global setting as the sole source of the effective value today. Keep setting resolution at that boundary so future global, context, cell or container settings can inherit without the renderer consulting mutable configuration."
+alternatives = ["Persist a boolean on each context now", "Add per-context style overrides or a general inheritance mechanism now"]
+rationale = "The slice needs one opt-in. A single default supplies that policy while preserving a seam for later inheritance."
+consequences = ["Default ordinary titles apply to eligible visible tiled windows. An explicit rule request for the tile takes precedence. The shared tab row supplies the title of an immediate active window child; a nested layout's leaves are considered at their own level. Floats receive no ordinary title.", "The global setting uses the existing style configuration path. The option adds no field to the restart-state context or rule params. Explicit accordion bars are independent of the ordinary-title setting.", "Qualification of the policy boundary is deliberate. This slice does not define a general cascade or its eventual precedence order."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 238
+slug = "prove-bar-behaviour-within-existing-test-budget"
+title = "Prove bar behaviour within the existing test budget"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The existing overlap property covers tabbed bars. It can pass when a new bar is missing or when it covers client pixels. The user approved generated coverage with the condition that each added second earn its keep."
+choice = "Exercise ordinary titles and folded strips within the existing property trial budget, with separate generated coverage checks. Use small shared fixtures for visible strip order and presence, nested bar identities and give-way, client clip exclusion, compact layouts, zoom and literal v0 restore. Keep passive input checks and exercise the same live surface across a region change. Demonstrate one bare press on a rendered active window +N strip with no blank seam."
+alternatives = ["Leave generated coverage on existing layouts and cover the feature only with fixed fixtures and the live press check"]
+rationale = "Generated inputs expose nested and cramped shapes. Fast model and applier fixtures cover deterministically what a fill-overlap property cannot see. The compositor case earns its cost by proving River delivery and the rendered outcome."
+consequences = ["Replace samples or reuse their existing setup before adding trials. Keep tests that need a compositor to its actual delivery and rendering contract and wait on observed state. Do not add dedicated sleeps or repeat the same proof in multiple suites.", "Compare matched before and after timings for affected unit and integration suites. Attribute and justify a measured runtime increase by the distinct regression it catches, or reduce its cost. Use the existing suite timing and attribution tools.", "Retain DEC-034 size-stability coverage for overlay and tabbed. Keep the required default-perturbation run."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"

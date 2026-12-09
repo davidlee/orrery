@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 230
+slug = "plan-publishes-one-ordered-list-of-bars"
+title = "The plan publishes one ordered list of bars"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Accordion publishes several child bars, including bars whose child subtree is hidden. Maximisation publishes a fresh title bar even though all normal container entries are hidden."
+choice = "Publish one ordered, immutable list of bars on the plan. Each bar records its subject, tile bounds and reserved rect. Emit each container's bars in child order before nested bars. Camera translation moves the geometry. The shown plan replaces the list for maximisation and clears it for fullscreen."
+alternatives = ["An ordered list attached to each container entry, with a separate publication path for maximisation"]
+rationale = "Layout evaluation and zoom publish through one field, and chrome can consume it in order. A folded child's bar is available independently of that child's visibility."
+consequences = ["The plan and its copy path carry the list. The renderer and hit testing can read the published bars.", "ADR-004 and SPEC-002 need the published plan contract revised.", "The rule-facing request for bar space is decided separately in inq-2."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"

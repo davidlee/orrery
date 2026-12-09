@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 239
+slug = "non-tab-bars-have-independent-state-colours"
+title = "Non-tab bars have independent focused, active and inactive colours"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-09"
+updated = "2026-12-09"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-040 defines focused, active and inactive tab colour pairs. SL-024 adds title bars and folded strips, whose faces must be independently configurable."
+choice = "Give ordinary and accordion title bars and folded strips their own focused, active and inactive fill/text pairs on the same immutable style. Focus within the subject selects focused; the enclosing layout's active child without focus selects active; other subjects select inactive. A folded strip uses inactive. An eligible maximised title represents the active window."
+alternatives = ["Use the tab colour pairs for all bar faces"]
+rationale = "The shared chrome renderer can draw the same face in both cases while each bar family reads a separate set of colour pairs."
+consequences = ["Use :bar-focused, :bar-active and :bar-inactive via the existing make-style, style-with and set-style path. Validate and copy each pair as for tab colours; nil omits the face. Initialize shipped bar pairs separately from the tab pairs, using the same starting palette.", "Bar pairs apply to fill and text. The font, rings, geometry, focus policy and input region retain their existing inputs.", "Use distinct palettes in existing pure style and chrome fixtures to prove independent choices and state mapping. No additional compositor case or property trials."]
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-024"
