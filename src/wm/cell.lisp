@@ -22,7 +22,7 @@
 ;; the calls below free of undefined-function warnings.
 (declaim (ftype (function (t t) t) floating-box))
 
-(defvar *rules* '(master-stack share-h share-v overlay tabbed)
+(defvar *rules* '(master-stack share-h share-v overlay tabbed accordion)
   "The rules CYCLE-RULE steps through, in order; each names a function that
 supplies a layout. A new cell's root container takes the first.")
 

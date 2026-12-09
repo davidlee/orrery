@@ -350,13 +350,33 @@ reserve; invalid-placements when the result cannot be used."
           (error 'invalid-placements :rule (container-rule container)))
         (values reserve content)))))
 
-(defun rule-placements (container rect active)
+(defun params-over (params defaults)
+  "PARAMS with every key of DEFAULTS that PARAMS lacks: PARAMS wins key by key,
+and the result keeps PARAMS' own key order."
+  (append params
+          (loop for tail on defaults by #'cddr
+                for key = (first tail)
+                unless (loop for (own nil) on params by #'cddr
+                             thereis (eq own key))
+                  append (list key (second tail)))))
+
+(defun rule-call-params (container style)
+  "The params CONTAINER's rule is called with: those its rule derives from the
+effective STYLE, under the container's own, which win key by key. The
+container's stored params are never changed."
+  (let ((derived (rule-style-params (container-rule container))))
+    (if derived
+        (params-over (rule-params container) (funcall derived style))
+        (rule-params container))))
+
+(defun rule-placements (container rect active style)
   "The rule of CONTAINER applied to its children in RECT with ACTIVE as the
 active child, checked as a whole: one sendable placement per child, else
-invalid-placements."
+invalid-placements. The rule is called with the params the evaluator derives for
+it from STYLE, which the container's own override."
   (let* ((children (container-children container))
          (placements (funcall (container-rule container) children
-                              (rule-params container) rect active)))
+                              (rule-call-params container style) rect active)))
     (unless (valid-placements-p placements children)
       (error 'invalid-placements :rule (container-rule container)))
     placements))
@@ -472,7 +492,7 @@ a rule's or a reserve's result cannot be used."
                              (loop for child in (container-children container)
                                    for placed in (rule-placements container
                                                                   layout-rect
-                                                                  active)
+                                                                  active style)
                                    for child-visible = (and inner-visible
                                                             (placement-visible-p
                                                              placed))

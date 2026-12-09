@@ -3,8 +3,9 @@
 (in-package #:orrery/tests)
 
 (defparameter *built-in-rules* '(share-h share-v master-stack overlay tabbed)
-  "All five built-in rules. Subsets are functions of it, so a new rule reaches
-them all.")
+  "The baseline rules, the five the shipped set held before the accordion.
+Subsets are functions of it, so a new rule reaches them all; kept fixed so a
+rule added later does not widen the baseline corpus the oracle draws from.")
 
 (defun rules-without-reserve ()
   "The built-in rules that declare no reserve."

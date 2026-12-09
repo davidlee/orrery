@@ -61,7 +61,10 @@ handlers answering the four direction questions, or are nil for the default.
 MIRROR names the function (container to container) that mirrors a container of
 this rule, or is nil for CONTAINER-MIRRORED. RESERVE names the function (params
 rect style) -> (values reserve content) that cuts a reserve from the
-container's rect, or is nil for none."
+container's rect, or is nil for none. STYLE-PARAMS names the function
+\(style) -> plist that derives the rule's call-local layout parameters from the
+effective style, or is nil for none: the container's own params win key by
+key."
   (axis nil :read-only t)
   (transparent-p nil :read-only t)
   (root-only-p nil :read-only t)
@@ -70,7 +73,8 @@ container's rect, or is nil for none."
   (beside nil :read-only t)
   (entry nil :read-only t)
   (mirror nil :read-only t)
-  (reserve nil :read-only t))
+  (reserve nil :read-only t)
+  (style-params nil :read-only t))
 
 (defun rule-traits (rule)
   "The traits declared for the symbol RULE; the defaults when none were."
@@ -87,6 +91,11 @@ container's rect, or is nil for none."
 (defun rule-root-only-p (rule)
   "True when the symbol RULE may be applied only at a cell's root."
   (rule-traits-root-only-p (rule-traits rule)))
+
+(defun rule-style-params (rule)
+  "The name of the function of the symbol RULE that derives its call-local
+layout parameters from the effective style, or nil for none."
+  (rule-traits-style-params (rule-traits rule)))
 
 (defun rule-reserve (rule)
   "The name of the reserve function of the symbol RULE, or nil for none."

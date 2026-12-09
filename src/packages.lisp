@@ -51,8 +51,9 @@ caller-owned memory, shared memory, and statx."))
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
-   #:rule-traits-reserve #:rule-traits-root-only-p
+   #:rule-traits-reserve #:rule-traits-root-only-p #:rule-traits-style-params
    #:rule-axis #:rule-mirror #:rule-handler #:rule-reserve #:rule-root-only-p
+   #:rule-style-params
    ;; sides
    #:axis-step #:side-rule #:side-ordered
    ;; direction handlers, by name
@@ -87,6 +88,7 @@ caller-owned memory, shared memory, and statx."))
    #:unwrap-selection #:selected-item #:selection-of #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
+   #:accordion #:accordion-params #:accordion-move-edge #:params-over
    #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge
@@ -102,6 +104,7 @@ caller-owned memory, shared memory, and statx."))
    #:plan #:make-plan #:plan-windows #:plan-containers #:plan-style
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-camera
    #:plan-bars #:bar-kind #:bar-subject #:bar-bounds #:bar-reserve #:bar-active-p
+   #:bar-request-kind #:bar-request-height
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:floating-tile #:moved-box
@@ -481,7 +484,8 @@ mailbox and gate locks."))
    #:*switcher-keymap* #:*passthrough-keymap*
    #:split-mode #:group-mode #:resize-mode #:shape-mode
    ;; rules
-   #:share-h #:run-h #:share-v #:master-stack #:overlay #:tabbed #:placement
+   #:share-h #:run-h #:share-v #:master-stack #:overlay #:tabbed #:accordion
+   #:placement
    #:rule-params #:rule-params-key #:container-with-rule-params
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
    #:rule-traits #:make-rule-traits #:rule-traits-axis

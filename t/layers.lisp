@@ -224,7 +224,7 @@ reference in a higher layer's file, and files directly under src/, are not."
     last-context attach-orphans pick-orphan current-context find-context
     swap-context-next swap-context-previous prompt-rename-context pick-command
     context-new-window-policy
-    share-h run-h share-v master-stack overlay tabbed placement
+    share-h run-h share-v master-stack overlay tabbed accordion placement
     rect rect-x rect-y rect-width rect-height
     split-weighted rule-traits make-rule-traits
     rule-traits-axis rule-traits-transparent-p rule-traits-move-edge

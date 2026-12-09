@@ -46,6 +46,22 @@ for the duration as the rule function of RESULT-FN."
   (is-plan '((a 10 20 60 60) (b 70 20 60 60))
            (evaluated-plan '(share-h () a b))))
 
+(test the-evaluator-calls-a-rule-with-the-params-its-style-derives
+  ;; the accordion's strips take the style's bar height, and the open child's
+  ;; title is theirs to match; *tile* is 120 by 60
+  (let* ((plan (evaluated-plan '(accordion () a b c) :style (barred-style)))
+         (bars (plan-bars plan)))
+    (is (equal '(:title :strip :strip) (mapcar #'bar-kind bars)))
+    (is (equal '((10 20 120 14) (10 52 120 14) (10 66 120 14))
+               (mapcar (lambda (bar) (rect-form (bar-reserve bar))) bars))))
+  ;; a container's own :strip-height wins over the style's bar height
+  (let* ((plan (evaluated-plan '(accordion (:strip-height 12) a b c)
+                               :style (barred-style)))
+         (bars (plan-bars plan)))
+    (is (equal '(:title :strip :strip) (mapcar #'bar-kind bars)))
+    (is (equal '((10 20 120 12) (10 56 120 12) (10 68 120 12))
+               (mapcar (lambda (bar) (rect-form (bar-reserve bar))) bars)))))
+
 (test evaluation-places-a-nested-tree
   ;; the inner share-v is the second child's tile (70 20 60 60), split in two
   ;; heights of 30.

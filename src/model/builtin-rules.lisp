@@ -157,6 +157,122 @@ bar height, and at most as high as RECT."
             (rect (rect-x rect) (+ (rect-y rect) bar) (rect-width rect)
                   (- (rect-height rect) bar)))))
 
+;;; accordion
+
+(defun accordion-params (style)
+  "The accordion's layout parameters, derived from STYLE: a strip as tall as the
+style's bar height, the least height an open child needs for one client row
+after the leaf insets, and the least strip height that still paints a bar. A
+container's own params win over these key by key."
+  (multiple-value-bind (before after) (gap-shares style)
+    (list :strip-height (style-bar-height style)
+          :open-min (+ 1 before after (* 2 (reserved-width style)))
+          :strip-min (1+ (+ before after)))))
+
+(defun accordion-strip (params rect count)
+  "The strip height the accordion uses in RECT for COUNT children: :strip-height
+from PARAMS, capped so one strip fits each of the child shares (v0's floor of
+the height over one more than the count) and so the open child keeps its title
+and OPEN-MIN for its content."
+  (let ((height (rect-height rect)))
+    (min (getf params :strip-height 0)
+         (floor height (1+ count))
+         (floor (- height (getf params :open-min 0)) count))))
+
+(defun accordion-strip-paints-p (params strip)
+  "True when STRIP is a height whose bar still paints: at least STRIP-MIN."
+  (<= (getf params :strip-min 1) strip))
+
+(defun accordion-open-height (rect count strip)
+  "The height the open child keeps in RECT once COUNT-1 strips of STRIP are cut
+for its folded siblings."
+  (- (rect-height rect) (* (1- count) strip)))
+
+(defun accordion-usable-p (params rect count strip)
+  "True when STRIP paints a bar and the open child keeps OPEN-MIN under it."
+  (and (plusp strip)
+       (accordion-strip-paints-p params strip)
+       (<= (getf params :open-min 1) (accordion-open-height rect count strip))))
+
+(defun concertina (children index strip rect)
+  "CHILDREN in RECT around the child at INDEX: STRIP-high folded tiles above and
+below it, the open child between them carrying a title STRIP high over the
+rest. The siblings before the open child hang from RECT's top edge and those
+after it from its bottom, so neither end drifts."
+  (let* ((count (length children))
+         (x (rect-x rect))
+         (top (rect-y rect))
+         (across (rect-width rect))
+         (bottom (+ top (rect-height rect)))
+         (open (accordion-open-height rect count strip)))
+    (loop for child in children
+          for i from 0
+          collect (cond ((= i index)
+                         (placement (rect x (+ top (* i strip)) across open)
+                                    t (title-request strip)))
+                        ((< i index)
+                         (placement (rect x (+ top (* i strip)) across strip)
+                                    t (folded-request)))
+                        (t (placement (rect x (- bottom (* (- count i) strip))
+                                            across strip)
+                                      t (folded-request)))))))
+
+(defun accordion-single (params rect)
+  "The placement of an accordion's only child in RECT: RECT with a title when
+the title leaves the child a client row, else RECT whole."
+  (let ((strip (getf params :strip-height 0)))
+    (placement rect t
+               (when (and (plusp strip)
+                          (accordion-strip-paints-p params strip)
+                          (<= (getf params :open-min 1)
+                              (- (rect-height rect) strip)))
+                 (title-request strip)))))
+
+(defun accordion-whole (children index rect)
+  "Placements when no strip would paint: the open child takes RECT and the
+others are hidden, each still placed so the tree-order focus commands reach
+it."
+  (loop for child in children
+        for i from 0
+        collect (if (= i index) (placement rect t) (placement rect nil))))
+
+(defun accordion (children params rect active)
+  "Place CHILDREN in RECT as a concertina around ACTIVE: a STRIP-high folded
+strip for each child it folds, above ACTIVE before it and below after, and a
+title of the same height on ACTIVE, which takes the rest. PARAMS supplies
+:strip-height, :open-min and :strip-min, from the style unless the container
+says otherwise. An explicit :strip-height of zero, or none, shares RECT equally
+and asks for no bars; a height that paints no strip, or leaves ACTIVE less than
+OPEN-MIN, gives the whole of RECT to ACTIVE and no bars; a single child takes
+RECT and a title when it fits. The container is kept at one child, so the rule
+and its identity survive a second child's arrival."
+  (let* ((count (length children))
+         (index (or (position active children :test #'eq) 0))
+         (strip (and (plusp (getf params :strip-height 0))
+                     (accordion-strip params rect count))))
+    (cond ((not (plusp (getf params :strip-height 0)))
+           (share-v children params rect active))
+          ((<= count 1) (list (accordion-single params rect)))
+          ((accordion-usable-p params rect count strip)
+           (concertina children index strip rect))
+          (t (accordion-whole children index rect)))))
+
+(defun accordion-outer-edge-p (container child edge)
+  "True when EDGE of CHILD is an outer edge of CONTAINER, the accordion's own
+side rather than a fold boundary between two of its children."
+  (let ((children (container-children container)))
+    (or (member edge '(:left :right))
+        (and (eq edge :top) (eq child (first children)))
+        (and (eq edge :bottom) (eq child (car (last children)))))))
+
+(defun accordion-move-edge (container child edge delta)
+  "The edge-move handler of accordion: a fold boundary between children has no
+weight to trade, so it is held as it is; an outer edge belongs to the enclosing
+layout, so it passes."
+  (declare (ignore delta))
+  (unless (accordion-outer-edge-p container child edge)
+    container))
+
 ;;; traits
 
 (setf (rule-traits 'share-h)
@@ -171,6 +287,10 @@ bar height, and at most as high as RECT."
       (make-rule-traits)
       (rule-traits 'tabbed)
       (make-rule-traits :reserve 'tab-reserve)
+      (rule-traits 'accordion)
+      (make-rule-traits :axis :vertical
+                        :move-edge 'accordion-move-edge
+                        :style-params 'accordion-params)
       (rule-traits 'run-h)
       (make-rule-traits :axis :horizontal :root-only-p t
                         :move-edge 'run-move-edge))

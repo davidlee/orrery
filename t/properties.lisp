@@ -1011,6 +1011,33 @@ children has a different active child in AFTER than in BEFORE."
         (is (plusp switches)
             "no trial switched the active tab of a tabbed container with two or more children")))))
 
+;;; An accordion's activation resizes the newly open client
+
+(test accordion-activation-resizes-the-newly-open-client
+  ;; DEC-034 leaves the accordion out: its open child takes what the strips
+  ;; leave, so a change of active child changes what the plan proposes
+  (let* ((tree (stamped '(accordion () a b c)))
+         ;; a bar height with no gap and no rings, so a strip is a plain band
+         (style (test-style :bar-height 20))
+         (first-open (evaluate tree *tile* '(a) style))
+         (second-open (evaluate tree *tile* '(b) style)))
+    (flet ((reserves (plan)
+             (mapcar (lambda (bar)
+                       (list (bar-kind bar) (rect-form (bar-reserve bar))))
+                     (plan-bars plan))))
+      ;; *tile* is 120 by 60: three strips cap at 15, so the open child keeps 30
+      (is (equal '((:title (10 20 120 15)) (:strip (10 50 120 15))
+                   (:strip (10 65 120 15)))
+                 (reserves first-open)))
+      (is (equal '((:strip (10 20 120 15)) (:title (10 35 120 15))
+                   (:strip (10 65 120 15)))
+                 (reserves second-open))))
+    ;; the open child's content, under its own title
+    (is (equal '(10 35 120 15) (placement-form (plan-placement first-open 'a))))
+    (is (equal '(10 50 120 15) (placement-form (plan-placement second-open 'b))))
+    (is (not (equal (arrange-operations first-open)
+                    (arrange-operations second-open))))))
+
 ;;; Chrome fills of different items do not overlap
 
 (defun random-colour-pair ()
@@ -1084,7 +1111,11 @@ band."
   ;; share a pixel, bar the layers of one window's shadow, which stack
   (with-fixed-random-state
     (with-centred-reach ()
-      (let ((plans-with-bars 0)
+      ;; the oracle-local rule set: the baseline corpus plus the accordion,
+      ;; whose strips are the second source of bars
+      (let ((rules (append *built-in-rules* '(accordion)))
+            (plans-with-bars 0)
+            (folded-strip-count 0)
             (plans-with-shadows 0)
             (plans-with-giving-way 0)
             (plans-with-top-inside-band 0)
@@ -1103,6 +1134,8 @@ band."
                                                     (chrome-key-kind
                                                      (chrome-item-key item))))
                        (incf plans-with-bars)
+                       (when (find :strip (plan-bars plan) :key #'bar-kind)
+                         (incf folded-strip-count))
                        (when (window-top-under-bar-p plan #'top-on-seam-p)
                          (incf plans-with-giving-way))
                        (when (window-top-under-bar-p plan #'top-inside-band-p)
@@ -1128,7 +1161,7 @@ band."
           ;; thrown before its layers grow it.
           (let ((orrery.model::*shadow-offset*
                   (list (random-between 0 6) (random-between 0 6))))
-            (for-all ((form (gen-tree-literal :rules *built-in-rules*
+            (for-all ((form (gen-tree-literal :rules rules
                                               :weight #'sliver-weight))
                       (area (gen-area))
                       (style (gen-chrome-style))
@@ -1139,6 +1172,8 @@ band."
                        (format nil "the tree ~S in ~S under ~S, history ~S"
                                form area style history))))))
         (is (plusp plans-with-bars) "no plan drew a tab bar")
+        (is (plusp folded-strip-count)
+            "no plan drew a folded strip")
         (is (plusp plans-with-shadows) "no plan drew a shadow")
         (is (plusp plans-with-giving-way)
             "no plan had a window under a bar's seam")
