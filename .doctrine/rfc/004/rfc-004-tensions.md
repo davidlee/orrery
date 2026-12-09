@@ -400,6 +400,18 @@ for admission rules; no predicate algebra.
 
 ## T7 — What is the test strategy's next increment?
 
+**Closed 2026-12-09 (user: "agree").** Three increments and two deferrals.
+(1) Fault injection lands inside IMP-123 and IMP-124, as their tests: a rule
+that fails on demand, one shared fixture. (2) A totality property, no
+operation signals for any generated tree and subject, containers included:
+IMP-125. (3) There-and-back properties lifted from the example tests:
+IMP-126, ranked below IMP-125. (4) Transcript replay is deferred until the
+protocol surface is what is changing. (5) Mutation testing is deferred with no
+trigger. Kind: path; it ranks work and claims nothing about an ideal test
+strategy. Killed on evidence: "defer fault injection" (T5 closed) and "a
+harness slice first" (the two items carry it). The text below is kept as the
+record of how it was argued.
+
 The review's table is a better map than RFC-004's, with one correction: the
 middle band is partly built. `t/fixtures/wm.lisp` supplies compositor stand-ins
 and five headless suites drive the real `wm/` code. Reach properties are already
@@ -843,7 +855,7 @@ All ten are coupled except T4, and the couplings decide the sitting:
   before anything derives membership.
 - **T4 independently; closed 2026-12-09.** It is about existing code, needs no new mechanism, and is
   the one tension a reviewer can settle by enumeration alone.
-- **T7 anytime, T8 after IMP-105.**
+- **T7 closed 2026-12-09; T8 after IMP-105.**
 
 Nothing here is a plan. Each tension closes when an argument on evidence kills
 its alternatives; a tie is a signal to gather evidence, not to prefer the
