@@ -34,8 +34,12 @@ the pinned context or for whichever context sits in the pad slot.
   back within the context, or to its focused tile — the same rule as a pad
   closing (`RSK-001`'s class).
 - **Hiding is not closing.** The pad slot keeps its context, the pinned context
-  stays pinned, and re-showing needs no re-selection; showing a pad sets the
-  flag true.
+  stays pinned, and re-showing needs no re-selection; `show-pad` sets the flag
+  true.
+- **Who writes the flag** (user, 2026-12-10): pinning sets it, because a pin
+  that is not visible is not a pin; putting a window on a pad does not, because
+  a pad is often a stash. The toggles here are for the case where the layer is
+  already the one you want, and for putting it away without emptying it.
 - `REQ-038`'s completeness and `PRD-001`'s reachability: a window in a hidden
   layer is neither an orphan nor shown. Reuse `IMP-114`'s wording — the argument
   is inherited, not copied.

@@ -1,0 +1,29 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 243
+slug = "a-commands-toggle-is-sugar-over-a-query-and-a-setter-never-the-inverse"
+title = "A command's toggle is sugar over a query and a setter, never the inverse"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The command surface is the product's UX: config binds commands and docs show them, so the names and shapes on offer are what humans and LLMs imitate (PRD-003 keeps policy in config). The primitives today are toggles: `toggle-floating-in-context` forces a composition to ask `floating-entry` first and branch; `cycle-rule` and `toggle-maximized` are the same shape. Raised by the user, 2026-12-10, while scoping the overlay commands (IMP-129, IMP-130)."
+choice = "Every mutating command has a query and a setter as its primitives, and a toggle, where wanted, is composed from them: `(defun toggle-x (..) (set-x .. (not (x-p ..))))`. A toggle is never the primitive from which a setter or a query has to be derived. Where the choice is one of several, the setter takes the value rather than cycling it."
+alternatives = ["Keep toggles as primitives and derive queries (status quo)", "Ship only toggles, and let config read the state before composing", "Give every command an explicit boolean argument and no toggle name at all"]
+rationale = "A toggle is always writable from a setter, and a setter from a toggle only by first reading the state the caller wanted to avoid reading. That read is what makes composites verbose and what pushes them toward internals. The split also names what each thing is: a setter is a primitive, a toggle is a UI affordance, and a query is the read half both need — which the control socket and `:through` queries (IMP-081, IMP-083) want anyway. Stated as a rule because it will not be arrived at by default."
+consequences = ["IMP-129 takes its rule from here instead of arguing it", "Existing toggles (`toggle-floating`, `toggle-floating-in-context`, `toggle-maximized`, `cycle-rule`) are demotion candidates, case by case, not by a sweep", "IMP-130 inventories the surface against this rule", "A setter's parameters name the state it sets (`flag`, `rule`), so call sites read as assignments"]
+decided_by = "user (RFC-003 review, 2026-12-10)"
+decided_on = "2026-12-10"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)

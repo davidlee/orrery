@@ -1,0 +1,46 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 130
+slug = "the-command-surface-as-ux-a-design-exercise-over-every-shipped-command"
+title = "The command surface as UX: a design exercise over every shipped command"
+kind = "improvement"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = ["area:commands", "area:config"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "DEC-243"
+
+[[relation]]
+label = "related"
+target = "IMP-129"
+
+[[relation]]
+label = "related"
+target = "PRD-003"
+
+[[relation]]
+label = "related"
+target = "DEC-223"
+
+[[relation]]
+label = "related"
+target = "IMP-081"
+
+[[relation]]
+label = "related"
+target = "IMP-083"

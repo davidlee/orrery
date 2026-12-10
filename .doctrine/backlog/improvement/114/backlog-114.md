@@ -33,6 +33,10 @@ display
   saying whether it is drawn. This item carries the flag as an input to the
   composed plan (always true until IMP-127 ships the toggles); hiding is not
   closing, so the pad slot keeps its context.
+- **Pinning sets the flag; sending to a pad does not** (user, 2026-12-10): a pin
+  that is not visible is not a pin, while a pad is often a stash. So `pin`
+  writes slot and flag, `send-to-pad` writes the slot alone, and `show-pad` is
+  the command that writes the flag.
 - The user's test: what survives a workspace switch and a pad swap is pinned;
   what survives a workspace switch only is a pad; the rest is floating.
 

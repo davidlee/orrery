@@ -14,14 +14,17 @@ the reaches say what the API should be.
 
 - **`toggle-floating-in-context` is a toggle**, so every composition must first
   ask `(floating-entry (cell-floating cell) window)` and branch —
-  `(if (floating …) (move …) (progn (toggle …) (move …)))`. A setter,
-  `(set-floating-in-context window context flag)`, removes the branch, and the
-  toggle becomes its `(not flag)` wrapper. The setter's hard half is choosing
-  the tree position when tiling (the seat's entry position), which is why the
-  shape waits for the prototype rather than being guessed now.
-- **Layer visibility is set, not toggled** (`IMP-127`): one
-  `(set-layer-visible layer flag)`, or three thin commands, reads the same way
-  once the flag exists.
+  `(if (floating …) (move …) (progn (toggle …) (move …)))`. Per `DEC-243`, the
+  primitives become a query and a setter: `(set-floating-in-context window
+  context flag)` and a predicate, with the toggle as their sugar. The setter's
+  hard half is choosing the tree position when tiling (the seat's entry
+  position), which is why the shape waits for the prototype rather than being
+  guessed now.
+- **Layer visibility is set, not toggled** (`IMP-127`, `DEC-243`):
+  `(set-layer-visible layer flag)` plus a predicate, with the toggle as sugar.
+- **Whole-surface questions belong to `IMP-130`**: this item resolves the
+  overlay commands only, and takes its shape from `DEC-243` rather than
+  re-arguing it.
 - **Each `orrery::` reach in the config marks a gap**: a missing extension point
   (`DEC-223`) or a promotion candidate. The list is an output of the prototype,
   not a guess made before it.
