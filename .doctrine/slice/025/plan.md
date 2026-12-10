@@ -39,9 +39,14 @@ follows the table:
   all of which take their answer from DEC-095's guarantee, and none of which can
   be reached today with a NIL answer.
 - PHASE-04 — subject may be a window from elsewhere: `click-focus`'s click and
-  `edit-float-box`'s `WINDOW`. These are the only two whose refusal is
-  observable while one context is shown, and they are the only behaviour change
-  the slice makes.
+  `edit-float-box`'s `WINDOW`. They are the slice's only behaviour change, and
+  the honest way to state it is narrower than the design's first phrasing:
+  `click-focus`'s refusal is reachable from a click, but `edit-float-box`'s is
+  not reachable from any command while one context is shown — its two callers,
+  `stretch-float` and `nudge-float`, are both entered only under a
+  `float-focused-p` that has just asked the focus's own cell. So the guard earns
+  its place as the helper's contract (a NIL cell would reach `floating-box`'s
+  cell-blind setter) and the test states the helper's behaviour, not a command's.
 
 Two phases, not one, because they prove different things. PHASE-03's exit is
 "the site pattern holds and nothing moved", PHASE-04's is "the refusal is real,
@@ -55,9 +60,11 @@ conflict waiting to happen.
 
 ## Why closure is its own phase
 
-Three of the design's obligations are not code and cannot be satisfied by the
-compiler: the census over prose, SPEC-001 (outside a worker's landing scope),
-and the user's config. Leaving them to whichever phase happened to pass nearby
+Two of the design's obligations are not code and cannot be satisfied by the
+compiler here: the census over prose, and SPEC-001 (outside a worker's landing
+scope, so it lands beside the phase on entry). The config the design puts with
+the phase that lands the rename, and PHASE-01 does. Leaving them to whichever
+phase happened to pass nearby
 would leave the slice green with a live binding document still naming a retired
 symbol — which is exactly what a review pass found at revision 50.
 
@@ -97,8 +104,24 @@ and running it earlier would only re-run it.
   one direction only. If PHASE-03's read finds an extra caller that already has
   a cell, the honest answer is to pass it, not to widen the helper again.
 - **The config edit is reported, not proved.** STD-001 forbids a test reading
-  the user's config, so PHASE-05's `EX-3` is a human-visible report rather than
-  a gate. That is the only obligation in the plan that no instrument checks.
+  the user's config, so PHASE-01's `EX-6` (the edit, in the phase that lands the
+  rename, as `design.md:559` says) and PHASE-05's `EX-3` (the read-back) are
+  human-visible reports rather than gates. That is the only obligation in the
+  plan that no instrument checks.
+- **The symbol prints uppercase.** `CURRENT-CELL` survives a lowercase sweep at
+  `src/wm/wm.lisp:562`, `t/cell.lisp:245` and `t/properties.lisp:2282`, so the
+  census is `grep -rin` and the spelling-only diff normalises case-insensitively.
+  A case-sensitive instrument would pass the whole slice and leave three stale
+  names, and would fail the one repair that fixes them.
+- **`t/layers.lisp` holds the facade's exact export set.** `facade-exports-public-api`
+  asserts ORRERY's external symbols are *exactly* `*facade-exports*`, so any
+  phase that adds an export must name it there or `just gate` reddens with
+  "unexpected ORRERY exports". PHASE-02 carries that edit. The repo has been
+  bitten by this before (review-049, review-053, review-083).
+- **One stale citation the plan inherits.** `design.md:156` cites `window-cells`
+  at `src/wm/context.lisp:104`; the `defun` is at `:105`. The design is locked,
+  so this is recorded for reconcile rather than edited now; no exit criterion
+  depends on it.
 
 ## A note on the `VT` rows that name source files
 

@@ -469,8 +469,8 @@ source = { section = "sec-06", heading = "Files the design commits to" }
 quote = '''
 | `~/.config/orrery/init.lisp:29` | one occurrence and the docstring wording beside it. The phase that lands the rename makes the change and reports it; the config is the user's, and nothing else in it changes |
 '''
-satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
-how = "EX-3 makes the edit and reports it; EX-1 includes the file in the census, read by hand because no test may touch it (STD-001)."
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "PHASE-01 makes the edit and reports it, because the design puts it in the phase that lands the rename; PHASE-05 reads it back and includes the file in the census, by hand, since no test may touch it (STD-001)."
 verdict = "weak"
 note = "Reported, not proved: STD-001 forbids a test reading the user's config, so no instrument checks this row beyond the human-visible report."
 
@@ -510,6 +510,10 @@ proves = ["PHASE-01/EX-1", "PHASE-01/EX-5"]
 [[proof]]
 criterion = "PHASE-01/VA-2"
 proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VA-4"
+proves = ["PHASE-01/EX-6"]
 
 [[proof]]
 criterion = "PHASE-01/VA-3"
