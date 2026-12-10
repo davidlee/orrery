@@ -15,7 +15,7 @@ request, colours become a per-face lookup in the shown plan's style, and the
 press becomes a lookup from a River-named shell surface back to the window the
 strip stands for.
 
-The plan takes that move in six phases, each ending green:
+The plan takes that move in eight phases:
 
 | Phase | Surface | The move |
 | --- | --- | --- |
@@ -26,6 +26,7 @@ The plan takes that move in six phases, each ending green:
 | 05 | camera, zoom, restart | The list survives translation, maximisation, fullscreen and a v0 save. |
 | 06 | `src/wm/chrome.lisp`, `src/river/river.lisp` | A press on a strip expands its child, witnessed against headless River. |
 | 07 | `src/model/chrome.lisp`, `plan.lisp`, `style.lisp` | The painted picture: a bar fills its band at one height, one 1px border inside it, the ring round the item. |
+| 08 | `src/model/chrome.lisp`, `src/wm/chrome.lisp` | Ring strips become screen surfaces with an empty input region. The WM can raise them independently of the window. |
 
 ## Sequencing & Rationale
 
@@ -57,7 +58,7 @@ carries the restart contract because the exported symbol it needs
 (`ORRERY:ACCORDION`) is what PHASE-03 creates; putting both in one phase keeps
 the export and its consumer's test together.
 
-**Why the press is last and heaviest.** DEC-234 is the only decision whose
+**Why the compositor verifies the press.** DEC-234 is the decision whose
 correctness depends on a live compositor. PHASE-06 is written so a failure is
 diagnosable rather than mysterious: the region is checked against the placed box
 before the press (EX-6), so "the press did not arrive" separates from "the region
@@ -72,11 +73,14 @@ code disagreed about what a bar's box is. PHASE-07 is that correction, taken
 after the user looked at a promoted build and said what was wrong with it: bars
 inset inside their bands left an eight-pixel gap between neighbours, a title
 painted two pixels past its seam over the ring above the client, the focused bar
-was 24 high against the strips' 14, and the ring framed the client alone. It is
-last because it depends on everything above it — the strip, the title and the
-shared tab bar all have to exist before "one height" means anything — and it is
-one phase because the box, the border, the inset and the ring are one picture:
-changing any of them alone makes the seams worse, not better.
+was 24 high against the strips' 14, and the ring framed the client alone.
+The strip, the title and the shared tab bar all have to exist before the phase
+can establish one height and align the frame at their seams.
+
+**Why rings need screen surfaces (08).** River keeps a decoration in its
+client's node. A folded window hides that node, and a raised bar covers a ring
+attached to the node. The independent screen surface lets a visible strip
+keep its frame and lets the WM order rings against adjacent bars (DEC-242).
 
 ## Notes
 
@@ -88,7 +92,7 @@ changing any of them alone makes the seams worse, not better.
 - **PHASE-06 is one unit, with a checkpoint.** Its first three exits — regions,
   reconciliation, seat policy — are independently green, so execution stops
   there for a sanity gate before the compositor witness.
-- **The ledger is 51 rows and 28 proofs.** Two review ledgers (RV-107
+- **The commitment ledger links design to proof.** Two review ledgers (RV-107
   commitments, RV-108 sequencing) each found real defects; every finding is
   verified and its fix is in the plan. The strongest: the PHASE-01 reserve
   removal above, an oracle rule set that dropped four rules from the generator,

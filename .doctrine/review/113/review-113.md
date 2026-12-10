@@ -231,3 +231,24 @@ and distinguish the two unused selectors from the missing attribution for
   `showing-cell` and belongs to SL-025.
 - F-12. Keep one copy of the ring fixture preamble in `t/chrome-applier.lisp`
   if both copies still exist on the closure tree.
+
+## Reconciliation progress
+
+- The merged candidate `b5956ba2` contains the completed RV-114 record, the
+  ISS-032 stacking repair and closed SL-025. Its gate passed 12,555 checks
+  with zero lint warnings. Headless integration passed 1,094 checks, and the
+  all-default perturbation run passed both suites. It was promoted to `main`
+  and `stable` and installed in the stable checkout.
+- F-4 and F-5. Corrected the phase delta ranges and attributed the visual
+  repair series through `b8069f21`. Conformance now reports 33 matched paths
+  and zero undelivered selectors. The undeclared paths are governance
+  artefacts and incidental operator paths. The pointer fixture remains
+  scope-relevant.
+- F-6. Updated `plan.md` for both late phases and marked the original
+  orchestration sketch as historical.
+- F-9 through F-12. Filed IMP-135, concluded RV-111, updated the chrome-role
+  project memory, and checked that the duplicate preamble is absent from the
+  merged `t/chrome-applier.lisp`.
+- F-2, F-7, F-8 and F-13 through F-17. REV-027 and the design and verification
+  amendment are awaiting approval. QUE-014 and the commitment-ledger refresh
+  will follow the approved reconciliation.

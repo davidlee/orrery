@@ -19,10 +19,6 @@ selector = "src/model/builtin-rules.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "src/model/resize.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "src/model/style.lisp"
 intent = "design-target"
 
@@ -107,11 +103,6 @@ selector = "orrery.asd"
 intent = "design-target"
 
 [[selector]]
-selector = "t/fixtures/pointer.lisp"
-intent = "design-target"
-note = "the virtual pointer the strip witness injects through; a build dependency of the chrome-headless component"
-
-[[selector]]
 selector = "t/pointer-headless.lisp"
 intent = "scope-relevant"
 note = "the proven injection route the strip witness mirrors"
@@ -152,6 +143,14 @@ intent = "design-target"
 
 [[selector]]
 selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/pointer.lisp"
+intent = "scope-relevant"
+
+[[selector]]
+selector = "t/zoom.lisp"
 intent = "design-target"
 
 [[relation]]

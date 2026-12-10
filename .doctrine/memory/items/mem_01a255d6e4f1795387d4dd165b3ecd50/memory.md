@@ -1,22 +1,15 @@
-Orrery draws in three roles, and which one it picks decides what can clip it,
-move it, and press it (`src/wm/chrome.lisp`, `give-chrome-role`):
+The model chooses a role in src/model/chrome.lisp. The WM creates and places
+that role in src/wm/chrome.lisp.
 
-- **`:window` — a decoration above its window.** Rings. Input region kept, as a
-  ring is part of its window. Placed by `river-decoration-v1-set-offset`, so the
-  coordinates are the window's frame. **Clipped by the window's clip box**:
-  river hands `requested.clip` to every decoration (`Window.renderFinish` →
-  `decoration.renderFinish(&clip)`), and `Decoration.renderFinish` translates the
-  box by the decoration's own offset before clipping its surface tree. So any
-  window clip that does not contain the ring's band erases it — `set_clip_box`
-  instead of `set_content_clip_box` cost every ring and shadow on screen (DEC-226).
-- **`:window-below` — a decoration below its window.** Float shadows. Same
-  placement and the same clipping, with an empty input region.
-- **`:screen` — a shell surface with a node.** Bars, the selection outline, the
-  swap outline. Positioned absolutely on screen (`river-node-v1-set-position`), so
-  never affected by a window's clip. **Always empty input region**, which is why
-  a bar passes a press through to whatever the node tree has beneath it.
-
-Consequences: chrome that must lie outside a placement has to be `:screen` or
-untouched by the clip; chrome that should move with a window wants a decoration;
-and no chrome takes a press today except a ring, which takes it as part of its
-window.
+- Ring strips have absolute screen positions and empty input regions. They
+  frame shown items, including a folded strip with a hidden window. Bars
+  cover unfocused tiled rings at a seam. The focused tiled ring sits above
+  bars. Each float's rings sit immediately below that float in plan order.
+  See DEC-242, RV-113 and ISS-032.
+- Bars and interaction outlines use screen surfaces. A folded strip with an
+  activation target commits its placed input region. River names the hit
+  surface and the WM looks up that live target. Titles, tab bars and outlines
+  have empty input regions. See DEC-234.
+- Float shadows use window-below decorations. They move with the window.
+  River clips decorations with a window clip. A content clip applies to the
+  client's content while keeping its decorations visible. See DEC-226.

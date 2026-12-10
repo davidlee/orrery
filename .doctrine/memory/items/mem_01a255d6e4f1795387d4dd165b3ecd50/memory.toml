@@ -3,10 +3,10 @@ memory_key = "mem.orrery.chrome.roles"
 schema_version = 1
 memory_type = "fact"
 status = "active"
-title = "Chrome has three roles: ring and shadow are decorations of their window, bars and outlines are screen surfaces with no input region"
-summary = "A ring is a decoration above its window and is clipped by the window's clip box; a bar is an absolute screen surface and takes no press."
+title = "Chrome role, stacking and input region follow the displayed item"
+summary = "Rings and bars are independently placed screen surfaces. Float shadows are window-below decorations. A targeted folded strip commits its own input region."
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-10"
 
 [scope]
 paths = ["src/wm/chrome.lisp", "src/model/chrome.lisp"]

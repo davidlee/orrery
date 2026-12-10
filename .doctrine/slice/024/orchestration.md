@@ -1,5 +1,8 @@
 # SL-024 orchestration sketch
 
+Historical sketch from the original six-phase plan. The eight-phase sequence
+is in `plan.toml` and `plan.md`. RV-113 records the audit and reconciliation.
+
 A working note for whoever drives this slice to audit. **Not a contract.** Evolve
 it as the run teaches you something; durable lessons go to `notes.md`, not here.
 
