@@ -1,0 +1,13 @@
+schema = "doctrine.comparison-session"
+version = 3
+judgement = []
+
+[session]
+uid = "01a25e13-7ee1-7731-90c3-14633af6038a"
+date = "2026-12-10"
+
+[[tombstone]]
+uid = "01a25e13-7ee1-7731-90c3-147b9622e079"
+seq = 0
+target = "01a25def-f451-7ee0-8699-e6788b2d6b36"
+date = "2026-12-10"

@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a25e13-e591-7290-b58e-dc761efb0cc8"
+date = "2026-12-10"
+
+[[judgement]]
+uid = "01a25e13-e591-7290-b58e-dc8c40d01434"
+seq = 0
+a = "IMP-113"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "human"
+by = "user (RFC-003 review)"
+date = "2026-12-10"
+basis = "first in the agreed order; everything in the RFC-003 line waits on it"

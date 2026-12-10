@@ -1,0 +1,19 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a25e14-9764-74a1-82ca-a81450d2365b"
+date = "2026-12-10"
+
+[[judgement]]
+uid = "01a25e14-9764-74a1-82ca-a82e250043d9"
+seq = 0
+a = "CHR-022"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "human"
+date = "2026-12-10"
+basis = "worth doing first, because it lowers the cost (user, 2026-12-10)"

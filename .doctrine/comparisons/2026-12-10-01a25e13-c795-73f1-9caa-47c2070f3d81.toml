@@ -1,0 +1,21 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a25e13-c795-73f1-9caa-47c2070f3d81"
+date = "2026-12-10"
+
+[[judgement]]
+uid = "01a25e13-c795-73f1-9caa-47d5a21810f1"
+seq = 0
+a = "RSK-008"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 0.1
+rater = "human"
+by = "user (RFC-003 review)"
+note = "not a re-assessment: likelihood/impact stand, the queue position changed"
+date = "2026-12-10"
+basis = "scheduling: risks can wait, buried behind the feature line"

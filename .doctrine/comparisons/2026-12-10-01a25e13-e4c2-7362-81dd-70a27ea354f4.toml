@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a25e13-e4c2-7362-81dd-70a27ea354f4"
+date = "2026-12-10"
+
+[[judgement]]
+uid = "01a25e13-e4c2-7362-81dd-70b2cfc69c39"
+seq = 0
+a = "IMP-058"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "human"
+by = "user (RFC-003 review)"
+date = "2026-12-10"
+basis = "front of the RFC-003 line: naming only, and it makes IMP-113 cheaper (user, 2026-12-10)"

@@ -8,8 +8,8 @@ kind = "risk"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place
 created = "2026-12-04"
-updated = "2026-12-06"
-tags = ["area:process", "scope:infra"]
+updated = "2026-12-10"
+tags = ["area:process", "priority:low", "scope:infra"]
 
 [facet]                         # risk only — every field typed; seeded empty
 likelihood = "low"

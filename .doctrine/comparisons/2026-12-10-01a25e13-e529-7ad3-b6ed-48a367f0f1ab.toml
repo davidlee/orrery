@@ -1,0 +1,20 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a25e13-e529-7ad3-b6ed-48a367f0f1ab"
+date = "2026-12-10"
+
+[[judgement]]
+uid = "01a25e13-e529-7ad3-b6ed-48b4713db60a"
+seq = 0
+a = "IMP-033"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 1.5
+rater = "human"
+by = "user (RFC-003 review)"
+date = "2026-12-10"
+basis = "worth doing first: per-app pads need a rule that sends a window to a context (user, 2026-12-10)"
