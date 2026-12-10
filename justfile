@@ -47,9 +47,8 @@ lint:
 # zero-warning lint. `integration` needs river, so it stays outside.
 gate: test lint
 
-# REV is a jj revset naming one commit. Gate and integration run on it in a
-# throwaway worktree (IMP-005's advance rule); restart orrery afterwards.
-# Verify REV, then move main and stable to it.
+# Verify REV, then deploy it to main and stable. A bare promotion can only
+# advance the release. Repeating an already deployed revision skips the suites.
 promote rev="@-":
     scripts/promote '{{rev}}'
 

@@ -3,40 +3,96 @@
 # session's stable worktree to it (IMP-005's advance rule). Usage: promote
 # [REV] (a jj revset naming one commit; default @-). Run from the repo root.
 #
-# The gate and integration run on the commit itself, in a throwaway worktree:
-# the shared working copy usually holds other sessions' changes. Nothing moves
-# unless both are green. The bookmarks are set, not fast-forwarded: jj rewrites
-# commits, so the last promoted one need not be an ancestor. The worktree moves
-# by `git reset --keep`, which refuses rather than lose a local change there.
-# orrery is not restarted: the next (orrery:stop) or restart loads the
-# promoted code.
+# The default follows the workspace's committed line and only advances a
+# release. An explicit revision can replace a rewritten release. The gate and
+# integration run on the selected commit in a disposable worktree. Orrery loads
+# the promoted code on its next restart.
 set -eu
 
-# No argument means @-; an empty one is a mistake, such as an empty variable.
 rev=${1-@-}
 yolo=${YOLO-}
 
-if [ -z "$rev" ]; then
-	echo "promote: empty revision" >&2
+fail() {
+	echo "promote: $*" >&2
 	exit 1
-fi
-root=$(pwd)
-scratch=$root/.worktrees/promote
+}
 
-commit=$(jj log --no-graph -r "$rev" -T 'commit_id ++ "\n"')
-if [ -z "$commit" ] || [ "$(printf '%s\n' "$commit" | wc -l)" -ne 1 ]; then
-	echo "promote: '$rev' must name exactly one commit" >&2
-	exit 1
+resolve() {
+	oid=$(jj --ignore-working-copy log --no-graph -r "$1" -T 'commit_id ++ "\n"') || return
+	case $oid in
+		''|*[!0123456789abcdef]*) fail "'$1' must name exactly one commit" ;;
+	esac
+	printf '%s\n' "$oid"
+}
+
+assert_stable_clean() {
+	changes=$(git -C "$stable_tree" status --porcelain) || fail "cannot inspect the stable checkout"
+	[ -z "$changes" ] || fail "the stable checkout has local changes"
+	attached=$(git -C "$stable_tree" symbolic-ref --quiet HEAD) || attached=
+	case $attached in
+		''|refs/heads/stable) ;;
+		*) fail "the stable checkout is attached to $attached" ;;
+	esac
+}
+
+cleanup() {
+	if [ -n "$scratch" ]; then
+		git -C "$root" worktree remove --force "$scratch" 2>/dev/null || rmdir "$scratch" || :
+	fi
+	rmdir "$lock"
+}
+
+[ -n "$rev" ] || fail "empty revision"
+commit=$(resolve "$rev")
+git_dir=$(jj --ignore-working-copy git root)
+root=${git_dir%/.git}
+stable_tree=$root/.worktrees/stable
+lock=$root/.worktrees/promote.lock
+scratch=
+
+mkdir "$lock" 2>/dev/null || fail "promotion is locked at $lock"
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+main=$(resolve main)
+stable=$(resolve stable)
+deployed=$(git -C "$stable_tree" rev-parse --verify HEAD)
+assert_stable_clean
+
+if [ "$commit" = "$main" ] && [ "$commit" = "$stable" ] && [ "$commit" = "$deployed" ]; then
+	echo "promote: already at $commit"
+	exit 0
+fi
+
+if [ "$rev" = '@-' ]; then
+	if ! git -C "$root" merge-base --is-ancestor "$main" "$commit" ||
+	   ! git -C "$root" merge-base --is-ancestor "$stable" "$commit"; then
+		fail "workspace parent $commit cannot advance main ($main) and stable ($stable); integrate the release line first"
+	fi
+	set --
+else
+	set -- --allow-backwards
 fi
 
 if [ -z "$yolo" ]; then
-	# A run that died before its cleanup leaves the worktree registered.
-	git worktree remove --force "$scratch" 2>/dev/null || true
-	git worktree add --detach "$scratch" "$commit"
-	trap 'git -C "$root" worktree remove --force "$scratch"' EXIT
+	scratch=$(mktemp -d "$root/.worktrees/promote.XXXXXX")
+	git -C "$root" worktree add --detach "$scratch" "$commit"
 	(cd "$scratch" && just gate && just integration)
 fi
 
-jj bookmark set --allow-backwards main stable -r "$commit"
-git -C "$root/.worktrees/stable" reset --keep "$commit"
+[ "$(resolve main)" = "$main" ] && [ "$(resolve stable)" = "$stable" ] &&
+	[ "$(git -C "$stable_tree" rev-parse --verify HEAD)" = "$deployed" ] ||
+	fail "the release changed while testing; run promotion again"
+assert_stable_clean
+
+if [ "$deployed" != "$commit" ]; then
+	git -C "$stable_tree" reset --keep "$commit" || fail "cannot update the stable checkout"
+fi
+if ! jj --ignore-working-copy bookmark set "$@" main stable -r "$commit"; then
+	if [ "$deployed" != "$commit" ]; then
+		git -C "$stable_tree" reset --keep "$deployed" || fail "cannot restore stable checkout to $deployed"
+	fi
+	fail "cannot update main and stable"
+fi
 echo "promote: main and stable at $commit; restart orrery to load it"
