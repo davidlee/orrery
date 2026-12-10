@@ -303,7 +303,7 @@ skipped-errors, and finished never comes."
 (defun seat-focus-and-history ()
   "The primary seat's focus and focus history, as a list (focus history)."
   (in-wm (let ((seat (current-seat))
-               (cell (current-cell)))
+               (cell (presented-cell)))
            (list (seat-focus seat cell) (seat-focus-history seat cell)))))
 
 (defun run-switcher-gesture (display steps &key (entry-modes '(*switcher-keymap*)))

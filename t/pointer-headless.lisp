@@ -72,7 +72,7 @@ it returns, not after a fixed time."
         (multiple-value-bind (float tile) (tile-two-windows)
           (in-wm-settled (toggle-floating))
           (await-plan-sizes)
-          (in-wm-settled (setf (seat-focus (current-seat) (current-cell)) tile))
+          (in-wm-settled (setf (seat-focus (current-seat) (presented-cell)) tile))
           (await-plan-sizes)
           (is (eq tile (primary-seat-focus)) "fixture: the tile has the focus")
           (with-held-modifiers (display)

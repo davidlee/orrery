@@ -738,7 +738,7 @@ holding b and a nested container of c and d, beside a, with b focused."
                (in-wm-settled
                  (install-tree '(share-h () a (tabbed () b (share-v () c d)))
                                leaves)
-                 (setf (seat-focus (current-seat) (current-cell))
+                 (setf (seat-focus (current-seat) (presented-cell))
                        (leaf 'b leaves)))
                (funcall function leaves)))))))))
 
@@ -748,7 +748,7 @@ holding b and a nested container of c and d, beside a, with b focused."
 
 (defun focus-leaf (name leaves)
   "Focus the window LEAVES names NAME; return once the WM is quiet."
-  (in-wm-settled (setf (seat-focus (current-seat) (current-cell))
+  (in-wm-settled (setf (seat-focus (current-seat) (presented-cell))
                        (leaf name leaves))))
 
 (test chrome-reaches-river
@@ -942,7 +942,7 @@ buffer (not null), and after it a wl_surface.commit on SURFACE."
          (spawn-windows 1)
          (await-plan-sizes)
          (let ((window (in-wm (first (tree-windows (current-tree))))))
-           (in-wm-settled (setf (seat-focus (current-seat) (current-cell)) window))
+           (in-wm-settled (setf (seat-focus (current-seat) (presented-cell)) window))
            (in-wm-settled (toggle-floating))
            (await-plan-sizes)
            (let* ((below (below-decorations (window-proxy window) (observed-requests)))
@@ -1212,7 +1212,7 @@ emit is a null attach."
             (second-surface (live-bar-surface second)))
         (is-true (and first-surface second-surface) "an earlier bar has no surface")
         (in-wm-settled
-          (edit-tree (current-cell)
+          (edit-tree (presented-cell)
                      (lambda (tree)
                        (tree-group tree (leaf 'c leaves) (list (leaf 'c leaves)) 'tabbed))))
         (destructuring-bind (new first-again second-again) (root-container-ids)
@@ -1311,7 +1311,7 @@ container's window with the container open, every bar of it fully painted."
                  (a (leaf 'a leaves))
                  (b (leaf 'b leaves)))
             (in-wm-settled (install-tree '(accordion () a (share-v () b c)) leaves)
-                           (setf (seat-focus (current-seat) (current-cell)) a))
+                           (setf (seat-focus (current-seat) (presented-cell)) a))
             (let ((group (in-wm (tree-container-of (current-tree) b))))
               (is-true group "fixture: b is in a nested container")
               (is (eq :strip (bar-kind (placed-bar-bar (settled-bar-of group))))

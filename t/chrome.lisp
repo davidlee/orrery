@@ -2273,7 +2273,7 @@ lists, that concern a tab bar."
 (test a-non-primary-seats-selection-draws-no-outline
   (let* ((other (make-seat :other))
          (wm (outline-wm :seats (list (make-seat :primary) other))))
-    (focus-in-order other (current-cell wm) '(c))
+    (focus-in-order other (presented-cell wm) '(c))
     (run-command-as wm other #'select-parent)
     (is (null (outline-edges wm)))))
 

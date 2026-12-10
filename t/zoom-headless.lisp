@@ -108,5 +108,5 @@ output; ending the fullscreen puts it back at the same position and size."
             (is (equal box (shown-rect window)))
             ;; the entry keeps the :fullscreen :off mark the toggle left
             (is (equal (list window)
-                       (in-wm (mapcar #'first (floating-form (current-cell)))))
+                       (in-wm (mapcar #'first (floating-form (presented-cell)))))
                 "the window no longer floats")))))))

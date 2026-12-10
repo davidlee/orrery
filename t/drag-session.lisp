@@ -29,7 +29,7 @@ return SEAT's drag, which must have started."
       (when (drag-p drag)
         (is (eq :resize (drag-kind drag)))
         (is (eq (window-in wm 'a) (drag-window drag)))
-        (is (eq (current-cell wm) (drag-cell drag)))))))
+        (is (eq (presented-cell wm) (drag-cell drag)))))))
 
 (test a-key-press-or-no-press-starts-no-drag
   ;; EX-6 row 1: guard (button-p *press*).
@@ -67,7 +67,7 @@ return SEAT's drag, which must have started."
   (with-drag-session
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
-           (cell (current-cell wm)))
+           (cell (presented-cell wm)))
       (is (null (calls-named
                  :op-start-pointer
                  (manage-after-posting
@@ -99,12 +99,12 @@ return SEAT's drag, which must have started."
            (seat (first (wm-seats wm)))
            (a (window-in wm 'a)))
       (flet ((zoom-a (mark)
-               (mark-in-cell (current-cell wm) a :maximized mark)
+               (mark-in-cell (presented-cell wm) a :maximized mark)
                (let ((*wm* wm))
                  (manage-sent wm)
                  (rendered wm))))
         (zoom-a :on)
-        (is (plan-zoom (cell-plan (current-cell wm))) "the plan shows no zoom")
+        (is (plan-zoom (cell-plan (presented-cell wm))) "the plan shows no zoom")
         (dolist (command (list #'drag-resize #'drag-under-pointer))
           (is (null (calls-named :op-start-pointer (grab-sent wm seat command)))
               "~S started under a zoom" command)
@@ -190,7 +190,7 @@ return SEAT's drag, which must have started."
   (with-drag-session
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
-           (cell (current-cell wm))
+           (cell (presented-cell wm))
            (before (cell-tree cell)))
       (grabbed wm seat)
       (let ((sent (manage-after-posting wm (lambda () (drag-step seat 100 0)))))
@@ -206,7 +206,7 @@ return SEAT's drag, which must have started."
   (with-drag-session
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
-           (cell (current-cell wm)))
+           (cell (presented-cell wm)))
       (grabbed wm seat)
       (manage-after-posting wm (lambda () (drag-step seat 100 0)))
       (let ((written (cell-tree cell))
@@ -255,7 +255,7 @@ return SEAT's drag, which must have started."
   (with-drag-session
     (let* ((wm (grab-ready-wm :second-context t))
            (seat (first (wm-seats wm)))
-           (cell (current-cell wm))
+           (cell (presented-cell wm))
            (before (cell-tree cell)))
       (grabbed wm seat)
       (let ((sent (manage-after-posting
@@ -382,7 +382,7 @@ FORM, steps to POINT and is released; and, second, the tree before."
   (with-drag-session
     (let* ((wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
-           (cell (current-cell wm))
+           (cell (presented-cell wm))
            (before (cell-tree cell)))
       (is (drag-p (grabbed wm seat #'drag-under-pointer)) "no swap drag")
       (let ((sent (drop-sent wm seat *over-b*
@@ -398,7 +398,7 @@ FORM, steps to POINT and is released; and, second, the tree before."
     (let* ((wm (grab-ready-wm :floating '((f (0 0 1/2 1/2)) (g (1/4 1/4 1/2 1/2)))
                               :focus '(g)))
            (seat (first (wm-seats wm)))
-           (cell (current-cell wm))
+           (cell (presented-cell wm))
            (overlap '(300 . 200)))
       (is (eq (window-in wm 'g) (hit-tile (cell-plan cell) overlap))
           "fixture: g is the float on top")
@@ -469,12 +469,12 @@ FORM, steps to POINT and is released; and, second, the tree before."
     (let* ((*style* (test-style :inner-gap 40))
            (wm (grab-ready-wm))
            (seat (first (wm-seats wm)))
-           (gap (gap-point (cell-plan (current-cell wm)) (window-in wm 'a)))
-           (before (cell-tree (current-cell wm))))
-      (is (null (hit-tile (cell-plan (current-cell wm)) gap)) "the layout has no gap")
+           (gap (gap-point (cell-plan (presented-cell wm)) (window-in wm 'a)))
+           (before (cell-tree (presented-cell wm))))
+      (is (null (hit-tile (cell-plan (presented-cell wm)) gap)) "the layout has no gap")
       (grabbed wm seat #'drag-under-pointer)
       (drop-sent wm seat gap)
-      (is (eq before (cell-tree (current-cell wm)))))))
+      (is (eq before (cell-tree (presented-cell wm)))))))
 
 (test a-drop-on-a-closed-window-changes-nothing-and-the-survivors-keep-their-weights
   ;; b is closed but still in the plan when the drop lands; the reap follows it
@@ -515,10 +515,10 @@ other tiles."
     (with-live-rule (live)
       (let* ((wm (grab-ready-wm :form (list live nil 'a 'b)))
              (seat (first (wm-seats wm)))
-             (before (cell-tree (current-cell wm))))
+             (before (cell-tree (presented-cell wm))))
         (grabbed wm seat #'drag-under-pointer)
         (let ((sent (drop-sent wm seat *over-b* (lambda () (redefine-as-share-v live)))))
-          (is (eq before (cell-tree (current-cell wm))) "the drop swapped")
+          (is (eq before (cell-tree (presented-cell wm))) "the drop swapped")
           (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))))
 
 (test a-drop-after-work-in-its-batch-broke-its-liveness-swaps-nothing
@@ -538,7 +538,7 @@ other tiles."
               (list "a tree edited, moving no tile" nil
                     (lambda (wm)
                       (list (lambda ()
-                              (edit-tree (current-cell wm)
+                              (edit-tree (presented-cell wm)
                                          (lambda (tree)
                                            (tree-set-param tree :root :marker 1))))))
                     (lambda (tree) (tree-set-param tree :root :marker 1)))
@@ -551,7 +551,7 @@ other tiles."
       (destructuring-bind (name second-context breakers tree-after) row
         (let* ((wm (grab-ready-wm :second-context second-context))
                (seat (first (wm-seats wm)))
-               (cell (current-cell wm))
+               (cell (presented-cell wm))
                (before (cell-tree cell)))
           (is (drag-p (grabbed wm seat #'drag-under-pointer)) "~A: no swap drag" name)
           (manage-after-posting
@@ -611,7 +611,7 @@ it has no mark to clear: it sets the request flag only."
 
 (test a-floats-box-change-ends-the-swap-drag-in-the-sequence-that-replans
   (with-grabbed-swap (wm seat)
-    (setf (floating-box (current-cell wm) (window-in wm 'f)) (rect 0 0 1/5 1/5))
+    (setf (floating-box (presented-cell wm) (window-in wm 'f)) (rect 0 0 1/5 1/5))
     (let ((sent (manage-after-posting wm)))
       (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
       (is (eq :ending (seat-drag seat))))))
@@ -624,9 +624,9 @@ it has no mark to clear: it sets the request flag only."
 
 (test a-floats-mark-cleared-ahead-of-the-release-in-its-sequence-refuses-the-drop
   (with-grabbed-swap (wm seat)
-    (let* ((before (cell-tree (current-cell wm)))
+    (let* ((before (cell-tree (presented-cell wm)))
            (sent (drop-sent wm seat *over-b* (clears-the-floats-mark wm))))
-      (is (eq before (cell-tree (current-cell wm))) "the drop swapped")
+      (is (eq before (cell-tree (presented-cell wm))) "the drop swapped")
       (is (equal '((:op-end :seat)) (calls-named :op-end sent))))))
 
 (test a-flag-only-request-ahead-of-the-release-in-its-sequence-leaves-the-drop-live
@@ -673,7 +673,7 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
         (when (drag-p drag)
           (is (eq :grow (drag-kind drag)))
           (is (eq (window-in wm 'f) (drag-window drag)))
-          (is (eq (current-cell wm) (drag-cell drag)))
+          (is (eq (presented-cell wm) (drag-cell drag)))
           (is (equal '(:right) (drag-edges drag))
               "the grab in the float's right third took its right side"))))))
 
@@ -689,7 +689,7 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
       (when (drag-p drag)
         (is (eq :move (drag-kind drag)))
         (is (eq (window-in wm 'f) (drag-window drag)))
-        (is (eq (current-cell wm) (drag-cell drag)))))))
+        (is (eq (presented-cell wm) (drag-cell drag)))))))
 
 ;;; Moving a float (IMP-109): the box is the float's position, so a step writes
 ;;; it and the plan the sequence arranges from it renders the float where the
@@ -699,7 +699,7 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
 (defun float-placement (wm name)
   "The placement of float NAME in WM's stored plan."
   (let ((*wm* wm))
-    (plan-placement (cell-plan (current-cell wm)) (window-in wm name))))
+    (plan-placement (cell-plan (presented-cell wm)) (window-in wm name))))
 
 (defun moved-sent (wm seat point)
   "The requests one MANAGE of WM sends when SEAT's running drag steps to POINT."
@@ -749,7 +749,7 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
       (a-move-drag wm seat)
       (let ((sent (manage-after-posting
                    wm (lambda ()
-                        (unfloat-window (current-cell wm) (window-in wm 'f) :last)))))
+                        (unfloat-window (presented-cell wm) (window-in wm 'f) :last)))))
         (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
         (is (eq :ending (seat-drag seat)))))))
 
@@ -764,7 +764,7 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
            (before (placement-form (float-placement wm 'f))))
       (a-move-drag wm seat)
       (moved-sent wm seat '(5450 . 3350))
-      (let* ((plan (cell-plan (current-cell wm)))
+      (let* ((plan (cell-plan (presented-cell wm)))
              (margin (style-float-margin (plan-style plan)))
              (rect (placement-rect (float-placement wm 'f))))
         (is (= (- (rect-width (plan-area plan)) margin) (rect-x rect))
@@ -876,7 +876,7 @@ third, the tile being (250 150 500 300)."
       (a-grow-drag wm seat)
       (let ((sent (manage-after-posting
                    wm (lambda ()
-                        (unfloat-window (current-cell wm) (window-in wm 'f) :last)))))
+                        (unfloat-window (presented-cell wm) (window-in wm 'f) :last)))))
         (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
         (is (eq :ending (seat-drag seat)))))))
 
@@ -888,7 +888,7 @@ third, the tile being (250 150 500 300)."
            (seat (first (wm-seats wm))))
       (a-grow-drag wm seat)
       (moved-sent wm seat '(5450 . 300))
-      (let* ((plan (cell-plan (current-cell wm)))
+      (let* ((plan (cell-plan (presented-cell wm)))
              (margin (style-float-margin (plan-style plan)))
              (rect (placement-rect (float-placement wm 'f))))
         (is (equal 250 (rect-x rect)) "the left edge moved")

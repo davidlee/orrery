@@ -668,7 +668,7 @@ code of its own.
   edge moves (the focused window's, or the ancestor the edge climbs to) that
   a grow or shrink command moves an edge by.
   `set-rule` and `edit-tree` change the tree from the REPL; run them with
-  `call-in-wm`. Called on another thread while the WM runs, `current-cell`
+  `call-in-wm`. Called on another thread while the WM runs, `presented-cell`
   and `current-seat` signal an error that names `call-in-wm`.
 
 | File | Role |
@@ -696,7 +696,7 @@ code of its own.
 | `src/wm/cell.lisp` | the cell (layout tree and plan), the insertion hint, `replan`, `edit-tree`, `*rules*`, `*style*`, `*new-window-policy*` |
 | `src/wm/paint.lisp` | paints a chrome item's picture with cairo; no Wayland |
 | `src/wm/chrome.lisp` | applies chrome operations; owns the buffers and the live chrome |
-| `src/wm/wm.lisp` | WM state, `*wm*`, `current-cell`, `fresh-plan`; the manage and render steps |
+| `src/wm/wm.lisp` | WM state, `*wm*`, `presented-cell`, `fresh-plan`; the manage and render steps |
 | `src/wm/seat.lisp` | seats, focus, `*root-keymap*` |
 | `src/wm/bindings.lisp` | reconciles binding objects; runs presses |
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |

@@ -125,9 +125,10 @@ from it.")
 container id in the session comes from it.")
    (contexts :initform '() :accessor wm-contexts
              :documentation "The contexts, most recently used first: the first is
-current. The only cell code shows is the current context's, found with
-CURRENT-CELL. Written only by context.lisp; built from the :CELL initarg when
-the WM is made.")
+current. The cell the coming pass is for is the current context's, read with
+PRESENTED-CELL; which cell shows a given window is SHOWING-CELL's question, and
+it need not be this one. Written only by context.lisp; built from the :CELL
+initarg when the WM is made.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
@@ -500,7 +501,7 @@ context included."
 ;;; Arrange and render: evaluate the tree once per manage sequence, then send
 ;;; the operations the plan implies. The appliers make no decisions.
 
-(defun plan-inputs (wm &optional (cell (current-cell wm)))
+(defun plan-inputs (wm &optional (cell (presented-cell wm)))
   "What a plan of CELL, WM's current cell by default, is evaluated from: (values
 area focus-history style camera), the style being *STYLE*'s current value and
 the camera CELL's (see CELL-CAMERA). The only place they are chosen."
@@ -556,10 +557,10 @@ output is laid out."
     (when output
       (make-zoom-inputs #'window-zoom-requested-p (output-rect output)))))
 
-(defun fresh-plan (&optional (wm *wm*) (cell (current-cell wm)))
+(defun fresh-plan (&optional (wm *wm*) (cell (presented-cell wm)))
   "The rule plan of CELL's tree and floating list as it is now, evaluated without
 storing; CELL is the current cell unless one is given, as the toggle reads its
-context's cell. On the WM thread only: without CELL, CURRENT-CELL's guard runs
+context's cell. On the WM thread only: without CELL, PRESENTED-CELL's guard runs
 before PLAN-INPUTS reads any WM state; a caller passing CELL is already on it."
   (multiple-value-call #'evaluate-cell cell (plan-inputs wm cell)))
 
@@ -569,7 +570,7 @@ marks and client requests resolve to; propose each window's size; then tell
 each client of the plan the zoom it is now in, when that changed, and record
 it once sent."
   (let* ((plan (multiple-value-call #'replan
-                 (current-cell wm) (plan-inputs wm)
+                 (presented-cell wm) (plan-inputs wm)
                  :zoom (wm-zoom-inputs wm)))
          (output (laid-out-output wm)))
     (send-operations wm (arrange-operations plan))
@@ -634,7 +635,7 @@ nothing."
 focus rings and its selection outline (DEC-008, DEC-081), the outlines of the
 running swap drag, whichever seat holds it, and strips whose press carries the
 cell they were drawn from."
-  (let* ((cell (current-cell wm))
+  (let* ((cell (presented-cell wm))
          (plan (cell-plan cell))
          (seat (primary-seat wm))
          (focused (seat-focus seat cell)))
@@ -657,7 +658,7 @@ live window the plan does not mention; then the chrome, first destroying what
 the last render unmapped; then the raise list, which puts the focused tile, the
 bars, the floats and the outlines on top in that order. The chrome functions are
 in chrome.lisp. Records the cell drawn in RENDERED-CELL."
-  (let* ((cell (current-cell wm))
+  (let* ((cell (presented-cell wm))
          (plan (cell-plan cell))
          (focused (seat-focus (primary-seat wm) cell)))
     (send-operations wm (render-operations plan (live-windows wm)

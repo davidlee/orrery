@@ -51,9 +51,10 @@ float. The only test the sequence rules need."
   (check-wm-thread wm)
   (first (wm-contexts wm)))
 
-(defun current-cell (&optional (wm *wm*))
-  "The cell of WM's current context: the only way code finds a cell to show. On
-the WM thread only."
+(defun presented-cell (&optional (wm *wm*))
+  "The cell the coming pass is for: the cell of WM's current context. Not the
+cell that shows a given window — that is SHOWING-CELL — and not the cell the
+last render drew — that is WM-RENDERED-CELL. On the WM thread only."
   (context-cell (current-context wm)))
 
 (defun context-sequence (wm)

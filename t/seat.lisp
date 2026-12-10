@@ -58,7 +58,7 @@
   (let* ((a (make-seat :seat-a))
          (b (make-seat :seat-b))
          (wm (make-test-wm :seats (list a b)))
-         (cell (current-cell wm)))
+         (cell (presented-cell wm)))
     ;; seat A's history reads (w1 w2 w3): focus w3, then w2, then w1
     (setf (seat-focus a cell) 'w3)
     (setf (seat-focus a cell) 'w2)
@@ -90,7 +90,7 @@
 (test focus-last-with-one-window-changes-nothing
   (let* ((seat (make-seat :seat-a))
          (wm (make-test-wm :seats (list seat)))
-         (cell (current-cell wm)))
+         (cell (presented-cell wm)))
     (setf (seat-focus seat cell) 'w1)
     (let ((*seat* seat))
       (is (null (run-command wm #'focus-last))))
@@ -668,7 +668,7 @@ work, NIL when the key had none."
     (dolist (history '(() (a)))
       (let* ((seat (make-seat :seat-proxy))
              (wm (make-test-wm :seats (list seat) :focus (reverse history)))
-             (cell (current-cell wm)))
+             (cell (presented-cell wm)))
         (is (null (run-command-as wm seat #'switch-window)))
         (is (eq '*root-keymap* (seat-keymap seat)) "history ~S left root" history)
         (is (null (seat-switch seat)))
@@ -679,7 +679,7 @@ work, NIL when the key had none."
   (with-test-switcher ()
     (let* ((seat (make-seat :seat-proxy))
            (wm (make-test-wm :seats (list seat) :focus '(c b a)))
-           (cell (current-cell wm)))
+           (cell (presented-cell wm)))
       (run-command-as wm seat #'switch-window)
       (is (eq '*switcher-keymap* (seat-keymap seat)))
       (is (eq 'b (candidate-window seat)))
@@ -695,7 +695,7 @@ seat is back at root with the previous window stored first."
   (with-test-switcher ()
     (let* ((seat (make-seat :seat-proxy))
            (wm (make-test-wm :seats (list seat) :focus '(c b a)))
-           (cell (current-cell wm)))
+           (cell (presented-cell wm)))
       (setf (seat-known seat) *super*
             (seat-modifiers seat) 0)
       (run-command-as wm seat #'switch-window)
@@ -703,11 +703,11 @@ seat is back at root with the previous window stored first."
       (is (null (seat-switch seat)))
       (is (equal '(b a c) (seat-focus-history seat cell)) "the toggle was not stored"))))
 
-(test a-pending-switch-cycles-over-the-current-cells-occurrences-only
+(test a-pending-switch-cycles-over-the-presented-cells-occurrences-only
   (with-test-switcher ()
     (let* ((seat (make-seat :seat-proxy))
            (wm (make-test-wm :seats (list seat)))
-           (cell (current-cell wm)))
+           (cell (presented-cell wm)))
       (focus-in-order seat :cell-b '(x y))
       (focus-in-order seat cell '(c b a))
       (run-command-as wm seat #'switch-window)
@@ -773,7 +773,7 @@ seat is back at root with the previous window stored first."
       (let* ((*test-keymap* (test-keymap))
              (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50) :focus '(b a)))
              (seat (first (wm-seats wm)))
-             (cell (current-cell wm)))
+             (cell (presented-cell wm)))
         ;; the stored history (a b) shows a; guards the fixture
         (is (equal '(a b) (seat-focus-history seat cell)))
         (is (fresh-visible-p wm 'a))
@@ -797,7 +797,7 @@ seat is back at root with the previous window stored first."
              (secondary (make-seat :secondary))
              (wm (make-test-wm :tree '(tabbed () a b) :area '(0 0 100 50) :focus '(b a)
                                :seats (list primary secondary)))
-             (cell (current-cell wm)))
+             (cell (presented-cell wm)))
         (focus-in-order secondary cell '(b a))
         (setf (seat-keymap secondary) '*test-keymap*
               (seat-switch secondary) (start-switch (history-in (seat-history secondary)
@@ -1268,7 +1268,7 @@ the sequences, inside WITH-MANAGE-CONFIG."
         (post-end-session wm)
         (manage-sent wm)
         (is (eq :leaving (wm-stopping wm)))
-        (is (seat-focus seat (current-cell wm))
+        (is (seat-focus seat (presented-cell wm))
             "the seat focuses no window, so no step would send")
         ;; a message may change the seat in the stopping sequence, but no ordinary
         ;; step runs, so nothing reaches river but the stop: no binding, no size,
@@ -1322,7 +1322,7 @@ the sequences, inside WITH-MANAGE-CONFIG."
         (is (equal '(:clear-focus) (remove-if-not (lambda (kind) (eq :clear-focus kind))
                                                   (kinds (manage-sent wm))))
             "the focus went to nil and river was not told once")
-        (is (null (seat-focus seat (current-cell wm))))
+        (is (null (seat-focus seat (presented-cell wm))))
         (is (null (manage-sent wm)) "a later sequence sent again")))))
 
 ;;; *PRESS*: the key or button whose binding is running its target (SL-012).
@@ -1404,7 +1404,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
       (setf (seat-keymap seat) '*test-release-keymap*
             (seat-switch seat) (switch-over (mapcar (lambda (name) (window-in wm name))
                                                     '(c b a))
-                                            (current-cell wm))))
+                                            (presented-cell wm))))
     (focus-sent wm)
     wm))
 
@@ -1420,7 +1420,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
 (test take-focus-sends-focus-that-has-not-changed
   (let* ((wm (click-wm))
          (seat (first (wm-seats wm))))
-    (take-focus seat (current-cell wm) (window-in wm 'c))
+    (take-focus seat (presented-cell wm) (window-in wm 'c))
     (is (equal '((:focus :seat c)) (focus-sent wm))
         "a user's request for the focused window sent nothing (ISS-007)")
     (is (null (focus-sent wm)) "the focus was sent again with no new request")))
@@ -1428,10 +1428,10 @@ a mode with a pending switch over that history: it previews b, and that is sent.
 (test passive-focus-on-the-focused-window-sends-nothing
   (let* ((wm (click-wm))
          (seat (first (wm-seats wm))))
-    (setf (seat-focus seat (current-cell wm)) (window-in wm 'c))
+    (setf (seat-focus seat (presented-cell wm)) (window-in wm 'c))
     (is (null (focus-sent wm)))))
 
-(test a-click-in-the-current-cell-focuses-and-sends
+(test a-click-in-the-presented-cell-focuses-and-sends
   (let ((wm (click-wm)))
     (is (equal '((:focus :seat a)) (click-sent wm 'a)))
     (is (eq 'a (focus-name wm)))
@@ -1454,7 +1454,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
 (test a-click-during-a-pending-switch-discards-it-without-commit
   (let* ((wm (click-wm :switch t))
          (seat (first (wm-seats wm)))
-         (cell (current-cell wm)))
+         (cell (presented-cell wm)))
     (is (eq 'b (focus-name wm)) "fixture: the switch previews b")
     (is (equal '((:focus :seat a)) (click-sent wm 'a)))
     (is (null (seat-switch seat)))
@@ -1555,7 +1555,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
   ;; later strip opens and the earlier stays folded.
   (let* ((wm (click-wm))
          (seat (first (wm-seats wm)))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (a (window-in wm 'a))
          (b (window-in wm 'b))
          (proxy (setf (seat-proxy seat) (make-instance 'rwm:river-seat-v1))))
@@ -1600,7 +1600,7 @@ press on ROLE, after the focus already sent is read."
 (test a-press-on-a-live-strip-focuses-the-window-it-stands-for
   (let* ((wm (click-wm))                        ; a b c, focused on c
          (seat (first (wm-seats wm)))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (role :strip-role)
          (a (window-in wm 'a)))
     (a-live-surface wm (list :bar :child 'a) role (a-strip-item a a cell))
@@ -1613,7 +1613,7 @@ press on ROLE, after the focus already sent is read."
   ;; the surface was destroyed after the plan was drawn, so the name river
   ;; reports resolves to nothing
   (let* ((wm (click-wm))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (a (window-in wm 'a)))
     (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item a a cell))
     (is (null (pressed-strip wm :another-role)))))
@@ -1632,7 +1632,7 @@ press on ROLE, after the focus already sent is read."
   ;; the strip still names its window, but the cell it was drawn from is no
   ;; longer the one showing
   (let* ((wm (click-wm))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (a (window-in wm 'a)))
     (a-live-surface wm (list :bar :child 'a) :strip-role
                     (a-strip-item a a :another-cell))
@@ -1645,7 +1645,7 @@ press on ROLE, after the focus already sent is read."
   ;; the subject is the window itself and the strip names another: a window
   ;; moved out of a folded container leaves its strip stale
   (let* ((wm (click-wm))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (a (window-in wm 'a))
          (b (window-in wm 'b)))
     (a-live-surface wm (list :bar :child 'a) :strip-role (a-strip-item b a cell))
@@ -1655,7 +1655,7 @@ press on ROLE, after the focus already sent is read."
   ;; the subject left the cell -- closed, or moved to another context -- so
   ;; nothing it holds can be focused here
   (let* ((wm (click-wm))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (gone (adopted-window 'gone :gone-node)))
     (a-live-surface wm (list :bar :child 'gone) :strip-role
                     (a-strip-item gone gone cell))
@@ -1669,7 +1669,7 @@ press on ROLE, after the focus already sent is read."
   (let* ((wm (click-wm))                        ; a b c, focused on c
          (primary (first (wm-seats wm)))
          (second (make-seat :second))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (a (window-in wm 'a))
          (group (tree-container-of (cell-tree cell) a))
          (active (orrery.model::active-window group (cell-plan cell)))

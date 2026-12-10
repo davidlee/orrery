@@ -110,19 +110,19 @@ compiler does not warn about the missing argument at this call."
   (let* ((minter (counting-minter))
          (wm (wm-with-minter minter)))
     (is (eq minter (wm-minter wm)))
-    (is-ids '(2) (cell-tree (current-cell wm)))
+    (is-ids '(2) (cell-tree (presented-cell wm)))
     (is (= 3 (funcall minter))
         "construction took exactly two ids from the WM's minter: the context's, then its cell's root")))
 
 (test a-window-id-and-a-container-id-from-one-wm-never-collide
   (let* ((wm (wm-with-minter (counting-minter)))
          (window (announce-window wm nil nil)))
-    (edit-tree (current-cell wm)
+    (edit-tree (presented-cell wm)
                (lambda (tree)
                  (declare (ignore tree))
                  (tree-of '(master-stack () a (share-v () b c)))))
     (is (= 3 (window-id window)))
-    (is-ids '(4 a (5 b c)) (cell-tree (current-cell wm)))))
+    (is-ids '(4 a (5 b c)) (cell-tree (presented-cell wm)))))
 
 (test announce-window-gives-each-window-a-distinct-id-and-adds-it-last
   (let* ((wm (wm-with-minter (counting-minter)))
@@ -140,10 +140,10 @@ compiler does not warn about the missing argument at this call."
          (window (announce-window wm nil nil)))
     (is (equal "y" (window-id window)))
     (setf (wm-windows wm) '())
-    (edit-tree (current-cell wm) (lambda (tree)
+    (edit-tree (presented-cell wm) (lambda (tree)
                                    (declare (ignore tree))
                                    (tree-of '(share-v () a))))
-    (is-ids '("z" a) (cell-tree (current-cell wm)))))
+    (is-ids '("z" a) (cell-tree (presented-cell wm)))))
 
 (test a-window-has-the-id-it-is-given-and-none-by-default
   (is (null (window-id (make-window nil nil))))
@@ -190,16 +190,16 @@ compiler does not warn about the missing argument at this call."
           (wm-windows wm) (list closed))
     (handler-case (orrery.wm::reap-closed-windows wm)
       (error () nil))
-    (is (null (plan-windows (cell-plan (current-cell wm))))
+    (is (null (plan-windows (cell-plan (presented-cell wm))))
         "the plan still names the closed window")
-    (is-tree '(master-stack () a) (cell-tree (current-cell wm)))))
+    (is-tree '(master-stack () a) (cell-tree (presented-cell wm)))))
 
 (test reap-destroys-the-proxies-after-the-chrome-and-leaves-no-history-of-the-window
   (let* ((closed (make-window :closed-window :closed-node))
          (staying (make-window :staying-window :staying-node))
          (seats (list (make-seat :one) (make-seat :two)))
          (wm (make-test-wm :tree (list 'master-stack nil closed staying) :seats seats))
-         (cell (current-cell wm)))
+         (cell (presented-cell wm)))
     (dolist (seat seats)
       (focus-in-order seat cell (list staying closed))
       (setf (seat-focus seat :another-cell) closed))
@@ -231,18 +231,18 @@ compiler does not warn about the missing argument at this call."
           "a seat's history still names the reaped window")
       (is (eq staying (seat-focus seat cell))))))
 
-;;; current-cell
+;;; presented-cell
 
-(test current-cell-is-the-current-contexts-cell
+(test presented-cell-is-the-current-contexts-cell
   (let* ((wm (make-test-wm :tree '(share-h () a)))
-         (cell (current-cell wm)))
+         (cell (presented-cell wm)))
     (is-tree '(share-h () a) (cell-tree cell))
-    (is (eq cell (current-cell wm)))
+    (is (eq cell (presented-cell wm)))
     (let ((*wm* wm))
-      (is (eq cell (current-cell))))
-    (is (not (eq cell (current-cell (make-test-wm)))))))
+      (is (eq cell (presented-cell))))
+    (is (not (eq cell (presented-cell (make-test-wm)))))))
 
-;;; The WM thread guard: CURRENT-CELL and CURRENT-SEAT
+;;; The WM thread guard: PRESENTED-CELL and CURRENT-SEAT
 
 (defun error-text (function &rest arguments)
   "The text of the error calling FUNCTION on ARGUMENTS signals, or NIL."
@@ -257,21 +257,21 @@ compiler does not warn about the missing argument at this call."
     (setf (wm-thread wm) thread)
     wm))
 
-(test current-cell-and-current-seat-off-thread-name-call-in-wm
+(test presented-cell-and-current-seat-off-thread-name-call-in-wm
   (let ((wm (wm-on-another-thread)))
-    (dolist (reader (list #'current-cell #'current-seat))
+    (dolist (reader (list #'presented-cell #'current-seat))
       (let ((text (error-text reader wm)))
         (is (and text (search "call-in-wm" text))
             "~S off the WM thread signalled ~S" reader text)))))
 
-(test current-cell-and-current-seat-pass-on-the-wm-thread-or-without-one
+(test presented-cell-and-current-seat-pass-on-the-wm-thread-or-without-one
   (let ((wm (make-test-wm)))
     (is (null (wm-thread wm)))
-    (let ((cell (current-cell wm))
+    (let ((cell (presented-cell wm))
           (seat (current-seat wm)))
       (is (eq seat (first (wm-seats wm))))
       (setf (wm-thread wm) sb-thread:*current-thread*)
-      (is (eq cell (current-cell wm)))
+      (is (eq cell (presented-cell wm)))
       (is (eq seat (current-seat wm))))))
 
 ;;; place-in-context
@@ -287,12 +287,12 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
                           :focus (and seat-focus (list seat-focus))))
         (*new-window-policy* policy))
     (when hint
-      (apply #'set-hint (current-cell wm) hint))
+      (apply #'set-hint (presented-cell wm) hint))
     (dolist (window windows)
       (place-in-context wm (current-seat wm) window (current-context wm)))
     (values (cell-form wm)
-            (seat-focus (first (wm-seats wm)) (current-cell wm))
-            (and hint (hint-data (cell-hint (current-cell wm)))))))
+            (seat-focus (first (wm-seats wm)) (presented-cell wm))
+            (and hint (hint-data (cell-hint (presented-cell wm)))))))
 
 (test place-in-context-inserts-after-the-focused-window-and-focuses-it
   (multiple-value-bind (form focus)
@@ -374,17 +374,17 @@ policy this function binds; return the literal for the cell's tree."
 (test an-unused-hint-lapses-at-the-next-adopt
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
          (seat (first (wm-seats wm))))
-    (setf (seat-focus seat (current-cell wm)) 'b)
+    (setf (seat-focus seat (presented-cell wm)) 'b)
     (is (equal '(share-h () a b x c) (form-after-placing wm 'x)))
-    (setf (seat-focus seat (current-cell wm)) 'a)
+    (setf (seat-focus seat (presented-cell wm)) 'a)
     ;; the hint persisting would give (share-h () (share-v () a y) b x c)
     (is (equal '(share-h () a y b x c) (form-after-placing wm 'y)))))
 
 (test a-focus-change-leaves-the-hint-in-place
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-down))
          (seat (first (wm-seats wm))))
-    (setf (seat-focus seat (current-cell wm)) 'b)
-    (setf (seat-focus seat (current-cell wm)) 'a)
+    (setf (seat-focus seat (presented-cell wm)) 'b)
+    (setf (seat-focus seat (presented-cell wm)) 'a)
     (is (equal '(share-h () (share-v () a x) b c) (form-after-placing wm 'x)))))
 
 (test a-second-split-replaces-the-hint
@@ -394,9 +394,9 @@ policy this function binds; return the literal for the cell's tree."
 
 (test removing-the-split-target-clears-the-hint
   (let ((wm (split-wm (named-form :flat-row) 'a 'split-down)))
-    (is (equal '(a :bottom) (hint-data (cell-hint (current-cell wm)))))
-    (cell-remove-windows (current-cell wm) '(a))
-    (is (null (cell-hint (current-cell wm))))))
+    (is (equal '(a :bottom) (hint-data (cell-hint (presented-cell wm)))))
+    (cell-remove-windows (presented-cell wm) '(a))
+    (is (null (cell-hint (presented-cell wm))))))
 
 (defun split-by-second-seat (primary-focus)
   "A WM over (share-h () a b) with two seats, the primary focused on
@@ -405,8 +405,8 @@ PRIMARY-FOCUS and the second on b, after the second ran split-down."
          (second (make-seat :second))
          (wm (make-test-wm :tree '(share-h () a b)
                            :seats (list primary second))))
-    (focus-in-order primary (current-cell wm) (list primary-focus))
-    (focus-in-order second (current-cell wm) '(b))
+    (focus-in-order primary (presented-cell wm) (list primary-focus))
+    (focus-in-order second (presented-cell wm) '(b))
     (run-command-as wm second 'split-down)
     wm))
 
@@ -414,7 +414,7 @@ PRIMARY-FOCUS and the second on b, after the second ran split-down."
   ;; honouring it would give (share-h () a (share-v () b x))
   (let ((wm (split-by-second-seat 'a)))
     (is (equal '(share-h () a x b) (form-after-placing wm 'x)))
-    (is (null (cell-hint (current-cell wm))))))
+    (is (null (cell-hint (presented-cell wm))))))
 
 (test a-hint-from-another-seat-on-the-primary-focus-is-honoured
   (let ((wm (split-by-second-seat 'b)))
@@ -424,7 +424,7 @@ PRIMARY-FOCUS and the second on b, after the second ran split-down."
   (let* ((wm (split-wm (named-form :flat-row) 'a 'split-up))
          (seat (first (wm-seats wm))))
     (is (equal '(share-h () (share-v () x a) b c) (form-after-placing wm 'x)))
-    (setf (seat-focus seat (current-cell wm)) 'a)
+    (setf (seat-focus seat (presented-cell wm)) 'a)
     ;; taking the hint again would give (share-v () x y a)
     (is (equal '(share-h () (share-v () x a y) b c) (form-after-placing wm 'y)))))
 
@@ -590,7 +590,7 @@ the cell."
   (let ((wm (make-test-wm :seats (list (make-seat :one) (make-seat :two))
                           :focus '(a b)
                           :area '(0 0 800 600))))
-    (setf (seat-focus (second (wm-seats wm)) (current-cell wm)) 'c)
+    (setf (seat-focus (second (wm-seats wm)) (presented-cell wm)) 'c)
     (multiple-value-bind (area history) (plan-inputs wm)
       (is (equalp (rect 0 0 800 600) area))
       (is (equal '(b a) history)))
@@ -611,7 +611,7 @@ the cell."
     (let* ((stale (stale-plan))
            (wm (make-test-wm :tree '(share-h () a b) :plan stale
                              :area '(0 0 100 50)))
-           (cell (current-cell wm)))
+           (cell (presented-cell wm)))
       (is-plan '((a 0 0 50 50) (b 50 0 50 50)) (fresh-plan wm))
       (is (eq stale (cell-plan cell)) "fresh-plan stored a plan")
       (edit-tree cell (lambda (tree)
@@ -701,7 +701,7 @@ of this file uses symbols: arranging records each window's informed zoom."
          (warnings (let ((*style* not-a-style))
                      (warnings-from (lambda () (arrange wm))))))
     (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
-    (let ((plan (cell-plan (current-cell wm)))
+    (let ((plan (cell-plan (presented-cell wm)))
           (empty (make-plan)))
       (is (and (null (plan-windows plan))
                (null (plan-containers plan))
@@ -718,7 +718,7 @@ of this file uses symbols: arranging records each window's informed zoom."
   (let ((wm (make-test-wm :tree '(master-stack () a b))))
     (is (null (wm-rendered-cell wm)) "nothing has been drawn yet")
     (render wm)
-    (is (eq (current-cell wm) (wm-rendered-cell wm)))))
+    (is (eq (presented-cell wm) (wm-rendered-cell wm)))))
 
 ;;; The appliers: the river requests arrange and render send
 
@@ -741,7 +741,7 @@ of this file uses symbols: arranging records each window's informed zoom."
                            (:hide :w2) (:hide :w3)
                            (:place-top :w1-node)))
                  (requests-sent *render-requests* (lambda () (arrange wm) (render wm)))))
-      (setf (seat-focus (first (wm-seats wm)) (current-cell wm)) w2)
+      (setf (seat-focus (first (wm-seats wm)) (presented-cell wm)) w2)
       ;; the clip is the tile in the window's own frame: W2 draws from (300
       ;; 200) in a tile from (100 50), so the tile starts 200 left, 150 up
       (is (equal (append proposals
@@ -1057,7 +1057,7 @@ ranges over 0..960. Read the plan inputs under STRIP-STYLE: bind *STYLE* to it."
   ;; PLAN-INPUTS answers, camera included.
   (let* ((*style* (strip-style))
          (wm (strip-wm :focus '(g)))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (stored (multiple-value-call #'replan cell (plan-inputs wm))))
     (is (equalp (camera-at 649) (plan-camera stored)))
     (is-true (multiple-value-call #'plan-current-p
@@ -1100,7 +1100,7 @@ ranges over 0..960. Read the plan inputs under STRIP-STYLE: bind *STYLE* to it."
   ;; (338..644), keeps 649 and does not slide back to the origin's 329.
   (let* ((*style* (strip-style))
          (wm (strip-wm :focus '(g)))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (first (multiple-value-call #'replan cell (plan-inputs wm))))
     (is (equalp (camera-at 649) (plan-camera first)))
     (setf (seat-focus (first (wm-seats wm)) cell) 'f)

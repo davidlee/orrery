@@ -154,12 +154,12 @@ plan from that, never from the literal."
                      :subscribers subscribers :pending-restore pending-restore
                      :held-p held-p :on-restore-failed on-restore-failed)))
         (setf (wm-seats wm) seats)
-        (focus-in-order (first seats) (current-cell wm) focus)
+        (focus-in-order (first seats) (presented-cell wm) focus)
         (dolist (spec contexts)
           (add-further-context wm spec))
         (when contexts
           (tidy-contexts wm))
-        (add-floats (current-cell wm) floating)
+        (add-floats (presented-cell wm) floating)
         (when area
           (destructuring-bind (x y width height) area
             (push (sized-output width height :x x :y y) (wm-outputs wm))))
@@ -204,7 +204,7 @@ PROXY; return WM."
 
 (defun shown-plan (wm)
   "The plan WM's current cell stores: what is on screen."
-  (cell-plan (current-cell wm)))
+  (cell-plan (presented-cell wm)))
 
 (defun floatable-wm (tiles &key focus floating (policy :after-focused))
   "A WM whose current cell tiles TILES, windows, in a SHARE-H and floats FLOATING,
@@ -221,7 +221,7 @@ registered with the WM."
 
 (defun primary-focus (wm)
   "The window the primary seat of WM has in focus in its current cell, or NIL."
-  (seat-focus (first (wm-seats wm)) (current-cell wm)))
+  (seat-focus (first (wm-seats wm)) (presented-cell wm)))
 
 (defun layered-wm (focus &key (tiles '(:a :b :c)) (floats '(:f :g :h)))
   "A FLOATABLE-WM of the windows named TILES, tiled, and FLOATS, floating in that
@@ -342,7 +342,7 @@ NAMES. Read one window back from a WM with WINDOW-IN."
 
 (defun window-in (wm name)
   "The window of WM's current cell, tiled or floating, whose proxy is NAME."
-  (find name (cell-windows (current-cell wm)) :key #'window-proxy))
+  (find name (cell-windows (presented-cell wm)) :key #'window-proxy))
 
 (defun membership-state (wm)
   "What a membership operation may change in WM, as data: for each cell, in the
@@ -380,7 +380,7 @@ proxy: it is not registered with any WM."
 
 (defun cell-form (wm)
   "The literal for the tree of WM's cell."
-  (tree-form (cell-tree (current-cell wm))))
+  (tree-form (cell-tree (presented-cell wm))))
 
 (defun cell-proxy-form (cell)
   "The literal for the tree of CELL with each window written as its proxy, the
@@ -392,7 +392,7 @@ name WINDOWS-BY-NAME gave it."
 
 (defun proxy-form (wm)
   "The literal for the tree of WM's cell with each window written as its proxy."
-  (cell-proxy-form (current-cell wm)))
+  (cell-proxy-form (presented-cell wm)))
 
 (defun run-command (wm command &rest arguments)
   "Call COMMAND with ARGUMENTS and *WM* bound to WM; return its values."
@@ -439,10 +439,10 @@ plan's tree, but the stored plan is of the tree before the edit. CONTEXTS as for
 MAKE-TEST-WM."
   (let ((wm (make-test-wm :tree *outline-form* :seats seats :focus '(c)
                           :contexts contexts)))
-    (replan (current-cell wm) (rect 0 0 400 300) '(c) (outline-style)
+    (replan (presented-cell wm) (rect 0 0 400 300) '(c) (outline-style)
             (origin-camera))
     (when stale
-      (edit-tree (current-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
+      (edit-tree (presented-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
     wm))
 
 (defun outline-edges (wm)
@@ -455,7 +455,7 @@ MAKE-TEST-WM."
 (defun selected-container (wm &optional (seat (first (wm-seats wm))))
   "The container SEAT's selection, by default the first seat's, stands for in
 WM's current cell, or NIL when the selection stands for no container."
-  (let ((cell (current-cell wm)))
+  (let ((cell (presented-cell wm)))
     (outlined-container (seat-selection seat) (cell-tree cell)
                         (seat-focus seat cell) (seat-stored-history seat))))
 
@@ -514,7 +514,7 @@ is built with *RULES* bound, so its blank cells read no shipped rule order."
 
 (defun moving-container (wm)
   "The container of WM's source tree that the tests move: the root's second child."
-  (child-item (second (container-children (cell-tree (current-cell wm))))))
+  (child-item (second (container-children (cell-tree (presented-cell wm))))))
 
 (defun move-container (wm &key (seat (current-seat wm)) (container (moving-container wm))
                             (destination (destination-context wm))
@@ -579,5 +579,5 @@ outlined the container LEVELS above the window it focuses in the source."
 return WM."
   (let ((seat (wm-seat wm)))
     (enter-mode seat '*test-release-keymap*
-                (start-switch (history-in (seat-history seat) (current-cell wm))))
+                (start-switch (history-in (seat-history seat) (presented-cell wm))))
     wm))

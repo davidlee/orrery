@@ -384,7 +384,7 @@ exhausts the control stack."
   (with-saved-wm (wm a b calls)
     (manage-recorded wm)
     (let ((before (seat-stored-history (current-seat wm))))
-      (setf (seat-focus (current-seat wm) (current-cell wm)) b)
+      (setf (seat-focus (current-seat wm) (presented-cell wm)) b)
       (is (not (eq before (seat-stored-history (current-seat wm))))
           "the focus act made no new history: the test proves nothing"))
     (manage-recorded wm)
@@ -413,7 +413,7 @@ changes just it: an alist of the name and a function of (WM A B)."
      (edit "a window's box"
            (lambda (wm a b)
              (declare (ignore b))
-             (setf (floating-box (current-cell wm) a) (apply #'rect *float-box*))))
+             (setf (floating-box (presented-cell wm) a) (apply #'rect *float-box*))))
      (edit "a window's attributes"
            (lambda (wm a b)
              (declare (ignore wm b))
@@ -425,7 +425,7 @@ changes just it: an alist of the name and a function of (WM A B)."
      (edit "the focus"
            (lambda (wm a b)
              (declare (ignore b))
-             (setf (seat-focus (current-seat wm) (current-cell wm)) a))))))
+             (setf (seat-focus (current-seat wm) (presented-cell wm)) a))))))
 
 (test each-saved-fact-triggers-a-publish
   (loop for (name . edit) in (saved-fact-edits)
@@ -665,8 +665,8 @@ changes just it: an alist of the name and a function of (WM A B)."
       (is (equal (list t nil nil) (mapcar #'live-context-visited-p contexts)))
       (is (equal (mapcar #'orrery.wm::context-ordinal (orrery.wm::wm-contexts wm))
                  (mapcar #'live-context-ordinal contexts)))
-      (is (eq (cell-tree (current-cell wm)) (live-context-tree (first contexts))))
-      (is (eq (cell-floating (current-cell wm)) (live-context-floating (first contexts)))))))
+      (is (eq (cell-tree (presented-cell wm)) (live-context-tree (first contexts))))
+      (is (eq (cell-floating (presented-cell wm)) (live-context-floating (first contexts)))))))
 
 (test a-snapshot-holds-the-facts-of-the-open-identified-windows-the-wm-holds
   (with-saved-wm (wm a b calls)
@@ -677,7 +677,7 @@ changes just it: an alist of the name and a function of (WM A B)."
           (placed (identified-window (funcall (wm-minter wm)) :adopted-p nil
                                                               :identifier "river-placed")))
       (setf (orrery.wm::window-closed-p closed) t
-            (floating-box (current-cell wm) a) (apply #'rect *float-box*)
+            (floating-box (presented-cell wm) a) (apply #'rect *float-box*)
             (window-attributes a) (list (cons "key" "value"))
             (window-fullscreen-requested-p a) t)
       (register-windows wm a unidentified closed b unplaced placed)
@@ -720,7 +720,7 @@ changes just it: an alist of the name and a function of (WM A B)."
 (test a-snapshot-does-not-change-when-the-wm-does
   (with-saved-wm (wm a b calls)
     (manage-recorded wm)
-    (let* ((cell (current-cell wm))
+    (let* ((cell (presented-cell wm))
            (before (tree-form (cell-tree cell)))
            (old (last-published calls)))
       (post-all wm (renaming-item wm "later"))
@@ -1155,7 +1155,7 @@ handles never gets here."
 (test a-window-that-opened-in-the-gap-joins-the-current-context-without-the-focus
   (with-restore (wm (a g) calls) (one-context-state "a")
     (manage-recorded wm)
-    (let ((cell (current-cell wm)))
+    (let ((cell (presented-cell wm)))
       (is (equal (list a g) (tree-windows (cell-tree cell)))
           "the window from the gap is not placed by the context's policy")
       (is (eq a (primary-focus wm)) "the window from the gap took the focus")
@@ -1163,13 +1163,13 @@ handles never gets here."
           "the window from the gap is not remembered last")
       (is (not (orrery.wm::window-new-p g))))))
 
-(test the-first-window-from-the-gap-takes-the-focus-when-the-current-cell-has-none
+(test the-first-window-from-the-gap-takes-the-focus-when-the-presented-cell-has-none
   (with-restore (wm (g h) calls)
       (saved-state-named
        (list (context-literal :id "cxa" :ordinal 1 :tree (container-literal "ka2" '())))
        '())
     (manage-recorded wm)
-    (is (equal (list g h) (seat-focus-history (first (wm-seats wm)) (current-cell wm))))
+    (is (equal (list g h) (seat-focus-history (first (wm-seats wm)) (presented-cell wm))))
     (is (eq g (primary-focus wm)))))
 
 (test a-quiet-adoption-survives-a-step-before-it-that-fails
@@ -1183,7 +1183,7 @@ handles never gets here."
       (is (orrery.wm::window-new-p g) "the adoption was reached")
       (register-windows wm a g later)
       (manage-recorded wm)
-      (let ((cell (current-cell wm)))
+      (let ((cell (presented-cell wm)))
         (is (and (cell-holds-window-p cell g) (cell-holds-window-p cell later))
             "a window was not placed")
         (is (eq a (primary-focus wm)) "a window placed after the failed sequence took the focus")
@@ -1202,7 +1202,7 @@ handles never gets here."
     (is (null (wm-pending-restore wm)) "the restore did not settle")
     (is (orrery.wm::window-new-p g) "the placement did not fail")
     (manage-recorded wm)
-    (let ((cell (current-cell wm)))
+    (let ((cell (presented-cell wm)))
       (is (cell-holds-window-p cell g) "the window was not placed")
       (is (eq a (primary-focus wm)) "the window placed after the failed adoption took the focus"))
     (is (not (wm-quiet-adoption-p wm)) "the flag outlived the adoption")))
@@ -1309,7 +1309,7 @@ that names no function, a macro, a special operator, and none at all."
         (let ((*rules* '(share-v share-h)))
           (multiple-value-bind (sent report) (settled wm)
             (declare (ignore sent))
-            (let ((tree (cell-tree (current-cell wm)))
+            (let ((tree (cell-tree (presented-cell wm)))
                   (lines (restart-lines report)))
               (is (eq 'share-v (container-rule tree))
                   "~S: the container did not take the first of *RULES*" rule)
@@ -1342,7 +1342,7 @@ that names no function, a macro, a special operator, and none at all."
                    (list (context-name (context-by-id wm "cxa"))
                          (context-name (context-by-id wm "cxb")))))
         (is (eq :last (context-new-window-policy (context-by-id wm "cxa"))))
-        (let ((cell (current-cell wm)))
+        (let ((cell (presented-cell wm)))
           (is (and (cell-holds-window-p cell g) (cell-holds-window-p cell h))
               "a window did not join the current context")
           (is (eq g (primary-focus wm))))
@@ -1384,7 +1384,7 @@ that names no function, a macro, a special operator, and none at all."
           (is (null (wm-pending-restore wm)))
           (is (equal constructed (context-id (current-context wm))))
           (is (null (context-by-id wm "cxa")) "a saved context was installed")
-          (is (cell-holds-window-p (current-cell wm) a))
+          (is (cell-holds-window-p (presented-cell wm) a))
           (is (eq a (primary-focus wm)) "the window was not adopted with the focus")
           (let ((lines (restart-lines report)))
             (is (= 1 (length lines)) "~S" report)
@@ -1492,7 +1492,7 @@ function that returns the count: (values AROUND COUNT)."
                    (is (null (funcall calls)) "~A: a state was published" description)
                    (is (not (wm-quiet-adoption-p wm))
                        "~A: the next adoption is quiet" description)
-                   (is (cell-holds-window-p (current-cell wm) late)
+                   (is (cell-holds-window-p (presented-cell wm) late)
                        "~A: a new window was not adopted" description)
                    (is (eq late (primary-focus wm))
                        "~A: the adoption was not ordinary" description)))))))
@@ -1550,7 +1550,7 @@ function that returns the count: (values AROUND COUNT)."
       (setf whole (first (first (cell-forms wm (list a b))))
             without-a (named-by-identifier
                        (list a b)
-                       (detailed-tree-form (tree-remove-windows (cell-tree (current-cell wm))
+                       (detailed-tree-form (tree-remove-windows (cell-tree (presented-cell wm))
                                                                 (list a)))))
       (is (equal '("ka2" share-v ()
                    ((1 () "river-b") (1 () ("kb2" share-h (:share-h (:note 1))
@@ -1580,11 +1580,11 @@ function that returns the count: (values AROUND COUNT)."
               (wm-stopping live) :leaving)
         (manage-recorded live)
         (let ((snapshot (last-published live-calls))
-              (unreaped (named-by-identifier windows (detailed-tree-form (cell-tree (current-cell live))))))
-          (is (member live-c (tree-windows (cell-tree (current-cell live))))
+              (unreaped (named-by-identifier windows (detailed-tree-form (cell-tree (presented-cell live))))))
+          (is (member live-c (tree-windows (cell-tree (presented-cell live))))
               "the leaving sequence reaped")
           (requests-sent *manage-requests* (lambda () (orrery.wm::reap-closed-windows live)))
-          (let ((reaped (named-by-identifier windows (detailed-tree-form (cell-tree (current-cell live)))))
+          (let ((reaped (named-by-identifier windows (detailed-tree-form (cell-tree (presented-cell live)))))
                 (saved (round-trip snapshot)))
             (is (not (equal unreaped reaped)) "the reap changed nothing")
             (is (not (null saved)) "the snapshot did not round-trip")
@@ -1697,7 +1697,7 @@ the caller is not answered, the condition it gets when it signals."
           "the restore applied before the release"))
     (post-all wm (releasing-item wm))
     (manage-recorded wm)
-    (let ((cell (current-cell wm)))
+    (let ((cell (presented-cell wm)))
       (is (equal "cxa" (context-id (current-context wm))) "the restore did not apply")
       (is (equal "ka2" (container-id (cell-tree cell))))
       (is (equal (saved-id-named "a") (window-id a)))
@@ -1732,7 +1732,7 @@ the caller is not answered, the condition it gets when it signals."
     (post-all wm (releasing-item wm))
     (manage-recorded wm)
     (is-false (in-some-cell-p wm c) "the closed window was placed")
-    (is (cell-holds-window-p (current-cell wm) g) "the release did not adopt: the test proves nothing")
+    (is (cell-holds-window-p (presented-cell wm) g) "the release did not adopt: the test proves nothing")
     (is (equal '("river-a" "river-g") (published-identifiers calls))
         "the closed window is in the snapshot, or the open ones are not")))
 
@@ -1756,7 +1756,7 @@ the caller is not answered, the condition it gets when it signals."
     (post-all wm (releasing-item wm))
     (manage-recorded wm)
     (is (notany #'orrery.wm::window-new-p (list a g)) "the release did not start adoption")
-    (is (and (cell-holds-window-p (current-cell wm) a) (cell-holds-window-p (current-cell wm) g)))
+    (is (and (cell-holds-window-p (presented-cell wm) a) (cell-holds-window-p (presented-cell wm) g)))
     (is (= 1 (call-count calls)) "the releasing sequence did not publish exactly once")
     (is (equal '("river-a" "river-g") (published-identifiers calls)))))
 
@@ -1785,7 +1785,7 @@ otherwise."
            (multiple-value-bind (sent report) (manage-reported wm)
              (declare (ignore sent))
              (is (equal "cxa" (context-id (current-context wm))) "the restore did not apply")
-             (is (eq 'rule-defined-late (container-rule (cell-tree (current-cell wm))))
+             (is (eq 'rule-defined-late (container-rule (cell-tree (presented-cell wm))))
                  "the container did not take the rule the init file defined")
              (is (null (report-lines report)) "a fallback was reported: ~S" report)))
       (setf (fdefinition 'rule-defined-late) definition))))
@@ -1834,7 +1834,7 @@ otherwise."
         (is (= 1 marks) "on-restore-failed was not called once")
         (is (equal constructed (context-id (current-context wm)))
             "the constructed context was not kept")
-        (is (every (lambda (window) (cell-holds-window-p (current-cell wm) window)) (list a g))
+        (is (every (lambda (window) (cell-holds-window-p (presented-cell wm) window)) (list a g))
             "the sequence did not adopt")
         (is (= 1 (call-count calls)) "the releasing sequence did not publish once")))))
 
@@ -1860,7 +1860,7 @@ otherwise."
         (is (not (wm-held-p wm)))
         (is (= 1 (funcall builds)) "the restore did not apply exactly once")
         (is (equal "cxa" (context-id (current-context wm))))
-        (is (every (lambda (window) (cell-holds-window-p (current-cell wm) window)) (list a b g))
+        (is (every (lambda (window) (cell-holds-window-p (presented-cell wm) window)) (list a b g))
             "adoption did not follow the restore")
         (is (= 1 (call-count calls)))))))
 
@@ -1882,7 +1882,7 @@ otherwise."
                    '("a" "b" "c"))))
       (with-restore (wm (a b c) calls) saved
         (settled wm)
-        (let* ((tree (cell-tree (current-cell wm)))
+        (let* ((tree (cell-tree (presented-cell wm)))
                (plan (evaluate tree *wide-area* '(a)
                                (test-style :bar-height 20))))
           (is (eq 'accordion (container-rule tree))

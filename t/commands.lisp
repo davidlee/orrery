@@ -24,7 +24,7 @@ when given, is the (x y width height) of an output river has sized."
   "Move each seat's focus history of WM from *BARE-CELL*, where
 MAKE-FOCUSED-SEAT built it, into WM's own cell; return WM."
   (dolist (seat (wm-seats wm))
-    (focus-in-order seat (current-cell wm)
+    (focus-in-order seat (presented-cell wm)
                     (reverse (seat-focus-history seat *bare-cell*))))
   wm)
 
@@ -32,9 +32,9 @@ MAKE-FOCUSED-SEAT built it, into WM's own cell; return WM."
   "Run COMMAND, a function of no arguments, on a WM built by COMMAND-WM from
 FORM, FOCUS and AREA. Return the cell's tree afterwards, and the tree before."
   (let* ((wm (command-wm form focus :area area))
-         (before (cell-tree (current-cell wm))))
+         (before (cell-tree (presented-cell wm))))
     (run-command wm command)
-    (values (cell-tree (current-cell wm)) before)))
+    (values (cell-tree (presented-cell wm)) before)))
 
 (defun form-after (form focus command &key area)
   "The literal for the tree TREE-AFTER gives."
@@ -50,18 +50,18 @@ FORM, FOCUS and AREA. Return the cell's tree afterwards, and the tree before."
 and AREA."
   (let ((wm (command-wm form focus :area area)))
     (run-command wm command)
-    (hint-data (cell-hint (current-cell wm)))))
+    (hint-data (cell-hint (presented-cell wm)))))
 
 (defun is-focus-after (expected form focus command &key (area *plan-area*))
   "Check that COMMAND, run on a WM built from FORM, FOCUS and AREA, leaves the
 seat's focus on EXPECTED and the tree the very same object."
   (let* ((wm (command-wm form focus :area area))
-         (before (cell-tree (current-cell wm))))
+         (before (cell-tree (presented-cell wm))))
     (run-command wm command)
     (is (eq expected (primary-focus wm))
         "~S from ~S left the focus on ~S, not ~S"
         command focus (primary-focus wm) expected)
-    (is (eq before (cell-tree (current-cell wm)))
+    (is (eq before (cell-tree (presented-cell wm)))
         "~S edited the tree: ~S" command (cell-form wm))))
 
 (defparameter *side-commands*
@@ -134,7 +134,7 @@ test that cycles a rule supplies the order it steps through.")
          (wm (make-test-wm :tree tree :focus '(a))))
     (dotimes (i (length *cycle-rules*))
       (run-command wm #'cycle-rule))
-    (let ((after (cell-tree (current-cell wm))))
+    (let ((after (cell-tree (presented-cell wm))))
       (is (eq 'master-stack (container-rule after)))
       (is (equal '(:ratio 1/3 :left-max 2) (rule-params after))))))
 
@@ -356,7 +356,7 @@ different tree.")
         (arrange wm))
       (flet ((visible-p (window)
                (placement-visible-p
-                (plan-placement (cell-plan (current-cell wm)) window))))
+                (plan-placement (cell-plan (presented-cell wm)) window))))
         (is (visible-p b) "the newly focused child is hidden")
         (is (not (visible-p a)) "the previously focused child is still visible")
         (is (not (visible-p c)))))))
@@ -603,10 +603,10 @@ bound to INVOKING, in a WM with SEATS."
   "Store a plan for WM's cell from its plan inputs, as arrange does but sending
 nothing; run each of COMMANDS in turn with *SEAT* bound to SEAT (NIL: the
 primary seat invokes); check the stored plan is the same object afterwards."
-  (let ((stored (multiple-value-call #'replan (current-cell wm) (plan-inputs wm))))
+  (let ((stored (multiple-value-call #'replan (presented-cell wm) (plan-inputs wm))))
     (dolist (command commands)
       (run-command-as wm seat command))
-    (is (eq stored (cell-plan (current-cell wm))) "~S replaced the stored plan"
+    (is (eq stored (cell-plan (presented-cell wm))) "~S replaced the stored plan"
         commands)))
 
 (test focus-after-a-move-finds-the-neighbour-in-the-tree-as-it-is
@@ -638,8 +638,8 @@ primary seat invokes); check the stored plan is the same object afterwards."
               (make-test-wm :tree (named-form :tabs-in-row)
                             :seats (list primary invoking) :area *plan-area*))))
     (run-on-stored-plan wm '(focus-left) invoking)
-    (is (eq 'b (seat-focus invoking (current-cell wm))))
-    (is (eq 'a (seat-focus primary (current-cell wm)))
+    (is (eq 'b (seat-focus invoking (presented-cell wm))))
+    (is (eq 'a (seat-focus primary (presented-cell wm)))
         "the primary seat's focus moved")))
 
 (defparameter *two-overlays* '(share-h () (overlay () a b c) (overlay () d e))
@@ -763,7 +763,7 @@ with the seat, then cycle-rule once; return the tree's literal."
          (wm (select-up (history-wm *columns-form* 'a 'b) 2))
          (seat (wm-seat wm)))
     (enter-mode seat '*test-release-keymap*
-                (start-switch (history-in (seat-history seat) (current-cell wm))))
+                (start-switch (history-in (seat-history seat) (presented-cell wm))))
     (funcall finish seat)
     (form-after-cycles wm 1)))
 
@@ -785,7 +785,7 @@ with the seat, then cycle-rule once; return the tree's literal."
          (wm (history-wm *columns-form* 'a 'b))
          (seat (wm-seat wm)))
     (enter-mode seat '*test-release-keymap*
-                (start-switch (history-in (seat-history seat) (current-cell wm))))
+                (start-switch (history-in (seat-history seat) (presented-cell wm))))
     (select-up wm 2)
     (is (equal '(overlay () (share-v () a x) (share-v () b y))
                (form-after-cycles wm 2)))))
@@ -841,7 +841,7 @@ once; return the tree's literal. The seat's focus history is HISTORY."
 
 (test an-edit-that-returns-the-same-tree-keeps-the-selection
   (is (equal '(share-h () a (overlay () b (tabbed () c d)))
-             (form-after-voiding (lambda () (edit-tree (current-cell) #'identity))))))
+             (form-after-voiding (lambda () (edit-tree (presented-cell) #'identity))))))
 
 ;;; unwrap (IMP-121): the selected container's children take its place, and
 ;;; the selection moves to the surviving parent (the user's settled defaults)
@@ -856,7 +856,7 @@ once; return the tree's literal. The seat's focus history is HISTORY."
       (is (container-p shown) "unwrap left nothing outlined")
       (when (container-p shown)
         (is (eq 'share-v (container-rule shown)))
-        (is (not (eq shown (cell-tree (current-cell wm))))
+        (is (not (eq shown (cell-tree (presented-cell wm))))
             "the root was selected, not the surviving parent")))
     ;; the selection acts: cycle-rule changes the parent, not the root
     (run-command wm #'cycle-rule)
@@ -867,29 +867,29 @@ once; return the tree's literal. The seat's focus history is HISTORY."
          (wm (select-up (history-wm form 'c) 1)))
     (run-command wm #'unwrap)
     (is (equal '(share-h () a (share-v () b c d)) (cell-form wm)))
-    (is (eq (tree-container-of (cell-tree (current-cell wm)) 'c)
+    (is (eq (tree-container-of (cell-tree (presented-cell wm)) 'c)
             (selected-container wm)))))
 
 (test unwrap-refuses-the-root-through-the-refusal-path
   (let* ((wm (select-up (history-wm *three-level-form* 'c) 3))
-         (before (cell-tree (current-cell wm)))
+         (before (cell-tree (presented-cell wm)))
          (refusals '()))
     (handler-bind ((refusal (lambda (condition)
                               (push condition refusals)
                               (muffle-warning condition))))
       (run-command wm #'unwrap))
     (is (= 1 (length refusals)) "expected one refusal, got ~S" refusals)
-    (is (eq before (cell-tree (current-cell wm))) "the root was unwrapped")
+    (is (eq before (cell-tree (presented-cell wm))) "the root was unwrapped")
     (when refusals
       (is (search "root" (princ-to-string (first refusals)))
           "the refusal does not name the root: ~S" refusals))))
 
 (test unwrap-without-an-outlined-container-changes-nothing
   (let* ((wm (history-wm *three-level-form* 'c))
-         (before (cell-tree (current-cell wm))))
+         (before (cell-tree (presented-cell wm))))
     (is (null (warnings-from (lambda () (run-command wm #'unwrap))))
         "unwrap spoke over an unoutlined window")
-    (is (eq before (cell-tree (current-cell wm))))
+    (is (eq before (cell-tree (presented-cell wm))))
     (is (eq 'c (primary-focus wm)))))
 
 ;;; Seats (DEC-081)
@@ -963,10 +963,10 @@ tree consed with the id of the container the seat has outlined."
   ;; selection was made in: it applies only when re-stamped against the stored
   ;; tree (RSK-011).
   (let* ((wm (outlined-wm '(share-h () a (tabbed () b c)) 'b 1))
-         (old-root (cell-tree (current-cell wm)))
+         (old-root (cell-tree (presented-cell wm)))
          (id (outline-id wm)))
     (run-command wm 'move-down)
-    (let ((new-root (cell-tree (current-cell wm))))
+    (let ((new-root (cell-tree (presented-cell wm))))
       (is (not (eq old-root new-root)) "fixture: the root did not wrap")
       (is (eq 'share-v (container-rule new-root)))
       (is (integerp (container-id new-root)) "the new root has no id")
@@ -992,9 +992,9 @@ tree consed with the id of the container the seat has outlined."
     (dolist (command '(move-left move-right move-up move-down swap-next
                        swap-previous promote grow-right shrink-left demote))
       (let* ((wm (outlined-wm '(share-h () a (share-v () b c)) 'b 2))
-             (root (cell-tree (current-cell wm))))
+             (root (cell-tree (presented-cell wm))))
         (run-command wm command)
-        (is (eq root (cell-tree (current-cell wm))) "~S edited the tree" command)
+        (is (eq root (cell-tree (presented-cell wm))) "~S edited the tree" command)
         (is (eq root (selected-container wm)) "~S lost the root outline" command)))))
 
 (test shaping-with-the-root-outlined-reaches-the-root
@@ -1106,7 +1106,7 @@ literal of the container the seat has outlined, NIL for a window."
   (let* ((one (make-focused-seat :one 'c))
          (two (make-focused-seat :two 'a 'b))
          (wm (focus-seats-in-cell (make-test-wm :tree *sibling-form* :seats (list one two))))
-         (cell (current-cell wm)))
+         (cell (presented-cell wm)))
     (run-command-as wm two 'focus-next-sibling)
     (is (eq 'b (seat-focus two cell)) "the second seat followed the primary seat's window")
     (is (equal '(share-v () b c) (tree-form (selected-container wm two))))
@@ -1116,7 +1116,7 @@ literal of the container the seat has outlined, NIL for a window."
   (dolist (command '(focus-next-sibling focus-previous-sibling))
     (let* ((wm (history-wm '(share-h () a) 'a))
            (seat (wm-seat wm))
-           (cell (current-cell wm))
+           (cell (presented-cell wm))
            (tree (cell-tree cell))
            (history (seat-focus-history seat cell))
            (selection (seat-selection seat)))
@@ -1130,7 +1130,7 @@ literal of the container the seat has outlined, NIL for a window."
   (dolist (command '(focus-next-sibling focus-previous-sibling))
     (let* ((wm (outlined-wm '(share-h () a (share-v () b c)) 'b 2))
            (seat (wm-seat wm))
-           (cell (current-cell wm))
+           (cell (presented-cell wm))
            (root (cell-tree cell))
            (history (seat-focus-history seat cell)))
       (is (eq root (selected-container wm)) "fixture: the root is outlined")
@@ -1145,9 +1145,9 @@ literal of the container the seat has outlined, NIL for a window."
     (dolist (command '(focus-next-sibling focus-previous-sibling))
       (let* ((wm (command-wm *sibling-form* focus))
              (seat (wm-seat wm))
-             (tree (cell-tree (current-cell wm))))
+             (tree (cell-tree (presented-cell wm))))
         (run-command wm command)
-        (is (eq tree (cell-tree (current-cell wm))) "~S edited the tree" command)
+        (is (eq tree (cell-tree (presented-cell wm))) "~S edited the tree" command)
         (when seat
           (is (null (primary-focus wm)) "~S gave a focus" command)
           (is (null (seat-selection seat)) "~S selected something" command))))))
@@ -1166,7 +1166,7 @@ literal of the container the seat has outlined, NIL for a window."
   ;; steps from a to T's window b
   (let* ((wm (history-wm *sibling-form* 'a 'd))
          (seat (wm-seat wm))
-         (cell (current-cell wm)))
+         (cell (presented-cell wm)))
     (enter-mode seat '*test-release-keymap*
                 (start-switch (history-in (seat-history seat) cell)))
     (is (seat-switch seat) "fixture: no switch is pending")
@@ -1389,9 +1389,9 @@ HISTORY, most recent first; and the window then in focus."
 
 (test swap-last-does-nothing-when-the-previous-window-is-not-in-the-tree
   (let ((wm (history-wm '(share-h () a b) 'a 'gone)))
-    (let ((before (cell-tree (current-cell wm))))
+    (let ((before (cell-tree (presented-cell wm))))
       (run-command wm #'swap-last)
-      (is (eq before (cell-tree (current-cell wm))))
+      (is (eq before (cell-tree (presented-cell wm))))
       (is (eq 'a (primary-focus wm))))))
 
 (test swap-last-does-nothing-without-a-focus-or-a-seat
@@ -1612,7 +1612,7 @@ doc cannot drift from them. Each anchor stays inside one line of the docstring."
       (run-command wm #'rotate-next)
       (is (equal (list "b1" "a1")
                  (mapcar #'window-id
-                         (tree-windows (cell-tree (current-cell wm)))))
+                         (tree-windows (cell-tree (presented-cell wm)))))
           "fixture: rotate-next did not edit the home context")
       (is (equal before (window-attributes window)) "the tree edit lost the record")
       ;; a real context move: a1 leaves the home context for "web"
@@ -1648,7 +1648,7 @@ policy POLICY."
   (let ((*style* (bare-float-style)))
     (multiple-value-bind (wm a b c d) (toggle-floating-wm)
       (let ((context (current-context wm))
-            (cell (current-cell wm)))
+            (cell (presented-cell wm)))
         (run-command wm #'toggle-floating)
         (is (equal (list 'share-h nil a c d) (cell-form wm)) "its tile is freed")
         (is (equal (list (list b)) (floating-form cell)))
@@ -1670,13 +1670,13 @@ policy POLICY."
     (multiple-value-bind (wm a b) (toggle-floating-wm)
       (declare (ignore a))
       (run-command wm #'toggle-floating)
-      (is (equal '(27/100 2/75 1/4 1) (rect-form (floating-box (current-cell wm) b)))))))
+      (is (equal '(27/100 2/75 1/4 1) (rect-form (floating-box (presented-cell wm) b)))))))
 
 (test a-window-floated-tiled-and-floated-again-has-the-box-it-had-the-first-time
   ;; policy :last tiles b elsewhere, so a box made afresh would differ
   (let ((*style* (bare-float-style)))
     (multiple-value-bind (wm a b c d) (toggle-floating-wm :policy :last)
-      (let ((cell (current-cell wm)))
+      (let ((cell (presented-cell wm)))
         (run-command wm #'toggle-floating)
         (let ((box (floating-box cell b)))
           (run-command wm #'toggle-floating)
@@ -1688,7 +1688,7 @@ policy POLICY."
   (let ((*style* (bare-float-style)))
     (destructuring-bind (a b) (adopted-windows :a :b)
       (let* ((wm (floatable-wm (list a b) :focus (list a)))
-             (cell (current-cell wm)))
+             (cell (presented-cell wm)))
         (mark-in-cell cell a :maximized :on)
         (run-command wm #'toggle-floating)
         (is (equal (list (list* a '(:maximized :on))) (floating-form cell)))
@@ -1706,14 +1706,14 @@ policy POLICY."
                                          :policy :after-focused)))
         (run-command wm #'toggle-floating)
         (is (equal (list 'share-h nil a f c) (cell-form wm)))
-        (is (null (floating-form (current-cell wm))))))))
+        (is (null (floating-form (presented-cell wm))))))))
 
 (test unfloating-lands-beside-the-tile-focused-earlier-under-a-split-hint-on-it
   (let ((*style* (bare-float-style)))
     (destructuring-bind (a c f) (adopted-windows :a :c :f)
       (let ((wm (floatable-wm (list a c) :floating (floats-in-box f) :focus (list a f)
                                          :policy :after-focused)))
-        (set-hint (current-cell wm) a :bottom)
+        (set-hint (presented-cell wm) a :bottom)
         (run-command wm #'toggle-floating)
         (is (equal (list 'share-h nil (list 'share-v nil a f) c) (cell-form wm)))))))
 
@@ -1721,7 +1721,7 @@ policy POLICY."
   (let ((*style* (bare-float-style)))
     (destructuring-bind (f) (adopted-windows :f)
       (let* ((wm (floatable-wm '() :floating (floats-in-box f) :focus (list f)))
-             (cell (current-cell wm)))
+             (cell (presented-cell wm)))
         (run-command wm #'toggle-floating)
         (is (equal (list f) (tree-windows (cell-tree cell))))
         (is (null (floating-form cell)))
@@ -1736,7 +1736,7 @@ policy POLICY."
   "Check that toggling WINDOW, focused in WM's current cell and tiled there,
 changes nothing: it is no float, has no box, the tree is the same object, and
 a hint on it and the seat's selection survive."
-  (let* ((cell (current-cell wm))
+  (let* ((cell (presented-cell wm))
          (seat (wm-seat wm))
          (tree (progn (select-up wm 1) (cell-tree cell)))
          (selection (seat-selection seat)))
@@ -1763,7 +1763,7 @@ a hint on it and the seat's selection survive."
   (let ((*style* (no-room-style)))
     (destructuring-bind (a b) (adopted-windows :a :b)
       (let ((wm (floatable-wm (list a b) :focus (list b))))
-        (mark-in-cell (current-cell wm) b :fullscreen :on)
+        (mark-in-cell (presented-cell wm) b :fullscreen :on)
         (is-toggle-refused wm b)
         (is (equal '(:on) (marks-in-cells wm b :fullscreen)) "no longer fullscreen")))))
 
@@ -1771,14 +1771,14 @@ a hint on it and the seat's selection survive."
   (let ((*style* (bare-float-style)))
     (multiple-value-bind (wm a b) (toggle-floating-wm)
       (declare (ignore a))
-      (set-hint (current-cell wm) b :bottom)
+      (set-hint (presented-cell wm) b :bottom)
       (run-command wm #'toggle-floating)
-      (is (null (hint-data (cell-hint (current-cell wm))))))
+      (is (null (hint-data (cell-hint (presented-cell wm))))))
     (multiple-value-bind (wm a b) (toggle-floating-wm)
       (declare (ignore b))
-      (set-hint (current-cell wm) a :bottom)
+      (set-hint (presented-cell wm) a :bottom)
       (run-command wm #'toggle-floating)
-      (is (equal (list a :bottom) (hint-data (cell-hint (current-cell wm))))))))
+      (is (equal (list a :bottom) (hint-data (cell-hint (presented-cell wm))))))))
 
 (test toggling-clears-the-seats-selection-both-ways
   (let ((*style* (bare-float-style)))
@@ -1794,7 +1794,7 @@ a hint on it and the seat's selection survive."
              (seat (wm-seat wm)))
         (select-up wm 1)
         (is-true (seat-selection seat) "fixture: nothing is selected")
-        (setf (seat-focus seat (current-cell wm)) f)
+        (setf (seat-focus seat (presented-cell wm)) f)
         (run-command wm #'toggle-floating)
         (is (equal (list 'share-h nil a f c) (cell-form wm)) "fixture: f tiled")
         (is (null (seat-selection seat)) "float to tile")))))
@@ -1809,15 +1809,15 @@ a hint on it and the seat's selection survive."
         (is-true (run-command wm #'toggle-floating-in-context wm seat b context))
         (is-false (run-command wm #'toggle-floating-in-context wm seat stranger context)
                   "a window the cell does not hold")
-        (is (equal (list (list b)) (floating-form (current-cell wm))))))))
+        (is (equal (list (list b)) (floating-form (presented-cell wm))))))))
 
 (test toggle-floating-with-no-focused-window-changes-nothing
   (let ((*style* (bare-float-style)))
     (multiple-value-bind (wm) (toggle-floating-wm :focus-names '())
-      (let ((tree (cell-tree (current-cell wm))))
+      (let ((tree (cell-tree (presented-cell wm))))
         (run-command wm #'toggle-floating)
-        (is (eq tree (cell-tree (current-cell wm))))
-        (is (null (floating-form (current-cell wm))))))))
+        (is (eq tree (cell-tree (presented-cell wm))))
+        (is (null (floating-form (presented-cell wm))))))))
 
 ;;; Resizing and moving a float (IMP-111, CON-001): grow-* and shrink-* move one
 ;;; side of the float's box out by *RESIZE-STEP* of the float's own extent on that
@@ -1862,9 +1862,9 @@ primary seat focusing f."
   (let ((*style* (bare-float-style)))
     (multiple-value-bind (wm f a) (float-resize-wm)
       (declare (ignore f))
-      (let ((tree (cell-tree (current-cell wm))))
+      (let ((tree (cell-tree (presented-cell wm))))
         (run-command wm #'grow-right)
-        (is (eq tree (cell-tree (current-cell wm))))
+        (is (eq tree (cell-tree (presented-cell wm))))
         (is (equal (list 'share-h nil a) (cell-form wm)))))))
 
 (test each-move-command-moves-a-focused-floats-box-by-the-step-of-its-extent
@@ -1884,9 +1884,9 @@ primary seat focusing f."
   (let ((*style* (bare-float-style)))
     (multiple-value-bind (wm f a) (float-resize-wm)
       (declare (ignore f))
-      (let ((tree (cell-tree (current-cell wm))))
+      (let ((tree (cell-tree (presented-cell wm))))
         (run-command wm #'move-right)
-        (is (eq tree (cell-tree (current-cell wm))))
+        (is (eq tree (cell-tree (presented-cell wm))))
         (is (equal (list 'share-h nil a) (cell-form wm)))))))
 
 (test a-float-grown-past-the-margin-stops-at-it
@@ -1936,7 +1936,7 @@ primary seat focusing f."
 (defun history-names (wm)
   "The names the primary seat of WM has focused in its current cell, most recent
 first."
-  (mapcar #'window-proxy (seat-focus-history (wm-seat wm) (current-cell wm))))
+  (mapcar #'window-proxy (seat-focus-history (wm-seat wm) (presented-cell wm))))
 
 (defun focus-trail (wm command times)
   "The name focused after each of TIMES runs of COMMAND on WM."
@@ -2023,7 +2023,7 @@ focused after a selection made on a tile."
   (let ((*style* (bare-float-style))
         (wm (layered-wm '(:a))))
     (select-up wm 1)
-    (let* ((cell (current-cell wm))
+    (let* ((cell (presented-cell wm))
            (seat (wm-seat wm))
            (tree (cell-tree cell))
            (floating (floating-form cell))
@@ -2080,7 +2080,7 @@ focused after a selection made on a tile."
   "Check that swap-last changes neither the tree nor the focus history of a
 layered WM whose seat has focused FOCUS, the most recent last."
   (let* ((wm (layered-wm focus))
-         (cell (current-cell wm))
+         (cell (presented-cell wm))
          (tree (cell-tree cell))
          (history (history-names wm)))
     (run-command wm #'swap-last)
@@ -2174,11 +2174,11 @@ windows are named by keyword."
   ;; the master-stack below the selection is not a target
   (dolist (delta '(1 -1))
     (let* ((wm (outlined-wm '(share-h () a (master-stack () b c d)) 'a 1))
-           (tree (cell-tree (current-cell wm)))
+           (tree (cell-tree (presented-cell wm)))
            (selection (seat-selection (first (wm-seats wm)))))
       (is-true selection "fixture: a selection is made")
       (run-command wm 'adjust-left-max delta)
-      (is (eq tree (cell-tree (current-cell wm))) "~D changed the tree" delta)
+      (is (eq tree (cell-tree (presented-cell wm))) "~D changed the tree" delta)
       (is (eq selection (seat-selection (first (wm-seats wm))))
           "~D changed the selection" delta))))
 

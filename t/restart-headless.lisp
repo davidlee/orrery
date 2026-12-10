@@ -126,7 +126,7 @@ snapshot passed through the codec), its context names in order, and the
 identifier of the focused window."
   (in-wm (list (snapshot-state-form (state-snapshot wm))
                (context-names wm)
-               (let ((window (seat-focus (current-seat) (current-cell))))
+               (let ((window (seat-focus (current-seat) (presented-cell))))
                  (and window (window-identifier window))))))
 
 (defun arrange-windows ()
@@ -144,7 +144,7 @@ Leaves \"mail\" current."
         (switch-to-context *wm* mail)
         (move-to-context *wm* (current-seat) (second windows) code mail))
       (set-rule 'share-v :root)
-      (edit-tree (current-cell)
+      (edit-tree (presented-cell)
                  (lambda (tree) (tree-set-param tree :root :ratio 2/3)))
       (focus-window (third windows))
       (toggle-floating)
@@ -256,7 +256,7 @@ in the directory RUNTIME."
                          "the file never named the empty context as current")
                 (setf saved-octets (file-octets path))
                 (in-wm (focus-window window))
-                (is-eventually (eq window (in-wm (seat-focus (current-seat) (current-cell))))
+                (is-eventually (eq window (in-wm (seat-focus (current-seat) (presented-cell))))
                                "the window never took the focus")
                 (type-line display "a")
                 (is-true (wait-for (lambda () (search "a" (typed-text file))))
