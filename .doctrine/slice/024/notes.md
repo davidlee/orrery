@@ -611,7 +611,7 @@ mutating `bar-box` to overlap its neighbour fails the seam oracle 52 times.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-11 · close · b5956ba2
+fresh-as-of: 2026-12-11 · close · 73b14d7e
 
 ### Produced
 - PHASE-01..07 done — bars in the model, chrome paints them, a bar per window,

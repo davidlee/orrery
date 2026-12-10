@@ -150,7 +150,7 @@ and 1,094 integration checks). The unperturbed runs took 5.6 s and 83.6 s
 against advisory budgets of 5 s and 75 s. The perturbed runs took 5.7 s and
 84.5 s.
 
-On the default workspace, `doctrine slice verify-vt 24` now passes 34 of 35
+On the default workspace, `doctrine slice verify-vt 24` passed 35 of 36
 checks. PHASE-02/VT-2 passes with the later seam regression. PHASE-07/VT-5
 still asks `t/style.lisp` for `default-style`. The two tests F-7 names for
 that criterion are absent on both lines. A one-off SBCL probe verified six
@@ -270,7 +270,7 @@ and floating order. The related navigation gap remains with IMP-135.
 
 For F-7, the original PHASE-07/VT-5 remains recorded as waived. VT-7 exercises
 the explicit-style constructor and copy cases, and VA-4 records the one-off
-shipped appearance check. `verify-vt` reports 35 pass and one waived. Historical
+shipped appearance check. `verify-vt` reports 36 pass and one waived. Historical
 PHASE-08/EX-3 and VT-3 describe the initial stacking order. The approved
 stacking change is recorded as a variance on C-61 and evidenced by F-13 through
 F-17 and ISS-032.
