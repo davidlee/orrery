@@ -6,13 +6,49 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-10 · PHASE-02 · 951f1bb0
 
 ### Produced
 
+- `showing-cell` (`src/wm/context.lisp`), exported from `orrery.wm` and
+  `orrery`, in `t/layers.lisp`'s facade list. Seven behaviour tests in
+  `t/context.lisp`, one thread-guard test in `t/cell.lisp`.
+- PHASE-03 and PHASE-04 phase sheets, authored ahead of their execution.
+- `ISS-033` filed for the pre-existing `FACADE-EXPORTS-PUBLIC-API` red.
+
 ### Learned
 
+- **A tree literal is not a tree.** `make-test-wm`'s `:tree` runs `tree-of` on a
+  non-container, so `(list window)` is parsed as a tree *form* and dies in the
+  destructuring-bind at `(RULE PARAMS &REST CHILD-FORMS)`. Say
+  `(list 'share-h nil window)`.
+- **`contexts-wm` cannot build a float.** Its `cell-spec` makes trees only; a
+  context spec passed straight to `make-test-wm` accepts `:floating`, `:plan`
+  and `:name`.
+- **The design contradicts itself on `showing-cell`'s thread note.**
+  `design.md:175-176` says the block carries "only the WM-thread note"; the block
+  at `:141-151` has no such sentence, and `:179-181` establishes the fact it
+  would state. The source follows the block. Fixing it needs a design amendment,
+  which needs the user.
+- **Tautology watch.** `(is (eq (context-cell (current-context wm))
+  (presented-cell wm)))` is `presented-cell`'s own definition; a test that asserts
+  it cannot fail. Design row 6's second column is definitional for the same
+  reason, so the row is met by asserting the *contrast* instead.
+- **Two review children in one worktree race ASDF.** Run the suite once, in the
+  seat, and give reviewers the output.
+
 ### Open
+
+- **Awaiting the user's assent (design act).** Add `On the WM thread only.` as a
+  final docstring line in `design.md`'s `showing-cell` block (`:151`), in the same
+  block's quote in `commitment-ledger.toml` (`C-07`), and in
+  `src/wm/context.lisp`. Design run is `locked` at revision 63; RV-115 is already
+  stale and would need a fresh pass over the change. Until then the docstring is
+  the design's verbatim text and the guard is proved by test rather than stated.
+- Design row 6 of the resolver table (`design.md:486`) is met by the contrast
+  assertion, not the identity: an oracle should re-read this at close.
+- `unit: 5.5 s, over its 5 s budget` — the suite's timing note is near its budget;
+  the new tests spend some of it.
 
 ## 2026-12-10 — design review RV-115: what a further pass would probe
 
