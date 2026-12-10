@@ -98,3 +98,23 @@ it is arithmetic that gets rediscovered by hand if it stays prose.
 The other honest option — shared structure, per-output presentation — is the
 minimal version of RFC-003's dropped split. Record why it was rejected when
 this item is designed, rather than leaving it to be re-proposed.
+
+## Where the pad slot lives (open, 2026-12-10)
+
+Not settled. `seat` is a proxy with no output field, `laid-out-output` is "the
+first one river has sized", and `wm-seats` is a list: orrery shows one output, so
+"per display", "per seat" and "global" are the same object until this item
+lands. The three candidate homes, from RFC-003 §2.8:
+
+- **(a) slot on the seat**, the pad shown on the seat's output. Needs a
+  seat→output fact; if a river seat is not bound to an output, this is a
+  fiction.
+- **(b) slot keyed by output**, beside `wm-outputs`, with one plan and camera
+  per output. That is the shared-structure option above, and it costs one cell
+  per context.
+- **(c) slot on the seat, recording the output it is shown on.** Nothing new is
+  needed, one pad is open at a time, and toggling it on B moves it — the user's
+  lean, written down as state.
+
+Lean: **(c)**. Decide it with the rest of this item, not before, and check river's
+seat model first when the source is available.
