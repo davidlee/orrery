@@ -6,7 +6,7 @@ status = "active"
 title = "jj inside a git worktree acts on the main workspace"
 summary = "A git worktree under .worktrees/ has no .jj; jj walks up and operates on the main workspace. Commit there with git (jj imports), or use jj workspace add"
 created = "2026-12-03"
-updated = "2026-12-03"
+updated = "2026-12-10"
 
 [scope]
 paths = [".worktrees"]
