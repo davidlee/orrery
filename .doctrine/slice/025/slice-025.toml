@@ -1,9 +1,9 @@
 id = 25
 slug = "commands-resolve-the-showing-cell"
 title = "Commands resolve the cell that shows their window"
-status = "proposed"
+status = "audit"
 created = "2026-12-09"
-updated = "2026-12-09"
+updated = "2026-12-10"
 tags = ["area:commands", "area:contexts"]
 
 [relationships]
@@ -146,6 +146,11 @@ intent = "design-target"
 selector = "README.md"
 intent = "design-target"
 note = "two occurrences of the symbol, renamed with it (RV-115 F-9)"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+note = "ISS-034: every suite runs before the verdict, so POL-002's integration half is collectable (PHASE-05/EX-4). Single file; scripts/** would declare six untouched files."
 
 [[relation]]
 label = "governed_by"

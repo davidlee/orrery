@@ -140,7 +140,7 @@ it then."
 satisfied_by = ["PHASE-02/EX-1"]
 how = "Definition, docstring and body transcribed clause by clause, including the higher-layer rule that belongs to the stack IMP-114 will supply."
 verdict = "proportionate"
-note = ""
+note = "PHASE-02/EX-1's last clause is unmet as landed: design.md:175-177 requires the docstring to carry the WM-thread note, and neither the design block nor the docstring carries that sentence. The guard itself is true and pinned (t/cell.lisp:267), so this row's quote is what the block says, not what :175-177 asks for. Repair is a design amendment awaiting the user (RV-118 F-2)."
 
 [[commitment]]
 id = "C-08"
@@ -347,7 +347,7 @@ rename.
 satisfied_by = ["PHASE-01/EX-4", "PHASE-03/EX-7"]
 how = "The normalised diff over t/ is the check, and it runs in the phase that could break it rather than at closure; PHASE-03 re-states it for the phase that rewrites the most command code."
 verdict = "proportionate"
-note = ""
+note = "Met in substance, with two authorised alterations beyond the rename: t/layers.lisp's curated facade list gained rule-traits-style-params (ISS-033) with the two symbol names, and t/context.lisp's sixth two-cell assertion was substituted for a contrast test (see C-18). Both recorded in notes.md and phase-02/phase-05. (RV-118 F-7)"
 
 [[commitment]]
 id = "C-18"
@@ -360,7 +360,7 @@ fixtures exist.
 satisfied_by = ["PHASE-02/EX-3"]
 how = "The six rows of the table become six tests in t/context.lisp, built on the existing two-context fixture."
 verdict = "proportionate"
-note = ""
+note = "PHASE-02/EX-3's sixth row (\"in every one of those states presented-cell still answers the current context's cell\") was met by substitution: t/context.lisp:692-700 asserts the falsifiable contrast (the two names disagree where no presented cell holds the window), because the literal row is a tautology. The substitution is stronger than the row; recorded, not waived. (RV-118 F-13)"
 
 [[commitment]]
 id = "C-19"
@@ -416,7 +416,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
 how = "EX-4 runs the lint and the perturbation run; EX-3 keeps the config edit outside the suite and reports it."
 verdict = "proportionate"
-note = ""
+note = "The gate list is quoted as extracted and names three of the design's five bullets (design.md:528-535). STD-002 governs the phase's tests; STD-003 governs fixtures, and it is live — float-elsewhere-wm (t/commands.lisp:1840) is suite-local rather than in t/fixtures/, which the design says it expects. Neither is falsified. (RV-118 F-7)"
 
 # ---------------------------------------------------------------------------
 # sec-06 — Code and governance impact
@@ -444,7 +444,7 @@ quote = '''
 satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-3", "PHASE-04/EX-3"]
 how = "PHASE-01 renames the occurrences, PHASE-02 adds the resolver tests, PHASE-04 the refusal; t/seat.lisp's test is expressly untouched."
 verdict = "proportionate"
-note = ""
+note = "Narrower than the landing: beyond the rename the slice adds showing-cell-off-thread-names-call-in-wm (t/cell.lisp:267) and two t/layers.lisp facade entries (presented-cell showing-cell, plus rule-traits-style-params for ISS-033). This row's satisfied_by bears on none of them; notes.md and plan.md do. (RV-118 F-7)"
 
 [[commitment]]
 id = "C-25"
@@ -460,7 +460,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-2"]
 how = "The orchestrator edits the spec beside the phase; PHASE-05/VT-1 pins the new name in the file and PHASE-05/VA-2 runs doctrine spec validate."
 verdict = "proportionate"
-note = ""
+note = "Two variances. There was a third occurrence — .doctrine/requirement/027/requirement-027.toml:17 — found during PHASE-05 and renamed (phase-05.md:245-252). And the verb is wrong: `doctrine spec edit` edits only descent/parent scalars and cannot touch prose; the rename landed through REV-026 (revision new → change add --action modify --target REQ-027 → approve → apply). The design's \"counts are a snapshot\" clause covers the count, not the verb. (RV-118 F-7, F-3)"
 
 [[commitment]]
 id = "C-26"

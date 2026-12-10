@@ -28,3 +28,21 @@ them — read each mention, decide whether it means the pass's cell, the cell th
 shows a window, or the drawn cell, and say which.
 
 Not urgent. The counts above are a snapshot; take fresh ones when starting.
+
+Also carried over by SL-025's audit (RV-118 F-11): two governed documents
+enumerate the guarded readers and predate `showing-cell`, which is now one
+(it guards through `presented-cell` → `current-context` → `check-wm-thread`):
+
+- `SPEC-001:23-24` — "The thread guard on `presented-cell`, `current-seat` and
+  `fresh-plan`";
+- `REQ-027` AC-1 (`.doctrine/requirement/027/requirement-027.toml:17`) — "A
+  guarded reader (`presented-cell`, `current-seat`, `fresh-plan`) …".
+
+No criterion is falsified: AC-1 says what a guarded reader does, not which ones
+exist. Add the symbol at the next spec touch, through a revision, rather than
+launching one for a parenthetical.
+
+The rename also reached `.doctrine/backlog/improvement/114` and one memory;
+RV-118 F-8 corrected both. Historical slice state (`.doctrine/state/slice/003`,
+`007`, `014`) names the retired symbol on purpose: those records are of their own
+moment and stay as they are.

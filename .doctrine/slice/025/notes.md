@@ -20,6 +20,9 @@ fresh-as-of: 2026-12-11 · PHASE-05 closed on the user's decision (a)
   `(:unit :integration)` short-circuited, so a red unit suite hid the perturbed
   integration run (`scripts/perturb-defaults.lisp`).
 - `IMP-134`: the driver is the gate POL-002 is checked against and has no test.
+- `CHR-032` (the site classification re-read once a second context is shown) and
+  `CHR-033` (prose left stale outside `src/` and `t/`): both open, both carried
+  forward by PHASE-05/EX-5.
 - One behaviour test in `t/commands.lisp`,
   `edit-float-box-on-a-window-another-context-holds-writes-nothing`, with its
   fixture `float-elsewhere-wm` (a float held only by an unpresented context).

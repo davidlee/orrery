@@ -1,19 +1,19 @@
 The tempting reading of `move-float-to-context` (RFC-003) is that `src/` needs a
 new function to put a window into another context's floating layer. It does not.
 
-`move-to-context` (`src/wm/context.lisp:328`) already carries the layer it is
+`move-to-context` (`src/wm/context.lisp`) already carries the layer it is
 handed: a float arrives as a float, a tile as a tile. What is missing for an
 overlay transfer is only the first half — a *tiled* window has to be floating
 before it moves, or it arrives as a tile that a floats-only overlay never draws.
 
-`toggle-floating-in-context` (`:270`) already does that half, and already takes
+`toggle-floating-in-context` already does that half, and already takes
 a named context: it floats the window in that context's cell, "lifted in place
 from its rule plan when it has no box yet". So the composition is:
 
 ```lisp
 (defcommand pin ()
   (let ((window (focused-window))
-        (cell (current-cell)))
+        (cell (presented-cell)))
     (unless (floating-entry (cell-floating cell) window)
       (toggle-floating-in-context *wm* (current-seat) window (current-context)))
     (move-to-context *wm* (current-seat) window (pinned-context *wm*) cell)))

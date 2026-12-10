@@ -1,0 +1,41 @@
+memory_uid = "mem_01a261cb3cf773b2894a05b72fbd8d7f"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A scope-relevant selector never classifies a delivered path; conformance moves it only off the undelivered axis"
+summary = "doctrine slice conformance reads design-target rows to classify delivered paths as conformant; a scope-relevant row leaves the path undeclared."
+created = "2026-12-10"
+updated = "2026-12-10"
+
+[scope]
+paths = []
+globs = [".doctrine/slice/*/slice-*.toml"]
+commands = []
+tags = ["doctrine", "conformance"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "3bcc92be5ff413ebf14496b2d62113bb8d17cdca"
+ref_name = ""
+checkout_state_id = "5a8d5cab4bef0a575df7176a19679213f2f41399a6369cbe7951f4fdc95fc772"
+base_commit = "6beb03a0f2c07e8669850cb25d7f903d0ba0a425"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
