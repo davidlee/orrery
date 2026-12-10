@@ -1,0 +1,43 @@
+memory_uid = "mem_01a25df6c5297322887b5672226b51c0"
+memory_key = "mem.fact.orrery.overlay-transfer-is-config"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "fact"
+status = "active"
+title = "A pin or pad transfer needs no new primitive: toggle-floating-in-context already floats into a named context"
+summary = "Moving a tiled window into a floating layer is two exported calls — toggle-floating-in-context (which takes a context and lifts a box from its rule plan) then move-to-context — so it belongs in config, not src/, unless it proves itself."
+created = "2026-12-10"
+updated = "2026-12-10"
+
+[scope]
+paths = ["src/wm/context.lisp", "src/wm/cell.lisp", "src/commands/commands.lisp"]
+globs = []
+commands = []
+tags = ["floats", "config", "overlays", "prototype"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "724095f0f8adfaebf29b75309758fb7b7040ab12"
+ref_name = ""
+checkout_state_id = "7639364b27ac81dda8a4cef34bb30f1d5faaffb153aedb930e897725801cb374"
+base_commit = "e316cf1a8e1c6c2d4fdaa106f44e723c576efbd8"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+

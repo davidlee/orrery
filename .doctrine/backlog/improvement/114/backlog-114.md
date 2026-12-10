@@ -80,7 +80,14 @@ nothing here needs it to.
   entry. The function already carries the layer — its docstring says "its whole
   occurrence: its marks and whether it floats" — so no new mechanism is needed.
 - A pin or send on a tiled window floats it in the source context, then moves
-  the float (user). Two calls, no new branch.
+  the float (user). `toggle-floating-in-context` already takes a named context
+  and lifts the box from that context's rule plan, so **this item ships no
+  transfer command**: the composition is a config command over exported
+  primitives (RFC-003 §2.2), and promoting it, if it proves itself, is a
+  separate backlog item (`PRD-003`).
+- Consequently this item's seam is state and resolution only: the non-sequence
+  flag, the pinned context, the pad slot, the composed display plan, and the
+  accessors a config command needs to name them.
 - Unpin with the current context already holding the window is **detach-only**
   by design: the window leaves the pinned context and keeps its occurrence
   here. IMP-122 makes that outcome said, not silent; it must not become a

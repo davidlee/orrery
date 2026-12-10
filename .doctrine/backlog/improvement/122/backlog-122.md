@@ -60,5 +60,6 @@ carry an account itself, where today each caller carries its own.
   IMP-114's ruling, and no command should be able to route around it.
 - **The pin command floats, then moves.** A pin or send on a tiled window floats
   it in the source context first, then moves the float (user, 2026-12-10). The
-  primitive needs no branch for that — it is two calls — so the ruling lives in
-  IMP-114 and only its constraint lands here.
+  primitive needs no branch for that: `toggle-floating-in-context` plus
+  `move-to-context` is a config command, so neither this item nor IMP-114 ships
+  it. What lands here is the refusal only.
