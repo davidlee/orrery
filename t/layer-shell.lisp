@@ -29,7 +29,7 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
           (,layer (fresh-layer-seat))
           (,wm (make-test-wm :seats (list ,seat))))
      (setf (seat-layer-seat ,seat) ,layer)
-     (setf (seat-focus ,seat (current-cell ,wm)) (make-window :w1 :n1))
+     (setf (seat-focus ,seat (presented-cell ,wm)) (make-window :w1 :n1))
      (focus-sent ,wm)
      ,@body))
 
@@ -54,17 +54,17 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
   (let* ((seat (make-seat :seat))
          (wm (make-test-wm :seats (list seat))))
     (is (null (focus-sent wm)) "a seat with no focus sends nothing")
-    (setf (seat-focus seat (current-cell wm)) (make-window :w1 :n1))
+    (setf (seat-focus seat (presented-cell wm)) (make-window :w1 :n1))
     (is (equal '((:focus :seat :w1)) (focus-sent wm)))
     (is (null (focus-sent wm)) "the same focus was sent again")
-    (setf (seat-focus seat (current-cell wm)) (make-window :w2 :n2))
+    (setf (seat-focus seat (presented-cell wm)) (make-window :w2 :n2))
     (is (equal '((:focus :seat :w2)) (focus-sent wm)))))
 
 (test a-focus-window-that-failed-is-sent-again
   ;; focus_window is idempotent, so a failed send is tried again (RV-027 F-2).
   (let* ((seat (make-seat :seat))
          (wm (make-test-wm :seats (list seat))))
-    (setf (seat-focus seat (current-cell wm)) (make-window :w1 :n1))
+    (setf (seat-focus seat (presented-cell wm)) (make-window :w1 :n1))
     (requests-sent *focus-requests* (lambda () (send-focus wm)) :signals '(:focus))
     (is (equal '((:focus :seat :w1)) (focus-sent wm))
         "the focus whose send failed was not sent again")))
@@ -86,7 +86,7 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
   (with-layer-seat (seat layer wm)
     (let ((*wm* wm))
       (layer-shell:river-layer-shell-seat-v1-focus-non-exclusive layer))
-    (setf (seat-focus seat (current-cell wm)) (make-window :w2 :n2))
+    (setf (seat-focus seat (presented-cell wm)) (make-window :w2 :n2))
     (is (equal '((:focus :seat :w2)) (focus-sent wm)))))
 
 (test focus-none-for-no-seat-changes-nothing

@@ -851,7 +851,7 @@ read as false."
     (is (string= "term" (field-of items "e" "app_id")))
     (is (eq 'null (field-of items "e" "title")))))
 
-(test only-the-window-the-primary-seat-focuses-in-the-current-cell-is-focused
+(test only-the-window-the-primary-seat-focuses-in-the-presented-cell-is-focused
   ;; rejects: focus from another cell (b at home), the first window of the
   ;; current cell (c), or every window of the current cell
   (let ((items (served-items (query-world) "windows")))

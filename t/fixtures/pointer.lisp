@@ -230,7 +230,7 @@ DISPLAY. See CALL-WITH-HELD-MODIFIERS."
 
 (defun primary-seat-focus ()
   "The window the primary seat has in focus in the current cell, or NIL."
-  (in-wm (seat-focus (current-seat) (current-cell))))
+  (in-wm (seat-focus (current-seat) (presented-cell))))
 
 (defun await-interaction-with (window)
   "Wait until river has reported a pointer interaction with WINDOW (the

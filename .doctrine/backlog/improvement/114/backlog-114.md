@@ -47,12 +47,17 @@ display
   (`context-blank-p`).
 - The display holds the pinned context, the slot and the layer flags (see the
   pair model above). `render` draws one cell
-  and records it in `wm-rendered-cell` (`src/wm/wm.lisp:665`); it, hit testing,
+  and records it in `wm-rendered-cell`; it, hit testing,
   the selection outline and drags must work over a short stack of plans. Each
-  of `arrange` (`:566`), `wm-desired-chrome` (`:632`), `render` (`:654`),
-  `wm-rendered-cell` (`:665`) and `drag-live-in-p` (`src/wm/drag.lisp:11`)
-  reads `(current-cell wm)` and one `cell-plan`, so the composition has to
-  happen before all of them — see the seam below.
+  of `arrange`, `wm-desired-chrome`, `render`, `wm-rendered-cell` and
+  `drag-live-in-p` reads `(presented-cell wm)` and one `cell-plan`, so the
+  composition has to happen before all of them — see the seam below. Two more
+  sites take the presented cell through a pass default and belong to the same
+  work: `write-float-box`'s `plan-inputs` read (so a window shown by a second
+  cell is written with the presented cell's area and style — SL-025's
+  `edit-float-box` refuses the NIL case but leaves this one) and `split`'s
+  `set-hint`, which targets `(presented-cell)` while its own float check is
+  cell-blind.
 - IMP-113 first: a focused pad window is held by another context than the
   tiles below it.
 - IMP-093 for a pad that holds a group: an overlay shows no tree.

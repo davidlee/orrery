@@ -182,12 +182,12 @@ sequence, and no swap outline outlives the drag."
 
 (defun floated-window ()
   "The window in the current cell's floating input, read on the WM thread."
-  (in-wm (first (mapcar #'first (floating-form (current-cell))))))
+  (in-wm (first (mapcar #'first (floating-form (presented-cell))))))
 
 (defun centre-float (float)
   "Put FLOAT in the whole middle box of its cell, settled: a lifted tile hangs
 past the float margin, and a float centred this way has room to grow."
-  (let ((cell (in-wm (current-cell))))
+  (let ((cell (in-wm (presented-cell))))
     (in-wm-settled (setf (floating-box cell float) (rect 1/4 1/4 1/2 1/2)))
     (await-plan-sizes)))
 

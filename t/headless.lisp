@@ -180,11 +180,11 @@ in three when it arrives at once; waiting 100 ms first (-s 100) lost none in
 
 (defun current-tree ()
   "The current cell's tree, read on the WM thread."
-  (in-wm (cell-tree (current-cell))))
+  (in-wm (cell-tree (presented-cell))))
 
 (defun current-plan ()
   "The current cell's stored plan, read on the WM thread."
-  (in-wm (cell-plan (current-cell))))
+  (in-wm (cell-plan (presented-cell))))
 
 (defun shown-rect (window)
   "The rect WINDOW has in the current cell's stored plan, as (x y width height),
@@ -260,7 +260,7 @@ leaf."
   "Make the current cell's tree the literal FORM over LEAVES, windows. On the
 WM thread, once every window LEAVES names is adopted: adoption would insert a
 window the literal holds a second time."
-  (edit-tree (current-cell) (constantly (literal-tree form leaves))))
+  (edit-tree (presented-cell) (constantly (literal-tree form leaves))))
 
 (defun literal-sizes (form leaves area)
   "The sizes ((leaf width height) ...) the literal FORM over LEAVES gives each
@@ -486,7 +486,7 @@ windows. Needs an observer (IN-WM-SETTLED)."
   (await-plan-sizes)
   (let ((leaves (named-windows '(a b))))
     (in-wm-settled (install-tree '(share-h () a b) leaves)
-                   (setf (seat-focus (current-seat) (current-cell))
+                   (setf (seat-focus (current-seat) (presented-cell))
                          (first (windows-named (list focus) leaves))))
     (await-plan-sizes)
     (values (leaf 'a leaves) (leaf 'b leaves))))
@@ -1002,9 +1002,9 @@ sequence, so the one that sent ensure_next_key_eaten has ended."
   "Press KEY-STRING, then wait until the primary seat's focus is another
 window, so text typed next goes to it. River applies the focus after orrery
 decides it."
-  (let ((before (in-wm (seat-focus (current-seat) (current-cell)))))
+  (let ((before (in-wm (seat-focus (current-seat) (presented-cell)))))
     (press display key-string)
-    (is-eventually (let ((now (in-wm (seat-focus (current-seat) (current-cell)))))
+    (is-eventually (let ((now (in-wm (seat-focus (current-seat) (presented-cell)))))
                      (and now (not (eq now before))))
                    "~A never moved the focus from ~S" key-string before)))
 
@@ -1067,7 +1067,7 @@ has the focus. Return ((file . window) ...), oldest first."
                        collect (multiple-value-bind (file window) (spawn-recording-window)
                                  (cons file window)))))
     (is-eventually (eq (cdr (car (last spawned)))
-                       (in-wm (seat-focus (current-seat) (current-cell))))
+                       (in-wm (seat-focus (current-seat) (presented-cell))))
                    "the newest window never took the focus")
     spawned))
 

@@ -51,10 +51,25 @@ float. The only test the sequence rules need."
   (check-wm-thread wm)
   (first (wm-contexts wm)))
 
-(defun current-cell (&optional (wm *wm*))
-  "The cell of WM's current context: the only way code finds a cell to show. On
-the WM thread only."
+(defun presented-cell (&optional (wm *wm*))
+  "The cell the coming pass is for: the cell of WM's current context. Not the
+cell that shows a given window — that is SHOWING-CELL — and not the cell the
+last render drew — that is WM-RENDERED-CELL. On the WM thread only."
   (context-cell (current-context wm)))
+
+(defun showing-cell (window &optional (wm *wm*))
+  "The presented cell that holds WINDOW — a leaf of its tree or an entry of its
+floating list — or NIL when no presented cell holds it. Reads what is presented
+now: never the stored plan, which lags a drain and records no cell, and never a
+search over cells, which is ambiguous while one window may be a member of two
+contexts. A NIL window answers NIL. NIL means the caller does nothing. When
+several cells are presented the higher layer wins (RFC-003 §2.4); the stack that
+decides it is IMP-114's, and the single PRESENTED-CELL read becomes a walk over
+it then. Called on another thread while the WM runs, it signals the error
+PRESENTED-CELL raises — the same guard, taken before the membership test — and
+names CALL-IN-WM."
+  (let ((cell (presented-cell wm)))
+    (when (cell-holds-window-p cell window) cell)))
 
 (defun context-sequence (wm)
   "WM's contexts sorted by ordinal, as a new list: the order the user steps
@@ -104,7 +119,8 @@ STATE-SNAPSHOT calls it in MANAGE's cleanup."
 
 (defun window-cells (wm window)
   "The cells of WM that hold WINDOW, tiled or floating, in most recently used
-order."
+order. Not SHOWING-CELL: that asks the presented cell alone, so its answer is
+one cell or NIL."
   (remove-if-not (lambda (cell) (cell-holds-window-p cell window)) (context-cells wm)))
 
 (defun cell-context (wm cell)

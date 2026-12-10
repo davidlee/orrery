@@ -1,0 +1,384 @@
+id    = 118
+slug  = "sl-025-audit-commands-resolve-the-cell-that-shows-their-window"
+title = "SL-025 audit: commands resolve the cell that shows their window"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Three independent read-only reviewers (code/neutrality, commitment ledger, docs+governance+census) worked RV-118's brief against the landed tree, the locked design, plan.toml, the five phase sheets, notes.md and the commitment ledger. All three converged: the code is aligned site by site and the one behaviour change is exactly where the design says. 15 findings raised and disposed - 3 major (two false design sentences and a governed wrong verb), 8 minor, 4 nit; no blocker. I verified the load-bearing claims myself before raising, and added one defect none of the three found: the rename leaked into IMP-114's body and an active memory. Pol-001/002 evidence not re-measured here (recorded from notes.md/phase-05; the gate was run green before the audit opened)."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-025"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = """design.md:169-171 calls swap-last's two resolutions "two different questions"; the landing makes them one question asked twice"""
+detail = """design.md:169-171 states swap-last "reads the presented cell's history for previous-window and then lets edit-focused-window resolve the focus's cell - two different questions, not one asked twice". The tree falsifies it: src/commands/commands.lisp:140 resolves (showing-cell (focused-window)) and reads previous-window in that cell; :142 calls edit-focused-window, whose :44 resolves (showing-cell window) - the same cell, the same question, which the design tolerates for group one sentence earlier (:166-168) and which its own site-table row at :257 describes correctly. Corroborated by all three reviews (code, ledger, docs). Prose only; no code implication. Reconcile surface: design.md is a per-slice artefact, but the managed design run is locked at rev 63, so the amendment needs the user's act."""
+disposition = "design-wrong"
+response = "Accepted. design.md:169-171 is false about the landing; the site-table row at :257 and the `group` tolerance at :166-168 are the true statements. Repair (a design amendment, so it needs the user's act - the run is locked at rev 63): replace the sentence with the same-question-asked-twice account and point at :257. No code change. The finding verifies when the amendment lands in reconcile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Accepted. design.md:169-171 is false about the landing; the site-table row at :257 and the `group` tolerance at :166-168 are the true statements. Repair (a design amendment, so it needs the user's act - the run is locked at rev 63): replace the sentence with the same-question-asked-twice account and point at :257. No code change. The finding verifies when the amendment lands in reconcile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: the design sentence is false about the landing; the amendment is queued for the user (run locked at rev 63)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "showing-cell's docstring carries no WM-thread note, so PHASE-02/EX-1 is unmet as written"
+detail = """plan.toml:66 (PHASE-02/EX-1) requires the docstring to carry "no publish-state caution - only the WM-thread note"; design.md:175-177 states "The docstring therefore carries no caution, only the WM-thread note". The landed docstring (src/wm/context.lisp:60-70) transcribes the design block (design.md:156-167) verbatim, and neither carries such a sentence; its sibling presented-cell:56 has one. The fact itself is true and guarded (showing-cell -> presented-cell -> current-context -> check-wm-thread) and t/cell.lisp:267 pins it, so the repair is the missing sentence, in the design block and the docstring, not a deletion of the requirement. Needs the user's design act (run locked at rev 63)."""
+disposition = "design-wrong"
+response = "Accepted, and the repair is to make the requirement true rather than delete it: add `On the WM thread only.` to the design block (design.md:156-167) and to the docstring it transcribes (src/wm/context.lisp:60-70), so PHASE-02/EX-1's clause and design.md:175-177 become true together. Same user act as F-1. The line is a docstring sentence, not a behaviour change; reconcile re-runs the gate over it and notes it as the slice's one post-phase code touch."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Accepted, and the repair is to make the requirement true rather than delete it: add `On the WM thread only.` to the design block (design.md:156-167) and to the docstring it transcribes (src/wm/context.lisp:60-70), so PHASE-02/EX-1's clause and design.md:175-177 become true together. Same user act as F-1. The line is a docstring sentence, not a behaviour change; reconcile re-runs the gate over it and notes it as the slice's one post-phase code touch."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: repair by making the requirement true - the WM-thread sentence goes into the block and the docstring; queued with F-1."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = '"doctrine spec edit" is named in three governed documents as the vehicle for a prose rename it cannot perform'
+detail = """plan.toml:139 (PHASE-05/EN-2) says SPEC-001's occurrences "are renamed through doctrine spec edit"; design.md:554 and :599 repeat it. phase-05.md:236-243 records the variance: spec edit edits only descent/parent scalars and cannot touch prose; the rename landed through REV-026 (revision new -> change add --action modify --target REQ-027 -> approve -> apply). plan.toml:143 (EX-2) contradicts EN-2 one row later by naming "the revision". A future reader following EN-2 fails. Criteria ids are immutable and plan.toml is not a reconcile surface: escalate the EN-2 repair (appended criterion, or a user-authorised plan note) separately from design.md:554/:599 (prose)."""
+disposition = "design-wrong"
+response = "Accepted. The design's prose (:554, :599) and the plan's EN-2 name a verb that cannot edit prose; REV-026 is what landed, and plan.toml:143 (EX-2) already says `the revision`. Reconcile surfaces go to design.md:554/:599 (per-slice prose, same user act as F-1/F-2). The plan criterion is NOT a reconcile surface: EN-2's repair (an appended criterion recording the variance, never an edit to EN-2) is a plan act and goes in the brief as an escalation for the user."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Accepted. The design's prose (:554, :599) and the plan's EN-2 name a verb that cannot edit prose; REV-026 is what landed, and plan.toml:143 (EX-2) already says `the revision`. Reconcile surfaces go to design.md:554/:599 (per-slice prose, same user act as F-1/F-2). The plan criterion is NOT a reconcile surface: EN-2's repair (an appended criterion recording the variance, never an edit to EN-2) is a plan act and goes in the brief as an escalation for the user."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: the design's verb is wrong and REV-026 is what landed; design prose queued, the plan criterion escalated (not a reconcile surface)."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "README.md:699 attributes presented-cell to src/wm/wm.lisp; the file that defines it has no row in the table at all"
+detail = """README.md:699 reads "| src/wm/wm.lisp | WM state, *wm*, presented-cell, fresh-plan; ...". The accessor is defined at src/wm/context.lisp:54, and grep -c context.lisp README.md returns 0 - the file table has no src/wm/context.lisp row. The line was edited by this slice (design.md:553), so the slice leaves a wrong attribution on a line it touched. Fix: give context.lisp its own row carrying presented-cell (and showing-cell), and drop the symbol from wm.lisp's row. PHASE-01/EX-5 forbids other README prose changes, so note the deviation beside the change."""
+disposition = "fix-now"
+response = "Accepted. README.md:699's attribution is wrong on a line this slice touched, and src/wm/context.lisp has no row at all. Reconcile: add `| src/wm/context.lisp | the presented cell and showing-cell, ... |` and move the symbol out of the wm.lisp row; note the deviation beside PHASE-01/EX-5's no-other-prose rule. Verified by re-reading the table and grepping for the symbol's file attribution."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. README.md:699's attribution is wrong on a line this slice touched, and src/wm/context.lisp has no row at all. Reconcile: add `| src/wm/context.lisp | the presented cell and showing-cell, ... |` and move the symbol out of the wm.lisp row; note the deviation beside PHASE-01/EX-5's no-other-prose rule. Verified by re-reading the table and grepping for the symbol's file attribution."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: fixed - README's file table gains a src/wm/context.lisp row carrying the symbol, and wm.lisp's row drops it."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "scripts/perturb-defaults.lisp is delivered but undeclared: the selector set has no scripts/ entry"
+detail = """doctrine slice conformance 25 reports 9 undeclared, 0 undelivered; this is the one code path: scripts/perturb-defaults.lisp:93-112 (ISS-034: run every suite before the verdict) - the substance of PHASE-05/EX-4 and POL-002's evidence, changed on the user's decision (a). The repair is one single-file selector row (selector = "scripts/perturb-defaults.lisp", intent = "scope-relevant", note naming ISS-034), following README.md's pattern - not scripts/**, which would declare six untouched files and pull POL-001's scripts/lint.lisp into this slice's adjudication."""
+disposition = "fix-now"
+response = "Accepted, and the honest repair is the narrow one: one selector row for scripts/perturb-defaults.lisp (scope-relevant, note naming ISS-034 and POL-002's evidence), following README.md's single-file-with-note pattern. `scripts/**` is refused: it would declare six untouched files delivered and pull scripts/lint.lisp under POL-001 into this slice. Reconcile runs `doctrine slice selector add` and re-runs `doctrine slice conformance 25`, expecting undeclared to drop from 9 to 8 (the .doctrine/ records, which are the funnel's own writes)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted, and the honest repair is the narrow one: one selector row for scripts/perturb-defaults.lisp (scope-relevant, note naming ISS-034 and POL-002's evidence), following README.md's single-file-with-note pattern. `scripts/**` is refused: it would declare six untouched files delivered and pull scripts/lint.lisp under POL-001 into this slice. Reconcile runs `doctrine slice selector add` and re-runs `doctrine slice conformance 25`, expecting undeclared to drop from 9 to 8 (the .doctrine/ records, which are the funnel's own writes)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: fixed - one selector row for scripts/perturb-defaults.lisp; conformance re-run, undeclared 9 -> 8."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The design's file table omits two paths the slice changed, so its census-completeness claim is true only of an incomplete table"
+detail = """design.md:548-556 lists nine paths. Missing: .doctrine/requirement/027/requirement-027.toml:17 (the third current-cell occurrence, renamed; phase-05.md:245-252 records that EX-1's census list was incomplete) and scripts/perturb-defaults.lisp (finding 5's undeclared change). design.md:512-514 then claims the census covers "every document the file table commits to" - true, but the table is the defect. Incomplete until amended; also the root cause of finding 5."""
+disposition = "design-wrong"
+response = "Accepted, and it is the root cause of F-5's read. Reconcile appends both paths to the file table with the census paragraph's note corrected: `.doctrine/requirement/027/requirement-027.toml` (the third occurrence, and the reason the census should run over `.doctrine/` too) and `scripts/perturb-defaults.lisp`. Same design act as F-1/F-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Accepted, and it is the root cause of F-5's read. Reconcile appends both paths to the file table with the census paragraph's note corrected: `.doctrine/requirement/027/requirement-027.toml` (the third occurrence, and the reason the census should run over `.doctrine/` too) and `scripts/perturb-defaults.lisp`. Same design act as F-1/F-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: both missing paths appended to the file table with the census note corrected; queued with F-1."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The commitment ledger reports rows clean that notes.md and the phase sheets record as partial"
+detail = """26 of 31 rows are judged satisfied on their own quotes. Four quote a landing narrower or looser than what happened, and the evidence for each is in the slice's own records, so the ledger's silence is the defect: C-07 (ledger:124) verdict "proportionate" with an empty note, while PHASE-02/EX-1's thread-note clause is unmet (finding 2); C-22 (ledger:407) quotes three of the design's five gates (:528-535 - STD-002 and STD-003 are dropped, and STD-003 is live: float-elsewhere-wm at t/commands.lisp:1840 is suite-local); C-24 (ledger:438) names t/context.lisp and t/commands.lisp only, while t/cell.lisp:267 and two t/layers.lisp facade entries also changed; C-25 (ledger:450) says two occurrences renamed "through doctrine spec edit" - there was a third and the verb is wrong (finding 3); C-17 (ledger:339) says the suite passes "with no existing test altered beyond the rename", while t/layers.lisp's curated list and t/context.lisp's sixth assertion were both authorised mid-slice changes; C-18 carries no note for PHASE-02/VT-1's substitution (finding 13). Fix: write the variance into each note. No quote is falsified."""
+disposition = "fix-now"
+response = "Accepted as a ledger-hygiene defect, not a substance defect: no row's quote is falsified, but four report clean against the slice's own records. Reconcile writes the variance into C-07, C-17, C-22, C-24 and C-25's `note` fields - naming PHASE-02/EX-1's unmet clause, the two authorised mid-slice test alterations, the two dropped gates (STD-002, STD-003, the latter live because float-elsewhere-wm is suite-local), the `.doctrine/requirement/027` edit and the REV-026 verb. C-18 gains F-13's substitution note in the same pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted as a ledger-hygiene defect, not a substance defect: no row's quote is falsified, but four report clean against the slice's own records. Reconcile writes the variance into C-07, C-17, C-22, C-24 and C-25's `note` fields - naming PHASE-02/EX-1's unmet clause, the two authorised mid-slice test alterations, the two dropped gates (STD-002, STD-003, the latter live because float-elsewhere-wm is suite-local), the `.doctrine/requirement/027` edit and the REV-026 verb. C-18 gains F-13's substitution note in the same pass."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: fixed - the variance is written into C-07, C-17, C-18, C-22, C-24 and C-25's notes."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "The rename leaked past the census into live agent-facing records: IMP-114's body and an active memory still call current-cell"
+detail = 'The census (PHASE-05/EX-1) is correctly scoped to src/, t/, README.md, SPEC-001 and the config, so no criterion is falsified - but two live records still name the retired symbol. .doctrine/backlog/improvement/114/backlog-114.md:52-53: "Each of arrange (:566), wm-desired-chrome (:632), render (:654), wm-rendered-cell (:665) and drag-live-in-p (src/wm/drag.lisp:11) reads (current-cell wm)" - also stale line numbers, and IMP-114 is the item this slice leans on for the pass sites. .doctrine/memory/items/mem_01a25df6c5297322887b5672226b51c0/memory.md:16 (status active, title "A pin or pad transfer needs no new primitive...") carries a pin snippet calling (current-cell). Both would mislead the next agent to copy a call that no longer exists.'
+disposition = "fix-now"
+response = "Accepted. Two live records name a retired symbol. Reconcile: IMP-114's body line updates `(current-cell wm)` to `(presented-cell wm)` (its bare line numbers go with F-9's edit), and the active memory `mem_01a25df6c5297322887b5672226b51c0` has its `pin` snippet corrected through `memory edit`. Historical slice state (`.doctrine/state/slice/003`, `007`, `014`) is immutable and stays as it is - those records are of their own moment."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Two live records name a retired symbol. Reconcile: IMP-114's body line updates `(current-cell wm)` to `(presented-cell wm)` (its bare line numbers go with F-9's edit), and the active memory `mem_01a25df6c5297322887b5672226b51c0` has its `pin` snippet corrected through `memory edit`. Historical slice state (`.doctrine/state/slice/003`, `007`, `014`) is immutable and stays as it is - those records are of their own moment."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: fixed - IMP-114's body and the active pin memory no longer call current-cell; historical slice state untouched."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "IMP-114 - the design's nominated owner of the remaining defaulted reads - does not name write-float-box's area/style read nor split's hint"
+detail = """design.md classifies write-float-box as a pass-site default and says "IMP-114 owns the pass sites". Landed: src/wm/wm.lisp:513-520 still takes area/style from (plan-inputs wm), i.e. the presented cell, so with the guard in place a window shown by a second cell is still written with the presented cell's area and style; and split (src/commands/commands.lisp:563-570) is a fourth no-cell float-focused-p caller whose set-hint targets (presented-cell), where the design's "Two cells in one command" enumerates only move, focus-sibling and move-edge. IMP-114's body lists arrange, wm-desired-chrome, render, wm-rendered-cell and drag-live-in-p - neither site. Fix: name both in the item (finding 8 edits the same file)."""
+disposition = "fix-now"
+response = "Accepted, same file as F-8. IMP-114's pass-site list gains `write-float-box`'s plan-inputs read (a shown window still written with the presented cell's area and style) and `split` as the fourth no-cell `float-focused-p` caller whose hint targets the presented cell. Route: backlog body edit; the sites themselves stay as recorded because the design leaves the defaulted reads to that item."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted, same file as F-8. IMP-114's pass-site list gains `write-float-box`'s plan-inputs read (a shown window still written with the presented cell's area and style) and `split` as the fourth no-cell `float-focused-p` caller whose hint targets the presented cell. Route: backlog body edit; the sites themselves stay as recorded because the design leaves the defaulted reads to that item."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: fixed - IMP-114 names write-float-box's plan-inputs read and split's presented hint."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "CHR-032 does not carry the two things this slice promised it would re-read"
+detail = """plan.toml PHASE-04/EX-5 and notes.md both promise the edit-float-box refusal branch is recorded "as what CHR-032 will re-read once a second context is shown", and notes.md:91-97 adds the neutrality argument that the re-audit should test rather than recount. CHR-032's body covers the site classification and the focused-window divergence only. Two gaps also belong here: the positive path of edit-float-box (a write from the showing cell's area and style) is unwritable while one context is shown, so no test would fail if it kept the presented cell's; and the float half of the neutrality invariant has no property coverage (history-defect reads observation-leaves, tree-windows only, and the context world has no float step), so CHR-032 or a follow-up should carry it."""
+disposition = "fix-now"
+response = "Accepted. CHR-032's body gains what the slice promised it would carry: the two refusal branches becoming reachable under a pad, and the neutrality re-read notes.md:91-97 asks for (trace, do not recount). The float-coverage gap and the untestable positive path go in the same paragraph, so the chore owns the whole limitation rather than half of it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. CHR-032's body gains what the slice promised it would carry: the two refusal branches becoming reachable under a pad, and the neutrality re-read notes.md:91-97 asks for (trace, do not recount). The float-coverage gap and the untestable positive path go in the same paragraph, so the chore owns the whole limitation rather than half of it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: fixed - CHR-032 carries both refusal branches, the neutrality re-read, and the float-coverage limit."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "SPEC-001 and REQ-027 enumerate the guarded readers without showing-cell"
+detail = """SPEC-001:23-24 ("The thread guard on presented-cell, current-seat and fresh-plan") and REQ-027 AC-1 (requirement-027.toml:17) enumerate the guarded readers; showing-cell is now one (it guards through presented-cell -> current-context -> check-wm-thread). No criterion is falsified - AC-1 says what a guarded reader does - and the design deliberately leaves SPEC-001 otherwise unchanged (:599-601). Fix belongs in CHR-033, which already owns prose left stale outside src/ and t/: one clause, no REV churn for a parenthetical on a spec whose contract is DEC-245's."""
+disposition = "fix-now"
+response = "Accepted, routed to CHR-033 (which already owns prose left stale outside src/ and t/) rather than to a REV for a parenthetical: SPEC-001:23-24 and REQ-027's AC-1 gain `showing-cell` at the next spec touch, recorded in the chore's body with those two citations. No criterion falsified, so nothing in the spec's contract changes now."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted, routed to CHR-033 (which already owns prose left stale outside src/ and t/) rather than to a REV for a parenthetical: SPEC-001:23-24 and REQ-027's AC-1 gain `showing-cell` at the next spec touch, recorded in the chore's body with those two citations. No criterion falsified, so nothing in the spec's contract changes now."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: routed to CHR-033 with both citations (SPEC-001:23-24, REQ-027 AC-1); no REV for a parenthetical."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "t/cell.lisp:268 claims two cases in a comment and exercises one"
+detail = """t/cell.lisp:267-269: "the answer is the same on another WM's thread whether or not the window is a member", while the body builds (adopted-window 'a :a) for a different WM - a non-member only. The conclusion is sound (the guard runs upstream of the membership test) but the comment claims coverage it does not have. Fix: trim the clause to what the test does."""
+disposition = "fix-now"
+response = "Accepted. Trim t/cell.lisp:268's second clause to what the test does (the guard runs upstream of the membership test, so the case is one, not two). A comment-only edit in a test file: reconcile lands it and re-runs the suite, since any t/ touch must leave the counts at 12553/12553."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Trim t/cell.lisp:268's second clause to what the test does (the guard runs upstream of the membership test, so the case is one, not two). A comment-only edit in a test file: reconcile lands it and re-runs the suite, since any t/ touch must leave the counts at 12553/12553."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: fixed - the comment states the one case the test exercises; suite re-run green at unchanged counts."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "PHASE-02/EX-3's sixth row was met by substitution; the ledger's proof table and C-18 carry no note"
+detail = """plan.toml:68 requires "in every one of those states presented-cell still answers the current context's cell"; t/context.lisp:692-700 supplies the falsifiable contrast instead (the-two-names-disagree-where-no-presented-cell-holds-the-window), because the literal row is a tautology. The substitution is stronger than the row. notes.md and phase-02.md (F-4) both record it; the ledger's [[proof]] and C-18 do not. Fold one clause into C-18's note with finding 7."""
+disposition = "fix-now"
+response = "Accepted. The substitution is stronger than the row it replaces; reconcile records it as C-18's note, alongside F-7's ledger pass, and points at t/context.lisp:692-700. No code implication."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. The substitution is stronger than the row it replaces; reconcile records it as C-18's note, alongside F-7's ledger pass, and points at t/context.lisp:692-700. No code implication."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: fixed - recorded as C-18's note beside the proof table."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "nit"
+title = "The design's site-table line citations have drifted (pre-authorised)"
+detail = 'design.md:527 cites focus, now focused-neighbour (:533); :431 edit-float-box -> :435; :817 carry-item -> :829; :795 item-to-adjacent -> :805; wm.lisp :572 arrange -> defun :567, read :573. design.md:37-46 pre-authorises exactly this ("every number ... will drift"), the drag/seat/wm citations remain exact, and every function named is the right one - the guards added the lines. Fix opportunistically with findings 1-2 if a design pass is already open.'
+disposition = "aligned"
+response = "Accepted as no-change. design.md:37-46 pre-authorises line-number drift, no function name is wrong, the drag/seat/wm citations are exact, and the drift is the guards' own lines. Opportunity taken only if a design pass is already open for F-1/F-2/F-6; otherwise the numbers are re-derived whenever the table is next read, per the memory that says to cite symbols, not lines."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Accepted as no-change. design.md:37-46 pre-authorises line-number drift, no function name is wrong, the drag/seat/wm citations are exact, and the drift is the guards' own lines. Opportunity taken only if a design pass is already open for F-1/F-2/F-6; otherwise the numbers are re-derived whenever the table is next read, per the memory that says to cite symbols, not lines."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: no change - design.md:37-46 pre-authorises citation drift and no symbol is misnamed."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "nit"
+title = "notes.md's harvest does not list CHR-033 among the follow-ups PHASE-05/EX-5 names"
+detail = """plan.toml PHASE-05/EX-5 requires the follow-ups this slice leaves: CHR-032, CHR-033 and IMP-134. notes.md's "Produced" lists IMP-134; CHR-032 appears as a re-audit reference in prose; CHR-033 appears only inside the historical RV-115 record. CHR-033 exists, is open, and its body already enumerates what the slice leaves. Fix: one line in the harvest."""
+disposition = "fix-now"
+response = "Accepted. notes.md's harvest gains CHR-033 beside CHR-032 and IMP-134, so PHASE-05/EX-5's list is literally met. One line, per-slice surface."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. notes.md's harvest gains CHR-033 beside CHR-032 and IMP-134, so PHASE-05/EX-5's list is literally met. One line, per-slice surface."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: fixed - the harvest lists CHR-033 beside CHR-032 and IMP-134."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

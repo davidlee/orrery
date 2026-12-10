@@ -1,0 +1,598 @@
+schema = "commitment-ledger/1"
+
+# Extracted from the locked design (run revision 63) on 2026-12-10, section by
+# section, against plan.toml's five phases. Quotes are verbatim; change is
+# recorded as a variance, never as an edit.
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "cb54ffe8eea9"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "d46605cd7ad2"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "326325084ef2"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "0519b200fb71"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "8889d607633e"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "637ff6b51843"
+
+# ---------------------------------------------------------------------------
+# sec-01 — Design problem and boundary
+# ---------------------------------------------------------------------------
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes" }
+quote = '''
+No behaviour changes, with one exception this slice introduces on purpose: a
+command that resolves a cell and finds none does nothing, where today it
+would act on a cell that does not hold its subject.
+'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-04/EX-2", "PHASE-04/EX-5"]
+how = "EX-2 lands the refusal; EX-5 states it in the notes as the design's one exception; PHASE-02 adds the resolver with no callers, which is what makes the claim checkable rather than asserted."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes" }
+quote = '''
+Only `edit-float-box`
+can be reached that way — its `WINDOW` argument need not be in the
+presented cell, and today it writes that window's float box from the
+presented cell's area and style — and after the guard it writes nothing.
+'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "The named site and the named harm: edit-float-box is the one site whose refusal is observable while one context is shown, and the guard is written there."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes" }
+quote = '''
+With one context presented, `showing-cell` answers `presented-cell` for
+every window of the current context, and NIL for every other window.
+'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "Four of the six test rows state exactly this: presented-context windows answer the presented cell, another context's window answers NIL."
+verdict = "proportionate"
+note = ""
+
+# ---------------------------------------------------------------------------
+# sec-02 — The two names
+# ---------------------------------------------------------------------------
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-02", heading = "`presented-cell`" }
+quote = '''
+`src/wm/context.lisp`, where `current-cell` stands today, with the same body and
+the same `check-wm-thread` guard, which it inherits through `current-context`.
+'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "The accessor keeps its definition site and body; only the name and the docstring move."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-02", heading = "`presented-cell`" }
+quote = '''
+The old docstring — "the only way code finds a cell to show" — is a claim this
+slice withdraws: `showing-cell` is a second way, asked a different question.
+The one other place that asserts it, the `contexts` slot's documentation in
+`src/wm/wm.lisp:129`, is rewritten with the rename; it would otherwise become
+false.
+'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "EX-3 names both places: the accessor's docstring and the slot documentation at wm.lisp:129."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-02", heading = "`presented-cell`" }
+quote = '''
+Exported from `orrery.wm` and `orrery` (`src/packages.lisp:262`, `:516`) in
+place of `current-cell`.
+'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "Both exports renamed in place; PHASE-01's VT-2 pins the new name in packages.lisp."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-02", heading = "`showing-cell`" }
+quote = '''
+(defun showing-cell (window &optional (wm *wm*))
+  "The presented cell that holds WINDOW — a leaf of its tree or an entry of its
+floating list — or NIL when no presented cell holds it. Reads what is presented
+now: never the stored plan, which lags a drain and records no cell, and never a
+search over cells, which is ambiguous while one window may be a member of two
+contexts. A NIL window answers NIL. NIL means the caller does nothing. When
+several cells are presented the higher layer wins (RFC-003 §2.4); the stack that
+decides it is IMP-114's, and the single PRESENTED-CELL read becomes a walk over
+it then. Called on another thread while the WM runs, it signals the error
+PRESENTED-CELL raises — the same guard, taken before the membership test — and
+names CALL-IN-WM."
+  (let ((cell (presented-cell wm)))
+    (when (cell-holds-window-p cell window) cell)))
+'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "Definition, docstring and body transcribed clause by clause, including the higher-layer rule that belongs to the stack IMP-114 will supply."
+verdict = "proportionate"
+note = "Met after the reconcile amendment (user assent, 2026-12-11): PHASE-02/EX-1's last clause needs the docstring to carry the WM-thread note, which design.md:180-181 asserts and the block did not have. The block now carries \"Called on another thread while the WM runs, it signals the error PRESENTED-CELL raises — the same guard, taken before the membership test — and names CALL-IN-WM.\" and src/wm/context.lisp mirrors it, so the quote above is complete as the design states it. As landed, before the amendment, the clause was unmet (RV-118 F-2)."
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-02", heading = "`showing-cell`" }
+quote = '''
+Beside `presented-cell`, exported from the same two packages.
+'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "Definition site and the two package exports."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "implicit"
+source = { section = "sec-02", heading = "What does not change" }
+quote = '''
+- `focused-window` (`src/commands/commands.lisp:30`) keeps reading
+  `(seat-focus (current-seat) (presented-cell))`.
+'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 leaves the definition site reading presented-cell, and no phase moves it."
+verdict = "proportionate"
+note = "Implicit: the design states it, but only the census would notice a later phase quietly moving it."
+
+[[commitment]]
+id = "C-10"
+kind = "implicit"
+source = { section = "sec-02", heading = "What does not change" }
+quote = '''
+- `wm-rendered-cell` keeps its slot, its single writer in `render` and its
+  single reader in `drag-start-site`.
+'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "No phase touches the slot, its writer or its reader; EX-6 names them as unchanged."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-02", heading = "What does not change" }
+quote = '''
+- `context-cell`, `current-context` and the context sequence are untouched.
+'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "No phase edits the context layer; EX-6 names all three as unchanged."
+verdict = "proportionate"
+note = ""
+
+# ---------------------------------------------------------------------------
+# sec-03 — The site-by-site table
+# ---------------------------------------------------------------------------
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-03", heading = "How to read it" }
+quote = '''
+A site asks `showing-cell` when it resolves a window it is about to act on —
+focus it, edit it, zoom it, float it, or ask which layer it is in. It asks
+`presented-cell` when it reads the cell itself: the plan the pass evaluates, a
+seat's focus history in the cell, whether a drawn cell is still the presented
+one, or a subject that is not a window (DEC-248).
+'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-05/EX-5"]
+how = "The eight focused-window sites and the two WINDOW-argument sites resolve; the pass, history, subject and staleness sites stay on presented-cell."
+verdict = "proportionate"
+note = "The classification itself is untestable while one context is shown; CHR-032 re-reads it (DEC-247)."
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-03", heading = "Reads that take the presented cell by default" }
+quote = '''
+Removing the defaults, so that the compiler runs the census instead of this
+table, touches about ten call sites and changes no behaviour. It is not part of
+this slice; IMP-114 owns the pass sites, and the removal belongs with it.
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "Five of the six are recorded in the notes and left intact; the sixth, focused-neighbour's, goes because PHASE-03 gives the helper its cell — the design's own row says so, and PHASE-05/EX-1 states the split."
+verdict = "proportionate"
+note = "A deferred commitment met by leaving it alone and naming it in the notes."
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-03", heading = "How to read it" }
+quote = '''
+Those ten are the renamed sites. One command that names no `current-cell` today
+gains a resolver call: `group` (`src/commands/commands.lisp:559`) passes a cell
+to `focused-neighbour`, which after this slice takes one, so it resolves the
+focus's cell and stops on NIL like the rest.
+'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "group resolves the focus's cell once, passes it to focused-neighbour and stops on NIL — the one site that gains a call rather than renaming one."
+verdict = "proportionate"
+note = ""
+
+# ---------------------------------------------------------------------------
+# sec-04 — Guards and callers
+# ---------------------------------------------------------------------------
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-04", heading = "Resolve once, stop on NIL" }
+quote = '''
+The membership test lives only in the resolver: the stop is one `when` at the
+site, not a second test.
+'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-2"]
+how = "EX-1 writes the `when` at each site; EX-2 proves no site re-tests membership."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-04", heading = "Resolve once, stop on NIL" }
+quote = '''
+`float-focused-p`'s row is the one that does not refuse. A NIL answer means that
+no presented cell holds the focus, which it reports as "no float focus", and a
+caller that passed no cell then takes its tile path against the presented cell
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "The helper answers NIL rather than stopping, and the callers that passed nothing keep their tile path."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-04", heading = "The two helpers that take the cell" }
+quote = '''
+`focus` and `group` both resolve a cell
+and must read *that* cell's plan, so `focused-neighbour` takes the cell as an
+argument and passes it to `fresh-plan`.
+'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "focused-neighbour's new parameter, and the two callers that pass the cell they resolved."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-04", heading = "Resolve once, stop on NIL" }
+quote = '''
+`split` and `carry-item` are no longer here: they ask `presented-cell`, which
+never answers NIL, so neither carries a resolver guard. `carry-item` keeps the
+membership test it already had, asked of `presented-cell`; it is not a guard and
+the rename does not touch it.
+'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-2"]
+how = "Both sites stay on presented-cell; carry-item's own test survives, and it is the only membership test left in commands.lisp."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-04", heading = "The two helpers that take the cell" }
+quote = '''
+`float-focused-p` (`:36`) resolves the focus's cell itself, so a caller that has
+already resolved one walks the cell twice: `edit-focused-window` did, and `group`
+through it. It takes an optional cell, used when the caller passes one — after
+this slice, `edit-focused-window` alone.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "The optional parameter and its single passer: PHASE-03's VA-4 reads both parameter lists and counts every call site."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-04", heading = "Two cells in one command" }
+quote = '''
+`move`, `focus-sibling` and `move-edge` ask `float-focused-p` — the focus's
+cell — and then act through the selection, which DEC-248 keeps on
+`presented-cell`. With one presented context the two agree. Under a pad they
+would not; that divergence is IMP-058's and IMP-114's to settle.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "Those three callers pass no cell, so the divergence stays exactly as it is; the notes and plan.md name IMP-058 and IMP-114 as its owners."
+verdict = "deferred"
+note = "Deferred by the design itself to IMP-058 and IMP-114; the plan must not close it."
+
+# ---------------------------------------------------------------------------
+# sec-05 — Verification
+# ---------------------------------------------------------------------------
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-05", heading = "What is new, and what is only renamed" }
+quote = '''
+The slice's closure
+criterion is that the suite passes with no existing test altered beyond the
+rename.
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-03/EX-7"]
+how = "The normalised diff over t/ is the check, and it runs in the phase that could break it rather than at closure; PHASE-03 re-states it for the phase that rewrites the most command code."
+verdict = "proportionate"
+note = "Met in substance, with two authorised alterations beyond the rename: t/layers.lisp's curated facade list gained rule-traits-style-params (ISS-033) with the two symbol names, and t/context.lisp's sixth two-cell assertion was substituted for a contrast test (see C-18). Both recorded in notes.md and phase-02/phase-05. (RV-118 F-7)"
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-05", heading = "The resolver's two-cell tests" }
+quote = '''
+New. `t/context.lisp` already builds two contexts holding one window, so the
+fixtures exist.
+'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "The six rows of the table become six tests in t/context.lisp, built on the existing two-context fixture."
+verdict = "proportionate"
+note = "PHASE-02/EX-3's sixth row (\"in every one of those states presented-cell still answers the current context's cell\") was met by substitution: t/context.lisp:692-700 asserts the falsifiable contrast (the two names disagree where no presented cell holds the window), because the literal row is a tautology. The substitution is stronger than the row; recorded, not waived. (RV-118 F-13)"
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-05", heading = "The two guards that are testable today" }
+quote = '''
+The first is not new. `t/seat.lisp` already carries
+`a-click-on-a-window-of-another-cell-changes-nothing`, which builds two contexts
+and clicks a window of the other one. It becomes the regression anchor for the
+refactor:
+'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "PHASE-04 refactors click-focus onto the resolver and that test must stay green, unaltered."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-05", heading = "The two guards that are testable today" }
+quote = '''
+| `edit-float-box` on a window another context holds | no write: the window's own floating box, read through `floating-box` on the presented cell, is `equalp` to the box it had before; the presented cell's tree and floating list come back `eq`; the seat's focus and the cell's hint are unchanged |
+'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-4"]
+how = "EX-3 asserts the four observations; EX-4 shows the assertion failing with the guard removed (RV-115 F-3)."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-05", heading = "The census" }
+quote = '''
+A pre-closure check, not a test: `current-cell` returns nothing from `src/`, from
+`t/`, from `README.md`, from `SPEC-001`, or from the user's config — every
+document the file table commits to.
+'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "The census runs over every named document and its empty result is recorded in the notes."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-05", heading = "Gates" }
+quote = '''
+- **POL-001** — orrery's own code compiles with zero warnings.
+- **POL-002** — the default-perturbation run ends green.
+- **STD-001** — no test reads the user's config; the config's one occurrence is
+  renamed by hand, outside the suite.
+'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
+how = "EX-4 runs the lint and the perturbation run; EX-3 keeps the config edit outside the suite and reports it."
+verdict = "proportionate"
+note = "The gate list is quoted as extracted and names three of the design's five bullets (design.md:532-539). STD-002 governs the phase's tests; STD-003 governs fixtures, and it is live — float-elsewhere-wm (t/commands.lisp:1840) is suite-local rather than in t/fixtures/, which the design says it expects. Neither is falsified. (RV-118 F-7)"
+
+# ---------------------------------------------------------------------------
+# sec-06 — Code and governance impact
+# ---------------------------------------------------------------------------
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-06", heading = "Files the design commits to" }
+quote = '''
+| `README.md` | 2 occurrences of the symbol (`:671`, `:699`), renamed with it |
+'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "Both occurrences renamed in the rename phase, with no other prose changed."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-06", heading = "Files the design commits to" }
+quote = '''
+| `t/` — 24 files | the symbol's occurrences change spelling; `t/context.lisp` and `t/commands.lisp` gain the resolver's two-cell tests and the `edit-float-box` refusal; `t/seat.lisp`'s existing refusal test is left as it is |
+'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-3", "PHASE-04/EX-3"]
+how = "PHASE-01 renames the occurrences, PHASE-02 adds the resolver tests, PHASE-04 the refusal; t/seat.lisp's test is expressly untouched."
+verdict = "proportionate"
+note = "Narrower than the landing: beyond the rename the slice adds showing-cell-off-thread-names-call-in-wm (t/cell.lisp:267) and two t/layers.lisp facade entries (presented-cell showing-cell, plus rule-traits-style-params for ISS-033). This row's satisfied_by bears on none of them; notes.md and plan.md do. (RV-118 F-7)"
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-06", heading = "Governance applied" }
+quote = '''
+- **SPEC-001** — the tech spec's account of the cell API names the symbol twice
+  (`:23`, `:104`). Both are renamed with it, on the revision surface rather than
+  in the phase: `.doctrine/**` is outside a worker's landing scope, so the path
+  stays out of the selector set and the rename lands through `doctrine spec edit`
+  beside the phase.
+'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "The orchestrator edits the spec beside the phase; PHASE-05/VT-1 pins the new name in the file and PHASE-05/VA-2 runs doctrine spec validate."
+verdict = "proportionate"
+note = "Two variances. There was a third occurrence — .doctrine/requirement/027/requirement-027.toml:17 — found during PHASE-05 and renamed (phase-05.md:245-252). And the verb is wrong: `doctrine spec edit` edits only descent/parent scalars and cannot touch prose; the rename landed through REV-026 (revision new → change add --action modify --target REQ-027 → approve → apply). The design's \"counts are a snapshot\" clause covers the count, not the verb. (RV-118 F-7, F-3)"
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-06", heading = "Files the design commits to" }
+quote = '''
+| `~/.config/orrery/init.lisp:29` | one occurrence and the docstring wording beside it. The phase that lands the rename makes the change and reports it; the config is the user's, and nothing else in it changes |
+'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "PHASE-01 makes the edit and reports it, because the design puts it in the phase that lands the rename; PHASE-05 reads it back and includes the file in the census, by hand, since no test may touch it (STD-001)."
+verdict = "weak"
+note = "Reported, not proved: STD-001 forbids a test reading the user's config, so no instrument checks this row beyond the human-visible report."
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-06", heading = "Files the design commits to" }
+quote = '''
+The symbol's occurrences in docstrings, comments and `README.md` are renamed
+with it, because the rename is mechanical. Prose that says "the current cell"
+without naming the symbol is updated where the phase meets it, without hunting
+the rest down; **CHR-033** sweeps what is left — in `src/`, in `t/` and in prose
+outside them — and is where the reclassified sites' docstrings get the reasoning
+the table gives.
+'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-05/EX-5"]
+how = "The occurrences go with the rename; CHR-033 is named in the closure notes as what sweeps the rest."
+verdict = "deferred"
+note = "The prose sweep is CHR-033's, after the slice, by the design's own instruction."
+
+# ---------------------------------------------------------------------------
+# Proofs — each verification criterion against the exits it proves
+# ---------------------------------------------------------------------------
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VA-4"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-3"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VA-3"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-03/VA-3"
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VA-4"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VA-3"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-2"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VA-3"
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-5"]

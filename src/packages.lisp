@@ -259,7 +259,7 @@ mailbox and gate locks."))
    ;; chrome: buffer release (river) and teardown (session)
    #:release-buffer #:destroy-all-chrome
    ;; the cell: one tree, its floating list, its latest plan and its camera
-   #:cell #:current-cell #:cell-tree #:cell-plan #:cell-camera #:edit-tree
+   #:cell #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:cell-camera #:edit-tree
    #:edited-tree
    #:store-edited-trees #:*rules*
    #:cell-windows #:cell-floating #:cell-holds-window-p #:floating-input
@@ -513,7 +513,7 @@ mailbox and gate locks."))
    #:container-params #:placement-rect #:placement-visible-p #:plan-placement
    #:clamp-transfer #:trade-weight
    ;; the cell
-   #:current-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
+   #:presented-cell #:showing-cell #:cell-tree #:cell-plan #:edit-tree #:*rules*
    #:*new-window-policy*
    ;; tree edits, for EDIT-TREE at the REPL
    #:container #:child #:tree-windows #:tree-set-rule #:tree-set-param
@@ -578,7 +578,7 @@ unset) and :margin (32 when unset, the pixels the camera keeps inside the
 viewport's edge) are params of the root:
 
   (set-rule 'run-h :root)
-  (edit-tree (current-cell)
+  (edit-tree (presented-cell)
              (lambda (tree) (tree-set-param tree :root :width 1/3)))
 
 With the context's new-window policy :last, a new window joins the strip's

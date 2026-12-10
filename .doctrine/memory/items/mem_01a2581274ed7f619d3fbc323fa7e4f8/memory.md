@@ -27,3 +27,26 @@ sections only, and the run opens a new review pass (RV) for the amendment.
 `[[extracted]]` fingerprints in a commitment ledger must follow, and every quote
 taken from an edited section must be re-extracted — a quote is verbatim, so a
 design edit is never an edit of the quote.
+
+## At reconcile the answer is different: edit, do not adopt
+
+`doctrine design adopt <slice>` on a `locked` run refuses with "run is locked;
+adopt refuses. To correct a run still governing execution, regress to reviewing
+first; **at reconcile, edit `design.md` directly and do not adopt**".
+
+So the sequence above is the *pre-lock* amendment path. Once phases are done and
+the slice is at reconcile, design prose is a per-slice artefact: edit
+`design.md`, do not adopt, do not regress. The run stays at its revision with the
+document amended, and the account of the change belongs in the RV's
+`## Reconciliation Outcome` plus the phase progress log (`doctrine slice phase
+<N> PHASE-NN --status completed --note …`, which appends without re-transitioning).
+
+Two consequences worth the trip:
+
+- Line citations into the amended regions drift. Re-map every `design.md:N` (and
+  every bare `` `:N` `` that continues one) in `notes.md`, `plan.md` and
+  `orchestration.md`; give any bare ref its file before remapping (`plan.md:151`,
+  `wm.lisp:562`). Prefer a heading or quoted row over a line number when you
+  write a new one.
+- A commitment-ledger row whose `quote` is the amended block must be re-extracted
+  — the quote is verbatim, so editing the design is not editing the quote.

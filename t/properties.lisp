@@ -361,7 +361,7 @@ nil)."
 (defun observe-wm (wm)
   "The snapshot of WM now: its cell's tree, its primary seat's focus and its
 cell's hint. The only way a property sees the WM."
-  (let ((cell (current-cell wm)))
+  (let ((cell (presented-cell wm)))
     (edit-snapshot (cell-tree cell) (seat-focus (current-seat wm) cell)
                    (cell-hint cell))))
 
@@ -404,7 +404,7 @@ NTH-WINDOW), drawn when taken.
   (:remove WINDOWS)      CELL-REMOVE-WINDOWS, then FORGET-OCCURRENCES of
                          them, in REAP-CLOSED-WINDOWS's order (DEC-075)
 Any other kind is a tree edit: EDIT-TREE with APPLY-EDIT."
-  (let ((cell (current-cell wm)))
+  (let ((cell (presented-cell wm)))
     (case (first edit)
       (:focus (let ((window (nth-window (cell-tree cell) (third edit))))
                 (when window
@@ -2279,16 +2279,16 @@ Two values: the requests the manage sequence sent and those the render sent."
   "The WM after a step, as a value. SEQUENCE: its contexts in order; CURRENT; the
 BLANK flag, the NAME and the ID of each, in that order; OCCUPIED: the contexts
 holding a window; CELLS: each cell, and LEAVES: (cell . windows) for each; the
-stored HISTORIES of its seats; its ORPHANS; the CURRENT-CELL and the windows its
+stored HISTORIES of its seats; its ORPHANS; the PRESENTED-CELL and the windows its
 plan MENTIONS and the VISIBLE ones among them."
   sequence current blank names ids occupied cells leaves histories orphans
-  current-cell mentioned visible)
+  presented-cell mentioned visible)
 
 (defun observe-contexts (wm)
   "The observation of WM now, after a manage sequence and a render."
   (let* ((sequence (context-sequence wm))
          (cells (context-cells wm))
-         (plan (cell-plan (current-cell wm))))
+         (plan (cell-plan (presented-cell wm))))
     (make-observation
      :sequence sequence
      :current (current-context wm)
@@ -2303,7 +2303,7 @@ plan MENTIONS and the VISIBLE ones among them."
                      cells)
      :histories (mapcar #'seat-stored-history (wm-seats wm))
      :orphans (orphans wm)
-     :current-cell (current-cell wm)
+     :presented-cell (presented-cell wm)
      :mentioned (mapcar #'car (plan-windows plan))
      :visible (loop for (window . placement) in (plan-windows plan)
                     when (placement-visible-p placement)
@@ -2475,7 +2475,7 @@ AFTER, the requests MANAGE and RENDER sent and the LIVE windows."
                  (:hidden-history ,(some (lambda (history)
                                            (some (lambda (entry)
                                                    (not (eq (occurrence-cell entry)
-                                                            (observation-current-cell after))))
+                                                            (observation-presented-cell after))))
                                                  history))
                                          (observation-histories after)))
                  (:detaches-with-history ,(and (eq :detach kind)

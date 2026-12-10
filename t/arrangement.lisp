@@ -105,7 +105,7 @@ connection through the hides and shows."
     (with-observer
       (spawn-windows 3)
       ;; the test supplies its starting rule: a new root takes the first of *rules*
-      (in-wm (edit-tree (current-cell)
+      (in-wm (edit-tree (presented-cell)
                         (lambda (tree)
                           (tree-set-param (tree-set-rule tree :root 'master-stack)
                                           :root :ratio 1/3))))
@@ -177,7 +177,7 @@ which collapses to b: the row is flat."
         (let* ((leaves (named-windows '(a b c)))
                (area (in-wm-settled
                        (install-tree '(share-h () a (share-v () b c)) leaves)
-                       (setf (seat-focus (current-seat) (current-cell))
+                       (setf (seat-focus (current-seat) (presented-cell))
                              (leaf 'c leaves))
                        (wm-area *wm*)))
                (proxies (leaf-proxies leaves))

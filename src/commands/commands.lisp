@@ -27,22 +27,24 @@ none there), or :last, at the end. See ENTRY-PREDECESSOR.")
 (defun focused-window ()
   "The current seat's focused window in the current cell, or nil, as without a
 seat."
-  (seat-focus (current-seat) (current-cell)))
+  (seat-focus (current-seat) (presented-cell)))
 
-(defun float-focused-p ()
-  "True when the current seat's focus, effective while a switch previews, in the
-current cell has an entry in the cell's floating list. Reads the cell, never the
-plan."
-  (floating-entry (cell-floating (current-cell)) (focused-window)))
+(defun float-focused-p (&optional cell)
+  "True when the current seat's focus, effective while a switch previews, has an
+entry in the floating list of CELL, by default the cell that shows the focus.
+Reads the cell, never the plan."
+  (let* ((window (focused-window))
+         (cell (or cell (showing-cell window))))
+    (and cell (floating-entry (cell-floating cell) window))))
 
 (defun edit-focused-window (function &rest arguments)
-  "When a window is focused, edit the current cell's tree to
+  "When a window is focused, edit the tree of the cell that shows it to
 \(FUNCTION tree window . ARGUMENTS). Nothing while a float has the focus."
-  (unless (float-focused-p)
-    (let ((window (focused-window)))
-      (when window
-        (edit-tree (current-cell)
-                   (lambda (tree) (apply function tree window arguments)))))))
+  (let* ((window (focused-window))
+         (cell (showing-cell window)))
+    (when (and cell (not (float-focused-p cell)))
+      (edit-tree cell
+                 (lambda (tree) (apply function tree window arguments))))))
 
 (defun refuse-root-only (rule)
   "Refuse: RULE is allowed only at a cell's root, and nothing changed."
@@ -65,10 +67,10 @@ listed. Below the root (ROOT-P false), root-only rules are not offered."
   "Focus the window DIRECTION (:next or :previous) of the focused one in its
 layer's order, wrapping: the tree's order for a tile, the floating list's stored
 order for a float. Does nothing without a focus in its layer."
-  (let ((window (focused-window)))
-    (when window
-      (let* ((cell (current-cell))
-             (floating (cell-floating cell))
+  (let* ((window (focused-window))
+         (cell (showing-cell window)))
+    (when cell
+      (let* ((floating (cell-floating cell))
              (target (neighbour (layer-windows (cell-tree cell) floating
                                                (window-layer floating window))
                                 window direction :wrap t)))
@@ -121,12 +123,13 @@ Refused when river's window manager global is too old to offer exit_session."
 
 (defcommand focus-last ()
   "Focus the current seat's previously focused window, if it has one."
-  (let ((seat (current-seat))
-        (cell (current-cell)))
+  (let ((seat (current-seat)))
     (when seat
-      (let ((window (previous-window seat cell)))
-        (when window
-          (take-focus seat cell window))))))
+      (let ((cell (showing-cell (focused-window))))
+        (when cell
+          (let ((window (previous-window seat cell)))
+            (when window
+              (take-focus seat cell window))))))))
 
 (defcommand swap-last ()
   "Swap the focused window with the current seat's previous window, as
@@ -134,9 +137,11 @@ FOCUS-LAST reads it. Focus stays on the window that moved. Nothing unless both
 windows are tiles."
   (let ((seat (current-seat)))
     (when seat
-      (let ((previous (previous-window seat (current-cell))))
-        (when previous
-          (edit-focused-window #'tree-swap-items previous))))))
+      (let ((cell (showing-cell (focused-window))))
+        (when cell
+          (let ((previous (previous-window seat cell)))
+            (when previous
+              (edit-focused-window #'tree-swap-items previous))))))))
 
 (defun enter-keymap (keymap-symbol)
   "Make KEYMAP-SYMBOL the current seat's mode; does nothing without a seat."
@@ -160,7 +165,7 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
   (let ((seat (current-seat)))
     (when seat
       (let ((switch (start-switch (history-in (seat-history seat)
-                                              (current-cell)))))
+                                              (presented-cell)))))
         (when switch
           (enter-mode seat +switch-window-keymap+ switch))))))
 
@@ -187,17 +192,19 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
   (focus-in-layer-order :previous))
 
 (defcommand focus-other-layer ()
-  "Focus the most recent window of the current cell's other layer: of the floats
-when a tile has the focus, else of the tiles; the first in that layer's order
-when the focus history holds none. Nothing without a focus, or when that layer is
-empty. Leaves a pending switch alone."
+  "Focus the most recent window of the other layer of the cell that shows the
+focus: of the floats when a tile has the focus, else of the tiles; the first in
+that layer's order when the focus history holds none. Nothing without a focus,
+or when that layer is empty. Leaves a pending switch alone."
   (let* ((seat (current-seat))
-         (cell (current-cell))
-         (target (other-layer-window (cell-tree cell) (cell-floating cell)
-                                     (seat-focus-history seat cell)
-                                     (focused-window))))
-    (when target
-      (take-focus seat cell target))))
+         (window (focused-window))
+         (cell (showing-cell window)))
+    (when cell
+      (let ((target (other-layer-window (cell-tree cell) (cell-floating cell)
+                                        (seat-focus-history seat cell)
+                                        window)))
+        (when target
+          (take-focus seat cell target))))))
 
 (defcommand close-window ()
   "Ask river to close the current seat's focused window, if it has one."
@@ -209,9 +216,10 @@ empty. Leaves a pending switch alone."
   "Show the focused window's ZOOM (:fullscreen or :maximized) where it lives,
 a tile or a float, or end it: one edit of the occurrence's marks, over what
 the window shows now. Nothing when no window is focused."
-  (let ((window (focused-window)))
-    (when window
-      (edit-marks (current-cell) window
+  (let* ((window (focused-window))
+         (cell (showing-cell window)))
+    (when cell
+      (edit-marks cell window
                   (lambda (marks)
                     (toggled-marks
                      marks
@@ -242,8 +250,8 @@ Does nothing without a seat. Nothing while a float has the focus."
     (let ((seat (current-seat)))
       (when seat
         (setf (seat-selection seat)
-              (funcall function (seat-selection seat) (cell-tree (current-cell))
-                       (seat-focus seat (current-cell))
+              (funcall function (seat-selection seat) (cell-tree (presented-cell))
+                       (seat-focus seat (presented-cell))
                        (seat-stored-history seat)))))))
 
 (defcommand select-parent ()
@@ -265,7 +273,7 @@ SIBLING-STEP holds every decision."
   (unless (float-focused-p)
     (let ((seat (current-seat)))
       (when seat
-        (let* ((cell (current-cell))
+        (let* ((cell (presented-cell))
                (tree (cell-tree cell)))
           (when (seat-switch seat) (leave-mode seat))   ; no commit (DEC-132)
           (multiple-value-bind (sibling window)
@@ -297,7 +305,7 @@ kept selection, standing against the tree the cell stored (RSK-011), to the
 seat; RESULT is returned. Nothing while a float has the focus."
   (unless (float-focused-p)
     (let ((seat (current-seat))
-          (cell (current-cell))
+          (cell (presented-cell))
           (kept nil)
           (result nil))
       (let ((tree (edit-tree cell
@@ -342,13 +350,13 @@ Return FUNCTION's second value, or nil without a selected item."
   "With TARGET-P, apply FN to the container TARGET names (DEC-020); the edit
 voids the selection. Otherwise apply it through the current seat's selection."
   (if target-p
-      (edit-tree (current-cell) (lambda (tree) (edit-container tree target fn)))
+      (edit-tree (presented-cell) (lambda (tree) (edit-container tree target fn)))
       (edit-selected-container fn)))
 
 (defun edit-command-container-knowing-root (fn target target-p)
   "As EDIT-COMMAND-CONTAINER, FN taking the container and whether it is the
 current cell's root: the tree that cell held before the edit, read once."
-  (let ((root (cell-tree (current-cell))))
+  (let ((root (cell-tree (presented-cell))))
     (edit-command-container (lambda (container)
                               (funcall fn container (eq container root)))
                             target target-p)))
@@ -425,11 +433,14 @@ fewer. Nothing when no master-stack is at or above the selection."
                            #'master-stack-container-p))
 
 (defun edit-float-box (window edit)
-  "Set WINDOW's float box in the current cell to (EDIT BOX AREA STYLE), BOX being
-the box the edit starts from: what a command that resizes or moves a float writes
-through."
-  (let ((cell (current-cell)))
-    (write-float-box *wm* cell window (floating-box cell window) edit)))
+  "Set WINDOW's float box in the cell that shows it to (EDIT BOX AREA STYLE), BOX
+being the box the edit starts from: what a command that resizes or moves a float
+writes through. Nothing when no presented cell shows WINDOW: the box belongs to
+the window, so a cell that does not hold it would write the box with another
+cell's area and style."
+  (let ((cell (showing-cell window)))
+    (when cell
+      (write-float-box *wm* cell window (floating-box cell window) edit))))
 
 (defun stretch-float (window edge share)
   "Move EDGE (:left, :right, :top or :bottom) of WINDOW's float tile out by
@@ -513,18 +524,20 @@ manage sequence. An invalid value signals here, and nothing is changed."
 ;;; The directional functions: each takes a side, :left, :right, :top or
 ;;; :bottom, and acts in the current cell.
 
-(defun focused-neighbour (side)
-  "The window of the focused window's layer on SIDE of it in the current cell's
-fresh plan, or NIL, as without a focus."
+(defun focused-neighbour (side cell)
+  "The window of the focused window's layer on SIDE of it in CELL's fresh plan,
+or NIL, as without a focus."
   (let ((window (focused-window)))
-    (and window (plan-neighbour (fresh-plan) window side))))
+    (and window (plan-neighbour (fresh-plan *wm* cell) window side))))
 
 (defun focus (side)
-  "Focus the window on SIDE of the focused one in the current cell's fresh
-plan, if there is one."
-  (let ((target (focused-neighbour side)))
-    (when target
-      (take-focus (current-seat) (current-cell) target))))
+  "Focus the window on SIDE of the focused one in the fresh plan of the cell
+that shows the focus, if there is one."
+  (let ((cell (showing-cell (focused-window))))
+    (when cell
+      (let ((target (focused-neighbour side cell)))
+        (when target
+          (take-focus (current-seat) cell target))))))
 
 (defun move (side)
   "Move the selected item towards SIDE in the tree: it steps among its
@@ -541,7 +554,7 @@ says so, as a refusal; the others are silent, so a held key does not speak."
              nil)
       (let ((stop (edit-selected-item
                    #'tree-move side
-                   :history (seat-focus-history (current-seat) (current-cell))
+                   :history (seat-focus-history (current-seat) (presented-cell))
                    :entry-policy *entry-policy*)))
         (when (eq :root-only (second stop))
           (refuse-root-only (third stop)))
@@ -554,7 +567,7 @@ arrives. Nothing while a float has the focus."
   (unless (float-focused-p)
     (let ((window (focused-window)))
       (when window
-        (set-hint (current-cell) window side)))))
+        (set-hint (presented-cell) window side)))))
 
 (defun group (side &optional (rule (side-rule side)))
   "Put the focused window and its neighbour on SIDE in the fresh plan into a new
@@ -562,12 +575,15 @@ container of RULE, in the order they lie on SIDE. RULE defaults to share-h for
 :left and :right, share-v for :top and :bottom; a root-only rule is refused,
 with a warning, since the new container is never the root. Nothing changes
 without a neighbour."
-  (let ((partner (focused-neighbour side)))
-    (when partner
-      (unless (root-only-refused-p rule nil)
-        (edit-focused-window
-         (lambda (tree window)
-           (tree-group tree window (side-ordered side partner window) rule)))))))
+  (let ((cell (showing-cell (focused-window))))
+    (when cell
+      (let ((partner (focused-neighbour side cell)))
+        (when partner
+          (unless (root-only-refused-p rule nil)
+            (edit-focused-window
+             (lambda (tree window)
+               (tree-group tree window (side-ordered side partner window)
+                           rule)))))))))
 
 ;;; Commands of no arguments, one per direction, so a key can bind them.
 
@@ -792,7 +808,7 @@ context DIRECTION of the current one, if there is an item other than the root
 and a context."
   (let ((seat (current-seat)))
     (when seat
-      (let* ((cell (current-cell))
+      (let* ((cell (presented-cell))
              (tree (cell-tree cell))
              (item (selected-item (seat-selection seat) tree
                                   (seat-focus seat cell)
@@ -814,7 +830,7 @@ MOVE-WINDOW."
   "Move ITEM to CONTEXT, follow it there with the focus on the window that
 was focused, and keep a moved container outlined (DEC-214)."
   (let* ((focus (focused-window))
-         (source-cell (current-cell))
+         (source-cell (presented-cell))
          (arrived (move-item item context)))
     (unless (cell-holds-window-p source-cell focus)
       (focus-in-context focus context)

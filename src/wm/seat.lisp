@@ -99,10 +99,10 @@ TAKE-FOCUS."
   (take-focus seat cell window))
 
 (defun click-focus (seat window)
-  "Focus WINDOW for SEAT when the current cell holds it, tiled or floating, by
+  "Focus WINDOW for SEAT when a presented cell holds it, tiled or floating, by
 USER-FOCUS. Otherwise nothing (DEC-020)."
-  (let ((cell (current-cell)))
-    (when (and (not (seat-removed-p seat)) (cell-holds-window-p cell window))
+  (let ((cell (showing-cell window)))
+    (when (and cell (not (seat-removed-p seat)))
       (user-focus seat cell window))))
 
 ;;; A press on a strip. River hit tests the frame it has on screen, so a press
@@ -133,7 +133,7 @@ current one and one that no longer holds its window give no focus action."
   (let* ((chrome-surface (named-chrome-surface wm role))
          (activation (and chrome-surface
                           (chrome-item-activation (chrome-surface-item chrome-surface))))
-         (cell (current-cell wm)))
+         (cell (presented-cell wm)))
     (when (and activation
                (eq cell (strip-activation-cell activation))
                (strip-activation-holds-p activation cell))
@@ -230,7 +230,7 @@ surface non-exclusive focus, a focus_window would take the keyboard back from
 it. A seat that has never had a focus has NIL in both and sends nothing.
 SENT-FOCUS is written after the request succeeds: focus_window is idempotent, so
 a failed send is tried again."
-  (let ((cell (current-cell wm)))
+  (let ((cell (presented-cell wm)))
     (dolist (seat (wm-seats wm))
       (let ((focus (seat-focus seat cell)))
         (unless (eq focus (seat-sent-focus seat))

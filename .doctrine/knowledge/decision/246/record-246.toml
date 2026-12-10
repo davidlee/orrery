@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 246
+slug = "the-drawn-cell-stays-a-fact-of-its-own-presented-cell-and-wm-rendered-cell-name-different-passes"
+title = "The drawn cell stays a fact of its own: presented-cell and wm-rendered-cell name different passes"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "With `presented-cell` minted, the drawn cell could be folded into it or kept as a separate fact. Pointer paths must act only on what the user sees."
+choice = "Keep both facts distinct. `presented-cell` names the cell the coming pass is for; `wm-rendered-cell` keeps its name, its single writer and its meaning — the cell the last render drew."
+alternatives = ["Fold the drawn fact into the presented cell and have pointer paths derive staleness from plan freshness — plan freshness names a cell's own inputs, not what was on screen, so the refusal would be lost"]
+rationale = "The user's instinct was to refuse to act on the wrong cell rather than resolve the drawn cell, conditional on keeping the drawn fact being cheap. It is free: the slot exists, holds a reference, and is written once per render. The alternative is the expensive one."
+consequences = ["`drag-start-site`'s `(eq cell (wm-rendered-cell wm))` guard stands unchanged", "Two cell facts with different writers stay in the vocabulary; their docstrings must say which pass each belongs to", "Under IMP-114 the drawn fact generalises to the composed display"]
+decided_by = "user"
+decided_on = "2026-12-10"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-025"
