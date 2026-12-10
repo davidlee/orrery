@@ -1,7 +1,7 @@
 id = 25
 slug = "commands-resolve-the-showing-cell"
 title = "Commands resolve the cell that shows their window"
-status = "audit"
+status = "reconcile"
 created = "2026-12-09"
 updated = "2026-12-10"
 tags = ["area:commands", "area:contexts"]
