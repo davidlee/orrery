@@ -611,7 +611,7 @@ mutating `bar-box` to overlap its neighbour fails the seam oracle 52 times.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-10 · audit-handover · PHASE-08 done
+fresh-as-of: 2026-12-11 · audit · ef45e002
 
 ### Produced
 - PHASE-01..07 done — bars in the model, chrome paints them, a bar per window,
@@ -622,8 +622,8 @@ fresh-as-of: 2026-12-10 · audit-handover · PHASE-08 done
   item's rect includes its own bar
 - `bars.svg` — the geometry figure, the artefact the user's readings corrected
 - `[selector]` rows for every path the slice touched (PHASE-07)
-- RV-109, RV-110 (design, inquisition) closed; RV-111, RV-112 (implementation,
-  code review) — repairs landed and re-reviewed
+- RV-109 and RV-110 — initial bar model implementation reviews
+- RV-111 and RV-112 — ring give-way and flush-bar design reviews
 - PHASE-08 — rings are screen chrome, raised above bars: a post-audit-handover
   defect fix the user's look caught (the ring's top and bottom bands were under
   the neighbouring bars, and a folded strip's ring never appeared at all)
@@ -631,8 +631,8 @@ fresh-as-of: 2026-12-10 · audit-handover · PHASE-08 done
   shadows stay decorations below
 - EVD-003 — the protocol's decoration rendering order and `hide` semantics,
   with the model's own strips as the control
-- gate 12468 checks / 0 failures, `just integration` 1091 / 0, lint 0 (POL-001),
-  `just perturb` green (POL-002)
+- RV-113 — audit, visual repairs `b72ffd2c` and `b8069f21`, and reconciliation
+  brief with gate, integration and perturbation evidence
 
 ### Learned
 - mem.pattern.orrery.green-model-vs-the-picture — oracles prove invariants, not
@@ -652,11 +652,12 @@ fresh-as-of: 2026-12-10 · audit-handover · PHASE-08 done
   (clicking it works) — backlog candidate, not minted
 - a ring's 3px band swallows no press now (empty input region); the press
   reaches the bar underneath. Intended, not witnessed by a test
-- PHASE-02 VT-2 — keyword `bar-seam`; the behaviour is pinned under another name
 - PHASE-07 VT-5 — keyword `default-style`; DEC-048 forbids the test, so the
   clause needs retiring by plan amendment (user's ruling)
 - the tab separator's colour and the 1px border's position inside a shared tab
   bar are implementation choices the design does not name
+- RV-114 and ISS-032 — final verification record and float stacking repair on
+  `main` at `f14951f1`
 
 ## RV-113 visual repair
 

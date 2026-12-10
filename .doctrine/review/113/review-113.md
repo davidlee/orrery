@@ -125,3 +125,109 @@ the seam. Record the same draw order in the governing render description.
 The user confirmed the promoted b8069f21 desktop rendering looks good after
 reload. The desktop confirmation closes the visual replay for F-13 through
 F-17.
+
+## Synthesis
+
+All eight phases are complete and the ledger's 17 findings have verified
+dispositions. The evaluator publishes bars in child order. The WM associates a
+folded strip's live surface with its target, and the headless River test
+`a-press-on-a-folded-strip-opens-its-child` exercises the unbound press through
+expansion. Commits `b72ffd2c` and `b8069f21` repair the shown-item predicate,
+the shared tab frame and the stack seams. The red-to-green River pixel evidence
+and the desktop confirmation are recorded above. Directional navigation to a
+folded container's visible strip remains the follow-up in F-9.
+
+The default workspace is based on `ef45e002` and includes the initial RV-114
+repairs from `e316cf1a`. `main` at `f14951f1` and `sl024-rv114` also contain
+the final RV-114 verification and the ISS-032 float-ring stacking change.
+The default workspace's copy of RV-114 still shows F-2 through F-5 open. Carry
+the final repair and matching ledger forward when bringing these lines together
+for closure. The two lines have separate test evidence.
+
+The default workspace passed `doctrine check gate` (12,553 checks, zero lint
+warnings), `just integration` (1,094 checks), and `just perturb` (12,553 unit
+and 1,094 integration checks). The unperturbed runs took 5.6 s and 83.6 s
+against advisory budgets of 5 s and 75 s. The perturbed runs took 5.7 s and
+84.5 s.
+
+On the default workspace, `doctrine slice verify-vt 24` now passes 34 of 35
+checks. PHASE-02/VT-2 passes with the later seam regression. PHASE-07/VT-5
+still asks `t/style.lisp` for `default-style`. The two tests F-7 names for
+that criterion are absent on both lines. A one-off SBCL probe verified six
+checks on the default workspace. `style-with` preserved a supplied border
+colour and rejected an invalid colour. The shipped style has a 20px bar, the
+configured tan border, and two unreserved rings of widths 1px and 2px. The
+authored criterion still needs a plan amendment consistent with DEC-048.
+`doctrine slice conformance 24` reports 31 matched paths, 31 undeclared paths
+and three undelivered selectors. F-4 and F-5 explain the two empty delta ranges
+and distinguish the two unused selectors from the missing attribution for
+`t/tree-literal.lisp`.
+
+## Reconciliation Brief
+
+### Per-slice (direct edit)
+
+- `design.md` sec-01, sec-02 and sec-06 (F-1, F-8, F-13–F-17). Describe
+  rings as independent screen surfaces with empty input regions. Frame only
+  shown items, including a shown folded strip whose client is hidden. Include
+  a shared tab bar in the frame of its full direct pane, with equal size
+  proposals for hidden direct panes and separate descendant frames under a
+  split. State that the focused tiled ring paints over neighbouring bars,
+  unfocused tiled ring paint stops at the focused item, and bars draw above
+  unfocused tiled rings. Record the continuous 1px client inner border and
+  carry both bar side borders through the last row of a shared seam. Name the
+  tab-face fill as the separator colour. Describe give-way for the cases the
+  flush geometry still permits and drop the claim of an equal-subject cut
+  between flush tiled bars.
+- `design.md` sec-07 (F-4, F-5). Mirror the repaired selector registry and
+  the attributed fullscreen visibility witness in `t/zoom.lisp`. Remove
+  `src/model/resize.lisp` from the impact table.
+- `commitment-ledger.toml` and research baseline (F-2, F-3). Refresh extraction
+  against the reconciled design, carry the PHASE-07 and PHASE-08 criteria and
+  proofs, and append variances for the geometry and ring-role changes. Preserve
+  existing quotes and IDs. Keep C-48 deferred until the governance changes
+  land.
+- `plan.md` and `orchestration.md` (F-6). Update the readable plan to eight
+  phases and derive its counts from the refreshed records. Bring the
+  orchestration summary up to date or mark its six-phase table as historical.
+
+### Governance/spec (REV)
+
+- ADR-004 and SPEC-002 (F-2, F-8). Specify the ordered bar list in the
+  published plan, placement bar requests, call-local style parameters and the
+  stored-parameter reserve callback. Add `accordion` to SPEC-002's built-in
+  rule list and document the title and folded-strip style controls.
+- SPEC-001 and PRD-002 (F-2, F-13–F-17). Describe titles, strips and shared
+  tab bars, the shown-item frame and the applied chrome order. Use the float
+  stacking in the reconciled source. The ISS-032 repair on `main` raises each
+  float with its own ring, in plan order.
+- DEC-224 and DEC-236 (F-2, F-8). Bring the ownership relation into line with
+  DEC-233 and carry the sizing and bar publication rules for maximisation,
+  fullscreen and overlay into the governing text. F-2's early brief names
+  `SPEC-003`, which is absent. SPEC-002 already owns the technical rule
+  contract and PRD-003 covers the public rule extension point. Record the
+  public behavior there if the change needs a product-level amendment.
+
+### Registry and remaining follow-through
+
+- F-4 and F-5. Use `doctrine slice record-delta 24 PHASE-02 --commit b0cd5332`
+  and `doctrine slice record-delta 24 PHASE-08 --commit 8b607d7f`. Both are
+  single code patches. Re-run conformance, keep `t/tree-literal.lisp` when it
+  reads as delivered, and use `doctrine slice selector rm 24` for the unused
+  `src/model/resize.lisp` and `t/fixtures/pointer.lisp` design selectors. The
+  existing pointer fixture is still relevant to the press witness. Attribute
+  the visual repair commits and add `t/zoom.lisp` with
+  `doctrine slice selector add 24 --intent design-target t/zoom.lisp` where
+  the corrected delta requires it. Keep the code selectors scoped to the code
+  and test paths the slice delivered.
+- F-7. Take PHASE-07/VT-5 through a plan amendment. Preserve its existing ID
+  and cite the current style and chrome witnesses. Use the one-off probe for
+  the shipped appearance and identify any remaining explicit-style assertions
+  required by the amended criterion. `verify-vt` reads the authored mandate.
+- F-8 to F-11. Reconcile QUE-014 with the final tiled and floating order and
+  correct the obsolete chrome-role project memory named in F-11. Conclude the
+  verified RV-111 design pass. File the folded-container directional-focus
+  follow-up against SL-024 and DEC-027. The DEC-245 citation in F-9 concerns
+  `showing-cell` and belongs to SL-025.
+- F-12. Keep one copy of the ring fixture preamble in `t/chrome-applier.lisp`
+  if both copies still exist on the closure tree.
