@@ -1,0 +1,42 @@
+memory_uid = "mem_01a25e1e3b82732393e8f28a3a05cfb2"
+memory_key = "mem.fact.doctrine.priority-score"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "doctrine next: queue position comes from the tag, not the value magnitude"
+summary = "Score = base(value, risk) x [priority.tag_coefficients]; `next` is what makes a value claim read as determining; lowering a risk means lowering value, never its likelihood/impact."
+created = "2026-12-10"
+updated = "2026-12-10"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["doctrine", "priority"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "8a1b604a05a0c1e2d21004c11eefe8d8f77f5518"
+ref_name = ""
+checkout_state_id = "2917b47c0d39b1a7404e144478ff8b83413adaf2cfa1242c0a95d5b6e2492652"
+base_commit = "82c43dcf864931cb667636065fa6739e356a2dfe"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "high"
+weight = 0
+

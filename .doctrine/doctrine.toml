@@ -42,7 +42,11 @@ reach = "local"
 [priority]
 
 [priority.coefficients]
-risk = 0.1
+risk = 0.001
 
 [priority.tag_coefficients]
 next = 5.0
+"scope:infra" = 0.8
+"area:governance" = 0.8
+"priority:low" = 0.2
+"priority:high" = 2.0
