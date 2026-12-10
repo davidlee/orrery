@@ -1,0 +1,264 @@
+id    = 116
+slug  = "sl-025-plan-review-commitments"
+title = "SL-025 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Pass over the plan as authored: five phases and the 28-row commitment ledger, checked against the locked design and the tree. Ten findings raised — quote fidelity, proof mapping, criterion satisfiability, extraction gaps. All ten fixed and verified; the ledger now carries 31 commitments and 24 proofs, and the coverage cross-check is clean in both directions."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-025"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "PHASE-03/EX-4 and EX-5 are proved by a criterion that never looks at the helpers"
+detail = "EX-4 (float-focused-p takes an optional cell, edit-focused-window alone passes it, six named callers pass none) and EX-5 (focused-neighbour takes the cell and passes it to fresh-plan) hung entirely on PHASE-03/VA-1, which reads the sites' shape and names no parameter list and no caller. VT-1 is three symbol keywords, VA-2 greps for cell-holds-window-p, VA-3 runs the gate. A phase could leave both signatures untouched and its exits would still read as proved."
+disposition = "fix-now"
+response = "Added PHASE-03/VA-4: both parameter lists read and every call site counted (focused-neighbour takes a cell; float-focused-p takes an optional one, edit-focused-window passes it, the six others pass none). EX-4 and EX-5 are now proved by it, and VA-1 keeps only the sites' shape."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added PHASE-03/VA-4: both parameter lists read and every call site counted (focused-neighbour takes a cell; float-focused-p takes an optional one, edit-focused-window passes it, the six others pass none). EX-4 and EX-5 are now proved by it, and VA-1 keeps only the sites' shape."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "VA-4 present in plan.toml; proof remapped (PHASE-03/VA-4 -> EX-4, EX-5)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "PHASE-03/EX-1 is severed from the criterion that reads the guards"
+detail = "EX-1 states control-flow shape per site, but its proofs were PHASE-03/VT-1 (three symbol keywords in a source file) and VA-3 (the gate). PHASE-03/VA-1, whose text is exactly EX-1's claim, was mapped to EX-3, EX-4 and EX-5 only. That severs the exit from the mitigation plan.md names for this exact risk ('a guard is dropped while adding another | PHASE-03 | VA-1 reads each site')."
+disposition = "fix-now"
+response = "PHASE-03/VA-1 now proves EX-1 and EX-3; VA-3 no longer claims EX-1, and VT-1 is credited as the existence floor it is."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/VA-1 now proves EX-1 and EX-3; VA-3 no longer claims EX-1, and VT-1 is credited as the existence floor it is."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/VA-1 now maps to EX-1 and EX-3; VA-3 maps to EX-7 only."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "PHASE-05/EX-1 and C-12 assert six defaulted reads survive, where the design says one goes"
+detail = "The design's sixth defaulted-read row says 'this slice gives the helper its cell, so this defaulted read goes with it' (design.md:320), and PHASE-03/EX-5 removes it. Yet PHASE-05/EX-1 required 'the six reads ... still there, unchanged' and C-12's how said 'left intact' with a proportionate verdict. The row was unsatisfiable as written, or satisfiable only by a false attestation."
+disposition = "fix-now"
+response = "PHASE-05/EX-1 now states five of the six defaulted reads survive — write-float-box, arrange, drag-live-in-p, drag-start-site, drag-finish — and that focused-neighbour's goes because the helper takes its cell. C-12's how corrected, verdict unchanged; plan.md's deferral register counts five, not six."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-1 now states five of the six defaulted reads survive — write-float-box, arrange, drag-live-in-p, drag-start-site, drag-finish — and that focused-neighbour's goes because the helper takes its cell. C-12's how corrected, verdict unchanged; plan.md's deferral register counts five, not six."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-1 reads 'the five it leaves ... the sixth, focused-neighbour's, is gone'; C-12 how corrected; plan.md line 75 counts five."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "PHASE-02/EX-1's docstring clauses have no instrument, and C-07 truncates the design's only normative sentence"
+detail = "EX-1 enumerates five docstring clauses plus the body; its sole proof was PHASE-02/VT-2, a defun-existence grep with the keyword cell-holds-window-p, which says nothing about any clause. C-07's quote also stopped one line into the docstring, dropping 'When several cells are presented the higher layer wins (RFC-003 §2.4); the stack that decides it is IMP-114's' (design.md:147-149) — a clause that appeared in no commitment, no exit criterion and no announced deferral."
+disposition = "fix-now"
+response = "C-07 now quotes the whole block: docstring through the higher-layer rule and the body. PHASE-02/EX-1 names that rule, and new PHASE-02/VA-3 reads definition, docstring and body clause by clause."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-07 now quotes the whole block: docstring through the higher-layer rule and the body. PHASE-02/EX-1 names that rule, and new PHASE-02/VA-3 reads definition, docstring and body clause by clause."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-07 quote now carries the higher-layer clause and the body (ledger:141-152); PHASE-02/VA-3 added."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "PHASE-04/EX-1's two halves have no instrument"
+detail = "EX-1 requires both that click-focus drops its hand-written cell-holds-window-p test and that t/seat.lisp's existing refusal test passes unaltered; its only proof was a pattern match for (showing-cell in src/wm/seat.lisp, which shows neither the removal (src/wm/seat.lisp:104-106) nor anything about t/seat.lisp. C-19 rests the whole regression-anchor claim on that exit."
+disposition = "fix-now"
+response = "New PHASE-04/VA-3: `grep -n cell-holds-window-p src/wm/seat.lisp` returns nothing and `jj diff t/seat.lisp` is empty. It proves EX-1 alongside VT-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New PHASE-04/VA-3: `grep -n cell-holds-window-p src/wm/seat.lisp` returns nothing and `jj diff t/seat.lisp` is empty. It proves EX-1 alongside VT-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04/VA-3 added (grep seat.lisp empty; jj diff t/seat.lisp empty)."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "PHASE-05/EX-2's revision surface is grounded on a keyword grep"
+detail = "EX-2 requires the spec rename to land through doctrine spec edit and spec validate to be green, but its proof was PHASE-05/VT-1, a keyword presence check in spec-001.md that cannot see a revision; the criterion that runs validate (VA-2) was credited to EX-4 instead, and C-25's how attributed validate to the phase's VT."
+disposition = "fix-now"
+response = "PHASE-05/VA-2 now proves EX-2 as well as EX-4; C-25's how names VA-2 as the criterion that runs doctrine spec validate, with VT-1 pinning the name in the file only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/VA-2 now proves EX-2 as well as EX-4; C-25's how names VA-2 as the criterion that runs doctrine spec validate, with VT-1 pinning the name in the file only."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/VA-2 maps to EX-2 and EX-4; C-25 how names VA-2."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The census covers four of the five documents C-21 quotes, and C-09 leans on it for something a symbol grep cannot show"
+detail = "C-21's quote includes the user's config, but PHASE-05/EX-1 and its proof VA-1 enumerated only src/, t/, README.md and the spec, and plan.md announced only that the config edit is reported. C-09's how then claimed the closure census shows focused-window still reads presented-cell, which a census for the retired symbol cannot show."
+disposition = "fix-now"
+response = "PHASE-05/EX-1 and VA-1 now name all five documents including ~/.config/orrery/init.lisp, read by hand. C-26 gains the census link; C-09's claim is cut to what EX-6 actually does."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-1 and VA-1 now name all five documents including ~/.config/orrery/init.lisp, read by hand. C-26 gains the census link; C-09's claim is cut to what EX-6 actually does."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-1 and VA-1 name all five documents; C-26 links the census; C-09 how cut."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "PHASE-01's VT-1 and VA-1 were claimed as proofs they do not establish"
+detail = "EX-4 ('every changed t/ line differs only by spelling') had VT-1 — a fixture keyword — listed as its proof, where the real check is VA-2's normalised diff. EX-5's second half ('no other prose in README.md changes') had only VA-1, which asserted the absence of current-cell and is satisfied equally by deleting both occurrences."
+disposition = "fix-now"
+response = "PHASE-01/VT-1 now proves EX-1 only. EX-5's prose half is proved by VA-1, which now also requires `jj diff README.md` to touch only the two lines the design names (:671, :699)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/VT-1 now proves EX-1 only. EX-5's prose half is proved by VA-1, which now also requires `jj diff README.md` to touch only the two lines the design names (:671, :699)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01/VT-1 maps to EX-1; VA-1 now requires jj diff README.md to touch only :671/:699."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Three design commitments were extracted by no row"
+detail = "(a) float-focused-p taking the cell as an argument (design.md:436-442) — C-15 quoted only the focused-neighbour half. (b) The move/focus-sibling/move-edge divergence deferred to IMP-058 and IMP-114 (design.md:347-354) — no row and no entry in plan.md's deferral register, unlike the carry-item collision. (c) 'context-cell, current-context and the context sequence are untouched' (design.md:196) — no row, and the phrase survived only inside PHASE-03/EX-6, which dropped 'the context sequence'."
+disposition = "fix-now"
+response = "C-29 (float-focused-p's optional cell, its one passer and six non-passers), C-30 (the move/focus-sibling/move-edge divergence, verdict deferred, owners IMP-058 and IMP-114) and C-31 (context-cell, current-context and the context sequence untouched) added. PHASE-03/EX-6 now names the context sequence, and plan.md's deferral register carries the divergence."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-29 (float-focused-p's optional cell, its one passer and six non-passers), C-30 (the move/focus-sibling/move-edge divergence, verdict deferred, owners IMP-058 and IMP-114) and C-31 (context-cell, current-context and the context sequence untouched) added. PHASE-03/EX-6 now names the context sequence, and plan.md's deferral register carries the divergence."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-29, C-30, C-31 present; PHASE-03/EX-6 names the context sequence; plan.md deferral register carries the divergence."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Two how/quote texts misdescribe the design's scope"
+detail = "C-02's how said 'the guard is written at edit-float-box and nowhere else in the slice', contradicting the eleven-row guard table and C-13; the design's sentence is about the one observable refusal, not the only guard. C-27's quote stopped at 'CHR-033 sweeps what is left', dropping the widened scope 'in src/, in t/ and in prose outside them' that RV-115 produced."
+disposition = "fix-now"
+response = "C-02's how reworded: edit-float-box is the one site whose refusal is observable while one context is shown. C-27's quote extended through the widened scope — in src/, in t/ and in prose outside them."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "C-02's how reworded: edit-float-box is the one site whose refusal is observable while one context is shown. C-27's quote extended through the widened scope — in src/, in t/ and in prose outside them."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "C-02 how reworded; C-27 quote runs through 'in prose outside them' (ledger:485-487)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

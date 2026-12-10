@@ -45,7 +45,7 @@ exit_criteria = [
 verification = [
   { id = "VT-1", expects = "the suite's fixtures read the new name throughout", test_file = "t/fixtures/wm.lisp", keywords = ["presented-cell"], waived = false },
   { id = "VT-2", expects = "the packages export the new accessor and no longer the old one", test_file = "src/packages.lisp", keywords = ["#:presented-cell"], patterns = ["#:presented-cell"], waived = false },
-  { id = "VA-1", expects = "`grep -rn current-cell src/` returns nothing, `README.md` carries no occurrence, and `just gate` is green." },
+  { id = "VA-1", expects = "`grep -rn current-cell src/` returns nothing, `README.md` carries no occurrence, `jj diff README.md` touches only the two lines the design names (`:671`, `:699`), and `just gate` is green." },
   { id = "VA-2", expects = "`jj diff` over `t/` shows spelling only: with `current-cell` normalised to `presented-cell`, each changed line is identical to its counterpart." },
   { id = "VA-3", expects = "The docstring and the slot documentation are read against the design's list of withdrawn claims (`design.md` § The two names)." },
 ]
@@ -61,7 +61,7 @@ entrance_criteria = [
   { id = "EN-2", text = "`t/context.lisp` carries the two-context fixture the design leans on — two contexts holding one window — and is green." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`showing-cell (window &optional (wm *wm*))` is defined in `src/wm/context.lisp` beside `presented-cell`, with the design's body (the presented cell's membership, `cell-holds-window-p`, NIL otherwise) and its docstring: tree or floating list counts as membership, it reads what is presented now and never the stored plan or a search over cells, a NIL window answers NIL, NIL means the caller does nothing, and it carries no `publish-state` caution — only the WM-thread note." },
+  { id = "EX-1", text = "`showing-cell (window &optional (wm *wm*))` is defined in `src/wm/context.lisp` beside `presented-cell`, with the design's body (the presented cell's membership, `cell-holds-window-p`, NIL otherwise) and its docstring: tree or floating list counts as membership, it reads what is presented now and never the stored plan or a search over cells, a NIL window answers NIL, NIL means the caller does nothing, several presented cells resolve to the higher layer (RFC-003 §2.4) with that stack IMP-114's, and it carries no `publish-state` caution — only the WM-thread note." },
   { id = "EX-2", text = "Exported from `orrery.wm` and `orrery`, beside `presented-cell`." },
   { id = "EX-3", text = "The six rows of the design's two-cell table are tests in `t/context.lisp`, each stating behaviour: a tiled window of the presented context answers the presented cell; a floating one does the same; a window held only by an unpresented context answers NIL; one held by both answers the presented cell; a NIL window answers NIL; and in every one of those states `presented-cell` still answers the current context's cell." },
   { id = "EX-4", text = "No command, applier, seat or drag function calls it: the only callers are the new tests, so the phase is provably behaviour-free." },
@@ -71,6 +71,7 @@ verification = [
   { id = "VT-2", expects = "the resolver exists beside the accessor", test_file = "src/wm/context.lisp", keywords = ["defun showing-cell", "cell-holds-window-p"], patterns = ["^\\(defun showing-cell"], waived = false },
   { id = "VA-1", expects = "`grep -rn showing-cell src/` shows the definition and the two exports and no call." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+  { id = "VA-3", expects = "The definition and the docstring are read clause by clause against the design's block: the five docstring sentences, the higher-layer rule, and the body's two lines." },
 ]
 specs        = []
 requirements = []
@@ -89,13 +90,14 @@ exit_criteria = [
   { id = "EX-3", text = "`group` gains the call: it resolves the focus's cell and passes it to `focused-neighbour`, stopping on NIL like the rest. Nine sites ask the resolver after this phase — the eight renames and this new call; `edit-float-box` and `click-focus` follow in PHASE-04, which makes eleven." },
   { id = "EX-4", text = "`float-focused-p` takes an optional cell, used when a caller passes one, and answers NIL rather than refusing; `edit-focused-window` alone passes it, and its six other callers — `change-selection`, `focus-sibling`, `edit-through-seat-selection`, `move-edge`, `move` and `split` — pass nothing." },
   { id = "EX-5", text = "`focused-neighbour` takes the cell as an argument and passes it to `fresh-plan`; `focus` and `group` pass the cell they resolved, so a neighbour comes from the cell that shows the focus." },
-  { id = "EX-6", text = "`split` and `carry-item` still ask `presented-cell` and are otherwise untouched, `carry-item` keeping the membership test it already had; `focused-window`, `wm-rendered-cell`, `context-cell` and `current-context` are unchanged." },
+  { id = "EX-6", text = "`split` and `carry-item` still ask `presented-cell` and are otherwise untouched, `carry-item` keeping the membership test it already had; `focused-window`, `wm-rendered-cell`, `context-cell`, `current-context` and the context sequence are unchanged." },
   { id = "EX-7", text = "The suite passes with the `t/commands.lisp` and `t/seat.lisp` assertions of PHASE-01 unaltered: a guard that cannot be reached while one context is shown changes no behaviour." },
 ]
 verification = [
   { id = "VT-1", expects = "the command sites ask the resolver rather than the accessor", test_file = "src/commands/commands.lisp", keywords = ["showing-cell", "float-focused-p", "focused-neighbour"], waived = false },
   { id = "VA-1", expects = "Each of the nine sites is read at its line in the design's table: one resolution, one `when`, no second membership test, and `group` resolving the focus's cell once — the guard table's rows agree with the code." },
   { id = "VA-2", expects = "`grep -n cell-holds-window-p src/commands/commands.lisp` returns exactly the `carry-item` line." },
+  { id = "VA-4", expects = "The two helpers' parameter lists are read and their call sites counted: `focused-neighbour` takes a cell and passes it to `fresh-plan`; `float-focused-p` takes an optional cell, `edit-focused-window` passes one, and `change-selection`, `focus-sibling`, `edit-through-seat-selection`, `move-edge`, `move` and `split` pass none." },
   { id = "VA-3", expects = "`just gate` is green with zero warnings, and the `t/commands.lisp` and `t/seat.lisp` assertions of PHASE-01 are unaltered by the phase's diff." },
 ]
 specs        = []
@@ -112,15 +114,16 @@ entrance_criteria = [
 exit_criteria = [
   { id = "EX-1", text = "`click-focus` asks `showing-cell` of the clicked window and drops its hand-written `cell-holds-window-p` test; that existing test passes unaltered." },
   { id = "EX-2", text = "`edit-float-box` resolves the window's cell and writes nothing when it is NIL: a window held only by an unpresented context comes away with its box unchanged." },
-  { id = "EX-3", text = "The new test in `t/commands.lisp` asserts, after the command: the window's own floating box, read through `floating-box` on the presented cell, is `equalp` to its prior value; the presented cell's tree and its floating list come back `eq`; the seat's focus and the cell's hint are unchanged. Its fixture holds the window only by the unpresented context (RV-115 F-3)." },
+  { id = "EX-3", text = "The new test in `t/commands.lisp` — `edit-float-box-on-a-window-another-context-holds-writes-nothing` — asserts, after the command: the window's own floating box, read through `floating-box` on the presented cell, is `equalp` to its prior value; the presented cell's tree and its floating list come back `eq`; the seat's focus and the cell's hint are unchanged. Its fixture holds the window only by the unpresented context (RV-115 F-3)." },
   { id = "EX-4", text = "The phase notes record the demonstrated failure: with the guard removed the new test's assertion fails; with the guard it passes (RV-115 F-3)." },
   { id = "EX-5", text = "`notes.md` states the behaviour change as the design's one exception — a command naming a window the presented cell does not hold now writes nothing where it used to write elsewhere — and names it as what CHR-032 will re-read once a second context is shown." },
 ]
 verification = [
-  { id = "VT-1", expects = "the refusal on a window another context holds is stated by behaviour", test_file = "t/commands.lisp", keywords = ["edit-float-box", "another context"], waived = false },
+  { id = "VT-1", expects = "the refusal states itself as behaviour, under the name the criterion commits to", test_file = "t/commands.lisp", keywords = ["edit-float-box-on-a-window-another-context-holds-writes-nothing"], waived = false },
   { id = "VT-2", expects = "the click path resolves through the resolver", test_file = "src/wm/seat.lisp", keywords = ["showing-cell"], patterns = ["\\(showing-cell"], waived = false },
   { id = "VA-1", expects = "The guard-removal demonstration is recorded in `notes.md` with the failing assertion, the source is restored afterwards, and the notes state the behaviour change as the design's one exception." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+  { id = "VA-3", expects = "`grep -n cell-holds-window-p src/wm/seat.lisp` returns nothing, and `jj diff t/seat.lisp` is empty — the existing refusal test is untouched." },
 ]
 specs        = []
 requirements = []
@@ -133,7 +136,7 @@ entrance_criteria = [
   { id = "EN-1", text = "PHASE-04/EX-1..EX-5 hold: every code site asks the name the design gives it, and no `current-cell` remains under `src/` or `t/`." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "Census, run and empty: `current-cell` appears in no file under `src/`, in none under `t/`, in no line of `README.md`, and in no line of `.doctrine/spec/tech/001/spec-001.md`. The six reads that take the presented cell through a default are still there, unchanged, as the design records them." },
+  { id = "EX-1", text = "Census, run and empty: `current-cell` appears in no file under `src/`, in none under `t/`, in no line of `README.md`, in no line of `.doctrine/spec/tech/001/spec-001.md`, and in no line of `~/.config/orrery/init.lisp`. Of the six reads the design records as taking the presented cell through a default, the five it leaves — `write-float-box`, `arrange`, `drag-live-in-p`, `drag-start-site`, `drag-finish` — are still there, unchanged; the sixth, `focused-neighbour`'s, is gone, because the helper takes its cell." },
   { id = "EX-2", text = "SPEC-001's two occurrences are renamed through `doctrine spec edit`, landed beside this phase — the orchestrator makes the edit, since `.doctrine/**` is outside a confined worker's landing scope — and `doctrine spec validate SPEC-001` is green." },
   { id = "EX-3", text = "`~/.config/orrery/init.lisp:29` names `presented-cell`; the phase reports the change to the user and alters nothing else in the config (STD-001: no test reads it)." },
   { id = "EX-4", text = "`just lint` compiles from scratch with zero warnings (POL-001) and `just perturb` ends green over both suites (POL-002)." },
@@ -141,7 +144,7 @@ exit_criteria = [
 ]
 verification = [
   { id = "VT-1", expects = "the binding tech spec names the new accessor", test_file = ".doctrine/spec/tech/001/spec-001.md", keywords = ["presented-cell"], waived = false },
-  { id = "VA-1", expects = "The census is run over `src/`, `t/`, `README.md` and the spec, and returns nothing." },
+  { id = "VA-1", expects = "The census is run over all five documents — `src/`, `t/`, `README.md`, the spec and `~/.config/orrery/init.lisp` — and returns nothing." },
   { id = "VA-2", expects = "`doctrine spec validate SPEC-001` is green, `just gate` is green, and `just perturb` is green over both suites." },
   { id = "VA-3", expects = "The phase notes are read back: the census command and its empty result, the six defaulted reads, the config edit and the follow-ups CHR-032 and CHR-033." },
 ]

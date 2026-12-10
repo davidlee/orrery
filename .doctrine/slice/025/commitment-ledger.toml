@@ -57,7 +57,7 @@ presented cell, and today it writes that window's float box from the
 presented cell's area and style — and after the guard it writes nothing.
 '''
 satisfied_by = ["PHASE-04/EX-2"]
-how = "The named site and the named harm: the guard is written at edit-float-box and nowhere else in the slice."
+how = "The named site and the named harm: edit-float-box is the one site whose refusal is observable while one context is shown, and the guard is written there."
 verdict = "proportionate"
 note = ""
 
@@ -127,9 +127,18 @@ source = { section = "sec-02", heading = "`showing-cell`" }
 quote = '''
 (defun showing-cell (window &optional (wm *wm*))
   "The presented cell that holds WINDOW — a leaf of its tree or an entry of its
-floating list — or NIL when no presented cell holds it.'''
+floating list — or NIL when no presented cell holds it. Reads what is presented
+now: never the stored plan, which lags a drain and records no cell, and never a
+search over cells, which is ambiguous while one window may be a member of two
+contexts. A NIL window answers NIL. NIL means the caller does nothing. When
+several cells are presented the higher layer wins (RFC-003 §2.4); the stack that
+decides it is IMP-114's, and the single PRESENTED-CELL read becomes a walk over
+it then."
+  (let ((cell (presented-cell wm)))
+    (when (cell-holds-window-p cell window) cell)))
+'''
 satisfied_by = ["PHASE-02/EX-1"]
-how = "The definition, the body and the docstring are transcribed — membership of tree or floating list, NIL otherwise."
+how = "Definition, docstring and body transcribed clause by clause, including the higher-layer rule that belongs to the stack IMP-114 will supply."
 verdict = "proportionate"
 note = ""
 
@@ -153,8 +162,8 @@ quote = '''
 - `focused-window` (`src/commands/commands.lisp:30`) keeps reading
   `(seat-focus (current-seat) (presented-cell))`.
 '''
-satisfied_by = ["PHASE-03/EX-6", "PHASE-05/EX-1"]
-how = "EX-6 leaves the definition site on presented-cell; the closure census shows it still reads it after the rename."
+satisfied_by = ["PHASE-03/EX-6"]
+how = "EX-6 leaves the definition site reading presented-cell, and no phase moves it."
 verdict = "proportionate"
 note = "Implicit: the design states it, but only the census would notice a later phase quietly moving it."
 
@@ -168,6 +177,18 @@ quote = '''
 '''
 satisfied_by = ["PHASE-03/EX-6"]
 how = "No phase touches the slot, its writer or its reader; EX-6 names them as unchanged."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-02", heading = "What does not change" }
+quote = '''
+- `context-cell`, `current-context` and the context sequence are untouched.
+'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "No phase edits the context layer; EX-6 names all three as unchanged."
 verdict = "proportionate"
 note = ""
 
@@ -201,7 +222,7 @@ table, touches about ten call sites and changes no behaviour. It is not part of
 this slice; IMP-114 owns the pass sites, and the removal belongs with it.
 '''
 satisfied_by = ["PHASE-05/EX-1"]
-how = "The six defaulted reads are recorded in the notes and left intact; the census checks the symbol, not them."
+how = "Five of the six are recorded in the notes and left intact; the sixth, focused-neighbour's, goes because PHASE-03 gives the helper its cell — the design's own row says so, and PHASE-05/EX-1 states the split."
 verdict = "proportionate"
 note = "A deferred commitment met by leaving it alone and naming it in the notes."
 
@@ -279,6 +300,36 @@ satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-2"]
 how = "Both sites stay on presented-cell; carry-item's own test survives, and it is the only membership test left in commands.lisp."
 verdict = "proportionate"
 note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-04", heading = "The two helpers that take the cell" }
+quote = '''
+`float-focused-p` (`:36`) resolves the focus's cell itself, so a caller that has
+already resolved one walks the cell twice: `edit-focused-window` did, and `group`
+through it. It takes an optional cell, used when the caller passes one — after
+this slice, `edit-focused-window` alone.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "The optional parameter and its single passer: PHASE-03's VA-4 reads both parameter lists and counts every call site."
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-04", heading = "Two cells in one command" }
+quote = '''
+`move`, `focus-sibling` and `move-edge` ask `float-focused-p` — the focus's
+cell — and then act through the selection, which DEC-248 keeps on
+`presented-cell`. With one presented context the two agree. Under a pad they
+would not; that divergence is IMP-058's and IMP-114's to settle.
+'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "Those three callers pass no cell, so the divergence stays exactly as it is; the notes and plan.md name IMP-058 and IMP-114 as its owners."
+verdict = "deferred"
+note = "Deferred by the design itself to IMP-058 and IMP-114; the plan must not close it."
 
 # ---------------------------------------------------------------------------
 # sec-05 — Verification
@@ -407,7 +458,7 @@ quote = '''
   beside the phase.
 '''
 satisfied_by = ["PHASE-05/EX-2"]
-how = "The orchestrator edits the spec beside the phase; the phase's VT pins the new name in it and spec validate must be green."
+how = "The orchestrator edits the spec beside the phase; PHASE-05/VT-1 pins the new name in the file and PHASE-05/VA-2 runs doctrine spec validate."
 verdict = "proportionate"
 note = ""
 
@@ -418,8 +469,8 @@ source = { section = "sec-06", heading = "Files the design commits to" }
 quote = '''
 | `~/.config/orrery/init.lisp:29` | one occurrence and the docstring wording beside it. The phase that lands the rename makes the change and reports it; the config is the user's, and nothing else in it changes |
 '''
-satisfied_by = ["PHASE-05/EX-3"]
-how = "EX-3 makes the edit, reports it, and reads the line back; no test may touch it (STD-001)."
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "EX-3 makes the edit and reports it; EX-1 includes the file in the census, read by hand because no test may touch it (STD-001)."
 verdict = "weak"
 note = "Reported, not proved: STD-001 forbids a test reading the user's config, so no instrument checks this row beyond the human-visible report."
 
@@ -431,7 +482,9 @@ quote = '''
 The symbol's occurrences in docstrings, comments and `README.md` are renamed
 with it, because the rename is mechanical. Prose that says "the current cell"
 without naming the symbol is updated where the phase meets it, without hunting
-the rest down; **CHR-033** sweeps what is left
+the rest down; **CHR-033** sweeps what is left — in `src/`, in `t/` and in prose
+outside them — and is where the reclassified sites' docstrings get the reasoning
+the table gives.
 '''
 satisfied_by = ["PHASE-01/EX-1", "PHASE-05/EX-5"]
 how = "The occurrences go with the rename; CHR-033 is named in the closure notes as what sweeps the rest."
@@ -444,7 +497,7 @@ note = "The prose sweep is CHR-033's, after the slice, by the design's own instr
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
-proves = ["PHASE-01/EX-4"]
+proves = ["PHASE-01/EX-1"]
 
 [[proof]]
 criterion = "PHASE-01/VT-2"
@@ -479,12 +532,16 @@ criterion = "PHASE-02/VA-2"
 proves = ["PHASE-02/EX-2"]
 
 [[proof]]
+criterion = "PHASE-02/VA-3"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
 criterion = "PHASE-03/VT-1"
 proves = ["PHASE-03/EX-1"]
 
 [[proof]]
 criterion = "PHASE-03/VA-1"
-proves = ["PHASE-03/EX-3", "PHASE-03/EX-4", "PHASE-03/EX-5"]
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
 
 [[proof]]
 criterion = "PHASE-03/VA-2"
@@ -492,7 +549,11 @@ proves = ["PHASE-03/EX-2", "PHASE-03/EX-6"]
 
 [[proof]]
 criterion = "PHASE-03/VA-3"
-proves = ["PHASE-03/EX-1", "PHASE-03/EX-7"]
+proves = ["PHASE-03/EX-7"]
+
+[[proof]]
+criterion = "PHASE-03/VA-4"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-5"]
 
 [[proof]]
 criterion = "PHASE-04/VT-1"
@@ -511,6 +572,10 @@ criterion = "PHASE-04/VA-2"
 proves = ["PHASE-04/EX-2"]
 
 [[proof]]
+criterion = "PHASE-04/VA-3"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
 criterion = "PHASE-05/VT-1"
 proves = ["PHASE-05/EX-2"]
 
@@ -520,7 +585,7 @@ proves = ["PHASE-05/EX-1"]
 
 [[proof]]
 criterion = "PHASE-05/VA-2"
-proves = ["PHASE-05/EX-4"]
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-4"]
 
 [[proof]]
 criterion = "PHASE-05/VA-3"

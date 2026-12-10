@@ -68,10 +68,16 @@ and running it earlier would only re-run it.
 
 ## What the plan deliberately does not do
 
-- **The six reads that take the presented cell by default.** `plan-inputs`,
-  `fresh-plan`, `arrange`, `write-float-box`, `drag-live-in-p` and
-  `drag-finish` keep their defaults. Removing them so the compiler runs the
-  census is IMP-114's work, and the design says so.
+- **Five of the six defaulted reads.** `write-float-box`, `arrange`,
+  `drag-live-in-p`, `drag-start-site` and `drag-finish` keep theirs, and
+  removing them so the compiler runs the census is IMP-114's work. The sixth
+  does not survive: `focused-neighbour` takes its cell here, so its defaulted
+  read of `fresh-plan` goes with it. PHASE-05/EX-1 counts five, not six.
+- **The `move` / `focus-sibling` / `move-edge` divergence.** Those three ask
+  `float-focused-p` (the focus's cell) and then act through the selection, which
+  DEC-248 keeps on `presented-cell`. Under a pad the two would disagree. The
+  plan changes nothing there — they pass no cell — and IMP-058 and IMP-114 own
+  the settlement.
 - **The `carry-item` collision.** Its item comes from one cell and its move's
   context from another. The plan changes nothing there: the site keeps asking
   `presented-cell` and keeps its membership test, and the design records the
@@ -93,6 +99,15 @@ and running it earlier would only re-run it.
 - **The config edit is reported, not proved.** STD-001 forbids a test reading
   the user's config, so PHASE-05's `EX-3` is a human-visible report rather than
   a gate. That is the only obligation in the plan that no instrument checks.
+
+## A note on the `VT` rows that name source files
+
+Five verification rows point at a source or spec file rather than a test
+(`PHASE-01/VT-2`, `PHASE-02/VT-2`, `PHASE-03/VT-1`, `PHASE-04/VT-2`,
+`PHASE-05/VT-1`). They are existence floors the mechanical gate can check, not
+behavioural proof: they say the name landed where the phase promised. What each
+of those phases actually claims is proved by the `VA` row beside it, and the
+ledger maps them separately.
 
 ## Risks the phases carry
 
