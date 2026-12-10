@@ -696,7 +696,8 @@ code of its own.
 | `src/wm/cell.lisp` | the cell (layout tree and plan), the insertion hint, `replan`, `edit-tree`, `*rules*`, `*style*`, `*new-window-policy*` |
 | `src/wm/paint.lisp` | paints a chrome item's picture with cairo; no Wayland |
 | `src/wm/chrome.lisp` | applies chrome operations; owns the buffers and the live chrome |
-| `src/wm/wm.lisp` | WM state, `*wm*`, `presented-cell`, `fresh-plan`; the manage and render steps |
+| `src/wm/context.lisp` | the contexts, `current-context`, `presented-cell` and `showing-cell`, and the moves between contexts |
+| `src/wm/wm.lisp` | WM state, `*wm*`, `fresh-plan`; the manage and render steps |
 | `src/wm/seat.lisp` | seats, focus, `*root-keymap*` |
 | `src/wm/bindings.lisp` | reconciles binding objects; runs presses |
 | `src/river/river.lisp` | thin adapters from protocol events to `wm/` |

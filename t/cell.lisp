@@ -265,8 +265,8 @@ compiler does not warn about the missing argument at this call."
             "~S off the WM thread signalled ~S" reader text)))))
 
 (test showing-cell-off-thread-names-call-in-wm
-  ;; SHOWING-CELL reads PRESENTED-CELL, so it inherits the guard: the answer is the
-  ;; same on another WM's thread whether or not the window is a member.
+  ;; SHOWING-CELL reads PRESENTED-CELL, so the guard runs before the membership
+  ;; test: a window this WM does not hold still signals.
   (let* ((wm (wm-on-another-thread))
          (window (adopted-window 'a :a))
          (text (error-text (lambda (wm) (showing-cell window wm)) wm)))
