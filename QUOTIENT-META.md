@@ -88,3 +88,7 @@ Kept per `quotient help leash`. Tune later briefs from these.
   (`~A~8D~14A`), so N=100 beside 21.06 read as 10021.06. Read a delegate's
   output format before its numbers, and re-run a measurement yourself. A
   write-and-run-and-debug task wants about 45 requests.
+- 2026-12-11, layout bug trace via `judgement` (38 requests, $0.086, 4 min):
+  five symptoms from screenshots, restated as pixel offsets, box sizes and the
+  tree with weights (pi cannot see images). One run answered all five, with
+  numbers from the pure functions; spot-checked citations held.

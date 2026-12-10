@@ -1,0 +1,123 @@
+# ISS-035: Chrome geometry: gaps lost around bars and tabbed containers, borders and bar seams not pixel-aligned
+
+Catalogued 2026-12-11 for a later prototype-and-fix session. SL-026 (per-context
+title bars) pauses until this is done.
+
+## Evidence
+
+Screenshots are in `scratch/` (gitignored, this machine only).
+
+| File | Shows |
+|---|---|
+| `tab_bar_border.png` | title bars on: no border colour where a tab bar meets the title bar to its right (circled) |
+| `gaps.png` | title bars off, gap 20: the tabbed pane sits closer to its neighbours and the screen edge than other panes do |
+| `no-borders.png` | all ring widths 0: panes have no border, bars still do |
+| `shot_2026-12-11_11-*.png` | seven crops of 1px seams: right-hand borders move with focus, bar and pane borders offset |
+
+Layout used: a `share-h` root of window, `tabbed` (two windows, weight 773/478),
+window, window (focused, weight 661/478), window. Style: `:inner-gap 20`,
+`:padding (16 16 16 16)`, `:bar-height 22`, first ring width 1 reserved
+`#282828`. `:title-bars` and the ring widths were varied between screenshots.
+
+## Symptoms and causes
+
+Causes come from a delegated read-only trace that ran the pure functions in
+SBCL. "Checked" means the code was also read here. Nothing was reproduced in a
+running session.
+
+### A. `:title-bars t` drops the gap (checked)
+
+`leaf-placement` (`src/model/plan.lisp:301`) skips `leaf-insets` for any barred
+window. That removes the gap share and the reserved ring width on all four
+sides, not only the top. With title bars on, every window is barred, so
+neighbours abut (0px) and rings paint over the neighbour.
+
+### B. A tabbed container gets half a gap too little (checked)
+
+Gap and ring insets apply only to window leaves. `visit-container`
+(`plan.lisp:498`) never insets a container's own tile, so its tab bar and the
+panes under it (barred, see A) fill the whole tile. Measured from the pure
+functions: 11px between the tabbed pane and each neighbour against 22px between
+two plain windows; the tab bar top is at the tile edge, not 11px in.
+
+A and B are one design fault: the inset belongs to the leaf client, but it
+should belong to the box that a bar and its client occupy together.
+
+### C. A tab bar loses its right border (code checked, dominance inferred)
+
+Three things meet on the seam:
+
+- `bar-item` drops a bar's right column when `following-bar-p` finds a bar
+  starting at `x+width` (`src/model/chrome.lisp`). The follower draws in its own
+  first column, one pixel to the right, so the "shared line" is not shared.
+- The focused window's frame is cut under its own bar (`bar-cut`).
+- `raise-operations` puts the focused window's rings above all bars, so a
+  `#282828` ring can cover a bar's `#555544` border column.
+
+### D. Borders do not line up by 1px (mechanism checked)
+
+- Rings are drawn **outside** an item (`window-ring-strips`, `strip-rect`).
+- Bar borders are drawn **inside** the bar's box (`border-steps`).
+- The focused window also gets a 1px `:bar-border` frame inside its item, with
+  its rings moved to match (`inset-p`).
+- Focused rings stack above bars, unfocused rings below them.
+
+So a bar's border sits 1px inside the ring frame of the same item, the visible
+right-hand line moves by 1px with focus, and a pane next to a tab bar shows two
+lines side by side rather than one.
+
+### E. No divider between tabs
+
+`bar-tab-steps` paints a separator in the **inner ring's** colour and width, and
+only when the first ring is reserved (`inner-ring`). With ring width 0 there is
+none. With the user's ring (`#282828`) it matches the inactive tab fill
+(`#282828`) and cannot be seen.
+
+### F. No rings means no pane borders
+
+All pane borders come from rings, except the focused 1px `:bar-border` frame.
+Bars always draw `:bar-border` themselves. The two are configured separately.
+
+### G. No title bar on windows under a tab bar (not a defect here)
+
+A question for SL-026.
+
+## Direction (user, 2026-12-11)
+
+- A border option separate from the ring list, sugar along the lines of
+  `:inner-border (:width 1 :focused "#282828" :unfocused "#282828")`,
+  configurable, default a 1px line.
+- With no inner gap, neighbouring panes, and a pane and an adjacent tab bar,
+  **share** that 1px line.
+- Tabs have a divider line, in the inner border's style (at least by default).
+- Bar borders follow the same style (rings or the inner border: "a good
+  direction").
+- Title and tab bar borders align pixel-exactly with the content border.
+- Title bars keep the inner gap.
+
+## Open for the design session
+
+- Which colour wins on a shared line between a focused and an unfocused pane?
+  (Today the focused one is raised.)
+- Does `:inner-border` replace `:bar-border`, the reserved first ring, and the
+  hidden focused frame? Prefer one border model over three.
+- With a gap, each pane presumably keeps its own full border (inferred, not
+  stated).
+
+## Constraints
+
+- SPEC-002 says the inset applies "for an unbarred leaf" and that a titled leaf
+  is "flush below the title". Fixing A and B needs a spec revision.
+- DEC-224 and DEC-233 govern bar seams and giving way; the raise order is
+  deliberate ("the focus ring can overlay neighbouring bars"). Read them before
+  changing either.
+- IMP-100 (half-even rounding) can move edges by a pixel but is not the cause of
+  C or D, which reproduce on exact integer edges.
+- Tests must supply their own style (STD-001).
+
+## Suggested start
+
+Write pure tests over the plan and chrome items first: for a titled window and a
+tabbed container beside a plain window, the outer boxes are `inner-gap` apart;
+every border column and row of a bar equals the corresponding one of its
+content, focused or not. Then prototype the border model.
