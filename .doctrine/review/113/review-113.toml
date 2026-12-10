@@ -1,0 +1,523 @@
+id    = 113
+slug  = "sl-024-audit-implementation-conformance-and-governance-against-the-design"
+title = "SL-024 audit: implementation, conformance and governance against the design"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "auditor"
+responder = "author"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Audited SL-024 at audit lifecycle: eight phases, gates green (unit suite, lint 0, POL-001), verify-vt 33/35.
+
+Examined: design.md at revision 77 (sec-01..sec-08, including PHASE-07's two clauses and PHASE-08's DEC-242); plan.toml's 35 criteria and the runtime phase sheets; commitment-ledger.toml (52 commitments, extraction last run at design revision 70); .doctrine/state/slice/024/boundaries.toml; slice-024.toml's selectors against a live conformance run; the DEC/ADR/SPEC/PRD/QUE/EVD corpus the slice cites; RV-109, RV-110, RV-111, RV-112; the memories the hook surfaces for src/model/chrome.lisp; and the code of src/model/chrome.lisp, src/wm/chrome.lisp and t/chrome.lisp read against observed model output rather than the suite's assertions.
+
+Probed directly (a throwaway harness in the orrery/tests package, not committed): an accordion (a b c) focused on b, a tabbed root under a shown maximised zoom, and an accordion whose folded child is a share-v container — from which F-1 and F-9 come.
+
+Twelve findings raised, each disposed and verified: three major (rings published for placements the picture does not show; governance unrevised; ledger extraction two phases stale), eight minor, one nit, with one follow-up routed to backlog. All twelve end verified; the dispositions name the surface that lands each, which is reconcile for eleven of them and the backlog for one.
+
+Model: human-invoked adversarial review (/audit). Not a conformance validation against a written coding standard, and no documented vulnerability practice applies."""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Continued the existing audit for F-13 through F-15. Independently reproduced the three user crops on headless River, captured and inspected before and after frames, and checked pixels for the shared border and full focus ring. All three regression tests fail on the baseline and pass on b72ffd2c. The clean gate ran 12,480 checks with no failures and no lint warnings. River integration ran 1,092 checks with no failures. The live desktop reload is a separate witness."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Visual follow-up for F-16 and F-17 on b8069f21. Inspected the new desktop crops, replayed both defects and the three prior ones in headless River, and isolated red-to-green pixel controls. Gate passed 12,502 checks with zero lint warnings. The independent chrome headless run passed 144 checks. Both suites also passed under the perturbed defaults."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-024"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Rings are published for placements the picture does not show"
+detail = """
+`ring-strips` (src/model/chrome.lisp) loops `plan-windows` and takes `window-item-rect` for every window with area, "hidden or not". `plan-item-rects` uses a different predicate (`own bar` or `placement-visible-p`). While rings were decorations the gap was invisible: `render-operations` sends `:hide` for the hidden window and river took its decorations with it. DEC-242 made rings screen chrome, so the two definitions now disagree visibly.
+
+Observed, not asserted (a probe against `orrery/tests`): a tabbed root (a b) under a shown maximised zoom on b gives placements `B = (2 2 316 216)` visible and `A = (2 22 316 196 :HIDDEN)`; `plan-item-rects` says the picture shows `(B)` alone; `desired-chrome` nevertheless publishes `(:RING A :TOP (:SCREEN 0 20))`, `(:RING A :BOTTOM (:SCREEN 0 218))`, `(:RING A :LEFT (:SCREEN 0 22))`, `(:RING A :RIGHT (:SCREEN 318 22))`. Those four surfaces are created, mapped and raised after the bars by PHASE-08, so window a's ring frame is painted across the maximised window. The same gap duplicates four surfaces per inactive tab and per hidden overlay child (coincident there, so invisible but wasteful).
+
+Two existing tests encode the pre-DEC-242 intent: t/chrome.lisp:2478 ("hidden b keeps its rings") and the maximised case below it. Design sec-02 permits the current reading ("or the placement rectangle when the window publishes no bar") without saying the ring frames only what the picture shows.
+
+Repair (fix-now): derive `ring-strips` from `plan-item-rects` — one definition of the ring's item — and state in design sec-02 that a placement the picture does not show has neither item nor ring. Flipping the two test expectations is part of the repair."""
+disposition = "fix-now"
+response = "Repaired by reconcile as the slice's one behavioural defect. `ring-strips` will loop `plan-item-rects` (the single definition of the ring's item) instead of re-deriving a rect per window, so a placement the picture does not show publishes no ring; design sec-02 gains the sentence that says so. Two test expectations flip with it (t/chrome.lisp:2478 and the maximised-zoom case), since they encode the pre-DEC-242 intent. Verified after the change by re-running the probe: a shown zoom must publish rings for the zoomed window only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired by reconcile as the slice's one behavioural defect. `ring-strips` will loop `plan-item-rects` (the single definition of the ring's item) instead of re-deriving a rect per window, so a placement the picture does not show publishes no ring; design sec-02 gains the sentence that says so. Two test expectations flip with it (t/chrome.lisp:2478 and the maximised-zoom case), since they encode the pre-DEC-242 intent. Verified after the change by re-running the probe: a shown zoom must publish rings for the zoomed window only."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. The probe output is the evidence: `a` hidden by the zoom, four `:screen` ring strips published for it, `plan-item-rects` naming `b` alone. Two definitions of one predicate is the defect; deriving from `plan-item-rects` is the repair, and the design gains the sentence the code was missing."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "The design's governance impact has not landed"
+detail = """
+Design sec-07 states: "Record these governance changes with the slice so the new published plan and chrome contracts are authoritative together", naming ADR-004's plan representation, SPEC-002's rule/plan/style contracts, PRD-002's chrome terminology, SPEC-001's render description, DEC-224's ownership relation and DEC-236's sizing lines.
+
+Current state: ADR-004 accepted and unchanged; SPEC-001, SPEC-002 and SPEC-003 still draft, none revised; PRD-002 unchanged. `commitment-ledger.toml` C-48 is `deferred` with the note that the revision is owed by reconcile.
+
+This is inside the slice's own declared contract, so reconcile is the last surface that can satisfy it. `/close`'s verification-basis check cannot go green until it lands."""
+disposition = "fix-now"
+response = "Reconcile's governance pass: a REV over ADR-004 (plan representation, ring ownership), SPEC-002 (rule, plan and style contracts; the five-rule list), SPEC-001 (render description) and PRD-002 (chrome terminology), with DEC-224's ownership relation and DEC-236's sizing lines following. C-48 flips from deferred to satisfied when they accept."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reconcile's governance pass: a REV over ADR-004 (plan representation, ring ownership), SPEC-002 (rule, plan and style contracts; the five-rule list), SPEC-001 (render description) and PRD-002 (chrome terminology), with DEC-224's ownership relation and DEC-236's sizing lines following. C-48 flips from deferred to satisfied when they accept."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. The slice's own sec-07 binds it, C-48 is deferred with reconcile named as the owner, and no governance artefact has been touched. This is the audit's clearest finding: the slice is not closable until reconcile's REV lands."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "The commitment ledger stopped at design revision 70 and is two phases stale"
+detail = """
+`doctrine slice verify-vt 24` reports 33/35. The ledger's last extraction covers design revision 70; the design is at revision 77, having absorbed PHASE-07's two clauses and PHASE-08's DEC-242. PHASE-07 and PHASE-08 are absent from the ledger entirely, so their criteria are unmet there by construction.
+
+`doctrine slice research 24` reports section fingerprints stale (sec-01..sec-06, sec-08) and no variance rows for revisions 76 and 77 or for PHASE-08, which changed the design's own test expectations (the `ring-reserved` / `unreserved-frame` styles and the raise-order intent).
+
+Route: reconcile re-extracts within the existing slice. No new slice, and no re-approval of the design: reconcile is the explicit writer of reconciled truth."""
+disposition = "fix-now"
+response = "Reconcile re-runs the ledger extraction over the published design at revision 77: every unchanged clause keeps its fingerprint and status, the reds flip only where a landed change now satisfies them, and PHASE-07 and PHASE-08's criteria enter the ledger. Research fingerprints are re-baselined over the same revision, and the two variances (revisions 76, 77 and PHASE-08) get rows. This is the existing reconcile surface, targeted at the slice's own design."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reconcile re-runs the ledger extraction over the published design at revision 77: every unchanged clause keeps its fingerprint and status, the reds flip only where a landed change now satisfies them, and PHASE-07 and PHASE-08's criteria enter the ledger. Research fingerprints are re-baselined over the same revision, and the two variances (revisions 76, 77 and PHASE-08) get rows. This is the existing reconcile surface, targeted at the slice's own design."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. 33/35 with two phases missing from the ledger and stale section fingerprints is not a coverage verdict, it is an extraction that stopped. Reconcile re-extracts; no re-approval is implied and none is needed."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PHASE-08's source delta attributes the doctrine commit, not the code commit"
+detail = """
+`.doctrine/state/slice/024/boundaries.toml` records PHASE-08 as `code_start_oid = code_end_oid = 5d56f1d3` (the harvest commit), while the phase's code commit is 8b607d7f ("PHASE-08: rings are raised screen chrome, not window decorations"). A degenerate boundary spans no diff, so PHASE-08 contributes nothing to `doctrine slice conformance` or to any delta-derived verification basis.
+
+PHASE-02 has the same shape: `code_start_oid = code_end_oid = b0cd5332`, and its own diff is attributed by neither range — which is why its work on t/tree-literal.lisp now reads `undelivered`.
+
+Repair: rewrite both boundaries as proper ranges (PHASE-02 6837f1ec..b0cd5332, PHASE-08 5d56f1d3..8b607d7f) and re-run conformance."""
+disposition = "fix-now"
+response = "Reconcile rewrites both boundaries through the slice's delta verb: PHASE-02 6837f1ec..b0cd5332 and PHASE-08 5d56f1d3..8b607d7f, so each spans the commit that made its code. Re-run `doctrine slice conformance` afterwards to confirm t/tree-literal.lisp reads delivered."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reconcile rewrites both boundaries through the slice's delta verb: PHASE-02 6837f1ec..b0cd5332 and PHASE-08 5d56f1d3..8b607d7f, so each spans the commit that made its code. Re-run `doctrine slice conformance` afterwards to confirm t/tree-literal.lisp reads delivered."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. A boundary whose start and end are the same oid can span no diff; PHASE-08's own commit is outside its recorded range and PHASE-02's is attributed by neither. The consequence is exactly the kind of silent misattribution that makes a conformance report lie."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Three selectors over-forecast the delivery; 31 paths are undeclared"
+detail = """
+`doctrine slice conformance 24` reports `undelivered (3)`: src/model/resize.lisp (F4 records no code change; every intended change landed in rule.lisp and builtin-rules.lisp), t/fixtures/pointer.lisp (SL-016 delivered it; PHASE-06's press needed no fixture change), t/tree-literal.lisp (delivered in b0cd5332 but attributed by neither degenerate boundary).
+
+It lists 31 conformant paths and reports 31 more outside any selector: 27 are `.doctrine/**` knowledge, review and memory items produced by the doctrine loop, four are the operator's own working-copy files (AUTOLITH.org, flake.lock, flake.nix) plus slice-024.md. Nothing in `src/` or `t/` is undeclared, so the code surface is covered: this is registry hygiene, not a change nobody planned. Drop the three over-forecast selectors."""
+disposition = "fix-now"
+response = "Three selectors removed (src/model/resize.lisp, t/fixtures/pointer.lisp, t/tree-literal.lisp) once F-4's boundary rewrite has been re-judged: if t/tree-literal.lisp then reads delivered, its selector stays and only two go. The `.doctrine` bookkeeping stays outside the selector set by intent; the operator's working-copy files are not the slice's to declare."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Three selectors removed (src/model/resize.lisp, t/fixtures/pointer.lisp, t/tree-literal.lisp) once F-4's boundary rewrite has been re-judged: if t/tree-literal.lisp then reads delivered, its selector stays and only two go. The `.doctrine` bookkeeping stays outside the selector set by intent; the operator's working-copy files are not the slice's to declare."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. Two selectors forecast work the phases decided against, and the third is a symptom of F-4 rather than an over-forecast; the disposition keeps that distinction. `.doctrine` and the operator's files are correctly outside the set."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "plan.md and orchestration.md still describe a six-phase slice"
+detail = """
+plan.md's phase table lists PHASE-01..PHASE-06 only; PHASE-07 and PHASE-08 exist in plan.toml and in the phase records (`doctrine slice phases 24`: 8 phases, all completed), so the readable plan disagrees with the slice's own state. plan.md's ledger and verification lines read 51 commitments and 28 verification rows; the tree holds 52 and 35. orchestration.md likewise stops at six phases.
+
+Repair: re-render plan.md from plan.toml or edit the table, and refresh the two counts."""
+disposition = "fix-now"
+response = "Reconcile re-renders plan.md from plan.toml (eight phases) and refreshes the commitment and verification counts to the tree's 52 and 35; orchestration.md's phase table is extended to eight or marked superseded by plan.toml."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reconcile re-renders plan.md from plan.toml (eight phases) and refreshes the commitment and verification counts to the tree's 52 and 35; orchestration.md's phase table is extended to eight or marked superseded by plan.toml."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. A plan that reads six phases over a slice of eight misleads the next reader more than a stale count does."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Two plan criteria name a keyword or a style the plan itself, or a decision, forbids"
+detail = """
+PHASE-02 VT-2 requires a test whose keyword is `bar-seam`; no such keyword exists, while the behaviour it names (two abutting bars meeting on one row, one border line at the seam) is pinned by `abutting-bars-meet-on-one-row-at-the-gap-midpoint`, and PHASE-02's T1..T6 are all green.
+
+PHASE-07 VT-5 requires "a test for each of the two cases deriving `default-style` and `ring-reserved-style` and `unreserved-frame-style` from it"; DEC-048 forbids reading the default style, and two of the three helpers cannot be derived from `default-style` at all, since it reserves no ring. The intent — two derivations of a test style with different `:rings` settings moving bars and rings — is realised twice: `a-reserved-ring-cuts-the-bars-below-it-where-an-unreserved-one-does-not` (t/chrome.lisp:1614, via `bar-ring-styles`) and `the-shipped-default-style-has-no-ring-clause` (:2112, via `default-style-zeros-ring-rects`).
+
+Both criteria are mode VA, so both are agent-attestable and the behaviour is verified. The red rows are wording, not coverage: amend the two criteria to name the delivered keywords (append-only; ids stay fixed)."""
+disposition = "fix-now"
+response = "Reconcile appends the two criteria's amending notes through `doctrine slice phase` (append-only; PHASE-02/VT-2 and PHASE-07/VT-5 ids unchanged), naming the delivered keywords and recording that their behaviour was verified by inspection under mode VA."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reconcile appends the two criteria's amending notes through `doctrine slice phase` (append-only; PHASE-02/VT-2 and PHASE-07/VT-5 ids unchanged), naming the delivered keywords and recording that their behaviour was verified by inspection under mode VA."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. The behaviour behind both reds is delivered and evidenced under other names; the criteria name a state the plan or DEC-048 forbids. Mode VA makes the amendment the honest close, and appending preserves the immutable ids."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Design prose has not caught up with PHASE-07 or PHASE-08"
+detail = """
+Three gaps, each found by holding the design to the code.
+
+1. DEC-242's substance is absent. Design sec-02 says the ring "paints over whatever lies beyond it" but never says the ring is screen chrome with an empty input region, never gives the raise order (bars, then rings, then floats), and never says a ring's lifetime is independent of its window's. Those are now load-bearing.
+2. The give-way row still claims an equal-subject cut: "A previous bar applies to the same subject or to an item inside that subject's subtree, and only when its lower edge is strictly below the item's first painted row." Since PHASE-07 a bar's bounds are its tile, so a later tiled bar's lower edge is never strictly below an earlier one's first row: the equal-subject clause is unreachable among tiled bars. It still bites on accordion strips, which sit inside their container's title tile.
+3. The tab separator's colour is unspecified. The separator grid (t/chrome.lisp:1848) takes it from the tab face's fill, the prototype's behaviour, now pinned by a test.
+
+QUE-014 (a tab bar is focus-blind; bar faces carry the state) remains open on the knowledge graph: a surviving tension, not a defect.
+
+Repair: design edits at reconcile (a per-slice artefact), plus a DEC for the raise order and the empty input region — the two clauses a future agent is most likely to break silently."""
+disposition = "fix-now"
+response = "Reconcile edits design sec-02 (the ring is screen chrome, empty input region, lifetime independent of its window), sec-01's raise order (bars, then rings, then floats), the give-way row (the equal-subject cut is unreachable among tiled bars and bites only inside a container's title tile) and names the separator's colour or declares it free; then records ONE decision for the raise order and the empty input region, which are the clauses a future agent would break silently. QUE-014 stays open as a surviving tension and is linked from the decision."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reconcile edits design sec-02 (the ring is screen chrome, empty input region, lifetime independent of its window), sec-01's raise order (bars, then rings, then floats), the give-way row (the equal-subject cut is unreachable among tiled bars and bites only inside a container's title tile) and names the separator's colour or declares it free; then records ONE decision for the raise order and the empty input region, which are the clauses a future agent would break silently. QUE-014 stays open as a surviving tension and is linked from the decision."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. The three prose gaps are the audit's second-order finding: the code is right and the design does not yet say what the code does, which is how DEC-242's raise order would be silently undone."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "A folded container's strip is a visible bar no window can be the subject of"
+detail = """
+A bar's subject is the container for a shared tab bar and the child item for a title or folded strip (design sec-02). When the folded child is itself a container, the strip's subject is that container, so no window carries the bar: `plan-item-rects` names only the open child, and `plan-neighbour` sees windows, so directional focus cannot land on the strip.
+
+Observed: `(accordion () (share-v () a b) c)` focused on c gives picture items `(C)` and bars `((:BAR :CHILD 2) (:BAR :CHILD C))` — the strip is painted and clickable (PHASE-06's activation reconciles it) but not focusable. Nothing requires focus to reach a container strip; the accordion contract speaks of moving between a rule's items. A marked gap, not a regression.
+
+Route: a backlog item (a rule's non-window items and directional focus), so the next agent to touch focus has the shape in hand."""
+disposition = "follow-up"
+response = "Backlog item minted at reconcile (blocked-on: nothing; relates: SL-024, DEC-245): a rule's non-window items should be reachable by directional focus, or the accordion's contract should say plainly that they are not. Nothing in this slice required it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Backlog item minted at reconcile (blocked-on: nothing; relates: SL-024, DEC-245): a rule's non-window items should be reachable by directional focus, or the accordion's contract should say plainly that they are not. Nothing in this slice required it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as a follow-up. A painted, clickable strip that focus cannot reach is a marked gap; minting it keeps the shape available without widening this slice."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "RV-111, the design review the slice's own process opened, was never concluded"
+detail = """
+`.doctrine/review/111` (design review of SL-024, 12 findings) has no concluded marker, so the design run reads `await=raiser` while the slice is at audit. The ledger's findings are answered and verified; only the pass's closing marker is missing.
+
+Repair: conclude RV-111 with the basis of what the pass examined."""
+disposition = "fix-now"
+response = "Reconcile concludes RV-111 through the review verb with the basis of what its pass examined, so the design run's `await=raiser` clears before close."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reconcile concludes RV-111 through the review verb with the basis of what its pass examined, so the design run's `await=raiser` clears before close."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. The findings are all terminal; only the pass's marker is missing, and the design contract reads it."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "A memory still teaches the model DEC-242 reversed"
+detail = """
+mem_01a255d6e4f1795387d4dd165b3ecd50 ("Chrome has three roles: ring and shadow are decorations of their window, bars and outlines are screen surfaces with no input region") is surfaced by the memory hook whenever src/model/chrome.lisp is read, so every future agent touching that file is told the opposite of what ships. Severity high, trust high: it will be believed.
+
+Repair: `doctrine memory edit` its body to the post-DEC-242 contract (a ring is screen chrome, four strips per shown item, empty input region, raised after bars before floats, lifetime independent of its window), keeping key and uid."""
+disposition = "fix-now"
+response = "Reconcile edits mem_01a255d6e4f1795387d4dd165b3ecd50's body to the post-DEC-242 contract, keeping its uid, key and trust; the memory's backlinks make it the first thing a future agent reads from chrome.lisp."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reconcile edits mem_01a255d6e4f1795387d4dd165b3ecd50's body to the post-DEC-242 contract, keeping its uid, key and trust; the memory's backlinks make it the first thing a future agent reads from chrome.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. A high-trust memory teaching the reversed model is worse than no memory: the hook puts it in front of the next agent precisely when it is wrong."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "A four-line comment block is duplicated verbatim in t/chrome-applier.lisp"
+detail = """
+The ring-fixture preamble ("fillet and ring fixtures, the style *filet*...", lines 867-878) appears twice with the same body: a copy that will drift.
+
+Repair: keep one, reference the fixture above."""
+disposition = "fix-now"
+response = "Reconcile deletes the second copy of the ring-fixture preamble in t/chrome-applier.lisp, leaving one comment above the fixture it describes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Reconcile deletes the second copy of the ring-fixture preamble in t/chrome-applier.lisp, leaving one comment above the fixture it describes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted. A duplicated preamble drifts; one copy above the fixture it describes is enough."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "major"
+title = "Window-title seam under the tab bar is covered"
+detail = """
+Live crop shot_2026-12-10_10-39-59.png, confirmed by the user. At x=4 the yellow top focus stroke ends at y=57. A grey row and two dark rows occupy y=58–60 before the tan title border first shows at y=61. The window title is meant to meet the bar above at one shared 1px seam, with the focus ring directly outside the window title's top border.
+"""
+disposition = "fix-now"
+route = "demonstrate"
+response = "Implemented in b72ffd2c. The folded sibling can keep its unfocused ring, and its paint now stops at the focused item. The focused title keeps its full first row directly against the outer focus ring. Hidden windows with no shown bar no longer publish rings, as planned under F-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "Implemented in b72ffd2c. The folded sibling can keep its unfocused ring, and its paint now stops at the focused item. The focused title keeps its full first row directly against the outer focus ring. Hidden windows with no shown bar no longer publish rings, as planned under F-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The pixel regression fails on the baseline and passes on b72ffd2c. In the after capture at x=125, y=45–47 are the full gold ring, y=48 is the intact 1px title border, and y=49–50 are the title face without intervening dark rows."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "major"
+title = "Bottom focus ring breaks at the corner over a sibling title"
+detail = """
+Live crop shot_2026-12-10_10-41-30.png, confirmed by the user. The focused item's yellow left stroke spans x=34–36 through y=65. Its bottom stroke reappears at y=69 and x=37. The two strokes should join squarely as one outer ring over the sibling's bar.
+"""
+disposition = "fix-now"
+route = "demonstrate"
+response = "Implemented in b72ffd2c. The focused item paints the configured 1px inner border along its client perimeter. Its three-pixel outer ring is raised above the other tiled rings, so its horizontal and vertical bands join across the lower title seam."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "Implemented in b72ffd2c. The focused item paints the configured 1px inner border along its client perimeter. Its three-pixel outer ring is raised above the other tiled rings, so its horizontal and vertical bands join across the lower title seam."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The pixel regression fails on the baseline and passes on b72ffd2c. The River capture shows the tan inner border on the last client row at y=691. The focused outer band joins both legs at y=692 and paints across y=693–694 over the lower title."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "major"
+title = "Bottom focus ring loses its outer band across the window below"
+detail = """
+Live crop shot_2026-12-10_10-41-38.png, confirmed by the user. The full 3px ring is visible at the corner. From x=52 across the lower window only the bright y=80 row survives. The outer rows y=81–82 should continue across the full run above the lower window.
+"""
+disposition = "fix-now"
+route = "demonstrate"
+response = "Implemented in b72ffd2c. The lower tiled window keeps its unfocused ring, with the focused tiled window’s full bottom ring painted above the overlapping rows."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "Implemented in b72ffd2c. The lower tiled window keeps its unfocused ring, with the focused tiled window’s full bottom ring painted above the overlapping rows."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The pixel regression fails on the baseline and passes on b72ffd2c. At x=125 the River after capture keeps the tan inner border at y=357 and all three rows of the focused bottom ring at y=358–360. The baseline lost y=359–360 to the lower window’s unfocused band."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "major"
+title = "Shared tabs need the focus frame around the whole pane"
+detail = "The user clarified the intended focus region and supplied a live tabbed crop after b72ffd2c. The tab bar occupies y=38–57. The focus ring starts at y=59, around content at y=62, leaving a background row between bar and frame. When the shared tab bar directly titles the active window, the focus frame should start outside the full tab bar and the content should meet the bar."
+disposition = "fix-now"
+route = "demonstrate"
+response = "b8069f21 frames the shared bar together with its full direct tab pane. The pane fills the space below the bar. Hidden direct tabs retain the same proposed sizes. A tab that holds several visible descendants leaves each descendant its own frame."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "b8069f21 frames the shared bar together with its full direct tab pane. The pane fills the space below the bar. Hidden direct tabs retain the same proposed sizes. A tab that holds several visible descendants leaves each descendant its own frame."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Five visual assertions fail on b72ffd2c and pass on b8069f21. In the headless River replay the full-width top ring is at y=5–7, the tab frame starts at y=8, and the tan bottom of the bar at y=27 meets the client at y=28. The nested split kept its own frame and the tab-switch size and camera properties passed."
+
+[[finding]]
+id = "F-17"
+status = "verified"
+severity = "major"
+title = "Unfocused accordion seams interrupt both side borders"
+detail = "The new live left, right and full-width bottom crops show breaks at each seam below the first folded strip. At x=30 of the right crop, the tan border stops at y=44 and resumes at y=51. The intervening colours match the unfocused rings. Each joined stack edge should be continuous and each horizontal seam should keep one border row."
+disposition = "fix-now"
+route = "demonstrate"
+response = "b8069f21 keeps unfocused tiled rings below the bars, and carries both 1px side columns through the last row of a bar when the following bar paints the horizontal seam. The focused ring still overlays siblings."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "b8069f21 keeps unfocused tiled rings below the bars, and carries both 1px side columns through the last row of a bar when the following bar paints the horizontal seam. The focused ring still overlays siblings."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Nine seam assertions fail on b72ffd2c and pass on b8069f21. The River replay paints both tan side columns continuously across all four folded strips. At centre the shared seams at y=652, 672 and 692 are each exactly one tan row, with the dark bar face on either side. The three earlier repairs were replayed on b8069f21 and still passed."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

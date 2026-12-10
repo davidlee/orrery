@@ -1,0 +1,118 @@
+id    = 114
+slug  = "sl-024-whole-slice-code-review"
+title = "SL-024 whole-slice code review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "reviewer"
+responder = "author"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-024"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Fullscreen retains and raises a title it should remove"
+detail = """
+show-zoom in src/model/plan.lisp builds maximised-title-bar whenever a title represents the active occurrence and any zoom is set. zoom-placement correctly ignores the bar for :fullscreen, but :bars still publishes it. Replayed ordinary titles in a share-h and an accordion with a focused client marked :fullscreen. Both show plan-zoom-of = :fullscreen, plan-bars = (:title), desired-chrome contains (:bar :child a) and raise-operations places (:raise-chrome (:bar :child a)) after (:top a). River WindowManager.zig renderFinish places shell surfaces after a fullscreen window in the fullscreen layer and raises them. Design sec-04 says fullscreen publishes no bars. The existing fullscreen tests exercise only a shared tab row, which cannot qualify as a maximised title.
+"""
+disposition = "fix-now"
+route = "demonstrate"
+response = "Construct the title only for :maximized. The fullscreen placement uses the output and publishes no bar. Regressions cover titled share-h and accordion at the published and desired chrome surfaces."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "Construct the title only for :maximized. The fullscreen placement uses the output and publishes no bar. Regressions cover titled share-h and accordion at the published and desired chrome surfaces."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "On b8069f21, both cases produce and raise a fullscreen title. Replayed after the guard and ran the two-case regression with all eight assertions green."
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "major"
+title = "Odd-height accordion bars change height at a fractional parent origin"
+detail = """
+concertina in src/model/builtin-rules.lisp makes raw strips with a fractional parent origin. Evaluation rounds both edges of a folded strip, but separately rounds the title's requested height in src/model/plan.lisp. Nested equal share-v in a 200x101 area gives its accordion child y=50.5. With 9px bars and c active the published heights are 10, 8, 9; with b active they are 10, 9, 9. Replayed both through evaluated-plan under the normal rule. Focus changes which strip acquires or loses pixels. Round the effective accordion tile at its common outer edges before allocating whole-pixel bands and preserve zero and fallback behavior.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "minor"
+title = "The exported accordion rule fails on zero children"
+detail = "accordion computes accordion-strip before checking the child count. With positive style parameters and no children this evaluates FLOOR with divisor zero. The normal evaluator skips empty containers, so this is a direct rule API defect. Add an empty branch before strip arithmetic. No change to the one-child, zero-style or collapsed paths."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "minor"
+title = "Swap-drag geometry misses the title drawn above its client"
+detail = "hit-tile derives its box solely from placement-rect plus ring width. A normal 100x100 tile with a 20px title and 3px of rings draws its title across y=0–19, but hit-tile returns NIL at (50 . 10) and A at (50 . 23). Both the shipped Super+MouseLeft start site and drag target selection consume hit-tile. The reuse pass identified the same divergence in the separate navigation and ring frame derivations for a direct shared tab pane. Give the model queries and ring painter one source of displayed frame bounds. Keep hidden clients out of pointer hits, and leave folded container navigation to RV-113 F-9."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "Tab paint chooses its own active child despite the published entry"
+detail = "bar-tab-steps calls active-child on plan-history for each bar. Evaluation already records container-entry-active and uses it for layout and visibility. Frame lookup and labels read that stored fact. Reusing the published child for the tab face removes a redundant history traversal and prevents a plan projection from painting a different tab from the one it shows."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The user rule facade omits the style-params trait reader"
+detail = "ORRERY exports MAKE-RULE-TRAITS, RULE-TRAITS and the other supported trait readers, including RULE-TRAITS-RESERVE, but RULE-TRAITS-STYLE-PARAMS is only external in ORRERY.MODEL. A user rule can construct a trait that it cannot inspect through the user package. Export the accessor alongside the other traits. The documented existing separation between parameters passed to the reserve function and call-local style parameters remains an extension contract."
+disposition = "fix-now"
+route = "demonstrate"
+response = "Export RULE-TRAITS-STYLE-PARAMS in ORRERY alongside RULE-TRAITS-RESERVE for qualified external callers. No change to reserve function parameters."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "demonstrate"
+response = "Export RULE-TRAITS-STYLE-PARAMS in ORRERY alongside RULE-TRAITS-RESERVE for qualified external callers. No change to reserve function parameters."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "FIND-SYMBOL in ORRERY returns :EXTERNAL, and calling the exported accessor on a trait made with :STYLE-PARAMS returns the configured function designator."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -657,3 +657,38 @@ fresh-as-of: 2026-12-10 · audit-handover · PHASE-08 done
   clause needs retiring by plan amendment (user's ruling)
 - the tab separator's colour and the 1px border's position inside a shared tab
   bar are implementation choices the design does not name
+
+## RV-113 visual repair
+
+The live crops supplied on 2026-12-10 added F-13 through F-15. The three
+symptoms came from independent ways an unfocused ring could cover the focused
+item or ring after PHASE-08 moved rings onto screen surfaces. The repair also
+implements F-1's shown-item rule.
+
+DeepSeek through Quotient worked on source tracing, pixel regressions, border
+rendering, and unit and integration fixtures. The seat completed the ring
+visibility and stacking changes, corrected the remaining fixture expectations,
+and inspected before and after crops from a real headless River session.
+
+| Pass | Profile | Cost (USD) | Outcome |
+| --- | --- | ---: | --- |
+| Source tracing | research | 0.017 | Two calls reached ceilings before a verdict. The seat traced the paint order and reproduced the pixels. |
+| Regression tests | implement | 0.167 | Three useful pixel controls. The seat corrected which row the client-side assertion sampled and replayed all three on the original source. |
+| Model | implement | 0.108 | Added ring-strip border and clipping primitives. The seat finished the shown-item traversal and ordering and handled one-pixel placements. |
+| Live chrome fixtures | implement | 0.021 | Updated the tab-switch surface expectations. |
+| Unit fixture adaptation | write | 0.020 | Updated expected paint and hidden-window checks. The seat corrected four create, destroy, or visibility assertions. |
+| Fault witness | write | 0.003 | Moved the fault to a redraw of an already-visible window's ring and kept the original cleanup assertions. |
+
+### Desktop follow-up on b8069f21
+
+F-16 moves the frame around the shared tab bar and its full direct pane.
+F-17 preserves the two vertical borders and single shared seam through
+adjacent folded strips. Captures and pixel checks on headless River also
+replayed F-13 through F-15. The source and test changes are in b8069f21.
+
+| Pass | Profile | Cost (USD) | Outcome |
+| --- | --- | ---: | --- |
+| Shared pane | write | 0.012 | Drafted the model change. The seat corrected pane matching and kept hidden and visible tab sizes equal. |
+| New pixel tests | write | 0.014 | Drafted both regressions and the nested split control. The seat corrected the edge colours and absolute rows, then ran the red-to-green replay. |
+| Related fixtures | write | 0.039 | Updated fixture prose. The seat aligned existing assertions with the new dimensions and paint order. |
+| Default perturbation | judgement | 0.002 | Both suites passed in Quotient's isolated runtime. The seat ran the clean gate and a separate headless chrome run. |
