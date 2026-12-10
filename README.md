@@ -1,27 +1,69 @@
 # ORRERY
 
-A tag/task-based tiling window manager in Common Lisp, for the
-[river](https://codeberg.org/river/river) compositor. Like StumpWM, it runs
-alongside a REPL and is changed live.
+A contextual, task-oriented, hierarchical tiling window manager written in Common Lisp, for the
+[river](https://codeberg.org/river/river) compositor. You can modify Orrery live in a REPL;
+you can terminate it to force a cold restart, which rehydrate states and continue with everything
+just as it was, with the most recent code running.
 
-Lovingly vibe-engineered with [Doctrine](https://github.com/davidlee/doctrine). All agents were hand-reared, and the code has been at least smelled by a human.
+Orrery is lovingly vibe-engineered with [Doctrine](https://github.com/davidlee/doctrine).
+All agents were hand-reared, and the code has been at least smelled by a human.
 
-River (0.5+) handles compositing and input. A separate window-manager client
-decides policy through the `river-window-management-v1` protocol. Orrery is
-that client: an SBCL process.
+## Requirements
+
+River (0.5+) handles compositing and input. SBCL builds the lisp image which
+decides policy through the `river-window-management-v1` protocol. NixOS is assumed
+but not necessary.
 
 ## Status
 
-The spike is done (EVD-001): bindings generated from river's protocol XML, a
-WM thread the REPL changes live, and one master-stack layout on one output,
-with focus on the newest window. Key bindings (SL-002) are added and changed
-from the REPL; default commands are bound when orrery loads. Layout (SL-003)
-is a tree of containers per cell; each container's rule is a function named
-by a symbol. Containers nest (SL-004): a split sets an insertion hint for the
-next window, group puts windows into a new container, and focus and move go
-by direction, entering and leaving containers. Style (SL-005) adds gaps,
-padding, coloured rings around windows and a `tabbed` rule with a tab bar,
-all set from the REPL (see Configuration).
+The basics are quite solid, and it's designed for flexibility, extensibility and live prototyping - it's well modelled, with a lot of room to grow.
+
+Currently my daily driver, with a long list of planned improvements. YMMV.
+
+Currently supported:
+
+- interactive REPL
+- cli & JSON IPC
+- style & keybinding config; dynamic extension
+- i3 / sway style tiling
+- toggle windows between float / tile
+- layout rules (nesting):
+  - vertical & horizontal split
+  - tabbed
+  - monocle
+  - master-stack (with 1 stack, or centered)
+  - accordion
+  - scrolling (very alpha)
+- navigation (keeb / mouse):
+  - focus
+  - movement
+  - group, split, wrap neighbour
+  - selection (parent/child traversal)
+  - resize
+- zoom (toggle maximise; fullscreen)
+- MRU fast application / context switching
+- 'raise or run'
+- fuzzy find & attach windows to multiple contexts
+- detach windows
+- reattach all "orphans"
+- command picker
+- session restore
+
+integrations:
+
+- bar support (noctalia tested; others might work)
+- noctalia for:
+  - notifications
+  - themes
+  - wallpaper
+  - idle lock / greeter
+  - media keys / OSD
+- external launchers (vicinae)
+- screensharing, etc works for me (tm)
+- emacs (via SLYNK/SLIME)
+- terminal (cli, JSON API)
+
+## Methods
 
 Work and decisions are tracked with doctrine:
 
