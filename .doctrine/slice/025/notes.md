@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-10 · PHASE-04
+fresh-as-of: 2026-12-10 · PHASE-05
 
 ### Produced
 
@@ -15,6 +15,8 @@ fresh-as-of: 2026-12-10 · PHASE-04
   `t/context.lisp`, one thread-guard test in `t/cell.lisp`.
 - PHASE-03 and PHASE-04 phase sheets, authored ahead of their execution.
 - `ISS-033` filed for the pre-existing `FACADE-EXPORTS-PUBLIC-API` red.
+- `ISS-034` filed: the perturbation driver's `every` over `(:unit :integration)`
+  short-circuits, so a red unit suite hides the perturbed integration run.
 - One behaviour test in `t/commands.lisp`,
   `edit-float-box-on-a-window-another-context-holds-writes-nothing`, with its
   fixture `float-elsewhere-wm` (a float held only by an unpresented context).
@@ -43,6 +45,11 @@ fresh-as-of: 2026-12-10 · PHASE-04
   window, so a write aimed at the wrong cell leaves the tree, the floats, the
   focus and the hint all `eq`; only "the edit was never called" and "the box is
   unchanged" catch it. Assertions that pass either way are not the test.
+- **`just perturb` reports half its evidence when the unit suite is red.** The
+  child runs `every` over `(:unit :integration)` (`scripts/perturb-defaults.lisp`),
+  so the integration suite never starts and the log says nothing. `ISS-034`.
+  POL-002's integration half cannot be collected on any slice that ends on a known
+  red; the driver has to run every suite and quit 1 afterwards.
 - **Three fixture facts, each worth a run**: the cells of every context are
   `context-cells` (`wm-contexts` is not in the test package); outside
   `run-command` there is no `*wm*`, so a seat comes from `(first (wm-seats wm))`
@@ -60,6 +67,12 @@ fresh-as-of: 2026-12-10 · PHASE-04
   the design's verbatim text and the guard is proved by test rather than stated.
 - Design row 6 of the resolver table (`design.md:486`) is met by the contrast
   assertion, not the identity: an oracle should re-read this at close.
+- **A gate waiver is the user's, and it got sharper.** The slice cannot prove
+  POL-002 as written: `ISS-033` makes the perturbed unit suite red, and `ISS-034`
+  means the perturbed integration suite never runs behind it. Put to the user
+  before `/close`: fix `ISS-033` (one facade line) and `ISS-034` (the driver's
+  `every`), or close with POL-002's unit half green but for `ISS-033` and its
+  integration half uncollected and named.
 - `unit: 5.5 s, over its 5 s budget` — the suite's timing note is near its budget;
   the new tests spend some of it.
 - **A second design amendment, same act.** `design.md:169-171` says `swap-last`'s
