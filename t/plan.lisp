@@ -1917,6 +1917,38 @@ BARS the bars the rule published, to read them with the plan literals."
     (is (eq 'b (hit-tile plan '(50 . 25))) "where A's client would reach")
     (is (null (hit-tile plan '(23 . 50))) "past A's ring, over nothing")))
 
+(test a-press-on-an-ordinarily-titled-tile-hits-its-window
+  ;; barred-style: two 100x100 tiles in a 200x100 area, each with a 20px
+  ;; ordinary title inside its placement and 3 pixels of reserved rings. The
+  ;; placement alone starts below the title, so the old hit test missed it.
+  (let ((plan (evaluated-plan '(share-h () a b)
+                              :area (rect 0 0 200 100)
+                              :style (barred-style))))
+    (is (eq 'a (hit-tile plan '(50 . 10))) "in a's title")
+    (is (eq 'b (hit-tile plan '(150 . 10))) "in b's title")))
+
+(test a-press-on-a-shared-tab-pane-hits-its-active-window
+  ;; the shared tab row is the full pane's top 20 pixels, above the active
+  ;; window's placement, and the tab frame is the window's to press
+  (let ((plan (evaluated-plan '(tabbed () a b)
+                              :area (rect 0 0 200 100) :history '(a)
+                              :style (barred-style))))
+    (is (eq 'a (hit-tile plan '(50 . 10))) "in a's shared tab")))
+
+(test a-press-on-a-folded-strip-still-hits-nothing
+  ;; a is folded to its strip while b holds the focus: the strip is drawn (it
+  ;; frames an item) but its client takes no press
+  (let* ((plan (evaluated-plan '(accordion () a b)
+                               :area (rect 0 0 200 100) :history '(b)
+                               :style (barred-style)))
+         (strip (find 'a (plan-bars plan) :key #'bar-subject :test #'eq))
+         (rect (bar-bounds strip)))
+    (is (eq :strip (bar-kind strip)) "fixture: a is folded")
+    (is (null (hit-tile plan (cons (+ (rect-x rect)
+                                      (floor (rect-width rect) 2))
+                                   (+ (rect-y rect)
+                                      (floor (rect-height rect) 2))))))))
+
 ;;; plan-tiles
 
 (test plan-tiles-tell-layouts-apart-by-rect-and-by-visibility

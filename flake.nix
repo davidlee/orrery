@@ -17,10 +17,12 @@
     url = "github:davidlee/smut";
     inputs.nixpkgs.follows = "nixpkgs";
   };
+  inputs.kli.url = "github:kleisli-io/kli";
 
   outputs = {
     nixpkgs,
     smut,
+    kli,
     ...
   }: let
     # A river WM is Linux-only.
@@ -69,11 +71,14 @@
     fonts = pkgs: [pkgs.nerd-fonts.hasklug];
     fontsConf = pkgs: pkgs.makeFontsConf {fontDirectories = fonts pkgs;};
 
-    # Every tool the project's gate needs. No agents, and no Doctrine: jails and
+    # Every tool the project's gate needs. No agents, k mkgoand no Doctrine: jails and
     # shells use the host's install (DEC-128).
     tools = pkgs:
       [(sbcl pkgs) (orreryRun pkgs)]
-      ++ [smut.packages.${pkgs.stdenv.hostPlatform.system}.default]
+      ++ [
+        smut.packages.${pkgs.stdenv.hostPlatform.system}.default
+        kli.packages.${pkgs.stdenv.hostPlatform.system}.default
+      ]
       ++ (with pkgs; [
         just
         (river pkgs) # nested compositor for development; share/river-protocols

@@ -496,7 +496,7 @@ mailbox and gate locks."))
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
-   #:rule-traits-reserve
+   #:rule-traits-reserve #:rule-traits-style-params
    #:rule-axis #:axis-step
    #:entry-predecessor
    ;; styles

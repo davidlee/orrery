@@ -12,7 +12,7 @@ updated = "2026-12-06"
 tags = ["area:process", "scope:infra"]
 
 [facet]                         # risk only — every field typed; seeded empty
-likelihood = "low"
+likelihood = "medium"
 impact = "low"
 origin = "phase-review"
 controls = ["the 5 s join is far wider than a teardown; the two-phase stop adds one round trip", "with-saved-values restores into a thread that may still read it: flakiness, not loss"]

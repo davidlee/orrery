@@ -1,0 +1,18 @@
+schema = "doctrine.comparison-session"
+version = 3
+tombstone = []
+
+[session]
+uid = "01a25df1-71db-7410-9d40-ab53c28c2bd9"
+date = "2026-12-10"
+
+[[judgement]]
+uid = "01a25df1-71db-7410-9d40-ab613889d3fe"
+seq = 0
+a = "IMP-122"
+domain = "value"
+frame = "value-anchor"
+form = "anchor"
+magnitude = 2.0
+rater = "human"
+date = "2026-12-10"

@@ -416,16 +416,13 @@ are one item, so this is the rect the style's rings frame from outside."
         rect)))
 
 (defun plan-item-rects (plan bars)
-  "PLAN's visible items as (window . rect) in plan order: what the picture
-shows. A window whose own bar BARS has is visible through that bar — a folded
-strip shows while its client does not — and its item is WINDOW-ITEM-RECT; else
-it shows only when its placement does, and its item is that rect."
-  (loop for (window . placement) in (plan-windows plan)
-        for own = (window-bar window bars)
-        when (or own (placement-visible-p placement))
-          collect (cons window (window-item-rect window
-                                                 (placement-rect placement)
-                                                 bars))))
+  "PLAN's displayed items as (window . rect) in plan order: the frames
+PLAN-ITEM-FRAMES gives — what the picture shows. A window whose own bar BARS has
+is visible through that bar — a folded strip shows while its client does not —
+and its item is its frame, the bar's bounds; a shared tab pane is the whole tab
+frame. Else it shows only when its placement does."
+  (loop for (window rect) in (plan-item-frames plan bars)
+        collect (cons window rect)))
 
 (defun shared-title-bar (plan window rect bars)
   "The shown shared tab bar that directly titles WINDOW's full pane RECT."
@@ -447,6 +444,29 @@ it shows only when its placement does, and its item is that rect."
       (when (eq :tiled (plan-layer plan window))
         (shared-title-bar plan window rect bars))))
 
+(defun plan-item-frames (plan bars)
+  "PLAN's displayed items as (window rect bar client-visible-p) in plan order:
+what the picture frames. RECT is BAR's bounds when a bar frames the item, else
+the placement; BAR is FRAME-BAR of the item, a directly owned title or folded
+strip, or the shared tab bar of its full pane. A window shows through its own
+bar even when its client is hidden, as a folded strip does; a window with a
+hidden client and no bar of its own shows nothing, so a hidden tab or the
+target of a folded container is never an item. CLIENT-VISIBLE-P is the
+placement's: false for a folded strip, whose frame is drawn but whose client
+takes no press."
+  (loop for (window . placement) in (plan-windows plan)
+        for rect = (placement-rect placement)
+        for visible-p = (placement-visible-p placement)
+        for personal = (window-bar window bars)
+        when (or visible-p personal)
+          collect (let ((bar (if visible-p
+                                 (frame-bar plan window rect bars)
+                                 personal)))
+                    (list window
+                          (if bar (bar-bounds (placed-bar-bar bar)) rect)
+                          bar
+                          visible-p))))
+
 (defun window-tile-rect (plan window rect style bars)
   "The tile of WINDOW placed at RECT. A title, folded strip or shared tab bar
 gives its tile directly. Otherwise grow the client rect back through the leaf
@@ -461,14 +481,7 @@ step to find the room the shadow can fill."
 An unfocused tiled ring leaves the focused item clear. Upper bars can cut the
 rings that give way, and the focused tiled frame paints over those bars."
   (let* ((style (plan-style plan))
-         (items (and style
-                     (loop for (window . rect) in (plan-item-rects plan bars)
-                           for bar = (frame-bar plan window rect bars)
-                           collect (list window
-                                         (if bar
-                                             (bar-bounds (placed-bar-bar bar))
-                                             rect)
-                                         bar))))
+         (items (and style (plan-item-frames plan bars)))
          (focus-rect (second (assoc focused items :test #'eq)))
          (focus-box (and focus-rect (rect-box focus-rect))))
     (loop for (window rect bar) in items
@@ -634,10 +647,14 @@ then the tab's fill and text. The separator is no wider than its tab. The steps
 cover the whole bar, which is its band; the border is drawn over them."
   (destructuring-bind (x y width height) (placed-bar-box placed)
     (declare (ignore x y))
-    (let* ((container (bar-subject (placed-bar-bar placed)))
+    (let* ((bar (placed-bar-bar placed))
+           (container (bar-subject bar))
            (style (plan-style plan))
            (separator (inner-ring-width style))
-           (active (active-child container (plan-history plan)))
+           (entry (bar-entry plan bar))
+           (active (if entry
+                       (container-entry-active entry)
+                       (active-child container (plan-history plan))))
            (children (container-children container)))
       (when (plusp width)
         (loop for child in children

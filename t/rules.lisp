@@ -729,23 +729,46 @@ PARAMS, when given, win over the style's by key."
     (is (null (accordion-move-edge container (first children) :left 1/10)))
     (is (null (accordion-move-edge container (second children) :right 1/10)))))
 
-(test an-accordion-keeps-its-common-edges-in-exact-coordinates
-  ;; the rule hands evaluation exact strips, so the tiles partition the height
-  ;; with no gap and no overlap, and only evaluation rounds the shared edges
+(test an-accordion-snaps-its-common-edges-before-allocating
+  ;; the positive strip allocates in one tile snapped at its outer edges, so
+  ;; the tiles partition that tile with no gap and no overlap
   (let* ((rect (rect 1/3 2/3 100/7 200/3))
+         (tile (orrery.model::round-rect rect))
          (children (container-children (tree-of '(host () a b c))))
          (tiles (mapcar #'placement-rect
                         (funcall 'accordion children
                                  (accordion-params (barred-style))
                                  rect (second children)))))
-    (is (= (rect-y rect) (rect-y (first tiles))))
-    (is (= (+ (rect-y rect) (rect-height rect))
+    (is (= (rect-y tile) (rect-y (first tiles))))
+    (is (= (+ (rect-y tile) (rect-height tile))
            (+ (rect-y (third tiles)) (rect-height (third tiles)))))
     (loop for (one two) on tiles
           while two
           do (is (= (+ (rect-y one) (rect-height one)) (rect-y two))
                  "~S and ~S do not meet" (rect-form one) (rect-form two)))
-    (is (= (rect-height rect) (reduce #'+ tiles :key #'rect-height)))))
+    (is (= (rect-height tile) (reduce #'+ tiles :key #'rect-height)))))
+
+(test an-accordion-with-no-children-places-nothing
+  (is (null (accordion nil (list :strip-height 9) (rect 0 0 200 101) nil))))
+
+(test an-accordion-keeps-its-band-height-at-a-fractional-origin
+  ;; The parent gives the accordion y 50.5 through 101. Its snapped tile
+  ;; starts at 50. Three 9px bars leave 24 client rows with any child open.
+  (dolist (scenario '((a (50 83 92) (0 59 200 24))
+                      (b (50 59 92) (0 68 200 24))
+                      (c (50 59 68) (0 77 200 24))))
+    (destructuring-bind (focus rows client) scenario
+      (let* ((plan (evaluated-plan '(share-v () (other 1) ((accordion () a b c) 1))
+                                   :area (rect 0 0 200 101)
+                                   :style (barred-style :inner-gap 0 :bar-height 9)
+                                   :history (list focus)))
+             (bars (plan-bars plan)))
+        (is (equal '(a b c) (mapcar #'bar-subject bars)))
+        (is (equal (mapcar (lambda (row) (list 0 row 200 9)) rows)
+                   (mapcar (lambda (bar) (rect-form (bar-reserve bar))) bars))
+            "bar extents with ~S open" focus)
+        (is (equal client (placement-form (plan-placement plan focus)))
+            "client extent with ~S open" focus)))))
 
 (test an-accordion-fits-the-worked-check-of-the-strip-height
   ;; 100 pixels, ten children, vertical insets totalling 14: the smaller of

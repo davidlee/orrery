@@ -914,20 +914,28 @@ between it and its tile's edge is drawn by nothing, and hits nothing."
         rect
         (inset-rect rect (- ring) (- ring) (- ring) (- ring)))))
 
+;; chrome.lisp, compiled after this file, owns the frame and bar readers used
+;; here; declare them so the forward calls compile without a warning.
+(declaim (ftype (function (t) list) placed-bars)
+         (ftype (function (t t) list) plan-item-frames))
+
 (defun hit-tile (plan point)
   "The window under POINT, (x . y), in PLAN, or nil: the visible float whose
 HIT-RECT holds POINT that is last in plan order, the topmost; else, of the
-visible tiles holding POINT, the focused window of PLAN's own history, then the
-earlier in plan order. A window is hit in its placement grown by the rings drawn
-around it, so that a press on a window's own border is a press on the window.
-A client larger than its placement is clipped to it, and river's hit test
-follows the clip (QUE-011), so the part clipped away takes no press. Never on a
-shadow, which lies outside. Hidden entries never hit."
+shown tiles holding POINT, the focused window of PLAN's own history, then the
+earlier in plan order. A window is hit in its shown frame (see
+PLAN-ITEM-FRAMES: its title or shared tab bar included) grown by the rings drawn
+around it, so that a press on a window's own border or title is a press on the
+window. A folded strip shows but takes no press. A client larger than its
+placement is clipped to it, and river's hit test follows the clip (QUE-011), so
+the part clipped away takes no press. Never on a shadow, which lies outside.
+Hidden entries never hit."
   (let ((focused (first (plan-history plan)))
         (style (plan-style plan))
         (floats '())                   ; reversed: the first is the topmost
         (tiles '()))                   ; reversed: the first is the earliest
-    (loop for (window rect visible-p) in (plan-tiles plan)
+    (loop for (window rect nil visible-p) in (plan-item-frames
+                                              plan (placed-bars plan))
           for drawn = (hit-rect rect style)
           when (and visible-p (rect-holds-point-p drawn point))
             do (if (eq :floating (plan-layer plan window))
@@ -1021,8 +1029,9 @@ window and passive, and a fullscreen window shows none."
          (zoom (and window (occurrence-zoom window (child-marks child)
                                             requested-p)))
          (style (plan-style plan))
-         (padded (and zoom (padded-area (plan-area plan) style)))
-         (title (and zoom (maximised-title plan window)))
+         (maximised (eq zoom :maximized))
+         (padded (and maximised (padded-area (plan-area plan) style)))
+         (title (and maximised (maximised-title plan window)))
          (bar (and title (maximised-title-bar window title padded))))
     (if (null zoom)
         plan

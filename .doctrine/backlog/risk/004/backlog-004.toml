@@ -12,8 +12,8 @@ updated = "2026-12-06"
 tags = ["area:process", "scope:v1"]
 
 [facet]                         # risk only — every field typed; seeded empty
-likelihood = "medium"
-impact = "critical"
+likelihood = "low"
+impact = "medium"
 origin = "spec-authoring"
 controls = ["run-contained and evaluate-cell contain user code and cell evaluation", "the integration harness invokes skip-event via with-skipped-wm-errors; the session path does not"]
 

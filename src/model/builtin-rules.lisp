@@ -171,11 +171,12 @@ container's own params win over these key by key."
 
 (defun accordion-strip (params rect count)
   "The strip height the accordion uses in RECT for COUNT children: :strip-height
-from PARAMS, capped so one strip fits each of the child shares (v0's floor of
-the height over one more than the count) and so the open child keeps its title
-and OPEN-MIN for its content."
+from PARAMS, rounded to whole pixels as REQUEST-RESERVE rounds a title, capped so
+one strip fits each of the child shares (v0's floor of the height over one more
+than the count) and so the open child keeps its title and OPEN-MIN for its
+content."
   (let ((height (rect-height rect)))
-    (min (getf params :strip-height 0)
+    (min (round (getf params :strip-height 0))
          (floor height (1+ count))
          (floor (- height (getf params :open-min 0)) count))))
 
@@ -220,7 +221,7 @@ after it from its bottom, so neither end drifts."
 (defun accordion-single (params rect)
   "The placement of an accordion's only child in RECT: RECT with a title when
 the title leaves the child a client row, else RECT whole."
-  (let ((strip (getf params :strip-height 0)))
+  (let ((strip (round (getf params :strip-height 0))))
     (placement rect t
                (when (and (plusp strip)
                           (accordion-strip-paints-p params strip)
@@ -246,16 +247,20 @@ and asks for no bars; a height that paints no strip, or leaves ACTIVE less than
 OPEN-MIN, gives the whole of RECT to ACTIVE and no bars; a single child takes
 RECT and a title when it fits. The container is kept at one child, so the rule
 and its identity survive a second child's arrival."
-  (let* ((count (length children))
-         (index (or (position active children :test #'eq) 0))
-         (strip (and (plusp (getf params :strip-height 0))
-                     (accordion-strip params rect count))))
-    (cond ((not (plusp (getf params :strip-height 0)))
-           (share-v children params rect active))
-          ((<= count 1) (list (accordion-single params rect)))
-          ((accordion-usable-p params rect count strip)
-           (concertina children index strip rect))
-          (t (accordion-whole children index rect)))))
+  (when children
+    (let* ((request (getf params :strip-height 0))
+           (positive (plusp request))
+           ;; one common snapped tile keeps every band whole and both outer
+           ;; seams shared with the enclosing layout
+           (tile (if positive (round-rect rect) rect))
+           (count (length children))
+           (index (or (position active children :test #'eq) 0))
+           (strip (and positive (accordion-strip params tile count))))
+      (cond ((not positive) (share-v children params rect active))
+            ((<= count 1) (list (accordion-single params tile)))
+            ((accordion-usable-p params tile count strip)
+             (concertina children index strip tile))
+            (t (accordion-whole children index rect))))))
 
 (defun accordion-outer-edge-p (container child edge)
   "True when EDGE of CHILD is an outer edge of CONTAINER, the accordion's own

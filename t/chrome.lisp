@@ -2606,6 +2606,25 @@ selection outline, the swap outlines.")
     (is (eq unzoomed (show-in-output unzoomed))
         "with no zoom the shown plan is the rule plan itself")))
 
+(test fullscreen-publishes-no-title-bar-even-where-the-style-gives-titles
+  ;; share-h and accordion under title bars: both publish titles unzoomed, and a
+  ;; fullscreen window publishes none of them -- not in the plan's bars, and so
+  ;; not in the bars drawn from them
+  (dolist (form '((share-h () a b) (accordion () a b c)))
+    (let* ((style (barred-style :title-bars t))
+           (unzoomed (marked-plan form nil :area *wide-area*
+                                  :history '(a) :style style))
+           (fullscreen (show-in-output
+                        (marked-plan form '((a :fullscreen :on))
+                                     :area *wide-area* :history '(a)
+                                     :style style))))
+      (is (find :title (plan-bars unzoomed) :key #'bar-kind)
+          "fixture: ~S publishes a title" form)
+      (is (member '(:bar :child a) (bar-keys unzoomed) :test #'equal)
+          "fixture: ~S draws a's bar" form)
+      (is (null (plan-bars fullscreen)) "~S" form)
+      (is (null (bar-keys fullscreen)) "~S" form))))
+
 (test a-maximised-title-paints-the-active-face-while-the-focus-is-elsewhere
   ;; a is maximised and its title is a's own: the seat's focus on b leaves a's
   ;; title active, the focus on a makes it focused, and neither takes the tab
@@ -2845,3 +2864,11 @@ pixel then its two outer pixels, and the same outside its right edge."
     (is (equal face (final-colour-at plan items 'a (floor (+ left right) 2)
                                      (1+ seam)))
         "and d's face below, not d's ring")))
+
+(test a-tabs-face-follows-its-entrys-active-child-not-a-synthetic-history
+  ;; the plan's own history can differ from the one its entries were evaluated
+  ;; with (SL-024): the tab face keeps the entry's active child, so falling
+  ;; back to a synthetic history must not repaint a different tab as active
+  (let* ((plan (barred-plan '(tabbed () a b) :history '(a)))
+         (synthetic (orrery.model::plan-with plan :history '(b))))
+    (is (equalp (tab-steps plan) (tab-steps synthetic)))))

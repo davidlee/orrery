@@ -13,7 +13,7 @@ tags = ["area:keys", "scope:v1"]
 
 [facet]                         # risk only — every field typed; seeded empty
 likelihood = "medium"
-impact = "high"
+impact = "low"
 origin = "protocol-study"
 controls = ["inferred from river's protocol text; never tested under a nested river with a locker"]
 
