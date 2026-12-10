@@ -3,7 +3,7 @@ version = 1
 
 id = 127
 slug = "a-contexts-own-floating-layer-can-be-hidden-and-shown"
-title = "A context's own floating layer can be hidden and shown"
+title = "Each overlay layer has a bindable visibility toggle"
 kind = "improvement"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place

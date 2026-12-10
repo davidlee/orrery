@@ -1,0 +1,36 @@
+# IMP-129: Overlay commands want setters, not toggles: the API to design after the prototype
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+Raised 2026-12-10 in the RFC-003 review. `IMP-114` ships state and resolvers, not
+commands: pin, send-to-pad and the layer toggles are config commands over
+exported primitives (`PRD-003`). That order is deliberate — state, then a
+prototype, then the API — but the config pays for it in internal reaches, and
+the reaches say what the API should be.
+
+## What the prototype reveals
+
+- **`toggle-floating-in-context` is a toggle**, so every composition must first
+  ask `(floating-entry (cell-floating cell) window)` and branch —
+  `(if (floating …) (move …) (progn (toggle …) (move …)))`. A setter,
+  `(set-floating-in-context window context flag)`, removes the branch, and the
+  toggle becomes its `(not flag)` wrapper. The setter's hard half is choosing
+  the tree position when tiling (the seat's entry position), which is why the
+  shape waits for the prototype rather than being guessed now.
+- **Layer visibility is set, not toggled** (`IMP-127`): one
+  `(set-layer-visible layer flag)`, or three thin commands, reads the same way
+  once the flag exists.
+- **Each `orrery::` reach in the config marks a gap**: a missing extension point
+  (`DEC-223`) or a promotion candidate. The list is an output of the prototype,
+  not a guess made before it.
+
+## Sequencing
+
+After `IMP-114` (state) and after the config prototype has been used for real,
+long enough to say which calls the commands actually make. Lands: the setters,
+the queries they need (a layer predicate, a visibility predicate), and the
+`DEC-223` extension points the prototype reached past.
+
+Retires the config copies of whatever is promoted, per `PRD-003`.

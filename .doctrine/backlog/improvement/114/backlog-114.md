@@ -24,9 +24,15 @@ display
   that was in the slot.
 - Pin, unpin, send to a pad and restore from a pad are the existing move
   between contexts. There is no pinned or scratchpad flag on a window.
-- Stacking is fixed: tiles, floating, pad, pinned. Within a layer it stays by
-  focus recency (DEC-182). A window held in two shown layers is shown in the
-  higher one; the lower entry is hidden.
+- Stacking is fixed (revised 2026-12-10, user): **tiles, floating, pinned,
+  pad**. Within a layer it stays by focus recency (DEC-182). A window held in
+  two shown layers is shown in the higher one; the lower entry is hidden. The
+  pad is above the pin because the pad is what was just summoned and must be
+  usable; the pin returns when the pad closes or is hidden.
+- Each overlay layer is a pair — the context to read floats from, and a flag
+  saying whether it is drawn. This item carries the flag as an input to the
+  composed plan (always true until IMP-127 ships the toggles); hiding is not
+  closing, so the pad slot keeps its context.
 - The user's test: what survives a workspace switch and a pad swap is pinned;
   what survives a workspace switch only is a pad; the rest is floating.
 
@@ -35,7 +41,8 @@ display
 - One flag on a context: not in the sequence, so not tidied, not stepped to
   and not published as a workspace. A named context is already never blank
   (`context-blank-p`).
-- The display holds the pinned context and the slot. `render` draws one cell
+- The display holds the pinned context, the slot and the layer flags (see the
+  pair model above). `render` draws one cell
   and records it in `wm-rendered-cell` (`src/wm/wm.lisp:665`); it, hit testing,
   the selection outline and drags must work over a short stack of plans. Each
   of `arrange` (`:566`), `wm-desired-chrome` (`:632`), `render` (`:654`),

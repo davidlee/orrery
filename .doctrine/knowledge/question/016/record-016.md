@@ -26,9 +26,12 @@ Open:
   test in IMP-114 — what survives a workspace switch is pinned — says what
   survives, not what is distinguishable while it is shown.
 
-Partly settled (user, 2026-12-10): a context's own floating layer gets its own
-visibility command (IMP-127); a pad steals focus when it is shown; a workspace
-switch with a pinned window focused keeps focus in the pinned layer. The
-coexistence question and the visual distinction are not settled.
+Partly settled (user, 2026-12-10): every overlay layer — own floats, pinned,
+pad — is a (context, visible) pair with a bindable visibility toggle
+(IMP-127, widened from own floats alone); the pad draws above the pinned layer
+(RFC-003 §2.4), so a pad can cover a pin; a pad steals focus when it is shown;
+a workspace switch with a pinned window focused keeps focus in the pinned
+layer. Still open: whether own floats and a pad's floats are shown together by
+default, and how the groups are told apart on screen.
 
 Shapes: IMP-114 (the mechanism), IMP-127 (the visibility command).

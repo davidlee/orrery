@@ -1,40 +1,54 @@
-# IMP-127: A context's own floating layer can be hidden and shown
+# IMP-127: Each overlay layer has a bindable visibility toggle
 
 <!-- Backlog item body — context, detail, links. The structured, queried fields
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
-Raised 2026-12-10 by the user in the RFC-003 review. The display can show a pad
-and the pinned layer through their floats (IMP-114); the current context's own
-floating layer is always shown. The only way to clear it is to unfloat each
-window, which changes membership, not visibility.
+Raised 2026-12-10 by the user in the RFC-003 review, and widened the same day:
+not the current context's own floating layer alone, but the pinned layer and the
+pad layer too. Each overlay layer is a pair — the context whose floats it shows,
+and a flag saying whether it is drawn (RFC-003 §2.4). This item makes the flag
+settable, saved and queryable.
+
+The title is narrower than the item: it was raised for own floats and widened
+after the layer order was settled.
+
+Today the only way to clear a floating layer is to unfloat each window, which
+changes membership rather than visibility, and there is no equivalent at all for
+the pinned context or for whichever context sits in the pad slot.
 
 ## What it needs
 
-- A visibility flag, saved with the context. Whether it belongs to the context
-  or to a cell is a question the current model does not force: a context has
-  one cell (DEC-093), so they are the same thing until IMP-004.
-- `placement-visible-p` gains a third outcome — present but not shown — and
-  every consumer that asks "is this shown" gets the same answer: render, hit
-  test, raise order, drags, the selection outline.
-- A command, a key and a query for the state. The `:through` mode and the
-  control socket both want the query (IMP-083, IMP-081).
-- Focus must not stay on a window nothing draws (RSK-001's class). The answer
-  is the same as a pad closing: fall back within the context, or to the
-  context's focused tile.
-- REQ-038's completeness and PRD-001's reachability restatements: a window in a
-  hidden floating layer is neither an orphan nor shown. Reuse IMP-114's
-  wording — this item inherits the argument, not a second copy of the text.
+- **A flag per layer**, saved: the current context's own floats, the pinned
+  context, the pad slot. `IMP-114` carries the flag in the composed plan's
+  inputs and writes it always-true; this item makes it settable and persisted.
+- Whether the own-floats flag belongs to the context or to the cell is not
+  forced: a context has one cell (`DEC-093`) until `IMP-004`.
+- `placement-visible-p` gains a third outcome — present but not shown — so one
+  answer serves render, hit test, raise order, drags, the selection outline and
+  the `:through` mode.
+- **Commands, keys and queries.** One parameterised command, or three thin ones
+  (`IMP-129` argues for setters). The control socket wants the query as well
+  (`IMP-081`, `IMP-083`).
+- **Focus.** A hidden layer holds none: hiding the layer that holds focus falls
+  back within the context, or to its focused tile — the same rule as a pad
+  closing (`RSK-001`'s class).
+- **Hiding is not closing.** The pad slot keeps its context, the pinned context
+  stays pinned, and re-showing needs no re-selection; showing a pad sets the
+  flag true.
+- `REQ-038`'s completeness and `PRD-001`'s reachability: a window in a hidden
+  layer is neither an orphan nor shown. Reuse `IMP-114`'s wording — the argument
+  is inherited, not copied.
 
 ## Sequencing
 
-After IMP-114, which builds the display stack this hides a layer of. The
-defaults (whether the current context's floats stay visible beside a pad's)
-come from QUE-016; the mechanism does not wait on it.
+After `IMP-114`, which builds the stack whose layers this hides. `QUE-016`'s
+defaults (coexistence, how the groups are told apart) shape the keys, not the
+mechanism.
 
 ## Open
 
-- One toggle for the whole layer, or one per floating group (a floating
-  container is a group under IMP-093).
-- Whether hiding the layer also hides the floats of a context that is shown as
-  a pad, or only the current context's own.
+- One toggle for a whole layer, or one per floating group (a floating container
+  is a group under `IMP-093`).
+- Whether the flag is saved per layer or per (layer, output) once `IMP-004` gives
+  a context a cell per output.
