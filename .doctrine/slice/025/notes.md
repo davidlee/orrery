@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-10 · PHASE-02 · 951f1bb0
+fresh-as-of: 2026-12-10 · PHASE-04
 
 ### Produced
 
@@ -15,6 +15,9 @@ fresh-as-of: 2026-12-10 · PHASE-02 · 951f1bb0
   `t/context.lisp`, one thread-guard test in `t/cell.lisp`.
 - PHASE-03 and PHASE-04 phase sheets, authored ahead of their execution.
 - `ISS-033` filed for the pre-existing `FACADE-EXPORTS-PUBLIC-API` red.
+- One behaviour test in `t/commands.lisp`,
+  `edit-float-box-on-a-window-another-context-holds-writes-nothing`, with its
+  fixture `float-elsewhere-wm` (a float held only by an unpresented context).
 
 ### Learned
 
@@ -36,6 +39,16 @@ fresh-as-of: 2026-12-10 · PHASE-02 · 951f1bb0
   reason, so the row is met by asserting the *contrast* instead.
 - **Two review children in one worktree race ASDF.** Run the suite once, in the
   seat, and give reviewers the output.
+- **A test of a wrong-cell write needs to count the edit.** A box belongs to the
+  window, so a write aimed at the wrong cell leaves the tree, the floats, the
+  focus and the hint all `eq`; only "the edit was never called" and "the box is
+  unchanged" catch it. Assertions that pass either way are not the test.
+- **Three fixture facts, each worth a run**: the cells of every context are
+  `context-cells` (`wm-contexts` is not in the test package); outside
+  `run-command` there is no `*wm*`, so a seat comes from `(first (wm-seats wm))`
+  and never `(current-seat)`; an unexported command is named
+  `orrery.commands::edit-float-box`, as `t/commands.lisp` already does for
+  `float-focused-p`.
 
 ### Open
 
@@ -49,6 +62,56 @@ fresh-as-of: 2026-12-10 · PHASE-02 · 951f1bb0
   assertion, not the identity: an oracle should re-read this at close.
 - `unit: 5.5 s, over its 5 s budget` — the suite's timing note is near its budget;
   the new tests spend some of it.
+- **A second design amendment, same act.** `design.md:169-171` says `swap-last`'s
+  two resolutions are "two different questions". After PHASE-03 they are one
+  question asked twice (the site resolves the focus's cell; `edit-focused-window`
+  resolves it again), which the design tolerates for `group` in the sentence
+  before. Prose only; no code changes. The phase sheet records the contradiction.
+- **Neutrality of PHASE-03's renames rests on unreachability.** `focus-last`,
+  `swap-last`, `focus-other-layer` and `toggle-zoom` now stop on a NIL cell where
+  they previously proceeded with the presented cell. The reviewer traced every
+  path that writes a focus occurrence and found none that leaves one behind in a
+  cell that stops holding its window; the audit's oracle should re-read that
+  claim rather than the counts, and `CHR-032` re-reads it once a second context
+  is shown.
+
+## 2026-12-10 — PHASE-03 and PHASE-04 executed
+
+`src/commands/commands.lisp`: nine sites ask `(showing-cell <their subject>)`
+instead of `(presented-cell)` — `float-focused-p` (optional cell),
+`edit-focused-window`, `focus-in-layer-order`, `focus-last`, `swap-last`,
+`focus-other-layer`, `toggle-zoom`, `focus`, `group` — plus `focused-neighbour`
+taking a required cell. `src/wm/seat.lisp`: `click-focus` and, in
+`src/commands/commands.lisp`, `edit-float-box`.
+
+**The refusal, stated as the design's one exception.** `edit-float-box` naming a
+window no presented cell shows now writes nothing. It used to write that
+window's own box with the presented cell's area and style: `floating-box`'s
+setter is cell-blind (`WM.LISP` — a box belongs to the window, and the cell
+argument is declared ignored), so a NIL cell is not a type error there but a
+wrong write. No command reaches that branch while one context is shown — both
+callers (`stretch-float`, `nudge-float`) hang off a `float-focused-p` that has
+just asked the focus's own cell — and `CHR-032` re-reads it once a second
+context is shown.
+
+**The guard-removal demonstration.** With `edit-float-box`'s `when cell` deleted
+after the phase was green, its test failed twice:
+
+```
+the edit ran 1 time(s)
+f's box is unchanged
+```
+
+The `eq` assertions (tree, floats, focus, hint) passed with the guard removed,
+which is the finding worth carrying: a wrong-cell write leaves every `eq`
+holding. The guard was restored from the copy taken before the deletion, and the
+suite returned to its baseline.
+
+**Census after both phases.** `commands.lisp`: ten `showing-cell`, twelve
+`presented-cell` (the design's kept rows), one `cell-holds-window-p`
+(`carry-item`). `seat.lisp`: one `showing-cell`, two `presented-cell`
+(`press-strip`'s staleness test and the focus-sending loop), no
+`cell-holds-window-p`.
 
 ## 2026-12-10 — design review RV-115: what a further pass would probe
 
