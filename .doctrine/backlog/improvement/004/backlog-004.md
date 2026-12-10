@@ -85,11 +85,15 @@ one piece of devil — the cell's dimensions change:
 - The camera (strip translation) is in plan units and can leave content
   offscreen.
 
-The rule to build, as one pure function over a plan and an area: find the
-containing rect of every placed element, and translate whatever falls outside
-the area back inside by the safety margin; refuse only when the content cannot
-fit at all. Name it when this slice starts — it is arithmetic that gets
-rediscovered by hand if it stays prose.
+Geometry already has the per-box rule: a float is scaled, then `clamp-box`
+keeps at least a minimum visible margin inside the area (DEC-185, margin a
+style value). A pad moved to a smaller output needs the **whole-plan**
+analogue — keep the relative layout and move the plan, rather than clamping
+boxes one at a time until the composition is gone. One pure function over a
+plan and an area: find the containing rect of every placed element, translate
+the plan so that rect sits inside the area by the margin, and report rather
+than guess when the content cannot fit at all. Name it when this slice starts:
+it is arithmetic that gets rediscovered by hand if it stays prose.
 
 The other honest option — shared structure, per-output presentation — is the
 minimal version of RFC-003's dropped split. Record why it was rejected when

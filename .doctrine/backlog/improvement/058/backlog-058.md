@@ -15,18 +15,27 @@ Note 2026-12-06: RSK-011 (a selection kept by `eq` across a stamping
 the cell keeps (`selection-in-tree`). Migrating the selection to a container id
 stays worth doing on its own terms; it is no longer that risk's remedy.
 
-## Sequencing, 2026-12-09 (RFC-004, composition with RFC-003)
+## Sequencing (revised 2026-12-10)
 
-Agreed by the user: this item runs directly after IMP-113 and before IMP-093,
-as its own item. This is a ruling on the path, not on the ideal.
+This item runs **before** IMP-113, as its own item. This is a ruling on the
+path, not on the ideal.
+
+It was placed directly after IMP-113 on 2026-12-09. That placement was wrong by
+this item's own argument, and the 2026-12-10 review caught it:
 
 - IMP-113 changes which tree a selection is resolved against, and IMP-093 gives
   a cell several trees. A selection keyed by an `eq` tree
   (`src/model/selection.lisp:32`) is reworked at both steps; one keyed by a
-  container id is not.
+  container id is reworked at neither. That argues for doing this first — the
+  later items can then resolve a container id in whichever cell or tree they
+  land on.
 - Kept out of IMP-113 because IMP-113 promises no behaviour change and this
-  changes behaviour: a selection survives edits that now drop it.
+  changes behaviour: a selection survives edits that now drop it. That is a
+  reason not to fold the two together, not a reason to sequence this after.
 - Containers already carry ids from the WM's one minter (DEC-085).
+
+IMP-113's design may therefore assume an id-keyed selection and a lookup, not
+an `eq` tree carried in the anchor.
 
 ### Do ids survive edits? Checked by reading, 2026-12-09
 

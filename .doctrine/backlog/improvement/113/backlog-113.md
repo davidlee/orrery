@@ -52,6 +52,10 @@ from "the current cell".
 
 ## Refinement, 2026-12-10 (RFC-003 review)
 
+- **IMP-058 lands first** (revised 2026-12-10, see its own sequencing note). The
+  selection anchor names a container by id, so this item resolves *which cell*,
+  and the id lookup is left to the caller. An `eq` tree in the anchor would
+  have been migrated here and again at IMP-093.
 - **Hold versus show.** Three cells can answer for one focused window: the cell
   that holds it, the cell that shows it (a pad, the pinned layer, a later
   embedded context) and the sequence's current cell. The resolver must be able
@@ -64,10 +68,15 @@ from "the current cell".
   (`:101`) reads `(current-cell)` when it records the click; a click on an
   overlay window must record the **shown** cell, or focus recency is filed
   against the wrong one. `send-focus` (`:233`) asks the same question.
-- **Counts.** `current-cell` has 32 call sites, not 35: a word-boundary count
-  excluding the definition and the package export. `container-p` has 31, 9 of
-  them in `tree.lisp` — the audit's "49 / 31" was a substring count that also
-  matched `container-params`.
+- **Counts, and how they differ.** A word-boundary search for `current-cell`
+  finds 35 occurrences in `src/`: 34 once the definition (`src/wm/context.lisp`)
+  is removed, and **32 uses** once the two package exports
+  (`src/packages.lisp`) are removed as well. RFC-003 states 34, which is the
+  line count rather than the use count; both are right about a different thing,
+  which is exactly why the plan must state its basis. `container-p` has 31
+  occurrences, 9 in `tree.lisp`; the audit's "49" was a substring count that
+  also matched `container-params`. `press-strip` is at
+  `src/wm/seat.lisp:129`, `click-focus` at `:101`, `send-focus` at `:223`.
 - **Rule for the plan.** Regenerate the inventory when the slice starts, with a
   word-boundary match, and cite **symbols, not line numbers**: the numbers in
   this item, in the Dec-8 audit and in IMP-114 decayed twice in three days
