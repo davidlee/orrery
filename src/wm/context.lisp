@@ -65,7 +65,9 @@ search over cells, which is ambiguous while one window may be a member of two
 contexts. A NIL window answers NIL. NIL means the caller does nothing. When
 several cells are presented the higher layer wins (RFC-003 §2.4); the stack that
 decides it is IMP-114's, and the single PRESENTED-CELL read becomes a walk over
-it then."
+it then. Called on another thread while the WM runs, it signals the error
+PRESENTED-CELL raises — the same guard, taken before the membership test — and
+names CALL-IN-WM."
   (let ((cell (presented-cell wm)))
     (when (cell-holds-window-p cell window) cell)))
 
