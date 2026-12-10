@@ -60,8 +60,8 @@ guard pattern repeated eleven times. A flash worker will do the menial part well
 and will quietly "fix" whatever the menial part breaks. Therefore:
 
 1. **Paste spans, not files.** `design.md:117-137` for the accessor,
-   `:138-186` for the resolver, `:376-390` for the guard table,
-   `:489-508` for the two testable guards. A charter that says "read the design"
+   `:138-190` for the resolver, `:380-394` for the guard table,
+   `:493-512` for the two testable guards. A charter that says "read the design"
    returns a summary of the design and a diff that matches the summary.
 2. **Name the file, the line and the test name** a criterion commits to, every
    time. The exit rows already do; copy them into the charter verbatim.
@@ -131,7 +131,7 @@ Serial is forced by shared surfaces, not by preference:
 | 03 → 04 | `src/commands/commands.lisp` | both phases write it; the plan forbids 03 ∥ 04 for this reason |
 | 04 → 05 | the census | the census is only meaningful when every site has asked its name |
 
-No pair is a candidate for parallel execution (`plan.md:56`, `:151`), and the
+No pair is a candidate for parallel execution (`plan.md:56`, `plan.md:151`), and the
 ledger carries no `needs` edges because each phase's entrance criteria rest on
 the exits of the one before.
 
@@ -166,13 +166,13 @@ Touches 6 files under `src/`, 24 under `t/`, `README.md` (2 lines), the user's
 config (1 line and the wording beside it). Measured at the tip, 2026-12-10:
 **37 occurrences in `src/`, 304 in `t/`** — a `perl -pi` sweep plus three
 authored edits. Read `design.md:117-137` (the accessor, docstring verbatim),
-`:187-198` (what does not change), `:541-573` (the file table).
+`:191-202` (what does not change), `:545-579` (the file table).
 
 | risk | how it shows up | what catches it |
 |---|---|---|
 | a spelling-only rename drifts into an assertion | a test fails after the sweep and gets "fixed" | EX-4 / `VA-2`'s normalised diff; the charter forbids the fix |
 | a case-sensitive sweep | `CURRENT-CELL` survives at `wm.lisp:562`, `t/cell.lisp:245`, `t/properties.lisp:2282` | EX-1, `grep -rin` |
-| **the design's tally undercounts** | it names 35 occurrences; the tree has 37, because `wm.lisp:129` and `:562` are prose the design requires changed but its count omits | run the census, never the arithmetic |
+| **the design's tally undercounts** | it names 35 occurrences; the tree has 37, because `wm.lisp:129` and `wm.lisp:562` are prose the design requires changed but its count omits | run the census, never the arithmetic |
 | the facade list is edited twice | the pre-flight fix and the rename land in one hunk | pre-flight committed first, so `VA-2`'s normalised diff is spelling only |
 | scope creep | a worker adds `showing-cell` or a guard "while it is there" | `EX-4`; PHASE-02 owns the resolver |
 | README prose rewritten | more than the two named lines move | EX-5 |
@@ -186,17 +186,17 @@ diff, run by the seat, not reported by a child.
 Touches `src/wm/context.lisp` (the definition and its docstring),
 `src/packages.lisp` (two exports), `t/layers.lisp` (`*facade-exports*`),
 `t/context.lisp` (the six two-cell tests). Read `design.md:138-186` (body,
-docstring, cost, thread, what NIL means), `:475-488` (the six rows),
-`:509-517` (the census and what no test can catch).
+docstring, cost, thread, what NIL means), `:479-492` (the six rows),
+`:513-521` (the census and what no test can catch).
 
 | risk | how it shows up | what catches it |
 |---|---|---|
-| the body written as the first of `window-cells` | the design rejects it by name (`:155-158`): another context's cell can come first | EX-1 / `VA-3` |
+| the body written as the first of `window-cells` | the design rejects it by name (`:157-160`): another context's cell can come first | EX-1 / `VA-3` |
 | a `publish-state` caution added to the docstring | the design says the resolver carries none | EX-1's last clause |
 | the facade list not updated | suite reddens "unexpected ORRERY exports" — the baseline's exact failure | EX-2 |
 | six rows collapse into a one-context fixture | every row passes and none is about two cells | EX-3; every row also asserts `presented-cell` unchanged in the same state |
 | the higher-layer rule implemented | a stack this slice does not have | EX-1: state it in the docstring, build it in IMP-114 |
-| EN-2's wording sends a worker looking for a fixture that lives elsewhere | the helper is `contexts-wm`, `t/fixtures/wm.lisp:168`; `t/context.lisp` uses it (`:713`, `:765`, `:806`) | the seat's reading; nothing to re-plan |
+| EN-2's wording sends a worker looking for a fixture that lives elsewhere | the helper is `contexts-wm`, `t/fixtures/wm.lisp:168`; `t/context.lisp` uses it (`t/context.lisp:713`, `t/context.lisp:765`, `t/context.lisp:806`) | the seat's reading; nothing to re-plan |
 
 Ends green: `just gate`. Seat checkpoint: the definition and docstring read
 clause by clause against the design's block.
@@ -208,16 +208,16 @@ focus — `float-focused-p`, `edit-focused-window`, `focus-in-layer-order`,
 `focus-last`, `swap-last`, `focus-other-layer`, `toggle-zoom`, `focus` — plus
 `group`'s new call and the two helpers that take the cell, `focused-neighbour`
 and `float-focused-p`. Read `design.md:248-272` (the rows and their lines),
-`:361-390` (resolve once, the NIL table), `:425-444` (the two helpers and their
-callers), `:347-357` (two cells in one command).
+`:365-394` (resolve once, the NIL table), `:429-448` (the two helpers and their
+callers), `:351-361` (two cells in one command).
 
 | risk | how it shows up | what catches it |
 |---|---|---|
 | a guard dropped while another is added | the site acts on a NIL cell | `VA-1` reads each site; `VA-2` returns exactly `carry-item`'s line |
 | `float-focused-p` made to refuse | RV-117 F-4 was precisely this contradiction | EX-1 / EX-4: it answers NIL, its caller takes the tile path |
 | the six callers that pass no cell are given one | a helper widened for no reader | `VA-4` counts: `edit-focused-window` passes one, six callers do not (`design.md:436-444`) |
-| `group`'s double resolve "optimised" | `edit-focused-window` widened for one caller | design `:167`; EX-4 |
-| the history sites left unguarded because two survive a NIL | `focus-other-layer` dereferences `cell-tree` and `cell-floating` and would not | design `:409-421`; one uniform guard |
+| `group`'s double resolve "optimised" | `edit-focused-window` widened for one caller | design `:169`; EX-4 |
+| the history sites left unguarded because two survive a NIL | `focus-other-layer` dereferences `cell-tree` and `cell-floating` and would not | design `:413-425`; one uniform guard |
 | `focused-neighbour` takes the cell but does not pass it to `fresh-plan` | the neighbour comes from the presented cell — invisible today | EX-5 |
 | membership re-tested at the site | two tests where the design wants one | EX-2 / `VA-2` |
 | `split` or `carry-item` touched | they ask `presented-cell` and stay | EX-6 |
@@ -228,7 +228,7 @@ Ends green: `just gate`.
 
 Touches `src/wm/seat.lisp:104` (`click-focus`), `edit-float-box` in
 `src/commands/commands.lisp:431`, and one new test in `t/commands.lisp`. Read
-`design.md:283-290`, the `:431` row, and `:489-508` (the two guards testable
+`design.md:283-290`, the `:435` row, and `:493-512` (the two guards testable
 today) — this is the slice's one behaviour change.
 
 | risk | how it shows up | what catches it |
@@ -238,16 +238,16 @@ today) — this is the slice's one behaviour change.
 | the assertions name the wrong box | `equalp` on `floating-box` of the presented cell; `eq` on its tree and floating list; focus and hint unchanged | EX-3 |
 | a command-level claim creeps into the notes | no command reaches this branch today (its two callers sit under `float-focused-p`) | EX-5 |
 | `t/seat.lisp` altered | the existing refusal test is the regression anchor | `VA-3`: `jj diff t/seat.lisp` empty |
-| `click-focus` keeps its hand-written membership test beside the resolver | two tests, one of them the resolver's | EX-1; design `:392-396` |
+| `click-focus` keeps its hand-written membership test beside the resolver | two tests, one of them the resolver's | EX-1; design `:396-400` |
 
 Ends green: `just gate`, `just integration`. Seat checkpoint: the red replay.
 
 ## PHASE-05 — closure (the seat)
 
 No worker. The census over five documents, `SPEC-001`'s two occurrences renamed
-through `doctrine spec edit` and a revision landed beside the phase,
+through a revision (REV-026) landed beside the phase,
 `doctrine spec validate SPEC-001`, the config read back, `just gate` and
-`just perturb`. Read `design.md:509-537`, `:541-573`, and the plan's PHASE-05.
+`just perturb`. Read `design.md:509-537`, `:545-579`, and the plan's PHASE-05.
 
 | risk | how it shows up | what catches it |
 |---|---|---|

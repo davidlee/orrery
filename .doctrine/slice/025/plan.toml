@@ -150,6 +150,7 @@ verification = [
   { id = "VA-1", expects = "The census is run case-insensitively over all five documents — `src/`, `t/`, `README.md`, the spec and `~/.config/orrery/init.lisp` — and returns nothing." },
   { id = "VA-2", expects = "`doctrine spec validate SPEC-001` is green, `just gate` is green, and `just perturb` is green over both suites." },
   { id = "VA-3", expects = "The phase notes are read back: the census command and its empty result, the five defaulted reads with `focused-neighbour`'s named as removed, the config read-back and the follow-ups CHR-032 and CHR-033." },
+  { id = "VA-4", expects = "EN-2's named verb is a variance, not a procedure: `doctrine spec edit` edits only a requirement's descent/parent scalars and cannot rewrite prose, so the REQ-027 rename landed through a revision (REV-026) beside the phase. Recorded after the phase ran (RV-118 F-3), and the design says so at its file table and its SPEC-001 note." },
 ]
 specs        = []
 requirements = []

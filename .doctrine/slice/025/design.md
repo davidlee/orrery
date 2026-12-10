@@ -146,14 +146,16 @@ search over cells, which is ambiguous while one window may be a member of two
 contexts. A NIL window answers NIL. NIL means the caller does nothing. When
 several cells are presented the higher layer wins (RFC-003 §2.4); the stack that
 decides it is IMP-114's, and the single PRESENTED-CELL read becomes a walk over
-it then."
+it then. Called on another thread while the WM runs, it signals the error
+PRESENTED-CELL raises — the same guard, taken before the membership test — and
+names CALL-IN-WM."
   (let ((cell (presented-cell wm)))
     (when (cell-holds-window-p cell window) cell)))
 ```
 
 Beside `presented-cell`, exported from the same two packages.
 
-`window-cells` (`src/wm/context.lisp:104`) already answers which cells hold
+`window-cells` (`src/wm/context.lisp:118`) already answers which cells hold
 a window, most recently used first. It is not the resolver: its first
 element is another context's cell whenever the presented one does not hold
 the window, and the NIL answer is the contract.
@@ -167,8 +169,10 @@ resolves a subject passes that cell on: the two helpers that also need it,
 command resolves twice, and keeps doing so: `group` resolves the focus's cell
 for `focused-neighbour` and again inside `edit-focused-window`, which takes no
 cell and is not widened for one caller. `swap-last` reads the presented cell's
-history for `previous-window` and then lets `edit-focused-window` resolve the
-focus's cell — two different questions, not one asked twice.
+history for `previous-window` — which window *this context* showed last — and
+then lets `edit-focused-window` resolve the cell that *shows* the focus. Two
+different questions: with one context presented their answers coincide, and that
+coincidence is what the split exists to retire, not evidence that they are one.
 
 `cell-holds-window-p` is documented safe in `publish-state` and in manage's
 cleanup, because its pending list is explicit (`src/wm/cell.lisp:168-176`), and
@@ -551,7 +555,9 @@ No new file. `showing-cell` joins `presented-cell` in `src/wm/context.lisp`.
 | `src/wm/drag.lisp` | 2 renames — the staleness guards |
 | `src/packages.lisp` | 2 exports renamed, 2 added for `showing-cell`, and 1 docstring example |
 | `README.md` | 2 occurrences of the symbol (`:671`, `:699`), renamed with it |
-| `.doctrine/spec/tech/001/spec-001.md` | 2 occurrences of the symbol (`:23`, `:104`), renamed with it through a spec revision (`doctrine spec edit`) landed beside the phase, not by it |
+| `.doctrine/spec/tech/001/spec-001.md` | 2 occurrences of the symbol (`:23`, `:104`), renamed with it through a spec revision (REV-026: `revision new` → `change add --action modify --target REQ-027` → `approve` → `apply`) landed beside the phase, not by it; `doctrine spec edit` edits only a requirement's descent/parent scalars and cannot rewrite prose |
+| `.doctrine/requirement/027/requirement-027.toml` | one occurrence of the symbol (`:17`), renamed with it by the same revision |
+| `scripts/perturb-defaults.lisp` | PHASE-05/EX-4 (`ISS-034`): every suite runs before the verdict, so POL-002's integration half is collectable |
 | `t/` — 24 files | the symbol's occurrences change spelling; `t/context.lisp` and `t/commands.lisp` gain the resolver's two-cell tests and the `edit-float-box` refusal; `t/seat.lisp`'s existing refusal test is left as it is |
 | `~/.config/orrery/init.lisp:29` | one occurrence and the docstring wording beside it. The phase that lands the rename makes the change and reports it; the config is the user's, and nothing else in it changes |
 
@@ -596,7 +602,7 @@ the table gives.
 - **SPEC-001** — the tech spec's account of the cell API names the symbol twice
   (`:23`, `:104`). Both are renamed with it, on the revision surface rather than
   in the phase: `.doctrine/**` is outside a worker's landing scope, so the path
-  stays out of the selector set and the rename lands through `doctrine spec edit`
+  stays out of the selector set and the rename lands through a revision (REV-026)
   beside the phase. The spec is otherwise unchanged, because `showing-cell`'s
   contract is DEC-245's and not the spec's.
 - **POL-001, POL-002, STD-001, STD-002, STD-003** — as *Verification* states.

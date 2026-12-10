@@ -133,14 +133,16 @@ search over cells, which is ambiguous while one window may be a member of two
 contexts. A NIL window answers NIL. NIL means the caller does nothing. When
 several cells are presented the higher layer wins (RFC-003 §2.4); the stack that
 decides it is IMP-114's, and the single PRESENTED-CELL read becomes a walk over
-it then."
+it then. Called on another thread while the WM runs, it signals the error
+PRESENTED-CELL raises — the same guard, taken before the membership test — and
+names CALL-IN-WM."
   (let ((cell (presented-cell wm)))
     (when (cell-holds-window-p cell window) cell)))
 '''
 satisfied_by = ["PHASE-02/EX-1"]
 how = "Definition, docstring and body transcribed clause by clause, including the higher-layer rule that belongs to the stack IMP-114 will supply."
 verdict = "proportionate"
-note = "PHASE-02/EX-1's last clause is unmet as landed: design.md:175-177 requires the docstring to carry the WM-thread note, and neither the design block nor the docstring carries that sentence. The guard itself is true and pinned (t/cell.lisp:267), so this row's quote is what the block says, not what :175-177 asks for. Repair is a design amendment awaiting the user (RV-118 F-2)."
+note = "Met after the reconcile amendment (user assent, 2026-12-11): PHASE-02/EX-1's last clause needs the docstring to carry the WM-thread note, which design.md:180-181 asserts and the block did not have. The block now carries \"Called on another thread while the WM runs, it signals the error PRESENTED-CELL raises — the same guard, taken before the membership test — and names CALL-IN-WM.\" and src/wm/context.lisp mirrors it, so the quote above is complete as the design states it. As landed, before the amendment, the clause was unmet (RV-118 F-2)."
 
 [[commitment]]
 id = "C-08"
@@ -416,7 +418,7 @@ quote = '''
 satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
 how = "EX-4 runs the lint and the perturbation run; EX-3 keeps the config edit outside the suite and reports it."
 verdict = "proportionate"
-note = "The gate list is quoted as extracted and names three of the design's five bullets (design.md:528-535). STD-002 governs the phase's tests; STD-003 governs fixtures, and it is live — float-elsewhere-wm (t/commands.lisp:1840) is suite-local rather than in t/fixtures/, which the design says it expects. Neither is falsified. (RV-118 F-7)"
+note = "The gate list is quoted as extracted and names three of the design's five bullets (design.md:532-539). STD-002 governs the phase's tests; STD-003 governs fixtures, and it is live — float-elsewhere-wm (t/commands.lisp:1840) is suite-local rather than in t/fixtures/, which the design says it expects. Neither is falsified. (RV-118 F-7)"
 
 # ---------------------------------------------------------------------------
 # sec-06 — Code and governance impact

@@ -105,7 +105,7 @@ and running it earlier would only re-run it.
   a cell, the honest answer is to pass it, not to widen the helper again.
 - **The config edit is reported, not proved.** STD-001 forbids a test reading
   the user's config, so PHASE-01's `EX-6` (the edit, in the phase that lands the
-  rename, as `design.md:559` says) and PHASE-05's `EX-3` (the read-back) are
+  rename, as the design's file table says) and PHASE-05's `EX-3` (the read-back) are
   human-visible reports rather than gates. That is the only obligation in the
   plan that no instrument checks.
 - **The symbol prints uppercase.** `CURRENT-CELL` survives a lowercase sweep at
@@ -118,10 +118,10 @@ and running it earlier would only re-run it.
   phase that adds an export must name it there or `just gate` reddens with
   "unexpected ORRERY exports". PHASE-02 carries that edit. The repo has been
   bitten by this before (review-049, review-053, review-083).
-- **One stale citation the plan inherits.** `design.md:156` cites `window-cells`
-  at `src/wm/context.lisp:104`; the `defun` is at `:105`. The design is locked,
-  so this is recorded for reconcile rather than edited now; no exit criterion
-  depends on it.
+- **One stale citation the plan inherited, now corrected.** The design cited
+  `window-cells` at `src/wm/context.lisp:104`; the resolver this slice inserted
+  above it moved the `defun` to `:118`. Corrected at reconcile, with the other
+  design prose (RV-118 F-6's neighbourhood); no exit criterion depended on it.
 
 ## A note on the `VT` rows that name source files
 

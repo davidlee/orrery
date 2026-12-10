@@ -36,11 +36,12 @@ fresh-as-of: 2026-12-11 · PHASE-05 closed on the user's decision (a)
 - **`contexts-wm` cannot build a float.** Its `cell-spec` makes trees only; a
   context spec passed straight to `make-test-wm` accepts `:floating`, `:plan`
   and `:name`.
-- **The design contradicts itself on `showing-cell`'s thread note.**
-  `design.md:175-176` says the block carries "only the WM-thread note"; the block
-  at `:141-151` has no such sentence, and `:179-181` establishes the fact it
-  would state. The source follows the block. Fixing it needs a design amendment,
-  which needs the user.
+- **The design contradicted itself on `showing-cell`'s thread note.** `:180-181`
+  says the block carries "only the WM-thread note"; the block had no such
+  sentence, while `:183-185` established the fact it would state, and the source
+  followed the block. **Amended at reconcile** on the user's assent: the block's
+  docstring now carries the sentence and `src/wm/context.lisp` mirrors it, so
+  PHASE-02/EX-1's last clause is met (RV-118 F-2).
 - **Tautology watch.** `(is (eq (context-cell (current-context wm))
   (presented-cell wm)))` is `presented-cell`'s own definition; a test that asserts
   it cannot fail. Design row 6's second column is definitional for the same
@@ -76,7 +77,7 @@ fresh-as-of: 2026-12-11 · PHASE-05 closed on the user's decision (a)
   `src/wm/context.lisp`. Design run is `locked` at revision 63; RV-115 is already
   stale and would need a fresh pass over the change. Until then the docstring is
   the design's verbatim text and the guard is proved by test rather than stated.
-- Design row 6 of the resolver table (`design.md:486`) is met by the contrast
+- Design row 6 of the resolver table ("`presented-cell` in every case above") is met by the contrast
   assertion, not the identity: an oracle should re-read this at close.
 - **A gate waiver is the user's.** Put to them on 2026-12-11 as (a) fix or (b)
   close red-and-named; they chose **(a)**, so `ISS-033` and `ISS-034` are fixed
@@ -86,11 +87,13 @@ fresh-as-of: 2026-12-11 · PHASE-05 closed on the user's decision (a)
   reading a log after a red. Nothing in this slice covers `scripts/`.
 - `unit: 5.5 s, over its 5 s budget` — the suite's timing note is near its budget;
   the new tests spend some of it.
-- **A second design amendment, same act.** `design.md:169-171` says `swap-last`'s
+- **A second design amendment, same act.** `design.md:172-175` said `swap-last`'s
   two resolutions are "two different questions". After PHASE-03 they are one
   question asked twice (the site resolves the focus's cell; `edit-focused-window`
   resolves it again), which the design tolerates for `group` in the sentence
-  before. Prose only; no code changes. The phase sheet records the contradiction.
+  before. **Amended at reconcile** on the user's assent: the paragraph now says
+  the answers coincide while one context is shown and that the split retires the
+  coincidence (RV-118 F-1). Prose only; no code changes.
 - **Neutrality of PHASE-03's renames rests on unreachability.** `focus-last`,
   `swap-last`, `focus-other-layer` and `toggle-zoom` now stop on a NIL cell where
   they previously proceeded with the presented cell. The reviewer traced every

@@ -208,3 +208,35 @@ Plan acts, not a reconcile surface:
 ### Verification after the writes
 
 `just lint` 0 warnings; `just test` 12553/12553, 0 fail, exit 0.
+
+### Amendments applied (user assent, 2026-12-11)
+
+Put to the user as amendments 1-4 plus two plan records; their reply was
+"agreed", and this section is the account of that act.
+
+- **F-1** `design.md:171-175` — `swap-last`'s paragraph now asks "which window
+  *this context* showed last" and "the cell that *shows* the focus", and says the
+  answers coincide while one context is presented, which is the coincidence the
+  split retires.
+- **F-2** `design.md:149-151` and `src/wm/context.lisp:68-70` — the block's
+  docstring and the code carry the WM-thread sentence ("the same guard, taken
+  before the membership test — and names CALL-IN-WM"), so `:180-181`'s
+  "only the WM-thread note" is true of the block. PHASE-02/EX-1's last clause is
+  met, and `commitment-ledger.toml`'s C-07 quote follows the block.
+- **F-3** `design.md:558` and `:605` — the verb is the revision chain (REV-026),
+  not `doctrine spec edit`, with the reason. PHASE-05 gains an appended `VA-4`
+  recording that `EN-2` named a verb that cannot do the job.
+- **F-6** `design.md:559-560` — the file table gains
+  `.doctrine/requirement/027/requirement-027.toml` and
+  `scripts/perturb-defaults.lisp`. The `window-cells` citation is corrected to
+  `src/wm/context.lisp:118` (the resolver this slice inserted moved the `defun`),
+  which `plan.md` had recorded for reconcile rather than edited under the lock.
+
+`doctrine design adopt` refuses a locked run and names the policy instead: "at
+reconcile, edit design.md directly and do not adopt". The run stays at revision
+63 with the document amended; PHASE-02 and PHASE-05's progress logs carry the
+same account.
+
+Line citations in `notes.md`, `plan.md` and `orchestration.md` that pointed into
+the amended regions were re-mapped, and two ambiguous ones were given their file
+(`plan.md:151`, `wm.lisp:562`, `t/context.lisp:713/765/806`).
