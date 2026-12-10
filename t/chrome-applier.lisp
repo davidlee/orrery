@@ -996,22 +996,20 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
       (release-real-buffers (held-buffer live)))))
 
 (test raise-follows-the-desired-chrome-order
-  ;; the bars, then the rings, then the outline strips: the screen items are
-  ;; raised in that order, so a ring band a bar abuts paints over that bar
-  ;; (DEC-242). The bars' ids, "m" then "b", sort
-  ;; opposite to plan order, so a raise that sorts by key fails. A bar with no
-  ;; live surface (its create failed) is skipped. The order is RAISE-OPERATIONS',
-  ;; sent one operation at a time.
+  ;; Unfocused tiled rings sit below the bars, and the focused ring sits
+  ;; above them. Bars keep plan order. The missing bar's node is skipped.
   (let* ((wm (chrome-test-wm))
-         (desired (list (ring-item 'a) (bar-item :n "m") (bar-item :n "lost")
+         (desired (list (ring-item 'a) (ring-item 'b) (bar-item :n "m") (bar-item :n "lost")
                         (bar-item :n "b") (selection-item :edge :top)
                         (selection-item :edge :left)))
-         (operations (raise-operations (make-plan) desired nil)))
-    (loop for (key node) in '(((:ring a :top) :ring) ((:bar "m") :bar-m)
+         (operations (raise-operations (make-plan) desired 'b)))
+    (loop for (key node) in '(((:ring a :top) :unfocused-ring) ((:ring b :top) :focused-ring)
+                              ((:bar "m") :bar-m)
                               ((:bar "b") :bar-b) ((:selection :top) :strip-top)
                               ((:selection :left) :strip-left))
           do (setf (gethash key (wm-chrome wm)) (make-chrome-surface :node node)))
-    (is (equal '((:place-top :bar-m) (:place-top :bar-b) (:place-top :ring)
+    (is (equal '((:place-top :unfocused-ring) (:place-top :bar-m)
+                 (:place-top :bar-b) (:place-top :focused-ring)
                  (:place-top :strip-top) (:place-top :strip-left))
                (requests-sent *render-requests*
                               (lambda ()

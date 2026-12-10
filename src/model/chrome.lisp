@@ -427,36 +427,61 @@ it shows only when its placement does, and its item is that rect."
                                                  (placement-rect placement)
                                                  bars))))
 
-(defun window-tile-rect (window rect style bars)
-  "The tile of WINDOW placed at RECT: its own bar's published tile bounds when
-BARS has one for it, else RECT grown back through the leaf step. The room the
-window's shadow may fill."
-  (let ((own (window-bar window bars)))
-    (if own
-        (bar-bounds (placed-bar-bar own))
+(defun shared-title-bar (plan window rect bars)
+  "The shown shared tab bar that directly titles WINDOW's full pane RECT."
+  (find-if (lambda (placed)
+             (let ((bar (placed-bar-bar placed)))
+               (when (eq :tab (bar-kind bar))
+                 (let* ((entry (bar-entry plan bar))
+                        (active (and entry (container-entry-active entry)))
+                        (reserve (bar-reserve bar)))
+                   (and active (eq window (child-item active))
+                        (equalp rect (round-rect (container-entry-content entry)))
+                        (rect-below-reserve-p rect reserve)
+                        (equal (placed-bar-box placed) (rect-box reserve)))))))
+           bars))
+
+(defun frame-bar (plan window rect bars)
+  "WINDOW's own title or folded strip, or the shared tab bar of its full pane."
+  (or (window-bar window bars)
+      (when (eq :tiled (plan-layer plan window))
+        (shared-title-bar plan window rect bars))))
+
+(defun window-tile-rect (plan window rect style bars)
+  "The tile of WINDOW placed at RECT. A title, folded strip or shared tab bar
+gives its tile directly. Otherwise grow the client rect back through the leaf
+step to find the room the shadow can fill."
+  (let ((bar (frame-bar plan window rect bars)))
+    (if bar
+        (bar-bounds (placed-bar-bar bar))
         (leaf-outset rect style))))
 
 (defun ring-strips (plan focused bars)
-  "The rings of PLAN's shown items, including a folded window's visible strip.
-The focused tiled item keeps its whole frame, over bars and other tiled rings.
-The rest still give way to containing bars. An unfocused tiled ring leaves
-every pixel inside the focused item to the focused client and its border."
+  "Frame each shown item of PLAN, including folded strips and shared tab panes.
+An unfocused tiled ring leaves the focused item clear. Upper bars can cut the
+rings that give way, and the focused tiled frame paints over those bars."
   (let* ((style (plan-style plan))
-         (items (and style (plan-item-rects plan bars)))
-         (focus-rect (cdr (assoc focused items :test #'eq)))
+         (items (and style
+                     (loop for (window . rect) in (plan-item-rects plan bars)
+                           for bar = (frame-bar plan window rect bars)
+                           collect (list window
+                                         (if bar
+                                             (bar-bounds (placed-bar-bar bar))
+                                             rect)
+                                         bar))))
+         (focus-rect (second (assoc focused items :test #'eq)))
          (focus-box (and focus-rect (rect-box focus-rect))))
-    (loop for (window . rect) in items
+    (loop for (window rect bar) in items
           for focused-p = (eq window focused)
           for tiled-p = (eq :tiled (plan-layer plan window))
-          for own-bar = (window-bar window bars)
           unless (eq :fullscreen (plan-zoom-of plan window))
             append (window-ring-strips
                     window rect style focused-p
                     (unless (and focused-p tiled-p)
                       (giving-way-edge window (rect-y rect)
-                                       (remove own-bar bars :test #'eq)))
+                                       (remove bar bars :test #'eq)))
                     :protect-box (and tiled-p (not focused-p) focus-box)
-                    :bar-cut (and own-bar (placed-bar-box own-bar))))))
+                    :bar-cut (and bar (placed-bar-box bar))))))
 
 ;;; Shadows. A window casts a shadow down and to the right, so that it reads as
 ;;; lying above what is beneath it: a float above the tiles even when its rings
@@ -543,7 +568,7 @@ under any zoom every other entry is hidden, so no window casts one."
                 append (window-shadow-strips
                         window rect style size-of
                         :bounds (unless floating-p
-                                  (rect-box (window-tile-rect window rect style
+                                  (rect-box (window-tile-rect plan window rect style
                                                               bars)))
                         :cuts (unless floating-p bar-boxes)))))))
 
@@ -551,22 +576,16 @@ under any zoom every other entry is hidden, so no window casts one."
 ;;; the whole of its width; its edge is a 1px border drawn after them.
 
 (defun border-steps (width height colour &key (bottom-p t) (right-p t))
-  "The :fill steps of a 1px border drawn inside a box WIDTH by HEIGHT, in bar
-coordinates, in COLOUR: the top row and a column down the left, then the bottom
-row and the right column unless BOTTOM-P or RIGHT-P is nil. Those two are the
-edges a bar leaves to the bar that follows it: boxes are half open, so two
-abutting bars would otherwise draw two rows, and the bar that starts the seam
-draws the one line it is. One step, filling the box, when a side is one pixel
-or less; nothing when the box has no area or COLOUR is transparent."
-  (when (and (plusp width) (plusp height) (opaque-p colour))
-    (if (or (<= width 2) (<= height 2))
-        (fill-steps (list 0 0 width height) colour)
-        (append (fill-steps (list 0 0 width 1) colour)
-                (fill-steps (list 0 1 1 (- height 2)) colour)
-                (when bottom-p
-                  (fill-steps (list 0 (1- height) width 1) colour))
-                (when right-p
-                  (fill-steps (list (1- width) 1 1 (- height 2)) colour))))))
+  "A 1px border inside the bar. A bar that follows below or to the right
+supplies the shared line. The side columns still reach the last row when
+the bottom line belongs to the bar below."
+  (let ((side-height (- height (if bottom-p 2 1))))
+    (append (fill-steps (list 0 0 width 1) colour (list 0 0 width height))
+            (fill-steps (list 0 1 1 side-height) colour (list 0 0 width height))
+            (when (and bottom-p (< 1 height))
+              (fill-steps (list 0 (1- height) width 1) colour))
+            (when (and right-p (< 1 width))
+              (fill-steps (list (1- width) 1 1 side-height) colour)))))
 
 (defun tab-spans (width count)
   "The (start . end) columns of COUNT tabs sharing WIDTH: tab k spans
@@ -876,32 +895,32 @@ lets a folded strip take a press; without it no bar does."
 ;;; The stack
 
 (defun raise-operations (plan desired focused)
-  "Operations raising what a render shows, bottom to top: (:top FOCUSED) when
-FOCUSED has a visible entry in PLAN and its layer is :tiled; then
-\(:raise-chrome key) per :bar item of DESIRED, in DESIRED's order; then
-\(:raise-chrome key) per :ring item, with the focused tiled ring above the
-other tiled rings and the float rings above them. Each ring paints over the
-bars (DEC-242). Then (:top window) per visible float of PLAN, in plan
-order; then (:raise-chrome key) per :selection and :swap item of DESIRED, in
-its order. Shadows are never raised: a decoration below its window moves with
-it, and nothing is painted over a shadow that a bar would hide."
-  (flet ((raised (kinds)
+  "Raise the focused tile, its neighbours' unfocused tiled rings, the bars,
+the focused tiled ring, the floating rings, the floats and the interaction
+outlines. This lets the bars own their seams under unfocused rings while the
+focus ring can overlay neighbouring bars."
+  (flet ((raised (kinds &optional (keep #'identity))
            (loop for item in desired
                  for key = (chrome-item-key item)
-                 when (member (chrome-key-kind key) kinds)
-                   collect (list :raise-chrome key))))
+                 when (and (member (chrome-key-kind key) kinds) (funcall keep key))
+                   collect (list :raise-chrome key)))
+         (floating-ring-p (key)
+           (eq :floating (plan-layer plan (chrome-key-window key)))))
     (let ((placed (and focused (plan-placement plan focused))))
       (append (when (and placed
                          (placement-visible-p placed)
                          (eq :tiled (plan-layer plan focused)))
                 (list (list :top focused)))
+              (raised '(:ring)
+                      (lambda (key)
+                        (and (not (eq focused (chrome-key-window key)))
+                             (not (floating-ring-p key)))))
               (raised '(:bar))
-              (stable-sort (raised '(:ring)) #'<
-                           :key (lambda (operation)
-                                  (let ((window (chrome-key-window (second operation))))
-                                    (cond ((eq :floating (plan-layer plan window)) 2)
-                                          ((eq window focused) 1)
-                                          (t 0)))))
+              (raised '(:ring)
+                      (lambda (key)
+                        (and (eq focused (chrome-key-window key))
+                             (not (floating-ring-p key)))))
+              (raised '(:ring) #'floating-ring-p)
               (loop for (window . entry) in (plan-windows plan)
                     when (and (placement-visible-p entry)
                               (eq :floating (plan-layer plan window)))

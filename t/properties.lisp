@@ -2718,13 +2718,13 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
     (list (rect-width rect) (rect-height rect))))
 
 (test a-tab-switch-under-a-camera-proposes-no-new-size
-  ;; the group's tile is wide enough that the camera follows it (329 left, see
+  ;; the group's tile is wide enough that the camera follows it (336 left, see
   ;; *STRIP*), and c and d hold that one tile: switching between them moves
   ;; neither the camera nor a window's size, and the hidden tab keeps the
   ;; visible tab's extent
   (let* ((c-plan (show-camera (strip-plan *strip* '(c d)) (camera-at 0)))
          (d-plan (show-camera (strip-plan *strip* '(d c)) (camera-at 0))))
-    (is (equalp (camera-at 329) (plan-camera c-plan))
+    (is (equalp (camera-at 336) (plan-camera c-plan))
         "fixture: the camera did not follow the group's tile")
     (is (equalp (plan-camera c-plan) (plan-camera d-plan))
         "the tab switch moved the camera")

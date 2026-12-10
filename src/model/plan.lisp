@@ -301,11 +301,9 @@ before (top, left) or after (right, bottom), plus the reserved ring width."
 (defun leaf-placement (rect visible-p style &key barred-p)
   "The placement of a window given its tile RECT: rounded by round-rect, then
 inset by LEAF-INSETS, whole pixels (the floor share left and top, the ceiling
-share right and bottom). A BARRED-P window has its own bar on RECT's top edge,
-and a bar already separates it from its neighbours, so its placement is the
-tile: no gap and no reserved ring is taken from it, and its client fills what
-its bar leaves. Visible when VISIBLE-P and the result has area; a hidden
-placement keeps the inset rect."
+share right and bottom). A BARRED-P window has a title or shared tab bar, so
+its client fills the whole tile left by the bar. The client is visible when
+VISIBLE-P and its placement has area. A hidden client keeps the same rect."
   (let* ((rounded (round-rect rect))
          (inset (if barred-p
                     rounded
@@ -444,6 +442,12 @@ unshown, and not when the request folds it into a strip, which hides the child
 whatever it would have shown. One rule for the leaf step and the nested run."
   (and visible-p (not (strip-request-p request))))
 
+(defun rect-below-reserve-p (rect reserve)
+  "Whether RECT abuts RESERVE below it and they have the same horizontal span."
+  (and (= (rect-x rect) (rect-x reserve))
+       (= (rect-width rect) (rect-width reserve))
+       (= (rect-y rect) (+ (rect-y reserve) (rect-height reserve)))))
+
 (defun item-entries (item rect visible-p history style)
   "The plan entries ITEM contributes when laid out in RECT. Answers (values
 WINDOW-ENTRIES CONTAINER-ENTRIES BARS). A window gives one entry, (item .
@@ -468,13 +472,15 @@ published only while the container itself is. Signals invalid-placements when
 a rule's or a reserve's result cannot be used."
   (let ((windows '())
         (containers '()))
-    (labels ((visit (item rect visible-p active-p request)
+    (labels ((visit (item rect visible-p active-p request &optional shared-title)
                ;; (values the bar ITEM's placement asks for, the bars inside it)
                (if (container-p item)
                    (visit-container item rect visible-p active-p request)
-                   (visit-window item rect visible-p active-p request)))
-             (visit-window (window rect visible-p active-p request)
-               ;; the window's entry, and the bar its placement asks for
+                   (visit-window item rect visible-p active-p request
+                                 shared-title)))
+             (visit-window (window rect visible-p active-p request shared-title)
+               ;; the window's entry, and the bar its placement asks for;
+               ;; SHARED-TITLE says a shared tab bar directly titles the window
                (let ((tile (round-rect rect)))
                  (multiple-value-bind (reserve content)
                      (request-reserve request tile)
@@ -483,7 +489,7 @@ a rule's or a reserve's result cannot be used."
                                                (content-visible-p visible-p
                                                                   request)
                                                style
-                                               :barred-p (not (null reserve))))
+                                               :barred-p (or reserve shared-title)))
                          windows)
                    (values (and visible-p reserve
                                 (bar (bar-request-kind request) window
@@ -515,6 +521,11 @@ a rule's or a reserve's result cannot be used."
                                   ;; a shared tab row titles its active child
                                   (shared-p (and inner-visible reserve
                                                  (has-area-p reserve)))
+                                  (rounded-layout (round-rect layout-rect))
+                                  (shared-content-p
+                                    (and reserve (has-area-p reserve)
+                                         (rect-below-reserve-p
+                                          rounded-layout (round-rect reserve))))
                                   (child-bars '())
                                   (inside-bars '()))
                              (loop for child in (container-children container)
@@ -535,7 +546,12 @@ a rule's or a reserve's result cannot be used."
                                           (visit (child-item child)
                                                  (placement-rect placed)
                                                  child-visible (eq child active)
-                                                 child-request)
+                                                 child-request
+                                                 (and shared-content-p
+                                                      (null child-request)
+                                                      (equalp rounded-layout
+                                                              (round-rect
+                                                               (placement-rect placed)))))
                                         (when child-bar (push child-bar child-bars))
                                         (push inside inside-bars)))
                              (values
