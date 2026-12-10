@@ -90,17 +90,26 @@ changed."
                  (when (equalp old new) (error \"Perturbing ~0@*~A changed nothing.\")))"
           variable form))
 
+(defparameter *suites* '(:unit :integration)
+  "The suites a child runs, fast first, so a diagnosis reads top-down.")
+
 (defun child-forms (perturbations)
   "The --eval strings of a child that makes PERTURBATIONS, (NAME VARIABLE FORM)
-entries, and runs both suites."
+entries, and runs every suite in *SUITES*, quitting non-zero if any failed.
+
+The suites go through MAPCAR inside EVERY: every over the suite list itself
+would stop at the first failing suite, and the integration run behind a red unit
+suite then never happens without the transcript saying so (ISS-034). A perturbed
+run has to report on both, or POL-002's evidence is half collected whenever a
+slice ends on a known red."
   (append *load-forms*
           (loop for (nil variable form) in perturbations
                 collect (perturbation-form variable form))
-          (list "(uiop:quit (if (every (lambda (suite)
-                                (handler-case (progn (orrery/tests:run-suite suite) t)
-                                  (error (condition) (format t \"~&~A~%\" condition) nil)))
-                              '(:unit :integration))
-                       0 1))")))
+          (list (concatenate 'string
+                  "(uiop:quit (if (every #'identity (mapcar (lambda (suite) "
+                  "(handler-case (progn (orrery/tests:run-suite suite) t) "
+                  "(error (condition) (format t \"~&~A~%\" condition) nil))"
+                  ") '" (prin1-to-string *suites*) ")) 0 1))"))))
 
 (defun log-file (name)
   "Where the child of perturbation NAME writes its output."
