@@ -283,6 +283,14 @@
 
 ;;; style-with
 
+(test bar-border-survives-style-with-and-rejects-an-invalid-colour
+  (let* ((style (make-style :bar-border "#123456"))
+         (copy (style-with style :inner-gap 7)))
+    (is (eql #x123456ff (style-bar-border style)))
+    (is (eql #x123456ff (style-bar-border copy)))
+    (signals error (make-style :bar-border "#bad"))
+    (signals error (style-with style :bar-border "#bad"))))
+
 (test style-with-no-changes-is-an-equal-style
   (let* ((style (test-style :inner-gap 3 :padding '(1 2 3 4)
                             :rings '((2 "#000000" "#ffffff")
