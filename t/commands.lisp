@@ -1837,6 +1837,42 @@ primary seat focusing f."
   "The rect WINDOW is placed at in WM's fresh plan, as (x y width height)."
   (window-form (fresh-plan wm) window))
 
+(defun float-elsewhere-wm (&optional (box '(0 0 1/3 1/3)))
+  "(values wm f): a WM whose presented context tiles nothing and whose second,
+unpresented context holds the float f in BOX. Nothing but that context holds f,
+so no presented cell shows it."
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a)
+                            :contexts (list (list :name "b" :floating (list (list f box)))))))
+      (register-windows wm a f)
+      (values (wm-with-output wm :out 800 600) f))))
+
+(test edit-float-box-on-a-window-another-context-holds-writes-nothing
+  ;; EDIT-FLOAT-BOX writes the box of the cell that shows WINDOW, and the cell
+  ;; that does is not the presented one. A cell holds no box (WM.LISP: a box
+  ;; belongs to the window), so writing through the presented cell would write
+  ;; f's own box with the wrong area and style, silently. Nothing may be written
+  ;; anywhere: design sec-04, "Resolve once, stop on NIL".
+  (multiple-value-bind (wm f) (float-elsewhere-wm)
+    (let* ((presented (presented-cell wm))
+           (elsewhere (second (context-cells wm)))
+           (seat (first (wm-seats wm)))
+           (box (floating-box elsewhere f))
+           (tree (cell-tree presented))
+           (floating (cell-floating presented))
+           (focus (seat-focus seat presented))
+           (hint (cell-hint presented))
+           (edits 0))
+      (is (member f (cell-windows elsewhere)) "fixture: an unpresented cell holds f")
+      (is (not (member f (cell-windows presented))) "fixture: the presented cell does not")
+      (run-command wm #'orrery.commands::edit-float-box f (lambda (&rest arguments) (incf edits) arguments))
+      (is (zerop edits) "the edit ran ~D time(s)" edits)
+      (is (equalp box (floating-box elsewhere f)) "f's box is unchanged")
+      (is (eq tree (cell-tree presented)) "the presented cell's tree came back")
+      (is (eq floating (cell-floating presented)) "the presented cell's floats came back")
+      (is (eq focus (seat-focus seat presented)) "the focus is unchanged")
+      (is (eq hint (cell-hint presented)) "the hint is unchanged"))))
+
 (test grow-right-widens-a-focused-floats-box-by-the-step-of-its-own-width
   (let ((*style* (bare-float-style))
         (*resize-step* 1/10))

@@ -433,11 +433,14 @@ fewer. Nothing when no master-stack is at or above the selection."
                            #'master-stack-container-p))
 
 (defun edit-float-box (window edit)
-  "Set WINDOW's float box in the current cell to (EDIT BOX AREA STYLE), BOX being
-the box the edit starts from: what a command that resizes or moves a float writes
-through."
-  (let ((cell (presented-cell)))
-    (write-float-box *wm* cell window (floating-box cell window) edit)))
+  "Set WINDOW's float box in the cell that shows it to (EDIT BOX AREA STYLE), BOX
+being the box the edit starts from: what a command that resizes or moves a float
+writes through. Nothing when no presented cell shows WINDOW: the box belongs to
+the window, so a cell that does not hold it would write the box with another
+cell's area and style."
+  (let ((cell (showing-cell window)))
+    (when cell
+      (write-float-box *wm* cell window (floating-box cell window) edit))))
 
 (defun stretch-float (window edge share)
   "Move EDGE (:left, :right, :top or :bottom) of WINDOW's float tile out by

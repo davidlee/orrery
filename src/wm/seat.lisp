@@ -99,10 +99,10 @@ TAKE-FOCUS."
   (take-focus seat cell window))
 
 (defun click-focus (seat window)
-  "Focus WINDOW for SEAT when the current cell holds it, tiled or floating, by
+  "Focus WINDOW for SEAT when a presented cell holds it, tiled or floating, by
 USER-FOCUS. Otherwise nothing (DEC-020)."
-  (let ((cell (presented-cell)))
-    (when (and (not (seat-removed-p seat)) (cell-holds-window-p cell window))
+  (let ((cell (showing-cell window)))
+    (when (and cell (not (seat-removed-p seat)))
       (user-focus seat cell window))))
 
 ;;; A press on a strip. River hit tests the frame it has on screen, so a press
