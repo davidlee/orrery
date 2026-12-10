@@ -12,7 +12,7 @@ after = []                      # slice→work soft sequence: { to, rank }
 
 [[selector]]
 selector = "src/commands/commands.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/**"
@@ -24,11 +24,128 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
 intent = "scope-relevant"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/arrangement.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/bindings.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/context-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drag-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/drag-session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layer-shell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/modes-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/pointer-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/properties.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restart-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/zoom-headless.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/zoom.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/pointer.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "README.md"
+intent = "design-target"
+note = "two occurrences of the symbol, renamed with it (RV-115 F-9)"
 
 [[relation]]
 label = "governed_by"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 247
+slug = "a-wrong-classification-is-caught-by-two-cell-behaviour-tests-and-the-census-the-table-is-a-record"
+title = "A wrong classification is caught by two-cell behaviour tests and the census; the table is a record, not a gate"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The slice's own risk: with one shown context every name answers the same cell, so a site classified wrongly passes every test, and design must say how a wrong classification would be caught."
+choice = "Two-cell behaviour tests for the resolver contract and its NIL guard, plus the census as a pre-closure verification step. The table is written as a record, not as a review gate. The residual — focused-window sites no test can distinguish — is accepted until a second context is shown."
+alternatives = ["Table review only, with no two-cell test", "A plus a source-text allow-list test in `t/` pinning each site's name — a shape test, refused by STD-002", "A plus a behaviour sweep driving every window-taking command against a window in a non-presented context"]
+rationale = "Tests catch what reading reliably misses, the census keeps the table complete, and the user judged the residue cheap: it surfaces when a second context is shown, and finding it then is quick."
+consequences = ["The focused-window sites' classification is documented, not verified; it must be re-read when IMP-114 shows a second context", "The census is a verification step in the slice's prose, not a test in `t/`", "The two-cell tests need a window in a non-presented context; existing fixtures cover the setup"]
+decided_by = "user"
+decided_on = "2026-12-10"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-025"

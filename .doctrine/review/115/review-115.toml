@@ -1,0 +1,820 @@
+id    = 115
+slug  = "design-review-of-sl-025"
+title = "design review of SL-025"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Full adversarial pass over SL-025's design.md (sec-01..sec-06, all six read end to end and attested by lane adversarial), each site-by-site row, guard row, reads-by-default row and code-impact row verified against src/ and t/ line by line, with the counts re-taken from the tree (35 occurrences, 34 after the definition, 31 uses, 24 test files, ten guard sites, five plan-inputs/fresh-plan default reads). Recorded against ADR-001..005, POL-001/002, STD-001..003, REQ-036, PRD-003, RFC-003 2.1/2.4/2.6/3, DEC-032, DEC-095 (with its 2026-12-07 widening), DEC-244..DEC-248, and CHR-032/CHR-033. Thirteen findings: four major (guard placement self-contradiction and DEC-245; write-float-box is not a NIL type error; the new edit-float-box guard test compares observables the write path cannot change; sec-04 misdescribes move/focus-sibling as resolving no cell), six minor (double walks; the docstring caution inverting cell-holds-window-p; a missing sixth default read; the question vocabulary; README.md outside the file table and CHR-033; DEC-244's file-level split), three nit (diagram edges, citation granularity, DEC-095's superseded wording). No blocker: the classifier, the no-behaviour-change argument and the five guard-free rows hold as written."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Pass 2, adversarial, over SL-025's design at revision 50 (design run dr-01a25e2a, stage reviewing). Read end to end: design.md's six sections; SL-025's scope; DEC-244..DEC-248 with their RV-115 amendment notes; CHR-032, CHR-033; SPEC-001; ADR-002..005; POL-001/002; STD-001..003; REQ-036; RFC-003 §2.1/§2.4/§2.6; PRD-003; DEC-032, DEC-095. Verified against source: src/commands/commands.lisp, src/wm/context.lisp, cell.lisp, wm.lisp, seat.lisp, drag.lisp, src/model/focus-history.lisp, src/packages.lisp, orrery.asd's component order, README.md, ~/.config/orrery/init.lisp, .doctrine/spec/tech/001/spec-001.md, t/context.lisp, t/seat.lisp, t/fixtures/wm.lisp. Counts re-taken: 35 word-boundary occurrences under src/ (31 uses, 10 showing / 21 presented), 24 test files, six defaulted reads, ten resolver sites with nine nil guards — all match the design.
+
+Two questions carried by this pass. First, whether each of the thirteen prior answers landed in the delivered text: eleven did, two did not (F-3's guard test, F-12's arrange citation), and both are contested rather than re-raised. Second, what revision 50 now says that nobody checked: five findings raised — F-14 major (SPEC-001 names current-cell at :23 and :104, one of them definitionally, with no instrument owning it, where F-9 reached only README), F-15 minor (the focus row's asks column names the focused window while its reason and its guard row require TARGET at commands.lisp:524-527), F-16 minor (carry-item's surviving hand-written membership test is never stated, and sec-04's "neither carries a guard" plus past-tense "the guard it carried" read as its removal, which would change behaviour), F-17 minor (the scope still counts five defaulted reads where the design counts six), F-18 nit (CHR-033's title did not follow its widened body).
+
+Also checked and found sound: the 10/21 split and the guard counts, the six-site defaulted-read table, the six-question vocabulary against every row, the three history sites' shallow-cell survival argument, the two fixtures sec-05 leans on (t/context.lisp:272's shared window, t/seat.lisp:1441's existing refusal), and cell.lisp preceding context.lisp in orrery.asd so the resolver's new callee raises no forward reference under POL-001. No blocker."""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-025's design at revision 56, end to end against the source: the census, the site-by-site table, the guards and callers, the verification section and the governance impact. Two adversarial reads contributed — the spawned reviewer's pass at revision 50 (F-1..F-18, of which F-3 and F-12 were contested against my first answers and are now repaired) and my own read of the repaired text (F-19..F-27, all verified terminal). Every finding is answered; no blocker was raised. The six sections are attested in the adversarial lane at revision 57."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-025's design at revision 59, end to end against the source: the census, the site-by-site table, the guards and callers, the verification section and the governance impact. Two adversarial reads contributed — the spawned reviewer's pass at revision 50 (F-1..F-18, of which F-3 and F-12 were contested against my first answers and are now repaired) and my own read of the repaired text (F-19..F-28, all verified terminal). Every finding is answered; no blocker was raised. All six sections are attested in the adversarial lane at revision 60."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-025"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "The guard's home is stated three ways and the table implements a fourth"
+detail = "design.md:165-167 says the guard 'lives in the helpers that already centralise command edits, not in each of the ten sites that ask it'. The section it points at is headed 'One guard per helper, not per site' (design.md:319), but its body says 'each of the ten sites that asks resolves once and stops' (:324-325) and tabulates ten distinct per-site outcomes (:327-338). DEC-245's body says 'the guard belongs in one place, not repeated at every site'. REQ-036 (an edit naming an absent window returns its tree; a NIL target is a type error) forecloses a helper absorbing a NIL cell, and design.md:353-354 says focus-other-layer 'would not survive at all' on a NIL cell, so the helper version lets NIL reach cell-tree/cell-floating. Two phases reading different sections implement different code: following :165 leaves the type errors unguarded; following the table writes ten guards DEC-245 says should be one. Why it matters: this is the slice's only mechanism and the design does not say which of its own statements governs."
+disposition = "fix-now"
+route = "dedupe"
+response = "Survivor: the contract in section 4 — the membership test lives only in the resolver, and each site that asks it resolves once and stops on NIL with one when. Deleted: section 2's sentence that the guard lives in the helpers rather than in the ten sites, and section 4's heading, which says the same. DEC-245's one-place sentence is amended to say the same thing, since as written it named a different mechanism. The two hand-written membership tests today are treated separately: click-focus's becomes the resolver's first caller, and carry-item's stays, because its cell is the presented one and its collision is IMP-114's. Class swept: every place that states where the guard lives — section 2, section 4's heading and body, and DEC-245."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "dedupe"
+response = "Survivor: the contract in section 4 — the membership test lives only in the resolver, and each site that asks resolves once and stops on NIL with one when; no site re-tests membership itself, as click-focus and carry-item do today. Deleted: section 2's sentence that the guard lives in the helpers rather than in the ten sites, and section 4's heading, which says the same. DEC-245's one-place sentence is amended to say the same thing, since as written it names a different mechanism. Class swept: every place that states where the guard lives — section 2, section 4's heading and body, and DEC-245."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "The response overstated the sweep: carry-item keeps its hand-written membership test, because its cell is the presented one and its collision is IMP-114's. DEC-245's amendment says so."
+disposition = "fix-now"
+route = "dedupe"
+response = "Survivor: the contract in section 4 — the membership test lives only in the resolver, and each site that asks it resolves once and stops on NIL with one when. Deleted: section 2's sentence that the guard lives in the helpers rather than in the ten sites, and section 4's heading, which says the same. DEC-245's one-place sentence is amended to say the same thing, since as written it named a different mechanism. The two hand-written membership tests today are treated separately: click-focus's becomes the resolver's first caller, and carry-item's stays, because its cell is the presented one and its collision is IMP-114's. Class swept: every place that states where the guard lives — section 2, section 4's heading and body, and DEC-245."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Revision 60: sec-02's 'the guard lives in the helpers' sentence is gone; sec-04 carries the one contract (the test lives in the resolver, the stop is one `when` at the site); DEC-245's note records the same mechanism; carry-item's surviving hand-written test is exempted in the same breath (:418-419)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "write-float-box accepts a NIL cell and writes the wrong box; it is not a type error"
+detail = "design.md:322-324 lists write-float-box among the places 'a NIL cell must never reach', because 'a struct accessor on NIL is a type error, not a refusal'. write-float-box (src/wm/wm.lisp:512-519) reads (plan-inputs wm), which defaults to the presented cell, then (setf (floating-box cell window) ...); floating-box's CELL is declared ignored (src/wm/wm.lisp:31-40, 'CELL is ignored: a box belongs to the window, not to the cell') and so is (setf floating-box)'s (:37-40). A NIL cell therefore completes silently, writing the window's box from the presented cell's area and style: the silent wrong write the guard exists to prevent, not a loud failure. design.md:284 already says as much about the same function ('the presented cell's area and style while writing CELL's box'), so sec-03 and sec-04 contradict each other on the one guard site this slice adds a test for. Why it matters: the design's risk model for that guard is wrong, and the error propagates into the test it specifies."
+disposition = "fix-now"
+route = "review"
+response = "Verified: floating-box and its setter declare the cell ignored (src/wm/wm.lisp:31-40), and write-float-box reads plan-inputs with the default cell, so a NIL cell completes silently and writes the window's box from the presented cell's area and style. Section 4's rationale is corrected: write-float-box is on the list because a NIL cell there is a silent wrong write, not because an accessor would signal. The guard stays and is the more necessary for it. Section 3's reads-by-default row already says this and is unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verified: floating-box and its setter declare the cell ignored (src/wm/wm.lisp:31-40), and write-float-box reads plan-inputs with the default cell, so a NIL cell completes silently and writes the window's box from the presented cell's area and style. Section 4's rationale is corrected: write-float-box is on the list because a NIL cell there is a silent wrong write, not because an accessor would signal. The guard stays and is the more necessary for it. Section 3's reads-by-default row already says this and is unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-04 (:367-370) now says a NIL cell at write-float-box completes silently and writes the window's box from the presented cell's area and style, citing floating-box's ignored CELL (wm.lisp:31-40). The list of what a NIL cell must never reach stands."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "The new edit-float-box guard test compares observables the write path cannot change"
+detail = "design.md:430 specifies 'no write: the cell's floating box and tree come back eq'. edit-float-box (src/commands/commands.lisp:427-432) does exactly one thing: (write-float-box *wm* cell window (floating-box cell window) edit). The only mutation on that path is (setf (floating-box cell window)) = (setf (window-floating-box window)) (src/wm/wm.lisp:512-519); the cell's tree and floating list are never touched, and there is no 'cell's floating box' to read, since floating-box takes a cell only to ignore it (src/wm/wm.lisp:31-35). The fixtures that render a cell's floating layer as a literal (t/fixtures/wm.lisp:302-310, floating-form) carry window and marks, not boxes; tests that do observe a box read (floating-box cell window) (e.g. t/commands.lisp:1681-1685). So the row's two named observables hold with or without the guard and the test certifies nothing. Why it matters: this is one of only two guard tests the design says are possible today (design.md:420-425), and DEC-247 rests its verification case on such tests."
+disposition = "fix-now"
+route = "review"
+response = "The contest is right, and my earlier routing left the delivered row stating observables the write path cannot move. The row is repaired in the design itself, so no later phase has to transcribe it from this ledger. sec-05's `edit-float-box` row now reads: after the command, the window's own floating box — read through `floating-box` on the presented cell — is `equalp` to the box it had before; the presented cell's tree and floating list come back `eq`; the seat's focus and the cell's hint are unchanged. The fixture holds the window only by the unpresented context, and the phase shows the assertion failing with the guard removed before it lands."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "The incorrect candidate the check must reject: an edit-float-box whose guard is absent, or whose guard resolves the presented cell instead of the window's, so that a window held only by another context still has its box written. The criterion must assert that after the command the window's own floating box, read through floating-box on the resolved cell, is equalp to the box it had before, that the cell's tree and floating list come back eq, and that focus and hint are unchanged; the design's row names a cell floating box that does not exist and a tree the write path never touches, so it passes with or without the guard. The host phase must build the two-context fixture with the window held only by the unpresented context, and must show the assertion failing when the guard is removed, before it lands."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Checked at revision 50: the row is unchanged, verbatim. `design.md:461` still reads "`| edit-float-box on a window another context holds | no write: the cell's floating box and tree come back eq |`".
+
+The answer required the criterion to assert that the window's own floating box, read through `floating-box` on the resolved cell, is `equalp` to the box it had before, that the cell's tree and floating list come back `eq`, that focus and hint are unchanged, and that the host phase show the assertion failing with the guard removed. None of that is in the design, and the two observables the row does name are the ones the finding showed cannot move: `edit-float-box`'s only mutation is `(setf (floating-box cell window))` = `(window-floating-box window)`, and `floating-box`'s CELL is declared ignored (`src/wm/wm.lisp:31-40`), so there is no "cell's floating box" to read; the cell's tree is never written on that path.
+
+So the fix-now disposition is not reflected in the delivered text, and the row as it stands passes with or without the guard — the defect F-3 raised. Also unfixed is the answer's second half: the two-context fixture that holds the window only by the unpresented context, and the demonstrated failure with the guard removed, which sec-05's test table does not carry."""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The contest is right, and my earlier routing left the delivered row stating observables the write path cannot move. The row is repaired in the design itself, so no later phase has to transcribe it from this ledger. sec-05's `edit-float-box` row now reads: after the command, the window's own floating box — read through `floating-box` on the presented cell — is `equalp` to the box it had before; the presented cell's tree and floating list come back `eq`; the seat's focus and the cell's hint are unchanged. The fixture holds the window only by the unpresented context, and the phase shows the assertion failing with the guard removed before it lands."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Re-answered after the contest and landed in the text: the row (:499) now asserts the window's own floating box read through floating-box on the presented cell is equalp to before, the presented cell's tree and floating list come back eq, focus and hint unchanged; the fixture holds the window only by the unpresented context, and the phase shows the failure with the guard removed."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "move and focus-sibling do resolve a cell of their own; sec-04 misdescribes float-focused-p's callers"
+detail = "design.md:375-377: '`move` and `focus-sibling` call it with no cell and it resolves, as they do not resolve a cell of their own.' Both read (current-cell): move at src/commands/commands.lisp:544, focus-sibling at :268. The design says so itself in the same section: 'Two cells in one command' (design.md:308-314) names these two as asking the focus's cell and then acting through the selection. The guard table's row for float-focused-p (:329) also claims 'the caller's own resolution then refuses', which neither caller does. Why it matters: that sentence is the stated rule for when a caller passes its own cell down, and following it has these two pass a cell they did not resolve, giving the float guard a cell other than the one the design says they read."
+disposition = "fix-now"
+route = "review"
+response = "Verified: move reads current-cell at src/commands/commands.lisp:544 for the seat's focus history, and focus-sibling reads it at :269 for the tree. The sentence in section 4 is corrected: both do resolve a cell of their own, and it is the presented one — not the cell the float test wants — which is why they do not pass it down. The guard table's row for float-focused-p drops the claim that the caller's own resolution refuses."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Verified: move reads current-cell at src/commands/commands.lisp:544 for the seat's focus history, and focus-sibling reads it at :269 for the tree. The sentence in section 4 is corrected: both do resolve a cell of their own, and it is the presented one — not the cell the float test wants — which is why they do not pass it down. The guard table's row for float-focused-p drops the claim that the caller's own resolution refuses."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-04 (:424-427) now says both resolve a cell of their own, the presented one, and do not pass it down; the guard table's 'the caller's own resolution refuses' claim is gone."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "No command walks a cell twice is contradicted by group and swap-last"
+detail = "design.md:154 states as the consequence of passing the cell on: 'No command walks a cell twice.' design.md:374-375 then says edit-focused-window did and 'group through it', and group still resolves twice: focused-neighbour at src/commands/commands.lisp:565 (through the plan) and edit-focused-window at :568 (through membership). swap-last resolves at :137 for previous-window and again at :139 through edit-focused-window. Why it matters: the sentence is the section's cost claim; a phase that takes it as an invariant will try to thread one cell through commands the design deliberately does not thread, and there is no rule for these two."
+disposition = "fix-now"
+response = "Verified: group resolves through focused-neighbour's fresh-plan and again through edit-focused-window; swap-last resolves at :137 and again inside edit-focused-window at :139. The cost claim is scoped: a command that resolves a subject passes that cell on, while group and swap-last resolve twice, deliberately, and now say so."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: group resolves through focused-neighbour's fresh-plan and again through edit-focused-window; swap-last resolves at :137 and again inside edit-focused-window at :139. The cost claim is scoped: a command that resolves a subject passes that cell on, while group and swap-last resolve twice, deliberately, and now say so."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The cost claim is scoped at :167 — 'one command resolves twice, and keeps doing so: group' — with swap-last's two questions recorded beside it."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "showing-cell's docstring caution inverts cell-holds-window-p's documented safety"
+detail = "design.md:141-142, inside the docstring the phase will paste into src/wm/context.lisp: 'Caution: it walks the stack, so do not call it from a state subscriber or from manage's cleanup, where a second walk after one exhaustion is fatal.' The predicate it calls carries the opposite statement: src/wm/cell.lisp:168-176 says 'The containers still to visit are an explicit list, and nothing here recurses: it runs in PUBLISH-STATE, in MANAGE's cleanup, where a second walk of the stack after one exhaustion would be fatal' — the explicit pending list is what makes it safe in exactly those two places. design.md:149-151 repeats that reading when it computes the cost. The design then makes the inverted caution normative: 'the rule stands because the phase that lands the resolver has no such caller, and none may be added' (:156-159), and IMP-114 is the work that will want such a caller. Why it matters: a normative constraint is set on a premise the design's own cost paragraph refutes, in text that becomes source."
+disposition = "fix-now"
+response = "Verified against src/wm/cell.lisp:168-176, whose docstring says the explicit pending list is what makes the predicate safe in publish-state and in manage's cleanup. The caution in showing-cell's docstring is removed, and with it the normative sentence that rested on it; what stays is the WM-thread note."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified against src/wm/cell.lisp:168-176, whose docstring says the explicit pending list is what makes the predicate safe in publish-state and in manage's cleanup. The caution in showing-cell's docstring is removed, and with it the normative sentence that rested on it; what stays is the WM-thread note."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "showing-cell's docstring carries no caution, and the cost paragraph cites cell-holds-window-p's explicit pending list as the safety (:158-163), which is the predicate's own documented reading."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The reads-by-default table omits a sixth site the design names elsewhere"
+detail = "design.md:277 and :442 say five sites read the presented cell without naming it, 'through the default cell of `plan-inputs` or `fresh-plan`'. Six do today: focused-neighbour calls (fresh-plan) with no cell at src/commands/commands.lisp:520, which sec-04 describes correctly (design.md:366: 'focused-neighbour reads (fresh-plan), whose default cell is the presented one'). The other five are those tabulated at :284-288. Why it matters: the table's stated purpose is that 'the phase landing the rename sees them' (:279) and the census paragraph (:442-444) points back at it; the missing site is one the slice itself rewrites."
+disposition = "fix-now"
+response = "Verified: focused-neighbour calls fresh-plan with no cell at src/commands/commands.lisp:520. It joins the reads-by-default table as the sixth row, and the two places that say five now say six."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: focused-neighbour calls fresh-plan with no cell at src/commands/commands.lisp:520. It joins the reads-by-default table as the sixth row, and the two places that say five now say six."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Six rows in the reads-by-default table (:311-320), six stated at :294 and again in the census (:509-513)."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "The question column is neither the closed set the section claims nor applied consistently"
+detail = "design.md:203 fixes the vocabulary: 'The presented rows ask five', listed as pass, shown?, switcher, history, subject (:205-214). The table then uses a sixth value, 'collision', for carry-item (:242), defined only in later prose ('The one collision', :294) and not among the five. And move (:239) is filed 'subject' although its use at src/commands/commands.lisp:544 reads (seat-focus-history (current-seat) (current-cell)) — the focus history in the presented cell, which is the 'history' value, and how DEC-248 describes the same site. Why it matters: that column is the design's classifier; a value outside its own vocabulary, plus a row that misnames the question it defines, leave the table unable to say which sites share a question."
+disposition = "fix-now"
+response = "collision joins the vocabulary as a sixth value, defined where the collision is; move is filed under history, since its read is the seat's focus history in the presented cell, and DEC-248's selection subject stays in the reason."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "collision joins the vocabulary as a sixth value, defined where the collision is; move is filed under history, since its read is the seat's focus history in the presented cell, and DEC-248's selection subject stays in the reason."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "collision is defined in the vocabulary (:228-241) and move is filed under history (:271)."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "README.md names current-cell and is outside both the file table and CHR-033's scope"
+detail = """README.md:671 describes `current-cell` on another thread and README.md:699 lists it in the module map for src/wm/wm.lisp as a public name. Neither is in the code-impact table (design.md:472-481), which covers src/, t/ and the user's config only, and the disposition 'CHR-033 sweeps what is left' (:495-496) does not reach them: CHR-033's body scopes itself to 'about 21 prose mentions of "current cell" in `src/` (3 files) and about 35 in `t/`'. Why it matters: after this slice the README documents a symbol that no longer exists, with no item owning the fix."""
+disposition = "fix-now"
+response = "Verified: README.md:671 and :699 both name current-cell. README.md joins the code-impact table and the design-target selectors as two mechanical occurrences, and CHR-033's body is widened to prose outside src and t."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Verified: README.md:671 and :699 both name current-cell. README.md joins the code-impact table and the design-target selectors as two mechanical occurrences, and CHR-033's body is widened to prose outside src and t."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "README.md has its own row in the file table (:553), CHR-033's body widened to prose outside src/ and t/, and the census names README (:511)."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "DEC-244's file-level name split disagrees with the design's site-level split, unremarked"
+detail = "DEC-244's body assigns whole files: '`showing-cell (window)` — the cell that holds WINDOW as shown. The 21 sites in `src/commands/commands.lisp`', and '`presented-cell` — ... The 10 pass and pointer sites in `src/wm/wm.lisp`, `src/wm/seat.lisp` and `src/wm/drag.lisp`'. The design splits by site instead: 9 of commands.lisp's 21 uses become showing-cell and 12 stay presented-cell, while click-focus in seat.lisp becomes the tenth (design.md:191-192, :475). Both cannot be right, and the design's restatement of DEC-244 (design.md:93-94) does not mention the reconciliation. Why it matters: read literally, DEC-244 makes every command site a resolver site and every pass site a presented one — the behaviour change this slice exists to avoid — and this is drift between a binding record and the design, which should be surfaced rather than silently resolved."
+disposition = "fix-now"
+response = "DEC-244's body is amended: the file-level attribution goes, and the design's site table is authoritative. The amendment is the user's, recorded on their assent."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "DEC-244's body is amended: the file-level attribution goes, and the design's site table is authoritative. The amendment is the user's, recorded on their assent."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "DEC-244's RV-115 note records the site table as authoritative and withdraws the file-level attribution."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "The three-cell-facts diagram omits the wm-rendered-cell writer edge it depends on"
+detail = "design.md:59-67 draws arrows meaning 'asks'; the only edge touching wm-rendered-cell runs from drag-start-site. The prose beside it (:71-72) and 'What does not change' (:176-177) rest on wm-rendered-cell having one writer, render, and one reader; the diagram shows the reader and leaves the writer invisible, so the ownership boundary that makes drag-start-site's comparison meaningful cannot be read off it. It also omits the focused-window history edge that the section's 'no behaviour change' claim rests on (:88-89). Why it matters: this is the section's only picture of three coexisting facts, and it reads as an inventory rather than the facts."
+disposition = "fix-now"
+response = "The diagram gains the writer edge from render to wm-rendered-cell, and the focus-history edge the no-behaviour-change claim rests on."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The diagram gains the writer edge from render to wm-rendered-cell, and the focus-history edge the no-behaviour-change claim rests on."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The diagram gains render→wm-rendered-cell and focused-window→presented-cell."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "The reads-by-default table cites definitions, a let* and a docstring, not the reads"
+detail = "design.md:284-288 cites write-float-box (src/wm/wm.lisp:512) for a read at :517, arrange (src/wm/wm.lisp:571) for the (plan-inputs wm) at :572, and drag-finish (src/wm/drag.lisp:176) for a read at :184 — :176 falls inside the docstring. The site-by-site table cites the use line (:544, :817), so the two tables use different conventions. Why it matters: a phase sent to these lines lands in a docstring or a binding form and must search; the design's own standard elsewhere is the use line."
+disposition = "fix-now"
+response = "The contest is right and my earlier answer was wrong on the third citation: `arrange`'s reads are at src/wm/wm.lisp:572 — `(current-cell wm) (plan-inputs wm)` — and :571 is the `let*` that opens the binding form above them. All six rows of the reads-by-default table now cite the read line, `arrange` at :572 included."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The reads-by-default table cites the read lines: write-float-box at src/wm/wm.lisp:517 and drag-finish at src/wm/drag.lisp:184. arrange's citation is already the read line, so that part of the finding does not hold."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Two of F-12's three citations moved to the read line: `write-float-box` at `src/wm/wm.lisp:517` and `drag-finish` at `src/wm/drag.lisp:184`, both as answered.
+
+The third did not, and the rebuttal's premise is false. `arrange`'s reads sit at `src/wm/wm.lisp:572` — `(current-cell wm) (plan-inputs wm)` — and `:571`, the line the table still cites (`design.md:295`), is the `(let* ((plan (multiple-value-call #'replan` that opens the binding form above them. The answer stated "arrange's citation is already the read line, so that part of the finding does not hold"; it is not, and the row is still the one row of the six that sends a phase to a line it must search from.
+
+Fix: cite `:572`."""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The contest is right and my earlier answer was wrong on the third citation: `arrange`'s reads are at src/wm/wm.lisp:572 — `(current-cell wm) (plan-inputs wm)` — and :571 is the `let*` that opens the binding form above them. All six rows of the reads-by-default table now cite the read line, `arrange` at :572 included."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "All six rows cite read lines; arrange at :572 (:316)."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "DEC-095 is quoted in its pre-widening form, which is false for a float focus"
+detail = "design.md:387-389: 'DEC-095 already promises that every entry's window is a leaf of its cell's tree, so a window handed out by `focused-window` is a member of the cell whose history yielded it.' DEC-095 was widened on 2026-12-07: 'every history entry's window is a member of its cell, tiled or floating.' The 'leaf of its tree' form is false exactly when the focus is a float, and float-focused-p (:36) is one of the ten resolver sites, so the quoted premise does not cover the site it is used to justify. Why it matters: the conclusion still holds under the widened note, but the design cites a superseded form of an accepted record in the sentence that licenses the NIL-cannot-arise argument for eight guards."
+disposition = "fix-now"
+response = "The design quotes DEC-095 in its widened form, as its 2026-12-07 note states it: every history entry's window is a member of its cell, tiled or floating."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The design quotes DEC-095 in its widened form, as its 2026-12-07 note states it: every history entry's window is a member of its cell, tiled or floating."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "DEC-095 is quoted in its widened form (:409-412), 'tiled or floating'."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "major"
+title = "SPEC-001 names current-cell twice, once definitionally, and no instrument owns it"
+detail = """
+DEC-244 retires `current-cell` in `src/`, in `t/` and in the user's config; sec-06's file table adds README.md's two occurrences (F-9). Neither reaches `.doctrine/spec/tech/001/spec-001.md`, which names the symbol twice:
+
+- `:23` "The thread guard on `current-cell`, `current-seat` and `fresh-plan` points callers to `call-in-wm` if they call a guarded function from another thread."
+- `:104` "Each context has one cell (one output until IMP-004; DEC-093), and `current-cell` reads the current context's." — the definitional sentence this slice renames, in §"The cell and its plans", the spec's own account of the cell API.
+
+CHR-033 does not cover it either: its body scopes the sweep to prose that does *not* name the symbol ("the current cell" in words) plus "the same prose outside both", while SPEC-001 names it as an API in backticks. sec-06's *Governance applied* lists REQ-036, ADR-002..005, RFC-003, DEC-032/095, PRD-003 and the POL/STD set, and says nothing about the spec that documents the cell API and the thread guard; sec-05's census stops at `src/`, `t/` and the config.
+
+Why it matters: after this slice, binding governance documents a symbol that no longer exists, and a spec reader learns one name where there are now two — the same defect accepted as F-9, where the document was descriptive. A tech spec cannot be held to a weaker standard than a README.
+
+Fix: either a row in the file table (both occurrences rename mechanically with the phase, as README's do) or a named follow-up spec revision; and either way one sentence in *Governance applied* saying what SPEC-001's fate is."""
+disposition = "fix-now"
+route = "review"
+response = """Verified: `.doctrine/spec/tech/001/spec-001.md:23` names `current-cell` in the thread-guard list and `:104` names it definitionally ("Each context has one cell ... and `current-cell` reads the current context's"). A tech spec that documents the cell API cannot keep a retired symbol, so it is not a follow-up: sec-06's file table gains a row for the spec — both occurrences renamed with the symbol, through a spec revision landed with the phase that lands the rename — sec-05's census check names the spec beside `src/`, `t/`, `README.md` and the config, and *Governance applied* says what the spec's fate is: its two occurrences are renamed and its account of the cell API is otherwise unchanged, because `showing-cell`'s contract is DEC-245's and not the spec's."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """Verified: `.doctrine/spec/tech/001/spec-001.md:23` names `current-cell` in the thread-guard list and `:104` names it definitionally ("Each context has one cell ... and `current-cell` reads the current context's"). A tech spec that documents the cell API cannot keep a retired symbol, so it is not a follow-up: sec-06's file table gains a row for the spec — both occurrences renamed with the symbol, through a spec revision landed with the phase that lands the rename — sec-05's census check names the spec beside `src/`, `t/`, `README.md` and the config, and *Governance applied* says what the spec's fate is: its two occurrences are renamed and its account of the cell API is otherwise unchanged, because `showing-cell`'s contract is DEC-245's and not the spec's."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "SPEC-001 has its own row (:554), a revision vehicle (doctrine spec edit, landed beside the phase), a governance entry (:596) and a place in the census (:511-512)."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "minor"
+title = "The focus row asks about the focused window while its own reason and guard row require TARGET"
+detail = '''
+sec-03's row (`design.md:248`) reads: "`| :527 focus | showing (focused window) | window | takes the focus in the cell that shows the window it focuses |`". The asks column names the focused window; the reason names the window it focuses. They are different windows.
+
+`src/commands/commands.lisp:524-527` is `(let ((target (focused-neighbour side))) (when target (take-focus (current-seat) (current-cell) target)))`. The cell `take-focus` needs is the one that holds `TARGET` — the window being focused, which the reason states. The site's only window argument is `target`; it never resolves the focused window for this purpose.
+
+The two readings agree today, and would agree under IMP-114 as well, because `focused-neighbour` derives `TARGET` from the focus's cell's plan (`:520`, `(fresh-plan)`), so `TARGET` is a member of that cell. What they do not agree on is what a phase writes, and what the guard row means: sec-04's table gives `focus` "no focus change" on NIL (`design.md:354`) and sec-04 reasons that "the other eight sites ask about the focused window, which DEC-095 makes a member of the cell whose history yielded it" (`:365-368`). Under the asks column's reading the resolved cell can never be NIL — DEC-095 makes it a member — so that guard row is dead and the sentence is false of this site. Under the reason's reading the guard asks about `TARGET`, which is the question the site actually asks.
+
+Why it matters: this column is the design's classifier and the phase's instruction; a row whose label and reason name different windows cannot be implemented without choosing, and the choice decides whether the site's NIL guard is live.
+
+Fix: label the row `showing (\`TARGET\`)`, and in sec-04 say that this site's subject is the neighbour it is about to focus, not the focus.'''
+disposition = "fix-now"
+route = "review"
+response = "The mismatch is real and is repaired, but not by the flip the finding proposes. The asks column and the reason name different windows; the label is the implementable one. `target` does not exist until `focused-neighbour` has read a cell's plan (src/commands/commands.lisp:520), and the cell that plan comes from is the focus's — so a site cannot resolve `target`'s cell before it has resolved the focus's. The row keeps `showing (focused window)` and its reason now says what the site does: it takes the focus, in the cell that shows the focus, on the neighbour that cell's plan gives. The guard row stays: a NIL focus cell means no focus change. The sec-04 sentence the finding calls false is the design's own statement that these branches cannot be exercised while one context is shown — it is not a claim that the guard is dead."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The mismatch is real and is repaired, but not by the flip the finding proposes. The asks column and the reason name different windows; the label is the implementable one. `target` does not exist until `focused-neighbour` has read a cell's plan (src/commands/commands.lisp:520), and the cell that plan comes from is the focus's — so a site cannot resolve `target`'s cell before it has resolved the focus's. The row keeps `showing (focused window)` and its reason now says what the site does: it takes the focus, in the cell that shows the focus, on the neighbour that cell's plan gives. The guard row stays: a NIL focus cell means no focus change. The sec-04 sentence the finding calls false is the design's own statement that these branches cannot be exercised while one context is shown — it is not a claim that the guard is dead."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The focus row's label and reason now name the same window (:267), and the guard's subject follows it."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "minor"
+title = "The design never states that carry-item's membership test survives, and sec-04 reads as if it goes"
+detail = """
+`carry-item` keeps a hand-written membership test: `src/commands/commands.lisp:817-822` is
+
+```lisp
+(let* ((focus (focused-window))
+       (source-cell (current-cell))
+       (arrived (move-item item context)))
+  (unless (cell-holds-window-p source-cell focus)
+    (focus-in-context focus context)
+    ...))
+```
+
+DEC-245's note from this review says it "tests membership itself, on the presented cell, and uses the cell for nothing else, so it is a membership test and not an edit target, and it stays as it is." sec-02 says carry-item "keeps its own explicit…" — no: sec-02 says the resolver's membership test is the only one and "no site that asks re-tests membership".
+
+The design nowhere says the test survives. sec-04 says "`split` and `carry-item` are no longer here: they ask `presented-cell`, which never answers NIL, so **neither carries a guard**" (`design.md:382-384`), and sec-03's collision section calls it "the guard it carried" in the past tense (`:311-314`), while replacing only the cell it is asked about.
+
+Why it matters: a phase reading sec-04's sentence and the past tense can delete the test along with the rename, and deleting it changes behaviour — the focus would no longer follow a carried item out of the context it left, and `carry-item` is the one command whose behaviour sec-01's "no behaviour changes" claim turns on. This is the same defect class as F-1 (the guard's home stated inconsistently), reappearing on the site F-1's fix exempted.
+
+Fix: one sentence in *The one collision* stating that the membership test stays, asked of `presented-cell`, and that it is a membership test rather than a NIL guard."""
+disposition = "fix-now"
+response = """Correct: DEC-245's note says the test stays, and the design does not. sec-04's "neither carries a guard" and sec-03's past-tense "the guard it carried" read as if it goes, and deleting it would stop the focus following a carried item out of the context it left. Both places now say it: `carry-item` keeps its own membership test, asked of `presented-cell`, and it is a membership test rather than a resolver guard — no resolver site re-tests membership, and this one does not ask the resolver."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Correct: DEC-245's note says the test stays, and the design does not. sec-04's "neither carries a guard" and sec-03's past-tense "the guard it carried" read as if it goes, and deleting it would stop the focus following a carried item out of the context it left. Both places now say it: `carry-item` keeps its own membership test, asked of `presented-cell`, and it is a membership test rather than a resolver guard — no resolver site re-tests membership, and this one does not ask the resolver."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "carry-item's membership test is stated as staying, asked of presented-cell, and explicitly not a guard (:336-339, :418-419)."
+
+[[finding]]
+id = "F-17"
+status = "verified"
+severity = "minor"
+title = "The scope still counts five defaulted reads where the design now counts six"
+detail = """
+SL-025's scope, item 2, says: "Five more sites read the presented cell through the default cell of `plan-inputs` or `fresh-plan`, without naming it; they are recorded with the table, not changed."
+
+The design now records six (`design.md:284-292`), having added `focused-neighbour` under F-7, and its own summary of them says six (`:277`, `:445-447`). The scope is an artefact the phase reads beside the design; its count is now wrong in a way sec-01's snapshot disclaimer does not reach, because that disclaimer covers the design's numbers and this one is in the scope.
+
+Fix: amend the scope's item 2 to six with a one-line note of the date, or record in the design that the scope's five is superseded."""
+disposition = "fix-now"
+response = "Correct: the scope's item 2 says five and the table says six, and sec-01's snapshot disclaimer covers the design's own counts, not the scope's. The scope's item 2 is amended to six with a dated note recording that `focused-neighbour` was added under RV-115 F-7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Correct: the scope's item 2 says five and the table says six, and sec-01's snapshot disclaimer covers the design's own counts, not the scope's. The scope's item 2 is amended to six with a dated note recording that `focused-neighbour` was added under RV-115 F-7."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "SL-025's scope item 2 now reads 'Six more sites read the presented cell' (:73)."
+
+[[finding]]
+id = "F-18"
+status = "verified"
+severity = "nit"
+title = "CHR-033's title still scopes the sweep to src/ and t/ after its body was widened"
+detail = """
+CHR-033's title is "Sweep stale current-cell prose in src/ and t/ after SL-025". F-9's fix widened its body to "the same prose outside both — `README.md` and any other document that says 'the current cell' in words rather than naming the symbol", and the design cites the item for precisely that wider sweep ("in `src/`, in `t/` and in prose outside them", `design.md:495-497`).
+
+The title now scopes the item narrower than its own body and than the design's reference to it, so a reader who goes by the title leaves the outside prose unswept.
+
+Fix: retitle to "Sweep stale current-cell prose after SL-025"."""
+disposition = "fix-now"
+response = """Retitled to "Sweep stale current-cell prose after SL-025", by a direct edit to the item's toml — no verb edits a backlog title, and the body already carries the wider scope."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Retitled to "Sweep stale current-cell prose after SL-025", by a direct edit to the item's toml — no verb edits a backlog title, and the body already carries the wider scope."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "CHR-033 is retitled 'Sweep stale current-cell prose after SL-025'."
+
+[[finding]]
+id = "F-19"
+status = "verified"
+severity = "major"
+title = "No behaviour changes is false for edit-float-box: the guard turns a wrong write into a refusal"
+detail = """sec-01 states "No behaviour changes", and sec-06's governance bullet says the slice "changes no behaviour". `edit-float-box` (src/commands/commands.lisp:427-432) writes unconditionally today: `(write-float-box *wm* cell window (floating-box cell window) edit)`, and `write-float-box` (src/wm/wm.lisp:512-519) ends in `(setf (floating-box cell window) ...)`, whose cell argument is declared ignored (src/wm/wm.lisp:31-40). So on a window no presented cell holds, today's command writes that window's float box, computed from the presented cell's area and style; after this slice's guard it writes nothing. sec-05 requires a test for exactly that refusal, so the design contradicts itself, and RFC-003 §3's "No behaviour change" — which sec-06 cites — is about the classification, not this guard. Fix: state the exception in sec-01 and in the governance bullet, naming the write that stops."""
+disposition = "fix-now"
+route = "review"
+response = """sec-01 now states the exception and names the site: a command that resolves a cell and finds none does nothing, where today it would act on a cell that does not hold its subject, and only `edit-float-box` can be reached that way — it writes that window's float box from the presented cell's area and style today, and writes nothing after the guard. sec-06's RFC-003 bullet says its "no behaviour change" is about the classification and that the refusal section 1 records is the exception."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """sec-01 now states the exception and names the site: a command that resolves a cell and finds none does nothing, where today it would act on a cell that does not hold its subject, and only `edit-float-box` can be reached that way — it writes that window's float box from the presented cell's area and style today, and writes nothing after the guard. sec-06's RFC-003 bullet says its "no behaviour change" is about the classification and that the refusal section 1 records is the exception."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 56: the repair is in the materialised design and the counts agree across sec-03, sec-04, sec-05 and sec-06."
+
+[[finding]]
+id = "F-20"
+status = "verified"
+severity = "major"
+title = "group gains a resolver call and a NIL guard that no table, count or guard row records"
+detail = """`group` (src/commands/commands.lisp:559) calls `focused-neighbour` at :565 and `edit-focused-window` at :568. After this slice `focused-neighbour` takes a cell, so `group` must resolve one. A NIL cell passed to `fresh-plan` (src/wm/wm.lisp:559-564) does not fall back to the default — an explicit NIL is a NIL — and reaches `evaluate-cell` as a type error, so `group` needs the same `when` every other resolver caller gets. sec-04's helpers paragraph already says "`focus` and `group` both resolve a cell", but the guard table's ten rows, sec-03's "10 ask `showing-cell`", and sec-06's "nine guards" for commands.lisp all omit it: those counts are of renamed uses, and `group` names no `current-cell` today. Fix: record `group` as the eleventh resolver caller — a new call, not a rename — with its guard row, and say which counts are of renamed sites."""
+disposition = "fix-now"
+route = "review"
+response = """sec-03's *How to read it* now says the ten are the renamed sites and that `group` (`src/commands/commands.lisp:559`) gains the call, so eleven sites ask the resolver after this slice, ten of them renames; the deferral sentence says eleven. sec-04 says eleven ask and ten stop, and its table carries a `group` row (`:559`, no grouping: no neighbour is read and no container is made). sec-05's "the other nine sites" and sec-06's "ten guards, nine at renamed sites and one new at `group`" follow it."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """sec-03's *How to read it* now says the ten are the renamed sites and that `group` (`src/commands/commands.lisp:559`) gains the call, so eleven sites ask the resolver after this slice, ten of them renames; the deferral sentence says eleven. sec-04 says eleven ask and ten stop, and its table carries a `group` row (`:559`, no grouping: no neighbour is read and no container is made). sec-05's "the other nine sites" and sec-06's "ten guards, nine at renamed sites and one new at `group`" follow it."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 56: the repair is in the materialised design and the counts agree across sec-03, sec-04, sec-05 and sec-06."
+
+[[finding]]
+id = "F-21"
+status = "verified"
+severity = "minor"
+title = "The reads-by-default lead sentence is wrong for arrange, which names the cell"
+detail = """sec-03 says "Six more sites read the presented cell without naming it, through the default cell of `plan-inputs` or `fresh-plan`." `arrange` does name it: `(current-cell wm)` for `replan` (src/wm/wm.lisp:572), which is why it is also a row of the site table. It takes the default only for `(plan-inputs wm)` on the same line. The row's own text says so; the sentence above the table does not. Fix: say the six read it by default rather than by name, and that `arrange` is in both tables."""
+disposition = "fix-now"
+response = """The lead sentence now reads "Six more sites read the presented cell by default rather than by name", and says `arrange` is in both tables since it names the cell for `replan` and takes the default for the inputs. The scope's item 2 says the same."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """The lead sentence now reads "Six more sites read the presented cell by default rather than by name", and says `arrange` is in both tables since it names the cell for `replan` and takes the default for the inputs. The scope's item 2 says the same."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 56: the repair is in the materialised design and the counts agree across sec-03, sec-04, sec-05 and sec-06."
+
+[[finding]]
+id = "F-22"
+status = "verified"
+severity = "minor"
+title = "Two commands resolve more than once overcounts: swap-last resolves once"
+detail = """sec-02's cost paragraph opens "Two commands resolve more than once, and keep doing so: `group` ...; `swap-last` reads the presented cell's history for `previous-window` and then lets `edit-focused-window` resolve the focus's cell — two different questions, not one asked twice." The clause refutes its own heading: `swap-last` reads `presented-cell` once (src/commands/commands.lisp:137) and resolves once, inside `edit-focused-window` (:139). Only `group` resolves twice. Fix: one command resolves twice."""
+disposition = "fix-now"
+response = 'The paragraph now opens "One command resolves twice, and keeps doing so: `group` ...", and `swap-last` remains as the contrast — it reads `presented-cell` once and resolves once, inside `edit-focused-window`.'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'The paragraph now opens "One command resolves twice, and keeps doing so: `group` ...", and `swap-last` remains as the contrast — it reads `presented-cell` once and resolves once, inside `edit-focused-window`.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 56: the repair is in the materialised design and the counts agree across sec-03, sec-04, sec-05 and sec-06."
+
+[[finding]]
+id = "F-23"
+status = "verified"
+severity = "minor"
+title = "split is filed under pass, which the vocabulary defines as the cell the coming pass is for"
+detail = """sec-03 defines `pass` as "the cell the coming pass is for" and files `:557 split` under it. `split` is not a pass: it writes the cell's hint slot (`set-hint`, src/commands/commands.lisp:557) for a later arrival to read (`entry-position` → `take-hint`, src/wm/context.lisp:235-242, src/wm/cell.lisp:234). The row's own reason argues from the arriving window, not from a pass. Either widen the value to cover a cell-level write the pass will read, or give the row a value of its own; the table must not carry a label its own vocabulary contradicts."""
+disposition = "fix-now"
+response = """The `pass` value now reads "the cell the coming pass is for, or that a cell-level write is made to", which is what `split`'s hint write is: a write to the cell the next arrival will enter. No new value was added, so the six-value vocabulary stands."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """The `pass` value now reads "the cell the coming pass is for, or that a cell-level write is made to", which is what `split`'s hint write is: a write to the cell the next arrival will enter. No new value was added, so the six-value vocabulary stands."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 56: the repair is in the materialised design and the counts agree across sec-03, sec-04, sec-05 and sec-06."
+
+[[finding]]
+id = "F-24"
+status = "verified"
+severity = "minor"
+title = "The census check omits README.md, which the file table commits to renaming"
+detail = """sec-05's census reads "`current-cell` returns nothing from `src/`, from `t/`, or from the user's config." sec-06's file table now commits to renaming README.md's two occurrences (:671, :699) — F-9's repair — and the check does not look there, so the slice could close with the retired symbol still in the README. Fix: name README.md in the check (and any other document the table commits to)."""
+disposition = "fix-now"
+response = """The census check now names `README.md` and `SPEC-001` beside `src/`, `t/` and the user's config — "every document the file table commits to"."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """The census check now names `README.md` and `SPEC-001` beside `src/`, `t/` and the user's config — "every document the file table commits to"."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 56: the repair is in the materialised design and the counts agree across sec-03, sec-04, sec-05 and sec-06."
+
+[[finding]]
+id = "F-25"
+status = "verified"
+severity = "minor"
+title = "The packages.lisp row counts the rename only; showing-cell needs two exports of its own"
+detail = """sec-06's file table says `src/packages.lisp` changes "2 exports and 1 docstring example". That is the rename of `current-cell`'s exports (src/packages.lisp:262, :516). sec-02 says `showing-cell` is "exported from the same two packages", which is two further export entries a phase must add. Fix: say two exports are renamed and two added."""
+disposition = "fix-now"
+response = 'The `src/packages.lisp` row now reads "2 exports renamed, 2 added for `showing-cell`, and 1 docstring example".'
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'The `src/packages.lisp` row now reads "2 exports renamed, 2 added for `showing-cell`, and 1 docstring example".'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 56: the repair is in the materialised design and the counts agree across sec-03, sec-04, sec-05 and sec-06."
+
+[[finding]]
+id = "F-26"
+status = "verified"
+severity = "minor"
+title = "window-cells already answers which cells hold a window, and the design never says why it is not the resolver"
+detail = "`window-cells` (src/wm/context.lisp:104-108) returns the cells that hold a window in most-recently-used order, and `window-contexts` (:98-102) the same over contexts. Its first element is the presented cell exactly when the presented cell holds the window — and another context's cell when it does not, which is the answer the NIL contract forbids. The design's resolver is right to walk the presented cell alone, but nothing in it says so; a later pass shortening `showing-cell` to `(first (window-cells wm window))` would break the contract silently, since with one context presented both answers agree. Fix: name `window-cells` beside the resolver and say why it is not the resolver."
+disposition = "fix-now"
+response = "sec-02 now names `window-cells` (`src/wm/context.lisp:104`) beside the resolver and says why it is not the resolver: its first element is another context's cell whenever the presented one does not hold the window, and the NIL answer is the contract."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-02 now names `window-cells` (`src/wm/context.lisp:104`) beside the resolver and says why it is not the resolver: its first element is another context's cell whenever the presented one does not hold the window, and the NIL answer is the contract."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 56: the repair is in the materialised design and the counts agree across sec-03, sec-04, sec-05 and sec-06."
+
+[[finding]]
+id = "F-27"
+status = "verified"
+severity = "minor"
+title = "Two cells in one command omits move-edge, which has the same shape as move"
+detail = "sec-03's *Two cells in one command* names `move` and `focus-sibling`: each asks `float-focused-p` — the focus's cell — and then acts through the selection, which DEC-248 keeps on `presented-cell`. `move-edge` (src/commands/commands.lisp:452-458) has the same shape: `(if (float-focused-p) (stretch-float ...) (edit-selected-item #'tree-move-edge edge delta))` — the focus's cell for the float test, the presented cell's selection for the tile path. sec-04 lists it among `float-focused-p`'s six callers that pass no cell, but the divergence it records for the other two is not recorded for it. Fix: name it in the section, or say why it differs."
+disposition = "fix-now"
+response = "*Two cells in one command* now names `move-edge` beside `move` and `focus-sibling`, and sec-04's two references to that section say the same."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "*Two cells in one command* now names `move-edge` beside `move` and `focus-sibling`, and sec-04's two references to that section say the same."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 56: the repair is in the materialised design and the counts agree across sec-03, sec-04, sec-05 and sec-06."
+
+[[finding]]
+id = "F-28"
+status = "verified"
+severity = "minor"
+title = "The SPEC-001 row commits a .doctrine edit to the phase, which a confined worker cannot land"
+detail = """sec-06's row for `.doctrine/spec/tech/001/spec-001.md` reads "renamed with it through a spec revision landed with the phase", and the governance bullet says "Both are renamed with it". `.doctrine/**` is outside a dispatch worker's landing scope: the funnel's import refuses a fork whose delta touches `.doctrine` (`doctrine-touch`), so a phase that edits SPEC-001 in its worktree cannot be imported — the step fails at landing rather than at the code. The rename is a governance act and belongs on the revision surface (`doctrine spec edit`), landed beside the phase rather than by it. It also should not be added to the slice's selector set: a `design-target` selector on a `.doctrine` path invites exactly the edit that cannot land. Fix: say which surface lands it, and record that the path stays out of the selector set."""
+disposition = "fix-now"
+response = """sec-06's row now reads "renamed with it through a spec revision (`doctrine spec edit`) landed beside the phase, not by it", and the governance bullet says the rename lands on the revision surface: `.doctrine/**` is outside a worker's landing scope, so the path stays out of the selector set and the rename lands through `doctrine spec edit` beside the phase. No `.doctrine` selector was added."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """sec-06's row now reads "renamed with it through a spec revision (`doctrine spec edit`) landed beside the phase, not by it", and the governance bullet says the rename lands on the revision surface: `.doctrine/**` is outside a worker's landing scope, so the path stays out of the selector set and the rename lands through `doctrine spec edit` beside the phase. No `.doctrine` selector was added."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked at revision 59: both the file-table row and the governance bullet carry the surface, and the slice's selector set still has 34 rows with no `.doctrine` path."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

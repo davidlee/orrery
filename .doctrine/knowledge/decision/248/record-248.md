@@ -1,0 +1,11 @@
+`showing-cell` takes a window (DEC-245). Eight command sites act on a subject that may not be one, and they ask `presented-cell`.
+
+The seat's selection — `change-selection` (`src/commands/commands.lisp:245`, `:246`), `focus-sibling` (`:268`), `edit-through-seat-selection` (`:300`), `move`'s history read (`:544`), `item-to-adjacent` (`:795`). A selection stands for the focused window or for a container, up to the cell's root, and it is a function of a tree: each of these reads the cell's tree to interpret it and writes the tree back.
+
+A `:root` target — `edit-command-container` (`:345`) and `edit-command-container-knowing-root` (`:351`), which `set-rule` and `cycle-rule` reach with `:root`; `cycle-root-rule` does exactly that. `:root` names a cell's root, not a window.
+
+Why not widen the resolver to containers: asking which cell holds a container means searching cells for it, because a selection cannot be evaluated without a tree to evaluate it against. DEC-245 foreclosed the search — a window may be a member of two cells, and so may a container.
+
+Why not resolve through the seat's focus: under a pad the selection outline is drawn from the composed display's tree (RFC-003 §2.4), so neither the presented cell nor the focus's cell is the right answer then. That is IMP-114's to settle, with IMP-058 supplying the id-keyed selection it needs.
+
+So the table records, for these eight, that they ask for the cell the pass presents, and that the cell holding a container subject as shown is IMP-058's question. IMP-058 runs directly after this slice; nothing here makes it harder, and no new `eq`-tree key is added.

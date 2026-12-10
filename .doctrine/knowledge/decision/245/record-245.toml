@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 245
+slug = "showing-cell-reads-the-presented-cells-membership-and-answers-nil-when-none-of-them-holds-the-window"
+title = "showing-cell reads the presented cells' membership and answers NIL when none of them holds the window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "`showing-cell` needs a source and a NIL contract before any second context is shown, and RFC-003 §2.1 requires a click to record `(showing-cell . window)` rather than the base cell."
+choice = "Read the presented cells' membership with `cell-holds-window-p`; answer the cell that shows the window, NIL when none does. Never search all cells; never read the stored plan. When several cells are presented, the higher layer wins, per RFC-003 §2.4."
+alternatives = ["Read the stored plan's placements, with the plan learning which cell it renders — the staleness DEC-032 was decided against, and the plan carries no cell", "Search every cell, most-recently-used first — ambiguous while one window may be held by several cells"]
+rationale = "It is the only option that answers from current state, invents no tie-break, and already lines up with RFC-003's layer rule when the display stack arrives. The user chose it over the two alternatives."
+consequences = ["A NIL answer means the command does nothing; the guard is stated once", "Today the resolver is nearly a no-op for focused-window commands, because `focused-window` reads the presented cell's focus history", "`focused-window` itself will have to read across the shown stack under IMP-114 (RFC-003 §2.5); this slice leaves it alone and records it as the root of the subject chain"]
+decided_by = "user"
+decided_on = "2026-12-10"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-025"

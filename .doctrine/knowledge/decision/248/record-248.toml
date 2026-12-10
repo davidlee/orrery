@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 248
+slug = "sites-whose-subject-is-not-a-window-ask-presented-cell-the-container-question-belongs-to-imp-058"
+title = "Sites whose subject is not a window ask presented-cell; the container question belongs to IMP-058"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "`showing-cell` is window-keyed, but eight command sites act on the seat's selection, which may stand for a container, or on a `:root` target."
+choice = "They ask `presented-cell`. The table records that a container subject's cell is IMP-058's question and that `:root` under several shown cells is IMP-114's."
+alternatives = ["`showing-cell` of the seat's focused window, falling back to `presented-cell` when nothing is focused — a guess about a display stack that does not exist, and wrong under a pad, where the selection is evaluated against the composed tree", "Widen the resolver to items, windows and containers — a selection is a function of a tree, so this becomes a search over cells, which DEC-245 foreclosed"]
+rationale = "It keeps the resolver window-keyed as the scope says, changes no behaviour, and leaves the container question to the slice that keys the selection by container id and runs next."
+consequences = ["Eight of the 31 code uses stay on `presented-cell` for a reason the table records, not by default", "Under a pad, a selection command would act on the base cell's tree while the outline is in the pad; IMP-058 and IMP-114 own that", "`showing-cell` needs no container variant"]
+decided_by = "user"
+decided_on = "2026-12-10"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-025"

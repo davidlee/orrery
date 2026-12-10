@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 244
+slug = "sl-025-names-two-cells-showing-cell-and-presented-cell-and-retires-current-cell"
+title = "SL-025 names two cells — showing-cell and presented-cell — and retires current-cell"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-025 scopes the separation of `current-cell`'s meanings while they still agree, so that later work (IMP-114's pad and pinned layer, IDE-024's embedded context) changes one answer rather than thirty call sites."
+choice = "Two surviving names: `showing-cell (window)` for the cell holding a subject as shown, `presented-cell` for the cell the coming pass presents. `current-cell` is retired in `src/`, `t/` and the user config, by mechanical rename, with no alias."
+alternatives = ["Two names: mint `showing-cell` only and keep `current-cell` for the 10 pass/pointer sites, its docstring restating it as the presented cell", "Three names: mint `presented-cell` as well, leaving `current-cell` as a permanent alias for the tests and the config"]
+rationale = "The research round removed the case for a third meaning, so the choice is between a legacy alias and a clean vocabulary. The user chose the clean vocabulary and accepted its cost: the rename is mechanical, no other agent edits those files, and the work commits in the main tree."
+consequences = ["SL-025's closure criterion 'the suite passes with no existing test changed' is relaxed: existing tests are renamed, not altered in behaviour", "~286 test occurrences and one config call change spelling", "`presented-cell`'s name runs ahead of its body until a second context is shown; the docstring carries that", "no name in `src/` says 'current' for a cell after this slice"]
+decided_by = "user"
+decided_on = "2026-12-10"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-025"
