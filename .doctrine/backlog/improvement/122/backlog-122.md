@@ -40,3 +40,25 @@ towards another cell (T9) meets it too.
 This is the second operation to return an account. The user's ruling on T9's
 dispute 3 said to revisit, at that point, whether `edit-tree`'s boundary should
 carry an account itself, where today each caller carries its own.
+
+## Ruling, 2026-12-10 (RFC-003 review)
+
+- **Detach-only is the outcome unpin wants.** A move into a context that already
+  holds the window detaches from the source and arrives nowhere new: the window
+  leaves the pinned context and keeps its occurrence in the current one. The
+  sketch's "a stop that changes nothing" would delete the behaviour unpin
+  depends on. What the stop must say is which of the two it did — *nothing
+  happened* versus *detached here, arrived nowhere new*.
+- **The hazard is narrower than the item says.** Detach-only loses the screen
+  only when the destination is not shown. A pad and the pinned context are not
+  in the sequence, so they are where it bites; a move between two sequence
+  contexts leaves the window on the current cell anyway.
+- **A floats-only destination refuses a tiled arrival.** A pad or pinned context
+  shows floats only (IMP-114), so moving a *tile* into one would put a window
+  where nothing draws it. `move-to-context` reads the destination's layer and
+  refuses a non-floating arrival there. That is the data-boundary half of
+  IMP-114's ruling, and no command should be able to route around it.
+- **The pin command floats, then moves.** A pin or send on a tiled window floats
+  it in the source context first, then moves the float (user, 2026-12-10). The
+  primitive needs no branch for that — it is two calls — so the ruling lives in
+  IMP-114 and only its constraint lands here.

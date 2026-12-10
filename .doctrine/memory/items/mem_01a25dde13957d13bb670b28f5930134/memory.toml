@@ -1,0 +1,42 @@
+memory_uid = "mem_01a25dde13957d13bb670b28f5930134"
+memory_key = "mem.pattern.orrery.site-inventory"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Re-derive site inventories by word boundary and cite symbols, not line numbers"
+summary = "Counts and line numbers in items and audits decay within days; regenerate them with a word-boundary match and cite symbols instead."
+created = "2026-12-10"
+updated = "2026-12-10"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["orrery", "refactor"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "56677d5d6a5ff346ecfe6fa28b31268735c16d3a"
+ref_name = ""
+checkout_state_id = "8bee1be8ba2a4ce1d0ce56ee202982b63915a713620647f79b47703427589805"
+base_commit = "b8069f216d1d449481511ef1f75b834ca11d94fa"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+

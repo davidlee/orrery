@@ -36,9 +36,12 @@ display
   and not published as a workspace. A named context is already never blank
   (`context-blank-p`).
 - The display holds the pinned context and the slot. `render` draws one cell
-  and records it in `wm-rendered-cell` (`src/wm/wm.lisp:626`); it, hit
-  testing, the selection outline and drags must work over a short stack of
-  plans.
+  and records it in `wm-rendered-cell` (`src/wm/wm.lisp:665`); it, hit testing,
+  the selection outline and drags must work over a short stack of plans. Each
+  of `arrange` (`:566`), `wm-desired-chrome` (`:632`), `render` (`:654`),
+  `wm-rendered-cell` (`:665`) and `drag-live-in-p` (`src/wm/drag.lisp:11`)
+  reads `(current-cell wm)` and one `cell-plan`, so the composition has to
+  happen before all of them — see the seam below.
 - IMP-113 first: a focused pad window is held by another context than the
   tiles below it.
 - IMP-093 for a pad that holds a group: an overlay shows no tree.
@@ -48,9 +51,10 @@ display
 
 ## Open
 
-- Several displays: ADR-005 gives a context one cell per output, but a pad
-  toggled on a second display should show the same windows. Recorded on
-  IMP-004.
+- Several displays: a context has one cell today (DEC-093); ADR-005's cell per
+  output is IMP-004's work. Until then a pad on a second display is the same
+  cell evaluated in another area, and the user's leaning is a pad open on at
+  most one output. Recorded on IMP-004.
 - IMP-094's open point about a pinned window's box.
 - Whether toggle, pin and sweep are first tried in the user's config
   (PRD-003), once the slot and the flag exist.
@@ -67,3 +71,77 @@ Sequence contexts stay the published workspaces in one group, as IMP-062 built
 it. A pad or pinned context is not published; `hidden` is there if a bar
 should ever know of one. Nothing in the protocol expresses an overlay, and
 nothing here needs it to.
+
+## Ruling, 2026-12-10 (RFC-003 review)
+
+### Mechanism
+
+- Pin, unpin, send to a pad and restore are `move-to-context` on a **floating**
+  entry. The function already carries the layer — its docstring says "its whole
+  occurrence: its marks and whether it floats" — so no new mechanism is needed.
+- A pin or send on a tiled window floats it in the source context, then moves
+  the float (user). Two calls, no new branch.
+- Unpin with the current context already holding the window is **detach-only**
+  by design: the window leaves the pinned context and keeps its occurrence
+  here. IMP-122 makes that outcome said, not silent; it must not become a
+  no-op.
+- A pad or pinned context is floats-only at the **data boundary**: a move into
+  it refuses a non-floating arrival (IMP-122). Otherwise a tile arrives where
+  nothing draws it, and `toggle-floating` inside a pad would move the window
+  into the pad's tree and make it vanish. Refuse it there, or eject the window
+  to the current context: decide by trying it in the config.
+- A context that shows its floats only cannot hold a tree, which is why
+  IMP-093 (a floating container) is a prerequisite for a pad that holds a
+  group, and not for a pad of single windows.
+
+### The display seam
+
+Elision produces **one composed display plan**, and every consumer reads it:
+`arrange`, `render`, `wm-desired-chrome`, the callers of `hit-tile`,
+`drag-live-in-p`, `raise-operations`. Arranging two plans independently would
+send contradictory dimensions and zoom states in one manage sequence, so the
+composition happens before arrange rather than at render.
+
+### Chrome
+
+- Stack per layer, then per float within the floating layer. ISS-032 is the
+  same defect in the one layer that exists today.
+- A window held in two shown layers is shown once, in the higher layer; the
+  lower entry is hidden, not dropped (REQ-038).
+
+### Focus
+
+- A pad takes focus when it is shown (user).
+- A workspace switch with a pinned window focused keeps focus in the pinned
+  layer (user).
+- A click records the **shown** cell, not the current one. `click-focus`
+  (`src/wm/seat.lisp:101`) reads `(current-cell)`; filing a click on an overlay
+  window against the current cell is the elision-feedback bug c4 found.
+- A click on a pad's strip must not be dropped by `press-strip`'s
+  `(eq cell (current-cell wm))` guard (`:129`). IMP-113 classifies both sites.
+
+### Governance
+
+- **DEC-115** ("a click focuses its window in the current cell") is true today
+  and becomes false once an overlay is shown. Do not revise it now: this slice
+  carries the superseding decision, and it lands with the code.
+- **ADR-005** holds until IMP-093 makes a cell a forest; IMP-093 carries that
+  revision as an entry criterion.
+- **PRD-001** reachability: a window held only by a hidden pad is neither an
+  orphan nor shown. **REQ-038** completeness: two shown layers holding one
+  window are complete because the lower entry is hidden, not dropped.
+- **Vocabulary**: a level of the display stack needs a word that is not
+  PRD-002's `layer` (QUE-015).
+
+### Two halves
+
+One item, two units of work:
+
+- **Seam** (a slice): the non-sequence flag, the pinned context and the slot in
+  the saved state, the composed display plan and its consumers, floats-only
+  elision, per-layer chrome.
+- **Policy** (config first, PRD-003): the pin, unpin and pad verbs, focus on
+  open and on switch, `toggle-floating` inside a pad, sweep, and whether a
+  pad's floats show beside the current context's (QUE-016). Prototype these in
+  `~/.config/orrery/init.lisp`; each reach into `orrery::` marks a missing
+  extension point (DEC-223).

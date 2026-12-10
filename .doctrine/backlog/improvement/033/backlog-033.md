@@ -31,3 +31,10 @@ Constraints worked out in that session (agent analysis, not decisions):
   a window rule can style that window's tab.
 - SL-005 keeps the door open by reading a window's style through one
   accessor on the plan.
+
+## Relationship to IMP-114, 2026-12-10
+
+IMP-114 is sequenced after this item because a per-app pad needs a window rule
+that **sends** a window to a context, not only one that sets its style. That is
+the same matcher with a different action. Note it when the action set is
+designed; IMP-114 then uses it rather than growing a second matcher.

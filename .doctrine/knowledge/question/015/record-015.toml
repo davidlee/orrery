@@ -1,0 +1,31 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 15
+slug = "what-do-we-call-the-display-stack-order-when-layer-already-means-two-other-things"
+title = "What do we call the display stack order, when layer already means two other things?"
+record_kind = "question"
+status = "open"
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = ["chrome", "governance", "plan"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+question = "What do we call a level of the display stack, when PRD-002's layer is L0-L5 and plan-layer is tiled/floating?"
+why_matters = "IMP-114's design, IMP-093's ADR REV and IDE-024's prose all need the word; PRD-002's glossary rejects a third sense, and renaming later touches code, canon and three backlog items at once."
+answer      = ""
+answered_by = ""
+answered_on = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "RFC-003"

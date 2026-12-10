@@ -41,3 +41,16 @@ container. What refuses a container today is `add-floating`
 (`window-floating-box`); `floating-windows`, `floating-entry` and
 `window-layer` are already item-generic. The user wants the container treated
 as a first-class common element here, not a special case.
+
+## Entry criterion, 2026-12-10 (RFC-003 review)
+
+- The ADR-004 and ADR-005 revision lands **with** the code, not before: a cell
+  holds one tree until the phase that makes it hold several, so revising early
+  would leave canon wrong for the interval. Entry criterion, not a prerequisite
+  note.
+- What changes: ADR-004's "a layout tree", ADR-005's "one layout tree per cell".
+  A cell holds its tiled tree plus one tree per floating container — a forest,
+  still a DAG, still at most one occurrence of a window per cell.
+- DEC-182's consequence "Rings are decorations attached to their window and
+  need no change" is stale since DEC-242 (a ring is screen chrome). The
+  per-float stacking this item needs is where that shows (ISS-032).

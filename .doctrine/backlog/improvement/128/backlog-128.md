@@ -1,0 +1,47 @@
+# IMP-128: Zoom above the layers: a maximised window keeps the overlays, a fullscreen one hides them
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+Raised 2026-12-10 from the RFC-003 review's zoom findings. The user's
+provisional ruling: a **maximised** window keeps the floating, pad and pinned
+layers above it; a **fullscreen** window hides them.
+
+## What is true today
+
+`show-zoom` (`src/model/plan.lisp:1020`) hides every other entry in the plan
+for **both** zooms: it places the zoomed window and hides the rest, floats
+included. It runs inside a cell's evaluation (`src/wm/cell.lisp:286`), so its
+reach is exactly one plan — which is the right reach, and the reason the ruling
+is cheap to hold: a cell's zoom cannot see another layer's entries to hide
+them.
+
+DEC-182 records "show-zoom already hides floats under a fullscreen tile" and
+says nothing about maximised, so either the record is incomplete or the
+maximised behaviour is unrecorded. Settle which when this is built; do not
+record the ruling as though the code already matched it.
+
+A maximised window also publishes no bar but its own title (IMP-116's class).
+
+## What needs deciding
+
+- Maximised: what "the whole padded area" covers once the window's context is
+  one layer of a composed plan. Covering the output would defeat the ruling;
+  covering that context's own tiles is the reading that matches it.
+- Fullscreen: covers the whole output, so it hides the layers, any pad and the
+  pinned context. Precedent for the bar half: IMP-116, IDE-019.
+- Does opening a pad un-zoom a maximised window in the base context? The ruling
+  implies not: the pad draws above the maximised window.
+- What a pad window's own fullscreen request means: it covers the output,
+  including the base context. Refuse it, or allow it and accept that it hides
+  everything?
+- Which zoom wins when a window is shown in two layers: one maximised in the
+  base context and floating in the pinned layer is two placements, not one.
+  IMP-114's fixed stack order says the higher layer's, but "higher" is a
+  display fact and zoom is an occurrence fact.
+
+## Sequencing
+
+After IMP-114 (the composed display plan) and IDE-024 (composition); nothing
+here exists to test before them.

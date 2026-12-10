@@ -1,0 +1,31 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 16
+slug = "a-pads-floats-and-the-current-contexts-own-floats-shown-together-allowed-default-and-how-is-each"
+title = "A pad's floats and the current context's own floats shown together: allowed, default, and how is each told apart?"
+record_kind = "question"
+status = "open"
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = ["chrome", "contexts", "plan"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+question = "A pad's floats and the current context's own floats shown together: allowed, default, and how is each told apart?"
+why_matters = "IMP-114's policy half and IMP-127's defaults depend on it. A pad float that looks like a current-context float is a window the user cannot see they have mis-sent, and toggle-floating cannot be unambiguous if two float groups are on screen with no rule for which one a windowless command names."
+answer      = ""
+answered_by = ""
+answered_on = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "RFC-003"

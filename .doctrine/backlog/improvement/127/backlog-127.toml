@@ -1,0 +1,30 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 127
+slug = "a-contexts-own-floating-layer-can-be-hidden-and-shown"
+title = "A context's own floating layer can be hidden and shown"
+kind = "improvement"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-10"
+updated = "2026-12-10"
+tags = ["area:contexts", "area:plan", "scope:v1"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = [{ to = "IMP-114", rank = 0 }]                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "related"
+target = "QUE-016"
+
+[[relation]]
+label = "related"
+target = "RFC-003"

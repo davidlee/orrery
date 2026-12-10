@@ -65,3 +65,32 @@ Floating (SL-016), for the graft and restore design, as RFC-001's outcome asks
 - **Workspace groups.** One group over every output fits a single current
   context. A per-output current context means a group per output and, since
   river-workspace-v1 puts a workspace in one group, a workspace per cell.
+
+## A pad on several outputs, 2026-12-10 (RFC-003 review)
+
+Today a context has **one** cell (`context-cell`, DEC-093), holding tree,
+floating list, last plan and camera. ADR-005's target is a cell per
+(context, output), and that is this item's work. Until then "the pad is open on
+output B" can only mean the same cell, evaluated in B's area.
+
+The user's leaning: **a pad is open on at most one output at a time**; toggling
+it on B moves it there. That keeps the cell model and ADR-005 intact and leaves
+one piece of devil — the cell's dimensions change:
+
+- Tiled structure is derived, so it re-evaluates; there is no stored geometry
+  to fix.
+- Float boxes are fractions of the padded area (DEC-180, DEC-184), so they
+  rescale, and a window that sat comfortably in a large output may leave a
+  small one.
+- The camera (strip translation) is in plan units and can leave content
+  offscreen.
+
+The rule to build, as one pure function over a plan and an area: find the
+containing rect of every placed element, and translate whatever falls outside
+the area back inside by the safety margin; refuse only when the content cannot
+fit at all. Name it when this slice starts — it is arithmetic that gets
+rediscovered by hand if it stays prose.
+
+The other honest option — shared structure, per-output presentation — is the
+minimal version of RFC-003's dropped split. Record why it was rejected when
+this item is designed, rather than leaving it to be re-proposed.

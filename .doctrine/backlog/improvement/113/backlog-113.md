@@ -10,13 +10,13 @@ no behaviour.
 
 ## Why
 
-`current-cell` (35 source sites, most in `src/commands/commands.lisp`) answers
+`current-cell` (32 call sites, most in `src/commands/commands.lisp`) answers
 three questions at once:
 
 | meaning | examples |
 |---|---|
-| what is shown | `render`, hit testing, the selection outline |
-| what a command acts on | split, move, toggle floating, close |
+| which cell shows the window | `render`, hit testing, the selection outline |
+| which cell holds what a command acts on | split, move, toggle floating, close |
 | the sequence | switch context, where a new window lands |
 
 They are the same cell today. They stop being the same when a second context
@@ -35,10 +35,40 @@ another's tree (IDE-024).
 - Classify each `current-cell` site as shown, acted-on or sequence, and give
   each meaning its own name.
 
-Proposed rule for the acted-on sites (RFC-003 Outcome, not yet confirmed site
-by site): a command on a window acts on the cell that holds it; a command
-about tiles acts on the current context; a new window with no rule lands in
-the current context.
+Proposed rule for the acted-on sites (RFC-003 Outcome, refined 2026-12-10)
+confirmed in shape, not yet site by site:
+
+- A command acts in the cell that **holds** the focused item.
+- What the command does is split by subject, not by window versus tiles: the
+  **selection's tree** (the item, its container, its siblings) versus the
+  **sequence** (which context is current, what a new window joins).
+- Once IMP-093 gives pads floating containers, the tree and container commands
+  — split, move, group, cycle-rule, rotate, unwrap, select-parent,
+  focus-sibling — apply *inside* a floating container. "About tiles" is
+  therefore the wrong axis; "in the selection's tree" is the axis.
 
 Evidence: RFC-003's identity audit §5 lists the sites that infer a structure
 from "the current cell".
+
+## Refinement, 2026-12-10 (RFC-003 review)
+
+- **Hold versus show.** Three cells can answer for one focused window: the cell
+  that holds it, the cell that shows it (a pad, the pinned layer, a later
+  embedded context) and the sequence's current cell. The resolver must be able
+  to say which; `fresh-plan`'s "the toggle reads its context's cell" is the
+  precedent for reading a cell that is not current.
+- **Two sites the item did not have.** `press-strip`
+  (`src/wm/seat.lisp:129`) guards `(eq cell (strip-activation-cell activation))`
+  against `(current-cell wm)` — the same `eq`-cell class as c4's elision
+  feedback, so a press on a pad's strip would be dropped. `click-focus`
+  (`:101`) reads `(current-cell)` when it records the click; a click on an
+  overlay window must record the **shown** cell, or focus recency is filed
+  against the wrong one. `send-focus` (`:233`) asks the same question.
+- **Counts.** `current-cell` has 32 call sites, not 35: a word-boundary count
+  excluding the definition and the package export. `container-p` has 31, 9 of
+  them in `tree.lisp` — the audit's "49 / 31" was a substring count that also
+  matched `container-params`.
+- **Rule for the plan.** Regenerate the inventory when the slice starts, with a
+  word-boundary match, and cite **symbols, not line numbers**: the numbers in
+  this item, in the Dec-8 audit and in IMP-114 decayed twice in three days
+  (SL-024 moved `wm.lisp` and added `container-p` sites).
