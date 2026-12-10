@@ -20,7 +20,7 @@ are in PRD-001, and PRD-002 defines the project terms.
 
 During a session the WM thread owns the live state (ADR-002, REQ-027). The
 thread waits for events in `wl_display_dispatch`. Off-thread callers use
-`call-in-wm` for work on live state. The thread guard on `current-cell`,
+`call-in-wm` for work on live state. The thread guard on `presented-cell`,
 `current-seat` and `fresh-plan` points callers to `call-in-wm` if they call a
 guarded function from another thread.
 
@@ -101,7 +101,7 @@ schedules a manage sequence after the press (DEC-009). REPL callers can use
 ### The cell and its plans
 
 Each context has one cell (one output until IMP-004; DEC-093), and
-`current-cell` reads the current context's. A cell holds the layout tree, the stored plan, the
+`presented-cell` reads the current context's. A cell holds the layout tree, the stored plan, the
 insertion hint for the next new window and its minter. `edit-tree` is the
 single path for replacing the tree. `make-cell` and `edit-tree`, the only
 writers of the tree, stamp ids on containers that lack one (SPEC-002).
