@@ -2536,6 +2536,20 @@ selection outline, the swap outlines.")
              (raised (floats-over-tiles :floating '())
                      '((:ring a :top) (:ring b :left)) nil))))
 
+(test each-float-raises-its-own-rings-before-its-client
+  ;; ISS-032: c and d overlap. The front ring must cover the rear client,
+  ;; and the front client must still cover the rear ring.
+  (is (equal '((:top a) (:raise-chrome (:ring c :top)) (:raise-chrome (:ring c :right))
+               (:top c) (:raise-chrome (:ring d :top)) (:top d)
+               (:raise-chrome (:selection :top)))
+             (raised (floats-over-tiles)
+                     '((:ring c :top) (:ring d :top) (:ring c :right) (:selection :top))
+                     'a)))
+  (is (equal '((:raise-chrome (:ring d :top)) (:top d))
+             (raised (floats-over-tiles :tiles '((c 2 2 5 5 :hidden) (d 4 4 5 5)))
+                     '((:ring c :top) (:ring d :top)) 'd))
+      "a hidden float cannot contribute a ring raise"))
+
 (test shadow-strips-are-never-raised
   (let ((keys '((:shadow c 0 :right) (:shadow c 0 :bottom) (:shadow d 1 :right))))
     (is (equal (raised (floats-over-tiles) '() nil)

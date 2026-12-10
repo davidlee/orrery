@@ -926,7 +926,7 @@ shown tiles holding POINT, the focused window of PLAN's own history, then the
 earlier in plan order. A window is hit in its shown frame (see
 PLAN-ITEM-FRAMES: its title or shared tab bar included) grown by the rings drawn
 around it, so that a press on a window's own border or title is a press on the
-window. A folded strip shows but takes no press. A client larger than its
+window. A folded strip has its own activation path. A client larger than its
 placement is clipped to it, and river's hit test follows the clip (QUE-011), so
 the part clipped away takes no press. Never on a shadow, which lies outside.
 Hidden entries never hit."

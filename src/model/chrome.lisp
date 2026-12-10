@@ -452,20 +452,18 @@ strip, or the shared tab bar of its full pane. A window shows through its own
 bar even when its client is hidden, as a folded strip does; a window with a
 hidden client and no bar of its own shows nothing, so a hidden tab or the
 target of a folded container is never an item. CLIENT-VISIBLE-P is the
-placement's: false for a folded strip, whose frame is drawn but whose client
-takes no press."
+placement's and determines whether the frame is a swap-drag target."
   (loop for (window . placement) in (plan-windows plan)
         for rect = (placement-rect placement)
         for visible-p = (placement-visible-p placement)
-        for personal = (window-bar window bars)
-        when (or visible-p personal)
-          collect (let ((bar (if visible-p
-                                 (frame-bar plan window rect bars)
-                                 personal)))
-                    (list window
-                          (if bar (bar-bounds (placed-bar-bar bar)) rect)
-                          bar
-                          visible-p))))
+        for bar = (if visible-p
+                      (frame-bar plan window rect bars)
+                      (window-bar window bars))
+        when (or visible-p bar)
+          collect (list window
+                        (if bar (bar-bounds (placed-bar-bar bar)) rect)
+                        bar
+                        visible-p)))
 
 (defun window-tile-rect (plan window rect style bars)
   "The tile of WINDOW placed at RECT. A title, folded strip or shared tab bar
@@ -911,18 +909,36 @@ lets a folded strip take a press; without it no bar does."
 
 ;;; The stack
 
+(defun floating-ring-p (plan key)
+  "Whether KEY is the key of a ring strip of one of PLAN's floating windows."
+  (and (eq :ring (chrome-key-kind key))
+       (eq :floating (plan-layer plan (chrome-key-window key)))))
+
+(defun floating-raise-operations (plan desired)
+  "Raise each visible float in plan order, with its ring strips just below it."
+  (when (plan-floating plan)
+    (let ((rings (make-hash-table :test #'eq)))
+      (dolist (item desired)
+        (let ((key (chrome-item-key item)))
+          (when (floating-ring-p plan key)
+            (push (list :raise-chrome key) (gethash (chrome-key-window key) rings)))))
+      (loop for (window . placement) in (plan-windows plan)
+            when (and (placement-visible-p placement)
+                      (eq :floating (plan-layer plan window)))
+              nconc (nreconc (gethash window rings) (list (list :top window)))))))
+
 (defun raise-operations (plan desired focused)
-  "Raise the focused tile, its neighbours' unfocused tiled rings, the bars,
-the focused tiled ring, the floating rings, the floats and the interaction
-outlines. This lets the bars own their seams under unfocused rings while the
-focus ring can overlay neighbouring bars."
+  "Raise the focused tile, its neighbours' unfocused tiled rings, the bars, the
+focused tiled ring, then each visible float bottom to top: its own ring strips
+in desired order, then the float itself, so a rear float's ring stays below a
+front float's client. Then the interaction outlines. This lets the bars own
+their seams under unfocused rings while the focus ring can overlay
+neighbouring bars."
   (flet ((raised (kinds &optional (keep #'identity))
            (loop for item in desired
                  for key = (chrome-item-key item)
                  when (and (member (chrome-key-kind key) kinds) (funcall keep key))
-                   collect (list :raise-chrome key)))
-         (floating-ring-p (key)
-           (eq :floating (plan-layer plan (chrome-key-window key)))))
+                   collect (list :raise-chrome key))))
     (let ((placed (and focused (plan-placement plan focused))))
       (append (when (and placed
                          (placement-visible-p placed)
@@ -931,17 +947,13 @@ focus ring can overlay neighbouring bars."
               (raised '(:ring)
                       (lambda (key)
                         (and (not (eq focused (chrome-key-window key)))
-                             (not (floating-ring-p key)))))
+                             (not (floating-ring-p plan key)))))
               (raised '(:bar))
               (raised '(:ring)
                       (lambda (key)
                         (and (eq focused (chrome-key-window key))
-                             (not (floating-ring-p key)))))
-              (raised '(:ring) #'floating-ring-p)
-              (loop for (window . entry) in (plan-windows plan)
-                    when (and (placement-visible-p entry)
-                              (eq :floating (plan-layer plan window)))
-                      collect (list :top window))
+                             (not (floating-ring-p plan key)))))
+              (floating-raise-operations plan desired)
               (raised '(:selection :swap))))))
 
 ;;; Reconcile
