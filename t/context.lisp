@@ -651,6 +651,80 @@ would report. Return the proposals and focus requests the manage sent, in order.
                        (:hide :b-only) (:place-top :a-only-node))
                      (without-clip-requests (rendered wm)))))))))
 
+;;; The resolver (SL-025, DEC-245): which presented cell holds a window. The
+;;; presented cell is the cell of the current context; a window it holds is a
+;;; leaf of its tree or an entry of its floating list, and a window it does not
+;;; hold answers nil. Every test states an answer, none a shape.
+
+(test showing-cell-of-a-tiled-window-of-the-presented-context-is-the-presented-cell
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let* ((wm (contexts-wm (list a w))))
+      (is (eq (presented-cell wm) (showing-cell w wm)))
+      (let ((*wm* wm))
+        (is (eq (presented-cell wm) (showing-cell w))
+            "the defaulted WM, which is the arity every command uses")))))
+
+(test showing-cell-of-a-floating-window-of-the-presented-context-is-the-presented-cell
+  ;; The floating list counts as membership, as it does for every membership test.
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let* ((wm (floatable-wm (list a) :floating (list (list w '(0 0 1/3 1/3))))))
+      (is (member w (cell-windows (presented-cell wm))) "the window floats")
+      (is (eq (presented-cell wm) (showing-cell w wm))))))
+
+(test showing-cell-of-a-window-only-an-unpresented-context-holds-is-nil
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (contexts-wm (list a) (list :windows (list b) :name "b"))))
+      (is (equal (list (find-context wm "b")) (window-contexts wm b))
+          "b is held, and only by a context that is not presented")
+      (is (null (showing-cell b wm))))))
+
+(test showing-cell-of-a-window-both-contexts-hold-is-the-presented-cell
+  (destructuring-bind (a w) (adopted-windows :a :w)
+    (let* ((wm (contexts-wm (list a w) (list :windows (list w) :name "b"))))
+      (is (= 2 (length (window-contexts wm w))) "one window, two contexts")
+      (is (eq (presented-cell wm) (showing-cell w wm))))))
+
+(test showing-cell-of-nil-is-nil
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (contexts-wm (list a))))
+      (is (null (showing-cell nil wm))))))
+
+(test the-two-names-disagree-where-no-presented-cell-holds-the-window
+  ;; The contrast the resolver exists for: PRESENTED-CELL answers in every state,
+  ;; SHOWING-CELL answers only for a member. A command relies on both — it reads
+  ;; the cell whether or not the resolver answers, and stops when it does not.
+  (destructuring-bind (a b w) (adopted-windows :a :b :w)
+    (dolist (wm (list (contexts-wm (list a) (list :windows (list b) :name "b"))
+                      (contexts-wm (list a w))))
+      (is (null (showing-cell b wm)) "no presented cell holds b")
+      (is (cell-holds-window-p (presented-cell wm) a)
+          "the presented cell still answers, and still holds its own window"))))
+
+(test showing-cell-ignores-a-cells-stored-plan
+  ;; The stored plan lags a drain and records no cell, so a window it still
+  ;; places but the tree no longer holds is not a member. The docstring's second
+  ;; prohibition has this as its only test.
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a)
+                             :plan (placed-window-plan a b))))
+      (is (assoc b (plan-windows (cell-plan (presented-cell wm))))
+          "fixture: the stored plan still places b")
+      (is (null (showing-cell b wm)) "the plan is not consulted")
+      (is (eq (presented-cell wm) (showing-cell a wm)) "the tree's window resolves"))))
+
+(test showing-cell-of-a-window-only-an-unpresented-contexts-floating-list-holds-is-nil
+  ;; Membership is a tree leaf OR a floating entry, so the other context's float
+  ;; counts there and not here: a search over cells cannot stand in for the
+  ;; resolver, and neither can a search over floating lists.
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (make-test-wm
+                :tree (list 'share-h nil a)
+                :contexts (list (list :name "b"
+                                      :floating (list (list b '(0 0 1/3 1/3))))))))
+      (is (equal (list (find-context wm "b")) (window-contexts wm b))
+          "b is held, and only by an unpresented context, as a float")
+      (is (null (showing-cell b wm))))))
+
 ;;; Adoption through the placement
 
 (test a-failed-adoption-is-retried-and-adopts-the-window-into-the-current-context-once

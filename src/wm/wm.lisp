@@ -127,8 +127,8 @@ container id in the session comes from it.")
              :documentation "The contexts, most recently used first: the first is
 current. The cell the coming pass is for is the current context's, read with
 PRESENTED-CELL; which cell shows a given window is SHOWING-CELL's question, and
-it need not be this one. Written only by context.lisp; built from the :CELL
-initarg when the WM is made.")
+today it answers this cell or NIL — IMP-114 is where it stops being this one.
+Written only by context.lisp; built from the :CELL initarg when the WM is made.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")

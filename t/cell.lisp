@@ -264,6 +264,15 @@ compiler does not warn about the missing argument at this call."
         (is (and text (search "call-in-wm" text))
             "~S off the WM thread signalled ~S" reader text)))))
 
+(test showing-cell-off-thread-names-call-in-wm
+  ;; SHOWING-CELL reads PRESENTED-CELL, so it inherits the guard: the answer is the
+  ;; same on another WM's thread whether or not the window is a member.
+  (let* ((wm (wm-on-another-thread))
+         (window (adopted-window 'a :a))
+         (text (error-text (lambda (wm) (showing-cell window wm)) wm)))
+    (is (and text (search "call-in-wm" text))
+        "SHOWING-CELL off the WM thread signalled ~S" text)))
+
 (test presented-cell-and-current-seat-pass-on-the-wm-thread-or-without-one
   (let ((wm (make-test-wm)))
     (is (null (wm-thread wm)))
