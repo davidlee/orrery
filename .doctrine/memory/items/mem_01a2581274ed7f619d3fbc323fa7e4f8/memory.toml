@@ -6,7 +6,7 @@ status = "active"
 title = "Amending a locked design run: regress, adopt, then attest"
 summary = "A locked design run refuses adopt and refuses apply once design.md diverges; the lawful amendment is revert, regress to reviewing, re-apply, adopt, attest, dispose, accept, lock."
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-10"
 
 [scope]
 paths = []
