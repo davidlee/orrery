@@ -100,3 +100,13 @@ part in giving way at all.
 - SL-005, DEC-036, DEC-040, DEC-042, DEC-088 — the bar model as it stands.
 - IMP-115 (resolved, SL-022) — a tile now clips its window; a bar cannot be
   painted over by a client that ignored its proposal.
+
+## Remaining scope after SL-024
+
+SL-024 delivered ordinary titles through the global default-off style setting
+for eligible tiled windows under existing rules. It also delivered the ordered
+bar list, stable child-bar keys and fullscreen suppression. DEC-230, DEC-232,
+DEC-236, DEC-237 and REV-027 record those contracts.
+
+SL-026 carries the remaining per-context opt-in. Its scope reuses the shipped
+bar mechanism. IMP-117 still owns minimise-to-bar behavior.
