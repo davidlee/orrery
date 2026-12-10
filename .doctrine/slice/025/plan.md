@@ -1,0 +1,114 @@
+# SL-025 — the plan behind the phases
+
+Five phases. The order is forced by three facts about the change, not by taste.
+
+## Why the rename comes first
+
+`showing-cell`'s body is `presented-cell`'s cell, tested for membership. Until
+the accessor carries its new name there is nothing for the resolver to call. So
+PHASE-01 renames and PHASE-02 adds. The reverse order would have the resolver
+call a symbol the phase after it retires — one rename inside another.
+
+The rename cannot be split across phases either. A Lisp image will not load
+half a tree: renaming `src/` without `t/` leaves 300 occurrences in the suite
+pointing at a symbol that no longer exists, and the phase would end red. So
+PHASE-01 carries all of it — six source files, twenty-four test files, the
+README — and is large in line count and small in risk, because the compiler
+enumerates the work and every changed test line must differ only in spelling.
+
+That check is the slice's closure criterion (DEC-247) and it belongs to the
+phase that could break it, not to closure. PHASE-01's `VA-2` is the one place a
+careless `sed` gets caught: normalise the old name to the new on both sides of a
+`jj diff` and the two sides must be identical.
+
+## Why the resolver gets a phase to itself
+
+With no caller, `showing-cell` can be wrong in only the ways its own tests can
+see: membership of the tree, membership of the floating list, NIL for a window
+another context holds, NIL for a NIL window. Six assertions, no command. If the
+contract is wrong, the mistake is found here rather than inside eleven sites
+that all assume it. This is the phase where the design's two-cell table becomes
+behaviour.
+
+## Why the sites split in two
+
+The table divides the resolver's sites by what their subject is, and the plan
+follows the table:
+
+- PHASE-03 — subject is the focused window. Nine sites and `group`'s new call,
+  all of which take their answer from DEC-095's guarantee, and none of which can
+  be reached today with a NIL answer.
+- PHASE-04 — subject may be a window from elsewhere: `click-focus`'s click and
+  `edit-float-box`'s `WINDOW`. These are the only two whose refusal is
+  observable while one context is shown, and they are the only behaviour change
+  the slice makes.
+
+Two phases, not one, because they prove different things. PHASE-03's exit is
+"the site pattern holds and nothing moved", PHASE-04's is "the refusal is real,
+and here is the assertion failing without its guard". A single phase would let
+the second claim ride on the first phase's green suite.
+
+They do not run in parallel. Both write `src/commands/commands.lisp` (PHASE-03
+through the guards and `group`, PHASE-04 through `edit-float-box`), and the
+sequencing reviewer would rightly call a parallel pair that shares a file a
+conflict waiting to happen.
+
+## Why closure is its own phase
+
+Three of the design's obligations are not code and cannot be satisfied by the
+compiler: the census over prose, SPEC-001 (outside a worker's landing scope),
+and the user's config. Leaving them to whichever phase happened to pass nearby
+would leave the slice green with a live binding document still naming a retired
+symbol — which is exactly what a review pass found at revision 50.
+
+The census is a pre-closure check, not a test (the design says so), so it is a
+`VA` on the last phase with the command recorded in the notes. The
+default-perturbation run (POL-002) also belongs here: it is the slice's ending,
+and running it earlier would only re-run it.
+
+## What the plan deliberately does not do
+
+- **The six reads that take the presented cell by default.** `plan-inputs`,
+  `fresh-plan`, `arrange`, `write-float-box`, `drag-live-in-p` and
+  `drag-finish` keep their defaults. Removing them so the compiler runs the
+  census is IMP-114's work, and the design says so.
+- **The `carry-item` collision.** Its item comes from one cell and its move's
+  context from another. The plan changes nothing there: the site keeps asking
+  `presented-cell` and keeps its membership test, and the design records the
+  collision for IMP-114.
+- **Prose outside the documents the file table names.** CHR-033 sweeps the
+  docstrings and `t/` commentary after the slice; squeezing it in here would
+  widen the census past what the design committed to.
+
+## Where the plan is thin, and what would show it
+
+- **A misclassified site is invisible.** With one context presented every name
+  answers the same cell, so a site filed under the wrong name passes every test.
+  CHR-032 re-reads the table when a second context is shown; nothing in this
+  plan closes that gap, and the design accepts it (DEC-247).
+- **`float-focused-p`'s optional cell.** Only `edit-focused-window` passes one;
+  the other six callers keep resolving. The parameter is therefore exercised in
+  one direction only. If PHASE-03's read finds an extra caller that already has
+  a cell, the honest answer is to pass it, not to widen the helper again.
+- **The config edit is reported, not proved.** STD-001 forbids a test reading
+  the user's config, so PHASE-05's `EX-3` is a human-visible report rather than
+  a gate. That is the only obligation in the plan that no instrument checks.
+
+## Risks the phases carry
+
+| risk | where it would bite | mitigation |
+|---|---|---|
+| a spelling-only rename drifts into an assertion | PHASE-01 | `VA-2`'s normalised diff, before commit |
+| the resolver's NIL contract is wrong | PHASE-02, then eleven sites | six behaviour tests with no callers |
+| a guard is dropped while adding another | PHASE-03 | `VA-1` reads each site, `VA-2` counts the membership tests |
+| the new guard test certifies nothing | PHASE-04 | `EX-4`: the assertion is shown failing without the guard |
+| the census passes while a document still names the symbol | PHASE-05 | `EX-1` names every document; the spec is a `VT` |
+
+## Sequencing, and why the ledger has no `needs` edges
+
+Each phase's entrance criteria name the whole preceding phase's exits, so the
+dependency is simply "the phase before". `needs` is for dependencies narrower
+than that — a commitment whose phase must not precede another's — and there is
+none here. The five phases are a chain, not a graph, and no pair is a candidate
+for parallel execution: PHASE-03 and PHASE-04 both write
+`src/commands/commands.lisp`.
