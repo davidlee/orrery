@@ -149,15 +149,9 @@ below b: the spawned window c shares b's column. Without the hint it would go
 after b, as a third column."
   (with-session ()
     (with-observer
-      (spawn-windows 2)
-      (await-plan-sizes)
-      (let* ((leaves (named-windows '(a b)))
-             (area (in-wm-settled
-                     (install-tree '(share-h () a b) leaves)
-                     (setf (seat-focus (current-seat) (current-cell))
-                           (leaf 'b leaves))
-                     (split-down)
-                     (wm-area *wm*))))
+      (tile-two-windows :focus 'b)
+      (let ((leaves (named-windows '(a b)))
+            (area (in-wm-settled (split-down) (wm-area *wm*))))
         (spawn "foot")
         (let* ((known (leaf-proxies leaves))
                (proxies (acons 'c (or (await-new-proxy (mapcar #'cdr known))

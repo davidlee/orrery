@@ -228,10 +228,9 @@ registered with the WM."
 stored order. The primary seat focuses the names in FOCUS, the most recent
 last."
   (let ((by-name (apply #'windows-by-name (append tiles floats))))
-    (flet ((named (list)
-             (mapcar (lambda (name) (cdr (assoc name by-name))) list)))
-      (floatable-wm (named tiles) :floating (apply #'floats-in-box (named floats))
-                                  :focus (named focus)))))
+    (floatable-wm (windows-named tiles by-name)
+                  :floating (apply #'floats-in-box (windows-named floats by-name))
+                  :focus (windows-named focus by-name))))
 
 (defun focused-name (wm)
   "The name of the window the primary seat of WM focuses, or NIL."
@@ -328,6 +327,18 @@ node the name with -NODE."
 SUBLIS it over a tree literal to give a WM windows that river requests can name,
 and read them back with WINDOW-IN."
   (pairlis names (apply #'adopted-windows names)))
+
+(defun windows-named (names by-name)
+  "The window each of NAMES, symbols, designates, in that order, through BY-NAME,
+an alist as WINDOWS-BY-NAME gives: what a fixture tiles, floats or focuses when
+one of its options takes window names. Signals when BY-NAME designates none of
+NAMES. Read one window back from a WM with WINDOW-IN."
+  (loop for name in names
+        for window = (cdr (assoc name by-name))
+        do (unless window
+             (error "No window named ~S; the fixture has ~S."
+                    name (mapcar #'car by-name)))
+        collect window))
 
 (defun window-in (wm name)
   "The window of WM's current cell, tiled or floating, whose proxy is NAME."
@@ -475,15 +486,16 @@ places an arriving window by POLICY (STD-001). SEATS and MINTER as for MAKE-TEST
 is built with *RULES* bound, so its blank cells read no shipped rule order."
   (let ((by-name (apply #'windows-by-name *moving-windows*))
         (*rules* '(share-h share-v)))
-    (flet ((named (names) (mapcar (lambda (name) (cdr (assoc name by-name))) names))
-           (literal (form) (sublis by-name form)))
+    (flet ((literal (form) (sublis by-name form)))
       (let ((wm (make-test-wm
-                 :tree (literal source-tree) :focus (named source-focus) :seats seats
+                 :tree (literal source-tree)
+                 :focus (windows-named source-focus by-name) :seats seats
                  :minter minter
                  :contexts (list (list :tree (literal destination-tree)
-                                       :focus (named destination-focus)
+                                       :focus (windows-named destination-focus by-name)
                                        :floating (apply #'floats-in-box
-                                                        (named destination-floating))
+                                                        (windows-named
+                                                         destination-floating by-name))
                                        :name "dest")))))
         (setf (context-new-window-policy (find-context wm "dest")) policy)
         (apply #'register-windows wm (mapcar #'cdr by-name))))))

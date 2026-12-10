@@ -48,15 +48,10 @@ one: the window then sits at the size it had before."
   (with-session ()
     (with-observer
       (with-request-observer (rwm:river-window-v1 rwm:river-window-manager-v1)
-        (spawn-windows 2)
-        (await-plan-sizes)
-        (let* ((leaves (named-windows '(a b)))
-               (window (leaf 'a leaves))
+        (let* ((window (tile-two-windows))
+               (leaves (named-windows '(a b)))
                (proxy (in-wm (window-proxy window)))
-               (area (in-wm-settled
-                       (install-tree '(share-h () a b) leaves)
-                       (setf (seat-focus (current-seat) (current-cell)) window)
-                       (wm-area *wm*)))
+               (area (in-wm (wm-area *wm*)))
                (tiled (rest (assoc proxy (literal-sizes '(share-h () a b)
                                                         (leaf-proxies leaves) area))))
                (output (in-wm (orrery.wm::output-rect (orrery.wm::laid-out-output *wm*))))

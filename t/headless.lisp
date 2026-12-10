@@ -478,15 +478,16 @@ then none for a while."
 CALL-IN-WM-SETTLED."
   `(call-in-wm-settled (lambda () ,@body)))
 
-(defun tile-two-windows ()
-  "Spawn two foot windows, tile them as (share-h () a b), focus the first and
-wait for both to report their planned sizes; return (values a b), the windows.
-Needs an observer (IN-WM-SETTLED)."
+(defun tile-two-windows (&key (focus 'a))
+  "Spawn two foot windows, tile them as (share-h () a b), focus the one named
+FOCUS and wait for both to report their planned sizes; return (values a b), the
+windows. Needs an observer (IN-WM-SETTLED)."
   (spawn-windows 2)
   (await-plan-sizes)
   (let ((leaves (named-windows '(a b))))
     (in-wm-settled (install-tree '(share-h () a b) leaves)
-                   (setf (seat-focus (current-seat) (current-cell)) (leaf 'a leaves)))
+                   (setf (seat-focus (current-seat) (current-cell))
+                         (first (windows-named (list focus) leaves))))
     (await-plan-sizes)
     (values (leaf 'a leaves) (leaf 'b leaves))))
 

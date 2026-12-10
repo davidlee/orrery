@@ -1636,13 +1636,13 @@ doc cannot drift from them. Each anchor stays inside one line of the docstring."
   "(values wm a b c d): FLOATABLE-WM over four tiles a, b, c, d, the primary seat
 focusing the windows named in FOCUS-NAMES, the last most recent, the context's
 policy POLICY."
-  (destructuring-bind (a b c d) (adopted-windows :a :b :c :d)
-    (values (floatable-wm (list a b c d)
-                          :focus (mapcar (lambda (name)
-                                           (ecase name (a a) (b b) (c c) (d d)))
-                                         focus-names)
-                          :policy policy)
-            a b c d)))
+  (let* ((names '(a b c d))
+         (by-name (apply #'windows-by-name names)))
+    (destructuring-bind (a b c d) (windows-named names by-name)
+      (values (floatable-wm (list a b c d)
+                            :focus (windows-named focus-names by-name)
+                            :policy policy)
+              a b c d))))
 
 (test toggling-a-focused-tile-floats-it-in-its-context-and-toggling-again-tiles-it
   (let ((*style* (bare-float-style)))

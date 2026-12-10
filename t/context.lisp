@@ -1328,11 +1328,12 @@ entering its cell for the primary seat; the cell's hint is taken."
 (defun wm-focused-on-a-float (&key (focus '(b a f)))
   "A WM whose current cell tiles a and b and floats f, the primary seat's focus
 history FOCUS, the most recent last, and the windows f, a and b it holds."
-  (destructuring-bind (a b f) (adopted-windows :a :b :f)
-    (let ((wm (make-test-wm :tree (list 'share-h nil a b) :floating (floats-in-box f)
-                            :focus (mapcar (lambda (name) (ecase name (a a) (b b) (f f)))
-                                           focus))))
-      (values (register-windows wm a b f) a b f))))
+  (let* ((names '(a b f))
+         (by-name (apply #'windows-by-name names)))
+    (destructuring-bind (a b f) (windows-named names by-name)
+      (let ((wm (make-test-wm :tree (list 'share-h nil a b) :floating (floats-in-box f)
+                              :focus (windows-named focus by-name))))
+        (values (register-windows wm a b f) a b f)))))
 
 (test entry-position-after-focused-follows-a-focused-tile
   (multiple-value-bind (wm a) (wm-focused-on-a-float :focus '(b a))
