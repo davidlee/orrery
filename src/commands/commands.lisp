@@ -29,20 +29,22 @@ none there), or :last, at the end. See ENTRY-PREDECESSOR.")
 seat."
   (seat-focus (current-seat) (presented-cell)))
 
-(defun float-focused-p ()
-  "True when the current seat's focus, effective while a switch previews, in the
-current cell has an entry in the cell's floating list. Reads the cell, never the
-plan."
-  (floating-entry (cell-floating (presented-cell)) (focused-window)))
+(defun float-focused-p (&optional cell)
+  "True when the current seat's focus, effective while a switch previews, has an
+entry in the floating list of CELL, by default the cell that shows the focus.
+Reads the cell, never the plan."
+  (let* ((window (focused-window))
+         (cell (or cell (showing-cell window))))
+    (and cell (floating-entry (cell-floating cell) window))))
 
 (defun edit-focused-window (function &rest arguments)
-  "When a window is focused, edit the current cell's tree to
+  "When a window is focused, edit the tree of the cell that shows it to
 \(FUNCTION tree window . ARGUMENTS). Nothing while a float has the focus."
-  (unless (float-focused-p)
-    (let ((window (focused-window)))
-      (when window
-        (edit-tree (presented-cell)
-                   (lambda (tree) (apply function tree window arguments)))))))
+  (let* ((window (focused-window))
+         (cell (showing-cell window)))
+    (when (and cell (not (float-focused-p cell)))
+      (edit-tree cell
+                 (lambda (tree) (apply function tree window arguments))))))
 
 (defun refuse-root-only (rule)
   "Refuse: RULE is allowed only at a cell's root, and nothing changed."
@@ -65,10 +67,10 @@ listed. Below the root (ROOT-P false), root-only rules are not offered."
   "Focus the window DIRECTION (:next or :previous) of the focused one in its
 layer's order, wrapping: the tree's order for a tile, the floating list's stored
 order for a float. Does nothing without a focus in its layer."
-  (let ((window (focused-window)))
-    (when window
-      (let* ((cell (presented-cell))
-             (floating (cell-floating cell))
+  (let* ((window (focused-window))
+         (cell (showing-cell window)))
+    (when cell
+      (let* ((floating (cell-floating cell))
              (target (neighbour (layer-windows (cell-tree cell) floating
                                                (window-layer floating window))
                                 window direction :wrap t)))
@@ -121,12 +123,13 @@ Refused when river's window manager global is too old to offer exit_session."
 
 (defcommand focus-last ()
   "Focus the current seat's previously focused window, if it has one."
-  (let ((seat (current-seat))
-        (cell (presented-cell)))
+  (let ((seat (current-seat)))
     (when seat
-      (let ((window (previous-window seat cell)))
-        (when window
-          (take-focus seat cell window))))))
+      (let ((cell (showing-cell (focused-window))))
+        (when cell
+          (let ((window (previous-window seat cell)))
+            (when window
+              (take-focus seat cell window))))))))
 
 (defcommand swap-last ()
   "Swap the focused window with the current seat's previous window, as
@@ -134,9 +137,11 @@ FOCUS-LAST reads it. Focus stays on the window that moved. Nothing unless both
 windows are tiles."
   (let ((seat (current-seat)))
     (when seat
-      (let ((previous (previous-window seat (presented-cell))))
-        (when previous
-          (edit-focused-window #'tree-swap-items previous))))))
+      (let ((cell (showing-cell (focused-window))))
+        (when cell
+          (let ((previous (previous-window seat cell)))
+            (when previous
+              (edit-focused-window #'tree-swap-items previous))))))))
 
 (defun enter-keymap (keymap-symbol)
   "Make KEYMAP-SYMBOL the current seat's mode; does nothing without a seat."
@@ -187,17 +192,19 @@ enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
   (focus-in-layer-order :previous))
 
 (defcommand focus-other-layer ()
-  "Focus the most recent window of the current cell's other layer: of the floats
-when a tile has the focus, else of the tiles; the first in that layer's order
-when the focus history holds none. Nothing without a focus, or when that layer is
-empty. Leaves a pending switch alone."
+  "Focus the most recent window of the other layer of the cell that shows the
+focus: of the floats when a tile has the focus, else of the tiles; the first in
+that layer's order when the focus history holds none. Nothing without a focus,
+or when that layer is empty. Leaves a pending switch alone."
   (let* ((seat (current-seat))
-         (cell (presented-cell))
-         (target (other-layer-window (cell-tree cell) (cell-floating cell)
-                                     (seat-focus-history seat cell)
-                                     (focused-window))))
-    (when target
-      (take-focus seat cell target))))
+         (window (focused-window))
+         (cell (showing-cell window)))
+    (when cell
+      (let ((target (other-layer-window (cell-tree cell) (cell-floating cell)
+                                        (seat-focus-history seat cell)
+                                        window)))
+        (when target
+          (take-focus seat cell target))))))
 
 (defcommand close-window ()
   "Ask river to close the current seat's focused window, if it has one."
@@ -209,9 +216,10 @@ empty. Leaves a pending switch alone."
   "Show the focused window's ZOOM (:fullscreen or :maximized) where it lives,
 a tile or a float, or end it: one edit of the occurrence's marks, over what
 the window shows now. Nothing when no window is focused."
-  (let ((window (focused-window)))
-    (when window
-      (edit-marks (presented-cell) window
+  (let* ((window (focused-window))
+         (cell (showing-cell window)))
+    (when cell
+      (edit-marks cell window
                   (lambda (marks)
                     (toggled-marks
                      marks
@@ -513,18 +521,20 @@ manage sequence. An invalid value signals here, and nothing is changed."
 ;;; The directional functions: each takes a side, :left, :right, :top or
 ;;; :bottom, and acts in the current cell.
 
-(defun focused-neighbour (side)
-  "The window of the focused window's layer on SIDE of it in the current cell's
-fresh plan, or NIL, as without a focus."
+(defun focused-neighbour (side cell)
+  "The window of the focused window's layer on SIDE of it in CELL's fresh plan,
+or NIL, as without a focus."
   (let ((window (focused-window)))
-    (and window (plan-neighbour (fresh-plan) window side))))
+    (and window (plan-neighbour (fresh-plan *wm* cell) window side))))
 
 (defun focus (side)
-  "Focus the window on SIDE of the focused one in the current cell's fresh
-plan, if there is one."
-  (let ((target (focused-neighbour side)))
-    (when target
-      (take-focus (current-seat) (presented-cell) target))))
+  "Focus the window on SIDE of the focused one in the fresh plan of the cell
+that shows the focus, if there is one."
+  (let ((cell (showing-cell (focused-window))))
+    (when cell
+      (let ((target (focused-neighbour side cell)))
+        (when target
+          (take-focus (current-seat) cell target))))))
 
 (defun move (side)
   "Move the selected item towards SIDE in the tree: it steps among its
@@ -562,12 +572,15 @@ container of RULE, in the order they lie on SIDE. RULE defaults to share-h for
 :left and :right, share-v for :top and :bottom; a root-only rule is refused,
 with a warning, since the new container is never the root. Nothing changes
 without a neighbour."
-  (let ((partner (focused-neighbour side)))
-    (when partner
-      (unless (root-only-refused-p rule nil)
-        (edit-focused-window
-         (lambda (tree window)
-           (tree-group tree window (side-ordered side partner window) rule)))))))
+  (let ((cell (showing-cell (focused-window))))
+    (when cell
+      (let ((partner (focused-neighbour side cell)))
+        (when partner
+          (unless (root-only-refused-p rule nil)
+            (edit-focused-window
+             (lambda (tree window)
+               (tree-group tree window (side-ordered side partner window)
+                           rule)))))))))
 
 ;;; Commands of no arguments, one per direction, so a key can bind them.
 
