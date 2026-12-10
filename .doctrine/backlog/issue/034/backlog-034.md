@@ -40,3 +40,31 @@ paying for the load.
 
 Note the ordering question too: `(:unit :integration)` runs the fast suite first,
 which is the right order for a diagnosis once the short-circuit is gone.
+
+## Resolution
+
+`child-forms` now maps over `*suites*` inside `every`, so every suite runs before
+the verdict is taken:
+
+```lisp
+(every #'identity (mapcar (lambda (suite) (handler-case ...)) '(:unit :integration)))
+```
+
+`mapcar` evaluates all elements first; `every` then reduces the results. The
+suite list moved to `*suites*` so the driver has one place to say what it runs,
+and the docstring records why a bare `every` over the suites is wrong.
+
+Evidence — the same tree as ISS-033's, with both halves now collected:
+
+```
+just perturb → all: pass
+  child log: Did 12553 checks.   (unit,   0 failures)
+             Running test suite INTEGRATION
+             Did 1094 checks.    (0 failures)
+```
+
+`grep -c INTEGRATION /tmp/orrery-perturb-all.log` was 0 before, 1 now.
+
+Not covered by a test: `scripts/` has no suite, so the driver's own behaviour is
+unverified beyond the run above. Recorded as a gap in SL-025's audit rather than
+built here — a spawned-child test is a harness, not a one-line fix.

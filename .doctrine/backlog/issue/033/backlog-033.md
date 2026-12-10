@@ -38,3 +38,19 @@ failure before and after, zero other failures).
 
 Fix it while SL-025 is audited, so the slice's closing gates are honest, and
 re-check `t/layers.lisp`'s list whenever a package gains an export.
+
+## Resolution
+
+Fixed as described: `rule-traits-style-params` joins `rule-traits-reserve` in
+`t/layers.lisp`'s curated list. Test-only; no source change.
+
+Evidence, on the tree that carries SL-025's five phases:
+
+```
+just test  → Did 12553 checks.  Pass: 12553 (100%)  Fail: 0
+just lint  → lint: 0 warnings
+```
+
+The count moves 12552 → 12553 because `facade-exports-public-api`'s previously
+red check now passes; no other check changed. Fixed ahead of SL-025's audit so
+the slice's closing gates (POL-002 among them) are honest rather than waived.

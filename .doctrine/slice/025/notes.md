@@ -6,7 +6,7 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-10 · PHASE-05
+fresh-as-of: 2026-12-11 · PHASE-05 closed on the user's decision (a)
 
 ### Produced
 
@@ -14,9 +14,12 @@ fresh-as-of: 2026-12-10 · PHASE-05
   `orrery`, in `t/layers.lisp`'s facade list. Seven behaviour tests in
   `t/context.lisp`, one thread-guard test in `t/cell.lisp`.
 - PHASE-03 and PHASE-04 phase sheets, authored ahead of their execution.
-- `ISS-033` filed for the pre-existing `FACADE-EXPORTS-PUBLIC-API` red.
-- `ISS-034` filed: the perturbation driver's `every` over `(:unit :integration)`
-  short-circuits, so a red unit suite hides the perturbed integration run.
+- `ISS-033` filed for the pre-existing `FACADE-EXPORTS-PUBLIC-API` red, and
+  resolved: `rule-traits-style-params` added to `t/layers.lisp`'s curated list.
+- `ISS-034` filed and resolved: the perturbation driver's `every` over
+  `(:unit :integration)` short-circuited, so a red unit suite hid the perturbed
+  integration run (`scripts/perturb-defaults.lisp`).
+- `IMP-134`: the driver is the gate POL-002 is checked against and has no test.
 - One behaviour test in `t/commands.lisp`,
   `edit-float-box-on-a-window-another-context-holds-writes-nothing`, with its
   fixture `float-elsewhere-wm` (a float held only by an unpresented context).
@@ -46,10 +49,15 @@ fresh-as-of: 2026-12-10 · PHASE-05
   focus and the hint all `eq`; only "the edit was never called" and "the box is
   unchanged" catch it. Assertions that pass either way are not the test.
 - **`just perturb` reports half its evidence when the unit suite is red.** The
-  child runs `every` over `(:unit :integration)` (`scripts/perturb-defaults.lisp`),
-  so the integration suite never starts and the log says nothing. `ISS-034`.
-  POL-002's integration half cannot be collected on any slice that ends on a known
-  red; the driver has to run every suite and quit 1 afterwards.
+  child ran `every` *over the suite list*, so the integration suite never started
+  and the log said nothing (`ISS-034`, now fixed: `mapcar` evaluates every suite
+  and `every` only reduces the results). The general lesson outlives the fix: a
+  gate that short-circuits reports what it managed, never what it skipped.
+- **A facade red is usually the list, not the export.** `FACADE-EXPORTS-PUBLIC-API`
+  fires when a package gains an export without a curated-list entry. The name
+  here was real API (a config-defined rule declares it), so the list was what had
+  gone stale — check who calls it, and whether `~/.config/orrery` does, before
+  reaching for `unexport`.
 - **Three fixture facts, each worth a run**: the cells of every context are
   `context-cells` (`wm-contexts` is not in the test package); outside
   `run-command` there is no `*wm*`, so a seat comes from `(first (wm-seats wm))`
@@ -67,12 +75,12 @@ fresh-as-of: 2026-12-10 · PHASE-05
   the design's verbatim text and the guard is proved by test rather than stated.
 - Design row 6 of the resolver table (`design.md:486`) is met by the contrast
   assertion, not the identity: an oracle should re-read this at close.
-- **A gate waiver is the user's, and it got sharper.** The slice cannot prove
-  POL-002 as written: `ISS-033` makes the perturbed unit suite red, and `ISS-034`
-  means the perturbed integration suite never runs behind it. Put to the user
-  before `/close`: fix `ISS-033` (one facade line) and `ISS-034` (the driver's
-  `every`), or close with POL-002's unit half green but for `ISS-033` and its
-  integration half uncollected and named.
+- **A gate waiver is the user's.** Put to them on 2026-12-11 as (a) fix or (b)
+  close red-and-named; they chose **(a)**, so `ISS-033` and `ISS-034` are fixed
+  and no waiver is taken. `just test` 12553/12553, `just perturb` green over unit
+  12553 and integration 1094. The audit should confirm the run, not a substitution.
+- `IMP-134`: the perturbation driver has no test, so `ISS-034` was found only by
+  reading a log after a red. Nothing in this slice covers `scripts/`.
 - `unit: 5.5 s, over its 5 s budget` — the suite's timing note is near its budget;
   the new tests spend some of it.
 - **A second design amendment, same act.** `design.md:169-171` says `swap-last`'s
@@ -165,3 +173,39 @@ It should probe:
    design does not need to carry it after all.
 
 Counts are a snapshot and are not worth a pass's time; section 1 says so.
+
+## 2026-12-11 — PHASE-05 unblocked: the known red and the driver, fixed
+
+PHASE-05 was left `blocked` on POL-002's evidence rather than `completed` on a
+waiver. Put to the user as (a) fix `ISS-033` and `ISS-034` before the audit, or
+(b) close with POL-002's unit half green but for the red and its integration half
+uncollected and named. They chose **(a)**.
+
+**`ISS-033`** — `rule-traits-style-params` added to `t/layers.lisp`'s curated
+list, beside `rule-traits-reserve`. Test-only. The export is real API: SL-024's
+opt-in `:style-params` trait, which a config-defined rule declares
+(`t/rules.lisp:625`). Counts move 12552 → 12553 pass because the red check turns
+green; nothing else changes.
+
+**`ISS-034`** — `scripts/perturb-defaults.lisp` now runs `(mapcar …)` over a new
+`*suites*` defparameter inside `every`, so every suite runs before the verdict is
+taken. The docstring says why a bare `every` over the suites is wrong; the suite
+list is named once.
+
+| gate | result |
+|---|---|
+| `just lint` | 0 warnings |
+| `just test` | 12553 checks, 12553 pass, 0 fail |
+| `just perturb` | pass — unit 12553 checks and INTEGRATION 1094, both 0 fail |
+| `just integration` | unchanged (1094 / 1094) |
+
+`grep -c INTEGRATION /tmp/orrery-perturb-all.log` → 1 (was 0): the perturbed
+integration half is collected for the first time.
+
+Both issues moved to `resolved · fixed` with this evidence in their bodies.
+`IMP-134` records what is *not* covered: the driver has no test, so this fix
+rests on the run above. That is an audit finding, not a phase finding.
+
+PHASE-05 flipped `blocked` → `completed` on the same act. Two design amendments
+(`showing-cell`'s thread note; `swap-last`'s "two different questions") are still
+outstanding and travel to `/audit` with the rest.
