@@ -51,3 +51,20 @@ Extend the existing raise-order fixture in `t/chrome.lisp` with two floats
 that overlap and focus the lower one: the focused float's ring is unbroken
 along the intersection, and a lower float's ring still passes under a higher
 float's client.
+
+## Repair and verification
+
+916daca8 interleaves the ring strips and client of each visible float in plan
+order. The raise-order regression includes overlapping floats, a hidden float,
+the focused tile and the selection outline.
+
+In headless River, client A occupied (261, 149, 632, 352) and client B occupied
+(514, 290, 632, 352). With B focused on b8069f21, its left ring at (513, 350)
+showed A's background. The same ring was visible outside the overlap at
+(513, 550). On 916daca8 both sample points match the focused ring's colour.
+Focusing A gives the same result on its right edge. The rear ring samples
+inside the front client remain occluded in both directions.
+
+In each focus order, all 168 sampled consecutive border pixels inside the
+overlap change from the rear client to the same colour as the exposed part
+of the focused ring.
