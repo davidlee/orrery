@@ -249,6 +249,34 @@ and distinguish the two unused selectors from the missing attribution for
 - F-9 through F-12. Filed IMP-135, concluded RV-111, updated the chrome-role
   project memory, and checked that the duplicate preamble is absent from the
   merged `t/chrome-applier.lisp`.
-- F-2, F-7, F-8 and F-13 through F-17. REV-027 and the design and verification
-  amendment are awaiting approval. QUE-014 and the commitment-ledger refresh
-  will follow the approved reconciliation.
+- F-2, F-7, F-8 and F-13 through F-17. Prepared REV-027 and the design and
+  verification amendment. The outcome below records what landed.
+
+## Reconciliation Outcome
+
+The user approved the published design and the PHASE-07 verification amendment
+on 2026-12-11. The reconciled design records the shown-item frame, shared tab
+pane, single-row seams, screen-ring input and tiled and floating paint order
+(F-1, F-8 and F-13 through F-17). Its path table mirrors the corrected registry
+(F-4 and F-5). The commitment ledger preserves earlier quotes and IDs, records
+the revised commitments and includes proofs for the two late phases (F-3).
+The research baseline references the original IDE-021 research and the audit's
+verification evidence.
+
+REV-027 is applied and done (F-2). ADR-004, SPEC-002, SPEC-001 and PRD-002
+carry the governing plan and chrome contracts. DEC-042, DEC-088, DEC-224 and
+DEC-236 carry reconciliation notes. QUE-014 is answered by the final tiled
+and floating order. The related navigation gap remains with IMP-135.
+
+For F-7, the original PHASE-07/VT-5 remains recorded as waived. VT-7 exercises
+the explicit-style constructor and copy cases, and VA-4 records the one-off
+shipped appearance check. `verify-vt` reports 35 pass and one waived. Historical
+PHASE-08/EX-3 and VT-3 describe the initial stacking order. The approved
+stacking change is recorded as a variance on C-61 and evidenced by F-13 through
+F-17 and ISS-032.
+
+The final source passed `doctrine check gate` (12,559 checks, zero lint
+warnings), `just integration` (1,094 checks) and `just perturb` (both suites).
+Integration took 83.0 s against its 75 s advisory budget. `doctrine validate`
+passed. See the progress record above for the source-attribution and review
+follow-through.

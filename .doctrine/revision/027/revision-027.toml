@@ -1,8 +1,8 @@
 id      = 27
 slug    = "reconcile-sl-024"
 title   = "Reconcile SL-024 published bars and chrome contracts"
-status = "started"
-approval = "none"      # SEPARATE axis, orthogonal to status: none | requested | approved | rejected
+status = "done"
+approval = "approved"
 updated = "2026-12-10"
 tags    = []
 

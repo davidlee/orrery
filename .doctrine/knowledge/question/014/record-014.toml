@@ -5,17 +5,17 @@ id = 14
 slug = "ring-under-bar"
 title = "Does a focus ring reach under a bar, or stop at it?"
 record_kind = "question"
-status = "open"
+status = "answered"
 created = "2026-12-09"
-updated = "2026-12-09"
+updated = "2026-12-10"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
 question    = ""
 why_matters = ""
-answer      = ""
-answered_by = ""
-answered_on = ""
+answer = "An unfocused tiled ring is below the bars, and the focused tiled ring is above them. Floats are above tiled chrome. In bottom-to-top plan order, each visible float’s ring sits immediately below its own client, above the floats behind it. Ring screen surfaces have empty input regions. DEC-242, RV-113 F-13 through F-17 and ISS-032 record the evidence."
+answered_by = "Codex, on the user’s SL-024 reconciliation assent"
+answered_on = "2026-12-10"
 
 [evidence]                      # free-text citations (supports / contradicts / notes)
 supports    = []

@@ -1,7 +1,7 @@
 id = 24
 slug = "accordion-rule-bands-per-folded-child-and-a-strip-that-takes-a-press"
 title = "Accordion rule: bands per folded child and a strip that takes a press"
-status = "reconcile"
+status = "done"
 created = "2026-12-09"
 updated = "2026-12-10"
 tags = ["area:chrome", "area:plan", "area:rules"]

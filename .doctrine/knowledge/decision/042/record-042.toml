@@ -7,7 +7,7 @@ title = "Chrome keys: ring strips by window and edge; tab bars by ordinal, the n
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-04"
-updated = "2026-12-05"
+updated = "2026-12-10"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

@@ -7,7 +7,7 @@ title = "Maximisation preserves an eligible title and fullscreen clears bars"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-09"
-updated = "2026-12-09"
+updated = "2026-12-10"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

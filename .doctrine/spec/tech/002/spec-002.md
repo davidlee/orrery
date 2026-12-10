@@ -70,14 +70,15 @@ the next evaluation. The symbol needs no separate registration
 
 ```
 rule(children, params, rect, active) → one placement per child, in child order
-placement = (rect, visible-p)
+placement = (rect, visible-p, optional bar request)
 ```
 
 The evaluator passes the *active child*, the immediate child that holds the
 most recently focused window in that container. With no history match it
 passes the first child. This gives rules the focus information they need
 through an argument. Rules use exact rational geometry and leave window
-rounding to the evaluator.
+rounding to the evaluator. A placement can request a title of a given height
+or a strip that fills the folded tile and hides its subtree (DEC-231).
 
 The evaluator checks the entire result before using it. The rule must
 return a proper list with one placement per child. Each rect's position,
@@ -122,6 +123,7 @@ active child.
 | `master-stack` | Three columns: a left stack, the master, a right stack. `:left-max` (default 0) caps how many stack children sit left of the master; `:all` puts all of them there. The master takes `:ratio` of the width (default 1/2); the side columns share the rest equally, and each shares its height by weight. A lone child fills the rect. | No single axis, transparent |
 | `overlay` | All children get the full rect. Only the active child is visible. | No axis, keeps one child |
 | `tabbed` | Same visibility as `overlay`, in the rect below a reserve for its tab bar | No axis, keeps one child |
+| `accordion` | The active child takes the remaining height. A bar for each child retains tree order above and below the open content. | Vertical, keeps one child |
 | `run-h` | Columns left to right from the rect's left edge, each `:width` of the rect's width (default 1/2) and its full height; weights are ignored. The strip may run past the rect's right edge. `:margin` (default 32 px) is read by the camera step, not by the rule. | Horizontal, keeps one child, root only |
 
 `master-stack` supplies all four handlers and a mirror, written once over
@@ -145,8 +147,10 @@ its columns: an edge move never resizes them (DEC-028).
 A reserve function takes the params, the rounded container rect and the
 style. It returns two integer rects, the reserve and the remaining
 content. The evaluator validates that both fit inside the container and
-can be sent to river. It records the reserve in the container entry and
-passes the content rect to the placement rule. `tabbed` reserves a strip
+can be sent to river. It publishes the reserved band in the ordered plan bar
+list and passes the content rect to the placement rule. The optional
+`style-params` trait derives call-local placement parameters. Reserve
+callbacks and saved state continue to use the stored parameter values. `tabbed` reserves a strip
 at the top. The `:bar-height` param takes precedence over the style's
 bar height (DEC-036, DEC-039).
 
@@ -231,9 +235,12 @@ the exact rational rect passed down from the parent.
 At a window leaf,
 the evaluator rounds all four tile edges once (Common Lisp `round`, ties
 to even). Share rules then have adjoining tile edges at the same pixel.
-The evaluator insets the rounded tile by the window's share of the inner
-gap and then by its reserved rings. The result is the window rect used
-for size proposals. A window rect with no area is hidden. Hidden windows
+For an unbarred leaf, the evaluator insets the rounded tile by its share of
+the inner gap and its reserved rings. A tiled leaf with a title is flush
+below the title. The effective style offers `:title-bars`, off by default.
+An explicit rule request takes precedence. The shared tab bar supplies the
+immediate active pane title. Bar height, border and focused, active and
+inactive title and strip colours come from the style. A window rect with no area is hidden. Hidden windows
 keep their rects.
 
 For example, `share-h` can divide a 100 × 60 area into two 50 × 60
@@ -244,12 +251,16 @@ The two 50 px tiles still meet at their shared edge.
 | Part of the plan | Contents |
 |---|---|
 | Window entries | One placement per window in tree order, with an integer window rect and a visibility flag. |
-| Container entries | One entry per non-empty container, parent before children. Each records the container, its rounded rect, its reserve if present, its visibility and its active child. |
+| Container entries | One entry per non-empty container, parent before children. Each records the container, its rounded rect, its visibility and its active child. |
+| Bars | Ordered shared tabs, titles and folded strips. Each records its subject, tile bounds and reserve rect. A bar appears ahead of bars from its descendants. |
 | Style | The style used for the evaluation. Render uses it to derive chrome from this plan. |
 
 A container entry refers to a container in that plan's tree. A consumer
-that tracks a container across edits uses its id; a tab bar's chrome key is
-`(:bar id)` (DEC-088).
+that tracks a container across edits uses its id. A shared tab bar uses
+`(:bar id)`. A title or folded strip keys on its child's live window identity
+or stamped container id, so folding keeps the child surface key (DEC-232).
+Camera movement translates bars. Maximising rebuilds an eligible title at the
+maximised bounds. Fullscreen publishes no bars (DEC-236).
 An empty tree produces no entries. If evaluation signals an error,
 the WM wrapper reports it and supplies an empty plan (SPEC-001).
 Plan readers return stored values that callers must treat as immutable.

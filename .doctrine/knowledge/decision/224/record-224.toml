@@ -7,7 +7,7 @@ title = "An item gives way to the placed bars: the lowest lower edge among those
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-10"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

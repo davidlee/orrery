@@ -157,20 +157,22 @@ They follow that design and are reconciled when SL-005 closes.
 | border box † | A window's tile, inset by its share of the inner gap. |
 | window rect † | The border box, inset by the widths of its reserved rings. It is the size orrery proposes to the client. |
 | placement | A rect and a visibility flag. |
-| plan | The evaluator's result for one cell: its window entries and container entries (DEC-035). |
+| plan | The evaluator's result for one cell: its window entries, container entries and ordered bar list (DEC-035, DEC-230). |
 | window entry | A window's entry in the plan: its placement. |
-| container entry † | A container's entry in the plan: its rect, its reserve, whether it is visible, and its active child. |
+| container entry † | A container's entry in the plan: its rect, whether it is visible, and its active child. |
 | fresh plan | A plan that is evaluated when a command runs. It is not stored, and nothing is sent to river. |
 
 **Chrome**
 
 | term | meaning |
 |---|---|
-| chrome | What orrery draws itself: window rings, tab bars and the selection outline. |
+| chrome | What orrery draws itself: window rings, shared tab bars, titles, folded strips and outlines. |
 | ring † | One band of a window's border: a width, a focused colour and an unfocused colour. |
 | reserved ring † | A ring that takes space from the window. An unreserved ring is drawn outside the border box, over the gap. |
-| ring strip † | One of the four chrome items that draw a window's rings: top, bottom, left or right. |
-| tab bar † | The chrome drawn for a visible `tabbed` container entry, in its reserve. |
+| ring strip † | One of the four screen surfaces that draw a shown item's rings. A strip has an empty input region. |
+| tab bar † | The shared bar drawn for a visible `tabbed` container, in its published reserve. |
+| Title bar | A bar paired with an open tiled window or accordion child. |
+| Folded strip | An accordion child's bar while its subtree is hidden. A press on the strip opens that child. |
 | tab † | One segment of a tab bar. There is one tab for each child. |
 | chrome item † | One surface's worth of chrome, as a value: a key, an origin, a size and a picture. |
 | origin † | Where a chrome item sits: at an offset from a window, or at a position on the screen. |

@@ -8,7 +8,7 @@ posting a function to a queue and asking river for a manage sequence.
 river controls when orrery can act. In a *manage sequence*, orrery handles work
 such as adding windows, proposing sizes and changing focus. In a *render
 sequence*, orrery applies the current plan to position and show windows and
-draw their chrome, the rings and tab bars that orrery provides. Each sequence
+draw chrome such as rings, shared tab bars, window titles and folded strips. Each sequence
 ends with a reply to river.
 
 This spec covers the process and those protocol boundaries. SPEC-002 describes
@@ -124,10 +124,14 @@ window's last reported size to align it relative to its planned rect. It then
 raises the primary seat's focused window if that window has a visible entry.
 
 Next it destroys chrome surfaces unmapped in the preceding render,
-reconciles the live chrome with what the plan calls for and raises the tab
-bars. This step maintains live chrome state. It uses the style stored in
-the plan, along with current window sizes, labels and primary-seat focus
-(DEC-041). orrery ends the sequence with `render_finish`.
+reconciles live chrome with the plan and applies the stacking order. An
+unfocused tiled ring sits below the bars. The focused tiled ring sits above
+bars and can cover the neighbouring bar. A visible float's ring is immediately
+below its own client in the bottom-to-top float order. Interaction outlines sit
+above the float layer. Rings are screen surfaces with empty input regions.
+A folded strip with a target has an input region for the named-surface press.
+This step uses the plan's style, current window sizes, labels and primary-seat
+focus (DEC-041, DEC-234, DEC-242, ISS-032). orrery ends with `render_finish`.
 
 ## Source boundaries
 

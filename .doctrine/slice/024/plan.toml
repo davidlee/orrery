@@ -253,13 +253,15 @@ verification = [
   { id = "VT-2", expects = "the border is drawn last in the style's :bar-border on all four edges, a nil face pair keeps it, and a shared tab bar's border covers its tabs", test_file = "t/chrome.lisp", keywords = ["bar-border", "border"], waived = false },
   { id = "VT-3", expects = "a window's ring is drawn round its own bar and client, is unchanged by focus, and gives way to a bar outside its tile but not to its own bar", test_file = "t/chrome.lisp", keywords = ["ring", "item"], waived = false },
   { id = "VT-4", expects = "a barred item's placement is its tile with no gap inset while an unbarred item keeps the gap shares and any reserved ring width", test_file = "t/plan.lisp", keywords = ["leaf-placement", "leaf-insets"], waived = false },
-  { id = "VT-5", expects = "the style carries :bar-border through copy and validation, rejects a non-colour, and the shipped style's bars and rings are the designed ones", test_file = "t/style.lisp", keywords = ["bar-border", "default-style"], waived = false },
+  { id = "VT-5", expects = "the style carries :bar-border through copy and validation, rejects a non-colour, and the shipped style's bars and rings are the designed ones", test_file = "t/style.lisp", keywords = ["bar-border", "default-style"], waived = true, waived_reason = "RV-113 F-7: DEC-048 keeps shipped style values out of automated tests. Superseded by PHASE-07 VT-7 and VA-4." },
   { id = "VT-6", expects = "focus on a side crosses an accordion's items and a folded strip is reachable, while a float with the focus still declines", test_file = "t/commands.lisp", keywords = ["focus", "accordion"], waived = false },
   { id = "VA-1", expect = "the fill oracle's seam check still passes, so no bar and client seam opens at the new geometry", note = "chrome-fills-do-not-overlap and the headless seam assertion are the witnesses." },
   { id = "VA-2", expect = "the default-perturbation run is green at the phase boundary (POL-002)" },
-  { id = "VA-3", expect = "the tree compiles and lints with zero warnings at the phase boundary (POL-001)" }
+  { id = "VA-3", expect = "the tree compiles and lints with zero warnings at the phase boundary (POL-001)" },
+  { id = "VT-7", expects = "style construction and copy preserve a supplied bar border and reject a malformed colour", test_file = "t/style.lisp", keywords = ["bar-border-survives-style-with-and-rejects-an-invalid-colour"], waived = false },
+  { id = "VA-4", expect = "the one-off audit probe checks that the shipped style has 20px bars, border #a89984 and unreserved rings of 1px and 2px", note = "RV-113 F-7. The probe is an audit observation. DEC-048 keeps these defaults out of test fixtures." }
 ]
-specs        = ["SPEC-001", "SPEC-002", "SPEC-003"]
+specs        = ["SPEC-001", "SPEC-002"]
 requirements = []
 
 [[phase]]
@@ -294,5 +296,5 @@ verification = [
   { id = "VA-2", expect = "the default-perturbation run is green at the phase boundary (POL-002)" },
   { id = "VA-3", expect = "the tree compiles and lints with zero warnings at the phase boundary (POL-001)" }
 ]
-specs        = ["SPEC-001", "SPEC-002", "SPEC-003"]
+specs        = ["SPEC-001", "SPEC-002"]
 requirements = []

@@ -26,3 +26,7 @@ The DEC records carry their own reconciliation notes. DEC-232 and DEC-233
 already specify child-bar identity and bar ownership. DEC-236 already records
 maximised, fullscreen and overlay sizing. The notes trace those changes to
 the earlier decisions and RV-113. IMP-116 carries the per-context opt-in.
+
+The user approved the proposal on 2026-12-11 with “agreed for the reconcile”.
+All four manually surfaced targets were updated. The reviewed decisions were
+annotated on their own records. `doctrine validate` passed after the edits.

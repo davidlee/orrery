@@ -611,7 +611,7 @@ mutating `bar-box` to overlap its neighbour fails the seam oracle 52 times.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-11 · audit · ef45e002
+fresh-as-of: 2026-12-11 · close · b5956ba2
 
 ### Produced
 - PHASE-01..07 done — bars in the model, chrome paints them, a bar per window,
@@ -633,6 +633,9 @@ fresh-as-of: 2026-12-11 · audit · ef45e002
   with the model's own strips as the control
 - RV-113 — audit, visual repairs `b72ffd2c` and `b8069f21`, and reconciliation
   brief with gate, integration and perturbation evidence
+- REV-027 — the published plan, bar and chrome contracts
+- QUE-014 — tiled and floating ring order, settled with the audit evidence
+- RV-114 and ISS-032 — final code review and per-float ring stacking
 
 ### Learned
 - mem.pattern.orrery.green-model-vs-the-picture — oracles prove invariants, not
@@ -644,20 +647,8 @@ fresh-as-of: 2026-12-11 · audit · ef45e002
   its recorded delta rewritten
 
 ### Open
-- QUE-014 — where a ring meets an adjacent bar: under it or over it (answered
-  by DEC-242's role change; reconcile it against the record)
-- give-way among tiled bars is unreachable; the design's equal-subject row and
-  its verification row still describe a cut that flush bars cannot produce
-- a folded *container*'s strip names a window directional focus cannot reach
-  (clicking it works) — backlog candidate, not minted
-- a ring's 3px band swallows no press now (empty input region); the press
-  reaches the bar underneath. Intended, not witnessed by a test
-- PHASE-07 VT-5 — keyword `default-style`; DEC-048 forbids the test, so the
-  clause needs retiring by plan amendment (user's ruling)
-- the tab separator's colour and the 1px border's position inside a shared tab
-  bar are implementation choices the design does not name
-- RV-114 and ISS-032 — final verification record and float stacking repair on
-  `main` at `f14951f1`
+- IMP-135 — directional focus to a visible folded container strip
+- IMP-116 — per-context title-bar control using the shipped bar model
 
 ## RV-113 visual repair
 
