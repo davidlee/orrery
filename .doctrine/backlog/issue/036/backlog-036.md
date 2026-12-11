@@ -92,3 +92,35 @@ SPEC-002 § Directional movement states "a step to a container enters it". The
 accordion is now the one rule that takes the slot instead. That sentence needs a
 one-line companion naming the accordion's exception (a REV through `/spec-tech`);
 the general paragraph stays as it is.
+
+## Corrected: the press is focus, not move (2026-12-11)
+
+Live session evidence, after the change was promoted and restarted.
+
+- The press the user calls movement is `Super+Down`, which is `focus-down`
+  (`*root-keymap*`, `src/commands/commands.lisp:1021`). Moving a window is
+  `Super+Shift+Down` (`move-down`, line 1025); the config rebinds the shift
+  arrows to `move-then-tail` (`~/.config/orrery/init.lisp:437-441`).
+- So the reported symptom is in the focus path (`focus` → `focused-neighbour` →
+  `plan-neighbour`, plan geometry), and it is **IMP-135**, already ruled and
+  unimplemented. This item's headless reproductions exercise `tree-move`, a
+  command the user does not press. Wrong half.
+- The change itself is sound and live: image verified with
+  `(rule-handler 'orrery.model::accordion :step)` → `ACCORDION-STEP`, a fresh
+  tree swaps, and in the user's own pasted layout `jrqpzn5 :bottom` trades slots
+  with the `share-v` below it.
+
+### Process
+
+`34ade35e` was committed ahead of the user's approval of the revised sketch —
+the user called it out. `main` and `stable` name it, the user promoted it, so it
+is running. Open: keep it (approve) or park it
+(`jj bookmark set main stable -r 558f0e63`, `jj abandon 34ade35e`), and the
+SPEC-002 § Directional movement companion sentence is still undrafted.
+
+### Caveat for whoever probes next
+
+Rule symbols are package-sensitive. Build a probe tree with
+`orrery.model::accordion`, never `'accordion` read in `CL-USER`:
+`CL-USER::ACCORDION` has no traits, so it dives and looks like a regression.
+This mistake produced a wrong diagnosis in this session before it was caught.

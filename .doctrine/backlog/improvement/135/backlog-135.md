@@ -40,3 +40,17 @@ item inventory, its per-layer filter and the entry the answer is addressed by.
 A witness should use a folded container beside an open window, and cover
 traversal in both directions. SL-024's delivered strip press is recorded in
 RV-113 F-9.
+
+## Confirmed live (2026-12-11)
+
+This is the item the user is hitting. The press is `Super+Down` = `focus-down`
+(`*root-keymap*`, `src/commands/commands.lisp:1021`), not the move keys. So the
+symptom "move down and it goes nah and picks another frame" belongs here, and
+ISS-036 (the `tree-move` half) does not touch it.
+
+Real layout, `(show-tree)` from the session: the root `share-v` holds a
+`share-h`, a six-tab `tabbed`, and an `accordion` whose children are a window, a
+`share-v` of two windows, and a nested `accordion` of one. Witnesses worth
+using, all readable from that shape: focus down from the accordion's open child
+with the `share-v` folded below it, and focus down from the big tab group into
+the accordion.

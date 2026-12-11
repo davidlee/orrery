@@ -1,0 +1,42 @@
+memory_uid = "mem_01a263be97e37f31b17027ff081a38c7"
+memory_key = "mem.fact.orrery.keys.focus-vs-move"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Directional keys: Super+arrows focus, Super+Shift+arrows move"
+summary = 'The user calls Super+Down "movement"; it is focus-down. Window movement is Super+Shift+arrows. Focus and move are different code paths.'
+created = "2026-12-11"
+updated = "2026-12-11"
+
+[scope]
+paths = ["src/commands/commands.lisp", "src/model/neighbour.lisp", "src/model/direction.lisp"]
+globs = []
+commands = []
+tags = ["orrery", "keys", "focus", "movement"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "304e5b7b5f97172166f8fca57c278ca5e2ad966b"
+ref_name = ""
+checkout_state_id = "94e25427add92d5fa8bd4c11feefe8eaae4cc974939b026e76a2e0f7d55d263b"
+base_commit = "34ade35ee66ce74e91d2dafe05c556219a022de6"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
