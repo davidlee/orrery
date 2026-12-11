@@ -65,7 +65,7 @@ the earlier item; no wrap."
                     (or (cdr (assoc window items :test #'eq))
                         (window-item-rect window placement bars
                                           style))
-                    (if style (- (seam-overlap style)) 0)))
+                    (if style (- (overlap-allowance style)) 0)))
              (layer (plan-layer plan window))
              (beyond (loop for (other . rect) in items
                            when (and (not (eq other window))

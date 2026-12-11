@@ -323,6 +323,15 @@ room a box in it takes."
   (let ((overlap (seam-overlap style)))
     (inset-rect tile (- overlap) 0 0 (- overlap))))
 
+(defun tile-below (tile style)
+  "TILE, whose top edge is the lower edge of a bar, raised by what STYLE's gap
+would take there: its box then lies against the bar, sharing a border with it."
+  (inset-rect tile
+              (if (plusp (style-inner-gap style))
+                  (- (+ (gap-shares style) (shared-border style)))
+                  0)
+              0 0 0))
+
 (defun rect-edges (rect)
   "RECT's edges, (top right bottom left)."
   (list (rect-y rect) (+ (rect-x rect) (rect-width rect))
@@ -531,6 +540,29 @@ unshown, and not when the request folds it into a strip, which hides the child
 whatever it would have shown. One rule for the leaf step and the nested run."
   (and visible-p (not (strip-request-p request))))
 
+(defun content-tile (tile box carved carved-content style child-style)
+  "The tile a container lays its children out in, inset by CHILD-STYLE, so that
+their boxes fill BOX, the container's inset TILE under STYLE: below CARVED, the
+reserve of the container's own title, when it has one. A folded strip has
+CARVED-CONTENT without area, and that is all there is."
+  (cond ((and carved-content (not (has-area-p carved-content))) carved-content)
+        (carved
+         (let ((outer (box-outset box child-style)))
+           (tile-below (inset-rect outer
+                                   (- (rect-y carved-content) (rect-y outer))
+                                   0 0 0)
+                       child-style)))
+        ((eq style child-style) tile)
+        (t (box-outset box child-style))))
+
+(defun item-style (plan item)
+  "The style ITEM, a window or a container, has its tile inset by in PLAN: the
+NESTED-STYLE when the container around it is nested."
+  (let ((style (plan-style plan)))
+    (if (nthcdr 2 (lineage (plan-tree plan) item))
+        (nested-style style)
+        style)))
+
 (defun rect-below-reserve-p (rect reserve)
   "Whether RECT starts on RESERVE's lower edge."
   (= (rect-y rect) (+ (rect-y reserve) (rect-height reserve))))
@@ -558,11 +590,12 @@ container that is not visible: the bars of a container's children are
 published only while the container itself is. Signals invalid-placements when
 a rule's or a reserve's result cannot be used."
   (let ((windows '())
-        (containers '()))
-    (labels ((visit (item rect visible-p active-p request parent-box parent-lines
-                     &optional shared-title)
+        (containers '())
+        (nested-style (nested-style style)))
+    (labels ((visit (item rect style visible-p active-p request parent-box
+                     parent-lines &optional shared-title)
                ;; (values the bar ITEM's placement asks for, the bars inside it).
-               ;; PARENT-LINES are the container borders inside PARENT-BOX, the
+               ;; STYLE is the one ITEM's tile is inset by. PARENT-LINES are the container borders inside PARENT-BOX, the
                ;; box of the container around ITEM; nil and nil for the tree's
                (let* ((tile (round-rect rect))
                       (box (inset-tile tile style))
@@ -570,12 +603,12 @@ a rule's or a reserve's result cannot be used."
                                  (lines-within parent-lines parent-box box)
                                  '(0 0 0 0))))
                  (if (container-p item)
-                     (visit-container item rect tile box visible-p active-p
-                                      request lines)
-                     (visit-window item rect tile box visible-p active-p request
-                                   lines shared-title))))
-             (visit-window (window rect tile box visible-p active-p request lines
-                            shared-title)
+                     (visit-container item rect tile box style visible-p
+                                      active-p request lines)
+                     (visit-window item rect tile box style visible-p active-p
+                                   request lines shared-title))))
+             (visit-window (window rect tile box style visible-p active-p request
+                            lines shared-title)
                ;; the window's entry, and the bar its placement asks for;
                ;; SHARED-TITLE says a shared tab bar directly titles the window
                (let ((strip (strip-request-p request)))
@@ -597,13 +630,14 @@ a rule's or a reserve's result cannot be used."
                                 (bar (bar-request-kind request) window box
                                      reserve active-p))
                            '()))))
-             (visit-container (container rect tile box visible-p active-p request
-                               lines)
+             (visit-container (container rect tile box style visible-p active-p
+                               request lines)
                (if (null (container-children container))
                    (values nil '())
-                   (let* ((bordered-p (not (eq container item)))
+                   (let* ((nested-p (not (eq container item)))
+                          (child-style (if nested-p nested-style style))
                           (inner-lines
-                            (if bordered-p
+                            (if nested-p
                                 (let ((line (container-border-width style)))
                                   (mapcar (lambda (outer) (+ outer line)) lines))
                                 lines)))
@@ -613,11 +647,13 @@ a rule's or a reserve's result cannot be used."
                      (multiple-value-bind (carved carved-content)
                          (request-reserve request tile style)
                        (let* ((inner-visible (content-visible-p visible-p request))
-                              (content-rect (or carved-content rect))
+                              (content-rect
+                                (content-tile rect box carved carved-content
+                                              style child-style))
                               (rounded (round-rect content-rect))
                               (active (active-child container history)))
                          (multiple-value-bind (reserve content)
-                             (container-reserve container rounded style)
+                             (container-reserve container rounded child-style)
                            (push (make-container-entry :container container
                                                        :rect rounded
                                                        :content (or content
@@ -625,27 +661,33 @@ a rule's or a reserve's result cannot be used."
                                                        :visible-p inner-visible
                                                        :active active
                                                        :outline
-                                                       (and bordered-p
+                                                       (and nested-p
                                                             (plusp (container-border-width
                                                                     style))
                                                             (apply #'inset-rect
                                                                    box lines)))
                                  containers)
-                           (let* ((layout-rect (or content content-rect))
-                                  ;; a shared tab row titles its active child
+                           (let* (;; a shared tab row titles its active child
                                   (shared-p (and inner-visible reserve
                                                  (has-area-p reserve)))
-                                  (rounded-layout (round-rect layout-rect))
-                                  (shared-content-p
+                                  (below-p
                                     (and reserve (has-area-p reserve)
                                          (rect-below-reserve-p
-                                          rounded-layout (round-rect reserve))))
+                                          (round-rect content)
+                                          (round-rect reserve))))
+                                  (layout-rect
+                                    (cond (below-p
+                                           (tile-below content child-style))
+                                          (content)
+                                          (t content-rect)))
+                                  (rounded-layout (round-rect layout-rect))
                                   (child-bars '())
                                   (inside-bars '()))
                              (loop for child in (container-children container)
                                    for placed in (rule-placements container
                                                                   layout-rect
-                                                                  active style)
+                                                                  active
+                                                                  child-style)
                                    for child-visible = (and inner-visible
                                                             (placement-visible-p
                                                              placed))
@@ -656,17 +698,24 @@ a rule's or a reserve's result cannot be used."
                                                             (and shared-p
                                                                  (eq child active))
                                                             style))
+                                   ;; a window that fills the room below a tab
+                                   ;; bar has it for a title
+                                   for titled-p = (and below-p
+                                                       (not (container-p
+                                                             (child-item child)))
+                                                       (null child-request)
+                                                       (equalp rounded-layout
+                                                               (round-rect
+                                                                (placement-rect placed))))
                                    do (multiple-value-bind (child-bar inside)
                                           (visit (child-item child)
-                                                 (placement-rect placed)
+                                                 (if titled-p
+                                                     content
+                                                     (placement-rect placed))
+                                                 child-style
                                                  child-visible (eq child active)
                                                  child-request
-                                                 box inner-lines
-                                                 (and shared-content-p
-                                                      (null child-request)
-                                                      (equalp rounded-layout
-                                                              (round-rect
-                                                               (placement-rect placed)))))
+                                                 box inner-lines titled-p)
                                         (when child-bar (push child-bar child-bars))
                                         (push inside inside-bars)))
                              (values
@@ -676,12 +725,12 @@ a rule's or a reserve's result cannot be used."
                               (append
                                (when shared-p
                                  (list (bar :tab container
-                                            (inset-tile rounded style)
+                                            (inset-tile rounded child-style)
                                             reserve active-p)))
                                (nreverse child-bars)
                                (loop for bars in (nreverse inside-bars)
                                      append bars)))))))))))
-      (let ((bars (nth-value 1 (visit item rect visible-p nil nil nil nil))))
+      (let ((bars (nth-value 1 (visit item rect style visible-p nil nil nil nil))))
         (values (nreverse windows) (nreverse containers) bars)))))
 
 (defun evaluate (tree area history style)

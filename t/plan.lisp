@@ -260,11 +260,11 @@ bar frames it, else its placement."
   "The border box around WINDOW's frame in PLAN under STYLE, as data."
   (rect-form (border-box (placement (apply #'rect (frame-rect-form plan window))) style)))
 
-(defun window-tile-form (plan window style)
-  "The tile WINDOW's placement in PLAN was made from under STYLE, as data."
+(defun window-tile-form (plan window)
+  "The tile WINDOW's placement in PLAN was made from, as data."
   (rect-form (orrery.model::window-tile-rect
               plan window (plan-placement plan window)
-              style (placed-bars plan))))
+              (placed-bars plan))))
 
 (defun border-box-insets (box tile)
   "BOX's left, right and bottom edges as distances inside TILE."
@@ -347,22 +347,19 @@ bar frames it, else its placement."
   ;; The plain sibling a and the tabbed container have equal tiles. Inside the
   ;; tabbed pane a share-v fills the content below the tab bar, so its leaves
   ;; b and c keep the plain sibling's left, right and bottom border-box insets;
-  ;; b, the top leaf, starts one full top inset below the bar's seam because
-  ;; the bar titles the pane, not b directly.
+  ;; b, the top leaf, keeps its ring below the bar but no gap share.
   (let* ((style (test-style :inner-gap 7 :rings '((2 0 0)) :bar-height 20))
          (plan (mixed-sibling-plan '(a (tabbed () (share-v () b c)))
                                    style))
          (boxes (loop for window in '(a b c)
                       collect (frame-border-box-form plan window style)))
          (tiles (loop for window in '(a b c)
-                      collect (window-tile-form plan window style)))
+                      collect (window-tile-form plan window)))
          (tab (find :tab (plan-bars plan) :key #'bar-kind))
          (reserve (bar-reserve tab))
          (seam (+ (rect-y reserve) (rect-height reserve))))
-    (multiple-value-bind (top-inset) (leaf-insets style)
-      (is (= (+ seam top-inset)
-             (second (window-item-form plan 'b)))
-          "the top leaf starts one top inset below the tab bar"))
+    (is (= (+ seam (reserved-width style))
+           (second (window-item-form plan 'b))))
     (is (equal (border-box-insets (first boxes) (first tiles))
                (border-box-insets (second boxes) (second tiles))))
     (is (equal (border-box-insets (first boxes) (first tiles))
@@ -406,7 +403,7 @@ bar frames it, else its placement."
          (plan (mixed-sibling-plan '(a b (tabbed () c)) style :titled '(b))))
     (is (equal '((0 0 200 300) (200 0 200 300) (400 0 200 300))
                (loop for window in '(a b c)
-                     collect (window-tile-form plan window style))))))
+                     collect (window-tile-form plan window))))))
 
 ;;; border-box
 
@@ -1188,7 +1185,8 @@ signals invalid-placements naming the rule, and calls the rule never."
           (is (equal '((:k 1) (0 0 100 52)) (subseq reserve-args 0 2)))
           (is (eq style (third reserve-args))
               "the reserve function got another style")
-          (is (equal '(0 4 100 48) rule-rect))
+          (is (equal '(0 3 100 49) rule-rect)
+              "the content, raised by its gap share, which a bar leaves no room for")
           (is (equal '((0 0 100 4)) (reserve-form plan)))
           (is (equal '((0 0 100 52))
                      (mapcar (lambda (entry)

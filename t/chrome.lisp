@@ -417,15 +417,13 @@ in COLUMN."
   ;; 20, 20 being the style's bar height. Its two tabs share the whole width.
   ;; The border, 1px inside the box in the style's :bar-border, set to
   ;; #x888888ff here so the picture shows the design's three parts (fill, label,
-  ;; border), is drawn last and adds no size. The tile of a is (0 20 500 580),
-  ;; its border box (5 25 490 570), its window rect (8 28 484 564); b's window
-  ;; rect is (508 28 484 564). c is hidden by the active tab, so it has no
-  ;; strips. The bar ends at y 20, above both rings' first row at y 25.
+  ;; border), is drawn last and adds no size. c is hidden by the active tab, so it
+  ;; has no strips. The bar ends at y 28, where both rings' first rows are.
   (let* ((style (barred-style :bar-border #x888888ff))
          (plan (barred-plan *worked-tree* :style style)))
     (is (equal '((8 8 984 20) nil) (reserve-form plan)))
-    (is (equal '(5 33 490 562) (border-box-form plan 'a style)))
-    (is (equal '(505 33 490 562) (border-box-form plan 'b style)))
+    (is (equal '(5 28 490 567) (border-box-form plan 'a style)))
+    (is (equal '(505 28 490 567) (border-box-form plan 'b style)))
     (is (equal '(5 25 990 570) (border-box-form plan 'c style)))
     ;; The bar shares the root's inset box (8 8 984 584): its reserve is
     ;; (8 8 984 20). Tabs, two children: spans floor(k * 984 / 2) = [0 492) and
@@ -448,63 +446,57 @@ in COLUMN."
     ;; With no border set, each shown item's strips frame its placement with the
     ;; three ring pixels: a's in the focused colours, b's in the unfocused.
     (is-chrome
-     '(((:ring a :top) (:screen 5 33) 490 3
+     '(((:ring a :top) (:screen 5 28) 490 3
         ((:fill 2 2 486 1 #xa1a1a1ff) (:fill 0 0 490 2 #xa2a2a2ff)
          (:fill 0 2 2 1 #xa2a2a2ff) (:fill 488 2 2 1 #xa2a2a2ff)))
        ((:ring a :bottom) (:screen 5 592) 490 3
         ((:fill 2 0 486 1 #xa1a1a1ff) (:fill 0 1 490 2 #xa2a2a2ff)
          (:fill 0 0 2 1 #xa2a2a2ff) (:fill 488 0 2 1 #xa2a2a2ff)))
-       ((:ring a :left) (:screen 5 36) 3 556
-        ((:fill 2 0 1 556 #xa1a1a1ff) (:fill 0 0 2 556 #xa2a2a2ff)))
-       ((:ring a :right) (:screen 492 36) 3 556
-        ((:fill 0 0 1 556 #xa1a1a1ff) (:fill 1 0 2 556 #xa2a2a2ff)))
-       ((:ring b :top) (:screen 505 33) 490 3
+       ((:ring a :left) (:screen 5 31) 3 561
+        ((:fill 2 0 1 561 #xa1a1a1ff) (:fill 0 0 2 561 #xa2a2a2ff)))
+       ((:ring a :right) (:screen 492 31) 3 561
+        ((:fill 0 0 1 561 #xa1a1a1ff) (:fill 1 0 2 561 #xa2a2a2ff)))
+       ((:ring b :top) (:screen 505 28) 490 3
         ((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
          (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff)))
        ((:ring b :bottom) (:screen 505 592) 490 3
         ((:fill 2 0 486 1 #x111111ff) (:fill 0 1 490 2 #x222222ff)
          (:fill 0 0 2 1 #x222222ff) (:fill 488 0 2 1 #x222222ff)))
-       ((:ring b :left) (:screen 505 36) 3 556
-        ((:fill 2 0 1 556 #x111111ff) (:fill 0 0 2 556 #x222222ff)))
-       ((:ring b :right) (:screen 992 36) 3 556
-        ((:fill 0 0 1 556 #x111111ff) (:fill 1 0 2 556 #x222222ff))))
+       ((:ring b :left) (:screen 505 31) 3 561
+        ((:fill 2 0 1 561 #x111111ff) (:fill 0 0 2 561 #x222222ff)))
+       ((:ring b :right) (:screen 992 31) 3 561
+        ((:fill 0 0 1 561 #x111111ff) (:fill 1 0 2 561 #x222222ff))))
      (strips-of plan :focused 'a))))
 
 (test worked-example-outline-is-continuous-on-the-left-edge
   ;; columns 5 and 6, the band of the ring left of a's item, whose left edge is
   ;; x 8: the bar now lies inside the inset box, from (8 8), so columns 5 and 6
   ;; are outside it. The first chrome that reaches them is a's top strip
-  ;; (5 33 490 4), rows 33 to 36, then a's left strip (5 37 4 554), rows 37 to
-  ;; 590, and a's bottom strip rows 591 to 594. The band is continuous from row
-  ;; 33 through the ring's last row 594, with no gap share between them.
+  ;; (5 28 490 3), rows 28 to 30, then a's left strip (5 31 3 561), rows 31 to
+  ;; 591, and a's bottom strip rows 592 to 594. The band is continuous from row
+  ;; 28 through the ring's last row 594, with no gap share between them.
   (let* ((plan (barred-plan *worked-tree*))
          (rects (loop for item in (visible-chrome
                                    plan (desired-chrome
                                          plan (reported-sizes plan)
                                          #'title-of 'a nil))
                       append (screen-fill-rects plan item)))
-         (rows (loop for row from 33 to 594 collect row)))
+         (rows (loop for row from 28 to 594 collect row)))
     (is (equal rows (rows-covered rects 5)))
     (is (equal rows (rows-covered rects 6)))))
 
 ;;; Nested bars
 
-(test a-nested-bar-on-the-seam-abuts-the-outer-bar
-  ;; c is a tabbed container and the active child (history c). The plan's first
-  ;; reserve is the root tile's top band, (0 0 1000 20): its bar is the whole of
-  ;; it — (0 0) 1000 x 20, one bar height — and its lower edge is row 20. The
-  ;; inner container's tile is the content below that, (0 20 1000 580), so its
-  ;; reserve (0 20 1000 20) begins on the seam row: the outer bar's lower edge is
-  ;; not strictly below it, the inner bar drops by nothing, and it is (0 20)
-  ;; 1000 x 20. The bars abut: the outer's last row 19 and the inner's first row
-  ;; 20, each painted once. c and d's panes fill the inner bar's remainder (0 40 1000 560); a and b's is
-  ;; (8 28 484 564).
+(test a-nested-bar-lies-a-ring-below-the-outer-bar
+  ;; c is in a tabbed container and the active child (history c). The outer bar
+  ;; is the root's inset box's top band, (8 8 984 20). The inner one starts a
+  ;; reserved ring's width, 3, below it, with no gap share, and drops by nothing.
   (let* ((style (barred-style))
          (plan (barred-plan '(tabbed () (share-h () a b) (tabbed () c d))
                             :history '(c) :style style)))
-    (is (equal '((8 8 984 20) nil (8 36 984 20)) (reserve-form plan)))
-    (is (equal '(8 56 984 536) (window-item-form plan 'c)))
-    (is (equal '(8 36 484 556) (window-item-form plan 'a)))
+    (is (equal '((8 8 984 20) nil (8 31 984 20)) (reserve-form plan)))
+    (is (equal '(8 51 984 541) (window-item-form plan 'c)))
+    (is (equal '(8 31 484 561) (window-item-form plan 'a)))
     ;; Both bars are focused (c is in both). Each holds two tabs sharing its
     ;; width, spans [0 500) and [500 1000); text is inset floor(10 / 2) = 5 and
     ;; fills the bar's height. The outer bar's tab 0 is the share-h, inactive;
@@ -517,7 +509,7 @@ in COLUMN."
          (:text "title of a +1" 5 0 482 20 #x0000b0ff "Sans" 10)
          (:fill 492 0 492 20 #xfa0000ff)
          (:text "title of c +1" 497 0 482 20 #xfb0000ff "Sans" 10)))
-       ((:bar 3) (:screen 8 36) 984 20
+       ((:bar 3) (:screen 8 31) 984 20
         ((:fill 0 0 492 20 #xfa0000ff)
          (:text "title of c" 5 0 482 20 #xfb0000ff "Sans" 10)
          (:fill 492 0 492 20 #x0000a0ff)
@@ -540,23 +532,23 @@ in COLUMN."
 ;;; width, the inset the rings paint over.
 
 (test a-window-below-abutting-bars-keeps-its-rings-whole
-  ;; The inner 1px tab bar starts where the outer 20px bar ends. b's
-  ;; content starts at y 21 and its ring frames the inner bar as well.
+  ;; The inner 1px tab bar starts a ring's width below the outer 20px bar, and
+  ;; b's ring frames it as well.
   (let* ((style (barred-style))
          (plan (barred-plan *dropped-bar-tree* :history '(b) :style style))
          (bars (orrery.model::placed-bars plan)))
     (is (equal '(((:bar 1) (:screen 8 8) 984 20)
-                 ((:bar 2) (:screen 8 36) 984 1))
+                 ((:bar 2) (:screen 8 31) 984 1))
                (chrome-geometry (bars-of plan))))
     (is (equal '(0 0) (mapcar #'orrery.model::placed-bar-drop bars))
         "both bars keep the rows their reserves give them")
-    (is (equal '(8 37 984 555) (window-item-form plan 'b)))
+    (is (equal '(8 32 984 560) (window-item-form plan 'b)))
     (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
                (strip-picture plan 'b :top)))
-    (is (equal '(((:ring b :top) (:screen 5 33) 990 3))
+    (is (equal '(((:ring b :top) (:screen 5 28) 990 3))
                (chrome-geometry (list (first (strips-of plan)))))
-        "the top ring reaches above the inner bar into the outer bar")
+        "the top ring fills the room between the two bars")
     ;; and no two fills of different visible items share a pixel
     (is (null (fill-overlap-defect
                plan
@@ -605,14 +597,12 @@ in COLUMN."
                (strip-picture plan 'a :top)))))
 
 (test a-descendant-window-off-the-seam-does-not-give-way
-  ;; a share-v in the tabbed pane: the pane's content is (0 20 1000 580), so a's
-  ;; tile is (0 20 1000 290) and b's (0 310 1000 290). Their items, inset by 8,
-  ;; are (8 28 984 274) and (8 318 984 274): the bar's seam, row 20, is above
-  ;; both, so neither gives way and both top strips keep every row.
+  ;; a share-v in the tabbed pane: the bar's lower edge, row 28, is above both
+  ;; items, a's by its ring, so neither gives way and both top strips keep every row.
   (let* ((style (barred-style))
          (plan (barred-plan '(tabbed () (share-v () a b)) :style style)))
-    (is (equal '(8 322 984 270) (window-item-form plan 'b)))
-    (is (equal '(8 36 984 270) (window-item-form plan 'a)))
+    (is (equal '(8 320 984 272) (window-item-form plan 'b)))
+    (is (equal '(8 31 984 273) (window-item-form plan 'a)))
     (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
                (strip-picture plan 'b :top)))
@@ -627,13 +617,11 @@ in COLUMN."
 
 (test a-descendant-window-below-the-seam-keeps-its-top-ring
   ;; The bar is (0 0) 1000 x 20, its seam row 20. a's tile is (0 20 1000 1) and
-  ;; takes no area; the share-v's second child starts at row 21, so b's item is
-  ;; (8 29 984 563) and its top strip is planned (5 26 990 3): rows 26 to 28,
-  ;; with rows 21 to 25 the gap share before it. Nothing gives way, so the strip
-  ;; keeps all three rows.
+  ;; takes no area; b's starts a row below the bar's lower edge, 28, and its
+  ;; ring. Nothing gives way, so the top strip keeps all three rows.
   (let* ((style (barred-style))
          (plan (barred-plan *sliver-tile-tree* :style style)))
-    (is (equal '(8 37 984 555) (window-item-form plan 'b)))
+    (is (equal '(8 32 984 560) (window-item-form plan 'b)))
     (is (null (orrery.model::giving-way-edge 'b 29 (orrery.model::placed-bars plan))))
     (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
@@ -820,7 +808,7 @@ CONTAINERS."
                             :containers t)))
     (is (equal (chrome-geometry (bars-of plan))
                '(((:bar :child 2) (:screen 8 8) 984 10)
-                 ((:bar 2) (:screen 8 26) 984 20))))))
+                 ((:bar 2) (:screen 8 21) 984 20))))))
 
 (test folding-a-container-removes-its-nested-tab-bar-and-keeps-one-strip-each
   ;; side by side, both folded: a strip over the tabbed container's whole box
@@ -1815,14 +1803,11 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
                (strips-of-window (gapped-shadow-plan '(6)) 'a)))))
 
 (test a-tiles-shadow-never-paints-over-a-tab-bar
-  ;; Two columns, each under a sliver (a's tile takes no area): b's tile is
-  ;; (0 21 500 579) and its item (8 29 484 563), so its border box is
-  ;; (5 26 490 569) and the two layers of the shadow, 3 and 6 thick, are the
-  ;; right strips (495 26 3 572) and (495 26 6 575) and the bottom strips
-  ;; (5 595 490 3) and (5 595 490 6), the second of each clipped to the tile —
-  ;; (495 26 5 574) and (5 595 490 5). Every band begins below the bar's seam,
-  ;; row 20: the right strip at the tile's top 21 plus the gap share 5. So no
-  ;; strip meets a bar, and none loses a pixel to one.
+  ;; Two columns, each under a sliver (a's tile takes no area): b's border
+  ;; box is (5 29 490 566), a row of a's below the bar's lower edge, 28. The two
+  ;; layers of its shadow, 3 and 6 thick, are the right and bottom strips, the
+  ;; second of each clipped to the tile. No strip meets a bar, and none loses a
+  ;; pixel to one.
   (let* ((plan (barred-plan '(tabbed () (share-h () (share-v () (a 1) (b 999))
                                                  (share-v () (c 1) (d 999))))
                             :history '(b)
@@ -1837,8 +1822,8 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
     (is (equal '((8 8 984 20))
                (mapcar #'orrery.model::placed-bar-box
                        (orrery.model::placed-bars plan))))
-    (is (equal '((495 34 3 564) (5 595 490 3)
-                 (495 34 5 566) (5 595 490 5))
+    (is (equal '((495 29 3 569) (5 595 490 3)
+                 (495 29 5 571) (5 595 490 5))
                (strips-of-window plan 'b)))
     (is (null (loop for item in (shadow-strips-of plan)
                     when (some in-bar-p (shadow-item-pixels plan item))
@@ -2823,7 +2808,7 @@ pixel then its two outer pixels, and the same outside its right edge."
          (items (chrome-of plan :focused 'a))
          (frame (window-item-form plan 'a))
          (y (second frame)))
-    (is (= 28 y) "the split leaf keeps its own inset below the shared bar")
+    (is (= 24 y) "the split leaf lies against the shared bar")
     (is (seam-band plan items 'a frame (- y 3)
                    *seam-outer-focused* *seam-outer-focused*
                    *seam-inner-focused*))
@@ -3195,3 +3180,64 @@ chrome paints."
     (is (equal (list *seam-border* line)
                (append (row-colours plan nil 19 250)
                        (row-colours plan nil 100 0))))))
+
+;;; The gap in nested containers (ISS-035, IMP-137). What a bar titles lies
+;;; against it, and the windows of a nested container lie :nested-gap apart.
+
+(test a-container-lies-against-the-bar-above-it-whatever-the-gap
+  ;; the nested bar, or the split, starts on the last line of the bar above
+  (loop for (form first-window boxes)
+          in '(((tabbed () (tabbed () a b) c) a
+                ((5 5 990 20) (5 24 990 20)))
+               ((tabbed () (share-h () a b) c) a
+                ((5 5 990 20)))
+               ((accordion () (share-h () a b) c) a
+                ((5 5 990 20) (5 574 990 21)))
+               ((accordion () (tabbed () a b) c) a
+                ((5 5 990 20) (5 574 990 21) (5 24 990 20))))
+        do (let ((plan (barred-plan form :history (list first-window)
+                                         :style (bordered-style :inner-gap 10))))
+             (is (equal boxes (mapcar #'placed-bar-box (placed-bars plan)))
+                 "~S" form)
+             (is (= (1+ (if (= 24 (second (car (last boxes)))) 43 24))
+                    (second (window-form plan first-window)))
+                 "~S: the client" form))))
+
+(test a-nested-gap-parts-the-windows-of-nested-containers-only
+  ;; c and the nested container keep the gap of 10 between them, and the
+  ;; container's windows fill its box, (5 5 490 590), whatever their own gap
+  (loop for (gap a b) in '((nil (5 5 490 290) (5 305 490 290))
+                           (4 (5 5 490 293) (5 302 490 293))
+                           (0 (5 5 490 295) (5 299 490 296)))
+        do (let ((plan (barred-plan '(share-h () (share-v () a b) c)
+                                    :style (bordered-style :inner-gap 10
+                                                           :nested-gap gap))))
+             (loop for (window form) in (list (list 'a a) (list 'b b)
+                                              '(c (505 5 490 590)))
+                   do (is (equal form (window-item-form plan window))
+                          "~S at ~S" window gap)))))
+
+(test focus-crosses-the-borders-shared-inside-a-gapped-layout
+  (let ((nested (barred-plan '(share-h () (share-v () a b) c)
+                             :style (bordered-style :inner-gap 10
+                                                    :nested-gap 0)))
+        (accordion (barred-plan '(accordion () a b c) :history '(b)
+                                :style (bordered-style :inner-gap 10))))
+    (is (eq 'b (plan-neighbour nested 'a :bottom)))
+    (is (eq 'a (plan-neighbour nested 'b :top)))
+    (is (eq 'c (plan-neighbour nested 'b :right)))
+    (is (eq 'c (plan-neighbour accordion 'b :bottom)))
+    (is (eq 'a (plan-neighbour accordion 'b :top)))))
+
+(test a-nested-windows-shadow-stays-in-its-own-tile
+  (let ((plan (barred-plan '(share-h () (share-v () a b) c)
+                           :style (bordered-style :inner-gap 20 :nested-gap 0
+                                                  :float-shadow
+                                                  '((6) #x00000014)))))
+    (is (null (remove-if-not (lambda (item)
+                               (eq 'a (chrome-key-window (chrome-item-key item))))
+                             (remove-if-not (lambda (item)
+                                              (eq :bottom (car (last (chrome-item-key item)))))
+                                            (chrome-of-kind :shadow
+                                                            (chrome-of plan)))))
+        "a casts nothing on b, which it abuts")))

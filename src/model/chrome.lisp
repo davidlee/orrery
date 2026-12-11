@@ -274,7 +274,7 @@ it, and a bar with no area draws none."
     (when style
       (dolist (bar (plan-bars plan))
         (when (bar-shown-p plan bar)
-          (let* ((drop (bar-drop bar bars (seam-overlap style)))
+          (let* ((drop (bar-drop bar bars (overlap-allowance style)))
                  (box (bar-box bar drop)))
             (when box
               (push (make-placed-bar :bar bar :box box :drop drop) bars))))))
@@ -397,7 +397,7 @@ frame. Else it shows only when its placement does."
 placement is PLACED: WINDOW is the bar entry's active child, directly under the
 bar, and its rect is the pane inset on its right, bottom and left but not its
 top."
-  (let ((style (plan-style plan)))
+  (let ((style (item-style plan window)))
     (find-if (lambda (candidate)
                (let ((bar (placed-bar-bar candidate)))
                  (when (eq :tab (bar-kind bar))
@@ -445,15 +445,16 @@ placement's and determines whether the frame is a swap-drag target."
                         bar
                         visible-p)))
 
-(defun window-tile-rect (plan window placed style bars)
+(defun window-tile-rect (plan window placed bars)
   "The tile of WINDOW with the placement PLACED: the room the shadow can fill. A bar's
 bounds are the inset box it shares with its client, so grow that box back
 through the leaf step, else the client's box the same way."
   (let ((bar (frame-bar plan window placed bars)))
-    (box-outset (if bar
-                    (bar-bounds (placed-bar-bar bar))
-                    (client-box placed style))
-                style)))
+    (if bar
+        (box-outset (bar-bounds (placed-bar-bar bar))
+                    (item-style plan (bar-subject (placed-bar-bar bar))))
+        (let ((style (item-style plan window)))
+          (box-outset (client-box placed style) style)))))
 
 (defun ring-strips (plan focused bars)
   "Frame each shown item of PLAN, including folded strips and shared tab panes.
@@ -480,7 +481,7 @@ bar lies over a tile's inner border."
                       (unless (and focused-p tiled-p)
                         (giving-way-edge window (rect-y rect)
                                          (remove bar bars :test #'eq)
-                                         (seam-overlap style)))
+                                         (overlap-allowance style)))
                       :protect-box (and tiled-p (not focused-p) focus-box)
                       :inner-cuts (cond (tiled-p bar-boxes)
                                         (bar (list (placed-bar-box bar))))
@@ -509,7 +510,7 @@ windows inside."
             append (window-ring-strips
                     (bar-item-key bar) box '(0 0 0 0) bare (bar-holds-p bar focused)
                     (giving-way-edge (bar-subject bar) (rect-y box)
-                                     (remove placed bars) (seam-overlap style))
+                                     (remove placed bars) (overlap-allowance style))
                     :outer-cuts covers :key #'frame-key)))))
 
 ;;; Shadows. A window casts a shadow down and to the right, so that it reads as
@@ -598,8 +599,7 @@ under any zoom every other entry is hidden, so no window casts one."
                 append (window-shadow-strips
                         window placed style size-of
                         :bounds (unless floating-p
-                                  (rect-box (window-tile-rect plan window placed style
-                                                              bars)))
+                                  (rect-box (window-tile-rect plan window placed bars)))
                         :cuts (unless floating-p bar-boxes)))))))
 
 ;;; Tab bar pictures, in bar coordinates. A bar is its band, so its tabs share

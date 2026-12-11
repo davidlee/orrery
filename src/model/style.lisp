@@ -23,7 +23,7 @@
                        font-family font-size selection-width
                        selection-colour float-offset float-margin
                        float-shadow inner-border outer-border
-                       container-border))
+                       container-border nested-gap))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -49,7 +49,8 @@ the style and must not be modified."
   (float-shadow '((3 6) #x00000014) :read-only t)
   (inner-border nil :read-only t)
   (outer-border nil :read-only t)
-  (container-border 0 :read-only t))
+  (container-border 0 :read-only t)
+  (nested-gap nil :read-only t))
 
 ;;; Checks. Each returns the value to store, or signals an error naming
 ;;; the slot and the value.
@@ -186,7 +187,7 @@ window. Signals an error on an invalid value."
                      font-family (font-size 0) (selection-width 0)
                      (selection-colour 0) (float-offset '(16 16))
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
-                     inner-border outer-border container-border)
+                     inner-border outer-border container-border nested-gap)
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -206,7 +207,8 @@ hidden where it would cross another box. Each is a ring or a MAKE-RING plist.
 CONTAINER-BORDER is how wide a line runs inside the edge of each nested
 container, under its bars and in space its windows give up: a width, T for 1,
 or nil or 0 for none. It is in INNER-BORDER's colours, focused when the
-container holds the focus, so there is none without one. Lists and strings are copied. Signals an error on an invalid
+container holds the focus, so there is none without one. NESTED-GAP is the inner gap
+between the children of a nested container, or nil for INNER-GAP. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
@@ -229,7 +231,8 @@ value."
                (checked-float-shadow float-shadow)
                (checked-border :inner-border inner-border)
                (checked-border :outer-border outer-border)
-               (checked-container-border container-border)))
+               (checked-container-border container-border)
+               (and nested-gap (checked-count :nested-gap nested-gap))))
 
 (defun style-with (style &rest changes)
   "A style like STYLE with the slots named in the keyword plist CHANGES
@@ -257,7 +260,8 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :float-shadow (style-float-shadow style)
                        :inner-border (style-inner-border style)
                        :outer-border (style-outer-border style)
-                       :container-border (style-container-border style)))))
+                       :container-border (style-container-border style)
+                       :nested-gap (style-nested-gap style)))))
 
 ;;; Derived values
 
@@ -287,19 +291,35 @@ it reaches out from the box it is drawn around."
   (let ((border (style-inner-border style)))
     (if border (ring-width border) 0)))
 
-(defun seam-overlap (style)
-  "How far neighbouring boxes overlap under STYLE, so that they share one
-border: the width of their outermost reserved border when there is no gap, else
-0. Reserved rings part them, so then it is 0 too."
+(defun shared-border (style)
+  "How far neighbouring boxes overlap where STYLE's gap does not part them, so
+that they share one border: the width of their outermost reserved border, or 0
+when reserved rings part them."
   (let ((outer (style-outer-border style)))
-    (cond ((plusp (style-inner-gap style)) 0)
-          ((find-if (lambda (ring) (and (ring-reserved-p ring)
+    (cond ((find-if (lambda (ring) (and (ring-reserved-p ring)
                                         (plusp (ring-width ring))))
                     (style-rings style))
            0)
           ((and outer (ring-reserved-p outer) (plusp (ring-width outer)))
            (ring-width outer))
           (t (inner-border-width style)))))
+
+(defun seam-overlap (style)
+  "How far neighbouring boxes overlap under STYLE: its SHARED-BORDER when there
+is no gap, else 0."
+  (if (plusp (style-inner-gap style)) 0 (shared-border style)))
+
+(defun overlap-allowance (style)
+  "The most that boxes which only share a border may overlap anywhere under
+STYLE: some do even where it has a gap, as in an accordion."
+  (max (shared-border style) (inner-border-width style)))
+
+(defun nested-style (style)
+  "STYLE as it applies to the children of a nested container."
+  (let ((gap (style-nested-gap style)))
+    (if (member gap (list nil (style-inner-gap style)))
+        style
+        (style-with style :inner-gap gap))))
 
 (defun container-border-width (style)
   "How wide a line STYLE draws around each nested container, 0 for none: it has
