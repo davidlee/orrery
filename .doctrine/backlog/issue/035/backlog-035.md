@@ -364,3 +364,21 @@ a style with no inner border. `:strip-min` is gone. Consequences:
 - A split open in an accordion keeps half a gap below its title, but meets the
   strip under it with none. To revisit with the container outline.
 - SPEC-002 is now also wrong on accordion strips.
+
+### Progress: item 2 built (`cd967fd5`), not yet seen on screen
+
+User ruling: content is inset inside the outline, bars are not. "In a deeply
+nested container structure, there will be places where multiple lines 'stack'
+next to each other and give you a sort of visual cue to nesting depth (without
+making all of the bars look like a hot mess)." An exception to the ruling that
+a window's border aligns with its bar's.
+
+Built: the outline moves no tile and no bar. It lies inside the edge of the
+container's inset box, under its bars. A window gives up one line on each side
+its box shares with a container's box, outermost line first. So a split's
+inner sides cost nothing, and the outline shows across the gaps between its
+windows. The seam order is unchanged: bar, focused window, container,
+unfocused window.
+
+Still open: `:container-border` is a colour, always 1px; whether it takes a
+width, or a focused colour, is not decided.
