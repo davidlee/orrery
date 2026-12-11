@@ -286,8 +286,10 @@ window is unpinned.
 | `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus, the selection and the swap drag only when they are its own |
 | the raise order | one plan's stack, then outlines | each tier's stack, bottom to top, then the outlines once |
 | `drag-start-site` | hit-tests one plan | hit-tests the tiers top down, and takes the cell and plan of the tier it hit |
-| `press-strip` | drops a press from any cell but the current one | accepts a press from any shown cell, and acts on the strip before focus is resolved (see *Focus*) |
-| `drag-live-in-p` | needs the current cell | needs the drag's cell to be a shown one |
+| `press-strip` | drops a press from any cell but the current one | accepts a press from any shown cell (see *Focus* for a strip standing for a pinned window) |
+| `drag-live-in-p` | needs the current cell | needs the drag's cell to be a shown one, and reads that cell's plan inputs |
+| `drag-target`, where a swap lands | hit-tests the drag's plan | none when the point is over a window of a higher tier |
+| `write-float-box` | reads the current cell's plan inputs | reads those of the cell it edits |
 | `showing-cell` | asks the current cell | asks the shown cells, top down |
 
 `shown-cells` answers the cells on display, bottom to top: the current
@@ -308,6 +310,11 @@ that render drew, and must equal `shown-cells`; and each tier's stored plan, fro
 the top down to the one hit, must be current. Between two passes nothing else can
 change what is on screen, because river renders after every manage sequence and
 before the next, and orrery changes state only inside one.
+
+A swap dropped on a pin does nothing. The base tile beneath is hidden from the
+user, so it is no target, just as a tile beneath a base float is none today. The
+outline that shows the target and the drop itself share `drag-target`, so neither
+can name a tile the other would not.
 
 No drag starts from beneath a fullscreen window: while any tier shows one,
 `drag-start-site` answers NIL, which extends today's rule that no drag starts
@@ -331,6 +338,7 @@ With a WM:
 - a maximised base window leaves the pin drawn
 - a window maximised in the base and also pinned leaves the base's ordinary layout
   drawn, and is maximised there again once unpinned
+- a swap released over a pin changes nothing, and outlines no target
 - a drag begun on a pin moves the pin, and one begun beside it reaches the tile
   beneath
 
@@ -375,16 +383,23 @@ shown, so a pin keeps the keyboard across the switch.
 window, which would take the keyboard from a focused pin, so it skips that for a
 seat whose active cell is an overlay.
 
-### A covered window is not the focus
+### A covered window is neither the focus nor what the layout opens
 
 The current context may remember a window that is now pinned as well. The pinned
-tier draws it, so it must not be the base's focus. `seat-focus` skips a window
-that a higher tier than its cell holds, and answers the next one. This one rule
-covers the keyboard, the focus ring, the raise order and the commands. Restoring
-a saved session needs it too.
+tier draws it, so in the base it is **covered**: held by a higher tier than its
+cell. `seat-focus-history`, which answers the windows a seat has focused in a
+cell, leaves covered windows out.
 
-The plan's own history is not filtered. Which tab is open in the base does not
-change because a window in it was pinned.
+That one change reaches both readers that must agree. The focus in a cell is the
+first window of this list. The layout opens each tab group and fold on the first
+window of this list that it holds. So the focused window is always one its layout
+is showing. Filtering the focus alone would break that: with a tab group open on a
+pinned window, the keyboard would go to a tab behind it.
+
+The effect for the user is that a tab group whose open window gets pinned opens its
+next most recent tab. A group remembering no other window opens its first, and if
+that one is covered the group shows an empty space. The saved history is not
+filtered, so unpinning brings the old order back.
 
 ### Taking the focus
 
@@ -392,12 +407,13 @@ change because a window in it was pinned.
 resolve the cell themselves with `showing-cell`, so a focus action always lands
 where the window is drawn. A window no shown cell holds changes nothing.
 
-A press on a folded strip needs one step more. A strip stands for a window its
-layout is hiding, and the press must reveal it in *that* layout even when the
-window is also pinned. So `press-strip` first raises the window in the strip's own
-cell, which opens the fold at the next `arrange`, and then takes the focus, which
-may go to the pin. Neither step waits for a plan: `showing-cell` asks which cell
-holds a window, never what the last pass drew.
+`showing-cell` asks which cell *holds* a window, so it also finds one its layout is
+hiding: a folded window, or one behind a zoom. That is wanted, because focusing
+such a window is what reveals it.
+
+A press on a folded strip focuses the window the strip stands for. If that window
+is covered, the press takes the first window under the strip that is not, so the
+fold opens on something; if all are covered, it focuses the pin.
 
 ### Losing the focus
 
@@ -426,9 +442,9 @@ leaves the keyboard in the base, on the next window remembered there.
 
 ### The switcher
 
-`switch-window` starts from the occurrences that are **drawn**: those whose cell
-is the one showing their window. The pinned and current cells both contribute, and
-a window in both appears once. The seat's present focus is put first, since after
+`switch-window` starts from the occurrences whose cell is the one showing their
+window. The pinned and current cells both contribute, and a window in both appears
+once. A window its layout is hiding is offered, as today: choosing it reveals it. The seat's present focus is put first, since after
 a fallback it may not be the most recent.
 
 While a switch is pending, the keyboard belongs to its candidate, so `active-cell`
@@ -447,8 +463,12 @@ tiles in a tree, keeps reading one cell.
 - closing a focused pin focuses the next pin the seat remembers, then the base
 - after the last remembered pin goes, pinning another window does not move the
   keyboard
-- a window both pinned and in the base is never the base's focus
-- a press on a strip naming a pinned window opens the fold and focuses the pin
+- pinning the open window of a tab group opens its next most recent tab, and the
+  keyboard goes there
+- after any step, the window with the keyboard is one its tier's plan shows
+- a press on a strip standing for a covered window opens the fold on another, and
+  focuses the pin when there is none
+- the switcher offers a window behind a tab or a zoom
 - the switcher offers base and pinned windows once each, starting from the one
   before the focus
 
@@ -477,11 +497,16 @@ would close a base window while the keyboard is in a pin.
 
 | command | behaviour |
 |---|---|
-| `switch-window`, `focus-last` | range over every drawn window (see *Focus*) |
+| `switch-window`, `focus-last` | range over the windows of both tiers (see *Focus*) |
 | `focus-other-layer` | goes round the base's tiles, the base's floats, then the pins, skipping an empty group and a covered window; picks the group's most recent window, else its first |
 | `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the first; nothing when there is nothing to go to |
-| `focus-left` and its family, `focus-next`, `focus-previous` | stay in the focused window's layer, as today |
+| `focus-left` and its family, `focus-next`, `focus-previous` | stay in the focused window's layer, as today, and pass over a covered window |
 | `focus-window`, `raise-or-run` | focus a shown window where it is; otherwise enter the context of the sequence that holds it, as today; refused when only the pinned context does |
+
+Passing over covered windows matters for the commands that step: `focus-next`,
+`focus-next-sibling`, `focus-left` and their families. Landing on a covered tile
+would put the keyboard on its pin, and the next press would step among the pins.
+`group` passes over them too, since it looks for a neighbour in the same way.
 
 The new command ships unbound. The choice of group in `focus-other-layer` is a
 pure function in `src/model/`, over the groups, the history and the focused
@@ -503,9 +528,12 @@ that shows it, where today they take the current one:
 
 Next and previous are counted from the current context.
 
-`toggle-floating` is `move-to-context` followed by tiling: if the window floats
-in the current context once it is there, it is tiled. That gives one result in
-every case, including the one where the current context already held the window.
+`toggle-floating` does three things in order: `move-to-context`; tile the window
+if it floats in the current context once there; then focus it. The last is needed
+when the current context already held it. `move-to-context` then only detaches the
+pin, which is a departure, and the keyboard would go to whatever the base
+remembers first. If the move is refused, nothing else happens.
+
 Pressing the key again floats it there, and does not pin it again.
 
 ### `pin` and `unpin`
@@ -531,7 +559,10 @@ They need `pinned-context`, `move-to-context`, `toggle-floating-in-context` and
 - `toggle-pinned-focus` goes to a pin never focused, and comes back
 - `focus-window` on a pinned window leaves the current context current
 - each command in the third table has its stated effect; `toggle-floating` has it
-  whether the current context held the window as a tile, as a float or not at all
+  whether the current context held the window as a tile, as a float or not at all,
+  and the window has the focus even when the base remembers another first
+- from the base, `focus-next`, `focus-left` and `focus-next-sibling` never move the
+  keyboard to a pin
 - resizing a pinned window by key writes its box, the positive path `CHR-032`
   found untested
 
@@ -554,9 +585,8 @@ The format number goes from 2 to 3. A file in format 2 is reported and discarded
 so the first start after this slice begins fresh (`DEC-194`). No migration is
 written.
 
-The field is required, as every field of a saved context is. `DEC-262` also has an
-absent role read as `:sequence`, but no file could show the difference: format 2
-is discarded before its contexts are read, and format 3 always writes the role.
+The role is written for every context, and a context without one is read as
+`:sequence`. It is the only field a saved context may leave out.
 
 ### Reading it back
 
@@ -593,15 +623,15 @@ them.
 ### Focus after a restart
 
 The seat's `active-cell` is not saved, so the keyboard starts in the base tier. The
-saved history is restored whole, pins included, and `seat-focus` already skips a
-window that is drawn as a pin. So the keyboard goes to the first remembered window
+saved history is restored whole, pins included, and the base's focus history already
+leaves out a window that is pinned (see *Focus*). So the keyboard goes to the first remembered window
 that the base really draws, or to none. Restore needs no rule of its own.
 
 ### Key tests
 
 Pure:
 
-- a role survives being written and read
+- a role survives being written and read, and one left out reads as `:sequence`
 - two pinned contexts, and an unknown role, are repaired as above, with a note each
 - an overlay's ordinal may repeat a sequence ordinal; two sequence contexts' may not
 
@@ -632,13 +662,14 @@ float. New invariants:
 
 - each window is proposed a size at most once per pass
 - each live window is either shown by one tier or hidden
-- the keyboard is never on a window no tier draws
+- the window with the keyboard is one its tier's plan shows
 - the pinned context is never in the sequence
 - the pinned cell's tree holds no window
 
-**One headless run.** Against a real river: pin a window, switch context, and check
-that the pin is still shown and still has the keyboard. It is the one test that
-proves river accepts what two tiers send it.
+**One headless run.** Against a real river: pin a window, focus it, and switch
+context. The test then checks that the pin is on screen and that typed text
+reaches its client. Neither check asks orrery, whose own account is what is being
+tested. It is the one test that proves river accepts what two tiers send it.
 
 The existing 50 ms bound on a context switch (`REQ-023`) is checked as it is today.
 The second evaluation covers only a handful of floats.
@@ -678,7 +709,9 @@ note in `src/packages.lisp` that lists such changes gains a line.
 
 ### Assumptions
 
-- `IMP-122` has landed first. Without it `unpin` cannot say what it did, and a tile
-  moved to the pinned context vanishes.
+- `IMP-122` has landed first, and is an entry criterion for the implementation:
+  both its account of what `move-to-context` did and its refusal of a tile. Without
+  them `unpin` cannot say what it did, and a tile moved to the pinned context
+  vanishes.
 - One output, as everywhere in orrery until `IMP-004`.
 

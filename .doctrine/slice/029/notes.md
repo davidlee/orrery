@@ -51,25 +51,43 @@ today a pad would survive by accident of naming (DEC-252).
 
 **`SHOW-ZOOM` hides every other entry for both zooms** (`plan.lisp:1186`), so a
 maximised window hides the pinned tier after this slice. IMP-128's known
-regression: state it in the design, do not fix it here.
+regression: state it in the design, do not fix it here. **Superseded:** DEC-259
+resolves zoom inside a tier, so the pin stays above a maximised base window.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-11 · scoping · none
+fresh-as-of: 2026-12-12 · design drafting, run revision 53
 
 ### Produced
 
-- DEC-252 (storage), DEC-253 (focus), DEC-254 (float groups), DEC-255
-  (detach-only) — the four rulings this slice implements.
-- `research/research.md` — the pre-design round (gitignored; excerpt above).
-- SL-030 scoped as the child slice; ISS-032 identified as a passenger.
+- DEC-252 to DEC-268, less DEC-254 (SL-030's). DEC-267 amends DEC-256; DEC-265
+  narrows DEC-252.
+- `design.md`: seven sections, all unreviewed by the user. Codex reviewed all
+  seven at `3531c8b0`; its findings are integrated in the text.
+- `research/research.md` (gitignored; excerpt above). Predates the design.
 
 ### Learned
 
-- Nothing yet; scoped, not designed.
+- The user's `~/.config/orrery/commands.lisp` wraps `plan-inputs`. User,
+  2026-12-12: that file is mutable as part of this slice and must not compromise
+  the internals. So `plan-inputs` gains the tree as its first value; Codex's
+  suggestion to keep its shape for the wrapper's sake was declined.
+- River renders between any two manage sequences (`WindowManager.zig`,
+  `manageFinish` to `renderStart`), so nothing can change between a manage and
+  its render. Codex withdrew its concern.
+- ISS-032 was already fixed before this slice.
+
+### Declined from the Codex review
+
+- Limiting the switcher to windows actually visible. Super+Tab reaches windows
+  behind a tab or a zoom today, and choosing one reveals it.
 
 ### Open
 
-- Which readers take the composed plan rather than a cell (research finding 1).
-- Whether `EVALUATE-CELL` generalises to the (tree, floats) pair or gains a
-  sibling (research finding 3).
+- The user has not been asked about one departure: DEC-261's note has a strip
+  press raise the pinned window it names. The draft opens the fold on an
+  uncovered window instead, since otherwise it opens on an empty space (design,
+  *Focus*).
+- `drafting-ready` is not attested. The user was asked whether to enter review,
+  and replied with Codex's findings.
+- IMP-122 is started elsewhere; its landing is an entry criterion.
