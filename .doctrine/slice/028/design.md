@@ -31,10 +31,11 @@ at its far end."
   (cursor nil :read-only t))
 ```
 
-A span **wraps** the selection it extends instead of copying its window, levels,
-tree and history: the anchor comes free, and the lifetime stays separate (a
-selection persists across edits and modes, DEC-069/083; a span dies with the
-gesture).
+A span holds a selection, not a copied window and levels: it stores
+`(selection-of anchor tree focus history)` — the seat's own selection whenever
+that stands, since the anchor is the item it names — so the anchor is one read
+and the guard is the selection's own. The lifetime stays separate: a selection
+persists across edits and modes (DEC-069/083), a span dies with the gesture.
 
 **The run is derived, not stored.** The anchor is the item the selection stands
 for; the run is the children of the container holding both ends, from one to the
@@ -70,15 +71,31 @@ extends no longer applies."
 ```
 
 **Standing.** `span-of (selection tree focus history)` is the one constructor the
-gesture uses: it stands on the item the seat's selection names, or on the focus
-when that selection no longer applies, and it answers nothing when the item is the
-root — a root has no siblings, so it runs among nothing.
+gesture uses: it stands on the item `selected-item` names — the selection's, or
+the focus once that selection no longer applies — and it answers nothing when the
+item has no siblings, as the root has none:
+
+```lisp
+(let ((anchor (selected-item selection tree focus history)))
+  (when (sibling-children tree anchor)
+    (make-seat-span (selection-of anchor tree focus history) anchor)))
+```
+
+It stores a selection *made* for the item through the focus (`selection-of`),
+not the seat's own: the anchor is then one read, not a level resolution, and
+the guard is unchanged because both name the same window, tree and history.
 
 No per-item tree check is needed: the guard already pins the tree by `eq`, so any
-edit ends the span. That is the whole staleness story — read-time, no hooks.
+edit voids the span. That is the whole staleness story — read-time, no hooks. The
+guard stays inside the model: the seat never asks it and neither does the span,
+so `selection-applies-p` is not exported (RV-120 F-4).
 
-Seat plumbing is the selection's, one slot over (`wm/seat.lisp:53-64`): an opaque
-`%span` slot, read with `seat-span`, written with `(setf seat-span)`.
+Seat plumbing is the selection's *and* the mode's, in one slot (`wm/seat.lisp`): a
+mode carries what it serves — `gesture`, a pending switch or a span, told apart by
+`pending-switch-p` and `seat-span-p`. `seat-span` reads a span out of it; a span
+is handed to `enter-mode` and cleared by `leave-mode`, so nothing enumerates
+payload slots at an exit and no caller carries the order it must be set in
+(RV-120 F-2).
 
 ## 3. Extend, and narrow
 
@@ -107,12 +124,17 @@ The commit is a selection-keeping edit, so it goes through
 selection):
 
 ```lisp
-(tree-group tree anchor items rule)          ; tree.lisp:558
-(selection-of (second (lineage new-tree anchor)) new-tree focus history)
+(let* ((member (first items))    ; a run is contiguous: any member will do
+       (grouped (tree-group tree member items rule)))
+  (values grouped
+          (unless (eq grouped tree)
+            (selection-of (second (lineage grouped member)) grouped focus history))))
 ```
 
-`anchor` is the selected item, which `tree-group` requires to be one of the
-members; `items` is the span in sibling order.
+`member` is the run's first item, which `tree-group` requires to be one of the
+members and, since a run is contiguous, stands for the anchor: the group lands in
+the same place and takes the same sum of weights whichever member names it, so
+`span-grouped` resolves one item once rather than the anchor twice (RV-120 F-4).
 
 **Why not `arrived-selection`.** It answers the outermost container *below the
 root* whose windows are all among the members, and that is the wrong container
@@ -153,39 +175,56 @@ The group takes the summed weight of its members, each keeps 1, the tabbed
 subtree keeps its rule and params, `d` stays outside, focus stays on `a`, and the
 selection stands for the group at level 1.
 
+**One command, not six.** `group-span (rule)` is a plain exported function and
+the mode's six letters are lambdas round it, the idiom `shape-mode` already uses
+for `adjust-left-max` (RV-120 F-3). The rule letters are therefore not commands
+of their own on the command table: named commands would buy IPC reachability for
+a closed set of six, while one function taking a rule serves every rule a user
+defines, including the ones `*rules*` does not know. `group-span` refuses a
+root-only rule — a rule that wants the cell's root, which a container inside a
+parent can never be — with the ordinary warning, and the span stays up so another
+letter can follow.
+
 ## 5. The preview
 
 The span's outline is **not a new chrome kind**: `rect-outline` (`chrome.lisp:830`)
 already takes a rect, a width, a colour and a key function, and
 `chrome-operations` (`chrome.lisp:1049`) diffs by key. The selection is shown
 while spanning, and the selection outline is not: one outline at a time, the
-span's.
+span's. One *kind* either way: the span is the selection being made, so a span of
+one and a raised selection are the same chrome, and a kind of its own would have
+to be added to every list that names the selection's — the raise list included,
+where the live probe of 2026-12-12 found boxes drawn and never raised (RV-120
+F-1).
 
 **One box per member, not their bounding box.** A bounding box lies: in
 `(master-stack () a b c)` the box over `a` and `b` encloses all of unselected
-`c`. So each member gets its own outline, keyed `(:span i edge)` for member `i`
+`c`. So each member gets its own box, keyed `(:selection i edge)` for member `i`
 and edge, and no `rect-union` is needed at all. Members are resolved the way the
 picture resolves them:
 
-- a window: its item frame or folded strip, from `plan-item-rects` and
-  `folded-container-rects` (`chrome.lisp:401`, `:410`);
-- a container: its visible entry rect — the step `selection-outline` holds today,
-  extracted as `container-outline-rect` — else the box of the strip it stands by,
-  which is the one `folded-container-rects` entry among its windows.
+**`shown-item-rect` is the one resolver** (`chrome.lisp`), whatever kind of item
+is asked for: the visible entry rect of a container, else its item rect, else the
+box of the strip it is folded to — `subject-bar` finds a bar by subject, so the
+container's own folded strip answers for the container and no window is resolved
+to a container's strip (RV-120 F-5). One function, one lookup order, and
+`container-outline-rect`, `shown-window-rect`, `shown-container-rect`,
+`styled-rect-outline` and `rects-bounds` are all gone with it.
 
-`shown-item-rect` resolves a member either way. The style, width, colour and
-no-room rules live once, in `styled-rect-outline`, which frames one rect and
-leaves the keys to its caller: `selection-outline` passes `selection-key`, and
-`span-outline` owns the index, closing over it with `span-key` to key
-`(:span i edge)`. `selection-outline` keeps its container argument, reading
-through `container-outline-rect`, so no caller changes. `wm-desired-chrome`
-(`wm/wm.lisp:630`) picks: the span's outline when a span is live (`:span-items`,
-the run's items), else the selection's. Both are *raised*: `raise-operations` ends with the
-selection's strips, a span's boxes, then a drag's, because a bar's surface covers
-its whole frame and a ring covers its edge, so an unraised box is drawn and never
-seen — the user's live probe of 2026-12-12 saw exactly nothing with `inner-gap 0`
-and clipped boxes otherwise. The span wears the selection's raise priority for
-the same reason it wears its width and colour: it *is* the selection being made.
+**`selection-outline (plan bars items)`** resolves each item and frames it: four
+strips of the style's selection width and colour, keyed `(:selection index edge)`.
+The index is what a run needs and a lone container ignores, so there is one
+key function, one outline, and no seam between them. `desired-chrome` takes
+`outlined`, a list of items, instead of a selected container plus a `:span-items`
+the two of which were mutually exclusive: `wm-desired-chrome` (`wm/wm.lisp:630`)
+passes the span's run when one is live, else the selected container as a list of
+one (`outlined-items`).
+
+The outline is *raised*: `raise-operations` ends with the selection's strips, then
+a drag's, because a bar's surface covers its whole frame and a ring covers its
+edge, so an unraised box is drawn and never seen — the user's live probe of
+2026-12-12 saw exactly nothing with `inner-gap 0` and clipped boxes otherwise.
+Under one kind the omission that caused it is not expressible.
 Two shapes fall out and are accepted:
 
 - a span inside a `tabbed` parent shows only the active pane, because a tab's
@@ -203,13 +242,18 @@ invoking seat that is not the primary draws nothing.
   (IDE-007 decision 3): raise, then enter, then span (§ 1).
 - **No click-to-select, no marks, no non-contiguous sets** (IDE-002).
 - **A click ends the gesture.** The guard in § 2 kills the span at read, but the
-  sticky keymap would stay up and do nothing. `user-focus` (`wm/seat.lisp:105`)
-  already leaves the mode to discard a pending switch; it also leaves it when a
-  span is live. And because `enter-mode` replaces the keymap without passing
-  through `leave-mode`, it now leaves the mode first when one is up — restoring
-  DEC-058's "every way out goes through `leave-mode`" for the whole class, so a
-  mode swap cannot strand a span either. The span is cleared in `leave-mode`,
-  one writer.
+  sticky keymap would stay up and do nothing. `end-gesture` (`wm/mode.lisp`) is
+  the one answer to "something replaced the gesture": leave the mode when what it
+  serves is a pending switch or a span, discard it uncommitted (DEC-132), and
+  leave any other mode up. `user-focus`, `focus-sibling` and `enter-context` call
+  it instead of each spelling out which payload slots to clear — the exits that
+  disagreed are how `focus-sibling` used to keep a dead span and its mode (RV-120
+  F-2). `enter-mode` leaves the mode already up, unconditionally, so DEC-058's
+  "every way out goes through `leave-mode`" holds for the whole class. A mode
+  carries its gesture in one slot and `leave-mode` clears it, one writer.
+  A context switch therefore leaves a pending switch's mode where it used to
+  clear the switch and leave the mode up: the same gesture over a different cell's
+  tree is worse than none (user, 2026-12-12).
 - **`overlay`: allowed** (user, 2026-12-11, softly): the boxes coincide, nothing
   lies, and monocle's users are used to going without visual feedback. A float
   with the focus does nothing — there is no tree.
@@ -222,10 +266,10 @@ invoking seat that is not the primary draws nothing.
   container, and the live look judges it.
 - **The keys**: `Super+slash` enters (`"Super+/"` does not parse, probed);
   arrows extend or narrow, `Super`-modified ones too, as `group-mode` binds both;
-  `m h v o t a` commit to the rule of that letter over `*RULES*`; `space`,
-  `Escape` and `Ctrl+g` leave. Six named commands from a macro beside
-  `define-side-commands` (`commands.lisp:596`), so the keymap binds symbols and
-  the command table can list them.
+  `m h v o t a` commit to the rule of that letter over `*RULES*` — six lambdas
+  round `group-span` (§ 4) — and `space`, `Escape` and `Ctrl+g` leave.
+  The entry command is `start-span`, the mode `selection-mode`: the mode is the
+  slice's name, the command does what it says (RV-120 F-7).
 
 ## 7. Corrections to the record, and to this sketch
 
@@ -255,7 +299,27 @@ the code does not have: a stored `items` list, an `item-windows` that never land
 and a three-branch narrowing rule that cannot be executed (an append past the
 anchor leaves the anchor interior, which its own first branch cannot read). § 2 and
 § 3 now state the landed cursor model; § 4 gained the root case and its measured
-cost; § 5 names `styled-rect-outline`.
+cost.
+
+A second review (RV-120, after that repair) found the repair had left its own
+seams, and this sketch has moved again in § 2, § 4, § 5 and § 6:
+
+- **A second outline kind contradicted § 5's own first sentence.** A span drew
+  through `:span` where the selection drew through `:selection`, so the raise
+  list that a bar's surface and a ring's edge make necessary could be, and was,
+  incomplete. One kind, one index, one outline (§ 5).
+- **"State that dies with the mode" was spelled out at every exit**, and the
+  exits disagreed. One gesture slot, one `end-gesture` (§ 2, § 6).
+- **Six generated commands stood in for one function with an argument**, and a
+  rule the user defines could not reach the gesture without an internal. One
+  exported `group-span` (§ 4, § 6).
+- **`span-of`'s assembly moved without simplifying**, and the commit resolved the
+  anchor twice; `selection-applies-p` outlived its last caller outside the model
+  (§ 2, § 4).
+- **`shown-item-rect` had three shapes for one lookup**, and the bounding box it
+  took was over a list of one (§ 5).
+- The span's chrome tests sat in two blocks 800 lines apart; they are now
+  `t/span-chrome.lisp`.
 
 ## 8. What the prototype cannot answer
 

@@ -86,6 +86,12 @@ the arrows.
 
 ## Implementation (2026-12-12)
 
+**Superseded in part** by the RV-119 and RV-120 rounds below: `%span`,
+`start-selection`, `commit-span`, the six `span-<rule>` commands,
+`styled-rect-outline`, `span-outline`, `span-key`, `container-outline-rect`,
+`shown-window-rect`, `shown-container-rect` and `rects-bounds` no longer exist.
+This section records what was built then, not what is there now.
+
 Steps 1-5 of `plan.md` are done and green; step 6 is the user's live probe and
 step 7 the harvest. `just gate` (unit suite, `lint: 0 warnings`), `just perturb`
 (POL-002) and `just integration` (headless river, real foot windows) all pass.
@@ -213,3 +219,40 @@ record the run, under names the fix round retired (`span-outline`, `%span`,
 Behaviour the round changed: `start-selection` is `start-span`; span grouping
 is `(group-span rule)`, not on the socket; a context switch leaves the mode of
 a pending switch or span; a root-only rule is refused and the span stays.
+
+## Review of the RV-120 round (2026-12-12, after the close)
+
+Read `f1ac832f`, `48804164` and `a6274b29` against `design.md`, and re-ran the
+gates on the committed tree: unit 12 857 checks, 0 failures; `lint: 0 warnings`;
+integration 1 098 checks, 0 failures (84.1 s, over its 75 s budget — CHR-027);
+`just perturb` `all: pass` (POL-002). No blocking fault found; the seven findings
+are closed in the code as raised, and the dispositions hold.
+
+Checked past the tests:
+
+- **One outline kind is structural, not cosmetic.** `raise-operations` ends with
+  `(raised '(:selection :swap))`, so the live probe's failure — boxes drawn and
+  never raised — has no expression left: there is no second kind to forget.
+- **`span-of` stores a `selection-of` for the anchor through the focus**, not the
+  seat's own selection. One window, tree and history either way, so the guard's
+  verdict is unchanged, and a raised selection still spans its container's
+  siblings (t/span.lisp, t/span-commands.lisp).
+- **Grouping at the run's first member is the same tree.** `group-children`
+  inserts the group at the member child's index and sums the member children's
+  weights, so for a contiguous run every member names one result.
+- **`end-gesture` leaves a mode it does not serve up**: a resize or shape in
+  progress survives a click, as it did before.
+
+**One behaviour the round changed is pinned by nothing** (RV-120 F-5 said so): a
+span member that is a window *inside a folded container* used to resolve to that
+container's strip — the same box once per member — and now resolves to nothing,
+which is what design § 5 asks (a member the picture does not show takes no box)
+and what `a-member-the-picture-does-not-show-takes-no-box` pins for a buried tab.
+The folded-window case wants a test in `t/span-chrome.lisp`; left for a quiet
+tree, since the working copy was mid-refactor.
+
+Small things left, none worth a change: `group-span` reads `(current-span)`
+twice; `outlined-items` falls through to the selection's outline when a live
+span's run reads nil (`span-items` and `outlined-container` share the guard, so
+that branch cannot be reached in practice); `selection-outline` rebuilds
+`plan-item-rects` per member inside the loop it was already in.

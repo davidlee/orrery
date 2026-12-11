@@ -65,18 +65,21 @@ click tests in `t/commands.lisp`, `t/mode.lisp` and `t/seat.lisp`.
 
 ## 3. Red: the preview's boxes
 
-*Done:* four tests beside the selection outline in `t/chrome.lisp`.
+*Done:* four tests in `t/span-chrome.lisp`, the span's chrome apart from the
+selection's.
 
-- `span-outline` on the barred accordion witness: one outline per member — `a`'s
-  frame and the tab group's strip box — keyed `(:span i edge)` so both survive.
+- `selection-outline` over the barred accordion witness: one box per member —
+  `a`'s frame and the tab group's strip box — keyed `(:selection i edge)` so both
+  survive.
 - A container member that is *visible* resolves to its entry rect; a window
   member to its item frame; a container hidden inside a folded or in-tab parent
   resolves to nothing rather than to a lie.
 - The master-stack case: a span over `a` and `b` in `(master-stack () a b c)`
   draws their two boxes, not a box that swallows `c`.
 - `selection-outline` still draws the same four strips for an outlined container
-  after it starts taking a rect (`visible-container-rect` holds that step) — the
-  existing selection tests are the guard on the refactor.
+  after it starts taking a list of items (`visible-container-rect` holds the
+  entry step, `shown-item-rect` the rest) — the existing selection tests are the
+  guard on the refactor.
 - `wm-desired-chrome` with a live span: the span's items, and no selection
   outline.
 
@@ -86,15 +89,16 @@ untouched.
 ## 4. Green: one value, one predicate, one seam
 
 *Done:* `src/model/span.lisp`, `selection-applies-p`, `tree-sibling`'s `:wrap`,
-the chrome split and the mode. Where the code names differ from the design, and
+the chrome outline and the mode. Where the code names differ from the design, and
 why, is `notes.md` § Implementation.
 
 Per `design.md` § 2-§ 6: `selection-applies-p` extracted and `selection-level`
-reading through it; `seat-span` and its seat slot; `span-of` and the cursor's run;
-`tree-sibling`'s `:wrap`; the extend-and-narrow step; the six commit commands from
-a macro beside `define-side-commands`; `selection-mode`'s keymap and its entry
-command; the rect split and `span-outline` in `chrome.lisp`; `leave-mode`'s
-clearance and `enter-mode`'s exit-first; the click path; `tree-group`'s docstring.
+reading through it, both private to the model; the seat's `gesture` slot with
+`seat-span` reading a span out of it; `span-of` and the cursor's run;
+`tree-sibling`'s `:wrap`; the extend-and-narrow step; one exported `group-span`
+with six lambdas in the mode's keymap; `selection-mode`'s keymap and its entry
+command `start-span`; one selection outline over a list of items in `chrome.lisp`;
+`end-gesture` and `enter-mode`'s exit-first; `tree-group`'s docstring.
 
 *Green when:* steps 1-3 pass, the compile has zero warnings (POL-001), and the
 new code reads as vocabulary the rest of the model already uses — no second
@@ -129,9 +133,12 @@ place where the look contradicts it, with the reason and the cost.
 
 *Status:* next, after the probe.
 
-`/harvest`: notes; a DEC for "a span wraps a selection and guards with
-`selection-applies-p`" and for "the preview is per-member boxes, not a bounding
-box"; a card for the tab-bar highlight a span deserves; a card for the tab-entry
+`/harvest`: notes; a DEC for "a span is two items and a guard, not a stored run"
+and for "the preview is per-member boxes, not a bounding box"; a DEC for "a mode
+carries one gesture, and one `end-gesture` ends it" (it supersedes the
+payload-slot enumeration DEC-058's exits each wrote out, and rules that a context
+switch leaves the mode); a card for the tab-bar highlight a span deserves; a card
+for the tab-entry
 rect a span cannot see; memories for the traps (`tree-group` takes containers;
 `arrived-selection` is not the group when the group sits inside a same-window
 container; `selection-level` is not a liveness test; `tree-windows` signals on a
