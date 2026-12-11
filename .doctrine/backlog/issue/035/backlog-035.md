@@ -138,11 +138,27 @@ User ruling (2026-12-11), on the proposal above:
   bar, the shared line **always** takes the tab bar's colour. It must not change
   with focus.
 
+Further rulings and observations (2026-12-11):
+
+- **Ruled:** between two panes where neither side is a bar, the focused pane's
+  colour wins the shared line.
+- **Ruled, future case:** if a title bar is ever shown in addition to a tab bar,
+  the tab bar must take that into account and decide whether it still adopts
+  the bar style (SL-026's question G).
+- The three tab states (`:tab-focused`, `:tab-active`, `:tab-inactive`) and the
+  three title and strip states (`:bar-*`) are separate palettes in the code:
+  `tab-colours` reads only `:tab-*`, `state-colours` only `:bar-*`. The user
+  had read tab colours as subordinate to bar colours; decide the intended
+  relationship.
+- `scratch/tabbed_share_v_no_container_border.png`: a `tabbed` container whose
+  active child is a `share-v`, with inner gaps. Nothing frames the container,
+  so the tab bar reads as detached from what it holds. Not judged a bug; it
+  supports the configurable container border above.
+- `scratch/bar_border_vs_divider.png`: the red-ring test, bar outline in
+  `:bar-border` against a red divider.
+
 ## Open for the design session
 
-- Which colour wins on a shared line between a focused and an unfocused pane,
-  where neither side is a bar? (Today the focused one is raised.) Where one side
-  is a tab bar, the bar wins: see the ruling above.
 - Does `:inner-border` replace `:bar-border`, the reserved first ring, and the
   hidden focused frame? Prefer one border model over three.
 - With a gap, each pane presumably keeps its own full border (inferred, not
