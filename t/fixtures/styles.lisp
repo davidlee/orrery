@@ -43,6 +43,11 @@ palette reads as a failure."
                        :bar-inactive '(#x0000f1ff #x0000f2ff)
                        :font-family "Sans" :font-size 10))))
 
+(defun parted-style (&rest keys)
+  "BARRED-STYLE with an opaque bar border, #x888888ff, so a bar parts its tabs
+with a 1px line in it; KEYS override its slots."
+  (apply #'barred-style :bar-border #x888888ff keys))
+
 (defparameter *outline-colour* #x83a598ff)
 
 (defun outline-style (&optional (width 3))

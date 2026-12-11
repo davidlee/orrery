@@ -163,8 +163,7 @@ left is a step. CUT nil leaves FILLS."
   (destructuring-bind (bx by width height) box
     (list (- bx x) (- by y) width height)))
 
-;;; Rings. The inner ring is a style's first ring when it is reserved; the outer
-;;; band is the reserved width outside it.
+;;; Rings: their colours, and the bands they paint.
 
 (defun ring-colour (ring focused-p)
   "RING's focused colour when FOCUSED-P, else its unfocused colour."
@@ -182,17 +181,6 @@ the distances."
         when (and (plusp width) (opaque-p colour))
           collect (list distance width colour)
         do (incf distance width)))
-
-(defun inner-ring (style)
-  "STYLE's inner ring: its first ring when that is reserved, else nil."
-  (let ((ring (first (style-rings style))))
-    (when (and ring (ring-reserved-p ring))
-      ring)))
-
-(defun inner-ring-width (style)
-  "The width of STYLE's inner ring; 0 when it has none."
-  (let ((ring (inner-ring style)))
-    (if ring (ring-width ring) 0)))
 
 ;;; Placed bars: where each bar of a plan lies, and what gives way to it. A bar
 ;;; paints its box, whose lower edge is the row just below it. A window, or a
@@ -640,15 +628,18 @@ otherwise, its inactive colours for every other child."
 
 (defun bar-tab-steps (placed plan label-of focused-p)
   "The tab steps of PLACED, a shared tab bar of PLAN: per child of its subject,
-in order, a separator in the inner ring's colour for each tab but the first,
-then the tab's fill and text. The separator is no wider than its tab. The steps
-cover the whole bar, which is its band; the border is drawn over them."
+in order, a separator in the style's bar border colour for each tab but the
+first, then the tab's fill and text. The separator is 1px, and there is none,
+nor any column reserved for one, when that colour is not opaque; it is no wider
+than its tab. The steps cover the whole bar, which is its band; the border is
+drawn over them."
   (destructuring-bind (x y width height) (placed-bar-box placed)
     (declare (ignore x y))
     (let* ((bar (placed-bar-bar placed))
            (container (bar-subject bar))
            (style (plan-style plan))
-           (separator (inner-ring-width style))
+           (border (style-bar-border style))
+           (separator-width (if (opaque-p border) 1 0))
            (entry (bar-entry plan bar))
            (active (if entry
                        (container-entry-active entry)
@@ -658,11 +649,10 @@ cover the whole bar, which is its band; the border is drawn over them."
         (loop for child in children
               for (start . end) in (tab-spans width (length children))
               for k from 0
-              for gap = (if (zerop k) 0 (min separator (- end start)))
+              for gap = (if (zerop k) 0 (min separator-width (- end start)))
               append (append
                       (when (plusp gap)
-                        (fill-steps (list start 0 gap height)
-                                    (ring-colour (inner-ring style) focused-p)))
+                        (fill-steps (list start 0 gap height) border))
                       (tab-face-steps (tab-label child plan label-of)
                                       (list (+ start gap) 0
                                             (- end start gap) height)

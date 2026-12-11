@@ -342,10 +342,10 @@ transparent unfocused."
                (chrome-difference (list (first forms) (second forms))
                                   (list top left left))))))
 
-;;; Tab bars. One style throughout: gap 10 (shares 5 and 5), rings 1 and 2 (the
-;;; inner ring 1 wide, which is the width of a tab separator), bars 20 high,
-;;; "Sans" 10 (text inset 5). A bar is its reserve: full tile width, bar height,
-;;; with a 1px border inside its box in the style's :bar-border, drawn last.
+;;; Tab bars. One style throughout: gap 10 (shares 5 and 5), rings 1 and 2, bars
+;;; 20 high, "Sans" 10 (text inset 5). A bar is its reserve: full tile width,
+;;; bar height, with a 1px border inside its box in the style's :bar-border,
+;;; drawn last; its tabs, too, are parted by a 1px line in that same colour.
 ;;; Colours, focused / unfocused: ring 1 #xa1a1a1ff / #x111111ff, ring 2
 ;;; #xa2a2a2ff / #x222222ff. Tabs, (fill text): focused (#xfa0000ff #xfb0000ff),
 ;;; active (#x00a000ff #x00b000ff), inactive (#x0000a0ff #x0000b0ff).
@@ -432,16 +432,15 @@ in COLUMN."
     ;; the active child (no history names one) and holds the focus (a is in
     ;; it), so it takes tab-focused; tab 1 takes tab-inactive. Text is inset
     ;; floor(10 / 2) = 5 each side. Tab 1 gives its first column, x 500, to the
-    ;; inner ring's separator, inner-ring-width 1 wide, in the focused ring
-    ;; colour #xa1a1a1ff, so its face starts at 501 and is 499 wide. Then the
-    ;; border over all of it: top row 1000 x 1 at y 0, left column 1 x 18 from
-    ;; y 1, bottom row 1000 x 1 at y 19, right column 1 x 18 at x 999, no bar
-    ;; following this one below or to the right.
+    ;; 1px separator in the bar border colour #x888888ff, so its face starts at
+    ;; 501 and is 499 wide. Then the border over all of it: top row 1000 x 1 at
+    ;; y 0, left column 1 x 18 from y 1, bottom row 1000 x 1 at y 19, right
+    ;; column 1 x 18 at x 999, no bar following this one below or to the right.
     (is-chrome
      '(((:bar 1) (:screen 0 0) 1000 20
         ((:fill 0 0 500 20 #xfa0000ff)
          (:text "title of a +1" 5 0 490 20 #xfb0000ff "Sans" 10)
-         (:fill 500 0 1 20 #xa1a1a1ff) (:fill 501 0 499 20 #x0000a0ff)
+         (:fill 500 0 1 20 #x888888ff) (:fill 501 0 499 20 #x0000a0ff)
          (:text "title of c" 506 0 489 20 #x0000b0ff "Sans" 10)
          (:fill 0 0 1000 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
          (:fill 0 19 1000 1 #x888888ff) (:fill 999 1 1 18 #x888888ff))))
@@ -518,23 +517,22 @@ in COLUMN."
     (is (equal '(0 40 1000 560) (window-item-form plan 'c)))
     (is (equal '(8 28 484 564) (window-item-form plan 'a)))
     ;; Both bars are focused (c is in both). Each holds two tabs sharing its
-    ;; width, spans [0 500) and [500 1000): a tab after the first starts with the
-    ;; 1px inner-ring separator, in the focused ring colour, and its face begins
-    ;; at 501; text is inset floor(10 / 2) = 5 and fills the bar's height. The
-    ;; outer bar's tab 0 is the share-h, inactive; its tab 1 the inner container,
-    ;; active and focused. The inner bar's tab 0 is c, active and focused; its
-    ;; tab 1 d, inactive. No border is drawn: the style's :bar-border is 0.
+    ;; width, spans [0 500) and [500 1000); text is inset floor(10 / 2) = 5 and
+    ;; fills the bar's height. The outer bar's tab 0 is the share-h, inactive;
+    ;; its tab 1 the inner container, active and focused. The inner bar's tab 0
+    ;; is c, active and focused; its tab 1 d, inactive. No border is drawn, so
+    ;; no separator parts them either: the style's :bar-border is 0.
     (is-chrome
      '(((:bar 1) (:screen 0 0) 1000 20
         ((:fill 0 0 500 20 #x0000a0ff)
          (:text "title of a +1" 5 0 490 20 #x0000b0ff "Sans" 10)
-         (:fill 500 0 1 20 #xa1a1a1ff) (:fill 501 0 499 20 #xfa0000ff)
-         (:text "title of c +1" 506 0 489 20 #xfb0000ff "Sans" 10)))
+         (:fill 500 0 500 20 #xfa0000ff)
+         (:text "title of c +1" 505 0 490 20 #xfb0000ff "Sans" 10)))
        ((:bar 3) (:screen 0 20) 1000 20
         ((:fill 0 0 500 20 #xfa0000ff)
          (:text "title of c" 5 0 490 20 #xfb0000ff "Sans" 10)
-         (:fill 500 0 1 20 #xa1a1a1ff) (:fill 501 0 499 20 #x0000a0ff)
-         (:text "title of d" 506 0 489 20 #x0000b0ff "Sans" 10))))
+         (:fill 500 0 500 20 #x0000a0ff)
+         (:text "title of d" 505 0 490 20 #x0000b0ff "Sans" 10))))
      (bars-of plan :focused 'c))
     ;; c's top strip is (-3 17 1006 3), directly outside its own bar.
     ;; It paints two outer rows and one inner row, with the outer legs on the
@@ -658,9 +656,8 @@ in COLUMN."
   ;; so its reserve (0 21 1000 20) is its bar's box exactly: (0 21) 1000 x 20,
   ;; the style's bar height, starting a row below the bar above and dropping by
   ;; nothing. The inner bar's two tabs share 1000: spans [0 500) and [500 1000),
-  ;; the tab after the first starting with the 1px inner-ring separator in the
-  ;; focused ring colour, its face from 501, its text inset 5. b is the active
-  ;; child and is focused (history b).
+  ;; the style draws no border, so no separator parts them and each face is its
+  ;; span; text is inset 5. b is the active child and is focused (history b).
   (let* ((style (barred-style))
          (plan (barred-plan '(tabbed () (share-v () (a 1)
                                          ((tabbed () b c) 999)))
@@ -673,8 +670,8 @@ in COLUMN."
      '(((:bar 3) (:screen 0 21) 1000 20
         ((:fill 0 0 500 20 #xfa0000ff)
          (:text "title of b" 5 0 490 20 #xfb0000ff "Sans" 10)
-         (:fill 500 0 1 20 #xa1a1a1ff) (:fill 501 0 499 20 #x0000a0ff)
-         (:text "title of c" 506 0 489 20 #x0000b0ff "Sans" 10))))
+         (:fill 500 0 500 20 #x0000a0ff)
+         (:text "title of c" 505 0 490 20 #x0000b0ff "Sans" 10))))
      (rest (bars-of plan :focused 'b)))))
 
 (test a-bar-outside-the-earlier-bars-container-does-not-give-way
@@ -747,9 +744,9 @@ in COLUMN."
   ;; (0 0 1000 20): the bar is the pane, its whole band at full width, with no
   ;; content below it. A bar takes no gap share and paints nothing past its
   ;; seam, row 20, so it fills the pane rather than insetting itself. Its two
-  ;; tabs share 1000: spans [0 500) and [500 1000), the second starting with the
-  ;; 1px inner-ring separator, unfocused here (#x111111ff); faces and text
-  ;; (inset 5) fill the bar's 20 rows. The sibling c's tile is (0 20 1000 580)
+  ;; tabs share 1000: spans [0 500) and [500 1000); the style draws no border,
+  ;; so no separator parts them and each face is its span, with text inset 5
+  ;; filling the bar's 20 rows. The sibling c's tile is (0 20 1000 580)
   ;; and its item (8 28 984 564), below the seam: its top strip is whole.
   (let* ((style (barred-style))
          (plan (barred-plan '(share-v () ((tabbed () a b) 1) (c 29))
@@ -760,8 +757,8 @@ in COLUMN."
      '(((:bar 2) (:screen 0 0) 1000 20
         ((:fill 0 0 500 20 #x00a000ff)
          (:text "title of a" 5 0 490 20 #x00b000ff "Sans" 10)
-         (:fill 500 0 1 20 #x111111ff) (:fill 501 0 499 20 #x0000a0ff)
-         (:text "title of b" 506 0 489 20 #x0000b0ff "Sans" 10))))
+         (:fill 500 0 500 20 #x0000a0ff)
+         (:text "title of b" 505 0 490 20 #x0000b0ff "Sans" 10))))
      (bars-of plan))
     (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
                  (:fill 0 2 2 1 #x222222ff) (:fill 988 2 2 1 #x222222ff))
@@ -983,12 +980,13 @@ CONTAINERS."
 (test two-tabs-share-the-width-and-the-second-has-a-separator
   ;; the bar is (0 0) 1001 x 20 and its two tabs share all of it: spans
   ;; floor(k * 1001 / 2) = [0 500) and [500 1001). The second gives its first
-  ;; column, x 500, to a separator (inner-ring-width 1), so its face is
-  ;; x 501, 1001 - 500 - 1 = 500 wide; texts inset 5.
-  (let ((plan (barred-plan '(tabbed () a b) :area *odd-area*)))
+  ;; column, x 500, to the 1px separator in the bar border colour #x888888ff,
+  ;; so its face is x 501, 1001 - 500 - 1 = 500 wide; texts inset 5.
+  (let ((plan (barred-plan '(tabbed () a b) :area *odd-area*
+                                          :style (parted-style))))
     (is (equal '((:fill 0 0 500 20 #x00a000ff)
                  (:text "title of a" 5 0 490 20 #x00b000ff "Sans" 10)
-                 (:fill 500 0 1 20 #x111111ff)
+                 (:fill 500 0 1 20 #x888888ff)
                  (:fill 501 0 500 20 #x0000a0ff)
                  (:text "title of b" 506 0 490 20 #x0000b0ff "Sans" 10))
                (tab-steps plan)))))
@@ -998,13 +996,14 @@ CONTAINERS."
   ;; 1001. Separators at x 333 and x 667 take each following tab's first
   ;; column, so the faces are x 334 (333 wide) and x 668 (1001 - 667 - 1 = 333
   ;; wide), the first one 333 wide too.
-  (let ((plan (barred-plan '(tabbed () a b c) :area *odd-area*)))
+  (let ((plan (barred-plan '(tabbed () a b c) :area *odd-area*
+                                          :style (parted-style))))
     (is (equal '((:fill 0 0 333 20 #x00a000ff)
                  (:text "title of a" 5 0 323 20 #x00b000ff "Sans" 10)
-                 (:fill 333 0 1 20 #x111111ff)
+                 (:fill 333 0 1 20 #x888888ff)
                  (:fill 334 0 333 20 #x0000a0ff)
                  (:text "title of b" 339 0 323 20 #x0000b0ff "Sans" 10)
-                 (:fill 667 0 1 20 #x111111ff)
+                 (:fill 667 0 1 20 #x888888ff)
                  (:fill 668 0 333 20 #x0000a0ff)
                  (:text "title of c" 673 0 323 20 #x0000b0ff "Sans" 10))
                (tab-steps plan)))))
@@ -1013,15 +1012,17 @@ CONTAINERS."
   ;; b is active (history b); area 1001, three tabs as above: spans [0 333),
   ;; [333 667) and [667 1001), the tabs after the first losing their first
   ;; column to a separator, so faces at x 0 (333 wide), x 334 (333) and x 668
-  ;; (333). Focus changes tab pairs and the separator's ring colour only.
-  (let ((plan (barred-plan '(tabbed () a b c) :area *odd-area* :history '(b))))
-    ;; focused: b takes tab-focused, the separators the focused inner ring
+  ;; (333). Focus changes the tab pairs only: the separators keep the bar
+  ;; border's colour.
+  (let ((plan (barred-plan '(tabbed () a b c) :area *odd-area*
+                           :history '(b) :style (parted-style))))
+    ;; focused: b takes tab-focused, the separators the border colour
     (is (equal '((:fill 0 0 333 20 #x0000a0ff)
                  (:text "title of a" 5 0 323 20 #x0000b0ff "Sans" 10)
-                 (:fill 333 0 1 20 #xa1a1a1ff)
+                 (:fill 333 0 1 20 #x888888ff)
                  (:fill 334 0 333 20 #xfa0000ff)
                  (:text "title of b" 339 0 323 20 #xfb0000ff "Sans" 10)
-                 (:fill 667 0 1 20 #xa1a1a1ff)
+                 (:fill 667 0 1 20 #x888888ff)
                  (:fill 668 0 333 20 #x0000a0ff)
                  (:text "title of c" 673 0 323 20 #x0000b0ff "Sans" 10))
                (tab-steps plan :focused 'b)))
@@ -1029,10 +1030,10 @@ CONTAINERS."
     (dolist (focused '(nil outside))
       (is (equal '((:fill 0 0 333 20 #x0000a0ff)
                    (:text "title of a" 5 0 323 20 #x0000b0ff "Sans" 10)
-                   (:fill 333 0 1 20 #x111111ff)
+                   (:fill 333 0 1 20 #x888888ff)
                    (:fill 334 0 333 20 #x00a000ff)
                    (:text "title of b" 339 0 323 20 #x00b000ff "Sans" 10)
-                   (:fill 667 0 1 20 #x111111ff)
+                   (:fill 667 0 1 20 #x888888ff)
                    (:fill 668 0 333 20 #x0000a0ff)
                    (:text "title of c" 673 0 323 20 #x0000b0ff "Sans" 10))
                  (tab-steps plan :focused focused))))))
@@ -1040,17 +1041,18 @@ CONTAINERS."
 (test a-missing-tab-colour-or-font-leaves-out-its-steps
   ;; two tabs, area 1000: the bar is (0 0) 1000 x 20, spans [0 500) and
   ;; [500 1000). Tab 0 (active) fills x 0, 500 wide; the separator is x 500, 1
-  ;; wide; tab 1 (inactive) fills x 501, 1000 - 500 - 1 = 499 wide.
+  ;; wide in the bar border colour; tab 1 (inactive) fills x 501,
+  ;; 1000 - 500 - 1 = 499 wide.
   (is (equal '((:fill 0 0 500 20 #x00a000ff)
                (:text "title of a" 5 0 490 20 #x00b000ff "Sans" 10)
-               (:fill 500 0 1 20 #x111111ff))
+               (:fill 500 0 1 20 #x888888ff))
              (tab-steps (barred-plan '(tabbed () a b)
-                                     :style (barred-style :tab-inactive nil)))))
+                                     :style (parted-style :tab-inactive nil)))))
   ;; no family, or a size of 0: fills only
-  (dolist (style (list (barred-style :font-family nil)
-                       (barred-style :font-size 0)))
+  (dolist (style (list (parted-style :font-family nil)
+                       (parted-style :font-size 0)))
     (is (equal '((:fill 0 0 500 20 #x00a000ff)
-                 (:fill 500 0 1 20 #x111111ff)
+                 (:fill 500 0 1 20 #x888888ff)
                  (:fill 501 0 499 20 #x0000a0ff))
                (tab-steps (barred-plan '(tabbed () a b) :style style))))))
 
@@ -1279,43 +1281,41 @@ FOCUSED holds the focus."
   ;; A bar is its reserve, which always has area, and its tabs start at column
   ;; 0: nothing is spent on a ring inset first, however narrow the bar. Area 16
   ;; wide: the box is (0 0) 16 x 20, its bar height. Two tabs share all 16
-  ;; columns: spans [0 8) and [8 16), the second losing its first column to a
-  ;; 1-wide separator. No tab is as wide as the 5 + 5 text inset, so each draws
-  ;; the fill of its span and no text.
+  ;; columns: spans [0 8) and [8 16); the style draws no border, so no
+  ;; separator is drawn and each face is its span. No tab is as wide as the
+  ;; 5 + 5 text inset, so each draws its fill and no text.
   (let ((plan (barred-plan '(tabbed () a b) :area (rect 0 0 16 600))))
     (is (equal '(((:bar 1) (:screen 0 0) 16 20))
                (chrome-geometry (bars-of plan))))
-    (is (equal '((:fill 0 0 8 20 #x00a000ff) (:fill 8 0 1 20 #x111111ff)
-                 (:fill 9 0 7 20 #x0000a0ff))
+    (is (equal '((:fill 0 0 8 20 #x00a000ff) (:fill 8 0 8 20 #x0000a0ff))
                (bar-picture plan 0)))))
 
 (test a-separator-is-no-wider-than-its-tab
-  ;; The separator is the inner ring's width, 3 here, but never wider than the
+  ;; The separator is 1px, in the bar border colour, and never wider than the
   ;; tab it starts. The bar is the reserve, 20 high and as wide as the pane.
   ;; Two tabs on a bar W wide: spans [0 floor(W / 2)) and that edge to W. Area
   ;; 7: tab 0 is 3 columns, 0-2, and has no separator, its face x 0, 3 wide and
-  ;; too narrow for the 5 + 5 text inset; tab 1 is 4 columns, 3-6, gives 3 of
-  ;; them to the separator at x 3 and keeps a 1-wide face at x 6.
-  (let ((style (barred-style :rings '((3 #xa1a1a1ff #x111111ff)
-                                       (2 #xa2a2a2ff #x222222ff)))))
-    (let ((plan (barred-plan '(tabbed () a b) :area (rect 0 0 7 600)
-                             :style style)))
-      (is (equal '(((:bar 1) (:screen 0 0) 7 20))
-                 (chrome-geometry (bars-of plan))))
-      (is (equal '((:fill 0 0 3 20 #x00a000ff) (:fill 3 0 3 20 #x111111ff)
-                   (:fill 6 0 1 20 #x0000a0ff))
-                 (tab-steps plan))))
-    ;; area 5: tab 1 is 3 columns, 2-4, exactly the separator's width, so it is
-    ;; all separator and keeps no face; nothing leaves the tab
-    (is (equal '((:fill 0 0 2 20 #x00a000ff) (:fill 2 0 3 20 #x111111ff))
+  ;; too narrow for the 5 + 5 text inset; tab 1 is 4 columns, 3-6, gives its
+  ;; first column to the separator at x 3 and keeps a 3-wide face at x 4.
+  (let* ((style (parted-style))
+         (plan (barred-plan '(tabbed () a b) :area (rect 0 0 7 600)
+                            :style style)))
+    (is (equal '(((:bar 1) (:screen 0 0) 7 20))
+               (chrome-geometry (bars-of plan))))
+    (is (equal '((:fill 0 0 3 20 #x00a000ff) (:fill 3 0 1 20 #x888888ff)
+                 (:fill 4 0 3 20 #x0000a0ff))
+               (tab-steps plan)))
+    ;; area 1: tab 1 is one column, exactly the separator's width, so it is all
+    ;; separator and keeps no face; nothing leaves the tab
+    (is (equal '((:fill 0 0 1 20 #x888888ff))
                (tab-steps (barred-plan '(tabbed () a b)
-                                       :area (rect 0 0 5 600) :style style))))))
+                                       :area (rect 0 0 1 600) :style style))))))
 
 (test a-bar-narrower-than-its-font-inset-paints-inside-its-box-only
   ;; A bar is its reserve, its tile's full width, and paints nothing past it: no
   ;; ring is drawn inside a bar, so there is nothing to cross. Width W: the box
   ;; is (0 0) W x 20; two tabs span [0 floor(W / 2)) and that edge to W, the
-  ;; second losing its first column to the 1-wide separator, so the faces are x
+  ;; second losing its first column to the 1px separator, so the faces are x
   ;; 0 (floor(W / 2) wide), the separator, then x (edge + 1) (W - edge - 1
   ;; wide). Neither face is as wide as the 5 + 5 text inset, so no text step.
   ;; The border is drawn last, inside the box: top row W x 1, left column 1 x
@@ -1337,11 +1337,11 @@ FOCUSED holds the focus."
                (is (notany (lambda (step) (outside-box-p step width 20))
                            (bar-picture plan 0))
                    "no step of the picture leaves the box ~D x 20" width))))
-    (check 14 '((:fill 0 0 7 20 #x00a000ff) (:fill 7 0 1 20 #x111111ff)
+    (check 14 '((:fill 0 0 7 20 #x00a000ff) (:fill 7 0 1 20 #x888888ff)
                 (:fill 8 0 6 20 #x0000a0ff)
                 (:fill 0 0 14 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
                 (:fill 0 19 14 1 #x888888ff) (:fill 13 1 1 18 #x888888ff)))
-    (check 15 '((:fill 0 0 7 20 #x00a000ff) (:fill 7 0 1 20 #x111111ff)
+    (check 15 '((:fill 0 0 7 20 #x00a000ff) (:fill 7 0 1 20 #x888888ff)
                 (:fill 8 0 7 20 #x0000a0ff)
                 (:fill 0 0 15 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
                 (:fill 0 19 15 1 #x888888ff) (:fill 14 1 1 18 #x888888ff)))))
@@ -1349,9 +1349,10 @@ FOCUSED holds the focus."
 ;;; Colours follow the focus
 
 (test a-tab-bars-tabs-follow-the-focus-while-its-border-does-not
-  ;; A bar paints no rings, and its border is the single :bar-border colour, so
-  ;; a focus change cannot change the border. Two sibling tab bars, each its
-  ;; pane's reserve at full width: (0 0) 500 x 20 and (500 0) 500 x 20.
+  ;; A bar paints no rings, and its border and its tab separator are the single
+  ;; :bar-border colour, so a focus change cannot change either. Two sibling tab
+  ;; bars, each its pane's reserve at full width: (0 0) 500 x 20 and (500 0)
+  ;; 500 x 20.
   (let* ((border #x888888ff)
          (style (barred-style :bar-border border))
          (plan (barred-plan '(share-h () (tabbed () a b) (tabbed () c d))
@@ -1369,14 +1370,16 @@ FOCUSED holds the focus."
                  (chrome-geometry (bars-of plan))))
       (let ((focused (bar-picture plan 1 :focused 'c))
             (elsewhere (bar-picture plan 1 :focused 'a)))
-        (is (= 4 (length (border-steps focused)))
-            "nothing abuts the bar on its right, so all four edges are its own")
-        (is (equal '((:fill 0 0 500 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
+        (is (= 5 (length (border-steps focused)))
+            "the separator at the tabs' split, then the four edges, which are
+all the bar's own: nothing abuts it on its right")
+        (is (equal '((:fill 250 0 1 20 #x888888ff)
+                     (:fill 0 0 500 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
                      (:fill 0 19 500 1 #x888888ff)
                      (:fill 499 1 1 18 #x888888ff))
                    (border-steps focused)))
         (is (equal (border-steps focused) (border-steps elsewhere))
-            "the border colour does not follow the focus")
+            "neither the border nor the separator follows the focus")
         (is (member #xfa0000ff (fills focused))
             "c, the active tab, takes tab-focused while its container holds it")
         (is (not (member #xfa0000ff (fills elsewhere)))
