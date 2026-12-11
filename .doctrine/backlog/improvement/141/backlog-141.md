@@ -133,3 +133,15 @@ Known limit (inferred, not probed): in a `master-stack` with a numeric left coun
 or a resize may read the columns differently from the screen.
 
 Verified: gate (13224 checks, no warnings), integration, perturbation.
+
+## Rulings after the code review, RV-121 (user, 2026-12-12)
+
+1. Should `group-*` take a visible container neighbour whole? "like a tabbed
+   container / monocle? yeah." So tabbed and overlay containers, yes. Whether
+   split containers (`share-h`, `share-v`) too is not yet settled.
+2. A run entering another container weighs 1 in total, as a lone window does:
+   "let's start there and see if the select-and-resize flow is good enough".
+3. A run moved across its container's axis stays side by side, as one container
+   would. In `(share-h a b c)`, moving `a b` up gives
+   `(share-v (share-h a b) c)`, not one column of three. This amends IMP-142's
+   ruling 3 (an item command leaves no container behind).
