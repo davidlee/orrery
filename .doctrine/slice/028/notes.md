@@ -201,3 +201,25 @@ the backwards-grown narrowing step and three `span-of` tests.
 because raising from `a` selects the root, where the mode never starts (F-3); the
 model factory is named `span-of` and the test helper becomes `wm-span`, since the
 test package uses `orrery.model` (F-4).
+
+## RV-120 fix round (in progress, 2026-12-11)
+
+The user approved fixing all seven findings. All seven are in the code, in one
+commit; unit gate green (12857 checks, lint 0). Left to do:
+
+- run `integration` (the selection's chrome keys changed to `(:selection index
+  edge)`; t/chrome-headless.lisp moved with them) and `perturb` (POL-002), each
+  in `nix develop -c just …`;
+- design.md: §2 (`%span` slot is now the seat's one `gesture` slot, `span-of`),
+  §4 (group at any member), §5 (one outline over items; no `:span` kind); plan.md
+  and these notes name retired things (`span-outline`, `commit-span`,
+  `start-selection`, the six `span-<rule>` commands);
+- README: `group-span` in the table of functions with arguments;
+- RV-120: dispose F-1..F-7 as responder, verify as raiser, then the synthesis.
+
+Choices the user has not yet been told of: `start-selection` became `start-span`
+but `selection-mode` kept its name (the slice's title); `group-span` is a plain
+function like `set-rule`, so the span rule keys are no longer IPC commands; a
+context switch now leaves the mode of a pending switch or span (`end-gesture`),
+where it used to clear the switch and leave the mode up; a root-only rule is
+refused and the span stays.
