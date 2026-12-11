@@ -415,8 +415,8 @@ press."
 
 (defun warnings-from (thunk)
   "Call THUNK, muffling every warning; return the text of each, oldest first,
-and, as a second value, what THUNK answered: one call answers both what it said
-and what it did."
+and, as a second value, the first value THUNK answered: one call answers both
+what it said and what it did."
   (let ((texts '())
         (value nil))
     (handler-bind ((warning (lambda (condition)

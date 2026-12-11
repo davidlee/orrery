@@ -387,15 +387,16 @@ from SOURCE; that occurrence keeps its own layer and marks. A floating
 occurrence enters DESTINATION's floating list with the source's marks, a tile
 enters its tree through ENTRY-POSITION and takes the source's marks; either
 leaves SOURCE only after the arrival returns. Every check runs before either
-cell changes: the same context twice, an unattachable window and one SOURCE
-does not hold all change nothing, the last two with a refusal. A failed arrival
-leaves WINDOW in SOURCE alone.
+cell changes: an unattachable window and one SOURCE does not hold change
+nothing, each with a refusal, and the same context twice changes nothing before
+any check runs, so it never refuses. An arrival that signals leaves WINDOW in
+SOURCE alone.
 Return what it did: :MOVED when WINDOW left SOURCE and arrived in DESTINATION;
 :DETACHED when DESTINATION already held it, so only the departure happened
 (DEC-255); :UNCHANGED when SOURCE and DESTINATION are one context, which a
 command acting on a pin meets (DEC-266); and NIL when a refusal changed
-nothing. Every outcome is true and only a refusal answers NIL, so a caller
-asking whether the window arrived tests for :MOVED, never for truth."
+nothing (DEC-269). Every outcome is true and only a refusal answers NIL, so a
+caller asking whether the window arrived tests for :MOVED, never for truth."
   (check-context-member wm destination)
   (check-context-member wm source)
   ;; DEC-104: attaching to and detaching from one context would remove WINDOW.

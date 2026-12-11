@@ -755,7 +755,8 @@ the current context."
                                    (destination context (current-context))
                                    (source context (current-context)))
   "Move WINDOW from the context SOURCE to the context DESTINATION: by default
-the focused window, moved within the current context."
+the focused window, moved within the current context. Answers what
+MOVE-TO-CONTEXT did."
   (when window
     (with-contexts ((to destination) (from source))
       (move-to-context *wm* (current-seat) window to from))))
@@ -825,10 +826,11 @@ the root, and a context."
 
 (defun move-items (items context)
   "Move ITEMS, siblings, from the current context to CONTEXT: one window, which
-may float, by MOVE-WINDOW; a container or a run by MOVE-ITEMS-TO-CONTEXT,
-returning the windows that arrived."
+may float, by MOVE-WINDOW; a container or a run by MOVE-ITEMS-TO-CONTEXT.
+Either way, the windows that arrived."
   (if (one-window-p items)
-      (move-window (first items) context)
+      (when (eq :moved (move-window (first items) context))
+        (list (first items)))
       (move-items-to-context *wm* (current-seat) items context
                              (current-context))))
 

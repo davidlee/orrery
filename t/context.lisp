@@ -513,7 +513,7 @@ against the stored tree, so the copy does not void it."
         (is (equal before (membership-state wm)))))))
 
 ;;; What a move reports: :moved, :detached or :unchanged, and nil for a refusal
-;;; (IMP-122, DEC-255).
+;;; (IMP-122, DEC-269).
 
 (test a-move-to-a-destination-that-holds-the-window-detaches-it-from-the-source-only
   (destructuring-bind (a w) (adopted-windows :a :w)
@@ -558,7 +558,25 @@ against the stored tree, so the copy does not void it."
                                             (current-context wm))))
         (is (null warnings))
         (is (eq :moved outcome)))
-      (is (member f (cell-windows (context-cell destination)))))))
+      (is (equal (list f) (mapcar #'car (floating-form (context-cell destination))))
+          "it arrived floating, so the float path reports too"))))
+
+(test a-move-to-the-same-context-reports-unchanged-and-refuses-nothing
+  ;; GONE is closed, so this also pins the precedence: the same context answers
+  ;; before any check runs, and nothing is refused.
+  (destructuring-bind (a gone) (adopted-windows :a :gone)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a gone) :focus (list a))))
+      (register-windows wm a gone)
+      (setf (window-closed-p gone) t)
+      (let ((before (membership-state wm)))
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda ()
+                             (move-to-context wm (current-seat wm) gone
+                                              (current-context wm)
+                                              (current-context wm))))
+          (is (null warnings) "the same context is not a refusal")
+          (is (eq :unchanged outcome) "it says that nothing happened"))
+        (is (equal before (membership-state wm)))))))
 
 (test a-move-with-a-failed-check-changes-nothing
   (destructuring-bind (a w gone) (adopted-windows :a :w :gone)
@@ -571,10 +589,6 @@ against the stored tree, so the copy does not void it."
       (setf (window-closed-p gone) t)
       (let ((before (membership-state wm)))
         (multiple-value-bind (warnings outcome)
-            (warnings-from (lambda () (move-to-context wm seat a home home)))
-          (is (null warnings) "the same source and destination")
-          (is (eq :unchanged outcome) "it says that nothing happened"))
-        (multiple-value-bind (warnings outcome)
             (warnings-from (lambda () (move-to-context wm seat w other home)))
           (is (= 1 (length warnings)) "a window not in the source")
           (is (null outcome) "a refusal answers nil"))
@@ -584,7 +598,7 @@ against the stored tree, so the copy does not void it."
           (is (null outcome) "a refusal answers nil"))
         (is (equal before (membership-state wm)))))))
 
-(test a-move-whose-attach-signals-leaves-the-window-in-the-source-only
+(test a-move-of-a-tile-whose-arrival-signals-leaves-the-window-in-the-source-only
   (destructuring-bind (w) (adopted-windows :w)
     (let* ((wm (make-test-wm :tree (list 'share-h nil w)
                              :contexts '((:tree (share-h () x) :focus (x)))))

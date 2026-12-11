@@ -215,11 +215,9 @@ test that cycles a rule supplies the order it steps through.")
 (defun refusal-after (form focus command &key area)
   "Run COMMAND on a WM built from FORM and FOCUS, as for FORM-AFTER. Return the
 literal of the tree afterwards, and the text of each warning it signalled."
-  (let (after)
-    (let ((warnings (warnings-from
-                     (lambda ()
-                       (setf after (form-after form focus command :area area))))))
-      (values after warnings))))
+  (multiple-value-bind (warnings after)
+      (warnings-from (lambda () (form-after form focus command :area area)))
+    (values after warnings)))
 
 (defun is-refused (form focus command &key area)
   "Check that COMMAND, run on FORM with FOCUS, warns once, naming run-h, and
