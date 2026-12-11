@@ -158,7 +158,13 @@ no-room rules move into `rect-outlines`, which `rect-selection-outline` and
 the span's are `(:span i edge)`. `selection-outline` keeps its container
 argument, reading through `container-outline-rect`, so no caller changes.
 `wm-desired-chrome` (`wm/wm.lisp:630`) picks: the span's outline when a span is
-live, else the selection's. Two shapes fall out and are accepted:
+live, else the selection's. Both are *raised*: `raise-operations` ends with the
+selection's strips, a span's boxes, then a drag's, because a bar's surface covers
+its whole frame and a ring covers its edge, so an unraised box is drawn and never
+seen — the user's live probe of 2026-12-12 saw exactly nothing with `inner-gap 0`
+and clipped boxes otherwise. The span wears the selection's raise priority for
+the same reason it wears its width and colour: it *is* the selection being made.
+Two shapes fall out and are accepted:
 
 - a span inside a `tabbed` parent shows only the active pane, because a tab's
   children publish no item rects — the gap in § 6;

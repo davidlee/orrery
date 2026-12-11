@@ -149,3 +149,21 @@ block (it should); a span inside a `tabbed` parent, where only the active pane h
 an item rect; a span inside `overlay` (coincident boxes); a partial same-rule span
 and its doubled gap; a one-item commit; `Super+i` first and a span at the raised
 level; a click mid-span.
+
+## The live probe, first finding (2026-12-12)
+
+**The boxes were drawn and never seen.** `spans` items were keyed `(:span i edge)`,
+a kind `raise-operations` did not name, so they kept whatever z-order creation
+gave them: under the bar and ring surfaces. A bar's surface covers its whole
+frame, so with `inner-gap 0` nothing showed at all; with gaps the boxes were cut
+at every seam they shared with a bar. The user's reading — "render it in the same
+layer as the `Super+i` selection, z above everything" — is the fix:
+`raise-operations` now raises the selection's strips, then a span's boxes, then a
+drag's, the interaction outlines sharing one raise priority. `a-spans-boxes-are-
+raised-with-the-selection-outline` pins it.
+
+Worth keeping: the selection outline is not merely "chrome appended last" — every
+`desired-chrome` item is a shell surface, and bars deliberately own their seams
+under unfocused rings, so ordering in the list buys nothing. What puts a strip on
+top is the raise pass, and any new chrome kind that must be seen needs naming
+there or it will be invisible by default.
