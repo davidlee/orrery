@@ -24,18 +24,26 @@ screen.
 ## 2. The value, and the guard it cannot borrow
 
 ```lisp
-(defstruct (seat-span (:constructor make-seat-span (selection items)))
-  "A span: SELECTION, the seat selection it extends, and ITEMS, the contiguous
-tree-windows it covers, in sibling order, including the one SELECTION stands
-for."
+(defstruct (seat-span (:constructor make-seat-span (selection cursor)))
+  "A span: SELECTION, the seat selection it was made from, and CURSOR, the item
+at its far end."
   (selection nil :read-only t)
-  (items '() :type list :read-only t))
+  (cursor nil :read-only t))
 ```
 
 A span **wraps** the selection it extends instead of copying its window, levels,
 tree and history: the anchor comes free, and the lifetime stays separate (a
 selection persists across edits and modes, DEC-069/083; a span dies with the
 gesture).
+
+**The run is derived, not stored.** The anchor is the item the selection stands
+for; the run is the children of the container holding both ends, from one to the
+other in sibling order (§ the landed `run-between`). So the value is two items
+and everything else is a read. The earlier sketch's stored window list is not
+needed for that reason, and neither is the `item-windows` it proposed: the commit
+and the preview take items, so the flattening is never asked for, and
+`(mapcan #'tree-windows items)`'s trap on a leaf (probed, notes) is never
+reached.
 
 But the guard is **not** `selection-level`. That answers `0` for a selection that
 applies at level 0, for one whose tree is stale and for one whose history is
@@ -51,15 +59,20 @@ stale — three different things, probed. The identity test is extracted from it
 ```
 
 `selection-level` becomes `(if (selection-applies-p …) levels 0)`, and the span's
-reader is the guard plus the items:
+reader is the guard plus the run:
 
 ```lisp
 (defun span-items (span tree focus history)
   "The items SPAN covers in TREE under HISTORY, or nil once the selection it
 extends no longer applies."
-  (when (selection-applies-p (seat-span-selection span) tree focus history)
-    (seat-span-items span)))
+  (let ((anchor (span-anchor span tree focus history)))
+    (and anchor (run-between tree anchor (seat-span-cursor span)))))
 ```
+
+**Standing.** `span-of (selection tree focus history)` is the one constructor the
+gesture uses: it stands on the item the seat's selection names, or on the focus
+when that selection no longer applies, and it answers nothing when the item is the
+root — a root has no siblings, so it runs among nothing.
 
 No per-item tree check is needed: the guard already pins the tree by `eq`, so any
 edit ends the span. That is the whole staleness story — read-time, no hooks.
@@ -73,23 +86,18 @@ One step, one level, **no wrap**: a span is a run of siblings, and a run that
 wrapped would not be a run. `neighbour` already takes `:wrap` (`lists.lisp:7`);
 `tree-sibling` (`tree.lisp:697`) hardcodes it, so it takes `&key (wrap t)`.
 
-Which way a step goes is decided by the anchor, so narrowing needs no extra
-state. Let the anchor be the item the span's selection stands for:
+**The cursor is one end of the run, so narrowing needs no extra state.** A step
+moves the cursor to its next or previous sibling and the run follows it: away from
+the anchor the run widens, towards it the run pops its far end. From the anchor
+either arrow extends, because the anchor is then the run's near end and the step
+carries the cursor out of it on that side.
 
-- the arrow points at the end that is **not** the anchor (its `first`, or its
-  `last`): pop that end, narrowing toward the anchor;
-- otherwise (both directions at a one-item span, or the arrow points at the
-  anchor's end): take the next sibling that way and append or prepend.
-
-Grow down, grow up, then grow down again: down pops, down pops, down extends.
-At the container's edge the step is silent, like a `move` with no room
+Walk c → b → a, then step forward: the cursor lands on b and the run narrows to
+`(b c)`, because the run reads in the tree's order while the walk reads c, b, a.
+That is the case the earlier "pop the end the arrow points at" rule could not
+express, and the reason the value holds a cursor rather than a list the step had
+to splice. At the container's edge the step is silent, like a `move` with no room
 (`commands.lisp:540`).
-
-The span's windows — what the commit stamps and what `tree-windows` cannot
-answer for a leaf — come from a new `item-windows` (`tree.lisp`): a window's
-windows are itself, a container's are `tree-windows`. `tree-windows` then reads
-in terms of it, and `(mapcan #'tree-windows items)` stops being a trap
-(it signals on a leaf, probed).
 
 ## 4. Commit
 
@@ -116,8 +124,21 @@ then act on the tab wrapper. The group is the anchor's parent in the new tree, s
 name it directly. Its contract stays as it is; `t/selection.lisp:617` defends the
 root exclusion for `outline-arrived`'s callers.
 
-When `tree-group` changes nothing (`already-grouped-p`, `tree.lisp:545`), the
-tree comes back `eq` and the selection is left alone.
+**A run of the root's own children under the root's own rule nests**, and that is
+deliberate: `already-grouped-p` (`tree.lisp:545`) exempts the root on purpose — "a
+container of RULE that is not the root" — because an explicit group hands back an
+inner container you can select and re-rule, which is `group`'s own bargain and is
+pinned in `tree-group`'s table (`t/tree.lisp`). So committing the whole of
+`(master-stack () a b c)` under `m` gives the tree a container inside the root
+rather than leaving it alone. The cost is a rectangle, not a shape: the inner
+group carries no params, so at a root ratio of 2/3 the wrap narrowed the master
+from 651 to 484 px and the tuned root ratio became moot. The nesting is wanted
+(user, 2026-12-12), so the gesture keeps `group`'s behaviour; a span-only no-op at
+the root would be a question of its own, decided against here.
+
+When `tree-group` changes nothing (`already-grouped-p`, `tree.lisp:545`) — a
+single member, or a run already grouped below the root — the tree comes back `eq`
+and the selection is left alone.
 
 **Fewer than two members commits nothing**, silently. The gate is the action, not
 the span: a one-member span is a legitimate thing to select (the same mode is
@@ -153,12 +174,13 @@ picture resolves them:
   which is the one `folded-container-rects` entry among its windows.
 
 `shown-item-rect` resolves a member either way. The style, width, colour and
-no-room rules move into `rect-outlines`, which `rect-selection-outline` and
-`span-outline` key differently: the selection outline's keys are unchanged,
-the span's are `(:span i edge)`. `selection-outline` keeps its container
-argument, reading through `container-outline-rect`, so no caller changes.
-`wm-desired-chrome` (`wm/wm.lisp:630`) picks: the span's outline when a span is
-live, else the selection's. Both are *raised*: `raise-operations` ends with the
+no-room rules live once, in `styled-rect-outline`, which frames one rect and
+leaves the keys to its caller: `selection-outline` passes `selection-key`, and
+`span-outline` owns the index, closing over it with `span-key` to key
+`(:span i edge)`. `selection-outline` keeps its container argument, reading
+through `container-outline-rect`, so no caller changes. `wm-desired-chrome`
+(`wm/wm.lisp:630`) picks: the span's outline when a span is live (`:span-items`,
+the run's items), else the selection's. Both are *raised*: `raise-operations` ends with the
 selection's strips, a span's boxes, then a drag's, because a bar's surface covers
 its whole frame and a ring covers its edge, so an unraised box is drawn and never
 seen — the user's live probe of 2026-12-12 saw exactly nothing with `inner-gap 0`
@@ -227,6 +249,13 @@ accepting them; the sketch changed in § 2, § 4 and § 6.
   container carries its own gaps.
 - **IDE-007 decision 6 ("a span below two members commits nothing")** moves from
   the selection to the action (§ 4), on the user's ruling.
+
+Code review (RV-119, after the implementation) found the record describing a model
+the code does not have: a stored `items` list, an `item-windows` that never landed,
+and a three-branch narrowing rule that cannot be executed (an append past the
+anchor leaves the anchor interior, which its own first branch cannot read). § 2 and
+§ 3 now state the landed cursor model; § 4 gained the root case and its measured
+cost; § 5 names `styled-rect-outline`.
 
 ## 8. What the prototype cannot answer
 

@@ -104,23 +104,27 @@ clearer), `enter-mode` leaves a mode before entering the next, and the click pat
 leaves a live span. `tree-group`'s docstring stopped calling its members windows;
 `already-grouped-p`'s too.
 
-**The preview.** `chrome.lisp`: `rect-outlines` holds the style/width/colour loop
-once; `rect-selection-outline` frames one rect, `selection-outline` frames a
-container's entry rect through `container-outline-rect`, and `span-outline` frames
-a list of member rects under `span-key`. `rect-selection-outline` and
-`span-outline` therefore differ only in the key. Members resolve through
+**The preview.** `chrome.lisp`: `styled-rect-outline` holds the style, width,
+colour and no-room rules once, for one rect keyed by its caller; `selection-outline`
+frames a container's entry rect through `container-outline-rect`, and `span-outline`
+frames a list of member rects, owning the index for `span-key`. Members resolve through
 `shown-item-rect`: a window to its item or folded strip (`shown-window-rect`), a
 container to its entry rect or to the box of the strip it stands by
 (`shown-container-rect`, `rects-bounds` in `geometry.lisp`). `desired-chrome`
-takes `:span`, the run's items, and draws them in the selection's place.
+takes `:span-items`, the run's items, and draws them in the selection's place.
 
 **Where the code differs from the sketch, and why.**
 
 - The container→rect step is `container-outline-rect`, not `visible-container-rect`
-  (§ 5), and the shared loop is a third function, `rect-outlines`, rather than
-  `selection-outline` taking a rect: the selection's four strips and a span's many
-  boxes differ only in the key function, so the width, colour and no-room rules
-  are written once.
+  (§ 5), and the shared shape is a third function, `styled-rect-outline`, rather
+  than `selection-outline` taking a rect: the selection's four strips and a span's
+  many boxes differ only in the key function, so the width, colour and no-room
+  rules are written once — and the index a span needs stays in the span's own
+  loop, not in the shared seam.
+- **The value holds a cursor, not a list** (§ 2). The run is derived between the
+  anchor and the cursor, so the step cannot splice a list into an inconsistent
+  order and narrowing needs no rule beyond "move the end". `item-windows` was not
+  needed: the commit and the preview take items.
 - `desired-chrome`'s `:span` is the run's **items**, not its windows. That is what
   makes § 5's "a container: its visible entry rect, else the box of its strip"
   possible at all; flattening to windows first would have drawn one box per window
@@ -167,3 +171,33 @@ Worth keeping: the selection outline is not merely "chrome appended last" — ev
 under unfocused rings, so ordering in the list buys nothing. What puts a strip on
 top is the raise pass, and any new chrome kind that must be seen needs naming
 there or it will be invisible by default.
+
+## Code review (RV-119, 2026-12-12)
+
+Two passes over the landed implementation, one on idiom and shape (`coupling`,
+duplication, test helpers), one on edge cases, both read-only: eight findings, none
+blocking (RV-119). Every claim was re-run here before disposition, and two did not
+survive: the raised one-item fixture's stated cost was wrong (deleting the commit's
+`(or kept selection)` fallback fails two tests in that file, so the fallback *is*
+covered — only the one assertion was vacuous), and the root-nesting finding was
+reproduced exactly.
+
+**What the round changed.** `span-of` in the model replaces the five reads and the
+re-test `start-selection` was built from, and it keeps the fallback to the focus
+when the seat's selection is stale; `make-seat-span` and `seat-span-selection` are
+private again. The outline seam is one style-aware single-rect renderer,
+`styled-rect-outline`, with the span owning its index — `rect-outlines` and
+`rect-selection-outline` both went. `define-span-commands` takes plain rule names
+and interns in `orrery.commands` explicitly (the rule symbols are `orrery.model`'s,
+so deriving the package from them would have defined the commands in the wrong
+one). `desired-chrome`'s `:span` became `:span-items`, and `chrome-key-kind`'s
+enumeration now names every kind in use. In `t/chrome.lisp` one key helper and one
+span plan builder replace two of each; in `t/span-commands.lisp` the raised
+one-item fixture raises from `b` and asserts the span started; `t/span.lisp` gained
+the backwards-grown narrowing step and three `span-of` tests.
+
+**Three responses were amended after the user's adjudication.** Root nesting stays
+(F-1: no span-only no-op, the cost documented instead); the fixture raises from `b`
+because raising from `a` selects the root, where the mode never starts (F-3); the
+model factory is named `span-of` and the test helper becomes `wm-span`, since the
+test package uses `orrery.model` (F-4).

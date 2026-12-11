@@ -90,7 +90,7 @@ the chrome split and the mode. Where the code names differ from the design, and
 why, is `notes.md` § Implementation.
 
 Per `design.md` § 2-§ 6: `selection-applies-p` extracted and `selection-level`
-reading through it; `seat-span` and its seat slot; `item-windows` and
+reading through it; `seat-span` and its seat slot; `span-of` and the cursor's run;
 `tree-sibling`'s `:wrap`; the extend-and-narrow step; the six commit commands from
 a macro beside `define-side-commands`; `selection-mode`'s keymap and its entry
 command; the rect split and `span-outline` in `chrome.lisp`; `leave-mode`'s

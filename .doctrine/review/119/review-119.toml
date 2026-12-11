@@ -1,0 +1,747 @@
+id    = 119
+slug  = "code-review-review-of-sl-028"
+title = "code-review review of SL-028"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "deepseek"
+responder = "pi"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Two independent passes over the SL-028 delta (`jj diff f40866f8..0af3ad19`: the
+span model, the selection guard, the chrome outline and raise seams, the mode and
+seat plumbing, the commands and their keymap, and every test in the delta), one
+biased to idiom, coupling and test quality, one to correctness and edges, both
+read whole-file rather than by hunk. Eight findings survive adjudication; every
+one was re-verified here against the code, and two were changed by execution: the
+root-nesting case was reproduced, and the one-item test's "untested fallback" cost
+was falsified by mutation (the suite fails). Two raises were narrowed or merged
+on the way in: the stored-items record and the missing ITEM-WINDOWS are one
+defect, and the two chrome-contract nits became one finding.
+
+Deliberately not raised: the absent root-only-rule guard in COMMIT-SPAN (the
+mode's six letters bind no root-only rule, so nothing reaches it today); the
+`float-focused-p` gate's placement (design §1, deliberate); a span inside a
+`tabbed` parent previewing only the active pane (design §6, a recorded non-goal).
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-028"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Committing the whole run where the cell root already holds exactly those children under RULE nests a redundant same-rule container; expected the tree back unchanged"
+detail = """
+Expected: a commit whose run is the whole of the cell root under the root's own rule
+changes nothing, as design §4 promises (.doctrine/slice/028/design.md:119-120).
+Observed (probed): a nested duplicate container, and a replaced tree.
+
+Evidence:
+- ALREADY-GROUPED-P refuses the root case by construction: `(not parent-is-root-p)`
+  (src/model/tree.lisp:544-556), and TREE-GROUP passes `(null (cddr lineage))`
+  (src/model/tree.lisp:575).
+- SPAN-GROUPED (src/model/span.lisp:64-77) → TREE-GROUP → GROUP-CHILDREN always
+  conses `(container rule :children inside)` with no params (tree.lisp:450-468).
+
+Probe, in the tests image, `(master-stack () a b c)`, focus a, START-SELECTION,
+SPAN-FORWARD twice, SPAN-MASTER-STACK:
+  before  (MASTER-STACK NIL A B C)
+  after   (MASTER-STACK NIL ((MASTER-STACK NIL A B C) 3))
+  (eq before after) NIL; the new selection stands for the inner group.
+The same commit under a non-root parent, `(share-h () (master-stack () a b c) d)`,
+returns the tree EQ (T) — so only the root case behaves this way.
+
+Costs, in order of certainty: the cell's tree object is replaced for an edit that
+changes nothing on screen, which voids every other seat's selection and the stored
+plan; a root whose params the user tuned (a master-stack ratio) is made moot while
+the new inner group carries none; under a style that sets nested-gap or container
+borders the nesting is visible. Coverage: t/span.lisp:116-124 pins only the
+non-root case.
+
+This is pre-existing TREE-GROUP / ALREADY-GROUPED-P behaviour, shared with GROUP;
+SL-028 is the first gesture to reach it on the headline path. Answer needed: does
+the gesture nest deliberately (as GROUP does, giving an inner container to
+re-rule) or no-op? A no-op changes ALREADY-GROUPED-P and therefore GROUP, so it is
+not this slice's call.
+"""
+disposition = "design-wrong"
+response = """
+Root nesting is deliberate and stays: wrapping the full root run hands back an
+inner container the user can select and re-rule, which is the same bargain GROUP
+makes. TREE-GROUP's root case is already pinned by its own table (t/tree.lisp's
+*TREE-GROUP-ROWS*), so no second test duplicates it.
+
+Landing in this unit: design §4 records the case and its measured layout cost. The
+inner group carries no params, so with a root master-stack ratio of 2/3 the wrap
+narrows the master from 651 to 484 px while the tuned root ratio becomes moot — a
+visible cost the record must name, not a silent one.
+
+Decided against: a span-specific check that no-ops at the root. It would not need
+ALREADY-GROUPED-P changed, only a span-side question, but the nesting is wanted,
+so the gesture keeps GROUP's behaviour and this finding is a record defect only.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code does what TREE-GROUP documents: ALREADY-GROUPED-P says "PARENT a
+container of RULE that is not the root" in its own docstring (tree.lisp:544-556),
+so the root case never reaches the shortcut, and GROUP has always nested there for
+a reason — it always hands back an inner container you can re-rule. So the defect
+is the record, not the code: design §4's "when tree-group changes nothing … the
+tree comes back eq" reads as a promise about the gesture, and it is only a
+promise about one predicate.
+
+Landing in this unit: design §4 records the root case as deliberate nesting (with
+the probed form), and a test pins it, so the behaviour is a decision rather than
+an accident of a predicate's scope.
+
+Not landing, and why: making the gesture a no-op means teaching ALREADY-GROUPED-P
+about the root, which changes GROUP too — a product call about an explicit
+command's feedback, not a span fix. Put to the user with the fix round; if taken,
+this becomes a fix-now on that predicate with GROUP's own test.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Revised after the user's adjudication: root nesting is deliberate, so no span-specific no-op; the cost is documented and the behaviour pinned where it already is."
+disposition = "design-wrong"
+response = """
+Root nesting is deliberate and stays: wrapping the full root run hands back an
+inner container the user can select and re-rule, which is the same bargain GROUP
+makes. TREE-GROUP's root case is already pinned by its own table (t/tree.lisp's
+*TREE-GROUP-ROWS*), so no second test duplicates it.
+
+Landing in this unit: design §4 records the case and its measured layout cost. The
+inner group carries no params, so with a root master-stack ratio of 2/3 the wrap
+narrows the master from 651 to 484 px while the tuned root ratio becomes moot — a
+visible cost the record must name, not a silent one.
+
+Decided against: a span-specific check that no-ops at the root. It would not need
+ALREADY-GROUPED-P changed, only a span-side question, but the nesting is wanted,
+so the gesture keeps GROUP's behaviour and this finding is a record defect only.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted as a record fix, with the user's ruling on the product question. design.md
+§4 now states the case — a run of the root's own children under the root's own rule
+nests, because already-grouped-p exempts the root on purpose — and names the cost
+with the measured figure: at a root ratio of 2/3 the wrap narrowed the master from
+651 to 484 px, the inner group carrying no params. The nesting is kept (user: no
+span-only no-op), so no code change; tree-group's own table already pins the
+behaviour (t/tree.lisp's *tree-group-rows*).
+"""
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "The record names a model the code does not implement — a stored ITEMS list, an item-windows helper, and a three-branch narrowing rule — where the code derives the run from a CURSOR"
+detail = """
+Expected: canon (design §2/§3, plan) describes the landed model.
+Observed: two different models, and an inconsistent rule in the record.
+
+1. design.md:24-31 declares `(defstruct (seat-span (:constructor make-seat-span
+   (selection items))) … (items '() :type list :read-only t))`. The code has
+   `(selection cursor)` (src/model/span.lisp:17-22) and derives the run with
+   RUN-BETWEEN (span.lisp:26-36).
+2. design.md:88-92 and plan.md:93 require a new ITEM-WINDOWS in tree.lisp, with
+   TREE-WINDOWS reading in terms of it. No ITEM-WINDOWS exists: a repo-wide grep
+   hits only those two record lines, and TREE-WINDOWS (tree.lisp:254-259) is
+   unchanged. notes.md's divergence list records the other two divergences, not
+   this one.
+3. design.md:74-85's narrowing rule cannot be followed: its second branch ("the
+   arrow points at the anchor's end: take the next sibling that way and append")
+   leaves the anchor interior to the run, after which its own first branch ("the
+   end that is not the anchor") has two such ends and no way to choose. The worked
+   example at design.md:81-83 is itself garbled ("down pops, down pops, down
+   extends", from a one-item run).
+
+The landed cursor model answers what the record cannot, and one case is unpinned.
+Probed on `(share-h () a b c d)` anchored at c with the cursor walked back to a:
+SPAN-FORWARD → (b c) (pops the non-anchor end); from a one-item run SPAN-BACKWARD
+→ (b c) (extends, and can cross the anchor to the other side). No test steps from
+a backwards-grown run: t/span.lisp:64-86 steps only from a forward-grown one,
+t/span.lisp:162-174 commits a hand-built one, t/span-commands.lisp:102-114 walks
+backwards and never steps forward again.
+
+Effect: the record cannot be trusted about the gesture's one subtle rule, and
+either model could regress in silently.
+"""
+disposition = "design-wrong"
+response = """
+Accepted as a record defect: the design preamble's rule is to correct it in place,
+and the cursor model is better than what §2/§3 wrote. The landed model makes
+narrowing fall out of one rule instead of three branches and needs no stored list,
+and the stored-items rule §3 states cannot be executed anyway (an append past the
+anchor leaves the anchor interior, which its own first branch cannot then read).
+
+Concretely: design §2 gains the `(selection cursor)` struct and RUN-BETWEEN;
+design §3 states one rule — the cursor is one end of the run, a step toward the
+anchor pops, a step away extends, and from the anchor it extends on the other
+side, which is the side-crossing the stored-items rule could not express — and
+drops ITEM-WINDOWS, since items, not windows, are what the commit and the preview
+take. plan.md:93's reference goes with it, and notes.md's divergence list gains
+the third entry it was missing. One test is added: a step from a backwards-grown
+run (anchor c, cursor walked back to a, SPAN-FORWARD → (b c)), the case where the
+two readings differ.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Accepted as a record defect: the design preamble's rule is to correct it in place,
+and the cursor model is better than what §2/§3 wrote. The landed model makes
+narrowing fall out of one rule instead of three branches and needs no stored list,
+and the stored-items rule §3 states cannot be executed anyway (an append past the
+anchor leaves the anchor interior, which its own first branch cannot then read).
+
+Concretely: design §2 gains the `(selection cursor)` struct and RUN-BETWEEN;
+design §3 states one rule — the cursor is one end of the run, a step toward the
+anchor pops, a step away extends, and from the anchor it extends on the other
+side, which is the side-crossing the stored-items rule could not express — and
+drops ITEM-WINDOWS, since items, not windows, are what the commit and the preview
+take. plan.md:93's reference goes with it, and notes.md's divergence list gains
+the third entry it was missing. One test is added: a step from a backwards-grown
+run (anchor c, cursor walked back to a, SPAN-FORWARD → (b c)), the case where the
+two readings differ.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted and corrected in place. design.md §2 now shows the landed value,
+(seat-span (selection cursor)), with the run derived between the anchor and the
+cursor; §3 states the single rule — the cursor is one end of the run, so a step
+away widens and towards the anchor narrows — and drops the append/prepend branches.
+ITEM-WINDOWS is gone from the record, and §2 says why it was never needed (the
+commit and the preview take items). plan.md:93 no longer promises it. notes.md's
+divergence list gained the entry. The test the response promised is in t/span.lisp:
+stepping-towards-the-anchor-from-a-run-grown-backwards-pops-the-far-end asserts
+(b c) after c → b → a then forward, the case where the two readings differ.
+"""
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "a-commit-of-one-item-…-keeps-the-selection-it-had asserts (eq nil nil): expected a live selection surviving the no-op commit, observed a seat with no selection at all — though the fallback it was meant to guard is covered by two other tests"
+detail = """
+Expected: the assertion guarding the commit's fallback, `(values new-tree (or kept
+selection) nil)` (src/commands/commands.lisp:673-685), can fail when the fallback
+is dropped.
+Observed: it cannot. t/span-commands.lisp:116-127 binds `selection` from
+`(seat-selection seat)` of `(started (history-wm *sibling-form* 'a))`, and
+HISTORY-WM (t/commands.lisp:737-741) focuses a window and never selects, so
+`(seat-selection seat)` is NIL (probed) and `(is (eq selection (seat-selection
+seat)))` is `(eq nil nil)`.
+
+Correction to the reviewer's cost claim, by execution: replacing the commit's
+fallback with `(values new-tree nil)` does NOT keep the suite green — `just test`
+fails 2 tests, A-COMMIT-INSIDE-A-TAB-GROUP-SELECTS-THE-NEW-CONTAINER-NOT-THE-TAB-
+WRAPPER (a type error on nil) and A-COMMIT-HANDLES-IDE-007S-CASE-… ("the outline
+stands on the new group"). So the fallback is covered at WM level by two other
+tests, and the finding stands only as far as this one assertion being theatre.
+
+Also uncovered at WM level: the raised-selection commit (SELECT-UP then
+START-SELECTION, design §1/Q6) is exercised only at model level
+(t/span.lisp:53-61, 134-146).
+"""
+disposition = "fix-now"
+response = """
+Accepted as a weak assertion, not an untested fallback. The fixture was doubly
+wrong: `(outlined-wm *sibling-form* 'a 1)` raises the selection to the *root*, which
+has no siblings, so START-SELECTION refuses and the test never enters the mode at
+all.
+
+Fix: raise from `b` instead — in `(share-h () (tabbed () a b) d)`, level 1 above b
+is the nested share-v container, an item with siblings, so the span stands as a run
+of one and the mode is live. The test asserts the span started (the mode and the
+one-item run) before asserting the no-op, so it can no longer pass without
+exercising anything.
+
+The mutation that matters is the narrower one: returning `kept` alone
+`(values new-tree kept nil)` instead of `(values new-tree (or kept selection) nil)`.
+The raise recorded above for nil only shows the *successful* commit needs `kept`; the
+`b` fixture catches the one-item case losing its selection, and the `a` fixture
+cannot.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted as far as the evidence carries, which is less than the raise claimed. The
+assertion is theatre — probed, `(seat-selection seat)` is NIL in that fixture, so
+`(is (eq selection (seat-selection seat)))` is `(eq nil nil)` — but the defect it
+was meant to catch is caught elsewhere: replacing the commit's fallback with
+`(values new-tree nil)` fails two tests in the same file, so the suite does not
+stay green. The finding is therefore recorded as a weak assertion, not an untested
+fallback.
+
+Fix: build that fixture with a live selection (`(outlined-wm *sibling-form* 'a 1)`
+— the run is then the tabbed container alone, so a one-item commit is still the
+case under test, and the surviving selection can be compared for identity), which
+also gives the WM level the raised-selection commit that currently exists only at
+model level.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Revised per the user's probe: the fixture raises from b (a + level 1 selects the root, so the mode never starts), and the mutation that matters is 'kept' alone, not nil."
+disposition = "fix-now"
+response = """
+Accepted as a weak assertion, not an untested fallback. The fixture was doubly
+wrong: `(outlined-wm *sibling-form* 'a 1)` raises the selection to the *root*, which
+has no siblings, so START-SELECTION refuses and the test never enters the mode at
+all.
+
+Fix: raise from `b` instead — in `(share-h () (tabbed () a b) d)`, level 1 above b
+is the nested share-v container, an item with siblings, so the span stands as a run
+of one and the mode is live. The test asserts the span started (the mode and the
+one-item run) before asserting the no-op, so it can no longer pass without
+exercising anything.
+
+The mutation that matters is the narrower one: returning `kept` alone
+`(values new-tree kept nil)` instead of `(values new-tree (or kept selection) nil)`.
+The raise recorded above for nil only shows the *successful* commit needs `kept`; the
+`b` fixture catches the one-item case losing its selection, and the `a` fixture
+cannot.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted and fixed; the raised cost was wrong, so the response was amended. The
+fixture now raises from b — level 1 above b is the share-v container, which has
+siblings, so the span stands as a run of one — and the test asserts the mode is up
+and the run is one member before committing, so it can no longer pass without
+exercising the path.
+
+Ran the mutation the amended response names: replacing (or kept selection) with kept
+alone fails exactly one test, this one ("the selection it had, kept"), and restoring
+the old a fixture under the same mutation passes all 12862 checks — the finding, and
+the fix, reproduced.
+"""
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The span crosses the model boundary more loosely than the selection it wraps: make-seat-span and an unread seat-span-selection are exported, leaving START-SELECTION to assemble the value from five model reads and re-test it"
+detail = """
+Expected: a model value whose construction and guard stay behind the model's own
+verbs, as the selection's do.
+Observed: src/packages.lisp:95-97 exports MAKE-SEAT-SPAN and SEAT-SPAN-SELECTION.
+The only external constructor use is src/commands/commands.lisp:647 (plus
+t/span.lisp:22), and SEAT-SPAN-SELECTION has no reader outside span.lisp:41,42,59
+— the interface advertises a slot accessor no client wants.
+
+The sibling value exports neither: SELECTION-OF, RAISE-SELECTION and
+EDIT-THROUGH-SELECTION mint and guard selections inside the model
+(packages.lisp:91-94; src/model/selection.lisp), and the seat exposes only
+`seat-selection` (packages.lisp:311).
+
+Consequently START-SELECTION (commands.lisp:625-652) reads tree, focus, history
+and the seat's selection, falls back to SELECTION-OF, resolves SELECTED-ITEM,
+constructs the span, then re-tests liveness with SPAN-ITEMS: the fallback rule,
+the construction and the "does it stand for an item" question all belong beside
+SPAN-ANCHOR / SPAN-ITEMS, and the command keeps only stand, enter, set.
+
+Cost: two model predicates must be applied in the right order by a command that
+cannot see SPAN.LISP's invariants, and an import path that lets any caller mint a
+span without its guard.
+"""
+disposition = "fix-now"
+response = """
+Accepted, with the naming collision settled. The model factory is SPAN-OF
+(selection tree focus history), parallel to SELECTION-OF: it stands on the seat's
+selection when that selection still applies, and falls back to the focused window
+when it does not — today's fallback in START-SELECTION, preserved as behaviour, not
+only as a shape.
+
+`t/span-commands.lisp` already has a helper named SPAN-OF and the test package uses
+ORRERY.MODEL, so the helper is renamed rather than shadowed: it becomes WM-SPAN, "the
+span WM's seat is making", which is what it actually answers.
+
+MAKE-SEAT-SPAN and SEAT-SPAN-SELECTION leave the export list; the command keeps
+stand, enter-mode, setf.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The selection's verbs are the precedent — nothing outside the model mints
+or guards one — and the span's two exported constructors exist for a single call
+site that also has to re-apply the model's liveness gate by hand.
+
+Fix: `span-of (selection tree focus history)` in span.lisp returns the span to
+stand on, or NIL when nothing stands (no focus, the item is the root, the
+selection no longer applies), doing the SELECTION-OF fallback and the
+SPAN-ITEMS gate where SPAN-ANCHOR and SPAN-ITEMS can be read; START-SELECTION
+keeps stand, enter-mode, setf. MAKE-SEAT-SPAN and SEAT-SPAN-SELECTION leave the
+export list; t/span.lisp's own constructor use stays, since the tests are the
+model's own client.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Revised: the model factory is span-of, the test helper is renamed, and the focus fallback stays."
+disposition = "fix-now"
+response = """
+Accepted, with the naming collision settled. The model factory is SPAN-OF
+(selection tree focus history), parallel to SELECTION-OF: it stands on the seat's
+selection when that selection still applies, and falls back to the focused window
+when it does not — today's fallback in START-SELECTION, preserved as behaviour, not
+only as a shape.
+
+`t/span-commands.lisp` already has a helper named SPAN-OF and the test package uses
+ORRERY.MODEL, so the helper is renamed rather than shadowed: it becomes WM-SPAN, "the
+span WM's seat is making", which is what it actually answers.
+
+MAKE-SEAT-SPAN and SEAT-SPAN-SELECTION leave the export list; the command keeps
+stand, enter-mode, setf.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted and fixed. orrery.model now has SPAN-OF (selection tree focus history):
+it stands on the item the seat's selection names, falls back to the focus when that
+selection no longer applies (today's fallback, kept as behaviour), and answers
+nothing for the root, which has no siblings. START-SELECTION is four lines of reads
+and one setf. MAKE-SEAT-SPAN and SEAT-SPAN-SELECTION are no longer exported
+(src/packages.lisp). The test helper became WM-SPAN, since t/span-commands.lisp uses
+ORRERY.MODEL and would otherwise have redefined the model's function. Three model
+tests cover the stand: on the selection, on the focus when the selection is stale,
+and nothing on the root.
+"""
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "rect-selection-outline is a single-caller wrapper whose only content is (declare (ignore index)): expected one outline walk keyed on EDGE, observed five outline names, two of them for one job"
+detail = """
+Expected: one walk, one key function, one entry point per caller.
+Observed: src/model/chrome.lisp:895-908 RECT-OUTLINES (key fn takes INDEX and
+EDGE, adds the style's width and colour); :910-918 RECT-SELECTION-OUTLINE wraps it
+for exactly one rect and is called only at :925; :920-925 SELECTION-OUTLINE;
+:927-932 SPAN-OUTLINE. The index exists for SPAN-OUTLINE alone, so the wrapper
+pays a `(declare (ignore index))` to hide it, and RECT-SELECTION-OUTLINE has no
+test of its own.
+
+The family also lies at a glance: RECT-OUTLINES is not the plural of
+RECT-OUTLINE (it adds the style and a per-index key), and RECT-SELECTION-OUTLINE
+reads as RECT-OUTLINE's selection counterpart rather than as RECT-OUTLINES'
+one-rect case.
+
+Cost: a reader must open four definitions to learn that the selection outline and
+a span's boxes are the same call with a different key function.
+"""
+disposition = "fix-now"
+response = """
+Accepted, and simplified at the boundary rather than by widening a parameter. The
+one thing both callers need is "frame this rect with the plan's selection style,
+keyed by a function of the edge"; the index is the span's business alone.
+
+So the shared shape becomes a single-rect, style-aware renderer taking a key
+function of EDGE. SELECTION-OUTLINE passes SELECTION-KEY; SPAN-OUTLINE keeps its own
+`for index from 0` loop and closes over the index with SPAN-KEY. RECT-OUTLINES (the
+multi-rect walk that had to carry an index for one caller) and RECT-SELECTION-OUTLINE
+(the wrapper with the `declare ignore`, and no test) both go.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The wrapper exists to hide a parameter that only the span needs, which is
+the wrong way round: the index belongs to the caller that draws per-member boxes,
+not to the shared walk.
+
+Fix: RECT-OUTLINES' key function takes EDGE; SPAN-OUTLINE loops `for index from 0`
+over its rects and closes over the index, so RECT-SELECTION-OUTLINE — one call
+site, a `declare ignore`, and no test — disappears, and SELECTION-OUTLINE reads as
+one line of RECT-OUTLINES. Net: five names to four, and the plural stops lying.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Revised: one style-aware single-rect renderer, the span caller owning the index; the shared multi-rect walk goes."
+disposition = "fix-now"
+response = """
+Accepted, and simplified at the boundary rather than by widening a parameter. The
+one thing both callers need is "frame this rect with the plan's selection style,
+keyed by a function of the edge"; the index is the span's business alone.
+
+So the shared shape becomes a single-rect, style-aware renderer taking a key
+function of EDGE. SELECTION-OUTLINE passes SELECTION-KEY; SPAN-OUTLINE keeps its own
+`for index from 0` loop and closes over the index with SPAN-KEY. RECT-OUTLINES (the
+multi-rect walk that had to carry an index for one caller) and RECT-SELECTION-OUTLINE
+(the wrapper with the `declare ignore`, and no test) both go.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted, simplified at the boundary. chrome.lisp has one style-aware single-rect
+renderer, STYLED-RECT-OUTLINE (plan rect key), carrying the width, colour and
+no-room rules; SELECTION-OUTLINE passes SELECTION-KEY, and SPAN-OUTLINE owns the
+index in its own loop with SPAN-KEY. RECT-OUTLINES and RECT-SELECTION-OUTLINE are
+both gone (grep: no references in src/ or t/), so the five *outline* names are down
+to two entry points over one shared seam.
+"""
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "define-span-commands takes (NAME RULE) pairs whose halves are the same symbol at all six call sites, and interns the derived name with *package* where its neighbour five lines earlier uses the symbol's own package"
+detail = """
+Expected: one list of rules, and one copy of the derived-name idiom.
+Observed: src/commands/commands.lisp:698-699 passes six doubled pairs
+`(master-stack master-stack) (share-h share-h) …` — data that cannot legitimately
+differ, since a command SPAN-FOO grouping under another rule is nothing the mode
+can bind. And :692-693 interns with `(intern (concatenate 'string "SPAN-" (string
+name)) *package*)`, against DEFINE-SIDE-COMMANDS' `(symbol-package name)`
+(:601-602): `*package*` is whatever package the macro happens to be expanded in.
+
+Cost: six redundant symbols in a file whose house style is a compact table, and
+two divergent copies of one technique side by side, the weaker form taking the
+name.
+"""
+disposition = "fix-now"
+response = """
+Accepted on the pairs, corrected on the package. The doubled `(NAME RULE)` pairs go:
+one list of rule names, and the command is committed as `',rule`.
+
+The intern must name the target package explicitly — `(symbol-package rule)` is
+wrong, not merely weaker: MASTER-STACK, SHARE-H and the rest are interned in
+ORRERY.MODEL (src/model/builtin-rules.lisp), so deriving from them would define
+SPAN-* commands in the model and leave the keymap in ORRERY.COMMANDS pointing at
+nothing. The macro therefore interns `"SPAN-" + (symbol-name rule)` in
+ORRERY.COMMANDS, stated rather than inherited from `*package*`.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted, both halves. The pair is data that cannot vary, and `(symbol-package
+name)` is the idiom already in the file — the second copy is not a variant, it is
+the same idea got wrong.
+
+Fix: `(define-span-commands master-stack share-h share-v overlay tabbed
+accordion)`, interning `"SPAN-" + (symbol-name rule)` in `(symbol-package rule)`.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Revised: the rule symbols live in orrery.model, so the macro interns explicitly in orrery.commands."
+disposition = "fix-now"
+response = """
+Accepted on the pairs, corrected on the package. The doubled `(NAME RULE)` pairs go:
+one list of rule names, and the command is committed as `',rule`.
+
+The intern must name the target package explicitly — `(symbol-package rule)` is
+wrong, not merely weaker: MASTER-STACK, SHARE-H and the rest are interned in
+ORRERY.MODEL (src/model/builtin-rules.lisp), so deriving from them would define
+SPAN-* commands in the model and leave the keymap in ORRERY.COMMANDS pointing at
+nothing. The macro therefore interns `"SPAN-" + (symbol-name rule)` in
+ORRERY.COMMANDS, stated rather than inherited from `*package*`.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted on the pairs, corrected on the package. DEFINE-SPAN-COMMANDS now takes
+plain rule names and the explicit package is ORRERY.COMMANDS, not the rule's own —
+deriving from the symbol would have been wrong, not merely weaker: MASTER-STACK and
+its siblings are interned in ORRERY.MODEL (src/model/builtin-rules.lisp), so the
+commands would have been defined in the model and the keymap would have pointed at
+nothing. The docstring says where the rule names come from.
+"""
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "t/chrome.lisp carries two helpers for one idea and rebuilds span-style-plan's style inline, splitting the span's chrome coverage across two blocks 800 lines apart"
+detail = """
+Expected (STD-003, one helper per idea): one helper for the span's keys, one plan
+builder for the span's style.
+Observed: t/chrome.lisp:1504-1509 SPAN-KEYS and :2330-2336 SPAN-BOX-KEYS are the
+same loop (`when (eq :span (chrome-key-kind key)) collect key`); the first differs
+only by wrapping `(run-command wm #'orrery.wm::wm-desired-chrome wm)`.
+:1585-1587 rebuilds `(barred-style :selection-width 2 :selection-colour
+*outline-colour*)` inline in DESIRED-CHROME-DRAWS-THE-SPAN-IN-PLACE-OF-THE-
+SELECTION-OUTLINE, which is exactly what SPAN-STYLE-PLAN (:2337-2340) builds.
+
+Cost: the selection width that makes a span visible at all is stated in two
+places, and a reader of the first span test cannot tell what the second block
+adds. Hoisting the shared helpers above their first use is required: a forward
+reference in-file is a style warning (POL-001).
+"""
+disposition = "fix-now"
+response = """
+Accepted; STD-003 is explicit, and the second block's inline style is the reason
+the span's width is stated twice.
+
+Fix: one key helper over a chrome list, with the WM-level wrapper a one-liner
+called at both sites; SPAN-STYLE-PLAN hoisted above its first use (it must be —
+an in-file forward reference is a style warning under POL-001) and used by
+DESIRED-CHROME-DRAWS-THE-SPAN-IN-PLACE-OF-THE-SELECTION-OUTLINE.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted; STD-003 is explicit, and the second block's inline style is the reason
+the span's width is stated twice.
+
+Fix: one key helper over a chrome list, with the WM-level wrapper a one-liner
+called at both sites; SPAN-STYLE-PLAN hoisted above its first use (it must be —
+an in-file forward reference is a style warning under POL-001) and used by
+DESIRED-CHROME-DRAWS-THE-SPAN-IN-PLACE-OF-THE-SELECTION-OUTLINE.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted; STD-003 is explicit. t/chrome.lisp now has one key helper, SPAN-KEYS-OF,
+with the WM-level SPAN-KEYS a one-line wrapper over it, and one plan builder,
+SPAN-STYLE-PLAN, used by DESIRED-CHROME-DRAWS-THE-SPAN-IN-PLACE-OF-THE-SELECTION-
+OUTLINE instead of re-building the style inline. Both sit above their first use, so
+the span's width is stated once and there is no in-file forward reference (POL-001).
+The later duplicate block's SPAN-BOX-KEYS is gone.
+"""
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "chrome-key-kind's enumeration predates the kinds that are filtered through it, and desired-chrome's :span keyword holds a list of items rather than a span"
+detail = """
+Expected: a contract that names the values in use, and a keyword whose name is its
+type.
+Observed: src/model/chrome.lisp:94-98 — "KEY's kind: :ring, :shadow, :bar,
+:selection or :swap." RAISE-OPERATIONS filters through the same accessor for
+:frame, :container (:1082-1096) and now :span (:1101), so the docstring is wrong
+about three of the six kinds it is asked about.
+
+And DESIRED-CHROME (:1028) takes `&key drag cell span` where DRAG is a drag, CELL
+a cell and SELECTED a container, while SPAN is a list of the run's items: the loop
+at :1043-1048 reads `for item in span`, and the docstring has to say "SPAN, when
+given, is the items of a run being made" (:1035-1037) — a name that needs that
+sentence is the smell.
+
+Cost: small, but the two together is what makes a reader distrust the keyword
+list, and the docstring is load-bearing here because the kinds are bare keywords
+with no type.
+"""
+disposition = "fix-now"
+response = """
+Accepted. The docstring is load-bearing because the kinds are bare keywords with
+no type, and the keyword name is the thing a caller reads first.
+
+Fix: chrome-key-kind's enumeration names every kind in use — :ring, :shadow, :bar,
+:frame, :container, :selection, :span, :swap — and the keyword becomes
+`:span-items`, so DESIRED-CHROME says what it takes and its docstring can drop the
+sentence that apologises for the name.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Accepted. The docstring is load-bearing because the kinds are bare keywords with
+no type, and the keyword name is the thing a caller reads first.
+
+Fix: chrome-key-kind's enumeration names every kind in use — :ring, :shadow, :bar,
+:frame, :container, :selection, :span, :swap — and the keyword becomes
+`:span-items`, so DESIRED-CHROME says what it takes and its docstring can drop the
+sentence that apologises for the name.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted. CHROME-KEY-KIND's docstring now names every kind in use — :ring, :shadow,
+:frame, :container, :bar, :selection, :span, :swap — so a reader checking a key's
+kind finds the keyword it holds. DESIRED-CHROME's keyword is :span-items in the
+function, in wm-desired-chrome, and at both test call sites, so the name says it
+takes items and the docstring no longer has to apologise for it.
+"""
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
