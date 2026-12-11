@@ -18,11 +18,13 @@
     inputs.nixpkgs.follows = "nixpkgs";
   };
   inputs.kli.url = "github:kleisli-io/kli";
+  # inputs.cairn.url = "github:kleisli-io/cairn";
 
   outputs = {
     nixpkgs,
     smut,
     kli,
+    #cairn,
     ...
   }: let
     # A river WM is Linux-only.
@@ -78,6 +80,7 @@
       ++ [
         smut.packages.${pkgs.stdenv.hostPlatform.system}.default
         kli.packages.${pkgs.stdenv.hostPlatform.system}.default
+        # cairn.packages.${pkgs.stdenv.hostPlatform.system}.default
       ]
       ++ (with pkgs; [
         just
