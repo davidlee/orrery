@@ -1,0 +1,58 @@
+id = 27
+slug = "directional-focus-reaches-a-folded-containers-strip"
+title = "Directional focus reaches a folded container's strip"
+status = "started"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = ["area:focus", "area:plan", "area:chrome"]
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/neighbour.lisp"
+intent = "design-target"
+note = "the picker: read, not edited, unless the design is wrong"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "scope-relevant"
+note = "hit-tile's own route to a folded strip, and plan-item-frames' ftype"
+
+[[selector]]
+selector = "t/chrome.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/neighbour.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "t/fixtures/plans.lisp"
+intent = "design-target"
+note = "barred-plan, the only way a test gets a bar"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-135"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "the picker's candidate set: this run adds one kind of entry and records the reconcile note in design.md § 7"
+target = "DEC-027"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.
