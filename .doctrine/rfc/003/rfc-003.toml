@@ -6,7 +6,7 @@ slug = "decouple-context-from-presentation"
 title = "decouple context from presentation"
 status = "open"
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-12"
 tags = []
 
 [relationships]
@@ -57,4 +57,24 @@ target = "IMP-122"
 [[relation]]
 label = "related"
 target = "SL-025"
+
+[[relation]]
+label = "related"
+target = "RFC-001"
+
+[[relation]]
+label = "related"
+target = "RFC-002"
+
+[[relation]]
+label = "related"
+target = "SL-029"
+
+[[relation]]
+label = "related"
+target = "SL-030"
+
+[[relation]]
+label = "related"
+target = "IMP-127"
 

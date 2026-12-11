@@ -6,7 +6,7 @@ slug = "learning-from-xmonad"
 title = "Learning from XMonad: what is settled, what is missing, and what to interrogate"
 status = "open"
 created = "2026-12-09"
-updated = "2026-12-09"
+updated = "2026-12-12"
 tags = []
 
 [relationships]
@@ -65,4 +65,24 @@ target = "IDE-009"
 [[relation]]
 label = "related"
 target = "IDE-027"
+
+[[relation]]
+label = "related"
+target = "RFC-001"
+
+[[relation]]
+label = "related"
+target = "PRD-003"
+
+[[relation]]
+label = "related"
+target = "IMP-107"
+
+[[relation]]
+label = "related"
+target = "IMP-122"
+
+[[relation]]
+label = "related"
+target = "IMP-130"
 

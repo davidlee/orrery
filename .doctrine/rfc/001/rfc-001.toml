@@ -6,7 +6,7 @@ slug = "entities-occurrences-projections"
 title = "Entities, occurrences and projections: orrery as the spatial side of work"
 status = "open"
 created = "2026-12-05"
-updated = "2026-12-05"
+updated = "2026-12-12"
 tags = []
 
 [relationships]
@@ -65,4 +65,28 @@ target = "IDE-013"
 [[relation]]
 label = "related"
 target = "SL-016"
+
+[[relation]]
+label = "related"
+target = "RFC-002"
+
+[[relation]]
+label = "related"
+target = "RFC-003"
+
+[[relation]]
+label = "related"
+target = "RFC-004"
+
+[[relation]]
+label = "related"
+target = "IMP-114"
+
+[[relation]]
+label = "related"
+target = "IDE-024"
+
+[[relation]]
+label = "related"
+target = "IMP-143"
 
