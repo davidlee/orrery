@@ -129,10 +129,20 @@ one border model. Proposed, not agreed:
 - Judge in the prototype whether the side colour changing at the bar's lower
   edge looks right.
 
+User ruling (2026-12-11), on the proposal above:
+
+- The side colour changing at a bar's edge is acceptable, perhaps necessary for
+  the flexibility, since consistent settings remove it. Defaults need care so
+  that they look sensible without that tuning.
+- With no inner gap and no title bars, where a tab bar abuts a window with no
+  bar, the shared line **always** takes the tab bar's colour. It must not change
+  with focus.
+
 ## Open for the design session
 
-- Which colour wins on a shared line between a focused and an unfocused pane?
-  (Today the focused one is raised.)
+- Which colour wins on a shared line between a focused and an unfocused pane,
+  where neither side is a bar? (Today the focused one is raised.) Where one side
+  is a tab bar, the bar wins: see the ruling above.
 - Does `:inner-border` replace `:bar-border`, the reserved first ring, and the
   hidden focused frame? Prefer one border model over three.
 - With a gap, each pane presumably keeps its own full border (inferred, not
