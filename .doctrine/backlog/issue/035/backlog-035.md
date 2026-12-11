@@ -181,3 +181,19 @@ Write pure tests over the plan and chrome items first: for a titled window and a
 tabbed container beside a plain window, the outer boxes are `inner-gap` apart;
 every border column and row of a bar equals the corresponding one of its
 content, focused or not. Then prototype the border model.
+
+## Progress (2026-12-11)
+
+Implemented in jj workspace `.worktrees/iss035`; tests and lint pass, not yet
+tried in a live session.
+
+- **E:** tab dividers are 1px in `:bar-border`, independent of the rings.
+- **A, B:** a bar and its client occupy the box a plain window would
+  (`inset-tile`). A split inside a tab starts one top inset below the tab bar.
+  A tab reserve may now decline (nil, nil) a tile too small to hold it.
+- **Open from A, B:** folded accordion strips are unchanged and keep the full
+  tile width, so they are now wider than the open child's title and box.
+  Previously both were full width.
+- **Owed:** SPEC-002 still says the inset applies to unbarred leaves and that a
+  titled leaf is flush to its tile. Revise once the look is accepted.
+- **Not done:** C, D, F and container borders wait for the border model.
