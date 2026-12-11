@@ -138,3 +138,45 @@ Harvested to:
   safe (focus and group answers sit in one fixture).
 - **Memory** — focus and group share `focused-neighbour`; the fold entry is a
   keyword at the call site, and the asymmetry is stated at both.
+
+## Post-close review (2026-12-11)
+
+A delegated reviewer was run over the code commit alone (`19547793a58b`) with
+DEC-250 and § 8 as binding context. It had no shell, so every claim was checked
+against the tree here; `just lint` and `just test` were run here (that is the
+limitation, not a finding). What held: `bar-window` is the single answer to
+"which window does this bar name" for press and picker; the origin invariant is
+structural (`append` copies, `items` still serves the origin lookup);
+`folded-container-rects` sits on the right side of the neighbour → chrome edge;
+`command-wm`'s focus-order parameter matches `make-test-wm`'s documented contract.
+
+Six findings, adjudicated rather than applied:
+
+1. **The cut "a `:strip` whose subject is a container" was expressed in two
+   functions and unpinned.** § 5 said "a test pins it rather than trusting the
+   argument"; none did — no fixture put a container in the accordion's open-child
+   slot, the only shape where the trap fires. Accepted as a missing witness,
+   rejected as a missing predicate: a named `fold-bar-p` would be used once and
+   would duplicate a gate `bar-activation` depends on. Pinned instead by one
+   assertion (`a-fold-adds-an-entry-only-for-what-shows-nowhere-else`), proven
+   to discriminate by temporarily dropping each half — the `:strip` gate (the
+   `:title` bar on a shown container resolves to `active-window`) and
+   `container-p` (the folded leaf's own strip becomes a duplicate entry). Both
+   red, restored green.
+2. **Two false statements** — the file header said a hidden window could only be
+   a starting point, and `plan-neighbour`'s docstring said a folded strip is a
+   candidate, true only of a folded **leaf**. Both corrected.
+3. **`group`'s body sat in a phantom column** — a mechanical edit here, in the
+   one function whose *omission* of `:into-folds` a reader is asked to notice.
+   Reindented.
+4. **`command-wm`'s dead guard** — `(when focus (if (listp focus) ...))`, and
+   `NIL` is a `listp`. Removed.
+5. **Suite placement** — rejected: bars need an evaluated plan under a style and
+   `t/neighbour.lisp`'s `plan-from-literal` cannot make them.
+6. **The accordion literal was spelled out three times across two files** —
+   accepted: `*fold-beside-an-open-child*` in `t/fixtures/plans.lisp`, read by the
+   picker test and by both the focus and the group pins, which is § 6's "in one
+   place rather than remembered" made literal (STD-003).
+
+Gate after the cleanup: `lint: 0 warnings`, 12745 checks pass, `just perturb` not
+re-run (no behaviour changed; the one new check is a pin on an unchanged cut).
