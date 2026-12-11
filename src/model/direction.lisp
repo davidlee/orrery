@@ -226,7 +226,7 @@ that container's entry answer towards SIDE."
      parent
      (if (container-p target)
          (with-item (remove child children) sibling
-                    (enter-container target child side inputs))
+           (enter-container target child side inputs))
          (move-child children child answer)))))
 
 (defun replaced-parent (parent answer)

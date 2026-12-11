@@ -100,6 +100,11 @@ parent title and a nested tab bar live and die apart (DEC-232)."
   "The box (x y width height) of RECT."
   (list (rect-x rect) (rect-y rect) (rect-width rect) (rect-height rect)))
 
+(defun box-rect (box)
+  "The rect BOX, an (x y width height) list, names."
+  (destructuring-bind (x y width height) box
+    (rect x y width height)))
+
 (defun box-overlap (box bounds)
   "The part of BOX inside BOUNDS, both boxes, or nil when they share no pixel.
 A box with a negative width or height shares none."
@@ -374,6 +379,16 @@ strip the window publishes for itself."
   (find-if (lambda (placed) (eq window (bar-subject (placed-bar-bar placed))))
            bars))
 
+(defun bar-window (plan bar)
+  "The window a press on BAR of PLAN focuses: a folded strip's subject window, or
+the active window of the container it folds through PLAN's own actives, so a
+container that holds no window resolves to none. Nothing else takes a press."
+  (when (eq :strip (bar-kind bar))
+    (let ((subject (bar-subject bar)))
+      (if (container-p subject)
+          (active-window subject plan)
+          subject))))
+
 (defun window-item-rect (window placed bars style)
   "The item of WINDOW with the placement PLACED: its own bar's published bounds
 when BARS has one for it, else the box around its client. The bar and the client
@@ -391,6 +406,18 @@ and its item is its frame, the bar's bounds; a shared tab pane is the whole tab
 frame. Else it shows only when its placement does."
   (loop for (window rect) in (plan-item-frames plan bars)
         collect (cons window rect)))
+
+(defun folded-container-rects (plan bars)
+  "The (window . rect) entries a folded container adds to PLAN's items: for each
+placed strip of BARS whose subject is a container, the window that strip stands
+for (BAR-WINDOW) in the box the strip is painted in. An entry is a destination
+only, so it joins neither PLAN-ITEM-RECTS nor PLAN-ITEM-FRAMES: nothing draws
+it, nothing hit-tests it, and no direction is measured from it."
+  (loop for placed in bars
+        for bar = (placed-bar-bar placed)
+        for window = (and (container-p (bar-subject bar)) (bar-window plan bar))
+        when window
+          collect (cons window (box-rect (placed-bar-box placed)))))
 
 (defun shared-title-bar (plan window placed bars)
   "The shown shared tab bar that directly titles the full pane of WINDOW, whose
@@ -918,16 +945,11 @@ or \"\" when it has none."
 
 (defun bar-activation (plan bar cell)
   "The activation of BAR, a bar of PLAN drawn from CELL, or nil: a folded strip
-takes a press and nothing else does, and only for a window its caption names --
-a container's active window through PLAN's own actives -- so a container that
-holds no window takes none."
-  (when (and cell (eq :strip (bar-kind bar)))
-    (let* ((subject (bar-subject bar))
-           (window (if (container-p subject)
-                       (active-window subject plan)
-                       subject)))
-      (when window
-        (make-strip-activation :window window :subject subject :cell cell)))))
+takes a press and nothing else does, for the window BAR-WINDOW names."
+  (let ((window (and cell (bar-window plan bar))))
+    (when window
+      (make-strip-activation :window window :subject (bar-subject bar)
+                             :cell cell))))
 
 (defun bar-items (plan label-of focused bars cell)
   "The bars of PLAN as chrome items, in bar-list order: one per placed bar in

@@ -3229,6 +3229,30 @@ chrome paints."
     (is (eq 'c (plan-neighbour accordion 'b :bottom)))
     (is (eq 'a (plan-neighbour accordion 'b :top)))))
 
+(test a-folded-container-is-a-candidate-for-directional-focus-alone
+  ;; The strip of a folded container stands for the window a press on it would
+  ;; focus, from the plan's own history (IMP-135, SL-027). Every other caller
+  ;; still steps over the fold: grouping through a strip is its own work.
+  (let ((plan (barred-plan '(accordion () a (tabbed () b c) d) :history '(a c))))
+    (is (eq 'c (plan-neighbour plan 'a :bottom :into-folds t)))
+    (is (eq 'c (plan-neighbour plan 'd :top :into-folds t)))
+    (is (eq 'd (plan-neighbour plan 'a :bottom)))
+    (is (eq 'a (plan-neighbour plan 'd :top)))))
+
+(test direction-from-a-window-folded-in-the-plan-measures-from-its-placement
+  ;; A strip is a destination, never an origin: a seat can start from a window
+  ;; the primary seat's plan folds away (IMP-075), and its own placement is
+  ;; where the direction is measured from.
+  (let ((plan (barred-plan '(accordion () a (share-h () b c) d) :history '(a))))
+    (is (eq 'd (plan-neighbour plan 'b :right :into-folds t)))))
+
+(test nothing-is-reachable-inside-a-hidden-tab
+  ;; A fold inside a hidden tab publishes no bar at all, so it offers no
+  ;; candidate: direction on a tab bar keeps skipping up and over.
+  (let ((plan (barred-plan '(tabbed () a (accordion () b c) d) :history '(a))))
+    (is (null (plan-neighbour plan 'a :bottom :into-folds t)))
+    (is (null (plan-neighbour plan 'a :right :into-folds t)))))
+
 (test a-nested-windows-shadow-stays-in-its-own-tile
   (let ((plan (barred-plan '(share-h () (share-v () a b) c)
                            :style (bordered-style :inner-gap 20 :nested-gap 0

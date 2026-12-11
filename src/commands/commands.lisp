@@ -524,18 +524,21 @@ manage sequence. An invalid value signals here, and nothing is changed."
 ;;; The directional functions: each takes a side, :left, :right, :top or
 ;;; :bottom, and acts in the current cell.
 
-(defun focused-neighbour (side cell)
+(defun focused-neighbour (side cell &key into-folds)
   "The window of the focused window's layer on SIDE of it in CELL's fresh plan,
-or NIL, as without a focus."
+or NIL, as without a focus. INTO-FOLDS reaches a folded container's strip, as
+directional focus does and grouping does not (see SL-027)."
   (let ((window (focused-window)))
-    (and window (plan-neighbour (fresh-plan *wm* cell) window side))))
+    (and window (plan-neighbour (fresh-plan *wm* cell) window side
+                                :into-folds into-folds))))
 
 (defun focus (side)
   "Focus the window on SIDE of the focused one in the fresh plan of the cell
-that shows the focus, if there is one."
+that shows the focus, if there is one. A folded container is entered through
+the window a press on its strip would focus."
   (let ((cell (showing-cell (focused-window))))
     (when cell
-      (let ((target (focused-neighbour side cell)))
+      (let ((target (focused-neighbour side cell :into-folds t)))
         (when target
           (take-focus (current-seat) cell target))))))
 
@@ -574,11 +577,11 @@ arrives. Nothing while a float has the focus."
 container of RULE, in the order they lie on SIDE. RULE defaults to share-h for
 :left and :right, share-v for :top and :bottom; a root-only rule is refused,
 with a warning, since the new container is never the root. Nothing changes
-without a neighbour."
+without a neighbour. Unlike FOCUS, a folded container's strip is not a
+neighbour: grouping with the container as a unit is separate work (SL-027)."
   (let ((cell (showing-cell (focused-window))))
     (when cell
-      (let ((partner (focused-neighbour side cell)))
-        (when partner
+      (let ((partner (focused-neighbour side cell)))        (when partner
           (unless (root-only-refused-p rule nil)
             (edit-focused-window
              (lambda (tree window)

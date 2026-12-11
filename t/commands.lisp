@@ -14,11 +14,14 @@ needs.")
 
 (defun command-wm (form focus &key area)
   "A WM whose cell holds the tree FORM. FOCUS is a window the one seat has in
-focus, NIL for a seat with no focus, or :NO-SEAT for a WM without seats. AREA,
-when given, is the (x y width height) of an output river has sized."
+focus, a list of them in focus order with the most recent last, NIL for a seat
+with no focus, or :NO-SEAT for a WM without seats. AREA, when given, is the (x
+y width height) of an output river has sized."
   (if (eq focus :no-seat)
       (make-test-wm :tree form :seats '() :area area)
-      (make-test-wm :tree form :focus (and focus (list focus)) :area area)))
+      (make-test-wm :tree form
+                    :focus (when focus (if (listp focus) focus (list focus)))
+                    :area area)))
 
 (defun focus-seats-in-cell (wm)
   "Move each seat's focus history of WM from *BARE-CELL*, where
@@ -384,6 +387,20 @@ different tree.")
 (test focus-down-focuses-the-window-below
   (is-focus-after 'c (named-form :column-in-row) 'b 'focus-down))
 
+(test focus-down-enters-a-folded-container-at-the-window-a-press-would-take
+  ;; The seat's own history decides which window a fold's strip stands for, as
+  ;; it decides which window a press on that strip focuses (IMP-135, SL-027):
+  ;; with c the more recent, c is the strip's subject, not the tab group's
+  ;; first window.
+  (dolist (form '((accordion () a (tabbed () b c) d)
+                  (accordion () a (accordion () b c) d)
+                  (accordion () a (share-v () b c) d)))
+    (is-focus-after 'c form '(c a) 'focus-down)))
+
+(test focus-up-enters-a-folded-container-from-below
+  ;; d is the most recent, so it is the open child and the fold lies above it
+  (is-focus-after 'b '(accordion () a (tabbed () b c) d) 'd 'focus-up))
+
 (test focus-stays-put-at-an-edge
   (is-focus-after 'a (named-form :flat-row) 'a 'focus-left)
   (is-focus-after 'c (named-form :flat-row) 'c 'focus-right)
@@ -549,6 +566,14 @@ bound to INVOKING, in a WM with SEATS."
   (is (equal '(share-h () a ((overlay () b c) 2))
              (form-after (named-form :flat-row) 'b
                          (lambda () (group :right 'overlay))
+                         :area *plan-area*))))
+
+(test group-down-steps-over-a-folded-container-and-keeps-its-tabs-together
+  ;; SL-027 keeps reaching a fold to directional focus alone: grouping through
+  ;; a strip would pull its active tab out of the group that strip stands for.
+  ;; Grouping with the container itself is its own work.
+  (is (equal '(accordion () ((share-v () a d) 2) (tabbed () b c))
+             (form-after '(accordion () a (tabbed () b c) d) '(c a) 'group-down
                          :area *plan-area*))))
 
 (test group-without-a-neighbour-on-that-side-leaves-the-tree-alone

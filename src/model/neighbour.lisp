@@ -45,7 +45,7 @@ centre is nearest FROM's; nil when there are none."
             do (setf best candidate best-distance distance))
     (car best)))
 
-(defun plan-neighbour (plan window side)
+(defun plan-neighbour (plan window side &key into-folds)
   "The visible window nearest WINDOW towards SIDE in PLAN, or nil. Only windows
 of WINDOW's own layer (see PLAN-LAYER) are candidates, so a tile ignores the
 floats over it and a float ignores the tiles beneath it. WINDOW's own item is
@@ -54,11 +54,17 @@ visible items (PLAN-ITEM-RECTS: what the picture shows, so a folded strip is a
 candidate and a window inside a folded container is not), those strictly past
 WINDOW's far edge form the pool, or all those whose centre is past WINDOW's
 when none is (the diagonal fallback). The nearest centre wins, a tie going to
-the earlier item; no wrap."
+the earlier item; no wrap. INTO-FOLDS admits a folded container's strip to the
+pool too, standing for the window a press on that strip focuses
+(FOLDED-CONTAINER-RECTS); it changes neither WINDOW's own item nor, with none,
+its placement, which is always where the direction is measured from."
   (let ((placement (plan-placement plan window)))
     (when placement
       (let* ((bars (placed-bars plan))
              (items (plan-item-rects plan bars))
+             (candidates (if into-folds
+                             (append items (folded-container-rects plan bars))
+                             items))
              (style (plan-style plan))
              ;; neighbours sharing a border overlap, and are still past it
              (from (grown-rect
@@ -67,7 +73,7 @@ the earlier item; no wrap."
                                           style))
                     (if style (- (overlap-allowance style)) 0)))
              (layer (plan-layer plan window))
-             (beyond (loop for (other . rect) in items
+             (beyond (loop for (other . rect) in candidates
                            when (and (not (eq other window))
                                      (eq layer (plan-layer plan other))
                                      (beyond-p rect from side))
