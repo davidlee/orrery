@@ -345,9 +345,14 @@ the value must be a style made by `make-style` or `set-style`.
 | slot | meaning |
 |---|---|
 | `:inner-gap` | pixels between neighbouring border boxes |
+| `:nested-gap` | the same, between the children of a nested container; `nil` (the default) for `:inner-gap` |
 | `:padding` | `(top right bottom left)`, in pixels; a side may be negative |
 | `:rings` | a list of `make-ring` values, innermost first |
+| `:inner-border` | a ring, or a `make-ring` plist, drawn inside the box a window shares with its bar; `nil` for none |
+| `:outer-border` | the same, drawn just outside that box, inside the rings |
+| `:container-border` | the width of a line inside the edge of each nested container, in the inner border's colours; `t` for 1, `nil` for none |
 | `:bar-height` | pixels; the height of a tab bar |
+| `:bar-border` | the colour of a bar's outline; transparent for the inner border's unfocused colour |
 | `:tab-focused` | `(fill text)` colours of the active tab in the container holding the focus |
 | `:tab-active` | the same, for the active tab in any other container |
 | `:tab-inactive` | the same, for every other tab |
@@ -357,8 +362,9 @@ the value must be a style made by `make-style` or `set-style`.
 
 A **border box** is a window's tile less its share of the inner gap: the
 outside of its outermost reserved ring. Neighbouring border boxes are exactly
-`:inner-gap` apart. Padding insets the whole area, and adds to the gap share
-at the edge; a negative padding cancels it.
+`:inner-gap` apart, except that there is no gap between a bar and what lies below
+it, or between an accordion's strips and its open child. With no gap, neighbours share one
+border. Padding insets the whole area, and adds to the gap share at the edge; a negative padding cancels it.
 
 `(orrery:make-ring :width w :focused c :unfocused c :reserved-p flag)` is one
 band of a window's border, drawn in the window's four ring strips (one per
