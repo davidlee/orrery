@@ -173,7 +173,8 @@ windows are tiles."
 
 ;; Keep the export in orrery.wm: seat-active-keymap names this symbol as data.
 (defcommand leave-keymap ()
-  "Return the current seat to root, discarding a pending switch or a span."
+  "Return the current seat to root, discarding a pending switch and keeping the
+selection's run."
   (when-let ((seat (current-seat)))
     (leave-mode seat)))
 
@@ -249,14 +250,15 @@ tile or its box."
   (when-let ((window (focused-window)))
     (toggle-floating-in-context *wm* (current-seat) window (current-context))))
 
-(defun change-selection (function)
+(defun change-selection (function &rest arguments)
   "Store in the current seat the selection FUNCTION returns from what
-CALL-WITH-SELECTION gives it. Does nothing without a seat. Nothing while a float
-has the focus."
+CALL-WITH-SELECTION gives it, passing ARGUMENTS on. Does nothing without a
+seat. Nothing while a float has the focus."
   (unless (float-focused-p)
     (when-let ((seat (current-seat)))
       (setf (seat-selection seat)
-            (call-with-selection function seat (presented-cell))))))
+            (apply #'call-with-selection function seat (presented-cell)
+                   arguments)))))
 
 (defcommand select-parent ()
   "Select the container one level above the current seat's selection, stopping
@@ -581,51 +583,44 @@ A float's box moves instead of an item among its siblings."
                       "Shrink the selected item by moving its ~A edge in by *RESIZE-STEP*."
   (move-edge side (- *resize-step*)))
 
-;;; The selection span: a run of an item's siblings, grouped under a rule.
-
-(defun current-span ()
-  "The span the current seat is making, or NIL."
-  (seat-span (current-seat)))
+;;; The selection's run: its siblings, extended and grouped under a rule.
 
 (defcommand start-span ()
-  "Stand a span at the selection, one item wide, and enter its mode: the arrows
-move the span's far end among that item's siblings, a rule key groups the run,
-and space, Escape or Ctrl+g leave. Without a selection the span stands at the
-focused window, and a raised selection spans its own siblings, so Super+i
-followed by Super+/ spans containers. Nothing while a float has the focus,
-without a focus, or where the item is the root, which has no siblings."
+  "Enter selection-mode to make a run of the selection's siblings: the arrows
+move the run's far end, a rule key groups it, space leaves keeping the run, and
+Escape or Ctrl+g leaves shrinking it to its anchor. Without a selection the run
+starts at the focused window, and a raised selection runs among its own
+siblings, so Super+i followed by Super+/ spans containers. A run already made is
+carried on. Nothing while a float has the focus or without a focused window."
   (unless (float-focused-p)
-    (when-let* ((seat (current-seat))
-                (span (call-with-selection #'span-of seat (presented-cell))))
-      (enter-mode seat 'selection-mode span))))
-
-(defun step-span (direction)
-  "Move the current seat's span one sibling DIRECTION (:next or :previous) in the
-current cell's tree."
-  (when-let ((span (current-span)))
-    (setf (seat-gesture (current-seat))
-          (span-extended span (cell-tree (presented-cell)) direction))))
+    (when-let ((seat (current-seat)))
+      (when (focused-window)
+        (enter-mode seat 'selection-mode :selecting)))))
 
 (define-command-family (direction (span-forward :next)
                                   (span-backward :previous))
-    "Move the span's far end to the ~A of its siblings.
+    "Move the run's far end to the ~A of its siblings.
 
-The run grows away from where it was started, or narrows back towards it, and
-stops where the container ends: a span does not wrap."
-  (step-span direction))
+The run grows away from its anchor, or narrows back towards it, and stops where
+the container ends: a run does not wrap."
+  (change-selection #'extended-selection direction))
+
+(defcommand cancel-span ()
+  "Shrink the selection's run to its anchor and leave selection-mode."
+  (change-selection #'shrunk-selection)
+  (leave-keymap))
 
 (defun group-span (rule)
-  "Group the span's run in a new container of RULE, select it and leave the mode.
-A run of fewer than two items changes nothing, and a run already grouped under
-RULE in its own container leaves the tree as it is. A root-only rule is refused,
-with a warning, and the span stays."
-  (when (and (current-span) (not (root-only-refused-p rule nil)))
-    (edit-through-seat-selection
-     (lambda (selection tree focus history)
-       (multiple-value-bind (new-tree kept)
-           (span-grouped (current-span) tree focus history rule)
-         (values new-tree (or kept selection) nil))))
-    (leave-mode (current-seat))))
+  "Group the selection's run in a new container of RULE, select it and leave the
+mode. A run of fewer than two items changes nothing, and a run already grouped
+under RULE in its own container leaves the tree as it is. A root-only rule is
+refused, with a warning, and the mode and run stay."
+  (when-let ((seat (current-seat)))
+    (unless (root-only-refused-p rule nil)
+      (edit-through-seat-selection
+       (lambda (selection tree focus history)
+         (group-selection selection tree focus history rule)))
+      (end-gesture seat))))
 
 (defcommand drag-resize ()
   "Resize the window under the pointer by dragging, when a button press began this
@@ -974,6 +969,7 @@ contain 1-16 strings. Each payload and resulting record has at most
 
 (defkeymap (selection-mode :exit :sticky)
   ("space" leave-keymap)
+  ("Escape" "Ctrl+g" cancel-span)
   ;; one letter per rule that is not root-only
   ("m" (lambda () (group-span 'master-stack)))
   ("h" (lambda () (group-span 'share-h)))
@@ -983,7 +979,9 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("a" (lambda () (group-span 'accordion)))
   ;; Super may still be held from the prefix
   ("Right" "Down" "Super+Right" "Super+Down" span-forward)
-  ("Left" "Up" "Super+Left" "Super+Up" span-backward))
+  ("Left" "Up" "Super+Left" "Super+Up" span-backward)
+  ("Super+i" select-parent)
+  ("Super+Shift+i" select-child))
 
 (defkeymap *root-keymap*
   ("Super+Left" focus-left)

@@ -67,7 +67,7 @@
                       plan (placed-bars plan) (list 'a buried))))
         "the one member that shows is the one outlined")))
 
-(test a-seats-span-is-outlined-in-place-of-its-selected-container
+(test a-seats-run-is-outlined-in-place-of-its-selected-container
   (let* ((wm (outline-wm))
          (seat (wm-seat wm)))
     (run-command-as wm seat #'start-span)       ; a run of one, on c
@@ -76,9 +76,13 @@
                  (1 :top) (1 :bottom) (1 :left) (1 :right))
                (outline-strips wm)))))
 
-(test a-span-drawn-against-a-stale-plan-draws-nothing
+(test a-stale-plan-in-the-mode-outlines-the-focus-alone-and-nothing-after
+  ;; the mode outlines the focus even when its selection is void. Once the
+  ;; mode is left the run is still void, and a single window is not outlined.
   (let* ((wm (outline-wm :stale t))
          (seat (wm-seat wm)))
     (run-command-as wm seat #'start-span)
-    (is-true (seat-span seat) "fixture: the span stands")
+    (is-true (seat-selecting-p seat) "fixture: the run's mode is up")
+    (is (= 4 (length (outline-strips wm))) "the focus alone is outlined")
+    (run-command-as wm seat #'leave-keymap)
     (is (null (outline-strips wm)))))

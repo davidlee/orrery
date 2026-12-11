@@ -89,11 +89,11 @@ caller-owned memory, shared memory, and statx."))
    #:rule-params-key #:rule-params #:container-with-rule-params
    #:tree-equal-p
    ;; seat selection
-   #:selected-lineage #:raise-selection #:lower-selection
+   #:selected-lineage #:selection-level #:selection-extent
+   #:raise-selection #:lower-selection #:shrunk-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
-   #:unwrap-selection #:selected-item #:selection-of #:arrived-selection #:sibling-step
-   ;; seat span
-   #:seat-span-p #:span-of #:span-items #:span-anchor #:span-extended #:span-grouped
+   #:unwrap-selection #:selected-item #:selected-items #:extended-selection
+   #:selection-of #:group-selection #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:accordion #:accordion-params #:accordion-move-edge #:params-over
@@ -307,7 +307,7 @@ mailbox and gate locks."))
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
-   #:seat-selection #:seat-span #:seat-stored-history #:seat-sent-cursor-theme
+   #:seat-selection #:seat-selecting-p #:seat-stored-history #:seat-sent-cursor-theme
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
    #:enter-mode #:leave-mode #:end-gesture #:leave-every-mode #:unbound-key
@@ -450,7 +450,7 @@ mailbox and gate locks."))
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
-   #:start-span #:span-forward #:span-backward #:group-span
+   #:start-span #:span-forward #:span-backward #:group-span #:cancel-span
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down

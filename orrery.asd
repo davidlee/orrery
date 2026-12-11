@@ -33,7 +33,6 @@
                              (:file "ids")
                              (:file "tree")
                              (:file "selection")
-                             (:file "span")
                              (:file "builtin-rules")
                              (:file "resize")
                              (:file "plan")

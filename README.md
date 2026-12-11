@@ -38,7 +38,7 @@ Currently supported:
   - focus
   - movement
   - group, split, wrap neighbour
-  - selection (parent/child traversal; a span of siblings, grouped)
+  - selection (parent/child traversal; a run of siblings, extended and grouped)
   - resize
 - zoom (toggle maximise; fullscreen)
 - MRU fast application / context switching
@@ -106,15 +106,20 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    focused one (split-left ...); one key, then it exits
 ;;   g, then arrow    group-mode: group the focused window with its neighbour
 ;;                    on that side (group-left ...); one key, then it exits
-;;   slash            start-span: selection-mode, until space. A span stands
-;;                    on the selected item, and
+;;   slash            start-span: selection-mode, until space. A run of
+;;                    siblings starts as the selected item, and
 ;;                      arrow        with or without Super, moves its far end
 ;;                                   one sibling on (Right, Down) or back
 ;;                                   (Left, Up): span-forward, span-backward
-;;                      h v m o t a  groups the span into a new container, one
+;;                      h v m o t a  groups the run into a new container, one
 ;;                                   letter per rule (share-h, share-v,
 ;;                                   master-stack, overlay, tabbed,
 ;;                                   accordion), selects it and leaves
+;;                      Super+i      raises the selection to the container
+;;                                   holding the run; Super+Shift+i lowers it,
+;;                                   shrinking a run to its anchor
+;;                      space        leaves keeping the run; Escape or Ctrl+g
+;;                                   leaves shrinking it to its anchor
 ;;   r                resize-mode, until space: arrow (no Super) grows the
 ;;                    selected item's edge (grow-left ...), Shift+arrow
 ;;                    shrinks it (shrink-left ...), each by
@@ -222,7 +227,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   (orrery:group side [rule]) group with the neighbour on that side; rule
 ;;     defaults to share-h for :left/:right, share-v for :top/:bottom
 ;; and for selection-mode's rule keys:
-;;   (orrery:group-span rule)   group the span's items under that rule
+;;   (orrery:group-span rule)   group the selection's run under that rule
 (orrery:call-in-wm (lambda () (orrery:group :right 'orrery:overlay)))
 ;; orrery:*entry-policy* sets where a move lands a window in a container it
 ;; enters across the axis: :after-recent (default) or :last.
@@ -718,8 +723,7 @@ code of its own.
 | `src/model/geometry.lisp` | `rect` (exact rationals), `has-area-p`, `split-weighted`, `align`, `sendable-rect-p` |
 | `src/model/rule.lisp` | `placement`, `rule-traits` (axis, transparency, edge-move and direction handlers), `rule-axis`, `axis-step` |
 | `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `tree-group`, `side-rule`, `policy-position`, `normalise` |
-| `src/model/selection.lisp` | the seat selection: a level above the focus, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `edit-through-selection`, `selection-in-tree`, `outlined-container` |
-| `src/model/span.lisp` | the span a seat makes in selection-mode: a run of siblings from the selected item; `span-of`, `span-extended`, `span-grouped` |
+| `src/model/selection.lisp` | the seat selection: a level above the focus and a run of siblings from its anchor, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `shrunk-selection`, `extended-selection`, `selected-items`, `group-selection`, `edit-through-selection`, `selection-in-tree`, `outlined-container` |
 | `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, `tabbed` (with `tab-reserve`), and their traits |
 | `src/model/style.lisp` | `ring`, `style`, `make-ring`, `make-style`, `style-with`, colours |
 | `src/model/chrome.lisp` | desired chrome (ring strips, tab bars, the selection outline) from a plan and a style; reconciling it with the live chrome |

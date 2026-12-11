@@ -11,7 +11,7 @@
   proxy                                       ; river-seat-v1
   (keymap '*root-keymap*)                     ; active keymap symbol; NIL once removed
   (gesture nil)                               ; what its mode is doing: a pending
-                                              ; switch, a span, or NIL
+                                              ; switch, :SELECTING, or NIL
   (modifiers 0)                               ; last modifier bits river reported
   (watched 0)                                 ; the mask last sent with modifiers_watch
   (known 0)                                   ; the bits MODIFIERS can vouch for
@@ -65,10 +65,9 @@ ends it (LEAVE-MODE)."
   (let ((gesture (seat-gesture seat)))
     (and (pending-switch-p gesture) gesture)))
 
-(defun seat-span (seat)
-  "The span SEAT is making with its selection, or NIL, as when SEAT is NIL."
-  (let ((gesture (and seat (seat-gesture seat))))
-    (and (seat-span-p gesture) gesture)))
+(defun seat-selecting-p (seat)
+  "True when SEAT is in selection-mode, making a run; NIL when SEAT is NIL."
+  (eq :selecting (and seat (seat-gesture seat))))
 
 (defun seat-stored-history (seat)
   "SEAT's stored focus history, ignoring a pending switch; NIL when SEAT is

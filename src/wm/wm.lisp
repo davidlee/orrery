@@ -631,14 +631,14 @@ nothing."
 ;;; Render sequence: rendering state.
 
 (defun outlined-items (seat tree focus)
-  "The items of TREE outlined for SEAT, whose focus is FOCUS: the run of the span
-it is making, else the container its selection stands for, if either."
-  (let ((span (seat-span seat))
-        (history (seat-stored-history seat)))
-    (or (and span (span-items span tree focus history))
-        (let ((container (outlined-container (seat-selection seat) tree focus
-                                             history)))
-          (and container (list container))))))
+  "The items of TREE outlined for SEAT, whose focus is FOCUS: the run its
+selection stands for, unless that is one window and the seat is not selecting."
+  (let ((items (selected-items (seat-selection seat) tree focus
+                               (seat-stored-history seat))))
+    (when (or (seat-selecting-p seat)
+              (rest items)
+              (container-p (first items)))
+      items)))
 
 (defun wm-desired-chrome (wm)
   "The chrome the current cell's stored plan asks for: for the primary seat its

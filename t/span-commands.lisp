@@ -1,127 +1,185 @@
-;;;; The selection span (SL-028): a run of an item's siblings, extended by
-;;;; arrows and grouped by a rule key. The gesture stands at the selection when
-;;;; one applies and at the focused window otherwise, reads the cell's tree as
-;;;; it is now (DEC-032), and dies with its mode: space, a cancel key, a click
-;;;; or another mode.
+;;;; The selection's run in selection-mode (IMP-142): arrows move its far end,
+;;;; a rule key groups it, space leaves keeping it, and Escape shrinks it.
+;;;; The run is part of the selection, so it outlives the mode and the mode is
+;;;; only a way to reach keys.
 
 (in-package #:orrery/tests)
 
 (def-suite* span-commands :in :unit)
 
 (defparameter *tabbed-form* '(share-h () (tabbed () a b) d)
-  "A tab group beside an open child: a span over both tabs commits inside it.")
+  "A tab group beside an open child: a run over both tabs commits inside it.")
 
-(defun wm-span (wm &optional (seat (wm-seat wm)))
-  "The span SEAT of WM, the one seat by default, is making."
-  (seat-span seat))
-
-(defun span-windows (wm &optional (seat (wm-seat wm)))
-  "The literals for the items SEAT's span covers in WM's current cell, in
+(defun wm-run (wm &optional (seat (wm-seat wm)))
+  "The literals for the items SEAT's selection covers in WM's current cell, in
 sibling order."
   (let ((cell (presented-cell wm)))
     (mapcar #'item-form
-            (span-items (seat-span seat) (cell-tree cell) (seat-focus seat cell)
-                        (seat-stored-history seat)))))
+            (selected-items (seat-selection seat) (cell-tree cell)
+                            (seat-focus seat cell) (seat-stored-history seat)))))
 
-(defun span-anchor-of (wm &optional (seat (wm-seat wm)))
-  "The item SEAT's span in WM extends from."
+(defun run-anchor (wm &optional (seat (wm-seat wm)))
+  "The item SEAT's run in WM extends from."
   (let ((cell (presented-cell wm)))
-    (span-anchor (seat-span seat) (cell-tree cell) (seat-focus seat cell)
-                 (seat-stored-history seat))))
+    (selected-item (seat-selection seat) (cell-tree cell)
+                   (seat-focus seat cell) (seat-stored-history seat))))
 
 (defun started (wm &optional (seat (wm-seat wm)))
-  "WM after SEAT starts a span in it."
+  "WM after SEAT starts a run in it."
   (run-command-as wm seat #'start-span)
   wm)
 
 ;;; Starting
 
-(test a-span-starts-at-the-focused-window-and-enters-its-mode
-  (let* ((wm (started (history-wm *sibling-form* 'a)))
+(test a-run-starts-at-the-focused-window-and-enters-its-mode
+  (let* ((wm (started (history-wm '(share-h () a b c) 'a)))
          (seat (wm-seat wm)))
     (is (eq 'selection-mode (seat-keymap seat)))
-    (is (equal '(a) (span-windows wm)) "a run of one, standing on the focus")))
+    (is (equal '(a) (wm-run wm)) "a run of one, standing on the focus")))
 
-(test a-span-starts-at-the-selection-and-runs-among-its-siblings
-  ;; Super+i raises the selection to the share-v container; the span stands on
-  ;; it and then runs among that container's siblings (SL-028 Q6).
+(test a-run-starts-at-the-selection-and-runs-among-its-siblings
   (let* ((wm (outlined-wm *sibling-form* 'b 1))
          (container (selected-container wm)))
     (started wm)
     (is (eq 'selection-mode (seat-keymap (wm-seat wm))))
-    (is (eq container (span-anchor-of wm))
+    (is (eq container (run-anchor wm))
         "the run stands on the container the selection stood for")
-    (is (equal '((share-v () b c)) (span-windows wm)) "a run of one, on the selection")
+    (is (equal '((share-v () b c)) (wm-run wm)) "a run of one, on the selection")
     (run-command wm #'span-forward)
-    (is (equal '((share-v () b c) d) (span-windows wm)))))
+    (is (equal '((share-v () b c) d) (wm-run wm)))))
 
-(test a-span-does-not-start-without-a-focus
+(test a-run-does-not-start-without-a-focus
   (let ((wm (started (command-wm '(share-h () a b) nil))))
-    (is (null (wm-span wm)))
+    (is (not (seat-selecting-p (wm-seat wm))))
     (is (eq '*root-keymap* (seat-keymap (wm-seat wm))))))
 
-(test a-span-on-an-only-child-stands-and-does-not-extend
+(test a-run-on-an-only-child-stands-and-does-not-extend
   (let* ((wm (started (history-wm '(share-h () a) 'a)))
          (seat (wm-seat wm)))
     (is (eq 'selection-mode (seat-keymap seat)))
-    (is (equal '(a) (span-windows wm)))
+    (is (equal '(a) (wm-run wm)))
     (run-command wm #'span-forward)
     (run-command wm #'span-backward)
-    (is (equal '(a) (span-windows wm)) "there is no sibling to move to")))
+    (is (equal '(a) (wm-run wm)) "there is no sibling to move to")))
 
-(test a-span-does-not-start-with-the-root-selected
-  ;; the root has no siblings, so a raised selection on it stands for no run
-  (let ((wm (started (outlined-wm *sibling-form* 'a 1))))
-    (is (null (wm-span wm)))
-    (is (eq '*root-keymap* (seat-keymap (wm-seat wm))))))
+(test a-run-starts-with-the-root-selected-and-does-not-extend
+  (let* ((wm (started (outlined-wm *sibling-form* 'a 1)))
+         (seat (wm-seat wm)))
+    (is (eq 'selection-mode (seat-keymap seat)))
+    (is (equal (list (item-form (cell-tree (presented-cell wm)))) (wm-run wm)))
+    (run-command wm #'span-forward)
+    (is (equal (list (item-form (cell-tree (presented-cell wm)))) (wm-run wm)))))
 
-(test a-span-does-not-start-while-a-float-has-the-focus
+(test a-run-does-not-start-while-a-float-has-the-focus
   (let* ((*style* (bare-float-style))
          (wm (layered-wm '(:a))))
     (take-focus (wm-seat wm) (presented-cell wm) (window-in wm :f))
     (is-true (run-command wm #'orrery.commands::float-focused-p)
              "fixture: a float has the focus")
     (started wm)
-    (is (null (wm-span wm)))
+    (is (not (seat-selecting-p (wm-seat wm))))
     (is (eq '*root-keymap* (seat-keymap (wm-seat wm))))))
 
 ;;; Extending
 
-(test the-span-widens-away-from-its-anchor-and-narrows-back
+(test the-run-widens-away-from-its-anchor-and-narrows-back
   (let* ((wm (started (history-wm *sibling-form* 'a)))
          (seat (wm-seat wm)))
     (run-command wm #'span-forward)
-    (is (eq 'a (span-anchor-of wm)) "the anchor stays where the span started")
-    (is (equal '(a (share-v () b c)) (span-windows wm)) "and the far end moves")
+    (is (eq 'a (run-anchor wm)) "the anchor stays where the run started")
+    (is (equal '(a (share-v () b c)) (wm-run wm)) "and the far end moves")
     (run-command wm #'span-forward)
-    (is (equal '(a (share-v () b c) d) (span-windows wm)))
+    (is (equal '(a (share-v () b c) d) (wm-run wm)))
     (run-command wm #'span-backward)
-    (is (equal '(a (share-v () b c)) (span-windows wm)) "back towards the anchor")
+    (is (equal '(a (share-v () b c)) (wm-run wm)) "back towards the anchor")
     (is (eq 'selection-mode (seat-keymap seat)) "and the mode is still up")))
 
-(test the-span-stops-at-the-end-of-its-container
+(test the-run-stops-at-the-end-of-its-container
   (let* ((wm (started (history-wm *sibling-form* 'd)))
          (seat (wm-seat wm)))
     (dotimes (i 3) (run-command wm #'span-forward))
-    (is (equal '(d) (span-windows wm)) "no wrap: the cursor stays at the end")
+    (is (equal '(d) (wm-run wm)) "no wrap: the far end stays at the end")
     (run-command wm #'span-backward)
-    (is (equal '((share-v () b c) d) (span-windows wm)))
+    (is (equal '((share-v () b c) d) (wm-run wm)))
     (dotimes (i 3) (run-command wm #'span-backward))
-    (is (equal '(a (share-v () b c) d) (span-windows wm))
+    (is (equal '(a (share-v () b c) d) (wm-run wm))
         "walking back to the container's other end takes the whole run")
     (is (eq 'selection-mode (seat-keymap seat)))))
+
+(test extending-after-raising-spans-containers
+  (let* ((wm (outlined-wm '(share-h () a (share-v () b c) d) 'b 1))
+         (first (selected-container wm)))
+    (started wm)
+    (run-command wm #'span-forward)
+    (is (equal (list (item-form first) 'd) (wm-run wm))
+        "the run spans the selected container and its sibling")))
+
+;;; Keeping the run through edits
+
+(test a-run-is-kept-through-equalise-and-flips-with-mirror
+  (let* ((wm (started (history-wm '(share-h () (a 2) b c) 'a)))
+         (seat (wm-seat wm)))
+    (run-command wm #'span-forward)
+    (is (equal '(a b) (wm-run wm)) "fixture: a and b")
+    (run-command wm #'equalise)
+    (is (equal '(a b) (wm-run wm)) "equalise keeps the run")
+    (run-command wm #'mirror)
+    (is (equal '(b a) (wm-run wm)) "mirror flips it")
+    (is (eq 'selection-mode (seat-keymap seat)))))
+
+;; the far end comes first here, so the anchor is not the run's first item
+(test a-run-grown-backwards-is-kept-through-an-edit-too
+  (let ((wm (started (history-wm '(share-h () a (b 2) c d) 'c))))
+    (run-command wm #'span-backward)
+    (run-command wm #'equalise)
+    (is (equal '(b c) (wm-run wm)) "the edit keeps it")
+    (run-command wm #'span-backward)
+    (is (equal '(a b c) (wm-run wm)) "and its far end is still the one that moves")))
+
+(test a-run-shrinks-to-its-anchor-when-a-rotation-parts-it
+  (let* ((wm (started (history-wm '(share-h () a b c d) 'c)))
+         (seat (wm-seat wm)))
+    (run-command wm #'span-forward)
+    (is (equal '(c d) (wm-run wm)) "fixture: c and d")
+    (run-command wm #'rotate-next)
+    (is (equal '(c) (wm-run wm)) "the rotation parted them: the anchor alone")
+    (is (= 0 (selection-extent (seat-selection seat)
+                               (cell-tree (presented-cell wm))
+                               (seat-focus seat (presented-cell wm))
+                               (seat-stored-history seat))))))
+
+(test a-run-of-containers-takes-a-rule-on-the-container-holding-it
+  (let ((*rules* *cycle-rules*)
+        (tree '(share-h () a (share-v () (share-h () x y) (share-h () z w)) b)))
+    (let* ((wm (started (outlined-wm tree 'x 1)))
+           (seat (wm-seat wm)))
+      (run-command wm #'span-forward)
+      (is (= 2 (length (wm-run wm))) "fixture: two containers in the run")
+      (run-command wm #'cycle-rule)
+      (is (equal '(share-h () a (overlay () (share-h () x y) (share-h () z w)) b)
+                 (cell-form wm))
+          "the rule lands on the holder, not on a run member")
+      (is (= 2 (length (wm-run wm))) "and the run survives the edit")
+      (is (eq 'selection-mode (seat-keymap seat))))))
+
+(test an-edit-in-the-mode-does-not-strand-it
+  (let* ((wm (started (history-wm '(share-h () a b c) 'a)))
+         (seat (wm-seat wm))
+         (cell (presented-cell wm)))
+    (run-command wm #'span-forward)
+    (edit-tree cell (lambda (tree) (tree-set-rule tree :root 'share-v)))
+    (is (eq 'selection-mode (seat-keymap seat)) "fixture: the mode is still up")
+    (run-command wm #'span-forward)
+    (is (equal '(a b) (wm-run wm)) "extending starts again at the focus")))
 
 ;;; The commit
 
 (test a-commit-of-one-item-changes-nothing-and-keeps-the-selection-it-had
-  ;; the span stands on the container b's selection raised to, whose siblings are
-  ;; a and d, so it is a run of one: nothing to group, and the seat keeps the
-  ;; selection it had rather than losing it to the no-op.
   (let* ((wm (started (outlined-wm *sibling-form* 'b 1)))
          (seat (wm-seat wm))
          (selection (seat-selection seat)))
-    (is (eq 'selection-mode (seat-keymap seat)) "fixture: the span started")
-    (is (equal '((share-v () b c)) (span-windows wm)) "fixture: a run of one")
+    (is (eq 'selection-mode (seat-keymap seat)) "fixture: the run started")
+    (is (equal '((share-v () b c)) (wm-run wm)) "fixture: a run of one")
     (run-command wm #'group-span 'master-stack)
     (is (equal *sibling-form* (cell-form wm)) "nothing grouped")
     (is (eq selection (seat-selection seat)) "the selection it had, kept")
@@ -155,12 +213,9 @@ sibling order."
       (is (eq (second (lineage tree 'a)) (selected-container wm))
           "the outline stands on the new group")
       (is (eq '*root-keymap* (seat-keymap seat)))
-      (is (null (seat-span seat))))))
+      (is (not (seat-selecting-p seat))))))
 
 (test a-commit-inside-a-tab-group-selects-the-new-container-not-the-tab-wrapper
-  ;; the case that made ARRIVED-SELECTION's answer wrong in general: the new
-  ;; container sits inside the tabbed one, so the outline must stand on the
-  ;; span's own group, not on the outermost container holding the same windows.
   (let* ((wm (started (history-wm *tabbed-form* 'a)))
          (seat (wm-seat wm)))
     (run-command wm #'span-forward)     ; a and b, both in the tab group
@@ -170,55 +225,67 @@ sibling order."
       (is (equal '(share-h () (tabbed () ((share-v () a b) 2)) d) (tree-form tree)))
       (is (eq 'share-v (container-rule group)) "the new share-v")
       (is (eq (second (lineage tree 'a)) group) "level 1, not the tabbed at level 2")
-      (is (null (seat-span seat))))))
+      (is (not (seat-selecting-p seat))))))
 
-(test a-root-only-rule-is-refused-and-the-span-stays
+(test a-root-only-rule-is-refused-and-the-run-stays
   (let ((wm (started (history-wm *sibling-form* 'a))))
     (run-command wm #'span-forward)
     (is (= 1 (length (command-warnings wm #'group-span 'run-h))))
     (is (equal *sibling-form* (cell-form wm)) "nothing grouped")
-    (is (equal '(a (share-v () b c)) (span-windows wm)) "another rule may follow")))
+    (is (equal '(a (share-v () b c)) (wm-run wm)) "another rule may follow")
+    (is (eq 'selection-mode (seat-keymap (wm-seat wm))))))
 
-;;; Ending
+;;; Ending and surviving the mode
 
-(test a-click-that-moves-focus-ends-the-span-and-returns-to-root
-  ;; SL-028: a click cancels, and the mode goes with it, so the gesture's next
-  ;; key is a root key rather than a rule key with no run behind it.
+(test a-click-that-moves-focus-ends-the-mode-and-returns-to-root
   (let* ((wm (started (history-wm *sibling-form* 'a)))
          (seat (wm-seat wm))
          (cell (presented-cell wm)))
     (run-command wm #'span-forward)
     (user-focus seat cell 'd)
-    (is (null (seat-span seat)))
+    (is (not (seat-selecting-p seat)))
     (is (eq '*root-keymap* (seat-keymap seat)))
     (run-command wm #'group-span 'share-v)
     (is (equal *sibling-form* (cell-form wm)) "and its keys no longer reach it")))
 
-(test focusing-a-sibling-ends-the-span-and-returns-to-root
+(test focusing-a-sibling-ends-the-mode-and-returns-to-root
   (let* ((wm (started (history-wm *sibling-form* 'a)))
          (seat (wm-seat wm)))
     (run-command wm #'focus-next-sibling)
-    (is (null (seat-span seat)))
+    (is (not (seat-selecting-p seat)))
     (is (eq '*root-keymap* (seat-keymap seat)))))
 
-(test a-context-switch-ends-the-span-and-returns-to-root
+(test a-context-switch-ends-the-mode-and-returns-to-root
   (let* ((wm (started (history-wm *sibling-form* 'a)))
          (seat (wm-seat wm)))
     (orrery.wm::enter-context wm (current-context wm))
-    (is (null (seat-span seat)))
+    (is (not (seat-selecting-p seat)))
     (is (eq '*root-keymap* (seat-keymap seat)))))
 
-(test entering-another-mode-over-a-span-leaves-it-first
+(test entering-another-mode-over-a-run-leaves-it-first
   (let* ((wm (started (history-wm *sibling-form* 'a)))
          (seat (wm-seat wm)))
     (enter-mode seat '*test-sticky-keymap*)
     (is (eq '*test-sticky-keymap* (seat-keymap seat)) "the new mode is up")
-    (is (null (seat-span seat)) "and the span went with the old one")))
+    (is (not (seat-selecting-p seat)) "and the run's mode went with the old one")))
 
-(test starting-a-span-over-a-span-restarts-it-at-the-focus
+(test leaving-the-mode-keeps-the-run-and-cancel-shrinks-it
+  (let* ((wm (started (history-wm '(share-h () a b c) 'a)))
+         (seat (wm-seat wm)))
+    (run-command wm #'span-forward)
+    (run-command wm #'leave-keymap)
+    (is (eq '*root-keymap* (seat-keymap seat)))
+    (is (equal '(a b) (wm-run wm)) "space keeps the run")
+    (run-command wm #'start-span)
+    (is (equal '(a b) (wm-run wm)) "starting again resumes it")
+    (run-command wm #'cancel-span)
+    (is (eq '*root-keymap* (seat-keymap seat)))
+    (is (equal '(a) (wm-run wm)) "cancel shrinks it to the anchor")))
+
+(test starting-a-run-over-a-run-resumes-it
   (let* ((wm (started (history-wm *sibling-form* 'a)))
          (seat (wm-seat wm)))
     (run-command wm #'span-forward)
     (run-command wm #'start-span)
-    (is (equal '(a) (span-windows wm)))
+    (is (equal '(a (share-v () b c)) (wm-run wm)))
     (is (eq 'selection-mode (seat-keymap seat)))))

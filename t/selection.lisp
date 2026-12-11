@@ -17,9 +17,10 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
      (let ((,tree (tree-of `(,outer () x (,middle () (,inner () w y) z)))))
        ,@body)))
 
-(defun selection-at (window levels tree history)
-  "A selection of WINDOW, LEVELS above it, made in TREE under HISTORY."
-  (orrery.model::make-seat-selection window levels tree history))
+(defun selection-at (window levels tree history &optional (extent 0))
+  "A selection of WINDOW, LEVELS above it, its run EXTENT siblings from its
+anchor, made in TREE under HISTORY."
+  (orrery.model::make-seat-selection window levels tree history extent))
 
 (defun level-of (selection tree focus history)
   "The level SELECTION resolves to for FOCUS in TREE, read off the lineage."
@@ -153,6 +154,30 @@ reached."
       (is (equal (lineage tree 'w)
                  (selected-lineage (lower-selection nil tree 'w history)
                                    tree 'w history))))))
+
+(test lower-shrinks-a-run-to-its-anchor-then-descends
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise nil 'w))
+           (run (selection-at 'w 1 tree history 1)) ; inner and z
+           (shrunk (lower-selection run tree 'w history)))
+      (is (= 1 (selection-level shrunk tree 'w history)))
+      (is (= 0 (selection-extent shrunk tree 'w history)))
+      (is (equal (list (second (lineage tree 'w))) (selected-items shrunk tree 'w history))
+          "the run shrank to its anchor")
+      (is (= 0 (selection-level (lower-selection shrunk tree 'w history)
+                                tree 'w history))
+          "and lowering again descends"))))
+
+(test raise-from-a-run-selects-the-container-holding-it
+  (with-deep-tree (tree)
+    (let* ((history (mru-raise nil 'w))
+           (run (selection-at 'w 0 tree history 1)) ; w and y, inside inner
+           (raised (raise-selection run tree 'w history)))
+      (is (= 1 (selection-level raised tree 'w history)))
+      (is (= 0 (selection-extent raised tree 'w history)) "raise drops the run")
+      (is (eq (second (lineage tree 'w))
+              (selected-item raised tree 'w history))
+          "the holding container"))))
 
 (test raise-and-lower-name-the-focus-when-the-selection-did-not-apply
   (with-deep-tree (tree)
@@ -328,6 +353,19 @@ hands back when it copies the path to a container the edit made."
       (is (eq (nth 2 (lineage copy 'w)) (outlined-container stored copy 'w '()))
           "the copy lost the selection"))))
 
+(test a-run-stored-against-a-copied-tree-still-applies
+  (with-deep-tree (tree)
+    (let* ((counter (let ((n 0)) (lambda () (incf n))))
+           (stamped (stamp-ids tree counter))
+           (selection (selection-at 'w 1 stamped '() 1))
+           (copy (marked-keeping-id stamped 'w))
+           (stored (selection-in-tree selection copy)))
+      (is (not (eq stamped copy)) "fixture: the copy is the tree itself")
+      (is (= 1 (selection-extent stored copy 'w '()))
+          "the copy keeps the extent")
+      (is (= 2 (length (selected-items stored copy 'w '())))
+          "and the run survives the copied containers"))))
+
 (test a-selection-stored-against-a-new-tree-keeps-its-window-and-history
   (with-deep-tree (tree)
     (let* ((history (mru-raise (mru-raise nil 'y) 'w))
@@ -427,6 +465,21 @@ hands back when it copies the path to a container the edit made."
       (is (null (selection-of 'y tree 'w history)))
       (is (null (selection-of 'absent tree 'w history)))
       (is (null (selection-of 'w tree 'absent history))))))
+
+(test selection-of-a-run-reads-from-item-to-end
+  (with-deep-tree (tree)
+    (let ((w-history (mru-raise nil 'w))
+          (y-history (mru-raise nil 'y)))
+      (is (= 0 (selection-extent (selection-of 'w tree 'w w-history)
+                                 tree 'w w-history)))
+      (is (equal '(w y) (selected-items (selection-of 'w tree 'w w-history 'y)
+                                        tree 'w w-history)))
+      (is (equal '(w y) (selected-items (selection-of 'y tree 'y y-history 'w)
+                                        tree 'y y-history))
+          "an end before the item gives a run grown backwards")
+      (is (= 0 (selection-extent (selection-of 'w tree 'w w-history 'x)
+                                 tree 'w w-history))
+          "an end that is no sibling leaves the item alone"))))
 
 (test selection-of-finds-the-container-by-identity-not-by-value-or-id
   ;; The copy is equal to the real container by value and by id, and is not in
