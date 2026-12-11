@@ -22,7 +22,8 @@ beyond, or does nothing. Probe output in `slice-027.md` § Context.
 
 The ruling is already the answer: direction onto a strip does what a press on
 the strip does (IMP-135, user 2026-12-11), and the press resolves through
-`active-window`. So the resolution is factored out and given a second reader.
+`active-window`. So the resolution is factored out and kept as the single answer
+to "which window is this strip":
 
 ```lisp
 (defun bar-window (plan bar)
@@ -30,11 +31,20 @@ the strip does (IMP-135, user 2026-12-11), and the press resolves through
 active window through PLAN's own actives; nil when a container holds none.")
 ```
 
-- `bar-activation` (`chrome.lisp:919`) calls it — behaviour unchanged, `cell`
-  still gates the press.
-- `plan-item-rects` appends, for each placed bar in BARS whose
-  `(and (eq :strip (bar-kind bar)) (container-p (bar-subject bar)))`, the entry
-  `(cons (bar-window plan bar) (placed-bar-box placed))`.
+Then, one new reader of the fold, and one opt-in:
+
+- `bar-activation` (`chrome.lisp:919`) calls `bar-window`; behaviour unchanged,
+  `cell` still gates the press.
+- New `folded-container-rects (plan bars)`: the extra entries alone, one per
+  placed bar that is a `:strip` whose subject is a container,
+  `(cons (bar-window plan bar) (box-rect (placed-bar-box placed)))`.
+- **`plan-item-rects` is unchanged.** It stays the picture, and it stays the
+  origin of navigation (§ 7).
+- `plan-neighbour` takes `&key into-folds`: the pool is the items, or the items
+  plus the fold entries. The ranking — strict past the far edge, else all those
+  beyond, nearest centre, tie to the earlier entry — is untouched.
+- `focused-neighbour` (`src/commands/commands.lisp:527`) passes the flag on;
+  `focus` opts in, `group` does not (§ 6).
 
 Nothing new is decided about which descendant a strip means: picker and press
 call the same function, so they cannot disagree.
@@ -65,49 +75,85 @@ picked — the change cannot reach into a tab.
 (`plan.lisp:1087`) — whose docstring says "a folded strip has its own activation
 path", deliberately — plus `ring-strips` and the seam covers. An entry added
 there would make a folded container a hit target with no activation and perturb
-ring and seam arithmetic. `plan-item-rects` has exactly one consumer, the
-picker (`neighbour.lisp:61`), so the blast radius is the picker and its tests.
+ring and seam arithmetic. The `folded-container-rects` entries never reach it,
+and never reach `plan-item-rects` either, so drawing, hit testing and the drag
+targets are all out of the change.
 
 ## 5. Geometry and order
 
 - **Rect: `placed-bar-box`**, the box the chrome paints and the press lands on,
   not `bar-bounds`, the pre-drop bounds. They differ only when a bar above makes
   the strip give way; where they differ, the painted box is the truth.
-- **Order: appended after the window entries.** A centre tie between a window's
-  frame and a strip goes to the window, which reads right: the window is the
-  item, a strip is how a fold shows.
+- **A rect, not a box.** `placed-bar-box` is an `(x y width height)` list and the
+  inventory's `cdr` is a rect, so the conversion happens once, at the boundary,
+  through a new `box-rect` beside `rect-box` (`chrome.lisp:99`) — the mirror of
+  the one that already exists.
+- **Order: fold entries after the window entries.** A centre tie between a
+  window's frame and a strip goes to the window, which reads right: the window is
+  the item, a strip is how a fold shows.
 - **No duplicates.** The named window's placement is hidden, and a hidden window
-  without its own bar shows nothing, so it cannot already be an item. A test
-  pins it rather than trusting the argument.
+  without its own bar shows nothing, so it cannot already be an item; it is also
+  filtered as "the window itself" if it is the origin. A test pins it rather than
+  trusting the argument.
 
-## 6. What the entry changes about `from`
+## 6. The grouping boundary
 
-`plan-neighbour` looks the starting window up in the inventory before falling
-back to its placement rect, so direction *from* a window inside a fold now
-measures from the strip instead of the container's interior. That is the truer
-geometry and it is wanted: the strip is where that window shows. A **non-active**
-window inside a fold is not named by the strip (the strip names one window, the
-one its label shows and its press focuses), so it keeps today's behaviour. It is
-reachable by `focus-next`.
+`focused-neighbour` serves both `focus` (`commands.lisp:538`) and `group`
+(`commands.lisp:580`), so the extra candidate would have reached both. Probed
+before building: with the new entry, `group-down` from `a` in
+`(accordion () a (tabbed () b c) d)` pulled `c` out of the folded tab group, with
+history `(c a)`.
 
-## 7. Corrections to the record
+That answer is wrong, and the user's ruling names the right one: a strip
+represents its container *as a unit*, so grouping should put `(tabbed () b c)`
+into the new group beside `a` and leave both tabs inside it. `tree-group` takes
+windows, so reaching that needs an explicit extension to grouping. It is a
+different subject from reaching the strip, so it is **out of this run** and goes
+on a card.
+
+Meanwhile `group` keeps today's pool and today's answer — it steps over the
+fold, exactly as it does now — and a test pins it in the same fixture as the
+focus witness, so the boundary is visible in one place rather than remembered.
+
+`focus` is admissible because focusing the fold's active window is *how* a fold
+opens: the same act a press performs.
+
+## 7. Origins are unchanged
+
+The origin lookup in `plan-neighbour` — `(assoc window items)`, else the
+placement's own rect — reads `plan-item-rects`, which this run does not touch.
+So "where navigation starts" is unchanged by construction rather than by care.
+
+That matters because the plan is evaluated from the primary seat only (IMP-075):
+an invoking seat can start from a window that is folded in that plan, and
+measuring it from the strip would move the geometry under a seat that is not even
+looking at the fold. IMP-135 asks to reach the strip, not to relocate the origin.
+
+Pinned by the fixture that discriminates, reproduced before the change: right
+from a hidden `b` in `(accordion () a (share-h () b c) d)` answers `d`. Measuring
+from the strip instead answers nothing.
+
+## 8. Corrections to the record
 
 DEC-027 says candidates are "plan entries that are visible". A folded
 container's window is not a visible plan entry; the *strip* is the visible entry
-and stands for it. That is a reconcile note on DEC-027, not a new decision, and
-it is what § 2 implements.
+and stands for it. That is a reconcile note on DEC-027, and it is scoped: the
+strip is a candidate for directional focus alone (§ 6).
 
-## 8. Deliberate rather than missed
+## 9. Deliberate rather than missed
 
+- Grouping steps over the fold (§ 6). Extension is its own card.
 - Tab bars: § 3. Movement within a tab bar keeps skipping up and over.
 - A tile too small for strips (`accordion-whole`, `builtin-rules.lisp:238`)
   places siblings hidden with no bar at all. Nothing is drawn, so direction
   cannot reach them, and that is correct; tree-order focus still can.
 - A `:strip` whose container holds no window (`bar-window` → nil) contributes no
   entry, as `bar-activation` publishes no activation for it.
+- A non-active window inside a fold is not named by the strip — the strip names
+  one window, the one its label shows and its press focuses.
 - The picker stays a pure function of the plan: no seat state, no cell.
 
-## 9. What the prototype cannot answer
+## 10. What the prototype cannot answer
 
 Whether the fold *reads* right on screen — that the key lands where the eye
 expects, and that the expansion is not startling. That is the VH step, on the

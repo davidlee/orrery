@@ -28,9 +28,65 @@ Also settled with the user before writing: the `:title`-on-a-container trap
 (`design.md` § 3), the `:strip`-only cut, appending after the window entries,
 and `placed-bar-box` rather than `bar-bounds`.
 
+## Second review, before code (2026-12-11)
+
+Four findings from an SBCL probe of the sketch, all folded in before any source
+edit. The first two changed the design; the last two changed the plan.
+
+1. **Grouping shares the picker, and must not inherit the fold.**
+   `focused-neighbour` (`commands.lisp:527`) serves `focus` (:538) and `group`
+   (:580). With the extra entry, `group-down` from `a` pulled `c` out of the
+   folded tab group. The user's ruling: the *right* answer is to group with
+   `(tabbed () b c)` as a unit, which `tree-group` cannot express because it
+   takes windows. So the extension is out of this run, the fold stays stepped
+   over for grouping, and the two answers are pinned in one place
+   (`t/commands.lisp`, focus and group sections). `design.md` § 6.
+2. **The strip is a destination, not an origin.** The sketch's § 6 moved where
+   a direction is *measured from* when the starting window is folded. Dropped:
+   the plan is evaluated from the primary seat only (IMP-075), so an invoking
+   seat can start from a window folded in that plan, and IMP-135 asks only to
+   reach the strip. Expressed structurally rather than by care — the fold
+   entries never enter `plan-item-rects`, so the origin lookup is the same
+   expression as before. `design.md` § 7, pinned by the fixture that
+   discriminates (right from a hidden `b` answers `d`).
+3. **`placed-bar-box` is a box, the inventory's `cdr` is a rect.** The sketch
+   passed the list straight through. Fixed at the boundary with `box-rect`,
+   beside `rect-box` (`chrome.lisp:99`).
+4. **The witnesses chose the first descendant.** Every case at history `(a)`
+   would have passed an implementation that took the fold's first window. The
+   steering witness is now the discriminating one: history `(a c)`, where the
+   accordion's open child is `a` and the folded tab group's active tab is `c`,
+   so `focus-down` from `a` must land on `c` — the window a press on the strip
+   focuses. Three shapes (tabbed, nested accordion, share-v) and both
+directions.
+
+The probes also corrected a detail of my own reading: at history `(c a)` the
+tabbed container becomes the accordion's *open* child and `a` folds, so the
+discriminating history is `(a c)`, not `(c a)`.
+
 ## Progress
 
 - Slice minted, scope/design/plan written by hand (prototype rung).
+- Red: `focus-down` from `a` answered `d` in all three shapes; `focus-up` from
+  `d` answered `a`. The gap, named by the suite rather than asserted by me.
+- Green: `box-rect`, `bar-window` (out of `bar-activation`, next to
+  `window-bar`), `folded-container-rects`, `plan-neighbour`'s `:into-folds`,
+  the flag through `focused-neighbour`, `focus` opting in, `group` not.
+- Gate: 12744 checks pass, `lint: 0 warnings`; `just perturb` — `all: pass`.
+- Boundary pins green from the first run (they are today's answers): the
+  no-opt-in pool still answers `d`/`a`, grouping still steps over the fold and
+  keeps both tabs, a direction from a window folded in the plan still measures
+  from its placement, and a fold inside a hidden tab offers nothing.
+- `command-wm` now takes a focus order list as well as a window, so a witness
+  can set the seat's history (the plan's own actives read it).
+
+## Refactor notes
+
+`bar-window` sits beside `window-bar` — one reads a window's bar, the other
+reads a bar's window — rather than beside `bar-activation`, because
+`folded-container-rects` (earlier in the file) needs it and a forward reference
+is a style warning. `bar-activation` keeps the `cell` gate and loses the inline
+resolution; its behaviour is unchanged, and its existing tests are untouched.
 
 ## Deliberate rather than missed
 
