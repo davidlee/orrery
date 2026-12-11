@@ -107,3 +107,29 @@ reviewer ran out of its 60 requests; continuing its session got the report.
 Run integration and perturbation in the background, and do not edit meanwhile.
 Other sessions commit in this working copy: commit by explicit path, and leave
 IMP-139's and IMP-127's files.
+
+## Done (2026-12-12)
+
+`edit-run` (`src/model/selection.lisp`) groups a run in a temporary `overlay`
+container, edits it and unwraps it, so no verb has run logic of its own. Choices
+made while building:
+
+- A run of all its container's children acts as that container. Grouping it
+  would leave the container with one child, which `normalise` collapses.
+  So `close-window` on a run of all the root's children does nothing, as with
+  the root outlined.
+- A resize shares the change between the run's windows by weight
+  (`tree-unwrap-spread`). Other edits keep the windows' own weights.
+- Moved to another context, each item arrives at weight 1, in order, and a
+  carried run stays selected.
+- Grouping keeps the selection; it used to void it.
+- A folded container that holds the selection is not a neighbour for `group-*`.
+- Unwrapping a run selects the parent, as unwrapping one container does.
+- Refusal is all or nothing: one unattachable window and nothing attaches,
+  moves or detaches. Detaching several warns once, with the number.
+
+Known limit (inferred, not probed): in a `master-stack` with a numeric left count
+(`adjust-left-max`), a run counts as one window while the edit runs, so a move
+or a resize may read the columns differently from the screen.
+
+Verified: gate (13224 checks, no warnings), integration, perturbation.

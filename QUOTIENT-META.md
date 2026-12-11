@@ -97,3 +97,9 @@ Kept per `quotient help leash`. Tune later briefs from these.
   hit the cap each time; the third ended at 264k of 280k context. Run the
   source change and the test fallout as separate sessions, and verify the tree
   after a ceiling, since the work usually landed.
+- 2026-12-12, IMP-141 via three `implement` runs (model, wm, command tests; 60
+  requests and about $0.15 each): every run hit the ceiling with no report, but
+  the work had landed. It spent requests on one-off debug loads. Defects found by
+  reading: `every` over lists of unequal length took a prefix run for the whole,
+  and a test `defparameter` shadowed another suite's. Ask for unequal-length and
+  prefix cases by name, and to grep before defining a shared test name.
