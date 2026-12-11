@@ -54,7 +54,7 @@ That rules out the first sketch's shared change: honouring `:swap` inside
 container, and it would falsify the banner contract at `direction.lisp:4` ("no
 handler tests whether a sibling is a container").
 
-## Taken: accordion only (implemented)
+## Taken: accordion only (**reverted — not in the main line**)
 
 One handler, no shared machinery touched. `accordion-step`
 (`src/model/direction.lisp`, beside `master-stack-step`) answers
@@ -93,6 +93,16 @@ accordion is now the one rule that takes the slot instead. That sentence needs a
 one-line companion naming the accordion's exception (a REV through `/spec-tech`);
 the general paragraph stays as it is.
 
+## Reverted (2026-12-11)
+
+The user instructed that this be taken out of the main line. `main` and
+`stable` are back at `558f0e63` (the commit that filed this item). The
+implementation survives only as unbookmarked commit `34ade35e`, and the
+sections below read as a proposal and its design notes, not as shipped
+behaviour. It was also aimed at the wrong path — see the correction below.
+Do not re-land it without an approved sketch, and not before the user's
+ruling on whether move-through-a-concertina should behave this way at all.
+
 ## Corrected: the press is focus, not move (2026-12-11)
 
 Live session evidence, after the change was promoted and restarted.
@@ -105,18 +115,20 @@ Live session evidence, after the change was promoted and restarted.
   `plan-neighbour`, plan geometry), and it is **IMP-135**, already ruled and
   unimplemented. This item's headless reproductions exercise `tree-move`, a
   command the user does not press. Wrong half.
-- The change itself is sound and live: image verified with
+- The change itself was sound as built (image verified with
   `(rule-handler 'orrery.model::accordion :step)` → `ACCORDION-STEP`, a fresh
-  tree swaps, and in the user's own pasted layout `jrqpzn5 :bottom` trades slots
-  with the `share-v` below it.
+  tree swaps, and in the user's own pasted layout `jrqpzn5 :bottom` traded
+  slots with the `share-v` below it) — but it was live for the wrong press, and
+  is now out of the main line.
 
 ### Process
 
 `34ade35e` was committed ahead of the user's approval of the revised sketch —
-the user called it out. `main` and `stable` name it, the user promoted it, so it
-is running. Open: keep it (approve) or park it
-(`jj bookmark set main stable -r 558f0e63`, `jj abandon 34ade35e`), and the
-SPEC-002 § Directional movement companion sentence is still undrafted.
+the user called it out, then instructed it be removed from the main line.
+`main` and `stable` are back at `558f0e63`; the user must `just promote` and
+restart to run the reverted code. The commit itself sits unbookmarked until the
+user decides whether to abandon it. The SPEC-002 § Directional movement
+companion sentence was never drafted and is not owed while this is out.
 
 ### Caveat for whoever probes next
 
