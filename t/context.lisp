@@ -512,30 +512,53 @@ against the stored tree, so the copy does not void it."
             "an announced window")
         (is (equal before (membership-state wm)))))))
 
+;;; What a move reports: :moved, :detached or :unchanged, and nil for a refusal
+;;; (IMP-122, DEC-255).
+
 (test a-move-to-a-destination-that-holds-the-window-detaches-it-from-the-source-only
   (destructuring-bind (a w) (adopted-windows :a :w)
     (let ((wm (make-test-wm :tree (list 'share-h nil a w) :focus (list a)
                             :contexts (list (list :tree (list 'share-h nil w 'x))))))
       (register-windows wm a w)
-      (is (null (warnings-from (lambda ()
-                                 (move-to-context wm (current-seat wm) w
-                                                  (find-context wm 2) (current-context wm))))))
+      (multiple-value-bind (warnings outcome)
+          (warnings-from (lambda ()
+                           (move-to-context wm (current-seat wm) w
+                                            (find-context wm 2) (current-context wm))))
+        (is (null warnings))
+        (is (eq :detached outcome) "it says it detached rather than moved"))
       (is (equal (list 'share-h nil a) (cell-form wm)))
       (is (equal (list 'share-h nil w 'x) (cell-tree-form (second (context-cells wm))))))))
 
-(test a-move-puts-the-window-in-the-destination-only
+(test a-move-puts-the-window-in-the-destination-only-and-reports-moved
   (destructuring-bind (a w) (adopted-windows :a :w)
     (let ((wm (make-test-wm :tree (list 'share-h nil a w) :focus (list a w)
                             :contexts '((:tree (share-h () x) :focus (x)))))
           (*new-window-policy* :last))
       (register-windows wm a w)
-      (is (null (warnings-from (lambda ()
-                                 (move-to-context wm (current-seat wm) w
-                                                  (find-context wm 2) (current-context wm))))))
+      (multiple-value-bind (warnings outcome)
+          (warnings-from (lambda ()
+                           (move-to-context wm (current-seat wm) w
+                                            (find-context wm 2) (current-context wm))))
+        (is (null warnings))
+        (is (eq :moved outcome)))
       (is (equal (list 'share-h nil a) (cell-form wm)))
       (is (eq a (primary-focus wm)))
       (is (equal (list 'share-h nil 'x w) (cell-tree-form (second (context-cells wm)))))
       (is (equal (list (find-context wm 2)) (window-contexts wm w))))))
+
+(test a-move-of-a-float-reports-moved
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a) :floating (floats-in-box f)
+                             :contexts '((:tree (share-h () x) :focus (x)))))
+           (destination (find-context wm 2)))
+      (register-windows wm a f)
+      (multiple-value-bind (warnings outcome)
+          (warnings-from (lambda ()
+                           (move-to-context wm (current-seat wm) f destination
+                                            (current-context wm))))
+        (is (null warnings))
+        (is (eq :moved outcome)))
+      (is (member f (cell-windows (context-cell destination)))))))
 
 (test a-move-with-a-failed-check-changes-nothing
   (destructuring-bind (a w gone) (adopted-windows :a :w :gone)
@@ -547,12 +570,18 @@ against the stored tree, so the copy does not void it."
       (register-windows wm a w gone)
       (setf (window-closed-p gone) t)
       (let ((before (membership-state wm)))
-        (is (null (warnings-from (lambda () (move-to-context wm seat a home home))))
-            "the same source and destination")
-        (is (= 1 (length (warnings-from (lambda () (move-to-context wm seat w other home)))))
-            "a window not in the source")
-        (is (= 1 (length (warnings-from (lambda () (move-to-context wm seat gone other home)))))
-            "a window not attachable")
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda () (move-to-context wm seat a home home)))
+          (is (null warnings) "the same source and destination")
+          (is (eq :unchanged outcome) "it says that nothing happened"))
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda () (move-to-context wm seat w other home)))
+          (is (= 1 (length warnings)) "a window not in the source")
+          (is (null outcome) "a refusal answers nil"))
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda () (move-to-context wm seat gone other home)))
+          (is (= 1 (length warnings)) "a window not attachable")
+          (is (null outcome) "a refusal answers nil"))
         (is (equal before (membership-state wm)))))))
 
 (test a-move-whose-attach-signals-leaves-the-window-in-the-source-only

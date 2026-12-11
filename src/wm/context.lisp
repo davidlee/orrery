@@ -389,17 +389,24 @@ enters its tree through ENTRY-POSITION and takes the source's marks; either
 leaves SOURCE only after the arrival returns. Every check runs before either
 cell changes: the same context twice, an unattachable window and one SOURCE
 does not hold all change nothing, the last two with a refusal. A failed arrival
-leaves WINDOW in SOURCE alone."
+leaves WINDOW in SOURCE alone.
+Return what it did: :MOVED when WINDOW left SOURCE and arrived in DESTINATION;
+:DETACHED when DESTINATION already held it, so only the departure happened
+(DEC-255); :UNCHANGED when SOURCE and DESTINATION are one context, which a
+command acting on a pin meets (DEC-266); and NIL when a refusal changed
+nothing. Every outcome is true and only a refusal answers NIL, so a caller
+asking whether the window arrived tests for :MOVED, never for truth."
   (check-context-member wm destination)
   (check-context-member wm source)
   ;; DEC-104: attaching to and detaching from one context would remove WINDOW.
-  (cond ((eq destination source))
-        ((not (check-attachable wm window)))
+  (cond ((eq destination source) :unchanged)
+        ((not (check-attachable wm window)) nil)
         ((not (cell-holds-window-p (context-cell source) window))
          (refuse "orrery: ~A is not in the source context; nothing moved."
                  window))
         ((cell-holds-window-p (context-cell destination) window)
-         (detach-from-context wm (list window) source))
+         (detach-from-context wm (list window) source)
+         :detached)
         (t
          ;; DEC-153: the new occurrence carries the source's marks; the
          ;; arrival leaves it unmarked.
@@ -414,7 +421,8 @@ leaves WINDOW in SOURCE alone."
                  (t
                   (attach-to-context wm seat (list window) destination)
                   (edit-marks destination-cell window (constantly marks))))
-           (detach-from-context wm (list window) source)))))
+           (detach-from-context wm (list window) source)
+           :moved))))
 
 (defun move-items-to-context (wm seat items destination source)
   "Move ITEMS, siblings in SOURCE's tree, none its root, with every window in them to DESTINATION. Returns the windows that arrived there.

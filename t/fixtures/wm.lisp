@@ -414,13 +414,16 @@ press."
   (placement-visible-p (plan-placement (fresh-plan wm) window)))
 
 (defun warnings-from (thunk)
-  "Call THUNK, muffling every warning; return the text of each, oldest first."
-  (let ((texts '()))
+  "Call THUNK, muffling every warning; return the text of each, oldest first,
+and, as a second value, what THUNK answered: one call answers both what it said
+and what it did."
+  (let ((texts '())
+        (value nil))
     (handler-bind ((warning (lambda (condition)
                               (push (princ-to-string condition) texts)
                               (muffle-warning condition))))
-      (funcall thunk))
-    (nreverse texts)))
+      (setf value (funcall thunk)))
+    (values (nreverse texts) value)))
 
 (defun command-warnings (wm command &rest arguments)
   "The text of each warning COMMAND, called with ARGUMENTS on WM, signals."
