@@ -3233,11 +3233,23 @@ chrome paints."
   ;; The strip of a folded container stands for the window a press on it would
   ;; focus, from the plan's own history (IMP-135, SL-027). Every other caller
   ;; still steps over the fold: grouping through a strip is its own work.
-  (let ((plan (barred-plan '(accordion () a (tabbed () b c) d) :history '(a c))))
+  (let ((plan (barred-plan *fold-beside-an-open-child* :history '(a c))))
     (is (eq 'c (plan-neighbour plan 'a :bottom :into-folds t)))
     (is (eq 'c (plan-neighbour plan 'd :top :into-folds t)))
     (is (eq 'd (plan-neighbour plan 'a :bottom)))
     (is (eq 'a (plan-neighbour plan 'd :top)))))
+
+(test a-fold-adds-an-entry-only-for-what-shows-nowhere-else
+  ;; The cut is a :strip whose subject is a container. A container the accordion
+  ;; shows carries a :title bar instead, and its windows are already items, so
+  ;; that bar must add nothing: a second entry would let a window be measured
+  ;; from its parent's title row. A folded leaf's own strip names the leaf,
+  ;; which shows through that strip and is already an item, so it adds nothing
+  ;; either. Folding this case short (either half of the cut) is otherwise
+  ;; silent, because the duplicate loses to the window's own entry.
+  (let ((plan (barred-plan '(accordion () (share-h () a b) c) :history '(a))))
+    (is (null (orrery.model::folded-container-rects
+               plan (orrery.model::placed-bars plan))))))
 
 (test direction-from-a-window-folded-in-the-plan-measures-from-its-placement
   ;; A strip is a destination, never an origin: a seat can start from a window

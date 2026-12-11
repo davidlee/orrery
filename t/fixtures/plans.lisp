@@ -41,6 +41,13 @@ less than WIDTH by HEIGHT: a zero origin and that extent (IMP-091)."
   "The plan of the tree literal FORM in AREA under STYLE."
   (evaluated-plan form :area area :history history :style style))
 
+(defparameter *fold-beside-an-open-child* '(accordion () a (tabbed () b c) d)
+  "A container folded between two windows: a is the accordion's open child and
+ the tab group below it is a strip standing for its active window (DEC-250).
+ The tree alone: the history decides whether the strip names c or b. Read by
+the picker tests and by the focus and group pins, so the boundary between them
+is given once.")
+
 ;;; The give-way exemplars (DEC-224, DEC-225, ASM-005): named once, read by the
 ;;; pure chrome tests and by the overlap property.
 

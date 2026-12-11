@@ -20,7 +20,7 @@ y width height) of an output river has sized."
   (if (eq focus :no-seat)
       (make-test-wm :tree form :seats '() :area area)
       (make-test-wm :tree form
-                    :focus (when focus (if (listp focus) focus (list focus)))
+                    :focus (if (listp focus) focus (list focus))
                     :area area)))
 
 (defun focus-seats-in-cell (wm)
@@ -392,9 +392,9 @@ different tree.")
   ;; it decides which window a press on that strip focuses (IMP-135, SL-027):
   ;; with c the more recent, c is the strip's subject, not the tab group's
   ;; first window.
-  (dolist (form '((accordion () a (tabbed () b c) d)
-                  (accordion () a (accordion () b c) d)
-                  (accordion () a (share-v () b c) d)))
+  (dolist (form (list *fold-beside-an-open-child*
+                      '(accordion () a (accordion () b c) d)
+                      '(accordion () a (share-v () b c) d)))
     (is-focus-after 'c form '(c a) 'focus-down)))
 
 (test focus-up-enters-a-folded-container-from-below
@@ -573,7 +573,7 @@ bound to INVOKING, in a WM with SEATS."
   ;; a strip would pull its active tab out of the group that strip stands for.
   ;; Grouping with the container itself is its own work.
   (is (equal '(accordion () ((share-v () a d) 2) (tabbed () b c))
-             (form-after '(accordion () a (tabbed () b c) d) '(c a) 'group-down
+             (form-after *fold-beside-an-open-child* '(c a) 'group-down
                          :area *plan-area*))))
 
 (test group-without-a-neighbour-on-that-side-leaves-the-tree-alone

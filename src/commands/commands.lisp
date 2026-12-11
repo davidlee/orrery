@@ -581,7 +581,8 @@ without a neighbour. Unlike FOCUS, a folded container's strip is not a
 neighbour: grouping with the container as a unit is separate work (SL-027)."
   (let ((cell (showing-cell (focused-window))))
     (when cell
-      (let ((partner (focused-neighbour side cell)))        (when partner
+      (let ((partner (focused-neighbour side cell)))
+        (when partner
           (unless (root-only-refused-p rule nil)
             (edit-focused-window
              (lambda (tree window)

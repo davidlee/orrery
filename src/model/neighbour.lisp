@@ -2,7 +2,9 @@
 
 ;;;; Directional focus: the nearest visible window of a plan towards a side.
 ;;;; Visible items only (what the picture shows) and no wrap, though a hidden
-;;;; window may be the starting point. See design § Directional focus.
+;;;; window may be the starting point; a caller may also admit a folded
+;;;; container's strip, which stands for a window that shows nowhere else. See
+;;;; design § Directional focus.
 
 (defun side-span (rect side)
   "The extent of RECT along SIDE's axis as (values near far), signed so that
@@ -50,8 +52,8 @@ centre is nearest FROM's; nil when there are none."
 of WINDOW's own layer (see PLAN-LAYER) are candidates, so a tile ignores the
 floats over it and a float ignores the tiles beneath it. WINDOW's own item is
 read even when it is hidden; with no entry the answer is nil. Of the other
-visible items (PLAN-ITEM-RECTS: what the picture shows, so a folded strip is a
-candidate and a window inside a folded container is not), those strictly past
+visible items (PLAN-ITEM-RECTS: what the picture shows, so a folded leaf's strip
+is a candidate and a window inside a folded container is not), those strictly past
 WINDOW's far edge form the pool, or all those whose centre is past WINDOW's
 when none is (the diagonal fallback). The nearest centre wins, a tie going to
 the earlier item; no wrap. INTO-FOLDS admits a folded container's strip to the
