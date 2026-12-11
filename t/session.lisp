@@ -39,6 +39,33 @@
         (is (eq before (symbol-value '*test-keymap*))
             "an invalid key changed the keymap")))))
 
+(test bind-binds-every-key-of-a-list
+  "IMP-140: several keys share a target, as in defkeymap's (KEY... TARGET)."
+  (with-fresh-test-keymap
+    (bind '("Super+a" "Super+b") 'foo :keymap '*test-keymap*)
+    (let ((map (symbol-value '*test-keymap*)))
+      (is (eq 'foo (lookup map "Super+a")))
+      (is (eq 'foo (lookup map "Super+b"))))))
+
+(test bind-parses-every-key-before-changing-anything
+  "DEC-013 for a list: the valid members do not land when one member is bad."
+  (with-fresh-test-keymap
+    (let ((before (symbol-value '*test-keymap*)))
+      (signals invalid-key
+        (bind '("Super+a" "Super+Retrun") 'foo :keymap '*test-keymap*))
+      (is (eq before (symbol-value '*test-keymap*))
+          "an invalid member changed the keymap: ~S"
+          (keymap-keys (symbol-value '*test-keymap*))))))
+
+(test unbind-removes-every-key-of-a-list
+  (with-fresh-test-keymap
+    (bind '("Super+a" "Super+b" "Super+c") 'foo :keymap '*test-keymap*)
+    (unbind '("Super+a" "Super+c") :keymap '*test-keymap*)
+    (let ((map (symbol-value '*test-keymap*)))
+      (is (null (lookup map "Super+a")))
+      (is (eq 'foo (lookup map "Super+b")) "the key not listed was removed")
+      (is (null (lookup map "Super+c"))))))
+
 (defun defkeymap-form (name &rest bindings)
   "A (defkeymap NAME . BINDINGS) form, for EVAL at run time. NAME may be a
 symbol or a (SYMBOL . OPTIONS) list."

@@ -230,6 +230,9 @@ Run `just nested`, then in a SLY REPL started from this directory:
 (orrery:bind "Super+y" (lambda () (orrery:spawn "foot")))
 (orrery:unbind "Super+y")
 (orrery:bind "Super+t" 'orrery:spawn-terminal)
+;; Several keys, one target, at the REPL too: a key or a list of them.
+(orrery:bind '("Super+q" "Super+Shift+q") 'orrery:close-window)
+(orrery:unbind '("Super+Home" "Super+End"))
 ;; A mode's keys: :keymap names one of split-mode, group-mode, resize-mode,
 ;; shape-mode or selection-mode. Super may still be held from the prefix: bind both forms.
 (orrery:bind "x" 'orrery:mirror :keymap 'orrery:shape-mode)

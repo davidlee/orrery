@@ -26,30 +26,45 @@ error, so a config may bind a command it defines later. Returns TARGET."
 at nothing." target))
   target)
 
-(defun bind (key target &key (keymap '*root-keymap*))
-  "Bind KEY to TARGET in the keymap variable KEYMAP. Return the new keymap.
-KEY is a key or a string such as \"Super+Return\"; see PARSE-KEY for the
-syntax. An invalid KEY signals INVALID-KEY and changes nothing. A TARGET that
-names nothing yet warns and is bound all the same."
-  (let ((key (parse-key key)))
-    (warn-unresolved-target target)
-    (update-keymap keymap (lambda (old) (keymap-bind old key target)))))
+(defun key-list (keys)
+  "KEYS, a key or a list of them, as a list."
+  (if (listp keys) keys (list keys)))
 
-(defun unbind (key &key (keymap '*root-keymap*))
-  "Remove KEY from the keymap variable KEYMAP. Return the new keymap. KEY is
-parsed as for BIND."
-  (let ((key (parse-key key)))
-    (update-keymap keymap (lambda (old) (keymap-unbind old key)))))
+(defun bind-keys (keymap keys target)
+  "KEYMAP with each key of KEYS, already parsed, bound to TARGET."
+  (reduce (lambda (keymap key) (keymap-bind keymap key target)) keys
+          :initial-value keymap))
+
+(defun unbind-keys (keymap keys)
+  "KEYMAP without each key of KEYS, already parsed."
+  (reduce #'keymap-unbind keys :initial-value keymap))
+
+(defun bind (keys target &key (keymap '*root-keymap*))
+  "Bind KEYS to TARGET in the keymap variable KEYMAP. Return the new keymap.
+KEYS is a key, a string such as \"Super+Return\" (see PARSE-KEY for the syntax),
+or a list of them. Every key of a list is parsed before anything changes, so an
+invalid one signals INVALID-KEY and leaves the keymap as it was; the list then
+lands in one update. A TARGET that names nothing yet warns and is bound all the
+same."
+  (let ((parsed (mapcar #'parse-key (key-list keys))))
+    (warn-unresolved-target target)
+    (update-keymap keymap (lambda (old) (bind-keys old parsed target)))))
+
+(defun unbind (keys &key (keymap '*root-keymap*))
+  "Remove KEYS from the keymap variable KEYMAP. Return the new keymap. KEYS is
+parsed as for BIND, and parsed whole before anything changes."
+  (let ((parsed (mapcar #'parse-key (key-list keys))))
+    (update-keymap keymap (lambda (old) (unbind-keys old parsed)))))
 
 (eval-when (:compile-toplevel :load-toplevel :execute)
-  (defun key-bindings (binding)
-    "BINDING, a (KEY... TARGET) form of DEFKEYMAP, as one (KEY TARGET) per key."
+  (defun key-binding (binding)
+    "BINDING, a (KEY... TARGET) form of DEFKEYMAP, as (KEYS . TARGET)."
     (let ((keys (butlast binding))
           (target (first (last binding))))
       (unless (and keys (or (null (rest keys)) (every #'stringp keys)))
         (error "defkeymap: ~S is not (KEY TARGET), nor (KEY... TARGET) with ~
 every KEY a string." binding))
-      (mapcar (lambda (key) (list key target)) keys))))
+      (cons keys target))))
 
 (defmacro defkeymap (name &body bindings)
   "Define the keymap variable NAME, and set it to exactly BINDINGS. Return NAME.
@@ -88,10 +103,10 @@ INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
                         (constantly
                          (let ((,keymap (empty-keymap :exit ,exit-form
                                                       :cancel-p ,cancel :eats-p ,eat)))
-                           ,@(loop for (key target) in (mapcan #'key-bindings bindings)
+                           ,@(loop for (keys . target) in (mapcar #'key-binding bindings)
                                    collect `(setf ,keymap
-                                                  (keymap-bind
-                                                   ,keymap (parse-key ,key)
+                                                  (bind-keys
+                                                   ,keymap (mapcar #'parse-key ',keys)
                                                    ,(if (symbolp target)
                                                         `',target
                                                         target))))
