@@ -16,3 +16,8 @@ Note 2026-12-11 (SL-029 design inquiry; the user tightened this before drafting,
 Resolution is by membership first. The drawn occurrence wins a tie between one window held in two tiers, but drawn-ness cannot decide whether a press has a target at all: a folded strip names a child whose content is hidden, so requiring a drawn occurrence before the history write would make that press unable to open the child it names.
 
 The strip's own cell names the candidate, and the press raises the window in that cell's history before resolution; the raise is what reveals the child. Keyboard focus and the focus ring then resolve against the composition the same manage pass produces, which the manage order allows: `PRESS-STRIPS` runs before `ARRANGE`.
+
+
+Amended 2026-12-12 (SL-029 drafting; the user agreed to this departure). It replaces the note above where a strip press names a window that is also pinned.
+
+The design leaves a covered window, one a higher tier holds, out of the history that chooses what a group or fold opens on. Raising it in the strip cell's history would therefore not open the fold on it, and opening there would show an empty space. So the press focuses the first window under the strip that is not covered, which opens the fold on that window. If all are covered, it focuses the pin. A press naming a window that is not covered is unchanged.

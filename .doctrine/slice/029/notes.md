@@ -56,7 +56,7 @@ resolves zoom inside a tier, so the pin stays above a maximised base window.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-12 · design drafting, run revision 53
+fresh-as-of: 2026-12-12 · design reviewing, run revision 55
 
 ### Produced
 
@@ -84,10 +84,5 @@ fresh-as-of: 2026-12-12 · design drafting, run revision 53
 
 ### Open
 
-- The user has not been asked about one departure: DEC-261's note has a strip
-  press raise the pinned window it names. The draft opens the fold on an
-  uncovered window instead, since otherwise it opens on an empty space (design,
-  *Focus*).
-- `drafting-ready` is not attested. The user was asked whether to enter review,
-  and replied with Codex's findings.
+- Design review: seven sections await the user; RV-122 is the review pass.
 - IMP-122 is started elsewhere; its landing is an entry criterion.
