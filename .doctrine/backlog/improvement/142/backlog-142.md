@@ -57,7 +57,7 @@ For the user to rule on:
    delivers it. A rule letter groups the run. A command on a container acts on
    the one holding the run, as it does for a selected window.
 
-## Sketch (proposed 2026-12-11, not agreed; from reading the code, not probed)
+## Sketch (agreed by the user 2026-12-11; from reading the code, not probed)
 
 The selection carries the run, as an **extent**: a signed count of siblings
 from the anchor, 0 being today's selection. It is a number and not an item
@@ -87,3 +87,8 @@ seat-selection: window  levels  extent  tree  history
 Refines DEC-064 (the representation stays private to the model). Before
 IMP-058: an id would replace the window, level, tree and history, and leaves
 the extent alone.
+
+## Done (2026-12-11)
+
+Built as sketched; DEC-251. Gate, integration and perturbation green. Not driven
+by hand.

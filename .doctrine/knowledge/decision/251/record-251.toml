@@ -1,0 +1,38 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 251
+slug = "a-selection-carries-its-run-of-siblings-as-an-extent"
+title = "A selection carries its run of siblings as an extent"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = "A run of siblings was a value of its own, held by a mode: leaving the mode lost it, raising could not act on it, and no command but group-span saw it (IMP-142). DEC-064 stores a selection as a window and a level."
+choice       = "The selection also stores an extent: a signed count of siblings from the item it stands for, its anchor, to the run's far end; 0 is a run of one. It is void when the selection is (DEC-069, DEC-083). The mode holds no run. Raising drops it and lowering does not restore it."
+alternatives = ["Keep the span as a separate value beside the selection", "Store the far end as an item: stamping a tree copies its containers (RSK-011), so it would go stale", "Remember the run at each level raised from, so that lowering restores it (the user may return to this)"]
+rationale    = "One value with one rule for going stale, so the run outlives its mode and combines with raise and lower. A count survives a stamped copy as the level does."
+consequences = ["An item command acts on the anchor alone and drops the run until IMP-141", "A container edit keeps the run while its ends still bound the same items", "IMP-058 can replace the window, level, tree and history by an id and leave the extent alone"]
+decided_by   = "user"
+decided_on   = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "DEC-064"
+
+[[relation]]
+label = "shapes"
+target = "IMP-142"
