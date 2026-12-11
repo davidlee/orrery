@@ -51,7 +51,7 @@ It unwraps every container in the run and leaves the run's windows alone. Today
 (IMP-142's review, reproduced by pi) it unwraps the anchor alone and drops the
 run, or does nothing for a run of windows.
 
-## Sketch (proposed 2026-12-11, not agreed)
+## Sketch (agreed by the user, 2026-12-11)
 
 "Selected" is the run, or the outlined container, or the focused window.
 
@@ -69,5 +69,41 @@ Keys: a rule letter in `selection-mode`, with one container selected, sets that
 container's rule. Today it does nothing. Other commands are reached from root
 after `space`.
 
-With the root outlined, `close-window` and `detach-window` would take every
-window in the context: proposed to do nothing there.
+With the root outlined, `close-window` does nothing, since it would close every
+window in the context; `detach-window` detaches them all (user). On any smaller
+selection both act without asking.
+
+## Notes for the implementation (inferences from reading the code, unless said)
+
+No slice: agreed as a sketch, built test-first, like IMP-142.
+
+- Model: `src/model/selection.lisp`. `selected-items` gives the run;
+  `selection-of` takes an end, so a run can be found again after an edit;
+  `kept-run` does that for container edits. `tree-group` then `tree-unwrap` is
+  the untested idea for item edits on a run: check weights, and a `normalise`
+  that dissolves the temporary container.
+- Commands: `src/commands/commands.lisp`. `edit-selected-item` is the seam for
+  move, swap, promote and demote; `item-to-adjacent`, `move-item` and
+  `carry-item` for contexts; `window-to-adjacent` for attach; `move-edge` for
+  grow and shrink. Close, detach, float and zoom read `focused-window`.
+  `edit-selected-item`'s `selection-of` is what drops the run today.
+- `detach-window`, `move-window` and `attach-window` take an optional window
+  argument (socket, REPL): given one, they act on it alone.
+- A float with the focus has no selection: every command then acts on it alone.
+- The run may hold containers: "every window selected" is their `tree-windows`.
+- DEC-255: `move-to-context` stays detach-only where the destination already
+  holds the window, and says so. Not built yet when this was written.
+- `group-*`: `focused-neighbour` takes `:into-folds`, which the group caller
+  does not pass; `t/commands.lisp` pins today's answer (IMP-138). Close IMP-138
+  with this item.
+- Rule letters: `group-span` in `selection-mode`; a run of one container is to
+  go to `set-rule` instead.
+- Tests may not read the default keymap (STD-001). `t/span-commands.lisp` has
+  `wm-run`, `run-anchor` and `started`.
+
+How IMP-142 went: pi wrote it from a brief that fixed every function's
+signature; the bug it left (a run grown backwards) was found by reading. pi's
+reviewer ran out of its 60 requests; continuing its session got the report.
+Run integration and perturbation in the background, and do not edit meanwhile.
+Other sessions commit in this working copy: commit by explicit path, and leave
+IMP-139's and IMP-127's files.
