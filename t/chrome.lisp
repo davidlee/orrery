@@ -3085,15 +3085,15 @@ chrome paints."
 (test a-container-border-frames-nested-containers-only
   (let ((plan (barred-plan '(share-h () (share-v () a b) c)
                            :style (bordered-style :inner-gap 10
-                                                  :container-border #x123456ff))))
+                                                  :container-border 1))))
     (is (equal '(:top :bottom :left :right)
                (mapcar (lambda (item) (third (chrome-item-key item)))
                        (chrome-of-kind :container (chrome-of plan)))))
-    (is (equal (list nil #x123456ff nil #x123456ff nil)
+    (is (equal (list nil *inner-unfocused* nil *inner-unfocused* nil)
                (row-colours plan nil 300 4 5 250 494 495))
         "along the edge of its box, across the gap between its windows")
-    (is (equal (list #x123456ff *inner-unfocused* nil
-                     nil *inner-unfocused* #x123456ff)
+    (is (equal (list *inner-unfocused* *inner-unfocused* nil
+                     nil *inner-unfocused* *inner-unfocused*)
                (row-colours plan nil 100 5 6 7 492 493 494))
         "with its windows' borders just inside")
     (is (equal '(506 6 488 588) (window-form plan 'c)))))
@@ -3101,9 +3101,9 @@ chrome paints."
 (test a-container-border-leaves-the-bars-in-it-level-with-its-neighbours
   ;; titled windows a and c side by side, a in a nested split: the bars meet in
   ;; one line and end on one row, and only a's client is inset
-  (let* ((line #x123456ff)
+  (let* ((line *inner-unfocused*)
          (plan (bordered-plan '(share-h () (share-v () a b) c)
-                              (bordered-style :container-border line
+                              (bordered-style :container-border 1
                                               :title-bars t)))
          (bar (lambda (window)
                 (placed-bar-box (find window (placed-bars plan)
@@ -3123,38 +3123,54 @@ chrome paints."
 (test container-borders-stack-a-line-for-each-level-of-nesting
   ;; the bars of every level share both edges; below them the lines lie side by
   ;; side, then the window's own border
-  (let ((line #x123456ff))
-    (loop for (form depth) in '(((tabbed () (tabbed () (tabbed () a b) c) d) 3)
-                                ((tabbed () (accordion () a b) c) 2)
-                                ((accordion () (tabbed () a c) b) 2))
-          do (let* ((plan (bordered-plan `(share-h () ,form z)
-                                         (bordered-style :container-border line)))
-                    (side (append (make-list depth :initial-element line)
-                                  (list *inner-focused* nil)))
-                    (columns (loop for x to (1+ depth) collect x)))
-               (is (every (lambda (placed)
-                            (destructuring-bind (x y width height)
-                                (placed-bar-box placed)
-                              (declare (ignore y height))
-                              (equal '(0 501) (list x width))))
-                          (placed-bars plan))
-                   "~S: bars" form)
-               (is (equal side (apply #'row-colours plan 'a 300 columns))
-                   "~S: the left" form)
-               (is (equal side (apply #'row-colours plan 'a 300
-                                      (mapcar (lambda (x) (- 500 x)) columns)))
-                   "~S: the right" form)))))
+  (loop for (form depth width)
+          in '(((tabbed () (tabbed () (tabbed () a b) c) d) 3 1)
+               ((tabbed () (tabbed () (tabbed () a b) c) d) 3 2)
+               ((tabbed () (accordion () a b) c) 2 1)
+               ((accordion () (tabbed () a c) b) 2 1))
+        do (let* ((plan (bordered-plan `(share-h () ,form z)
+                                       (bordered-style :container-border width)))
+                  (lines (* depth width))
+                  (columns (loop for x to (1+ lines) collect x)))
+             (is (every (lambda (placed)
+                          (destructuring-bind (x y width height)
+                              (placed-bar-box placed)
+                            (declare (ignore y height))
+                            (equal '(0 501) (list x width))))
+                        (placed-bars plan))
+                 "~S: bars" form)
+             (loop for (focused colour) in (list (list 'a *inner-focused*)
+                                                 (list nil *inner-unfocused*))
+                   for side = (append (make-list (1+ lines)
+                                                 :initial-element colour)
+                                      '(nil))
+                   do (is (equal side (apply #'row-colours plan focused 300
+                                             columns))
+                          "~S: the left" form)
+                      (is (equal side (apply #'row-colours plan focused 300
+                                             (mapcar (lambda (x) (- 500 x))
+                                                     columns)))
+                          "~S: the right" form)))))
+
+(test the-focused-container-wins-the-line-it-shares-with-another
+  (let ((plan (bordered-plan '(share-h () (share-v () a b) (share-v () c d))
+                             (bordered-style :container-border 1))))
+    (dolist (focused '(a c))
+      (is (equal (list *inner-focused*) (row-colours plan focused 100 500))))))
 
 (test a-container-border-takes-its-own-pixel-between-abutting-windows
   ;; the container's line lies on the seam it shares with c, and its own
   ;; windows' borders one pixel inside that; two windows in it still share one
   ;; line. Only the focused window's border takes the seam from it.
-  (let* ((line #x123456ff)
+  (let* ((line *inner-unfocused*)
          (plan (bordered-plan '(share-h () (share-v () a b) c)
-                              (bordered-style :container-border line))))
+                              (bordered-style :container-border 1))))
     (is (equal (list line *inner-unfocused* nil nil *inner-unfocused* line nil)
                (row-colours plan nil 100 0 1 2 498 499 500 501)))
     (is (equal (list *inner-focused*) (row-colours plan 'c 100 500)))
+    (is (equal (list *inner-focused* *inner-unfocused* nil)
+               (row-colours plan 'b 100 0 1 2))
+        "the line takes the focused colour for a window anywhere inside")
     (loop for (row colour) in (list (list 0 line) (list 1 *inner-unfocused*)
                                     (list 300 *inner-unfocused*)
                                     (list 301 nil) (list 600 line))
@@ -3162,10 +3178,10 @@ chrome paints."
                  "row ~D" row))))
 
 (test a-container-border-lies-inside-the-outer-border-of-the-group
-  (let* ((line #x123456ff)
+  (let* ((line *inner-unfocused*)
          (plan (bordered-plan '(share-h () (share-v () a b) c)
                               (bordered-style
-                               :container-border line :padding '(5 5 5 5)
+                               :container-border 1 :padding '(5 5 5 5)
                                :outer-border (list :width 1 :reserved-p nil
                                                    :focused *outer-unfocused*
                                                    :unfocused *outer-unfocused*)))))
@@ -3173,9 +3189,9 @@ chrome paints."
                (row-colours plan nil 100 3 4 5 6)))))
 
 (test a-bar-wins-the-line-a-container-below-it-starts-on
-  (let* ((line #x123456ff)
+  (let* ((line *inner-unfocused*)
          (plan (bordered-plan '(tabbed () (share-v () a b) c)
-                              (bordered-style :container-border line))))
+                              (bordered-style :container-border 1))))
     (is (equal (list *seam-border* line)
                (append (row-colours plan nil 19 250)
                        (row-colours plan nil 100 0))))))

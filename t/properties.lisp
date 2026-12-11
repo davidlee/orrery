@@ -2785,8 +2785,8 @@ high as a border WIDTH wide; a lower one cannot hold the line it shares."
         (dolist (keys (list '(:inner-gap 0) '(:inner-gap 7)
                             (list :inner-gap 0 :title-bars t)
                             (list :inner-gap 0 :outer-border border)
-                            (list :inner-gap 0 :container-border #x123456ff)
-                            (list :inner-gap 7 :container-border #x123456ff)))
+                            (list :inner-gap 0 :container-border 2)
+                            (list :inner-gap 7 :container-border 2)))
           (let* ((style (apply #'test-style :bar-height 20 :inner-border border
                                :bar-border #x888888ff keys))
                  (plan (evaluated-plan form :area area :style style))

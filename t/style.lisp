@@ -283,6 +283,17 @@
 
 ;;; style-with
 
+(test a-container-border-is-a-width-in-the-inner-borders-colours
+  (flet ((width (value &optional (inner-border '(:width 1)))
+           (orrery.model::container-border-width
+            (style-with (make-style :container-border value
+                                    :inner-border inner-border)))))
+    (is (= 0 (width nil)))
+    (is (= 1 (width t)))
+    (is (= 3 (width 3)))
+    (is (= 0 (width 3 nil)) "none without an inner border to colour it"))
+  (signals error (make-style :container-border "#123456")))
+
 (test bar-border-survives-style-with-and-rejects-an-invalid-colour
   (let* ((style (make-style :bar-border "#123456"))
          (copy (style-with style :inner-gap 7)))

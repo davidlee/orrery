@@ -842,20 +842,29 @@ rect inset by the width has no area."
                         (style-selection-colour style) #'selection-key
                         :hollow-only t))))))
 
-(defun container-borders (plan)
+(defun container-borders (plan focused)
   "The border of each visible nested container of PLAN, as chrome items: inside
-the edge of its outline, which the bars on it cover. Nested containers that
-share an edge show their lines side by side, the outermost first."
+the edge of its outline, which the bars on it cover, in its style's inner border
+colours. Nested containers that share an edge show their lines side by side,
+the outermost first. Those that hold FOCUSED, a window or nil, come last, so
+each wins the line it shares with a neighbour."
   (let ((style (plan-style plan)))
-    (loop for entry in (visible-entries plan)
-          for outline = (container-entry-outline entry)
-          when (and outline (has-area-p outline))
-            append (let ((id (container-id (container-entry-container entry))))
-                     (rect-outline outline
-                                   (container-border-width style)
-                                   (style-container-border style)
-                                   (lambda (edge)
-                                     (container-border-key id edge)))))))
+    (labels ((border (entry)
+               (let ((outline (container-entry-outline entry))
+                     (id (container-id (container-entry-container entry))))
+                 (when (has-area-p outline)
+                   (rect-outline outline
+                                 (container-border-width style)
+                                 (ring-colour (style-inner-border style)
+                                              (focused-p entry))
+                                 (lambda (edge) (container-border-key id edge))))))
+             (focused-p (entry)
+               (inside-p focused (container-entry-container entry))))
+      (loop with bordered = (remove nil (visible-entries plan)
+                                    :key #'container-entry-outline)
+            for entry in (append (remove-if #'focused-p bordered)
+                                 (remove-if-not #'focused-p bordered))
+            append (border entry)))))
 
 (defun swap-tile-outline (plan window role)
   "The frame of WINDOW's tile in PLAN, keyed (:swap ROLE edge) in ROLE's colour:
@@ -939,7 +948,7 @@ window to the (values width height) its client reports, LABEL-OF to its label;
 FOCUSED is the focused window or nil. CELL, the cell PLAN is of, opaque here,
 lets a folded strip take a press; without it no bar does."
   (let ((bars (placed-bars plan)))
-    (append (container-borders plan)
+    (append (container-borders plan focused)
             (container-frames plan focused bars)
             (ring-strips plan focused bars)
             (shadow-strips plan size-of bars)

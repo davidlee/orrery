@@ -81,6 +81,16 @@ value signals an error."
       value
       (bad-value slot value "a non-negative integer")))
 
+(defun checked-container-border (value)
+  "VALUE, given for :container-border, as a width: T stands for 1, NIL for 0."
+  (case value
+    ((t) 1)
+    ((nil) 0)
+    (t (if (typep value '(integer 0))
+           value
+           (bad-value :container-border value
+                      "a non-negative integer, t or nil")))))
+
 (defun checked-boolean (slot value)
   "VALUE, which must be T or NIL, given for SLOT."
   (if (typep value 'boolean)
@@ -176,7 +186,7 @@ window. Signals an error on an invalid value."
                      font-family (font-size 0) (selection-width 0)
                      (selection-colour 0) (float-offset '(16 16))
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
-                     inner-border outer-border (container-border 0))
+                     inner-border outer-border container-border)
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -193,9 +203,10 @@ window and its bar share, under the bar's own,
 which is as wide, or 1px when there is none; OUTER-BORDER is nil or the one
 drawn just outside that box, inside the rings, and one that is not reserved is
 hidden where it would cross another box. Each is a ring or a MAKE-RING plist.
-CONTAINER-BORDER is the colour of a 1px line inside the edge of each nested
-container, under its bars and in space its windows give up; a transparent one
-draws none. Lists and strings are copied. Signals an error on an invalid
+CONTAINER-BORDER is how wide a line runs inside the edge of each nested
+container, under its bars and in space its windows give up: a width, T for 1,
+or nil or 0 for none. It is in INNER-BORDER's colours, focused when the
+container holds the focus, so there is none without one. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
@@ -218,7 +229,7 @@ value."
                (checked-float-shadow float-shadow)
                (checked-border :inner-border inner-border)
                (checked-border :outer-border outer-border)
-               (checked-colour :container-border container-border)))
+               (checked-container-border container-border)))
 
 (defun style-with (style &rest changes)
   "A style like STYLE with the slots named in the keyword plist CHANGES
@@ -291,8 +302,9 @@ border: the width of their outermost reserved border when there is no gap, else
           (t (inner-border-width style)))))
 
 (defun container-border-width (style)
-  "How wide a line STYLE draws around each nested container: 1, or 0 for none."
-  (if (plusp (ldb (byte 8 0) (style-container-border style))) 1 0))
+  "How wide a line STYLE draws around each nested container, 0 for none: it has
+none without an inner border, whose colours the line takes."
+  (if (style-inner-border style) (style-container-border style) 0))
 
 (defun bar-line-width (style)
   "How wide a bar's border and tab dividers are under STYLE: as wide as its
