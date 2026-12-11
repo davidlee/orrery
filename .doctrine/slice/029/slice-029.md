@@ -56,8 +56,8 @@ rule.
 4. **Floats-only presentation** for a non-sequence context (DEC-257). The
    composition withholds the tree, so an overlay draws its floating list and
    nothing else; the tree stays possible for an overlay that later wants one.
-   No new code path writes an overlay's tree, `MOVE-TO-CONTEXT` keeps refusing a
-   tiled arrival (IMP-122), and restore warns rather than refuses.
+   No new code path writes an overlay's tree, `MOVE-TO-CONTEXT` refuses a
+   tiled arrival there, and restore warns rather than refuses.
 5. **Per-tier chrome, stacked** (DEC-260). Chrome is derived once per tier, with
    that tier's own plan and its own cell for a strip press, and concatenated in
    tier order; within a tier the kind order and focus recency stand (DEC-182)
@@ -125,7 +125,7 @@ by another float.
 - **QUE-016** gains two gaps this slice names and does not solve: floats draw no
   chrome bar at all, and a `[pin]` label for a pinned float group needs a bar
   subject convention.
-- **IMP-122** carries DEC-255: the stop shape and the account, and it is a
+- **IMP-122** carries DEC-255: `MOVE-TO-CONTEXT` reports its outcome. It is a
   prerequisite for objective 7's promised `unpin` outcome report — until it
   lands the report can only speak for the outcomes DEC-255 already settles.
 - **SL-030** inherits the composed plan, the tier order and the elision rule.

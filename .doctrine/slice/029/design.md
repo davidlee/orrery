@@ -55,7 +55,8 @@ survives a switch without any rule saying so.
 - More than one output: `IMP-004`.
 
 `IMP-122` comes first. It makes `move-to-context` say which of its outcomes it
-took, and refuse a tiled window bound for a context that draws only floats.
+took: `:moved`, `:detached` or `:unchanged`, and NIL when a refusal changed
+nothing.
 
 ### What governs this
 
@@ -150,7 +151,7 @@ and each refuses a context outside the sequence, changing nothing:
 | `attach-to-context` | every window, since an attached window arrives as a tile |
 | `toggle-floating-in-context` | tiling a float again; floating a tile is allowed |
 | `move-items-to-context` | every item, since a container cannot float |
-| `move-to-context` | a tiled window; `IMP-122` adds this check |
+| `move-to-context` | a tiled window that would arrive there |
 
 They share one predicate, so a later overlay that does draw its tree changes it
 in one place.
@@ -709,9 +710,8 @@ note in `src/packages.lisp` that lists such changes gains a line.
 
 ### Assumptions
 
-- `IMP-122` has landed first, and is an entry criterion for the implementation:
-  both its account of what `move-to-context` did and its refusal of a tile. Without
-  them `unpin` cannot say what it did, and a tile moved to the pinned context
-  vanishes.
+- `IMP-122` has landed first, and is an entry criterion for the implementation.
+  Without its account of what `move-to-context` did, `unpin` cannot say whether it
+  moved the window or only detached it.
 - One output, as everywhere in orrery until `IMP-004`.
 
