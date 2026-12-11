@@ -56,14 +56,15 @@ resolves zoom inside a tier, so the pin stays above a maximised base window.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-12 · design reviewing, run revision 67
+fresh-as-of: 2026-12-12 · design locked (run revision 72), slice in plan; head 60b19e6a
 
 ### Produced
 
 - DEC-252 to DEC-268, less DEC-254 (SL-030's). DEC-267 amends DEC-256; DEC-265
   narrows DEC-252.
-- `design.md`: seven sections, all unreviewed by the user. Codex reviewed all
-  seven at `3531c8b0`; its findings are integrated in the text.
+- `design.md`: seven sections, accepted by the user and locked 2026-12-12. RV-122
+  is the concluded review.
+- IMP-144 (a second seat's focus).
 - `research/research.md` (gitignored; excerpt above). Predates the design.
 
 ### Learned
@@ -93,6 +94,5 @@ window changes tiers, and chrome under fullscreen against a real river.
 
 ### Open
 
-- Design lock: the user has yet to accept the seven sections.
 - QUE-015's answer counts a context's own floats as a tier; the design's base tier
   holds tiles and floats together. Settle before PRD-002's glossary takes the word.
