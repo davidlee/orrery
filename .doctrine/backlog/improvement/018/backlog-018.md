@@ -16,3 +16,17 @@ Open before this can be built:
   a row's weight against the others to reach a target share.
 
 Builds on SL-003's `tree-set-weight`.
+
+## What the config prototype marks (2026-12-11)
+
+Cycling a scrolling strip's column width needs none of this: `run-h` reads
+`:width` from the root's own run-h entry and every column reads that one
+number, so `strip-width-cycle` in `~/.config/orrery/init.lisp` steps the
+**root's param** through `*strip-widths*` (1/5, 1/4, 1/3, 1/2, 2/3) and all
+columns resize together. One preset list, one param write, no weights.
+
+So the preset-list UX has a working form; what remains unproven is the
+per-child case, where the list must express a *share* of the container rather
+than a weight, and where the current weight may not be in the list (both open
+questions above survive). A config prototype of that is cheap once the share
+question is answered: `edit-tree` + `tree-set-weight`.
