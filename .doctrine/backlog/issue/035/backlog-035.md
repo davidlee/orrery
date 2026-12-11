@@ -351,3 +351,16 @@ than the open child on both sides; and a half gap parts them from that child.
 Proposed, not agreed: treat an accordion as a tabbed container is treated. Its
 strips and its open child's title share one inset box, flush, with no gap
 inside.
+
+Agreed by the user and built (`e1c4b35b`), not yet seen on screen. An accordion
+gives up the gap and reserved rings once, at its own edge, through a rule
+trait, `:child-insets`; inside, the strips and the open child abut and share
+border lines as at gap 0. A folded strip from any rule now fills its tile's
+inset box, so the older line-sharing rule (`following-bar-p`) matters only to
+a style with no inner border. `:strip-min` is gone. Consequences:
+
+- Reserved rings inside an accordion overlay the neighbouring strips rather
+  than parting them from the open child.
+- A split open in an accordion keeps half a gap below its title, but meets the
+  strip under it with none. To revisit with the container outline.
+- SPEC-002 is now also wrong on accordion strips.
