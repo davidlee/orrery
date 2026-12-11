@@ -4,9 +4,9 @@ version = 1
 id = 2
 slug = "navigation-manipulation-ergonomics"
 title = "Navigation and manipulation ergonomics: the selection as a subject, the four axes, and what lands when"
-status = "open"
+status = "resolved"
 created = "2026-12-06"
-updated = "2026-12-12"
+updated = "2026-12-11"
 tags = []
 
 [relationships]

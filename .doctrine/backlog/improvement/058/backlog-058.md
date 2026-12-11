@@ -107,3 +107,12 @@ stand: a selection is still void after a focus change and after a window-level
 edit. So the item preserves behaviour, like IMP-113 before it, and the title's
 "so it survives tree edits" no longer describes it. The lifetime question is
 IDE-028.
+
+## Sequencing (revised 2026-12-12, user; path)
+
+IMP-113 landed as SL-025 without this item, on the `eq`-tree selection, and
+SL-028 then added an extent to that selection (DEC-251, which leaves the extent
+alone when this item replaces window, level, tree and history by an id). The
+overlays now go first: this item runs after SL-029 and SL-030 (`after IMP-114`)
+and before IMP-093, where its argument still applies, because IMP-093 gives a
+cell several trees. RFC-003 §3 holds the order.

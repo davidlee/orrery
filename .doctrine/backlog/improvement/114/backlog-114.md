@@ -192,3 +192,9 @@ sweeping a pad, the focus rules beyond §2.5, and whether any of the config
 commands are promoted into `src/`. `IMP-127` (the three visibility toggles) is
 the third slice after SL-030; `IMP-128` (zoom above the tiers) is untouched by
 both and is a known regression until it lands.
+
+## Sequencing (2026-12-12, user; path)
+
+The `after` edges on IMP-093 and IMP-033 are removed: SL-029 and SL-030 run
+without them. Until IMP-093 lands a pad holds single floats, not groups; until
+IMP-033 lands a pad and the pin are filled by hand. RFC-003 §3 holds the order.

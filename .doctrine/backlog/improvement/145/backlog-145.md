@@ -1,0 +1,32 @@
+# IMP-145: Directional window swap: swap the focused window with its neighbour in a direction
+
+<!-- Backlog item body — context, detail, links. The structured, queried fields
+     live in the sister `backlog-NNN.toml`; this prose is free-form and is never
+     structurally parsed (the storage rule). -->
+
+Filed 2026-12-12 from the RFC review. RFC-002 (§ What is left) named this as
+ready work on 2026-12-07 and no item held it.
+
+## What
+
+`swap-{left,right,up,down}`: the focused window trades places with the window
+next to it in that direction on screen. Each keeps the weight of the slot it
+arrives in. Focus stays on the window the user moved.
+
+What exists does not cover it: `swap-{next,previous}` step in sibling order
+inside one container, `swap-last` trades with the last focused window, and
+`drag-swap` needs the pointer.
+
+## Sketch (not agreed)
+
+- `plan-neighbour` (`src/model/neighbour.lisp`) finds the window in the
+  direction; `tree-swap-items` (SL-012, DEC-124) trades two items across
+  containers. One `define-side-commands` form registers the four commands.
+- The selection is the verb subject (RFC-002, IMP-141). With a container
+  outlined, the swap needs a container-level neighbour, which is IMP-076's
+  remainder. Decide there whether one lookup serves both; until then this item
+  is the window case only.
+- At an edge with no neighbour the command returns a stop and says so
+  (ISS-029's shape; RFC-004 T9).
+- No default binding until the verb is tried from the config (RFC-002:
+  two-modifier chords are spent).
