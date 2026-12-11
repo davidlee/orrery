@@ -5,11 +5,11 @@ id = 135
 slug = "directional-focus-to-a-visible-container-strip"
 title = "Reach a visible container strip with directional focus"
 kind = "improvement"
-status = "started"
-resolution = ""
+status = "resolved"
+resolution = "done"
 created = "2026-12-10"
 updated = "2026-12-11"
-tags = ["area:focus", "area:plan"]
+tags = ["area:focus", "area:plan", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
@@ -32,3 +32,7 @@ label = "references"
 role = "concerns"
 descriptor = "Directional focus reads visible plan entries"
 target = "DEC-027"
+
+[[relation]]
+label = "related"
+target = "SL-027"

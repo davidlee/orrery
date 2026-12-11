@@ -1,7 +1,7 @@
 id = 27
 slug = "directional-focus-reaches-a-folded-containers-strip"
 title = "Directional focus reaches a folded container's strip"
-status = "started"
+status = "done"
 created = "2026-12-11"
 updated = "2026-12-11"
 tags = ["area:focus", "area:plan", "area:chrome"]

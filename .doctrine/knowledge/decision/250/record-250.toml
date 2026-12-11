@@ -1,0 +1,45 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 250
+slug = "directional-focus-folds-are-destination-only"
+title = "A folded container's strip is a plan entry standing for the window its press focuses; directional focus opts into it, grouping does not"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = ""
+choice       = ""
+alternatives = []
+rationale    = ""
+consequences = []
+decided_by   = ""
+decided_on   = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "the candidate set: this adds one kind of entry to the visible plan entries DEC-027 chose"
+target = "DEC-027"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "the gap this closes: direction onto a folded container's strip"
+target = "IMP-135"
+
+[[relation]]
+label = "shapes"
+target = "SL-027"

@@ -54,3 +54,29 @@ Real layout, `(show-tree)` from the session: the root `share-v` holds a
 using, all readable from that shape: focus down from the accordion's open child
 with the `share-v` folded below it, and focus down from the big tab group into
 the accordion.
+
+## Resolved (SL-027, 2026-12-11)
+
+Delivered as a prototype run: `plan-item-rects` gains one entry per placed bar
+that is a `:strip` whose subject is a container, addressed by the window
+`bar-activation` would focus — `folded-container-rects` in `src/model/chrome.lisp`,
+read by `plan-neighbour` behind `:into-folds`. Decision: DEC-250.
+
+The steering witness is the discriminating one: at history `(a c)` in
+`(accordion () a (tabbed () b c) d)`, down from `a` lands on `c` — the window a
+press on the strip focuses — in three shapes (tabbed, nested accordion, share-v)
+and both directions. Choosing the fold's first descendant fails that test.
+
+Kept out of this item, and recorded instead:
+
+- **Grouping still steps over the fold**, pulling the sibling window out of it
+  (`(a c)`: `a` groups with `d`). The correct answer is to move the container as
+  a unit, which needs `tree-group` to take containers — IMP-138.
+- **The diagonal fallback is untouched.** A direction out of the last child of a
+  container still lands on the nearest centre past it, in another column, rather
+  than doing nothing. Reproduced live: down from a tab group that is the
+  accordion's last child exits to a window in another column; with a sibling
+  window below it, it moves there. Ruled on and kept (DEC-250), because the back
+  to where focus was is one chord away (`Super+Tab`, `switch-window`).
+- **Direction onto a tab bar** is not this item: a press on a tab does nothing
+  (IMP-067), so direction must not act where a press does not.

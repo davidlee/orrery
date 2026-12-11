@@ -1,0 +1,42 @@
+memory_uid = "mem_01a263f05d4c74f399ee009d98906189"
+memory_key = "mem.pattern.focus.fold-admission-is-per-caller"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "focus and group share focused-neighbour: the fold admission is a keyword at the call site"
+summary = "plan-neighbour takes :into-folds, which admits a folded container's strip as a candidate standing for the window a press would focus. focused-neighbour serves both focus and group: focus passes the flag, group does not, and the asymmetry is stated at both call sites."
+created = "2026-12-11"
+updated = "2026-12-11"
+
+[scope]
+paths = ["src/model/neighbour.lisp", "src/model/chrome.lisp", "src/commands/commands.lisp"]
+globs = []
+commands = []
+tags = ["area:focus", "area:plan", "area:tree"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "37df8f90ed44d8bebaa9e0034de668db0a6d6370"
+ref_name = ""
+checkout_state_id = "b469d683092ca22436c36c1ae88c3aab1f53bf9d8a532c731c4e1b826d5f64c5"
+base_commit = "b85cac1afde9c84c737319c981206adf951f8faf"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

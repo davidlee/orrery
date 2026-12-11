@@ -1,0 +1,42 @@
+memory_uid = "mem_01a263f05d217f5094feff40164ccde2"
+memory_key = "mem.fact.focus.super-tab-is-the-back"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Super+Tab is the one-key back; focus-last is unbound by every shipped key"
+summary = "Super+Tab runs switch-window, which starts a pending switch at the cell's previous window and commits it on Super's release — so it is the one-key back. focus-last does the same thing directly and no shipped key reaches it."
+created = "2026-12-11"
+updated = "2026-12-11"
+
+[scope]
+paths = ["src/commands/commands.lisp", "src/wm/seat.lisp"]
+globs = []
+commands = []
+tags = ["area:focus", "area:keys"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "37df8f90ed44d8bebaa9e0034de668db0a6d6370"
+ref_name = ""
+checkout_state_id = "d5bd4f6905821c94ae2bccb812e5758c5e3868240221c860b304782a72b7fc3e"
+base_commit = "b85cac1afde9c84c737319c981206adf951f8faf"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "low"
+weight = 0
+

@@ -57,8 +57,7 @@ edit. The first two changed the design; the last two changed the plan.
    steering witness is now the discriminating one: history `(a c)`, where the
    accordion's open child is `a` and the folded tab group's active tab is `c`,
    so `focus-down` from `a` must land on `c` — the window a press on the strip
-   focuses. Three shapes (tabbed, nested accordion, share-v) and both
-directions.
+   focuses. Three shapes (tabbed, nested accordion, share-v) and both directions.
 
 The probes also corrected a detail of my own reading: at history `(c a)` the
 tabbed container becomes the accordion's *open* child and `a` folds, so the
@@ -103,3 +102,39 @@ ring strips and seam covers read it, and a folded strip must stay a
 non-hit-target. Deliberate edges are `design.md` § 8; the open question the
 prototype leaves is whether a tab entry should ever take a press or a direction
 (IMP-067), which this work does not answer.
+
+## Harvest (2026-12-11)
+
+The user's live verdict came in two parts, and the second one reshaped the item
+rather than the code.
+
+**It works.** Entering a fold reads as entering, and the window reached is the
+one the strip's label names. Nothing was corrected.
+
+**The "wrinkle" was a false alarm, and it was worth chasing.** Down from the tab
+group inside the accordion answered a window in another column. The probe
+reproduced it exactly, and it was not this run's change: `:bottom` from the tab
+group's page had no strict candidate (nothing starts at or below the page's bottom
+edge), so `plan-neighbour`'s documented diagonal fallback chose the nearest
+centre past it. Same answer with and without `:into-folds`. The live tree had the
+tab group as the accordion's **last** child; with a window under it, the key
+moves there, as it should. The user confirmed against their own layout and chose
+to keep the fallback — the back to where focus was is one chord away
+(`Super+Tab`, `switch-window`, which starts the switch at the cell's previous
+window and commits on Super's release). Recorded rather than "fixed": a guard
+would have cost the reach-across that made the fallback deliberate, and the
+figure's `c`-from-`a` assertion and the property that demands a fallback both
+pin it.
+
+Harvested to:
+
+- **DEC-250** — the strip is a plan entry standing for the window its press
+  focuses; destination only; opt-in per caller. With a reconcile note on DEC-027
+  (the candidate set gained one kind of entry).
+- **IMP-135** — resolved, done, with the outcome and the three things kept out.
+- **IMP-138** — grouping with a container target: `a` should group with
+  `(tabbed () b c)`, not pull `c` out of it. Its prose names the question to
+  settle (`tree-group` takes windows today) and the pin that makes the flip
+  safe (focus and group answers sit in one fixture).
+- **Memory** — focus and group share `focused-neighbour`; the fold entry is a
+  keyword at the call site, and the asymmetry is stated at both.

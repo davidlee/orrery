@@ -21,3 +21,14 @@ unchanged, and their tests moved to `t/neighbour.lisp`.
 
 
 Note 2026-12-07 (SL-013 reconcile, RV-065 F-8; user reply "agreed"): amended by DEC-137: "visible" means visible in the rule plan (rules only, zoom marks not applied). Directional focus from a window showing a zoom moves to its rule-plan neighbour; render and chrome use the shown plan.
+
+
+## SL-027 reconcile note
+
+Note 2026-12-11 (DEC-250): a folded **container**'s strip is now one of the
+visible plan entries this decision's candidate set is drawn from. It stands for
+the window a press on that strip focuses — the container's active window through
+the plan's own actives — so "visible plan entries only" is unchanged in meaning,
+widened in inventory by one kind of entry: a bar, not a window, that names a
+window. Admitted behind `:into-folds`, per caller: `focus` takes it, `group`
+does not.
