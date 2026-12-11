@@ -1279,15 +1279,14 @@ chance has it, one window of PLAN takes half of it (at least 1 x 1)."
   "The distinct kinds of OPERATIONS."
   (remove-duplicates (mapcar #'first operations)))
 
-(defun random-selected-container (plan)
-  "A random container of PLAN's tree, or nil: one time in three, or when PLAN
-has none."
+(defun random-outlined-items (plan)
+  "One container of PLAN's entries, as a list; two times in three, else none."
   (let ((entries (plan-containers plan)))
     (when (and entries (not (chance-p 3)))
-      (container-entry-container (alexandria:random-elt entries)))))
+      (list (container-entry-container (alexandria:random-elt entries))))))
 
 (defun draws-selection-p (operations)
-  "True when OPERATIONS :move or :draw an item with a (:selection edge) key."
+  "True when OPERATIONS :move or :draw an item with a (:selection index edge) key."
   (some (lambda (operation)
           (destructuring-bind (kind payload) operation
             (and (member kind '(:move :draw))
@@ -1327,11 +1326,11 @@ has none."
                  (live (desired-chrome plan-a (random-size-reporter plan-a)
                                        (random-label-function)
                                        (first history-a)
-                                       (random-selected-container plan-a)))
+                                       (random-outlined-items plan-a)))
                  (desired (desired-chrome plan-b (random-size-reporter plan-b)
                                           (random-label-function)
                                           (first history)
-                                          (random-selected-container plan-b)))
+                                          (random-outlined-items plan-b)))
                  (operations (chrome-operations live desired))
                  (kinds (operation-kinds operations)))
             (is (null (chrome-operations desired desired))

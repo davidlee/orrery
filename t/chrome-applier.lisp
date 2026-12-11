@@ -420,7 +420,7 @@ given."
 
 (defun selection-item (&key (edge :top))
   "A selection outline strip item on EDGE with an empty picture."
-  (make-chrome-item :key (list :selection edge) :origin (list :screen 10 20)
+  (make-chrome-item :key (list :selection 0 edge) :origin (list :screen 10 20)
                     :width 4 :height 4 :picture '()))
 
 (defun ring-item (window)
@@ -1005,8 +1005,8 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
          (operations (raise-operations (make-plan) desired 'b)))
     (loop for (key node) in '(((:ring a :top) :unfocused-ring) ((:ring b :top) :focused-ring)
                               ((:bar "m") :bar-m)
-                              ((:bar "b") :bar-b) ((:selection :top) :strip-top)
-                              ((:selection :left) :strip-left))
+                              ((:bar "b") :bar-b) ((:selection 0 :top) :strip-top)
+                              ((:selection 0 :left) :strip-left))
           do (setf (gethash key (wm-chrome wm)) (make-chrome-surface :node node)))
     (is (equal '((:place-top :unfocused-ring) (:place-top :bar-m)
                  (:place-top :bar-b) (:place-top :focused-ring)

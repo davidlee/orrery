@@ -197,7 +197,7 @@ each seat on the incoming cell. The one way a context becomes current."
         (context-visited-p context) t)
   (let ((cell (context-cell context)))
     (dolist (seat (wm-seats wm))
-      (setf (seat-switch seat) nil)
+      (end-gesture seat)
       (let ((window (seat-focus seat cell)))
         (when window
           (setf (seat-focus seat cell) window))))))

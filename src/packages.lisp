@@ -89,11 +89,11 @@ caller-owned memory, shared memory, and statx."))
    #:rule-params-key #:rule-params #:container-with-rule-params
    #:tree-equal-p
    ;; seat selection
-   #:selection-applies-p #:selected-lineage #:raise-selection #:lower-selection
+   #:selected-lineage #:raise-selection #:lower-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
    #:unwrap-selection #:selected-item #:selection-of #:arrived-selection #:sibling-step
    ;; seat span
-   #:span-of #:span-items #:span-anchor #:span-extended #:span-grouped
+   #:seat-span-p #:span-of #:span-items #:span-anchor #:span-extended #:span-grouped
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:accordion #:accordion-params #:accordion-move-edge #:params-over
@@ -310,7 +310,7 @@ mailbox and gate locks."))
    #:seat-selection #:seat-span #:seat-stored-history #:seat-sent-cursor-theme
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
-   #:enter-mode #:leave-mode #:leave-every-mode #:unbound-key
+   #:enter-mode #:leave-mode #:end-gesture #:leave-every-mode #:unbound-key
    #:modifiers-changed #:step-switch #:enter-keymap #:leave-keymap
    ;; binding presses
    #:press-binding
@@ -338,7 +338,7 @@ mailbox and gate locks."))
    #:forget-cell-windows #:cell-hint #:take-hint #:evaluate-cell #:plan-inputs
    #:write-float-box
    #:seat-bindings #:forget-occurrences #:*seat* #:*press* #:paint
-   #:seat-switch #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
+   #:seat-switch #:seat-gesture #:seat-modifiers #:seat-watched #:seat-known #:seat-pointer-position
    #:seat-shell-interaction #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
    #:reconcile-cursor-themes
    #:reap-removed-seats
@@ -448,9 +448,7 @@ mailbox and gate locks."))
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
-   #:start-selection #:span-forward #:span-backward
-   #:span-master-stack #:span-share-h #:span-share-v
-   #:span-overlay #:span-tabbed #:span-accordion
+   #:start-span #:span-forward #:span-backward #:group-span
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down
@@ -557,9 +555,7 @@ mailbox and gate locks."))
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
-   #:start-selection #:span-forward #:span-backward
-   #:span-master-stack #:span-share-h #:span-share-v
-   #:span-overlay #:span-tabbed #:span-accordion
+   #:start-span #:span-forward #:span-backward #:group-span
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
   (:documentation

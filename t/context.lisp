@@ -331,10 +331,10 @@ for REQUESTS-SENT."
   (let* ((wm (outline-wm :contexts '((:tree (share-h () x y) :focus (y)))))
          (home (current-context wm)))
     (run-command-as wm (first (wm-seats wm)) #'select-parent)
-    (is (equal '(:top :bottom :left :right) (outline-edges wm)))
+    (is (equal '((0 :top) (0 :bottom) (0 :left) (0 :right)) (outline-strips wm)))
     (switch-to-context wm (find-context wm 2))
     (switch-to-context wm home)
-    (is (null (outline-edges wm)))))
+    (is (null (outline-strips wm)))))
 
 (test a-selection-is-void-after-a-window-closes-in-a-hidden-context
   (let* ((x (adopted-window :x :x-node))
@@ -342,11 +342,11 @@ for REQUESTS-SENT."
          (wm (outline-wm :contexts (list (list :tree (list 'share-h nil x y) :focus (list x))))))
     (setf (wm-windows wm) (list x y))
     (run-command-as wm (first (wm-seats wm)) #'select-parent)
-    (is (equal '(:top :bottom :left :right) (outline-edges wm)))
+    (is (equal '((0 :top) (0 :bottom) (0 :left) (0 :right)) (outline-strips wm)))
     (setf (window-closed-p x) t)
     (reap-sent wm)
     (is (not (names-window-p wm x)))
-    (is (null (outline-edges wm)) "the selection survived a write to the seat's history")))
+    (is (null (outline-strips wm)) "the selection survived a write to the seat's history")))
 
 (test an-edit-that-makes-a-container-keeps-the-selection
   "RSK-011: EDIT-TREE stamps what the edit returns, and stamping a tree that
@@ -574,9 +574,9 @@ against the stored tree, so the copy does not void it."
                                                 :focus (list x))))))
       (register-windows wm x y w)
       (run-command-as wm (current-seat wm) #'select-parent)
-      (is (equal '(:top :bottom :left :right) (outline-edges wm)))
+      (is (equal '((0 :top) (0 :bottom) (0 :left) (0 :right)) (outline-strips wm)))
       (attach-to-context wm (current-seat wm) w (find-context wm 2))
-      (is (null (outline-edges wm)) "the selection survived a write to the seat's history"))))
+      (is (null (outline-strips wm)) "the selection survived a write to the seat's history"))))
 
 (test an-attach-by-a-second-seat-focuses-it-there-and-leaves-the-containers-active-child
   (with-zero-style

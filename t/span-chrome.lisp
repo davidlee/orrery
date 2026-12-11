@@ -1,0 +1,68 @@
+;;;; The span's chrome (SL-028): the selection outline round each member of the
+;;;; run, each where the picture shows it, in place of the selected container's.
+
+(in-package #:orrery/tests)
+
+(def-suite* span-chrome :in :unit)
+
+(defun span-plan (form &key (history '(a)))
+  "The barred plan of FORM under a style whose selection outline has a width."
+  (barred-plan form :history history
+                    :style (barred-style :selection-width 2
+                                         :selection-colour *outline-colour*)))
+
+(defun shown-box (plan item)
+  "The box (x y width height) ITEM shows as in PLAN's picture, or nil."
+  (let ((rect (orrery.model::shown-item-rect plan (placed-bars plan) item)))
+    (and rect (orrery.model::rect-box rect))))
+
+(defun second-item (plan)
+  "The second child of PLAN's root."
+  (child-item (second (container-children (plan-tree plan)))))
+
+(test each-member-is-outlined-inside-its-own-rect
+  (let* ((plan (span-plan '(share-h () a b) :history '(a)))
+         (items (orrery.model::selection-outline plan (placed-bars plan) '(a b))))
+    (is (= 8 (length items)) "four strips a member, not four round both")
+    (loop for window in '(a b)
+          for (top) on items by #'cddddr
+          for (x y) = (shown-box plan window)
+          do (is (equal (list :screen x y) (chrome-item-origin top))
+                 "~A's box starts at ~A's corner" window window))))
+
+(test a-container-member-shows-as-its-own-rect-not-as-its-windows
+  (let* ((plan (span-plan '(share-h () a (share-v () b c)) :history '(b)))
+         (entry (second (plan-containers plan))))
+    (is (equal (orrery.model::rect-box (container-entry-rect entry))
+               (shown-box plan (second-item plan))))
+    (is (not (equal (shown-box plan (second-item plan)) (shown-box plan 'b))))))
+
+(test a-folded-container-member-shows-as-its-strip
+  (let* ((plan (span-plan *fold-beside-an-open-child*))
+         (folds (orrery.model::folded-container-rects plan (placed-bars plan))))
+    (is (equal (orrery.model::rect-box (cdr (first folds)))
+               (shown-box plan (second-item plan))))))
+
+(test a-member-the-picture-does-not-show-takes-no-box
+  (let* ((plan (span-plan *fold-beside-an-open-child*))
+         (buried (first (tree-windows (second-item plan)))))
+    (is (null (shown-box plan buried)))
+    (is (= 4 (length (orrery.model::selection-outline
+                      plan (placed-bars plan) (list 'a buried))))
+        "the one member that shows is the one outlined")))
+
+(test a-seats-span-is-outlined-in-place-of-its-selected-container
+  (let* ((wm (outline-wm))
+         (seat (wm-seat wm)))
+    (run-command-as wm seat #'start-span)       ; a run of one, on c
+    (run-command-as wm seat #'span-backward)    ; b and c
+    (is (equal '((0 :top) (0 :bottom) (0 :left) (0 :right)
+                 (1 :top) (1 :bottom) (1 :left) (1 :right))
+               (outline-strips wm)))))
+
+(test a-span-drawn-against-a-stale-plan-draws-nothing
+  (let* ((wm (outline-wm :stale t))
+         (seat (wm-seat wm)))
+    (run-command-as wm seat #'start-span)
+    (is-true (seat-span seat) "fixture: the span stands")
+    (is (null (outline-strips wm)))))

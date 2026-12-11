@@ -10,7 +10,8 @@
   "A river seat and what orrery knows about it."
   proxy                                       ; river-seat-v1
   (keymap '*root-keymap*)                     ; active keymap symbol; NIL once removed
-  (switch nil)                                ; the pending switch, or NIL
+  (gesture nil)                               ; what its mode is doing: a pending
+                                              ; switch, a span, or NIL
   (modifiers 0)                               ; last modifier bits river reported
   (watched 0)                                 ; the mask last sent with modifiers_watch
   (known 0)                                   ; the bits MODIFIERS can vouch for
@@ -28,9 +29,6 @@
   ;; the seat selection, or NIL; opaque here (src/model/selection.lisp); read
   ;; with SEAT-SELECTION
   (%selection nil)
-  ;; the span the seat is making with its selection, or NIL; opaque here
-  ;; (src/model/span.lisp); read with SEAT-SPAN
-  (%span nil)
   (removed-p nil))
 
 (defvar *root-keymap* (empty-keymap)
@@ -62,14 +60,15 @@ ends it (LEAVE-MODE)."
   "Make SELECTION SEAT's selection, replacing any; return SELECTION."
   (setf (seat-%selection seat) selection))
 
-(defun seat-span (seat)
-  "The span SEAT is making with its selection, or NIL, as when SEAT is NIL;
-opaque here (src/model/span.lisp)."
-  (and seat (seat-%span seat)))
+(defun seat-switch (seat)
+  "SEAT's pending switch, or NIL."
+  (let ((gesture (seat-gesture seat)))
+    (and (pending-switch-p gesture) gesture)))
 
-(defun (setf seat-span) (span seat)
-  "Make SPAN the span SEAT is making, replacing any; NIL ends it. Return SPAN."
-  (setf (seat-%span seat) span))
+(defun seat-span (seat)
+  "The span SEAT is making with its selection, or NIL, as when SEAT is NIL."
+  (let ((gesture (and seat (seat-gesture seat))))
+    (and (seat-span-p gesture) gesture)))
 
 (defun seat-stored-history (seat)
   "SEAT's stored focus history, ignoring a pending switch; NIL when SEAT is
@@ -104,11 +103,9 @@ FORGET-SENT-FOCUS, so SEND-FOCUS sends it even when it is unchanged."
   (forget-sent-focus seat))
 
 (defun user-focus (seat cell window)
-  "Focus WINDOW for SEAT in CELL as the user chose it directly: discard SEAT's
-pending switch first, if it has one, without committing it (DEC-132), and end a
-selection span being made, so a gesture dies with the choice that replaces it;
+  "Focus WINDOW for SEAT in CELL as the user chose it directly: END-GESTURE,
 then TAKE-FOCUS."
-  (when (or (seat-switch seat) (seat-span seat)) (leave-mode seat))
+  (end-gesture seat)
   (take-focus seat cell window))
 
 (defun click-focus (seat window)
@@ -184,18 +181,18 @@ included, and from each pending switch. A seat whose focus went falls back to
 the next window of its own history in that cell."
   (dolist (seat (wm-seats wm))
     (setf (seat-%focus-history seat)
-          (history-drop (seat-%focus-history seat) predicate)
-          (seat-switch seat)
-          (and (seat-switch seat) (switch-drop (seat-switch seat) predicate)))))
+          (history-drop (seat-%focus-history seat) predicate))
+    (when (seat-switch seat)
+      (setf (seat-gesture seat) (switch-drop (seat-switch seat) predicate)))))
 
 (defun mark-seat-removed (seat)
-  "Record that river removed SEAT: no keymap, no pending switch, no drag and no
+  "Record that river removed SEAT: no keymap, no gesture, no drag and no
 press on a strip still to act on. The drag slot goes with the seat it would be
 ended on, so no op_end is sent (DEC-120). Reconcile destroys its bindings and
 REAP-REMOVED-SEATS its proxy (DEC-007)."
   (setf (seat-removed-p seat) t
         (seat-keymap seat) nil
-        (seat-switch seat) nil
+        (seat-gesture seat) nil
         (seat-drag seat) nil
         (seat-shell-interaction seat) nil))
 

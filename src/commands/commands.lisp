@@ -267,15 +267,15 @@ focused window."
 (defun focus-sibling (direction)
   "Focus the DIRECTION sibling of the current seat's selected item and select
 it. Nothing without a focus, at the root, or for an only child. Nothing while a
-float has the focus: that test comes before a pending switch is discarded,
-which otherwise goes first, uncommitted, as CLICK-FOCUS discards one.
+float has the focus: that test comes before END-GESTURE, which otherwise goes
+first, as for CLICK-FOCUS.
 SIBLING-STEP holds every decision."
   (unless (float-focused-p)
     (let ((seat (current-seat)))
       (when seat
         (let* ((cell (presented-cell))
                (tree (cell-tree cell)))
-          (when (seat-switch seat) (leave-mode seat))   ; no commit (DEC-132)
+          (end-gesture seat)
           (multiple-value-bind (sibling window)
               (sibling-step (seat-selection seat) tree (seat-focus seat cell)
                             (seat-stored-history seat) (seat-focus-history seat cell)
@@ -619,13 +619,13 @@ root. A float's box moves SIDE instead of an item among its siblings."
                       "Hint that the next new window goes on SIDE of the focused one."
   (split side))
 
-;;; The selection span: a run of an item's siblings, grouped by a rule key.
+;;; The selection span: a run of an item's siblings, grouped under a rule.
 
 (defun current-span ()
   "The span the current seat is making, or NIL."
   (seat-span (current-seat)))
 
-(defcommand start-selection ()
+(defcommand start-span ()
   "Stand a span at the selection, one item wide, and enter its mode: the arrows
 move the span's far end among that item's siblings, a rule key groups the run,
 and space, Escape or Ctrl+g leave. Without a selection the span stands at the
@@ -639,17 +639,14 @@ without a focus, or where the item is the root, which has no siblings."
         (let ((span (span-of (seat-selection seat) (cell-tree cell)
                              (seat-focus seat cell) (seat-stored-history seat))))
           (when span
-            ;; the mode first: entering one leaves the mode already up, which
-            ;; ends the span it was making
-            (enter-mode seat 'selection-mode)
-            (setf (seat-span seat) span)))))))
+            (enter-mode seat 'selection-mode span)))))))
 
 (defun step-span (direction)
   "Move the current seat's span one sibling DIRECTION (:next or :previous) in the
 current cell's tree."
   (let ((span (current-span)))
     (when span
-      (setf (seat-span (current-seat))
+      (setf (seat-gesture (current-seat))
             (span-extended span (cell-tree (presented-cell)) direction)))))
 
 (defcommand span-forward ()
@@ -663,34 +660,18 @@ mode. Stops where the container ends: a span does not wrap."
 mode. Stops where the container ends: a span does not wrap."
   (step-span :previous))
 
-(defun commit-span (rule)
-  "Group the span's run under RULE in the current cell, select the new container
-and leave the mode. A run of fewer than two items changes nothing, and a run
-already grouped under RULE in its own container leaves the tree as it is."
-  (let ((seat (current-seat))
-        (span (current-span)))
-    (when span
-      (edit-through-seat-selection
-       (lambda (selection tree focus history)
-         (multiple-value-bind (new-tree kept)
-             (span-grouped span tree focus history rule)
-           (values new-tree (or kept selection) nil))))
-      (leave-mode seat))))
-
-(defmacro define-span-commands (&body rules)
-  "Define SPAN-NAME for each RULE name in RULES: the modes' rule keys, each
-grouping the span's run under RULE. RULE names the container TYPE, a symbol of
-ORRERY.MODEL (src/model/builtin-rules.lisp), so the command is interned here, in
-ORRERY.COMMANDS, where the keymap looks for it."
-  `(progn
-     ,@(loop for rule in rules
-             for command = (intern (concatenate 'string "SPAN-" (string rule))
-                                   (find-package '#:orrery.commands))
-             collect `(defcommand ,command ()
-                          ,(format nil "Group the span's run into a ~(~A~) container,\nselect it and leave the mode." rule)
-                          (commit-span ',rule)))))
-
-(define-span-commands master-stack share-h share-v overlay tabbed accordion)
+(defun group-span (rule)
+  "Group the span's run in a new container of RULE, select it and leave the mode.
+A run of fewer than two items changes nothing, and a run already grouped under
+RULE in its own container leaves the tree as it is. A root-only rule is refused,
+with a warning, and the span stays."
+  (when (and (current-span) (not (root-only-refused-p rule nil)))
+    (edit-through-seat-selection
+     (lambda (selection tree focus history)
+       (multiple-value-bind (new-tree kept)
+           (span-grouped (current-span) tree focus history rule)
+         (values new-tree (or kept selection) nil))))
+    (leave-mode (current-seat))))
 
 (define-side-commands group (side)
                       "Group the focused window with its neighbour on SIDE."
@@ -1097,12 +1078,12 @@ contain 1-16 strings. Each payload and resulting record has at most
 (defkeymap (selection-mode :exit :sticky)
   ("space" leave-keymap)
   ;; one letter per rule that is not root-only
-  ("m" span-master-stack)
-  ("h" span-share-h)
-  ("v" span-share-v)
-  ("o" span-overlay)
-  ("t" span-tabbed)
-  ("a" span-accordion)
+  ("m" (lambda () (group-span 'master-stack)))
+  ("h" (lambda () (group-span 'share-h)))
+  ("v" (lambda () (group-span 'share-v)))
+  ("o" (lambda () (group-span 'overlay)))
+  ("t" (lambda () (group-span 'tabbed)))
+  ("a" (lambda () (group-span 'accordion)))
   ("Right" span-forward)
   ("Down" span-forward)
   ("Left" span-backward)
@@ -1125,7 +1106,7 @@ contain 1-16 strings. Each payload and resulting record has at most
 
   ("Super+s" split-mode)
   ("Super+g" group-mode)
-  ("Super+slash" start-selection)
+  ("Super+slash" start-span)
   ("Super+r" resize-mode)
   ("Super+o" shape-mode)
   ("Super+z" promote)

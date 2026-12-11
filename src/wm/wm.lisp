@@ -630,27 +630,30 @@ nothing."
 
 ;;; Render sequence: rendering state.
 
+(defun outlined-items (seat tree focus)
+  "The items of TREE outlined for SEAT, whose focus is FOCUS: the run of the span
+it is making, else the container its selection stands for, if either."
+  (let ((span (seat-span seat))
+        (history (seat-stored-history seat)))
+    (or (and span (span-items span tree focus history))
+        (let ((container (outlined-container (seat-selection seat) tree focus
+                                             history)))
+          (and container (list container))))))
+
 (defun wm-desired-chrome (wm)
   "The chrome the current cell's stored plan asks for: for the primary seat its
-focus rings and the outline of what it is working on — its selection (DEC-008,
-DEC-081), or, while it makes a selection span, a box round each member of the run
-in the selection's place; the outlines of the running swap drag, whichever seat
-holds it; and strips whose press carries the cell they were drawn from. A span
-stands against the plan's tree, as the selection does, so an edit the plan has
-not caught up with draws neither."
+focus rings and the outline of what it has selected (DEC-008, DEC-081); the
+outlines of the running swap drag, whichever seat holds it; and strips whose
+press carries the cell they were drawn from. The outline is read against the
+plan's tree, so an edit the plan has not caught up with draws none."
   (let* ((cell (presented-cell wm))
          (plan (cell-plan cell))
          (seat (primary-seat wm))
-         (focused (seat-focus seat cell))
-         (span (seat-span seat))
-         (items (and span (span-items span (plan-tree plan) focused
-                                      (seat-stored-history seat)))))
+         (focused (seat-focus seat cell)))
     (desired-chrome plan #'window-size #'window-label focused
-                    (outlined-container (seat-selection seat) (plan-tree plan)
-                                        focused (seat-stored-history seat))
+                    (outlined-items seat (plan-tree plan) focused)
                     :cell cell
-                    :drag (running-swap-drag wm)
-                    :span-items items)))
+                    :drag (running-swap-drag wm))))
 
 (defun live-windows (wm)
   "WM's windows that river has as live: adopted and not yet closed. A window

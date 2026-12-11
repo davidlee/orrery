@@ -31,7 +31,7 @@ sibling order."
 
 (defun started (wm &optional (seat (wm-seat wm)))
   "WM after SEAT starts a span in it."
-  (run-command-as wm seat #'start-selection)
+  (run-command-as wm seat #'start-span)
   wm)
 
 ;;; Starting
@@ -122,7 +122,7 @@ sibling order."
          (selection (seat-selection seat)))
     (is (eq 'selection-mode (seat-keymap seat)) "fixture: the span started")
     (is (equal '((share-v () b c)) (span-windows wm)) "fixture: a run of one")
-    (run-command wm #'span-master-stack)
+    (run-command wm #'group-span 'master-stack)
     (is (equal *sibling-form* (cell-form wm)) "nothing grouped")
     (is (eq selection (seat-selection seat)) "the selection it had, kept")
     (is (eq '*root-keymap* (seat-keymap seat)) "and the mode still leaves")))
@@ -130,14 +130,14 @@ sibling order."
 (test a-commit-of-a-run-groups-it-under-the-rule-key
   (let ((wm (started (history-wm *sibling-form* 'a))))
     (run-command wm #'span-forward)
-    (run-command wm #'span-share-v)
+    (run-command wm #'group-span 'share-v)
     (is (equal '(share-h () ((share-v () a (share-v () b c)) 2) d) (cell-form wm))
         "the run, the folded container included, under the rule key")))
 
 (test a-commit-of-a-partial-run-under-the-containers-own-rule-nests
   (let ((wm (started (history-wm '(share-h () a (share-v () b c d) e) 'b))))
     (run-command wm #'span-forward)     ; b and c, two of the share-v container's three
-    (run-command wm #'span-share-v)
+    (run-command wm #'group-span 'share-v)
     (is (equal '(share-h () a (share-v () ((share-v () b c) 2) d) e) (cell-form wm)))))
 
 (test a-commit-handles-ide-007s-case-with-the-focus-and-outline-where-it-promised
@@ -147,7 +147,7 @@ sibling order."
          (seat (wm-seat wm))
          (cell (presented-cell wm)))
     (run-command wm #'span-forward)
-    (run-command wm #'span-share-v)
+    (run-command wm #'group-span 'share-v)
     (let ((tree (cell-tree cell)))
       (is (equal '(accordion () ((share-v () a (tabbed () b c)) 2) d)
                  (tree-form tree)))
@@ -164,13 +164,20 @@ sibling order."
   (let* ((wm (started (history-wm *tabbed-form* 'a)))
          (seat (wm-seat wm)))
     (run-command wm #'span-forward)     ; a and b, both in the tab group
-    (run-command wm #'span-share-v)
+    (run-command wm #'group-span 'share-v)
     (let* ((tree (cell-tree (presented-cell wm)))
            (group (selected-container wm)))
       (is (equal '(share-h () (tabbed () ((share-v () a b) 2)) d) (tree-form tree)))
       (is (eq 'share-v (container-rule group)) "the new share-v")
       (is (eq (second (lineage tree 'a)) group) "level 1, not the tabbed at level 2")
       (is (null (seat-span seat))))))
+
+(test a-root-only-rule-is-refused-and-the-span-stays
+  (let ((wm (started (history-wm *sibling-form* 'a))))
+    (run-command wm #'span-forward)
+    (is (= 1 (length (command-warnings wm #'group-span 'run-h))))
+    (is (equal *sibling-form* (cell-form wm)) "nothing grouped")
+    (is (equal '(a (share-v () b c)) (span-windows wm)) "another rule may follow")))
 
 ;;; Ending
 
@@ -184,8 +191,22 @@ sibling order."
     (user-focus seat cell 'd)
     (is (null (seat-span seat)))
     (is (eq '*root-keymap* (seat-keymap seat)))
-    (run-command wm #'span-share-v)
+    (run-command wm #'group-span 'share-v)
     (is (equal *sibling-form* (cell-form wm)) "and its keys no longer reach it")))
+
+(test focusing-a-sibling-ends-the-span-and-returns-to-root
+  (let* ((wm (started (history-wm *sibling-form* 'a)))
+         (seat (wm-seat wm)))
+    (run-command wm #'focus-next-sibling)
+    (is (null (seat-span seat)))
+    (is (eq '*root-keymap* (seat-keymap seat)))))
+
+(test a-context-switch-ends-the-span-and-returns-to-root
+  (let* ((wm (started (history-wm *sibling-form* 'a)))
+         (seat (wm-seat wm)))
+    (orrery.wm::enter-context wm (current-context wm))
+    (is (null (seat-span seat)))
+    (is (eq '*root-keymap* (seat-keymap seat)))))
 
 (test entering-another-mode-over-a-span-leaves-it-first
   (let* ((wm (started (history-wm *sibling-form* 'a)))
@@ -194,10 +215,10 @@ sibling order."
     (is (eq '*test-sticky-keymap* (seat-keymap seat)) "the new mode is up")
     (is (null (seat-span seat)) "and the span went with the old one")))
 
-(test starting-a-span-over-a-span-restarts-it-at-the-selection
+(test starting-a-span-over-a-span-restarts-it-at-the-focus
   (let* ((wm (started (history-wm *sibling-form* 'a)))
          (seat (wm-seat wm)))
     (run-command wm #'span-forward)
-    (run-command wm #'start-selection)
+    (run-command wm #'start-span)
     (is (equal '(a) (span-windows wm)))
     (is (eq 'selection-mode (seat-keymap seat)))))

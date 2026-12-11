@@ -277,7 +277,7 @@ pending SWITCH."
           (seat-known seat) known
           (seat-modifiers seat) modifiers
           (seat-watched seat) watched
-          (seat-switch seat) switch)
+          (seat-gesture seat) switch)
     seat))
 
 (defun candidate-window (seat)
@@ -592,7 +592,7 @@ work, NIL when the key had none."
            (seat (make-seat proxy))
            (wm (make-test-wm :seats (list seat))))
       (setf (seat-keymap seat) '*test-release-keymap*
-            (seat-switch seat) (switch-over '(a b c)))
+            (seat-gesture seat) (switch-over '(a b c)))
       (let ((*wm* wm))
         (rwm:river-seat-v1-removed proxy))
       (is (seat-removed-p seat))
@@ -647,7 +647,7 @@ work, NIL when the key had none."
       ;; one stored history, (a b c y x): two cells' occurrences, interleaved
       (focus-in-order seat :cell-b '(x y))
       (focus-in-order seat :cell-a '(c b a))
-      (setf (seat-switch seat) (start-switch (history-in (seat-history seat) :cell-a)))
+      (setf (seat-gesture seat) (start-switch (history-in (seat-history seat) :cell-a)))
       (step-switch seat :next)
       (is (eq 'c (seat-focus seat :cell-a)) "the candidate is the pending focus")
       (leave-mode seat :commit t)
@@ -780,7 +780,7 @@ seat is back at root with the previous window stored first."
         (is (not (fresh-visible-p wm 'b)))
         ;; a pending switch makes b the candidate: focus and the fresh plan follow
         (setf (seat-keymap seat) '*test-keymap*
-              (seat-switch seat) (start-switch (history-in (seat-history seat) cell)))
+              (seat-gesture seat) (start-switch (history-in (seat-history seat) cell)))
         (is (eq 'b (seat-focus seat cell)))
         (is (placement-visible-p (plan-placement (fresh-plan wm) 'b)))
         (is (not (fresh-visible-p wm 'a)))
@@ -800,7 +800,7 @@ seat is back at root with the previous window stored first."
              (cell (presented-cell wm)))
         (focus-in-order secondary cell '(b a))
         (setf (seat-keymap secondary) '*test-keymap*
-              (seat-switch secondary) (start-switch (history-in (seat-history secondary)
+              (seat-gesture secondary) (start-switch (history-in (seat-history secondary)
                                                                 cell)))
         (is (eq 'b (seat-focus secondary cell)))
         (is (eq 'a (seat-focus primary cell)))
@@ -1402,7 +1402,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
          (seat (first (wm-seats wm))))
     (when switch
       (setf (seat-keymap seat) '*test-release-keymap*
-            (seat-switch seat) (switch-over (mapcar (lambda (name) (window-in wm name))
+            (seat-gesture seat) (switch-over (mapcar (lambda (name) (window-in wm name))
                                                     '(c b a))
                                             (presented-cell wm))))
     (focus-sent wm)

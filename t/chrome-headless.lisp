@@ -818,7 +818,7 @@ render sequence is synced and every unmapping emit is a null attach."
 
 (defun selection-keys ()
   "The keys of the four selection outline strips."
-  (loop for edge in '(:top :bottom :left :right) collect (list :selection edge)))
+  (loop for edge in '(:top :bottom :left :right) collect (list :selection 0 edge)))
 
 (defun shell-surface-given-p (surface entries)
   "True when ENTRIES give the wl_surface SURFACE a shell surface (get_shell_surface)."
@@ -870,7 +870,7 @@ bracket (the last render raised the bar, then the strips)."
 (test selection-outline-reaches-river
   "Steps 1 and 2 of the selection outline's headless check (SL-008 PHASE-04
 EX-4). With b focused, select-parent selects the tabbed container: the live
-table gains the four (:selection edge) keys, each strip has a shell surface and
+table gains the four (:selection index edge) keys, each strip has a shell surface and
 an empty input region, and its place_top follows the bar's in the render's
 request record. Focusing c drops the selection: the keys leave the live table
 and each strip is unmapped by a null attach; the rings follow the picture,

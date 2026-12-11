@@ -10,12 +10,12 @@
 ;;;; cursor, in sibling order, so the step is one sibling of the cursor and a
 ;;;; cursor on the anchor is a run of one. The span's identity guard is the
 ;;;; selection's own (SELECTION-APPLIES-P): one guard, no second copy of it, and
-;;;; any edit to the tree ends the span.
+;;;; any edit to the tree voids the span.
 
 (in-package #:orrery.model)
 
 (defstruct (seat-span (:constructor make-seat-span (selection cursor))
-                      (:copier nil) (:predicate nil))
+                      (:copier nil))
   "A span: SELECTION, the seat selection it was made from, and CURSOR, the item
 at its far end. Immutable; read only in this file."
   (selection nil :read-only t)
@@ -26,10 +26,7 @@ at its far end. Immutable; read only in this file."
 (defun run-between (tree a b)
   "The children of the container holding both A and B in TREE, from one to the
 other in that order; nil when they share no container."
-  (let* ((lineage (lineage tree a))
-         (children (and lineage (second lineage)
-                        (container-children (second lineage))))
-         (items (mapcar #'child-item children))
+  (let* ((items (mapcar #'child-item (sibling-children tree a)))
          (from (position a items :test #'eq))
          (to (position b items :test #'eq)))
     (when (and from to)
@@ -51,16 +48,12 @@ selection no longer applies, or the item stands for no run of siblings."
 ;;; The stand
 
 (defun span-of (selection tree focus history)
-  "The span to stand on SELECTION in TREE, given FOCUS and HISTORY: on the item
-SELECTION stands for, or, when SELECTION no longer applies, on FOCUS. Nil when
-nothing stands — no focus, an item neither names, or an item that is the root,
-which has no siblings to run among."
-  (let* ((stand (if (selection-applies-p selection tree focus history)
-                    selection
-                    (and focus (selection-of focus tree focus history))))
-         (anchor (and stand (selected-item stand tree focus history)))
-         (span (and anchor (make-seat-span stand anchor))))
-    (and span (span-items span tree focus history) span)))
+  "The span to stand on the item SELECTION stands for in TREE, given FOCUS and
+HISTORY (SELECTED-ITEM): FOCUS once SELECTION no longer applies. Nil when there
+is no such item or it has no siblings to run among, as the root has none."
+  (let ((anchor (selected-item selection tree focus history)))
+    (when (sibling-children tree anchor)
+      (make-seat-span (selection-of anchor tree focus history) anchor))))
 
 ;;; The step
 
@@ -83,10 +76,10 @@ or the run is already grouped: nothing changed, and the caller keeps the
 selection it has."
   (let ((items (span-items span tree focus history)))
     (if (rest items)
-        (let* ((anchor (span-anchor span tree focus history))
-               (grouped (tree-group tree anchor items rule)))
+        (let* ((member (first items))   ; a run is contiguous: any member will do
+               (grouped (tree-group tree member items rule)))
           (values grouped
                   (unless (eq grouped tree)
-                    (selection-of (second (lineage grouped anchor)) grouped
+                    (selection-of (second (lineage grouped member)) grouped
                                   focus history))))
         (values tree nil))))

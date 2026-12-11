@@ -442,10 +442,15 @@ TREE holds none of them. A float is not in the tree, so it is skipped."
 1, else a new child. For CHILD re-entering elsewhere, or reset in place."
   (child-with child :weight 1))
 
+(defun sibling-children (tree item)
+  "The children of the container holding ITEM in TREE, ITEM's own among them;
+nil when ITEM is the root or absent."
+  (let ((parent (second (lineage tree item))))
+    (and parent (container-children parent))))
+
 (defun tree-child (tree window)
   "WINDOW's child in TREE, or nil when WINDOW is not in TREE."
-  (let ((parent (second (lineage tree window))))
-    (and parent (find-child (container-children parent) window))))
+  (find-child (sibling-children tree window) window))
 
 (defun group-children (children anchor-child member-children rule)
   "CHILDREN with their member ANCHOR-CHILD replaced by a child holding a
@@ -697,13 +702,11 @@ weights are reset, not redistributed. Focus is untouched."
   "The item DIRECTION (:next or :previous) of ITEM among its siblings in TREE,
 wrapping unless WRAP is nil; nil when ITEM is the root, absent, or an only
 child."
-  (let ((parent (second (lineage tree item))))
-    (when parent
-      (let ((children (container-children parent)))
-        (when (rest children)
-          (let ((sibling (neighbour children (find-child children item) direction
-                                    :wrap wrap)))
-            (and sibling (child-item sibling))))))))
+  (let ((children (sibling-children tree item)))
+    (when (rest children)
+      (let ((sibling (neighbour children (find-child children item) direction
+                                :wrap wrap)))
+        (and sibling (child-item sibling))))))
 
 (defun container-with-rule (container rule)
   "CONTAINER with RULE as its rule; CONTAINER itself when RULE is already it."

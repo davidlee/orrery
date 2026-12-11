@@ -164,6 +164,7 @@
                (:file "zoom")
                (:file "commands")
                (:file "span-commands")
+               (:file "span-chrome")
                (:file "attributes")
                (:file "restart-state")
                (:file "restore")

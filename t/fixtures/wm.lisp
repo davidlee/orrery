@@ -445,12 +445,12 @@ MAKE-TEST-WM."
       (edit-tree (presented-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
     wm))
 
-(defun outline-edges (wm)
-  "The edges of the (:selection edge) items WM's wm-desired-chrome asks for."
+(defun outline-strips (wm)
+  "The (index edge) of each (:selection index edge) item WM's wm-desired-chrome asks for."
   (loop for item in (run-command wm #'orrery.wm::wm-desired-chrome wm)
         for key = (chrome-item-key item)
         when (eq :selection (chrome-key-kind key))
-          collect (second key)))
+          collect (rest key)))
 
 (defun selected-container (wm &optional (seat (first (wm-seats wm))))
   "The container SEAT's selection, by default the first seat's, stands for in

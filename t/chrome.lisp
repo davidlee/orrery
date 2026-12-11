@@ -1395,12 +1395,12 @@ all the bar's own: nothing abuts it on its right")
          (size-of (reported-sizes plan))
          (root (container-entry-container (first (plan-containers plan))))
          (without (desired-chrome plan size-of #'title-of 'a nil))
-         (with (desired-chrome plan size-of #'title-of 'a root)))
+         (with (desired-chrome plan size-of #'title-of 'a (list root))))
     (is (= 4 (- (length with) (length without))))
     (is (equal (chrome-literal without)
                (chrome-literal (subseq with 0 (length without)))))
-    (is (equal '((:selection :top) (:selection :bottom) (:selection :left)
-                 (:selection :right))
+    (is (equal '((:selection 0 :top) (:selection 0 :bottom) (:selection 0 :left)
+                 (:selection 0 :right))
                (mapcar #'chrome-item-key (last with 4))))
     (is (equal '((:bar 1)) (mapcar #'chrome-item-key
                                    (chrome-of-kind :bar with))))
@@ -1424,41 +1424,37 @@ all the bar's own: nothing abuts it on its right")
 
 (defun outline-of (plan container)
   "The selection outline of CONTAINER in PLAN."
-  (orrery.model::selection-outline plan container))
-
-(test a-selection-key-is-of-the-selection-kind
-  (let ((key (orrery.model::selection-key :left)))
-    (is (equal '(:selection :left) key))
-    (is (eq :selection (chrome-key-kind key)))))
+  (orrery.model::selection-outline plan (placed-bars plan)
+                                   (and container (list container))))
 
 (test the-outline-is-four-strips-inside-the-entry-rect
   (let ((plan (outlined-plan)))
     (is-chrome
-     `(((:selection :top) (:screen 10 20) 100 3
+     `(((:selection 0 :top) (:screen 10 20) 100 3
         ((:fill 0 0 100 3 ,*outline-colour*)))
-       ((:selection :bottom) (:screen 10 77) 100 3
+       ((:selection 0 :bottom) (:screen 10 77) 100 3
         ((:fill 0 0 100 3 ,*outline-colour*)))
-       ((:selection :left) (:screen 10 23) 3 54
+       ((:selection 0 :left) (:screen 10 23) 3 54
         ((:fill 0 0 3 54 ,*outline-colour*)))
-       ((:selection :right) (:screen 107 23) 3 54
+       ((:selection 0 :right) (:screen 107 23) 3 54
         ((:fill 0 0 3 54 ,*outline-colour*))))
      (outline-of plan (the-container plan)))))
 
 (test a-different-width-moves-the-strips-in-step
   (let ((plan (outlined-plan :style (outline-style 1))))
-    (is (equal '(((:selection :top) (:screen 10 20) 100 1)
-                 ((:selection :bottom) (:screen 10 79) 100 1)
-                 ((:selection :left) (:screen 10 21) 1 58)
-                 ((:selection :right) (:screen 109 21) 1 58))
+    (is (equal '(((:selection 0 :top) (:screen 10 20) 100 1)
+                 ((:selection 0 :bottom) (:screen 10 79) 100 1)
+                 ((:selection 0 :left) (:screen 10 21) 1 58)
+                 ((:selection 0 :right) (:screen 109 21) 1 58))
                (chrome-geometry (outline-of plan (the-container plan)))))))
 
 (test an-inset-rect-of-one-pixel-still-has-four-strips
   ;; (10 20 7 7) inset by 3 is (13 23 1 1): the smallest outline
   (let ((plan (outlined-plan :rect '(10 20 7 7))))
-    (is (equal '(((:selection :top) (:screen 10 20) 7 3)
-                 ((:selection :bottom) (:screen 10 24) 7 3)
-                 ((:selection :left) (:screen 10 23) 3 1)
-                 ((:selection :right) (:screen 14 23) 3 1))
+    (is (equal '(((:selection 0 :top) (:screen 10 20) 7 3)
+                 ((:selection 0 :bottom) (:screen 10 24) 7 3)
+                 ((:selection 0 :left) (:screen 10 23) 3 1)
+                 ((:selection 0 :right) (:screen 14 23) 3 1))
                (chrome-geometry (outline-of plan (the-container plan)))))))
 
 (test no-outline-for-no-container
@@ -1498,47 +1494,6 @@ all the bar's own: nothing abuts it on its right")
     (is (= 4 (length items)))
     (is (every (lambda (item) (null (chrome-item-picture item))) items))))
 
-;;; The seat's span in a WM (SL-028): its boxes stand where the selection
-;;; outline would, so the two are never drawn at once.
-
-(defun span-keys-of (chrome)
-  "The (:span index edge) keys in CHROME, in chrome order."
-  (loop for item in chrome
-        for key = (chrome-item-key item)
-        when (eq :span (chrome-key-kind key))
-          collect key))
-
-(defun span-keys (wm)
-  "The keys of the (:span index edge) items WM's wm-desired-chrome asks for."
-  (span-keys-of (run-command wm #'orrery.wm::wm-desired-chrome wm)))
-
-(defun span-style-plan (form &key (history '(a)))
-  "The barred plan of FORM under a style whose selection outline is 2px wide:
-a style with no width draws no outline at all, so nothing could be spanned."
-  (barred-plan form :history history
-                    :style (barred-style :selection-width 2
-                                         :selection-colour *outline-colour*)))
-
-(test a-seats-span-draws-a-box-per-member-in-place-of-the-outline
-  (let* ((wm (outline-wm))
-         (seat (wm-seat wm)))
-    (run-command-as wm seat #'start-selection)   ; a run of one, on c
-    (run-command-as wm seat #'span-backward)     ; b and c
-    (is (equal '((:span 0 :top) (:span 0 :bottom) (:span 0 :left) (:span 0 :right)
-                 (:span 1 :top) (:span 1 :bottom) (:span 1 :left) (:span 1 :right))
-               (span-keys wm))
-        "four strips around each of the run's two members")
-    (is (null (outline-edges wm)) "and the selection outline is not drawn")))
-
-(test a-span-drawn-against-a-stale-plan-draws-nothing
-  ;; the span reads the plan's tree, as the selection does, so an edit the plan
-  ;; has not caught up with draws neither
-  (let* ((wm (outline-wm :stale t))
-         (seat (wm-seat wm)))
-    (run-command-as wm seat #'start-selection)
-    (is (null (span-keys wm)))
-    (is (null (outline-edges wm)))))
-
 ;;; The stale plan: unedited subtrees are shared between trees, so only
 ;;; PLAN-TREE through OUTLINED-CONTAINER voids a selection made in another tree.
 
@@ -1562,50 +1517,6 @@ a style with no width draws no outline at all, so nothing could be spanned."
                plan (outlined-container (raise-selection nil tree-0 'w history)
                                         (plan-tree plan) 'w history))))
         "made in tree-0, it outlines the container")))
-
-;;; The span's outline (SL-028): the selection being made, drawn as one box per
-;;; member of the run rather than one box around the run, which would claim the
-;;; area between them.
-
-(defun span-outline-of (plan rects)
-  "The span outline of PLAN around RECTS."
-  (orrery.model::span-outline plan (mapcar (lambda (box) (apply #'rect box)) rects)))
-
-(test a-span-key-is-of-the-span-kind
-  (let ((key (orrery.model::span-key 1 :top)))
-    (is (equal '(:span 1 :top) key))
-    (is (eq :span (chrome-key-kind key)))))
-
-(test a-span-outline-frames-each-member-in-a-box-of-its-own
-  (let ((items (span-outline-of (outlined-plan) '((10 20 40 60) (50 20 60 60)))))
-    (is (= 8 (length items)) "four strips for each member")
-    (is (equal '((:span 0 :top) (:span 0 :bottom) (:span 0 :left) (:span 0 :right)
-                 (:span 1 :top) (:span 1 :bottom) (:span 1 :left) (:span 1 :right))
-               (mapcar #'chrome-item-key items)))
-    (is (equal '((:screen 10 20) (:screen 10 77) (:screen 10 23) (:screen 47 23))
-               (mapcar #'chrome-item-origin (subseq items 0 4)))
-        "each box runs inside its own member's rect")))
-
-(test a-span-member-with-no-room-for-a-stroke-draws-no-box
-  (is (null (span-outline-of (outlined-plan) '((10 20 6 60))))))
-
-(test a-span-draws-nothing-without-a-style
-  (is (null (span-outline-of (outlined-plan :style nil) '((10 20 40 60))))))
-
-(test desired-chrome-draws-the-span-in-place-of-the-selection-outline
-  (let* ((plan (span-style-plan *fold-beside-an-open-child* :history '(c)))
-         (size-of (reported-sizes plan))
-         (selection (desired-chrome plan size-of #'title-of 'a
-                                    (container-entry-container
-                                     (first (plan-containers plan)))))
-         (span (desired-chrome plan size-of #'title-of 'a nil
-                               :span-items (list 'a 'c))))
-    (is (= 4 (count :selection (mapcar (lambda (item)
-                                         (chrome-key-kind (chrome-item-key item)))
-                                       selection))))
-    (is (null (chrome-of-kind :selection span)))
-    (is (= 8 (length (chrome-of-kind :span span)))
-        "a's item and the folded tab group's strip, four strips each")))
 
 ;;; visible-entries and plan-tree
 
@@ -2323,64 +2234,6 @@ lists, that concern a tab bar."
     (is (not (eq (first before) (first after))))
     (is (null (chrome-operations before after)))))
 
-;;; A span's boxes (SL-028): one box round each member of the run, in the
-;;; selection's place, each resolved the way the picture resolves it.
-
-(defun span-chrome (plan items &key focused)
-  "The desired chrome of PLAN with FOCUSED focused and ITEMS, a run of members,
-standing in the selection's place."
-  (desired-chrome plan (reported-sizes plan) #'title-of focused nil
-                  :span-items items))
-
-(defun shown-box (plan bars item)
-  "The box (x y width height) ITEM shows as in PLAN's picture, or nil."
-  (let ((rect (orrery.model::shown-item-rect plan bars item)))
-    (and rect (orrery.model::rect-box rect))))
-
-(defun tabs-of (plan)
-  "The tab group of PLAN's accordion witness, a container folded to a strip."
-  (child-item (second (container-children (plan-tree plan)))))
-
-(test a-span-draws-one-box-per-member-in-the-selections-place
-  (let* ((plan (span-style-plan *fold-beside-an-open-child*))
-         (keys (span-keys-of (span-chrome plan (list 'a (tabs-of plan))))))
-    (is (equal '((:span 0 :top) (:span 0 :bottom) (:span 0 :left) (:span 0 :right)
-                 (:span 1 :top) (:span 1 :bottom) (:span 1 :left) (:span 1 :right))
-               keys)
-        "two boxes, the member's edge order inside each, not one box round both")))
-
-(test a-container-member-shows-as-one-box-round-it-not-as-its-windows
-  (let* ((plan (span-style-plan '(share-h () a (share-v () b c)) :history '(b)))
-         (bars (placed-bars plan))
-         (container (child-item (second (container-children (plan-tree plan)))))
-         (box (shown-box plan bars container)))
-    (is (equal (orrery.model::rect-box
-                (orrery.model::container-outline-rect plan container))
-               box)
-        "the container's own rect, which is what the picture shows")
-    (is (not (equal box (shown-box plan bars 'b)))
-        "not a box round the first of its windows")))
-
-(test a-folded-container-member-shows-as-its-strip
-  (let* ((plan (span-style-plan *fold-beside-an-open-child*))
-         (bars (placed-bars plan))
-         (tabs (tabs-of plan))
-         (folds (orrery.model::folded-container-rects plan bars)))
-    (is (equal (orrery.model::rect-box (cdr (first folds))) (shown-box plan bars tabs))
-        "the strip that stands for it, which is what the picture shows")))
-
-(test a-member-the-picture-does-not-show-takes-no-box
-  (let* ((plan (span-style-plan *fold-beside-an-open-child*))
-         (bars (placed-bars plan))
-         (tabs (tabs-of plan))
-         (folds (orrery.model::folded-container-rects plan bars))
-         (buried (find-if-not (lambda (window) (assoc window folds))
-                              (tree-windows tabs))))
-    (is (null (shown-box plan bars buried)) "fixture: a tab the fold does not stand by")
-    (is (equal '((:span 0 :top) (:span 0 :bottom) (:span 0 :left) (:span 0 :right))
-               (span-keys-of (span-chrome plan (list 'a buried))))
-        "the one member that shows is the one boxed")))
-
 ;;; The primary seat's selection outline in a WM (SL-008, DEC-077, DEC-081).
 ;;; wm-desired-chrome reads the cell's stored plan and draws the primary seat's
 ;;; selected container resolved in the plan's tree.
@@ -2388,26 +2241,26 @@ standing in the selection's place."
 (test the-primary-seats-container-selection-draws-four-outline-strips
   (let ((wm (outline-wm)))
     (run-command-as wm (first (wm-seats wm)) #'select-parent)
-    (is (equal '(:top :bottom :left :right) (outline-edges wm)))))
+    (is (equal '((0 :top) (0 :bottom) (0 :left) (0 :right)) (outline-strips wm)))))
 
 (test a-non-primary-seats-selection-draws-no-outline
   (let* ((other (make-seat :other))
          (wm (outline-wm :seats (list (make-seat :primary) other))))
     (focus-in-order other (presented-cell wm) '(c))
     (run-command-as wm other #'select-parent)
-    (is (null (outline-edges wm)))))
+    (is (null (outline-strips wm)))))
 
 (test no-selection-and-level-zero-draw-no-outline
   (let ((wm (outline-wm)))
-    (is (null (outline-edges wm)) "no selection")
+    (is (null (outline-strips wm)) "no selection")
     (run-command-as wm (first (wm-seats wm)) #'select-parent)
     (run-command-as wm (first (wm-seats wm)) #'select-child)
-    (is (null (outline-edges wm)) "level 0 after select-child")))
+    (is (null (outline-strips wm)) "level 0 after select-child")))
 
 (test a-tree-edited-after-the-plan-draws-no-outline
   (let ((wm (outline-wm :stale t)))
     (run-command-as wm (first (wm-seats wm)) #'select-parent)
-    (is (null (outline-edges wm)))))
+    (is (null (outline-strips wm)))))
 
 ;;; The shared outline and the swap outlines (SL-012 PHASE-07). RECT-OUTLINE
 ;;; draws a frame of the stroke it can afford inside a tile rect, so a tile too
@@ -2506,7 +2359,8 @@ X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
   (let* ((drag (swap-drag-at '(700 . 300) :style (outline-style)))
          (plan (drag-plan drag))
          (root (container-entry-container (first (plan-containers plan))))
-         (items (desired-chrome plan (reported-sizes plan) #'title-of nil root :drag drag)))
+         (items (desired-chrome plan (reported-sizes plan) #'title-of nil (list root)
+                               :drag drag)))
     (is (equal '(:selection :selection :selection :selection
                  :grabbed :grabbed :grabbed :grabbed :target :target :target :target)
                (mapcar (lambda (item)
@@ -2514,7 +2368,7 @@ X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
                            (if (eq :swap (chrome-key-kind key)) (second key) :selection)))
                        items)))
     (is (equal (chrome-literal (desired-chrome plan (reported-sizes plan) #'title-of
-                                               nil root))
+                                               nil (list root)))
                (chrome-literal (subseq items 0 4)))
         "the swap outlines follow the rest unchanged")))
 
@@ -2522,7 +2376,8 @@ X Y WIDTH HEIGHT as chrome item forms, at stroke +SWAP-OUTLINE-WIDTH+."
   (let* ((drag (swap-drag-at '(700 . 300) :style (outline-style 0)))
          (plan (drag-plan drag))
          (root (container-entry-container (first (plan-containers plan))))
-         (items (desired-chrome plan (reported-sizes plan) #'title-of nil root :drag drag)))
+         (items (desired-chrome plan (reported-sizes plan) #'title-of nil (list root)
+                               :drag drag)))
     (is-chrome (append (swap-frame :grabbed 0 0 500 600)
                        (swap-frame :target 500 0 500 600))
                items)))
@@ -2539,7 +2394,7 @@ selected, with MARKS (a's) given to a; of the shown plan when SHOWN-P."
                             :style (chrome-test-style)))
          (plan (if shown-p (show-zoom rule #'no-requests *output-rect*) rule)))
     (desired-chrome plan (reported-sizes plan) #'title-of 'a
-                    (the-container plan))))
+                    (list (the-container plan)))))
 
 (defun ring-edges-of (window items)
   "The edges of the ring strips of WINDOW among ITEMS."
@@ -2598,7 +2453,7 @@ any other on the screen."
                     focused))
 
 (defparameter *all-chrome-keys*
-  '((:ring a :top) (:shadow c 0 :right) (:bar 7) (:selection :top) (:selection :left)
+  '((:ring a :top) (:shadow c 0 :right) (:bar 7) (:selection 0 :top) (:selection 0 :left)
     (:swap :grabbed :top) (:swap :target :top))
   "Chrome of every kind, in DESIRED-CHROME's order: rings, shadows, bars, the
 selection outline, the swap outlines.")
@@ -2606,23 +2461,15 @@ selection outline, the swap outlines.")
 (test with-a-tile-focused-it-is-raised-then-the-bars-the-rings-the-floats-and-the-outlines
   (is (equal '((:top a) (:raise-chrome (:bar 7)) (:raise-chrome (:ring a :top))
                (:top c) (:top d)
-               (:raise-chrome (:selection :top)) (:raise-chrome (:selection :left))
+               (:raise-chrome (:selection 0 :top)) (:raise-chrome (:selection 0 :left))
                (:raise-chrome (:swap :grabbed :top))
                (:raise-chrome (:swap :target :top)))
              (raised (floats-over-tiles) *all-chrome-keys* 'a))))
 
-(test a-spans-boxes-are-raised-with-the-selection-outline
-  ;; a span is the selection being made, so its boxes go above the bars and
-  ;; rings that would otherwise cover them — a bar-less gutter and a flush edge
-  ;; would hide every one
-  (is (equal '((:raise-chrome (:bar 7)) (:top c) (:top d)
-               (:raise-chrome (:span 0 :top)))
-             (raised (floats-over-tiles) '((:bar 7) (:span 0 :top)) nil))))
-
 (test with-a-float-focused-no-tile-is-raised-and-the-float-is-raised-last-of-the-windows
-  (let ((operations (raised (floats-over-tiles) '((:bar 7) (:selection :top)) 'd)))
+  (let ((operations (raised (floats-over-tiles) '((:bar 7) (:selection 0 :top)) 'd)))
     (is (equal '((:raise-chrome (:bar 7)) (:top c) (:top d)
-                 (:raise-chrome (:selection :top)))
+                 (:raise-chrome (:selection 0 :top)))
                operations))
     (is (equal '(:top d) (car (last (remove :raise-chrome operations :key #'first))))
         "the focused float is not the last window raised")
@@ -2669,9 +2516,9 @@ selection outline, the swap outlines.")
   ;; and the front client must still cover the rear ring.
   (is (equal '((:top a) (:raise-chrome (:ring c :top)) (:raise-chrome (:ring c :right))
                (:top c) (:raise-chrome (:ring d :top)) (:top d)
-               (:raise-chrome (:selection :top)))
+               (:raise-chrome (:selection 0 :top)))
              (raised (floats-over-tiles)
-                     '((:ring c :top) (:ring d :top) (:ring c :right) (:selection :top))
+                     '((:ring c :top) (:ring d :top) (:ring c :right) (:selection 0 :top))
                      'a)))
   (is (equal '((:raise-chrome (:ring d :top)) (:top d))
              (raised (floats-over-tiles :tiles '((c 2 2 5 5 :hidden) (d 4 4 5 5)))
@@ -2694,11 +2541,11 @@ selection outline, the swap outlines.")
   ;; made
   (is (equal '((:top b) (:raise-chrome (:bar 9)) (:raise-chrome (:bar 7))
                (:raise-chrome (:ring b :top))
-               (:raise-chrome (:selection :top)) (:raise-chrome (:selection :left))
+               (:raise-chrome (:selection 0 :top)) (:raise-chrome (:selection 0 :left))
                (:raise-chrome (:swap :grabbed :top)))
              (raised (floats-over-tiles :floating '())
-                     '((:ring b :top) (:bar 9) (:bar 7) (:selection :top)
-                       (:selection :left) (:swap :grabbed :top))
+                     '((:ring b :top) (:bar 9) (:bar 7) (:selection 0 :top)
+                       (:selection 0 :left) (:swap :grabbed :top))
                      'b))
       "the bars keep desired order, not their keys' order"))
 
@@ -2709,17 +2556,17 @@ selection outline, the swap outlines.")
                                :floating (floats-in-box (list 'f zoom :on)))))
 
 (test under-a-zoom-at-most-the-zoom-window-and-the-outlines-are-raised
-  (let ((outline '((:selection :top))))
-    (is (equal '((:top a) (:raise-chrome (:selection :top)))
+  (let ((outline '((:selection 0 :top))))
+    (is (equal '((:top a) (:raise-chrome (:selection 0 :top)))
                (raised (zoomed-plan :fullscreen) outline 'a))
         "a zoomed tile")
-    (is (equal '((:top f) (:raise-chrome (:selection :top)))
+    (is (equal '((:top f) (:raise-chrome (:selection 0 :top)))
                (raised (shown-float-plan :fullscreen) outline 'a))
         "a tile the float's zoom hides is not raised, though it is focused")
-    (is (equal '((:top f) (:raise-chrome (:selection :top)))
+    (is (equal '((:top f) (:raise-chrome (:selection 0 :top)))
                (raised (shown-float-plan :fullscreen) outline 'f))
         "a zoomed float, the only float shown")
-    (is (equal '((:top f) (:raise-chrome (:selection :top)))
+    (is (equal '((:top f) (:raise-chrome (:selection 0 :top)))
                (raised (shown-float-plan :maximized) outline 'f)))))
 
 (test render-operations-raises-nothing

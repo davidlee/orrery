@@ -1,9 +1,9 @@
 (in-package #:orrery.wm)
 
 ;;; Modes on seats: the effective keymap, the transitions between root and a
-;;; mode, and the pending switch's steps. A mode is a keymap symbol in the
+;;; mode, and the steps of the gesture a mode serves. A mode is a keymap symbol in the
 ;;; seat's KEYMAP slot (DEC-053); every way out goes through LEAVE-MODE, which
-;;; settles the pending switch (DEC-058). See design § Mode transitions.
+;;; ends the gesture (DEC-058). See design § Mode transitions.
 
 (defvar *cancel-keys* (list (parse-key "Escape") (parse-key "Ctrl+g"))
   "Keys and buttons injected into every mode that does not opt out; each leaves
@@ -24,39 +24,41 @@ removed."
           (t (empty-keymap)))))
 
 (defun leave-mode (seat &key commit)
-  "Return SEAT to root, ending any selection span it is making: a span is the
-gesture its mode serves, so the two die together. With COMMIT, store SEAT's full
-history with the pending switch's candidate raised, so no other cell's
-occurrences are lost (DEC-104), and forget what was sent, so the next SEND-FOCUS
-sends the focus: the switcher commit takes the keyboard back (DEC-129). Otherwise
-drop the pending switch. Does nothing at root or once removed."
+  "Return SEAT to root, ending the gesture its mode serves. With COMMIT, store
+SEAT's full history with the pending switch's candidate raised, so no other
+cell's occurrences are lost (DEC-104), and forget what was sent, so the next
+SEND-FOCUS sends the focus: the switcher commit takes the keyboard back
+(DEC-129). Does nothing at root or once removed."
   (when (seat-mode-keymap seat)
     (when commit
       (commit-switch seat)
       (forget-sent-focus seat))
     (setf (seat-keymap seat) '*root-keymap*
-          (seat-switch seat) nil
-          (seat-span seat) nil)))
+          (seat-gesture seat) nil)))
 
-(defun enter-mode (seat keymap-symbol &optional switch)
-  "Make KEYMAP-SYMBOL SEAT's mode. Signal an error, changing nothing, when
-KEYMAP-SYMBOL is not a symbol whose value is a keymap. A mode already up is left
-first, so every way out of a mode goes through LEAVE-MODE (DEC-058) and a span a
-mode was serving ends with it; SWITCH, when given, becomes the new mode's pending
-switch. Entering *ROOT-KEYMAP* is an exit: SEAT leaves its mode, discarding, and
-SWITCH is ignored. When the new mode exits on release of modifiers SEAT knows are
-up, leave at once, committing. Does nothing once SEAT is removed."
+(defun end-gesture (seat)
+  "Leave SEAT's mode when it serves a gesture, a pending switch or a span,
+discarding it uncommitted (DEC-132); leave any other mode up. For what the user
+does in place of finishing the gesture."
+  (when (seat-gesture seat)
+    (leave-mode seat)))
+
+(defun enter-mode (seat keymap-symbol &optional gesture)
+  "Make KEYMAP-SYMBOL SEAT's mode, serving GESTURE, a pending switch or a span,
+when given. Signal an error, changing nothing, when KEYMAP-SYMBOL is not a symbol
+whose value is a keymap. A mode already up is left first (DEC-058). Entering
+*ROOT-KEYMAP* is an exit: SEAT leaves its mode, discarding, and GESTURE is
+ignored. When the new mode exits on release of modifiers SEAT knows are up, leave
+at once, committing. Does nothing once SEAT is removed."
   (unless (seat-removed-p seat)
     (unless (eq :keymap (target-kind keymap-symbol))
       (error "orrery: ~S is not a symbol whose value is a keymap." keymap-symbol))
-    (if (eq keymap-symbol '*root-keymap*)
-        (leave-mode seat)
-        (progn
-          (when (seat-mode-keymap seat) (leave-mode seat))
-          (setf (seat-keymap seat) keymap-symbol
-                (seat-switch seat) switch)
-          (when (released-p (seat-mode-keymap seat) (seat-modifiers seat) (seat-known seat))
-            (leave-mode seat :commit t))))))
+    (leave-mode seat)
+    (unless (eq keymap-symbol '*root-keymap*)
+      (setf (seat-keymap seat) keymap-symbol
+            (seat-gesture seat) gesture)
+      (when (released-p (seat-mode-keymap seat) (seat-modifiers seat) (seat-known seat))
+        (leave-mode seat :commit t)))))
 
 (defun leave-every-mode (wm)
   "Return every seat of WM to root, discarding pending switches."
@@ -84,4 +86,4 @@ the mode and commits. This is documented, not detected."
   "Move SEAT's pending switch one place, :NEXT (older) or :PREVIOUS. Does
 nothing without a pending switch."
   (when (seat-switch seat)
-    (setf (seat-switch seat) (switch-step (seat-switch seat) direction))))
+    (setf (seat-gesture seat) (switch-step (seat-switch seat) direction))))
