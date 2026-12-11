@@ -1,0 +1,42 @@
+memory_uid = "mem_01a265b726ac79619edd764cd5d36c3d"
+memory_key = "mem.pattern.orrery.outcome-vs-stop"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Effectful operations answer an outcome; only pure functions answer a stop"
+summary = "In src/model/ a pure function answers (values result stop): nil when it did the thing, else a reason. In src/wm/ operate effectfully and refuse by signalling: answer the outcome always, nil only for a refusal."
+created = "2026-12-11"
+updated = "2026-12-11"
+
+[scope]
+paths = ["src/model/direction.lisp", "src/wm/context.lisp", "src/commands/commands.lisp"]
+globs = []
+commands = []
+tags = ["area:api", "area:contexts", "convention"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "96a8a43d0949fbe9904427f13128bbeaa8c0d7ad"
+ref_name = ""
+checkout_state_id = "e69c3b7dbb66ad71e15535d24971f621af77425d98d8ff02e88535f125fe19ec"
+base_commit = "644804655936b9f25199256219ddd64ed47277cf"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "high"
+weight = 0
+
