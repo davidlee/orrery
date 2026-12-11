@@ -2615,6 +2615,14 @@ selection outline, the swap outlines.")
                (:raise-chrome (:swap :target :top)))
              (raised (floats-over-tiles) *all-chrome-keys* 'a))))
 
+(test a-spans-boxes-are-raised-with-the-selection-outline
+  ;; a span is the selection being made, so its boxes go above the bars and
+  ;; rings that would otherwise cover them — a bar-less gutter and a flush edge
+  ;; would hide every one
+  (is (equal '((:raise-chrome (:bar 7)) (:top c) (:top d)
+               (:raise-chrome (:span 0 :top)))
+             (raised (floats-over-tiles) '((:bar 7) (:span 0 :top)) nil))))
+
 (test with-a-float-focused-no-tile-is-raised-and-the-float-is-raised-last-of-the-windows
   (let ((operations (raised (floats-over-tiles) '((:bar 7) (:selection :top)) 'd)))
     (is (equal '((:raise-chrome (:bar 7)) (:top c) (:top d)

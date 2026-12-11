@@ -1072,9 +1072,10 @@ here, lets a folded strip take a press; without it no bar does."
   "Raise the focused tile, its neighbours' unfocused tiled rings, the bars, the
 focused tiled ring, then each visible float bottom to top: its own ring strips
 in desired order, then the float itself, so a rear float's ring stays below a
-front float's client. Then the interaction outlines. This lets the bars own
-their seams under unfocused rings while the focus ring can overlay
-neighbouring bars."
+front float's client. Then the interaction outlines: the selection's, a span's
+boxes, the swap drag's, in that order, so each sits above every bar, ring and
+container line it would otherwise be cut by. This lets the bars own their seams
+under unfocused rings while the focus ring can overlay neighbouring bars."
   (flet ((raised (kinds &optional (keep #'identity))
            (loop for item in desired
                  for key = (chrome-item-key item)
@@ -1097,7 +1098,7 @@ neighbouring bars."
                         (and (eq focused (chrome-key-window key))
                              (not (floating-ring-p plan key)))))
               (floating-raise-operations plan desired)
-              (raised '(:selection :swap))))))
+              (raised '(:selection :span :swap))))))
 
 ;;; Reconcile
 
