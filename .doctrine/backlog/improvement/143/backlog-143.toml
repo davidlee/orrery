@@ -1,0 +1,40 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 143
+slug = "tags-on-windows-context-names-mark-membership-history-a-key-strips-one-the-finder-shows-them"
+title = "Tags on windows: context names mark membership history, a key strips one, the finder shows them"
+kind = "improvement"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = ["area:contexts", "area:control", "scope:post-v1"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "Tags reuse the window attribute slot that IMP-084 lands"
+target = "IMP-084"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "Per-occurrence metadata; tags stay per window"
+target = "IMP-069"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "The finder shows and filters tags"
+target = "IMP-139"

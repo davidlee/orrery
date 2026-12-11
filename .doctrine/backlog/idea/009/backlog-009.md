@@ -88,3 +88,30 @@ Marked gaps:
   weight. A structured field set would be a second projection of the same
   numbers, and the line renderer could not carry it; leaving it out keeps one
   shape for both surfaces.
+
+## A key that toggles a tree view (2026-12-11)
+
+The "on demand" form now has a concrete shape to decide: a key that shows the
+current context's tree on screen, toggled, rather than a form typed at the
+REPL. Two surfaces, and they are not the same feature:
+
+- **Orrery draws it.** A `chrome-item` placed at `:screen x y`
+  (`src/model/chrome.lisp` already admits a screen origin) and a toggle command
+  holding it in the desired set. One item a tree line, `(:text …)` per line.
+  Cost: a surface whose content is not derived from the plan, a refresh policy
+  when the tree is edited, and the focus/seat question. Pays: no dependency,
+  always available, styled with the rest of the chrome.
+- **The shell shows it.** Noctalia is the user's shell and already hosts
+  orrery's pickers (`orrery windows | noctalia dmenu`). A popup over
+  `orrery tree` is a config prototype and, if the lines are pickable, a
+  navigator: select a window line and `orrery focus-window @id`. Cost: whatever
+  a non-picker popup surface can do in noctalia, which is the open question
+  (IDE-026 is the plugin path; `noctalia dmenu` wants a selection).
+
+The picker form marks one gap. A tree line is **not** a picker line: `tree`'s
+`text` field carries `@id` mid-line, and the final field is the weight mark, so
+nothing conforms to DEC-178 ("the designator is the last tab-separated field").
+Prototype by extracting the id from the selection; to promote, the `tree` query
+would gain a designator column for window items — cheap, but it makes `text`
+and the picker line two renderings of one item, which the query deliberately
+avoided.
