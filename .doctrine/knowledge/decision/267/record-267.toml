@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 267
+slug = "the-display-is-a-stack-of-tiers"
+title = "The display is a stack of tiers, and the topmost tier that holds a window owns it"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-256 joined the visible tiers' entries into one display plan and hid a lower entry when its window is drawn above it. A plan names one tree and one history and one zoom; and a lookup by window finds the first entry: so a joined plan could not be read as a plan."
+choice = "The display is a list of tiers, bottom to top, each a cell and its plan. The topmost tier that holds a window owns it, however the window looks there, and lower tiers' plans omit it. A tier shows a zoom only for a window it owns."
+alternatives = ["one joined plan, as DEC-256 describes", "a lower entry yields only when the higher one is drawn, as DEC-256 describes"]
+rationale = "The picture is the one DEC-256 asked for. Holding is the rule focus resolves by, so drawing and focus cannot disagree. Without the zoom rule a window pinned and maximised in the base would blank the workspace behind a small pin."
+consequences = ["DEC-256 stands except for the joined plan and its drawn-above rule", "maximising one pin hides the others, even one the current context also holds", "the zoom mark of an occurrence a higher tier owns is kept, and applies again once the window is unpinned"]
+decided_by = "user"
+decided_on = "2026-12-12"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

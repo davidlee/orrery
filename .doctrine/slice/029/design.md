@@ -69,7 +69,7 @@ took, and refuse a tiled window bound for a context that draws only floats.
 | `STD-001` to `STD-003` | tests supply their own config, state behaviour, and share fixtures |
 
 The decisions made for this slice are `DEC-252`, `DEC-253`, `DEC-255` and
-`DEC-256` to `DEC-266`. Each section cites the ones it carries out.
+`DEC-256` to `DEC-267`. Each section cites the ones it carries out.
 
 <!-- doctrine:section sec-02 -->
 ## Contexts outside the sequence
@@ -138,19 +138,39 @@ sequence:
 The commands in front of these refuse the pinned context with a message and
 change nothing, so a user who names it sees a refusal and not an error.
 
+### Operations that place a tile
+
+A context outside the sequence draws only its floats (see *The display*), so a
+tile placed in one would vanish from the screen. `DEC-257` keeps such a tree
+possible but lets nothing write one by accident. Four operations place tiles,
+and each refuses a context outside the sequence, changing nothing:
+
+| operation | what is refused |
+|---|---|
+| `attach-to-context` | every window, since an attached window arrives as a tile |
+| `toggle-floating-in-context` | tiling a float again; floating a tile is allowed |
+| `move-items-to-context` | every item, since a container cannot float |
+| `move-to-context` | a tiled window; `IMP-122` adds this check |
+
+They share one predicate, so a later overlay that does draw its tree changes it
+in one place.
+
 ### Key tests
 
 - a context switch, a tidy and a swap leave the pinned context where it is
 - a workspace list published with a pin in place has no entry for it
 - a pinned window that closes leaves the pinned cell and every seat's history
 - a pinned window is not an orphan, and the `windows` query names its context
+- attaching a window to the pinned context, or tiling one there, is refused, and
+  changes nothing
 - switching to, swapping or closing the pinned context is refused, and changes
   nothing
 
 <!-- doctrine:section sec-03 -->
 ## The display
 
-This section carries out `DEC-256`, `DEC-257`, `DEC-259` and `DEC-260`.
+This section carries out `DEC-256` as `DEC-267` amends it, `DEC-257`, `DEC-259`
+and `DEC-260`.
 
 ### From one plan to a stack of tiers
 
@@ -209,14 +229,14 @@ keeps its entry, so `REQ-038` (a cell's plan has one entry per window it holds)
 still holds.
 
 The higher tier wins by **holding** the window, not by how the window looks
-there. If one pin is maximised, the others are hidden under it, and a base
+there (`DEC-267`). If one pin is maximised, the others are hidden under it, and a base
 occurrence of one of them stays hidden too. This is the rule focus uses, so the
 two cannot disagree.
 
-### Why not one merged plan
+### Why a stack and not one joined plan
 
-`DEC-256` describes a single plan made by joining the tiers' entries. The code
-rules that out, and the stack gives the same picture:
+Joining the tiers' entries into one plan would draw the same picture, but the
+result could not be read as a plan:
 
 - `plan-placement` finds a window's *first* entry, which in a joined plan would
   be the covered one.
@@ -228,15 +248,20 @@ rules that out, and the stack gives the same picture:
 
 ### Floats only
 
-The pinned context draws its floats and never its tiles. `plan-inputs` is already
-the one place that chooses what a plan is evaluated from, so it chooses the tree
-too: the cell's own tree for a context in the sequence, and one constant empty
-tree for any other. A tile that reached the pinned cell anyway is then in no
+The pinned context draws its floats and never its tiles. `plan-inputs` is
+already the one place that chooses what a plan is evaluated from, so it chooses
+the tree too, as its first value: the cell's own tree for a context in the
+sequence, and one constant empty tree for any other. `evaluate-cell`, `replan`
+and the test of whether a plan is current take the tree from there. A tile that reached the pinned cell anyway is then in no
 plan, and is hidden as any window without an entry is (`DEC-094`).
 
 The empty tree has to be a single constant object. A drag starts only when the
-stored plan is current for its tree, which is tested with `EQ`; a fresh empty
-tree on every pass would make a pinned window impossible to drag.
+stored plan is current for its tree, which is tested with `EQ`. A fresh empty tree on every pass would make a pinned window
+impossible to drag.
+
+The user's config redefines `plan-inputs` (`~/.config/orrery/commands.lisp`) to
+narrow the style to each context. That wrapper passes the new value through, and
+changes in the same phase.
 
 ### Zoom
 
@@ -244,9 +269,13 @@ Each tier's zoom is resolved before composition, so a maximised base window
 hides the rest of the base tier and the pin stays above it. A maximised pin
 covers both.
 
-One corner is accepted: a window that is pinned, still held by the current
-context, *and* maximised there leaves the base tier blank, since the base shows
-only that window and the pinned tier is drawing it.
+A tier shows a zoom only for a window it owns. Suppose a window is pinned, still
+held by the current context, and maximised there. Zooming the base for it would
+hide every other tile while the window itself is drawn by the pinned tier, so the
+workspace would be blank behind a small pin. `show-zoom` is therefore told which
+windows a higher tier owns, and answers the ordinary layout when its subject is
+one of them. The mark stays on the base occurrence, and applies again once the
+window is unpinned.
 
 ### The consumers
 
@@ -257,7 +286,7 @@ only that window and the pinned tier is drawing it.
 | `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus, the selection and the swap drag only when they are its own |
 | the raise order | one plan's stack, then outlines | each tier's stack, bottom to top, then the outlines once |
 | `drag-start-site` | hit-tests one plan | hit-tests the tiers top down, and takes the cell and plan of the tier it hit |
-| `press-strip` | drops a press from any cell but the current one | accepts a press from any shown cell |
+| `press-strip` | drops a press from any cell but the current one | accepts a press from any shown cell, and acts on the strip before focus is resolved (see *Focus*) |
 | `drag-live-in-p` | needs the current cell | needs the drag's cell to be a shown one |
 | `showing-cell` | asks the current cell | asks the shown cells, top down |
 
@@ -272,6 +301,13 @@ describe the last pass. For the pinned cell, holding means floating in it.
 `raise-operations` splits in two: `stack-operations` for one plan's windows and
 chrome, and `outline-operations` for the interaction outlines, which lie above
 every tier. `raise-operations` stays as the two appended, for one plan.
+
+`drag-start-site` starts a drag only when every tier it looks through is as the
+last render drew it. `wm-rendered-cell` becomes `wm-rendered-cells`, the cells
+that render drew, and must equal `shown-cells`; and each tier's stored plan, from
+the top down to the one hit, must be current. Between two passes nothing else can
+change what is on screen, because river renders after every manage sequence and
+before the next, and orrery changes state only inside one.
 
 No drag starts from beneath a fullscreen window: while any tier shows one,
 `drag-start-site` answers NIL, which extends today's rule that no drag starts
@@ -293,6 +329,205 @@ With a WM:
 - a window in neither tier is hidden; a window in either is not
 - a pinned window stays drawn across a context switch
 - a maximised base window leaves the pin drawn
+- a window maximised in the base and also pinned leaves the base's ordinary layout
+  drawn, and is maximised there again once unpinned
 - a drag begun on a pin moves the pin, and one begun beside it reaches the tile
   beneath
+
+<!-- doctrine:section sec-04 -->
+## Focus
+
+This section carries out `DEC-253`, `DEC-261` and `DEC-263`, and the switcher
+half of `DEC-264`.
+
+### Today
+
+A seat (one user's keyboard and pointer) keeps one focus history: a list of
+**occurrences**, each a window in a cell, most recent first. Its focus in a cell
+is the first occurrence of that cell. Every reader asks about the current
+context's cell, so "where is the keyboard?" has one answer.
+
+With a pin drawn it has two. The seat may remember one window in the pinned cell
+and another in the current one, and something has to say which has the keyboard.
+
+### The active cell
+
+The seat gains one slot, `active-cell`: the cell it last took the focus in.
+`(setf seat-focus)` writes it, so no caller has to. One reader interprets it:
+
+```lisp
+(defun active-cell (seat &optional (wm *wm*))
+  "The shown cell that has SEAT's keyboard: the one it last took the focus in, or
+the presented cell when that one is not shown.")
+
+(defun keyboard-focus (seat &optional (wm *wm*))
+  "SEAT's focus and the cell it is in: (values window cell). The focus in the
+active cell, else, when that is an overlay with none, the focus in the presented
+cell.")
+```
+
+Falling back to the presented cell keeps the slot correct without upkeep. After a
+context switch the slot may name the context just left; that cell is not shown,
+so the answer is the new current one. If it names the pinned cell, that is still
+shown, so a pin keeps the keyboard across the switch.
+
+`enter-context` needs one guard. It raises the incoming context's remembered
+window, which would take the keyboard from a focused pin, so it skips that for a
+seat whose active cell is an overlay.
+
+### A covered window is not the focus
+
+The current context may remember a window that is now pinned as well. The pinned
+tier draws it, so it must not be the base's focus. `seat-focus` skips a window
+that a higher tier than its cell holds, and answers the next one. This one rule
+covers the keyboard, the focus ring, the raise order and the commands. Restoring
+a saved session needs it too.
+
+The plan's own history is not filtered. Which tab is open in the base does not
+change because a window in it was pinned.
+
+### Taking the focus
+
+`take-focus` and `user-focus` lose their cell argument. They take the window and
+resolve the cell themselves with `showing-cell`, so a focus action always lands
+where the window is drawn. A window no shown cell holds changes nothing.
+
+A press on a folded strip needs one step more. A strip stands for a window its
+layout is hiding, and the press must reveal it in *that* layout even when the
+window is also pinned. So `press-strip` first raises the window in the strip's own
+cell, which opens the fold at the next `arrange`, and then takes the focus, which
+may go to the pin. Neither step waits for a plan: `showing-cell` asks which cell
+holds a window, never what the last pass drew.
+
+### Losing the focus
+
+When the focused window closes, moves or is unpinned, its occurrence leaves the
+history and the next one in that cell answers. Only one case needs writing. When a
+seat remembers nothing more in its active cell, `forget-occurrences` clears the
+slot, and the keyboard returns to the base.
+
+It is cleared rather than left to the reader's fallback because the slot would
+otherwise still name the pinned cell: the next window to be pinned would take the
+keyboard, and pinning must not do that.
+
+```mermaid
+stateDiagram-v2
+  Base: keyboard in the base tier
+  Pinned: keyboard in the pinned tier
+  Base --> Pinned: focus a pinned window
+  Pinned --> Base: focus a base window, or a new window opens
+  Pinned --> Base: the last pin the seat remembers goes
+  Pinned --> Pinned: switch context, or one pin of several goes
+  Base --> Base: switch context, or pin the focused window
+```
+
+The diagram shows every way the keyboard changes tier. Pinning the focused window
+leaves the keyboard in the base, on the next window remembered there.
+
+### The switcher
+
+`switch-window` starts from the occurrences that are **drawn**: those whose cell
+is the one showing their window. The pinned and current cells both contribute, and
+a window in both appears once. The seat's present focus is put first, since after
+a fallback it may not be the most recent.
+
+While a switch is pending, the keyboard belongs to its candidate, so `active-cell`
+answers the candidate's cell. Committing writes the slot along with the history.
+
+`focus-last` takes the second of the same list. `swap-last`, which exchanges two
+tiles in a tree, keeps reading one cell.
+
+### Key tests
+
+- a click on a pin gives it the keyboard; a click on a tile takes it back, and the
+  pin's history is kept
+- a focused pin keeps the keyboard across a context switch; an unfocused pin does
+  not take it
+- pinning the focused window leaves the keyboard in the base
+- closing a focused pin focuses the next pin the seat remembers, then the base
+- after the last remembered pin goes, pinning another window does not move the
+  keyboard
+- a window both pinned and in the base is never the base's focus
+- a press on a strip naming a pinned window opens the fold and focuses the pin
+- the switcher offers base and pinned windows once each, starting from the one
+  before the focus
+
+<!-- doctrine:section sec-05 -->
+## Commands
+
+This section carries out `DEC-264` and `DEC-266`, and does the audit `CHR-032`
+asks for: which cell each command means, now that there are two.
+
+### The rule
+
+Commands read `presented-cell` at about twenty places. Each means one of three
+things:
+
+| the command acts on | it takes | examples |
+|---|---|---|
+| the focus or the selection | `focused-cell`, new: the second value of `keyboard-focus` | `close-window`, `move`, `group`, `select-parent` |
+| a window | `showing-cell`, as today | `toggle-maximized`, `grow-left`, `focus-right` |
+| the current context's layout | `presented-cell`, as today | `set-rule :root`, `cycle-root-rule` |
+
+Most of the first group already do nothing while a float has the focus, and a pin
+is a float. `close-window` is the one that matters most: without the change it
+would close a base window while the keyboard is in a pin.
+
+### Reaching the pinned tier
+
+| command | behaviour |
+|---|---|
+| `switch-window`, `focus-last` | range over every drawn window (see *Focus*) |
+| `focus-other-layer` | goes round the base's tiles, the base's floats, then the pins, skipping an empty group and a covered window; picks the group's most recent window, else its first |
+| `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the first; nothing when there is nothing to go to |
+| `focus-left` and its family, `focus-next`, `focus-previous` | stay in the focused window's layer, as today |
+| `focus-window`, `raise-or-run` | focus a shown window where it is; otherwise enter a context that holds it, as today |
+
+The new command ships unbound. The choice of group in `focus-other-layer` is a
+pure function in `src/model/`, over the groups, the history and the focused
+window; it replaces `other-layer-window`.
+
+### Moving a pinned window
+
+The commands that move a window between contexts take as their source the context
+that shows it, where today they take the current one:
+
+| command, with a pin focused | effect |
+|---|---|
+| `move-to-next-context`, `move-to-previous-context` | unpins it into that context, still floating |
+| `carry-to-next-context`, `carry-to-previous-context` | the same, and the user follows |
+| `attach-to-next-context`, `attach-to-previous-context` | adds it there too, as a tile; it stays pinned |
+| `move-window`, no arguments | unpins it into the current context |
+| `detach-window`, no arguments | unpins it, with today's warning if no context holds it then |
+| `toggle-floating` | refused: a pinned window always floats |
+
+Next and previous are counted from the current context. `toggle-floating` names
+the showing context for the same reason as the rest: a window both pinned and in
+the current context would otherwise be floated in the base, out of sight.
+
+### `pin` and `unpin`
+
+Both start in the user's config (`~/.config/orrery/commands.lisp`), since `DEC-223`
+and `PRD-003` have commands prove themselves there before moving into `src/`.
+
+- `pin` floats the focused window if it is a tile, then moves it to the pinned
+  context. A tile whose box cannot be made is left alone.
+- `unpin` moves it from the pinned context to the current one, and says which
+  outcome `move-to-context` took (`IMP-122`): moved, or only detached because the
+  current context already held it.
+
+They need `pinned-context`, `move-to-context`, `toggle-floating-in-context` and
+`float-focused-p`. This slice exports `pinned-context`; a name still reached as
+`orrery::name` marks a gap to record.
+
+### Key tests
+
+- each command in the first table, run with a pin focused, acts on the pin or does
+  nothing, and leaves the base alone
+- `focus-other-layer` goes round three groups, and skips an empty one
+- `toggle-pinned-focus` goes to a pin never focused, and comes back
+- `focus-window` on a pinned window leaves the current context current
+- each command in the third table has its stated effect
+- resizing a pinned window by key writes its box, the positive path `CHR-032`
+  found untested
 
