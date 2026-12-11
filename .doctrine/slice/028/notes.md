@@ -1,0 +1,151 @@
+# Notes — selection mode: a span of siblings groups into a container
+
+Running log for the prototype run. A fresh agent reads this first; `design.md`
+holds the decisions, `plan.md` the steps.
+
+## Prior to any code (2026-12-11)
+
+The sketch was checked against the model before anything was written: `tree-group`
+on a container member, `arrived-selection`, `selection-outline`, the union of
+item and strip rects, and `tree-sibling`'s missing `:wrap`. Findings are in
+`slice-028.md` § Context and `design.md` § 7; the four that changed the sketch:
+
+1. **The span can be a selection plus a range** (`design.md` § 2). It wraps the
+   seat's selection instead of copying its four slots, so `selection-level`'s
+   identity guard is reused verbatim and lifetimes stay separate (a selection
+   persists, a span dies).
+2. **The anchor is the selection, not the focus**, after the user's ruling on
+   climbing: `Super+i` raises, then the mode spans the raised container's
+   siblings while the focus stays put. That makes a raised selection a span of
+   one member, and the mode opens with nothing new on screen.
+3. **`< 2` gates the action, not the selection** (user, same turn): a one-member
+   span is legal and silent at commit, because the same mode is where
+   `split-neighbour` would later live.
+4. **The preview is the selection outline** (user: "while spanning it'd be good
+   to show the selection"), so `selection-outline` starts taking a rect and the
+   container→rect step moves out of it.
+
+Settled with the user before code: `Super+/` enters; a span inside a `tabbed`
+parent is allowed (the tabs are the children) and inside `overlay` refused (no
+bar, every child in the whole tile, so the span would be unseeable); leaving is
+`leave-mode` via `Escape`/`space`/`Ctrl+g`, a click ending it through the same
+stale-at-read guard; partial same-rule nesting allowed, its doubled gap judged
+by the live look.
+
+Not probed yet, deferred to code: whether the group's members move when the nest
+carries gaps (`:inner-gap`, `:nested-gap` in the user's config), and how a span
+inside a tab should look (member rects there are unpublished — the gap in
+`design.md` § 6).
+
+## Second review, before code (2026-12-11)
+
+An outside review of the sketch raised three structural faults and two small
+fixes. All five were reproduced here against the model before the sketch changed;
+none was taken on assertion.
+
+1. **`selection-level` is not a liveness test.** It answers `0` for a selection
+   that applies at level 0, for a stale tree and for a stale history. The sketch's
+   "wrap the selection and reuse `selection-level`" was therefore broken for the
+   ordinary case, a window-level anchor. Extracted `selection-applies-p`; the span
+   reads through it (`design.md` § 2).
+2. **`arrived-selection` names the wrong container when the group sits inside a
+   container of the same windows.** Probed, `(share-h () (tabbed () a b) d)` with
+   both tabs spanned and committed to `share-v`:
+
+       tree             (share-h () (tabbed () ((share-v () a b) 2)) d)
+       arrived-selection  level 2 -> the tabbed
+       the group          level 1 -> the share-v
+
+   So the commit names the anchor's parent in the new tree instead. The sketch's
+   earlier claim that `arrived-selection` "is exactly" the new group was true for
+   the accordion witness and false in general.
+3. **A mode swap bypassed `leave-mode`**, so a sticky keymap could outlive its
+   span; and a click changed the focus history, killing the span at read while
+   leaving the keymap up. `enter-mode` now leaves the mode first; the click path
+   leaves it when a span is live. One clearer, in `leave-mode`.
+4. `"Super+/"/` does not parse (`parse-key` answers nil); the binding is
+   `"Super+slash"`.
+5. `(mapcan #'tree-windows items)` signals on a leaf — `tree-windows` requires a
+   container. Hit in this session's own probe script before the reviewer's note.
+
+**Reshaped, not just fixed.** The reviewer's fourth point — a bounding box over
+`a` and `b` in `(master-stack () a b c)` encloses unselected `c` — killed the
+union preview. The span now draws **one box per member** under `(:span i edge)`
+keys, so there is no bounding box, no `rect-union`, and no honest-layout test to
+write. The seam a bounding box would have avoided is the cost, and the live look
+is the judge.
+
+**Also settled with the user in the same breath:** monocle is not refused
+("expect the user to deal without visual feedback"); the coincident boxes claim
+nothing false. A tab-bar highlight for the spanned tabs is a follow-up card, not
+this cut.
+
+**Narrowing** is now decided rather than left open: the arrow that points at an
+end which is not the anchor pops it, so no extra state and no second meaning for
+the arrows.
+
+## Implementation (2026-12-12)
+
+Steps 1-5 of `plan.md` are done and green; step 6 is the user's live probe and
+step 7 the harvest. `just gate` (unit suite, `lint: 0 warnings`), `just perturb`
+(POL-002) and `just integration` (headless river, real foot windows) all pass.
+
+**What landed.** `selection-applies-p` extracted in `src/model/selection.lisp` and
+`selection-level` reading through it. `src/model/span.lisp`: `seat-span`
+(selection + cursor), `run-between`, `span-anchor`, `span-items`, `span-extended`,
+`span-grouped` — no second identity guard, and no state beyond the cursor. A
+`seat-%span` slot with `peek-span`/`store-span` in `src/wm/seat.lisp`.
+`tree-sibling` takes `:wrap` (default t, so every existing caller is unchanged).
+`src/commands/commands.lisp`: `start-selection`, `span-forward`, `span-backward`,
+`commit-span`, and the six `span-<rule>` commands from `define-span-groupings`
+beside `define-side-commands`; `selection-mode`'s keymap and its
+`"Super+slash"` binding in the root keymap. `leave-mode` clears the span (the one
+clearer), `enter-mode` leaves a mode before entering the next, and the click path
+leaves a live span. `tree-group`'s docstring stopped calling its members windows;
+`already-grouped-p`'s too.
+
+**The preview.** `chrome.lisp`: `rect-outlines` holds the style/width/colour loop
+once; `rect-selection-outline` frames one rect, `selection-outline` frames a
+container's entry rect through `container-outline-rect`, and `span-outline` frames
+a list of member rects under `span-key`. `rect-selection-outline` and
+`span-outline` therefore differ only in the key. Members resolve through
+`shown-item-rect`: a window to its item or folded strip (`shown-window-rect`), a
+container to its entry rect or to the box of the strip it stands by
+(`shown-container-rect`, `rects-bounds` in `geometry.lisp`). `desired-chrome`
+takes `:span`, the run's items, and draws them in the selection's place.
+
+**Where the code differs from the sketch, and why.**
+
+- The container→rect step is `container-outline-rect`, not `visible-container-rect`
+  (§ 5), and the shared loop is a third function, `rect-outlines`, rather than
+  `selection-outline` taking a rect: the selection's four strips and a span's many
+  boxes differ only in the key function, so the width, colour and no-room rules
+  are written once.
+- `desired-chrome`'s `:span` is the run's **items**, not its windows. That is what
+  makes § 5's "a container: its visible entry rect, else the box of its strip"
+  possible at all; flattening to windows first would have drawn one box per window
+  inside a spanned container, which says "these windows" where the tree says "this
+  container".
+- `tree-group` needed **no** behavioural change: it already takes containers as
+  members and as the anchor (`check-type tree-window` admits any non-nil,
+  non-`:root` object). `a-span-over-two-containers-groups-them` pins it, so the
+  raised-anchor path cannot regress into a window-only assumption.
+
+**Facts worth keeping.** A style with `:selection-width 0` (as `test-style`'s zero
+style and `barred-style` default to) draws no outline at all, so span witnesses
+need `(barred-style :selection-width 2 :selection-colour *outline-colour*)`.
+`equal` on rect structs is `eq`, so rect comparisons in tests go through
+`rect-box`. `t/chrome-headless.lisp` already had a one-argument `item-box`; the
+test helper here is `shown-box`. `scripts/perturb-defaults.lisp` now lists
+`selection-mode` among the shipped keymaps it empties — and the two tests that
+read the shipped bindings (`"Super+slash"` in the root map, the mode's letters)
+were dropped, since POL-002 forbids a test that reads shipped config: a
+misspelled key or target is caught by `defkeymap`'s load-time warning, and the
+letters are the user's live look.
+
+**Open for the live probe (step 6).** The seam between two members' boxes, where a
+union would have been smooth; whether a spanned container member now reads as one
+block (it should); a span inside a `tabbed` parent, where only the active pane has
+an item rect; a span inside `overlay` (coincident boxes); a partial same-rule span
+and its doubled gap; a one-item commit; `Super+i` first and a span at the raised
+level; a click mid-span.
