@@ -1,0 +1,42 @@
+memory_uid = "mem_01a2630f5c637690ab2e357377051bb6"
+memory_key = "mem.fact.orrery.fiveam-for-all-needs-a-check"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "A FiveAM for-all trial that makes no check ends the property"
+summary = "A for-all trial with no IS fails the property as 'No tests'; make one check per trial"
+created = "2026-12-11"
+updated = "2026-12-11"
+
+[scope]
+paths = ["t/properties.lisp"]
+globs = []
+commands = []
+tags = ["testing"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "bbb22e71f9f770d8f0ee6db63c728f6723491f52"
+ref_name = ""
+checkout_state_id = "2f46fa1482d22d1ff59a7a05c52ed0fc9cebab92dde966221e1d1809de19f93c"
+base_commit = "c362f6fbfed8931a48f1dded0f9698e752061513"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "none"
+weight = 0
+

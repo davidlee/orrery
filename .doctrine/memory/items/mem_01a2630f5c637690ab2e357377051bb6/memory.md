@@ -1,0 +1,1 @@
+If a `for-all` body runs no `is` in some trial (for example, an `is` inside a loop over an empty list), FiveAM stops and reports "No tests". It looks as if the generator produced nothing. Collect the defects and make one `is` per trial. Seen in ISS-035.

@@ -198,7 +198,7 @@ live and reports that it looks good; nothing said yet about accordion strips.
   titled leaf is flush to its tile. Revise once the look is accepted.
 - **Not done:** C, D, F and container borders wait for the border model.
 
-### Next
+### Next (superseded: see "Next session" at the end)
 
 - Accordion strips: the user decided **not** to inset them to match the open
   child's title. The wider strips stay. The related setting is IMP-137.
@@ -256,7 +256,7 @@ Open:
 Promoted (`3dc02072`) and tried. The user, with the inner gap off: "damn near
 pixel-perfect". One defect: the outer border was missing around the parent tab
 bars of nested tabs. It was drawn per window, and those bars belong to
-containers. Fixed by `bar-frames`, which also covers a container's title or
+containers. Fixed by `bar-frames` (now `container-frames`), which also covers a container's title or
 folded strip. Such a bar gets the outer border only, not the rings.
 
 The nested tab bar fix is confirmed on screen (`aa08ba70`).
@@ -267,3 +267,67 @@ give up 1px on each side, and the container's line lies outside their borders,
 one line per level of nesting. At gap 0 the line shares its pixel with the
 neighbour's border; a bar wins that pixel, then the focused window, then the
 container, then an unfocused window. `:container-border` is still one colour.
+
+Not yet seen on screen: the reserved container border (`c362f6fb`).
+
+## Next session (2026-12-11)
+
+State: the prototype is on `main` and `stable` at `c362f6fb`. Work continues in
+the main checkout, and the user runs `just promote`. `.worktrees/iss035` is no
+longer needed. SL-026 stays paused until the user says the fixup is done.
+Doctrine memory `mem.concept.orrery.border-model` maps the code.
+
+Two requests from the user.
+
+### 1. Borders wider than 1px
+
+"Allowing inner/outer-border to take width > 1."
+
+Most of the geometry already reads the width (`leaf-insets`, `client-in-tile`,
+`ring-bands`, `seam-overlap`, `border-box`). Places that still assume 1, found
+by reading, none tried:
+
+- `checked-border` refuses a wider one.
+- `border-steps` and the dividers in `bar-tab-steps` paint 1px. The bar must
+  match the inner border's width, or it no longer lines up with it or covers
+  the shared line at gap 0.
+- The container border is 1 throughout: `container-border-width`,
+  `container-interior`, `container-border-boxes`.
+- A thick border eats the bar's face: check `:bar-height`, the text inset, and
+  the accordion's `:open-min` and `:strip-min`.
+- `following-bar-p` still joins folded strips when there is an inner gap.
+
+Ask: does a bar's outline take the inner border's width, or its own setting?
+
+### 2. The container outline
+
+User, verbatim: "not outset from the window by inner-gap; flush with
+("underneath") the bar+window inner-border, and insetting only content
+contained within its window (ie a tab bar is not inset within its own
+outline)".
+
+Today the line lies half a gap outside the windows' boxes, and
+`container-interior` insets everything in the container, its own tab bar
+included.
+
+Inferred, to confirm: the outline runs along the edge of the container's inset
+box (`inset-tile`, the box its tab bar already uses), drawn below bars and
+inner borders. A container's own tab bar lies on the outline; what is below
+the bar is inset inside it.
+
+Ask before building:
+
+- For a container with no bar (a plain split), flush *underneath* its windows'
+  borders hides the outline wherever a window touches it, yet the user wants
+  it to give clues at gap 0. Are its windows inset by the outline's width, as
+  now?
+- With a gap, does a window inside also keep its half gap from the outline?
+- Does a window directly under a tab bar (no split between) count as content to
+  inset? If so it no longer lines up with its bar, against the alignment
+  ruling. Inferred: no.
+
+### Still open from the prototype
+
+The list under "Border prototype" above, then the slice: the recommendation
+stands that keeping the prototype takes a small one, for SPEC-002, ADR-004,
+DEC-224 and DEC-233. The user has not decided.
