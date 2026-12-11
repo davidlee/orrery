@@ -360,6 +360,27 @@ report."
   (with-control-socket (server)
     (is (= #o600 (file-mode (control-server-path server))))))
 
+;;; The tree query over the socket (SPEC-001): the shipped query, so the lines
+;;; are the ones `$ orrery tree` prints from a live session.
+
+(test tree-lists-the-current-contexts-tree-as-lines
+  (with-session ()
+    (spawn-windows 1)
+    (with-control-socket (server :table (table-of (shipped-entry "tree")
+                                                  (shipped-entry "windows")))
+      (let* ((lines (coerce (gethash "ok" (exchange server
+                                                    "{\"cmd\":\"tree\",\"lines\":true}"))
+                            'list))
+             (id (gethash "id" (first (listed-items server "windows"))))
+             (window-line (car (last lines))))
+        (is (search "context " (first lines)) "the first line is ~S" (first lines))
+        (is (search "  camera " (first lines)) "the first line is ~S" (first lines))
+        (is (some (lambda (line) (search (concatenate 'string "@" id) line))
+                  (rest lines))
+            "no line carries ~A as a designator: ~S" id lines)
+        (is (search "*" window-line)
+            "the focused window's line carries no mark: ~S" window-line)))))
+
 ;;; The record over the wire (SL-015 PHASE-03, EX-1 and EX-2). The requests go
 ;;; through the shipped entries and the shipped types, so the attributes type
 ;;; and the window type's resolver are the ones that run, and the window is a

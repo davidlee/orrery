@@ -2259,3 +2259,88 @@ windows are named by keyword."
     (run-command wm 'mirror)
     (is (equal '((b) m (a)) (columns-of (cell-form wm))))
     (is (eql id (outline-id wm)))))
+
+;;; The tree query (SPEC-001): what `$ orrery tree` prints. An item a line, an
+;;; item a container or a window of the context's tree, indented two spaces a
+;;; level; * marks the focused window and × a weight other than 1. The line is
+;;; the item, so these read the lines a caller gets.
+
+(defun named-window (name)
+  "An adopted window called NAME, its id, app id and title its own text, so a
+line the tree query prints reads at a glance."
+  (let* ((text (string-downcase (symbol-name name)))
+         (window (make-window name (intern (format nil "~A-NODE" name) :keyword)
+                              text)))
+    (setf (window-app-id window) "editor"
+          (window-title window) text
+          (orrery.wm::window-new-p window) nil)
+    window))
+
+(defun named-tree-wm (form focus &key contexts)
+  "A WM whose cell holds the tree literal FORM, its windows named a, b and c as
+NAMED-WINDOW makes them; FOCUS is the name the one seat focuses, or a list of
+names, most recent last. CONTEXTS are further contexts, most recently used
+first: a list of (:NAME NAME :TREE FORM) plists, their trees literals over the
+same window names."
+  (let ((windows (loop for name in '(a b c) collect (cons name (named-window name)))))
+    (make-test-wm :tree (sublis windows form)
+                  :focus (mapcar (lambda (name) (cdr (assoc name windows)))
+                                 (if (listp focus) focus (list focus)))
+                  :contexts (loop for context in contexts
+                                  collect (list :name (getf context :name)
+                                                :tree (sublis windows
+                                                              (getf context :tree)))))))
+
+(defun tree-query-items (wm &optional designator)
+  "The TREE query's items on WM: those for DESIGNATOR when given, the current
+context's otherwise."
+  (if designator
+      (run-command wm #'orrery.commands::tree designator)
+      (run-command wm #'orrery.commands::tree)))
+
+(defun tree-query-lines (wm &optional designator)
+  "The TREE query's text lines on WM, as TREE-QUERY-ITEMS serves them."
+  (mapcar (lambda (item) (getf item :text)) (tree-query-items wm designator)))
+
+(test the-tree-query-prints-the-context-then-a-line-an-item
+  (let* ((wm (named-tree-wm '(share-v () (share-h () a b)) 'b))
+         (lines (tree-query-lines wm)))
+    (is (equal '("share-v"
+                 "  share-h"
+                 "     editor  \"a\"  @a"
+                 "    *editor  \"b\"  @b")
+               (rest lines)))
+    (is (search "context " (first lines)) "the first line is ~S" (first lines))
+    (is (search "  camera 0  floats 0" (first lines))
+        "the first line is ~S" (first lines))
+    (is (equal '("context" "container" "container" "window" "window")
+               (mapcar (lambda (item) (getf item :kind)) (tree-query-items wm))))))
+
+(test a-tree-line-names-a-containers-params-and-marks-a-readable-weight
+  (let ((lines (tree-query-lines
+                (named-tree-wm '(share-v () (tabbed (:active 1) (a 2) (b 1/3) c))
+                               'a))))
+    (is (equal '("share-v"
+                 "  tabbed (:ACTIVE 1)"
+                 "    *editor  \"a\"  @a  ×2"
+                 "     editor  \"b\"  @b  ×0.33"
+                 "     editor  \"c\"  @c")
+               (rest lines)))))
+
+(test the-tree-query-lists-the-tree-of-the-context-its-designator-names
+  (let ((wm (named-tree-wm '(share-v () c) 'c
+                           :contexts (list (list :name "web"
+                                                 :tree '(share-h () a b))))))
+    (is (equal '("share-h"
+                 "   editor  \"a\"  @a"
+                 "   editor  \"b\"  @b")
+               (rest (tree-query-lines wm "web"))))))
+
+(test the-tree-query-refuses-a-designator-that-names-no-context
+  (let ((wm (named-tree-wm '(share-v () a) 'a))
+        (items :unset))
+    (let ((warnings (warnings-from
+                     (lambda () (setf items (tree-query-items wm "nope"))))))
+      (is (null items) "a refused request still listed ~S" items)
+      (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+      (is (search "names no context" (first warnings)) "~S" warnings))))

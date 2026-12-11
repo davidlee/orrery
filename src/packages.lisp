@@ -111,7 +111,7 @@ caller-owned memory, shared memory, and statx."))
    #:plan-tree #:plan-floating #:plan-area #:plan-history #:plan-camera
    #:plan-bars #:bar-kind #:bar-subject #:bar-bounds #:bar-reserve #:bar-active-p
    #:bar-request-kind #:bar-request-height
-   #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within
+   #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within #:camera-x
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
    #:lifted-box #:floating-tile #:moved-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
