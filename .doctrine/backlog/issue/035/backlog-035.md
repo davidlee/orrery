@@ -198,7 +198,7 @@ live and reports that it looks good; nothing said yet about accordion strips.
   titled leaf is flush to its tile. Revise once the look is accepted.
 - **Not done:** C, D, F and container borders wait for the border model.
 
-### Next (superseded: see "Next session" at the end)
+### Next (superseded: see "Handover" at the end)
 
 - Accordion strips: the user decided **not** to inset them to match the open
   child's title. The wider strips stay. The related setting is IMP-137.
@@ -270,9 +270,9 @@ container, then an unfocused window. `:container-border` is still one colour.
 
 Not yet seen on screen: the reserved container border (`c362f6fb`).
 
-## Next session (2026-12-11)
+## Next session (2026-12-11; all done, see "Handover" at the end)
 
-State: the prototype is on `main` and `stable` at `c362f6fb`. Work continues in
+State then: the prototype is on `main` and `stable` at `c362f6fb`. Work continues in
 the main checkout, and the user runs `just promote`. `.worktrees/iss035` is no
 longer needed. SL-026 stays paused until the user says the fixup is done.
 Doctrine memory `mem.concept.orrery.border-model` maps the code.
@@ -399,3 +399,33 @@ Agreed by the user and built:
 A window or bar below another may now share a border with it inside a layout
 that has a gap, so edge comparisons use `overlap-allowance`, not
 `seam-overlap`. This also applies inside an accordion.
+
+## Handover (2026-12-11, end of second session)
+
+Everything the user asked for is built, and promoted to `main` and `stable` at
+`93333091`. The user approved the direction ("baller") without reporting on
+each change on screen, so none is confirmed there in detail. The user has not
+said the fixup is done: **SL-026 stays paused until they do**.
+
+To decide, with the user:
+
+1. Is the fixup done? Then ISS-035 and IMP-137 can move on, and SL-026 resumes.
+2. How to govern what was kept. The standing recommendation is a small slice.
+   SPEC-002 does not describe: the inner, outer and container borders; seam
+   sharing; `:child-insets` and the accordion's single box (it is wrong on
+   folded strips); no gap under a bar; `:nested-gap`. ADR-004, DEC-224 and
+   DEC-233 (bar seams and giving way) need checking against them.
+
+Open, none blocking:
+
+- The shipped default style has an inner border in guessed colours, and no
+  container border or nested gap (`default-style`, `src/wm/cell.lisp`).
+- Should a bar's outline follow focus? Its fill and text do.
+- Reserved rings in an accordion overlay the strips (chosen while building).
+- A reserved outer border at gap 0 makes three pixels between windows (chosen
+  while building, never confirmed).
+- `item-entries` (`src/model/plan.lisp`) has grown long: a refactor for the
+  slice.
+- The unit suite reports 5.9 s against a 5 s budget. It does not fail the gate;
+  when it crossed was not checked.
+- `.worktrees/iss035` can be forgotten.
