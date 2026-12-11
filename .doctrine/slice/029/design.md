@@ -228,7 +228,7 @@ job, because every consumer walks a plan's entries:
 The window's place in the lower layout stays empty while it is pinned: the cell
 still holds it, and its neighbours do not move. The cell's own stored plan also
 keeps its entry, so `REQ-038` (a cell's plan has one entry per window it holds)
-still holds.
+still holds for it.
 
 The higher tier wins by **holding** the window, not by how the window looks
 there or whether its plan has it (`DEC-267`). So if an error leaves the pinned
@@ -257,7 +257,8 @@ already the one place that chooses what a plan is evaluated from, so it chooses
 the tree too, as its first value: the cell's own tree for a context in the
 sequence, and one constant empty tree for any other. `evaluate-cell`, `replan`
 and the test of whether a plan is current take the tree from there. A tile that reached the pinned cell anyway is then in no
-plan, and is hidden as any window without an entry is (`DEC-094`).
+plan, and is hidden as any window without an entry is (`DEC-094`). That is the
+one exception to `REQ-038`.
 
 The empty tree has to be a single constant object. A drag starts only when the
 stored plan is current for its tree, which is tested with `EQ`. A fresh empty tree on every pass would make a pinned window
@@ -280,6 +281,12 @@ workspace would be blank behind a small pin. `show-zoom` is therefore told which
 windows a higher tier owns, and answers the ordinary layout when its subject is
 one of them. The mark stays on the base occurrence, and applies again once the
 window is unpinned.
+
+The client is told the zoom it is drawn in, as today. The base sends nothing for
+a window it does not own, so the pinned occurrence decides: a window maximised in
+the base and pinned as an ordinary float is told it is no longer maximised, and
+told again when it is unpinned. A zoom the client itself requested counts in
+both tiers, so it stays while that window is the most recent pin.
 
 River draws a fullscreen window over every other window, but goes on drawing any
 shell surface stacked above it, and orrery's chrome is made of shell surfaces. A
@@ -349,12 +356,13 @@ With a WM:
 - a window in neither tier is hidden; a window in either is not
 - a pinned window stays drawn across a context switch
 - when the pinned cell's evaluation fails, a window pinned and still in the base is
-  drawn in neither
+  drawn in neither, and keeps the keyboard if it had it as a pin
 - a maximised base window leaves the pin drawn
 - a fullscreen base window leaves no pin chrome on screen, and the pin's ring
   returns when the fullscreen ends
 - a window maximised in the base and also pinned leaves the base's ordinary layout
-  drawn, and is maximised there again once unpinned
+  drawn, and is maximised there again once unpinned; its client is told once of
+  each change
 - a swap released over a pin changes nothing, and outlines no target
 - a drag begun on a pin moves the pin, and one begun beside it reaches the tile
   beneath
@@ -415,12 +423,15 @@ pinned window, the keyboard would go to a tab behind it.
 
 That holds for the primary seat, whose history the layout follows (`DEC-008`). A
 second seat's keyboard may be on a window the layout hides, as it may today. And a
-pin behind a fullscreen window keeps the keyboard (`DEC-259`).
+pin behind a fullscreen window keeps the keyboard (`DEC-259`). A cell whose
+evaluation fails draws nothing for that pass, and the keyboard stays on its
+window, as today: the fault is in the layout and not in the focus.
 
 The effect for the user is that a tab group whose open window gets pinned opens its
 next most recent tab. A group remembering no other window opens its first, and if
-that one is covered the group shows an empty space. The saved history is not
-filtered, so unpinning brings the old order back.
+that one is covered the group shows an empty space. A window entering the
+context is placed by the same list, so its place is reckoned from the most recent tile
+that is not covered. The saved history is not filtered, so unpinning brings the old order back.
 
 ### Taking the focus
 
@@ -466,8 +477,8 @@ leaves the keyboard in the base, on the next window remembered there.
 `switch-window` starts from the occurrences whose cell is the one showing their
 window. The pinned and current cells both contribute, and a window in both appears
 once. A window its layout is hiding is offered, as today: choosing it reveals it. A
-window the seat does not remember is not offered, also as today; only a second
-seat can meet one. The seat's present focus is put first, since after a fallback
+window the seat does not remember is not offered, also as today, though two
+commands reach a pin that is not (see *Reaching the pinned tier*). The seat's present focus is put first, since after a fallback
 it may not be the most recent.
 
 While a switch is pending, the keyboard belongs to its candidate's window, in
@@ -491,7 +502,10 @@ tiles in a tree, keeps reading one cell.
   keyboard
 - pinning the open window of a tab group opens its next most recent tab, and the
   keyboard goes there
-- after any step, the primary seat's keyboard is on a window its tier's plan shows
+- with the most recent tile pinned, a new window is placed beside the most recent
+  tile that is not
+- after any step, the primary seat's keyboard is on a window its tier's plan shows,
+  unless evaluating that tier failed
 - a press on a strip standing for a covered window opens the fold on another, and
   focuses the pin when there is none
 - the switcher offers a window behind a tab or a zoom
@@ -521,15 +535,25 @@ Most of the first group already do nothing while a float has the focus, and a pi
 is a float. `close-window` is the one that matters most: without the change it
 would close a base window while the keyboard is in a pin.
 
+A selection belongs to the focus it was made under. Any focus change ends it, so
+a run of base tiles ends when a pin takes the keyboard, and `close-window` then
+closes the pin alone. Every command that edits the selection's tree does nothing
+while a float has the focus, so none of them can write the pinned cell's tree.
+
 ### Reaching the pinned tier
 
 | command | behaviour |
 |---|---|
 | `switch-window`, `focus-last` | range over the windows of both tiers (see *Focus*) |
-| `focus-other-layer` | goes round the base's tiles, the base's floats, then the pins, skipping an empty group and a covered window; picks the group's most recent window, else its first |
+| `focus-other-layer` | goes round the base's tiles, the base's floats, the pins, and back to the tiles, skipping an empty group and a covered window; picks the group's most recent window, else its first |
 | `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the first; nothing when there is nothing to go to |
 | `focus-left` and its family, `focus-next`, `focus-previous` | stay in the focused window's layer, as today, and pass over a covered window |
 | `focus-window`, `raise-or-run` | focus a shown window where it is; otherwise enter the context of the sequence that holds it, as today; refused when only the pinned context does |
+
+A group's first window is the first in its layer's order, as today: the tree's
+order for tiles, and the cell's floating list for the base's floats and for the
+pins. Both commands reach a pin the seat does not remember, as `DEC-264` asks;
+only the switcher and `focus-last` keep to its history.
 
 Passing over covered windows matters for the commands that step: `focus-next`,
 `focus-next-sibling`, `focus-left` and their families. Landing on a covered tile
@@ -583,8 +607,13 @@ They need `pinned-context`, `move-to-context`, `toggle-floating-in-context` and
 
 - each command in the first table, run with a pin focused, acts on the pin or does
   nothing, and leaves the base alone
-- `focus-other-layer` goes round three groups, and skips an empty one
+- `focus-other-layer` goes round three groups and back to the tiles, and skips an
+  empty one
+- with two pins and neither remembered, `focus-other-layer` and
+  `toggle-pinned-focus` each go to the first in the floating list
 - `toggle-pinned-focus` goes to a pin never focused, and comes back
+- with a run of base tiles selected and then a pin focused, `close-window` closes
+  the pin alone, and `group-span` and `set-rule` change neither cell's tree
 - `focus-window` on a pinned window leaves the current context current
 - each command in the third table has its stated effect; `toggle-floating` has it
   whether the current context held the window as a tile, as a float or not at all,
@@ -646,7 +675,7 @@ Two gaps are filled while the contexts are built, before anything is installed: 
 file with no sequence context gets a blank one, and a file with no pinned context
 gets an empty one. If the pinned context holds tiles, restore reports it and names
 the windows. They stay there, hidden, and the report is how the user learns of
-them.
+them. `move-window`, given the window and both contexts, takes one out.
 
 ### Focus after a restart
 
@@ -690,7 +719,8 @@ float. New invariants:
 
 - each window is proposed a size at most once per pass
 - each live window is either shown by one tier or hidden
-- the primary seat's keyboard is on a window its tier's plan shows
+- the primary seat's keyboard is on a window its tier's plan shows, unless
+  evaluating that tier failed
 - the pinned context is never in the sequence
 - the pinned cell's tree holds no window
 
@@ -734,6 +764,7 @@ note in `src/packages.lisp` that lists such changes gains a line.
 | `DEC-256` | `DEC-267` amends it |
 | `PRD-001` | pinned windows join its list of how a window stays reachable |
 | `SPEC-001` | its account of cells and focus assumes one shown cell |
+| `REQ-038` | a context that draws only floats has plan entries for its floats only |
 | `CHR-032` | closed by the audit in *Commands* |
 
 ### Assumptions
