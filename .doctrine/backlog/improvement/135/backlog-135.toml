@@ -2,14 +2,14 @@ schema = "doctrine.backlog"
 version = 1
 
 id = 135
-slug = "directional-focus-to-folded-accordion-containers"
-title = "Reach folded accordion containers with directional focus"
+slug = "directional-focus-to-a-visible-container-strip"
+title = "Reach a visible container strip with directional focus"
 kind = "improvement"
 status = "triaged"
 resolution = ""
 created = "2026-12-10"
-updated = "2026-12-10"
-tags = []
+updated = "2026-12-11"
+tags = ["area:focus", "area:plan"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
 # — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
