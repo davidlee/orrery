@@ -473,15 +473,13 @@ placement's and determines whether the frame is a swap-drag target."
                         visible-p)))
 
 (defun window-tile-rect (plan window rect style bars)
-  "The tile of WINDOW placed at RECT: the room the shadow can fill. A title or
-shared tab bar bounds the bar and client together, so grow that inset box back
-through the leaf step; a folded strip is already its whole tile. Otherwise grow
-the client rect back the same way."
+  "The tile of WINDOW placed at RECT: the room the shadow can fill. A bar's
+bounds are the inset box it shares with its client, so grow that box back
+through the leaf step, else the client rect the same way."
   (let ((bar (frame-bar plan window rect bars)))
-    (cond ((null bar) (leaf-outset rect style))
-          ((eq :strip (bar-kind (placed-bar-bar bar)))
-           (bar-bounds (placed-bar-bar bar)))
-          (t (box-outset (bar-bounds (placed-bar-bar bar)) style)))))
+    (if bar
+        (box-outset (bar-bounds (placed-bar-bar bar)) style)
+        (leaf-outset rect style))))
 
 (defun ring-strips (plan focused bars)
   "Frame each shown item of PLAN, including folded strips and shared tab panes.

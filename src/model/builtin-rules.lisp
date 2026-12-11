@@ -166,13 +166,20 @@ step insets it once. NIL when the bar is 0 high or RECT's inset box has no area.
 
 (defun accordion-params (style)
   "The accordion's layout parameters, derived from STYLE: a strip as tall as the
-style's bar height, the least height an open child needs for one client row
-after the leaf insets, and the least strip height that still paints a bar. A
-container's own params win over these key by key."
-  (multiple-value-bind (before after) (gap-shares style)
-    (list :strip-height (style-bar-height style)
-          :open-min (+ 1 before after (* 2 (+ (reserved-width style) (inner-border-width style))))
-          :strip-min (1+ (+ before after)))))
+style's bar height, and the least height an open child needs for one client
+row. A container's own params win over these key by key."
+  (list :strip-height (style-bar-height style)
+        :open-min (1+ (* 2 (inner-border-width style)))))
+
+(defun accordion-child-insets (params style)
+  "What an accordion gives up once, at its own edge, so that its children abut
+inside: STYLE's leaf insets, less the border each child shares with the one
+before. Nil when PARAMS ask for no strips: its children then lie apart as any
+others do."
+  (when (plusp (getf params :strip-height 0))
+    (let ((border (inner-border-width style)))
+      (mapcar #'+ (multiple-value-list (leaf-insets style))
+              (list border 0 0 border)))))
 
 (defun accordion-strip (params rect count)
   "The strip height the accordion uses in RECT for COUNT children: :strip-height
@@ -185,10 +192,6 @@ content."
          (floor height (1+ count))
          (floor (- height (getf params :open-min 0)) count))))
 
-(defun accordion-strip-paints-p (params strip)
-  "True when STRIP is a height whose bar still paints: at least STRIP-MIN."
-  (<= (getf params :strip-min 1) strip))
-
 (defun accordion-open-height (rect count strip)
   "The height the open child keeps in RECT once COUNT-1 strips of STRIP are cut
 for its folded siblings."
@@ -197,7 +200,6 @@ for its folded siblings."
 (defun accordion-usable-p (params rect count strip)
   "True when STRIP paints a bar and the open child keeps OPEN-MIN under it."
   (and (plusp strip)
-       (accordion-strip-paints-p params strip)
        (<= (getf params :open-min 1) (accordion-open-height rect count strip))))
 
 (defun concertina (children index strip rect)
@@ -229,7 +231,6 @@ the title leaves the child a client row, else RECT whole."
   (let ((strip (round (getf params :strip-height 0))))
     (placement rect t
                (when (and (plusp strip)
-                          (accordion-strip-paints-p params strip)
                           (<= (getf params :open-min 1)
                               (- (rect-height rect) strip)))
                  (title-request strip)))))
@@ -245,11 +246,12 @@ it."
 (defun accordion (children params rect active)
   "Place CHILDREN in RECT as a concertina around ACTIVE: a STRIP-high folded
 strip for each child it folds, above ACTIVE before it and below after, and a
-title of the same height on ACTIVE, which takes the rest. PARAMS supplies
-:strip-height, :open-min and :strip-min, from the style unless the container
-says otherwise. An explicit :strip-height of zero, or none, shares RECT equally
-and asks for no bars; a height that paints no strip, or leaves ACTIVE less than
-OPEN-MIN, gives the whole of RECT to ACTIVE and no bars; a single child takes
+title of the same height on ACTIVE, which takes the rest. RECT is the one box
+they share (see ACCORDION-CHILD-INSETS). PARAMS supplies
+:strip-height and :open-min, from the style unless the container says
+otherwise. An explicit :strip-height of zero, or none, shares RECT equally
+and asks for no bars; a height with no room for a strip, or that leaves ACTIVE less
+than OPEN-MIN, gives the whole of RECT to ACTIVE and no bars; a single child takes
 RECT and a title when it fits. The container is kept at one child, so the rule
 and its identity survive a second child's arrival."
   (when children
@@ -300,7 +302,8 @@ layout, so it passes."
       (rule-traits 'accordion)
       (make-rule-traits :axis :vertical
                         :move-edge 'accordion-move-edge
-                        :style-params 'accordion-params)
+                        :style-params 'accordion-params
+                        :child-insets 'accordion-child-insets)
       (rule-traits 'run-h)
       (make-rule-traits :axis :horizontal :root-only-p t
                         :move-edge 'run-move-edge))

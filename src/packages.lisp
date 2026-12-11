@@ -55,8 +55,9 @@ caller-owned memory, shared memory, and statx."))
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step
    #:rule-traits-beside #:rule-traits-entry #:rule-traits-mirror
    #:rule-traits-reserve #:rule-traits-root-only-p #:rule-traits-style-params
+   #:rule-traits-child-insets
    #:rule-axis #:rule-mirror #:rule-handler #:rule-reserve #:rule-root-only-p
-   #:rule-style-params
+   #:rule-style-params #:rule-child-insets
    ;; sides
    #:axis-step #:side-rule #:side-ordered
    ;; direction handlers, by name

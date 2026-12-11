@@ -603,10 +603,13 @@ PARAMS, when given, win over the style's by key."
                    :rect rect :active active))
 
 (test accordion-derives-its-layout-params-from-the-style
-  ;; barred-style: gap 10 (5 either side), rings 1 and 2 reserved, bars 20 high
-  (is (equal '(:strip-height 20 :open-min 17 :strip-min 11)
+  ;; bars 20 high; the open child keeps a row inside its inner border, and the
+  ;; gap and rings, given up by the accordion as a whole, do not count
+  (is (equal '(:strip-height 20 :open-min 1)
              (accordion-params-of (barred-style))))
-  (is (equal '(:strip-height 0 :open-min 1 :strip-min 1)
+  (is (equal '(:strip-height 20 :open-min 7)
+             (accordion-params-of (barred-style :inner-border '(:width 3)))))
+  (is (equal '(:strip-height 0 :open-min 1)
              (accordion-params-of (test-style)))))
 
 (test params-over-lets-the-first-params-win-key-by-key
@@ -629,17 +632,17 @@ PARAMS, when given, win over the style's by key."
   (is (eq 'accordion-move-edge (rule-traits-move-edge (rule-traits 'accordion)))))
 
 (test accordion-strips-one-child-and-titles-the-open-one
-  ;; *tile* is 120 by 60: three children cap the strip at 14 so the open child
-  ;; keeps 32, comfortably over the 17 one client row needs
-  (is (equal '((10 20 120 14) (10 34 120 32) (10 66 120 14))
+  ;; *tile* is 120 by 60: three children cap the strip at 15, a share of
+  ;; four, so the open child keeps 30
+  (is (equal '((10 20 120 15) (10 35 120 30) (10 65 120 15))
              (accordion-placements '(a b c) :active 1))))
 
 (test accordion-keeps-tree-order-whatever-the-active-child
   ;; the folded siblings hang from the tile's near edge: nothing drifts when
   ;; the open child moves
-  (is (equal '((10 20 120 32) (10 52 120 14) (10 66 120 14))
+  (is (equal '((10 20 120 30) (10 50 120 15) (10 65 120 15))
              (accordion-placements '(a b c) :active 0)))
-  (is (equal '((10 20 120 14) (10 34 120 14) (10 48 120 32))
+  (is (equal '((10 20 120 15) (10 35 120 15) (10 50 120 30))
              (accordion-placements '(a b c) :active 2))))
 
 (test an-accordion-folds-with-a-strip-and-titles-the-open-child
@@ -651,14 +654,14 @@ PARAMS, when given, win over the style's by key."
                (mapcar (lambda (p)
                          (bar-request-kind (placement-request p)))
                        placed)))
-    (is (= 14 (bar-request-height (placement-request (second placed)))))
+    (is (= 15 (bar-request-height (placement-request (second placed)))))
     (is (every (lambda (p) (null (bar-request-height (placement-request p))))
                (list (first placed) (third placed))))))
 
 (test accordion-caps-the-strip-to-the-childs-share
   ;; a 40 pixel strip request would leave the open child too little: the cap
   ;; over one more than the count, and then over the open child's room, wins
-  (is (equal '((10 20 120 14) (10 34 120 32) (10 66 120 14))
+  (is (equal '((10 20 120 15) (10 35 120 30) (10 65 120 15))
              (accordion-placements '(a b c) :active 1
                                              :params '(:strip-height 40))))
   ;; two children of a 50 high tile: the bars' 20 falls to 16, so the open
@@ -683,22 +686,20 @@ PARAMS, when given, win over the style's by key."
                         *tile* (first children))))))
 
 (test accordion-gives-the-open-child-the-whole-tile-when-no-strip-paints
-  ;; ten children of a 100 high tile: the share cap is 9, under the 11 a bar
-  ;; needs to paint, so the open child takes everything and asks for nothing
+  ;; ten children of a 10 high tile: the share cap is 0, so the open child takes everything and asks for nothing
   (let* ((forms (loop for n from 1 to 10 collect (intern (format nil "W~D" n))))
          (children (container-children (tree-of (list* 'host nil forms))))
          (placed (funcall 'accordion children
                           (accordion-params (barred-style))
-                          (rect 0 0 100 100) (third children))))
+                          (rect 0 0 100 10) (third children))))
     (is (= 10 (length placed)))
-    (is (equal '((0 0 100 100)) (mapcar #'placement-form (list (third placed)))))
+    (is (equal '((0 0 100 10)) (mapcar #'placement-form (list (third placed)))))
     (is (every (lambda (p) (not (placement-visible-p p)))
                (append (subseq placed 0 2) (subseq placed 3))))
     (is (every (lambda (p) (null (placement-request p))) placed))))
 
 (test accordion-one-child-takes-the-tile-and-a-title-when-it-fits
-  ;; 60 high with a 20 strip: the title leaves 40, well over the 17 a client
-  ;; row needs
+  ;; 60 high with a 20 strip: the title leaves 40
   (let* ((children (container-children (tree-of '(host () a))))
          (placed (funcall 'accordion children
                           (accordion-params (barred-style))
@@ -706,12 +707,12 @@ PARAMS, when given, win over the style's by key."
     (is (equal '((10 20 120 60)) (mapcar #'placement-form placed)))
     (is (eq :title (bar-request-kind (placement-request (first placed)))))
     (is (= 20 (bar-request-height (placement-request (first placed))))))
-  ;; 30 high: the title would leave only 10
+  ;; 20 high: the title would leave nothing
   (let* ((children (container-children (tree-of '(host () a))))
          (placed (funcall 'accordion children
                           (accordion-params (barred-style))
-                          (rect 10 20 120 30) (first children))))
-    (is (equal '((10 20 120 30)) (mapcar #'placement-form placed)))
+                          (rect 10 20 120 20) (first children))))
+    (is (equal '((10 20 120 20)) (mapcar #'placement-form placed)))
     (is (null (placement-request (first placed))))))
 
 (test accordion-move-edge-holds-a-fold-boundary-and-passes-an-outer-edge
@@ -750,12 +751,11 @@ PARAMS, when given, win over the style's by key."
 
 (test an-accordion-keeps-its-band-height-at-a-fractional-origin
   ;; The parent gives the accordion y 50.5 through 101. Its snapped tile
-  ;; starts at 50. Three 9px bars leave 24 client rows with any child open; the
-  ;; open child's title is inset like any title, so its bar and client move in
-  ;; by the 3px ring while the folded strips keep their old geometry.
-  (dolist (scenario '((a ((3 53 194 9) (0 83 200 9) (0 92 200 9)) (3 62 194 18))
-                      (b ((0 50 200 9) (3 62 194 9) (0 92 200 9)) (3 71 194 18))
-                      (c ((0 50 200 9) (0 59 200 9) (3 71 194 9)) (3 80 194 18))))
+  ;; starts at 50, and the 3px ring takes the stack in to 53 through 98. Three
+  ;; 9px bars leave 18 client rows with any child open.
+  (dolist (scenario '((a ((3 53 194 9) (3 80 194 9) (3 89 194 9)) (3 62 194 18))
+                      (b ((3 53 194 9) (3 62 194 9) (3 89 194 9)) (3 71 194 18))
+                      (c ((3 53 194 9) (3 62 194 9) (3 71 194 9)) (3 80 194 18))))
     (destructuring-bind (focus rows client) scenario
       (let* ((plan (evaluated-plan '(share-v () (other 1) ((accordion () a b c) 1))
                                    :area (rect 0 0 200 101)
@@ -770,18 +770,18 @@ PARAMS, when given, win over the style's by key."
             "client extent with ~S open" focus)))))
 
 (test an-accordion-fits-the-worked-check-of-the-strip-height
-  ;; 100 pixels, ten children, vertical insets totalling 14: the smaller of
-  ;; floor(100/11) = 9 and floor((100 - 15)/10) = 8, and 8 is less than the 15
-  ;; a painted strip needs over a 14 pixel gap, so the fallback applies
+  ;; 100 pixels, ten children, a 10px inner border: the smaller of
+  ;; floor(100/11) = 9 and floor((100 - 21)/10) = 7, which leaves the open
+  ;; child 37
   (let* ((forms (loop for n from 1 to 10 collect (intern (format nil "W~D" n))))
          (children (container-children (tree-of (list* 'host nil forms))))
-         (params (accordion-params (test-style :bar-height 20 :inner-gap 14)))
+         (params (accordion-params (test-style :bar-height 20
+                                               :inner-border '(:width 10))))
          (placed (funcall 'accordion children params (rect 0 0 100 100)
                           (first children))))
-    (is (equal '(:strip-height 20 :open-min 15 :strip-min 15) params))
-    (is (= 8 (orrery.model::accordion-strip params (rect 0 0 100 100) 10)))
-    (is (equal '((0 0 100 100)) (mapcar #'placement-form (list (first placed)))))
-    (is (null (placement-request (first placed))))))
+    (is (equal '(:strip-height 20 :open-min 21) params))
+    (is (equal '((0 0 100 37)) (mapcar #'placement-form (list (first placed)))))
+    (is (= 7 (bar-request-height (placement-request (first placed)))))))
 
 (test both-legacy-fold-values-read-as-bar-only-folding
   ;; a stored :fold param, :hide or the window-in-the-band it used to mean,

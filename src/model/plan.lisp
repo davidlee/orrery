@@ -314,7 +314,7 @@ inner border is drawn inside it."
 
 (defun seam-box (tile style)
   "TILE and the seam it shares with the tiles before it under STYLE: the most
-room a box in it takes, and what a folded strip fills."
+room a box in it takes."
   (let ((overlap (seam-overlap style)))
     (inset-rect tile (- overlap) 0 0 (- overlap))))
 
@@ -429,13 +429,28 @@ container's stored params are never changed."
   "The rule of CONTAINER applied to its children in RECT with ACTIVE as the
 active child, checked as a whole: one sendable placement per child, else
 invalid-placements. The rule is called with the params the evaluator derives for
-it from STYLE, which the container's own override."
+it from STYLE, which the container's own override. A rule with child insets is
+given RECT, rounded, less them, and each placement grown by them, so that the leaf step,
+which takes them again, leaves the children as the rule laid them out."
   (let* ((children (container-children container))
-         (placements (funcall (container-rule container) children
-                              (rule-call-params container style) rect active)))
+         (rule (container-rule container))
+         (params (rule-call-params container style))
+         (insets (and (rule-child-insets rule)
+                      (funcall (rule-child-insets rule) params style)))
+         (placements (funcall rule children params
+                              (if insets
+                                  (apply #'inset-rect (round-rect rect) insets)
+                                  rect)
+                              active)))
     (unless (valid-placements-p placements children)
-      (error 'invalid-placements :rule (container-rule container)))
-    placements))
+      (error 'invalid-placements :rule rule))
+    (if insets
+        (loop with outsets = (mapcar #'- insets)
+              for placed in placements
+              collect (placement-with
+                       placed :rect (apply #'inset-rect (placement-rect placed)
+                                           outsets)))
+        placements)))
 
 (defun padded-area (area style)
   "AREA inset by STYLE's padding (top right bottom left), and by the overlap
@@ -454,9 +469,9 @@ content. A title takes a top reserve as high as its request, its height rounded
 and capped by the tile's inset box, at the inset box's left and width; the
 content is the tile's full width below it, so the leaf step insets a window's
 left, right and bottom once and a container's rule lays its children out from
-directly. A folded strip keeps its old geometry: it takes the whole tile and
-leaves the child a zero-height rect at its bottom edge. See design § Rules and
-published bars."
+directly. A folded strip takes the whole inset box and leaves the child a
+zero-height rect at the tile's bottom edge. See design § Rules and published
+bars."
   (when request
     (ecase (bar-request-kind request)
       (:title
@@ -472,7 +487,8 @@ published bars."
                          (- (rect-height rounded)
                             (- (rect-y box) (rect-y rounded)) height))))))
       (:strip
-       (values (and (has-area-p rounded) (seam-box rounded style))
+       (values (let ((box (inset-tile rounded style)))
+                 (and (has-area-p box) box))
                (rect (rect-x rounded)
                      (+ (rect-y rounded) (rect-height rounded))
                      (rect-width rounded) 0))))))
@@ -551,8 +567,7 @@ a rule's or a reserve's result cannot be used."
                          windows)
                    (values (and visible-p reserve
                                 (bar (bar-request-kind request) window
-                                     (if strip (seam-box tile style)
-                                         (inset-tile tile style))
+                                     (inset-tile tile style)
                                      reserve active-p))
                            '()))))
              (visit-container (container rect visible-p active-p request)
@@ -623,9 +638,7 @@ a rule's or a reserve's result cannot be used."
                              (values
                               (and visible-p carved
                                    (bar (bar-request-kind request) container
-                                        (if (strip-request-p request)
-                                            (seam-box tile style)
-                                            (inset-tile tile style))
+                                        (inset-tile tile style)
                                         carved active-p))
                               (append
                                (when shared-p

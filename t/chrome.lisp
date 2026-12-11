@@ -802,8 +802,8 @@ CONTAINERS."
     (is (equal (bar-keys title) (bar-keys strip)))
     (is (equal (mapcar (lambda (bar) (rect-form (bar-reserve bar)))
                        (plan-bars strip))
-               '((0 0 1000 600)))
-        "a folded strip is its whole tile")
+               '((8 8 984 584)))
+        "a folded strip is its whole box")
     (let* ((tabs (barred-plan '(tabbed () a b)))
            (tab-key (list :bar (first (container-ids tabs)))))
       (is (equal (bar-keys tabs) (list tab-key)))
@@ -823,7 +823,7 @@ CONTAINERS."
                  ((:bar 2) (:screen 8 26) 984 20))))))
 
 (test folding-a-container-removes-its-nested-tab-bar-and-keeps-one-strip-each
-  ;; side by side, both folded: a strip over the tabbed container's whole tile
+  ;; side by side, both folded: a strip over the tabbed container's whole box
   ;; and one over c, and no tab bar inside the folded container
   (let* ((plan (request-plan (lambda (rule)
                                (list rule nil '(tabbed () a b) 'c))
@@ -834,16 +834,14 @@ CONTAINERS."
                (list (list :bar :child tabbed) '(:bar :child c))))
     (is (equal (mapcar (lambda (bar) (rect-form (bar-reserve bar)))
                        (plan-bars plan))
-               '((0 0 500 600) (500 0 500 600))))))
+               '((8 8 484 584) (508 8 484 584))))))
 
 (test a-folded-sibling-above-leaves-the-open-childs-rings-whole
   ;; a strip over the top half and an open child below asking for a title 10
-  ;; high: the strip's box is a's whole tile, (0 0 1000 300), and b's title is
-  ;; its own tile's top band, (0 300 1000 10) — it begins on the strip's lower
-  ;; edge and keeps all ten rows, the strip's subject being the sibling that
-  ;; does not hold b. b's item is the bar's tile, (0 300 1000 300), so its rings
-  ;; frame it from outside and its top strip, planned (-3 297 1006 3), paints
-  ;; over the strip's last three rows: no bar cuts it.
+  ;; high: the strip is a's whole box, (8 8 984 284), and b's title is its own
+  ;; box's top band, (8 308 984 10), and keeps all ten rows, the strip's subject
+  ;; being the sibling that does not hold b. b's rings frame its box from
+  ;; outside: no bar cuts them.
   (with-rules ((asked))
     (with-rule-functions ((asked (lambda (children params rect active)
                                    (loop for child in children
@@ -858,7 +856,7 @@ CONTAINERS."
       (let ((plan (evaluated-plan (list asked nil 'a 'b)
                                   :area *wide-area* :style (barred-style))))
         (is (equal (chrome-geometry (bars-of plan))
-                   '(((:bar :child a) (:screen 0 0) 1000 300)
+                   '(((:bar :child a) (:screen 8 8) 984 284)
                      ((:bar :child b) (:screen 8 308) 984 10))))
         (is (equal '(8 308 984 284) (window-item-form plan 'b)))
         (is (equal '((:fill 2 2 986 1 #x111111ff) (:fill 0 0 990 2 #x222222ff)
@@ -3050,6 +3048,34 @@ chrome paints."
          (colours (apply #'row-colours plan nil 300 columns)))
     (is (equal (list *inner-unfocused* *outer-unfocused* *inner-unfocused*)
                (remove nil colours)))))
+
+(test an-accordion-with-a-gap-is-one-stack-in-the-box-a-window-would-fill
+  ;; box (5 5 490 590), as d's is: the strips and the open child run its whole
+  ;; width, each sharing one line with the next
+  (let ((plan (barred-plan '(share-h () (accordion () a b c) d)
+                           :history '(b)
+                           :style (bordered-style :inner-gap 10))))
+    (loop for (window form) in '((a (5 5 490 21)) (b (5 25 490 550))
+                                 (c (5 574 490 21)) (d (505 5 490 590)))
+          do (is (equal form (window-item-form plan window)) "~S" window))
+    (is (equal '(6 45 488 529) (window-form plan 'b)))
+    (loop for (row colour) in (list (list 4 nil) (list 5 *seam-border*)
+                                    (list 25 *seam-border*)
+                                    (list 573 nil) (list 574 *seam-border*)
+                                    (list 594 *seam-border*) (list 595 nil))
+          do (is (equal (list colour) (row-colours plan 'b row 250))
+                 "row ~D" row))))
+
+(test a-split-open-in-an-accordion-lines-up-with-its-strips
+  (let ((plan (barred-plan '(accordion () (share-h () a b) c)
+                           :history '(a) :style (bordered-style :inner-gap 10))))
+    (destructuring-bind (x y width height) (window-item-form plan 'c)
+      (declare (ignore height))
+      (is (equal '(5 990) (list x width)))
+      (dolist (window '(a b))
+        (destructuring-bind (wx wy wwidth wheight) (window-item-form plan window)
+          (is (= (1+ y) (+ wy wheight)) "~S meets the strip below" window)
+          (is (<= x wx (+ wx wwidth) (+ x width))))))))
 
 (test focus-reaches-the-nearest-of-windows-that-share-their-borders
   (let ((plan (bordered-plan '(share-h () a b c) (bordered-style))))
