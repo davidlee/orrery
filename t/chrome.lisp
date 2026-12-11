@@ -1498,6 +1498,36 @@ all the bar's own: nothing abuts it on its right")
     (is (= 4 (length items)))
     (is (every (lambda (item) (null (chrome-item-picture item))) items))))
 
+;;; The seat's span in a WM (SL-028): its boxes stand where the selection
+;;; outline would, so the two are never drawn at once.
+
+(defun span-keys (wm)
+  "The keys of the (:span index edge) items WM's wm-desired-chrome asks for."
+  (loop for item in (run-command wm #'orrery.wm::wm-desired-chrome wm)
+        for key = (chrome-item-key item)
+        when (eq :span (chrome-key-kind key))
+          collect key))
+
+(test a-seats-span-draws-a-box-per-member-in-place-of-the-outline
+  (let* ((wm (outline-wm))
+         (seat (wm-seat wm)))
+    (run-command-as wm seat #'start-selection)   ; a run of one, on c
+    (run-command-as wm seat #'span-backward)     ; b and c
+    (is (equal '((:span 0 :top) (:span 0 :bottom) (:span 0 :left) (:span 0 :right)
+                 (:span 1 :top) (:span 1 :bottom) (:span 1 :left) (:span 1 :right))
+               (span-keys wm))
+        "four strips around each of the run's two members")
+    (is (null (outline-edges wm)) "and the selection outline is not drawn")))
+
+(test a-span-drawn-against-a-stale-plan-draws-nothing
+  ;; the span reads the plan's tree, as the selection does, so an edit the plan
+  ;; has not caught up with draws neither
+  (let* ((wm (outline-wm :stale t))
+         (seat (wm-seat wm)))
+    (run-command-as wm seat #'start-selection)
+    (is (null (span-keys wm)))
+    (is (null (outline-edges wm)))))
+
 ;;; The stale plan: unedited subtrees are shared between trees, so only
 ;;; PLAN-TREE through OUTLINED-CONTAINER voids a selection made in another tree.
 
@@ -1521,6 +1551,52 @@ all the bar's own: nothing abuts it on its right")
                plan (outlined-container (raise-selection nil tree-0 'w history)
                                         (plan-tree plan) 'w history))))
         "made in tree-0, it outlines the container")))
+
+;;; The span's outline (SL-028): the selection being made, drawn as one box per
+;;; member of the run rather than one box around the run, which would claim the
+;;; area between them.
+
+(defun span-outline-of (plan rects)
+  "The span outline of PLAN around RECTS."
+  (orrery.model::span-outline plan (mapcar (lambda (box) (apply #'rect box)) rects)))
+
+(test a-span-key-is-of-the-span-kind
+  (let ((key (orrery.model::span-key 1 :top)))
+    (is (equal '(:span 1 :top) key))
+    (is (eq :span (chrome-key-kind key)))))
+
+(test a-span-outline-frames-each-member-in-a-box-of-its-own
+  (let ((items (span-outline-of (outlined-plan) '((10 20 40 60) (50 20 60 60)))))
+    (is (= 8 (length items)) "four strips for each member")
+    (is (equal '((:span 0 :top) (:span 0 :bottom) (:span 0 :left) (:span 0 :right)
+                 (:span 1 :top) (:span 1 :bottom) (:span 1 :left) (:span 1 :right))
+               (mapcar #'chrome-item-key items)))
+    (is (equal '((:screen 10 20) (:screen 10 77) (:screen 10 23) (:screen 47 23))
+               (mapcar #'chrome-item-origin (subseq items 0 4)))
+        "each box runs inside its own member's rect")))
+
+(test a-span-member-with-no-room-for-a-stroke-draws-no-box
+  (is (null (span-outline-of (outlined-plan) '((10 20 6 60))))))
+
+(test a-span-draws-nothing-without-a-style
+  (is (null (span-outline-of (outlined-plan :style nil) '((10 20 40 60))))))
+
+(test desired-chrome-draws-the-span-in-place-of-the-selection-outline
+  (let* ((plan (barred-plan *fold-beside-an-open-child* :history '(c)
+                            :style (barred-style :selection-width 2
+                                          :selection-colour *outline-colour*)))
+         (size-of (reported-sizes plan))
+         (selection (desired-chrome plan size-of #'title-of 'a
+                                    (container-entry-container
+                                     (first (plan-containers plan)))))
+         (span (desired-chrome plan size-of #'title-of 'a nil
+                               :span (list 'a 'c))))
+    (is (= 4 (count :selection (mapcar (lambda (item)
+                                         (chrome-key-kind (chrome-item-key item)))
+                                       selection))))
+    (is (null (chrome-of-kind :selection span)))
+    (is (= 8 (length (chrome-of-kind :span span)))
+        "a's item and the folded tab group's strip, four strips each")))
 
 ;;; visible-entries and plan-tree
 
@@ -2237,6 +2313,77 @@ lists, that concern a tab bar."
     (is (= 9 (length after)))
     (is (not (eq (first before) (first after))))
     (is (null (chrome-operations before after)))))
+
+;;; A span's boxes (SL-028): one box round each member of the run, in the
+;;; selection's place, each resolved the way the picture resolves it.
+
+(defun span-chrome (plan items &key focused)
+  "The desired chrome of PLAN with FOCUSED focused and ITEMS, a run of members,
+standing in the selection's place."
+  (desired-chrome plan (reported-sizes plan) #'title-of focused nil :span items))
+
+(defun shown-box (plan bars item)
+  "The box (x y width height) ITEM shows as in PLAN's picture, or nil."
+  (let ((rect (orrery.model::shown-item-rect plan bars item)))
+    (and rect (orrery.model::rect-box rect))))
+
+(defun span-box-keys (chrome)
+  "The (:span index edge) keys in CHROME, in chrome order."
+  (loop for item in chrome
+        for key = (chrome-item-key item)
+        when (eq :span (chrome-key-kind key))
+          collect key))
+
+(defun span-style-plan (form &key (history '(a)))
+  "The barred plan of FORM under a style whose selection outline is 2px wide:
+a style with no width draws no outline at all, so nothing could be spanned."
+  (barred-plan form :history history
+                    :style (barred-style :selection-width 2
+                                         :selection-colour *outline-colour*)))
+
+(defun tabs-of (plan)
+  "The tab group of PLAN's accordion witness, a container folded to a strip."
+  (child-item (second (container-children (plan-tree plan)))))
+
+(test a-span-draws-one-box-per-member-in-the-selections-place
+  (let* ((plan (span-style-plan *fold-beside-an-open-child*))
+         (keys (span-box-keys (span-chrome plan (list 'a (tabs-of plan))))))
+    (is (equal '((:span 0 :top) (:span 0 :bottom) (:span 0 :left) (:span 0 :right)
+                 (:span 1 :top) (:span 1 :bottom) (:span 1 :left) (:span 1 :right))
+               keys)
+        "two boxes, the member's edge order inside each, not one box round both")))
+
+(test a-container-member-shows-as-one-box-round-it-not-as-its-windows
+  (let* ((plan (span-style-plan '(share-h () a (share-v () b c)) :history '(b)))
+         (bars (placed-bars plan))
+         (container (child-item (second (container-children (plan-tree plan)))))
+         (box (shown-box plan bars container)))
+    (is (equal (orrery.model::rect-box
+                (orrery.model::container-outline-rect plan container))
+               box)
+        "the container's own rect, which is what the picture shows")
+    (is (not (equal box (shown-box plan bars 'b)))
+        "not a box round the first of its windows")))
+
+(test a-folded-container-member-shows-as-its-strip
+  (let* ((plan (span-style-plan *fold-beside-an-open-child*))
+         (bars (placed-bars plan))
+         (tabs (tabs-of plan))
+         (folds (orrery.model::folded-container-rects plan bars)))
+    (is (equal (orrery.model::rect-box (cdr (first folds))) (shown-box plan bars tabs))
+        "the strip that stands for it, which is what the picture shows")))
+
+(test a-member-the-picture-does-not-show-takes-no-box
+  (let* ((plan (span-style-plan *fold-beside-an-open-child*))
+         (bars (placed-bars plan))
+         (tabs (tabs-of plan))
+         (folds (orrery.model::folded-container-rects plan bars))
+         (buried (find-if-not (lambda (window) (assoc window folds))
+                              (tree-windows tabs))))
+    (is (null (shown-box plan bars buried)) "fixture: a tab the fold does not stand by")
+    (is (equal '((:span 0 :top) (:span 0 :bottom) (:span 0 :left) (:span 0 :right))
+               (span-box-keys (span-chrome plan (list 'a buried))))
+        "the one member that shows is the one boxed")))
 
 ;;; The primary seat's selection outline in a WM (SL-008, DEC-077, DEC-081).
 ;;; wm-desired-chrome reads the cell's stored plan and draws the primary seat's

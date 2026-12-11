@@ -205,7 +205,10 @@ reference in a higher layer's file, and files directly under src/, are not."
     toggle-playback previous-track next-track raise-brightness lower-brightness
     lock-session toggle-display-power screenshot-area screenshot
     switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
-    split-mode group-mode resize-mode shape-mode
+    split-mode group-mode resize-mode shape-mode selection-mode
+    start-selection span-forward span-backward
+    span-master-stack span-share-h span-share-v
+    span-overlay span-tabbed span-accordion
     swap-next swap-previous promote demote unwrap
     rotate-next rotate-previous mirror equalise adjust-left-max
     cycle-rule set-rule cycle-root-rule

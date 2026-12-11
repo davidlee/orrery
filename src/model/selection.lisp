@@ -29,13 +29,21 @@ this file (DEC-064)."
 
 ;;; The level a selection stands for
 
+(defun selection-applies-p (selection tree focus history)
+  "True when SELECTION, made or last acted under some tree and history, still
+stands in TREE for FOCUS: its window is FOCUS, its tree is TREE and its history
+is HISTORY, the seat's stored one. The one identity guard: what a selection
+stands for is stale the moment any of the three moves."
+  (and selection
+       (eq focus (seat-selection-window selection))
+       (eq tree (seat-selection-tree selection))
+       (eq history (seat-selection-history selection))
+       t))
+
 (defun selection-level (selection tree focus history)
   "The level SELECTION resolves to in TREE for FOCUS under HISTORY: the level
 it stores when it applies (see SELECTED-LINEAGE), otherwise 0."
-  (if (and selection
-           (eq focus (seat-selection-window selection))
-           (eq tree (seat-selection-tree selection))
-           (eq history (seat-selection-history selection)))
+  (if (selection-applies-p selection tree focus history)
       (seat-selection-levels selection)
       0))
 
@@ -44,9 +52,8 @@ it stores when it applies (see SELECTED-LINEAGE), otherwise 0."
 (defun selected-lineage (selection tree focus history)
   "The lineage in TREE of what SELECTION stands for, given FOCUS and HISTORY:
 FOCUS's lineage from the selected level up. The level is SELECTION's when it
-applies (its window is FOCUS, its tree is TREE and its history is HISTORY);
-otherwise 0. TREE's lineage, (TREE), without a FOCUS; nil when FOCUS is not in
-TREE."
+applies (see SELECTION-APPLIES-P); otherwise 0. TREE's lineage, (TREE), without
+a FOCUS; nil when FOCUS is not in TREE."
   (if focus
       (let ((lineage (lineage tree focus)))
         (and lineage

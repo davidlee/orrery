@@ -89,9 +89,12 @@ caller-owned memory, shared memory, and statx."))
    #:rule-params-key #:rule-params #:container-with-rule-params
    #:tree-equal-p
    ;; seat selection
-   #:selected-lineage #:raise-selection #:lower-selection
+   #:selection-applies-p #:selected-lineage #:raise-selection #:lower-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
    #:unwrap-selection #:selected-item #:selection-of #:arrived-selection #:sibling-step
+   ;; seat span
+   #:make-seat-span #:seat-span-selection #:span-items #:span-anchor
+   #:span-extended #:span-grouped
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:accordion #:accordion-params #:accordion-move-edge #:params-over
@@ -305,7 +308,7 @@ mailbox and gate locks."))
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
-   #:seat-selection #:seat-stored-history #:seat-sent-cursor-theme
+   #:seat-selection #:seat-span #:seat-stored-history #:seat-sent-cursor-theme
    ;; modes: the effective keymap, transitions and the pending switch
    #:*cancel-keys* #:seat-mode-keymap #:seat-active-keymap
    #:enter-mode #:leave-mode #:leave-every-mode #:unbound-key
@@ -433,7 +436,7 @@ mailbox and gate locks."))
    ;; the switcher and passthrough
    #:switch-window #:switch-next #:switch-previous
    #:*switcher-keymap* #:*passthrough-keymap*
-   #:split-mode #:group-mode #:resize-mode #:shape-mode
+   #:split-mode #:group-mode #:resize-mode #:shape-mode #:selection-mode
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; the toggles, and focus across the layers
    #:toggle-fullscreen #:toggle-maximized #:toggle-floating
@@ -446,6 +449,9 @@ mailbox and gate locks."))
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
+   #:start-selection #:span-forward #:span-backward
+   #:span-master-stack #:span-share-h #:span-share-v
+   #:span-overlay #:span-tabbed #:span-accordion
    ;; resizing
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down
@@ -491,7 +497,7 @@ mailbox and gate locks."))
    #:enter-keymap #:leave-keymap #:*cancel-keys* #:entered-keymap
    #:switch-window #:switch-next #:switch-previous
    #:*switcher-keymap* #:*passthrough-keymap*
-   #:split-mode #:group-mode #:resize-mode #:shape-mode
+   #:split-mode #:group-mode #:resize-mode #:shape-mode #:selection-mode
    ;; rules
    #:share-h #:run-h #:share-v #:master-stack #:overlay #:tabbed #:accordion
    #:placement
@@ -552,6 +558,9 @@ mailbox and gate locks."))
    #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
    #:split #:split-left #:split-right #:split-up #:split-down
    #:group #:group-left #:group-right #:group-up #:group-down
+   #:start-selection #:span-forward #:span-backward
+   #:span-master-stack #:span-share-h #:span-share-v
+   #:span-overlay #:span-tabbed #:span-accordion
    #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
    #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
   (:documentation

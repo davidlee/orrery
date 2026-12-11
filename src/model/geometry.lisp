@@ -58,6 +58,15 @@ Zero when SIZE is unknown (0) or does not fit."
         0
         (floor spare 2))))
 
+(defun rects-bounds (rects)
+  "The smallest rect holding every rect in RECTS; nil for none."
+  (when rects
+    (let ((left (loop for rect in rects minimize (rect-x rect)))
+          (top (loop for rect in rects minimize (rect-y rect)))
+          (right (loop for rect in rects maximize (+ (rect-x rect) (rect-width rect))))
+          (bottom (loop for rect in rects maximize (+ (rect-y rect) (rect-height rect)))))
+      (rect left top (- right left) (- bottom top)))))
+
 (defun align (rect width height)
   "The integer (values x y) at which a WIDTH by HEIGHT window sits in RECT, an
 integer rect (a type error otherwise): centred on each axis where it is smaller

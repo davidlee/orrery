@@ -28,6 +28,9 @@
   ;; the seat selection, or NIL; opaque here (src/model/selection.lisp); read
   ;; with SEAT-SELECTION
   (%selection nil)
+  ;; the span the seat is making with its selection, or NIL; opaque here
+  ;; (src/model/span.lisp); read with SEAT-SPAN
+  (%span nil)
   (removed-p nil))
 
 (defvar *root-keymap* (empty-keymap)
@@ -58,6 +61,15 @@ ends it (LEAVE-MODE)."
 (defun (setf seat-selection) (selection seat)
   "Make SELECTION SEAT's selection, replacing any; return SELECTION."
   (setf (seat-%selection seat) selection))
+
+(defun seat-span (seat)
+  "The span SEAT is making with its selection, or NIL, as when SEAT is NIL;
+opaque here (src/model/span.lisp)."
+  (and seat (seat-%span seat)))
+
+(defun (setf seat-span) (span seat)
+  "Make SPAN the span SEAT is making, replacing any; NIL ends it. Return SPAN."
+  (setf (seat-%span seat) span))
 
 (defun seat-stored-history (seat)
   "SEAT's stored focus history, ignoring a pending switch; NIL when SEAT is
@@ -93,9 +105,10 @@ FORGET-SENT-FOCUS, so SEND-FOCUS sends it even when it is unchanged."
 
 (defun user-focus (seat cell window)
   "Focus WINDOW for SEAT in CELL as the user chose it directly: discard SEAT's
-pending switch first, if it has one, without committing it (DEC-132), then
-TAKE-FOCUS."
-  (when (seat-switch seat) (leave-mode seat))
+pending switch first, if it has one, without committing it (DEC-132), and end a
+selection span being made, so a gesture dies with the choice that replaces it;
+then TAKE-FOCUS."
+  (when (or (seat-switch seat) (seat-span seat)) (leave-mode seat))
   (take-focus seat cell window))
 
 (defun click-focus (seat window)

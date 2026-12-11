@@ -619,6 +619,85 @@ root. A float's box moves SIDE instead of an item among its siblings."
                       "Hint that the next new window goes on SIDE of the focused one."
   (split side))
 
+;;; The selection span: a run of an item's siblings, grouped by a rule key.
+
+(defun current-span ()
+  "The span the current seat is making, or NIL."
+  (seat-span (current-seat)))
+
+(defcommand start-selection ()
+  "Stand a span at the selection, one item wide, and enter its mode: the arrows
+move the span's far end among that item's siblings, a rule key groups the run,
+and space, Escape or Ctrl+g leave. Without a selection the span stands at the
+focused window, and a raised selection spans its own siblings, so Super+i
+followed by Super+/ spans containers. Nothing while a float has the focus,
+without a focus, or where the item is the root, which has no siblings."
+  (unless (float-focused-p)
+    (let ((seat (current-seat))
+          (cell (presented-cell)))
+      (when (and seat cell)
+        (let* ((tree (cell-tree cell))
+               (focus (seat-focus seat cell))
+               (history (seat-stored-history seat))
+               (selection (seat-selection seat))
+               (stand (if (selection-applies-p selection tree focus history)
+                          selection
+                          (and focus (selection-of focus tree focus history))))
+               (anchor (and stand (selected-item stand tree focus history)))
+               (span (and anchor (make-seat-span stand anchor))))
+          (when (and span (span-items span tree focus history))
+            ;; the mode first: entering one leaves the mode already up, which
+            ;; ends the span it was making
+            (enter-mode seat 'selection-mode)
+            (setf (seat-span seat) span)))))))
+
+(defun step-span (direction)
+  "Move the current seat's span one sibling DIRECTION (:next or :previous) in the
+current cell's tree."
+  (let ((span (current-span)))
+    (when span
+      (setf (seat-span (current-seat))
+            (span-extended span (cell-tree (presented-cell)) direction)))))
+
+(defcommand span-forward ()
+  "Move the span's far end to the next of its siblings, so the run grows away
+from where it was started, or narrows back towards it; right and down in the
+mode. Stops where the container ends: a span does not wrap."
+  (step-span :next))
+
+(defcommand span-backward ()
+  "Move the span's far end to the previous of its siblings: left and up in the
+mode. Stops where the container ends: a span does not wrap."
+  (step-span :previous))
+
+(defun commit-span (rule)
+  "Group the span's run under RULE in the current cell, select the new container
+and leave the mode. A run of fewer than two items changes nothing, and a run
+already grouped under RULE in its own container leaves the tree as it is."
+  (let ((seat (current-seat))
+        (span (current-span)))
+    (when span
+      (edit-through-seat-selection
+       (lambda (selection tree focus history)
+         (multiple-value-bind (new-tree kept)
+             (span-grouped span tree focus history rule)
+           (values new-tree (or kept selection) nil))))
+      (leave-mode seat))))
+
+(defmacro define-span-commands (&body rules)
+  "Define SPAN-NAME for each (NAME RULE) in RULES: the modes' rule keys, each
+grouping the span's run under RULE."
+  `(progn
+     ,@(loop for (name rule) in rules
+             for command = (intern (concatenate 'string "SPAN-" (string name))
+                                   *package*)
+             collect `(defcommand ,command ()
+                          ,(format nil "Group the span's run into a ~(~A~) container,\nselect it and leave the mode." rule)
+                          (commit-span ',rule)))))
+
+(define-span-commands (master-stack master-stack) (share-h share-h) (share-v share-v)
+                      (overlay overlay) (tabbed tabbed) (accordion accordion))
+
 (define-side-commands group (side)
                       "Group the focused window with its neighbour on SIDE."
   (group side))
@@ -1021,6 +1100,25 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("Super+period" focus-next-sibling)
   ("Super+comma" focus-previous-sibling))
 
+(defkeymap (selection-mode :exit :sticky)
+  ("space" leave-keymap)
+  ;; one letter per rule that is not root-only
+  ("m" span-master-stack)
+  ("h" span-share-h)
+  ("v" span-share-v)
+  ("o" span-overlay)
+  ("t" span-tabbed)
+  ("a" span-accordion)
+  ("Right" span-forward)
+  ("Down" span-forward)
+  ("Left" span-backward)
+  ("Up" span-backward)
+  ;; Super still held from the prefix
+  ("Super+Right" span-forward)
+  ("Super+Down" span-forward)
+  ("Super+Left" span-backward)
+  ("Super+Up" span-backward))
+
 (defkeymap *root-keymap*
   ("Super+Left" focus-left)
   ("Super+Right" focus-right)
@@ -1033,6 +1131,7 @@ contain 1-16 strings. Each payload and resulting record has at most
 
   ("Super+s" split-mode)
   ("Super+g" group-mode)
+  ("Super+slash" start-selection)
   ("Super+r" resize-mode)
   ("Super+o" shape-mode)
   ("Super+z" promote)

@@ -24,31 +24,35 @@ removed."
           (t (empty-keymap)))))
 
 (defun leave-mode (seat &key commit)
-  "Return SEAT to root. With COMMIT, store SEAT's full history with the pending
-switch's candidate raised, so no other cell's occurrences are lost (DEC-104),
-and forget what was sent, so the next SEND-FOCUS sends the focus: the switcher
-commit takes the keyboard back (DEC-129). Otherwise drop the pending switch.
-Does nothing at root or once removed."
+  "Return SEAT to root, ending any selection span it is making: a span is the
+gesture its mode serves, so the two die together. With COMMIT, store SEAT's full
+history with the pending switch's candidate raised, so no other cell's
+occurrences are lost (DEC-104), and forget what was sent, so the next SEND-FOCUS
+sends the focus: the switcher commit takes the keyboard back (DEC-129). Otherwise
+drop the pending switch. Does nothing at root or once removed."
   (when (seat-mode-keymap seat)
     (when commit
       (commit-switch seat)
       (forget-sent-focus seat))
     (setf (seat-keymap seat) '*root-keymap*
-          (seat-switch seat) nil)))
+          (seat-switch seat) nil
+          (seat-span seat) nil)))
 
 (defun enter-mode (seat keymap-symbol &optional switch)
   "Make KEYMAP-SYMBOL SEAT's mode. Signal an error, changing nothing, when
-KEYMAP-SYMBOL is not a symbol whose value is a keymap. A pending switch is
-discarded first; SWITCH, when given, becomes the new one. Entering
-*ROOT-KEYMAP* is an exit: SEAT leaves its mode, discarding, and SWITCH is
-ignored. When the new mode exits on release of modifiers SEAT knows are up,
-leave at once, committing. Does nothing once SEAT is removed."
+KEYMAP-SYMBOL is not a symbol whose value is a keymap. A mode already up is left
+first, so every way out of a mode goes through LEAVE-MODE (DEC-058) and a span a
+mode was serving ends with it; SWITCH, when given, becomes the new mode's pending
+switch. Entering *ROOT-KEYMAP* is an exit: SEAT leaves its mode, discarding, and
+SWITCH is ignored. When the new mode exits on release of modifiers SEAT knows are
+up, leave at once, committing. Does nothing once SEAT is removed."
   (unless (seat-removed-p seat)
     (unless (eq :keymap (target-kind keymap-symbol))
       (error "orrery: ~S is not a symbol whose value is a keymap." keymap-symbol))
     (if (eq keymap-symbol '*root-keymap*)
         (leave-mode seat)
         (progn
+          (when (seat-mode-keymap seat) (leave-mode seat))
           (setf (seat-keymap seat) keymap-symbol
                 (seat-switch seat) switch)
           (when (released-p (seat-mode-keymap seat) (seat-modifiers seat) (seat-known seat))

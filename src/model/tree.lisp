@@ -542,7 +542,7 @@ ignored."
   (normalise (reduce #'remove-item windows :initial-value tree)))
 
 (defun already-grouped-p (members rule parent parent-is-root-p)
-  "True when grouping MEMBERS, windows of the tree, under RULE would change
+  "True when grouping MEMBERS, items of the tree, under RULE would change
 nothing. That needs a transparent RULE (see RULE-TRAITS) and either a single
 member, or MEMBERS being exactly PARENT's children, in order, with PARENT a
 container of RULE that is not the root (PARENT-IS-ROOT-P false). PARENT is the
@@ -556,18 +556,17 @@ container holding the group's anchor."
                        (mapcar #'child-item (container-children parent)))))))
 
 (defun tree-group (tree anchor members rule)
-  "TREE with ANCHOR, a TREE-WINDOW, replaced by a new container of RULE (no
-params) holding MEMBERS, windows in order that include ANCHOR once; the other
-members move there from where they were, keeping their marks (see
-GROUP-CHILDREN for weights). A
-caller's mistake (MEMBERS without ANCHOR or with a repeat) is an error. Members
-not in TREE are ignored. TREE itself when ANCHOR is absent or the edit would
-change nothing (see ALREADY-GROUPED-P)."
+  "TREE with ANCHOR, a window or a container, replaced by a new container of
+RULE (no params) holding MEMBERS, items of the tree in order that include ANCHOR
+once; the other members move there from where they were, keeping their marks (see
+GROUP-CHILDREN for weights). A caller's mistake (MEMBERS without ANCHOR or with a
+repeat) is an error. Members not in TREE are ignored. TREE itself when ANCHOR is
+absent or the edit would change nothing (see ALREADY-GROUPED-P)."
   (check-type anchor tree-window)
   (unless (and (= 1 (count anchor members :test #'eq))
                (= (length members)
                   (length (remove-duplicates members :test #'eq))))
-    (error "Group members must hold the anchor once and no window twice: ~S"
+    (error "Group members must hold the anchor once and no item twice: ~S"
            members))
   (let* ((members (remove-if-not (lambda (window) (lineage tree window)) members))
          (lineage (lineage tree anchor))
@@ -694,15 +693,17 @@ weights are reset, not redistributed. Focus is untouched."
   (replace-children container
                     (mapcar #'fresh-child (container-children container))))
 
-(defun tree-sibling (tree item direction)
+(defun tree-sibling (tree item direction &key (wrap t))
   "The item DIRECTION (:next or :previous) of ITEM among its siblings in TREE,
-wrapping; nil when ITEM is the root, absent, or an only child."
+wrapping unless WRAP is nil; nil when ITEM is the root, absent, or an only
+child."
   (let ((parent (second (lineage tree item))))
     (when parent
       (let ((children (container-children parent)))
         (when (rest children)
-          (child-item (neighbour children (find-child children item) direction
-                                 :wrap t)))))))
+          (let ((sibling (neighbour children (find-child children item) direction
+                                    :wrap wrap)))
+            (and sibling (child-item sibling))))))))
 
 (defun container-with-rule (container rule)
   "CONTAINER with RULE as its rule; CONTAINER itself when RULE is already it."

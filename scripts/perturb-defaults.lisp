@@ -54,7 +54,8 @@ options kept.")
     ("switcher" "orrery.commands::*switcher-keymap*")
     ("passthrough" "orrery.commands::*passthrough-keymap*")
     ("resize-mode" "orrery.commands::resize-mode")
-    ("shape-mode" "orrery.commands::shape-mode"))
+    ("shape-mode" "orrery.commands::shape-mode")
+    ("selection-mode" "orrery.commands::selection-mode"))
   "(NAME VARIABLE) of every keymap the shipped config defines: the commands
 file's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp.")
 

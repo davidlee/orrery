@@ -73,6 +73,11 @@ parent title and a nested tab bar live and die apart (DEC-232)."
 :right."
   (list :selection edge))
 
+(defun span-key (index edge)
+  "The key of the strip on EDGE of the span outline's box around its member at
+INDEX in the run, EDGE one of :top :bottom :left :right."
+  (list :span index edge))
+
 (defun container-border-key (id edge)
   "The key of the strip at EDGE of the border of the container with ID."
   (list :container id edge))
@@ -104,6 +109,7 @@ parent title and a nested tab bar live and die apart (DEC-232)."
   "The rect BOX, an (x y width height) list, names."
   (destructuring-bind (x y width height) box
     (rect x y width height)))
+
 
 (defun box-overlap (box bounds)
   "The part of BOX inside BOUNDS, both boxes, or nil when they share no pixel.
@@ -418,6 +424,32 @@ it, nothing hit-tests it, and no direction is measured from it."
         for window = (and (container-p (bar-subject bar)) (bar-window plan bar))
         when window
           collect (cons window (box-rect (placed-bar-box placed)))))
+
+(defun shown-window-rect (plan bars window)
+  "The rect WINDOW shows as among PLAN's items and BARS' folded strips: its own
+item's rect, or the strip a folded container stands for it by. Nil when WINDOW
+shows as neither, as a tab of a tab group that is not the active one does."
+  (or (cdr (assoc window (plan-item-rects plan bars) :test #'eq))
+      (cdr (assoc window (folded-container-rects plan bars) :test #'eq))))
+
+(defun shown-container-rect (plan bars container)
+  "The rect CONTAINER shows as in PLAN's picture: its entry rect when it shows
+one, else the box of the strip a folded CONTAINER stands by, which is the one
+FOLDED-CONTAINER-RECTS entry its windows have between them. Nil when the picture
+shows no part of it."
+  (or (container-outline-rect plan container)
+      (let ((folds (folded-container-rects plan bars)))
+        (rects-bounds (loop for window in (tree-windows container)
+                         for rect = (cdr (assoc window folds :test #'eq))
+                         when rect collect rect)))))
+
+(defun shown-item-rect (plan bars item)
+  "The rect ITEM, a window or a container, shows as in PLAN's picture, whose BARS
+are placed: a window's own rect (SHOWN-WINDOW-RECT), a container's
+(SHOWN-CONTAINER-RECT). Nil when the picture shows no part of it."
+  (if (container-p item)
+      (shown-container-rect plan bars item)
+      (shown-window-rect plan bars item)))
 
 (defun shared-title-bar (plan window placed bars)
   "The shown shared tab bar that directly titles the full pane of WINDOW, whose
@@ -851,23 +883,54 @@ no area: the selection's rule, its frame needing room inside it."
                   collect (strip edge box))
             (list (strip :top (rect-box rect))))))))
 
-(defun selection-outline (plan container)
-  "The selection outline of CONTAINER in PLAN: four chrome items keyed
-\(:selection edge), :top :bottom :left :right, each a strip of the style's
-selection width inside CONTAINER's entry rect, filled with its selection
-colour, at a (:screen x y) origin. None when CONTAINER is nil or has no entry
-in PLAN, or its entry is hidden, PLAN has no style, the width is 0, or the
-rect inset by the width has no area."
-  (let ((style (plan-style plan))
-        (entry (and container
+(defun container-outline-rect (plan container)
+  "The rect the selection outline of CONTAINER in PLAN runs inside: the rect of
+CONTAINER's entry, as the picture shows it. Nil when CONTAINER is nil, or has no
+entry in PLAN or its entry is hidden."
+  (let ((entry (and container
                     (find container (visible-entries plan)
                           :key #'container-entry-container :test #'eq))))
-    (when (and style entry)
-      (let ((width (style-selection-width style)))
-        (when (plusp width)
-          (rect-outline (container-entry-rect entry) width
-                        (style-selection-colour style) #'selection-key
-                        :hollow-only t))))))
+    (and entry (container-entry-rect entry))))
+
+(defun rect-outlines (plan rects key-of)
+  "The four strips of the selection outline around each of RECTS, in PLAN, keyed
+\(funcall KEY-OF INDEX EDGE), INDEX the rect's place in RECTS and EDGE :top
+:bottom :left :right. None when PLAN has no style, or a rect is too small for the
+stroke to leave room inside it."
+  (let ((style (plan-style plan)))
+    (when style
+      (let ((width (style-selection-width style))
+            (colour (style-selection-colour style)))
+        (loop for rect in rects
+              for index from 0
+              append (rect-outline rect width colour
+                                   (lambda (edge) (funcall key-of index edge))
+                                   :hollow-only t))))))
+
+(defun rect-selection-outline (plan rect)
+  "The selection outline of RECT in PLAN: four chrome items keyed
+\(:selection edge), :top :bottom :left :right, each a strip of the style's
+selection width inside RECT, filled with its selection colour, at a (:screen x
+y) origin. None when PLAN has no style, the width is 0, or RECT inset by the
+width has no area."
+  (rect-outlines plan (list rect) (lambda (index edge)
+                                    (declare (ignore index))
+                                    (selection-key edge))))
+
+(defun selection-outline (plan container)
+  "The selection outline of CONTAINER in PLAN: its entry's rect framed as
+RECT-SELECTION-OUTLINE frames it. None when CONTAINER shows no entry in PLAN (see
+CONTAINER-OUTLINE-RECT) or the style draws no outline."
+  (let ((rect (container-outline-rect plan container)))
+    (and rect (rect-selection-outline plan rect))))
+
+(defun span-outline (plan rects)
+  "The outline of a span in PLAN, RECTS its members' rects in run order: one box
+per member, framed like the selection outline and keyed (SPAN-KEY INDEX edge), so
+a run whose members do not fill one rectangle claims only the area it covers.
+None for a member the stroke leaves no room in. None when the style draws no
+selection outline: the span is the selection being made, so it wears its chrome."
+  (rect-outlines plan rects #'span-key))
 
 (defun container-borders (plan focused)
   "The border of each visible nested container of PLAN, as chrome items: inside
@@ -962,20 +1025,27 @@ plan is of, which a strip's activation carries."
                           :follow-bottom-p (following-bar-p placed bars :below)
                           :follow-right-p (following-bar-p placed bars :right))))
 
-(defun desired-chrome (plan size-of label-of focused selected &key drag cell)
+(defun desired-chrome (plan size-of label-of focused selected &key drag cell span)
   "The chrome PLAN asks for: its ring strips, then its shadow strips, then its
-bars, then the selection outline of SELECTED, a container of PLAN's tree or
-nil, then the swap outlines of DRAG, a running swap drag or nil. SIZE-OF maps a
-window to the (values width height) its client reports, LABEL-OF to its label;
-FOCUSED is the focused window or nil. CELL, the cell PLAN is of, opaque here,
-lets a folded strip take a press; without it no bar does."
-  (let ((bars (placed-bars plan)))
+bars, then the outline of what the seat is working on, then the swap outlines of
+DRAG, a running swap drag or nil. SIZE-OF maps a window to the (values width
+height) its client reports, LABEL-OF to its label; FOCUSED is the focused window
+or nil. SELECTED is the container the selection stands for. SPAN, when given, is
+the items of a run being made: each gets a box in the selection's place, and
+SELECTED's outline is not drawn. CELL, the cell PLAN is of, opaque
+here, lets a folded strip take a press; without it no bar does."
+  (let* ((bars (placed-bars plan))
+         (span-rects (loop for item in span
+                           for rect = (shown-item-rect plan bars item)
+                           when rect collect rect)))
     (append (container-borders plan focused)
             (container-frames plan focused bars)
             (ring-strips plan focused bars)
             (shadow-strips plan size-of bars)
             (bar-items plan label-of focused bars cell)
-            (selection-outline plan selected)
+            (if span
+                (span-outline plan span-rects)
+                (selection-outline plan selected))
             (swap-outlines drag))))
 
 ;;; The stack

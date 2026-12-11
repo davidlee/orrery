@@ -632,18 +632,25 @@ nothing."
 
 (defun wm-desired-chrome (wm)
   "The chrome the current cell's stored plan asks for: for the primary seat its
-focus rings and its selection outline (DEC-008, DEC-081), the outlines of the
-running swap drag, whichever seat holds it, and strips whose press carries the
-cell they were drawn from."
+focus rings and the outline of what it is working on — its selection (DEC-008,
+DEC-081), or, while it makes a selection span, a box round each member of the run
+in the selection's place; the outlines of the running swap drag, whichever seat
+holds it; and strips whose press carries the cell they were drawn from. A span
+stands against the plan's tree, as the selection does, so an edit the plan has
+not caught up with draws neither."
   (let* ((cell (presented-cell wm))
          (plan (cell-plan cell))
          (seat (primary-seat wm))
-         (focused (seat-focus seat cell)))
+         (focused (seat-focus seat cell))
+         (span (seat-span seat))
+         (items (and span (span-items span (plan-tree plan) focused
+                                      (seat-stored-history seat)))))
     (desired-chrome plan #'window-size #'window-label focused
                     (outlined-container (seat-selection seat) (plan-tree plan)
                                         focused (seat-stored-history seat))
                     :cell cell
-                    :drag (running-swap-drag wm))))
+                    :drag (running-swap-drag wm)
+                    :span items)))
 
 (defun live-windows (wm)
   "WM's windows that river has as live: adopted and not yet closed. A window
