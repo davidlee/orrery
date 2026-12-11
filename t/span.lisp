@@ -102,11 +102,7 @@ anchor, covers in TREE under HISTORY."
       (is (= 1 (selection-level shrunk tree 'a '())))
       (is (= 0 (selection-extent shrunk tree 'a '())))
       (is (equal (list (second (lineage tree 'a)))
-                 (selected-items shrunk tree 'a '())))))
-  (with-band (tree)
-    (let ((selection (selection-at 'a 0 tree '())))
-      (is (eq selection (shrunk-selection selection tree 'a '()))
-          "a run of one is already shrunk"))))
+                 (selected-items shrunk tree 'a '()))))))
 
 ;;; Grouping the run
 
@@ -121,13 +117,14 @@ anchor, covers in TREE under HISTORY."
 (test grouping-one-item-or-a-grouped-run-changes-nothing
   (with-rules ((band :transparent-p t) (group) (outer))
     (let* ((tree (tree-of `(,outer () (,band () a b c d) e)))
-           (alone (selection-at 'a 0 tree '())))
+           (alone (selection-at 'a 0 tree '()))
+           (whole (selection-at 'a 0 tree '() 3)))
       (multiple-value-bind (new kept) (group-selection alone tree 'a '() group)
         (is (eq tree new) "one item groups nothing")
         (is (eq alone kept) "and the selection is the one it had"))
-      (is (eq tree (group-selection (selection-at 'a 0 tree '() 3)
-                                    tree 'a '() band))
-          "the run is the whole container under its own rule"))))
+      (multiple-value-bind (new kept) (group-selection whole tree 'a '() band)
+        (is (eq tree new) "the run is the whole container under its own rule")
+        (is (eq whole kept) "and it stays selected")))))
 
 (test a-partial-run-under-the-containers-own-rule-nests-as-asked
   (with-rules ((band) (outer))

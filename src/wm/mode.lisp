@@ -37,17 +37,17 @@ SEND-FOCUS sends the focus: the switcher commit takes the keyboard back
           (seat-gesture seat) nil)))
 
 (defun end-gesture (seat)
-  "Leave SEAT's mode when it serves a gesture, a pending switch or
-selecting, discarding a switch uncommitted (DEC-132); leave any other mode up.
-For what the user does in place of finishing the gesture."
+  "Leave SEAT's mode when it serves a gesture, a pending switch or :SELECTING,
+discarding a switch uncommitted (DEC-132); leave any other mode up. For what
+the user does in place of finishing the gesture."
   (when (seat-gesture seat)
     (leave-mode seat)))
 
 (defun enter-mode (seat keymap-symbol &optional gesture)
   "Make KEYMAP-SYMBOL SEAT's mode, serving GESTURE, a pending switch or
-:SELECTING, when given. Signal an error, changing nothing, when KEYMAP-SYMBOL is not a
-symbol whose value is a keymap. A mode already up is left first (DEC-058). Entering
-*ROOT-KEYMAP* is an exit: SEAT leaves its mode, discarding, and GESTURE is
+:SELECTING, when given. Signal an error, changing nothing, when KEYMAP-SYMBOL is
+not a symbol whose value is a keymap. A mode already up is left first (DEC-058).
+Entering *ROOT-KEYMAP* is an exit: SEAT leaves its mode, discarding, and GESTURE is
 ignored. When the new mode exits on release of modifiers SEAT knows are up, leave
 at once, committing. Does nothing once SEAT is removed."
   (unless (seat-removed-p seat)

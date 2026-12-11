@@ -261,13 +261,13 @@ seat. Nothing while a float has the focus."
                    arguments)))))
 
 (defcommand select-parent ()
-  "Select the container one level above the current seat's selection, stopping
-at the root."
+  "Select the container one level above the current seat's selection, or the one
+holding its run, stopping at the root."
   (change-selection #'raise-selection))
 
 (defcommand select-child ()
-  "Select one level below the current seat's selection, stopping at the
-focused window."
+  "Shrink the current seat's run of several to the item it started from;
+otherwise select one level below the selection, stopping at the focused window."
   (change-selection #'lower-selection))
 
 (defun focus-sibling (direction)
@@ -315,7 +315,7 @@ focus."
 
 (defun edit-selected-container (fn &optional predicate)
   "Apply FN, container to container, to the container the current seat's
-selection stands for in the current cell, and keep the selection (DEC-073):
+selection stands for in the current cell, or the one holding its run, and keep the selection (DEC-073):
 the new tree goes to the cell, the new selection to the seat. With PREDICATE,
 a container predicate, applies FN to the first container of the selection's
 lineage that satisfies it, and changes nothing when none does (see

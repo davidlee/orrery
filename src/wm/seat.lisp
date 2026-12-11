@@ -66,7 +66,7 @@ ends it (LEAVE-MODE)."
     (and (pending-switch-p gesture) gesture)))
 
 (defun seat-selecting-p (seat)
-  "True when SEAT is in selection-mode, making a run; NIL when SEAT is NIL."
+  "True when SEAT's mode changes its selection's run; NIL when SEAT is NIL."
   (eq :selecting (and seat (seat-gesture seat))))
 
 (defun seat-stored-history (seat)

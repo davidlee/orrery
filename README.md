@@ -106,8 +106,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    focused one (split-left ...); one key, then it exits
 ;;   g, then arrow    group-mode: group the focused window with its neighbour
 ;;                    on that side (group-left ...); one key, then it exits
-;;   slash            start-span: selection-mode, until space. A run of
-;;                    siblings starts as the selected item, and
+;;   slash            start-span: selection-mode, until space. The run
+;;                    is at first the selected item alone; in the mode
 ;;                      arrow        with or without Super, moves its far end
 ;;                                   one sibling on (Right, Down) or back
 ;;                                   (Left, Up): span-forward, span-backward
@@ -126,7 +126,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    orrery:*resize-step* of the container whose edge moves;
 ;;                    Super+arrow and Super+Shift+arrow still focus and move
 ;;   o                shape-mode, until space: arrow, with or without Super,
-;;                    rotates the children of the selection's container
+;;                    rotates the children of the selection's container, the
+;;                    one holding the run if there is one
 ;;                    (rotate-next: Right, Down; rotate-previous: Left, Up);
 ;;                    in the mode, without Super
 ;;                      m            mirror: the children in reverse order,

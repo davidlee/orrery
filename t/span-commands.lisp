@@ -282,6 +282,12 @@ sibling order."
     (is (eq '*root-keymap* (seat-keymap seat)))
     (is (equal '(a) (wm-run wm)) "cancel shrinks it to the anchor")))
 
+(test cancelling-a-run-of-containers-keeps-its-level
+  (let ((wm (started (outlined-wm *sibling-form* 'b 1))))
+    (run-command wm #'span-forward)
+    (run-command wm #'cancel-span)
+    (is (equal '((share-v () b c)) (wm-run wm)))))
+
 (test starting-a-run-over-a-run-resumes-it
   (let* ((wm (started (history-wm *sibling-form* 'a)))
          (seat (wm-seat wm)))

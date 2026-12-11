@@ -12,9 +12,10 @@
 ;;;; Two kinds of edit keep a selection, each in the way its edit allows
 ;;;; (design § The selected item and the kept selection). A container edit acts
 ;;;; on the container the selection stands for and lowers its level by the
-;;;; levels the edit removed from the focus's lineage (EDIT-THROUGH-SELECTION);
-;;;; an item edit acts on the item and finds it again in the new tree
-;;;; (SELECTION-OF, DEC-176).
+;;;; levels the edit removed from the focus's lineage; for a run of several it
+;;;; acts on the container holding the run, and keeps the run where it can
+;;;; (EDIT-THROUGH-SELECTION, KEPT-RUN). An item edit acts on the item, finds it
+;;;; again in the new tree and drops the run (SELECTION-OF, DEC-176).
 
 (in-package #:orrery.model)
 
@@ -77,7 +78,7 @@ a FOCUS; nil when FOCUS is not in TREE."
 
 (defun moved-selection (selection tree focus history delta)
   "The selection DELTA levels from SELECTION's in TREE under HISTORY, naming
-FOCUS and clamped to the root; SELECTION itself when FOCUS is nil or not in
+FOCUS, clamped to the root and one item wide; SELECTION itself when FOCUS is nil or not in
 TREE."
   (let ((lineage (lineage tree focus)))
     (if lineage
@@ -95,20 +96,19 @@ FOCUS is nil or not in TREE."
   (moved-selection selection tree focus history 1))
 
 (defun shrunk-selection (selection tree focus history)
-  "SELECTION's run shrunk to its anchor, its level kept; SELECTION itself when
-it is already one item."
-  (if (zerop (selection-extent selection tree focus history))
-      selection
-      (moved-selection selection tree focus history 0)))
+  "SELECTION's run shrunk to its anchor, its level kept. SELECTION itself when
+FOCUS is nil or not in TREE."
+  (moved-selection selection tree focus history 0))
 
 (defun lower-selection (selection tree focus history)
   "A run of several shrunk to its anchor, else the selection one level below
 SELECTION's, floored at FOCUS, made in TREE under HISTORY, naming FOCUS.
 SELECTION itself when there is no run to shrink and FOCUS is nil or not in
 TREE."
-  (if (zerop (selection-extent selection tree focus history))
-      (moved-selection selection tree focus history -1)
-      (shrunk-selection selection tree focus history)))
+  (moved-selection selection tree focus history
+                   (if (zerop (selection-extent selection tree focus history))
+                       -1
+                       0)))
 
 ;;; The outline's input: what the selection stands for
 
@@ -213,12 +213,9 @@ else its anchor."
 (defun edit-through-selection (selection tree focus history fn &optional predicate)
   "Apply FN, a container-to-container function, to the container SELECTION
 stands for in TREE: a selected container itself, or the container holding a
-selected window. With a run of several, the target is the container holding
-the run, and the kept selection is the run still, or its anchor when the edit
-parted it (KEPT-RUN). With PREDICATE, a container predicate, apply
-it to the first container of that lineage, from the selected level up, that
-satisfies it. Returns (values new-tree new-selection). NEW-TREE is normalised.
-Without a run, NEW-SELECTION names FOCUS, stores NEW-TREE and HISTORY, and
+selected window or a run of several. With PREDICATE, a container predicate,
+apply it to the first container from that one up that satisfies it. Returns (values new-tree new-selection). NEW-TREE is normalised.
+NEW-SELECTION is KEPT-RUN's for a run of several; otherwise it names FOCUS, stores NEW-TREE and HISTORY, and
 lowers its level by the number of levels the edit removed from FOCUS's lineage,
 floored at 0. TREE and SELECTION unchanged when the resolver gives nil or
 PREDICATE matches nothing; NEW-SELECTION is nil without a FOCUS."

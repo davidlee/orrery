@@ -1,4 +1,4 @@
-;;;; The span's chrome (SL-028): the selection outline round each member of the
+;;;; The run's chrome: the selection outline round each member of the
 ;;;; run, each where the picture shows it, in place of the selected container's.
 
 (in-package #:orrery/tests)
@@ -72,9 +72,11 @@
          (seat (wm-seat wm)))
     (run-command-as wm seat #'start-span)       ; a run of one, on c
     (run-command-as wm seat #'span-backward)    ; b and c
-    (is (equal '((0 :top) (0 :bottom) (0 :left) (0 :right)
-                 (1 :top) (1 :bottom) (1 :left) (1 :right))
-               (outline-strips wm)))))
+    (let ((both '((0 :top) (0 :bottom) (0 :left) (0 :right)
+                  (1 :top) (1 :bottom) (1 :left) (1 :right))))
+      (is (equal both (outline-strips wm)))
+      (run-command-as wm seat #'leave-keymap)
+      (is (equal both (outline-strips wm)) "and still, once the mode is left"))))
 
 (test a-stale-plan-in-the-mode-outlines-the-focus-alone-and-nothing-after
   ;; the mode outlines the focus even when its selection is void. Once the
