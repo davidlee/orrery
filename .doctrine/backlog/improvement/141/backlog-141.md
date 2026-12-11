@@ -44,3 +44,9 @@ no run logic of its own; grow and shrink are the likeliest to need care.
 
 `detach-window`, `toggle-floating` and `close-window` are included: each acts
 on every window selected. "Just 'do all the things' to the windows" (user).
+
+## Open: `unwrap` with a run (IMP-142's review, 2026-12-11, reproduced by pi)
+
+`unwrap` acts on the anchor alone: nothing for a run of windows; for a run of
+containers it unwraps the first-picked one and drops the run. For the user to
+rule on: unwrap each container in the run, or the container holding it.
