@@ -111,6 +111,24 @@ Inferred, for the design session:
   borders when there is no gap.
 - IDE-009 (structure observability) has the same aim.
 
+## Bar and window border colours (2026-12-11)
+
+E is confirmed on screen: with a `#ff0000` inner ring a red divider appears
+between tabs. The bar's outline stays `:bar-border`, so one bar has two border
+colours from two settings.
+
+The user thinks it should be possible for tab bars and title bars to have a
+different border colour from window content, and is not sure how that fits with
+one border model. Proposed, not agreed:
+
+- Treat line position (bar and content form one aligned box) and line colour as
+  separate decisions.
+- Bars take the inner border's style by default and may override the colour,
+  for outline and dividers together, replacing `:bar-border`.
+- The one line between a bar and its content takes the bar's colour.
+- Judge in the prototype whether the side colour changing at the bar's lower
+  edge looks right.
+
 ## Open for the design session
 
 - Which colour wins on a shared line between a focused and an unfocused pane?
