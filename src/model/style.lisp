@@ -193,8 +193,9 @@ window and its bar share, under the bar's own,
 which is as wide, or 1px when there is none; OUTER-BORDER is nil or the one
 drawn just outside that box, inside the rings, and one that is not reserved is
 hidden where it would cross another box. Each is a ring or a MAKE-RING plist.
-CONTAINER-BORDER is the colour of a 1px line around each nested container, in
-space the container's children give up; a transparent one draws none. Lists and strings are copied. Signals an error on an invalid
+CONTAINER-BORDER is the colour of a 1px line inside the edge of each nested
+container, under its bars and in space its windows give up; a transparent one
+draws none. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)

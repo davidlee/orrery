@@ -63,7 +63,7 @@ the earlier item; no wrap."
              ;; neighbours sharing a border overlap, and are still past it
              (from (grown-rect
                     (or (cdr (assoc window items :test #'eq))
-                        (window-item-rect window (placement-rect placement) bars
+                        (window-item-rect window placement bars
                                           style))
                     (if style (- (seam-overlap style)) 0)))
              (layer (plan-layer plan window))

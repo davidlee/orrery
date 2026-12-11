@@ -78,14 +78,14 @@ float uses FLOAT-STYLE, STYLE by default."
 
 (defun border-box-form (plan window style)
   "The border box of WINDOW in PLAN under STYLE as (x y width height)."
-  (rect-form (border-box (placement-rect (plan-placement plan window)) style)))
+  (rect-form (border-box (plan-placement plan window) style)))
 
 (defun window-item-form (plan window)
   "The item of WINDOW in PLAN as (x y width height): the rect the style's rings
 frame from outside, the window's own bar's published tile bounds when it
 publishes one, else its placement."
   (rect-form (orrery.model::window-item-rect
-              window (placement-rect (plan-placement plan window))
+              window (plan-placement plan window)
               (placed-bars plan) (plan-style plan))))
 
 (defun reserve-form (plan)

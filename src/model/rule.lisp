@@ -33,20 +33,25 @@ height is non-negative, a folded strip needs none."
              (:strip t)))))
 
 (defstruct (placement (:constructor placement
-                                    (rect &optional (visible-p t) request)))
+                                    (rect &optional (visible-p t) request
+                                          (lines '(0 0 0 0)))))
   "Where a child goes: its RECT, whether it is shown, and the bar REQUEST it
-carries, if any. A hidden window keeps its rect, ready to be shown."
+carries, if any. A hidden window keeps its rect, ready to be shown. In a plan,
+LINES, (top right bottom left), is the room that the borders of the containers
+around a window take between its box and its inner border."
   (rect nil :type rect :read-only t)
   (visible-p t :read-only t)
-  (request nil :read-only t))
+  (request nil :read-only t)
+  (lines '(0 0 0 0) :read-only t))
 
 (defun placement-with (placed &key (rect (placement-rect placed))
                              (visible-p (placement-visible-p placed))
-                             (request (placement-request placed)))
+                             (request (placement-request placed))
+                             (lines (placement-lines placed)))
   "PLACED, a placement, with the slots named in the keyword arguments
 replaced. The one place, with PLACEMENT, that names a placement's slots for a
 copy."
-  (placement rect visible-p request))
+  (placement rect visible-p request lines))
 
 (defun hidden-placement (placed)
   "PLACED, a placement, with its visible-p nil and every other slot kept."

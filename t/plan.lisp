@@ -250,18 +250,20 @@ own bar."
 (defun frame-rect-form (plan window)
   "WINDOW's frame in PLAN as data: its bar's bounds when a title or shared tab
 bar frames it, else its placement."
-  (let* ((rect (placement-rect (plan-placement plan window)))
-         (bar (orrery.model::frame-bar plan window rect (placed-bars plan))))
-    (rect-form (if bar (bar-bounds (placed-bar-bar bar)) rect))))
+  (let* ((placed (plan-placement plan window))
+         (bar (orrery.model::frame-bar plan window placed (placed-bars plan))))
+    (rect-form (if bar
+                   (bar-bounds (placed-bar-bar bar))
+                   (placement-rect placed)))))
 
 (defun frame-border-box-form (plan window style)
   "The border box around WINDOW's frame in PLAN under STYLE, as data."
-  (rect-form (border-box (apply #'rect (frame-rect-form plan window)) style)))
+  (rect-form (border-box (placement (apply #'rect (frame-rect-form plan window))) style)))
 
 (defun window-tile-form (plan window style)
   "The tile WINDOW's placement in PLAN was made from under STYLE, as data."
   (rect-form (orrery.model::window-tile-rect
-              plan window (placement-rect (plan-placement plan window))
+              plan window (plan-placement plan window)
               style (placed-bars plan))))
 
 (defun border-box-insets (box tile)
@@ -306,7 +308,7 @@ bar frames it, else its placement."
       (let* ((boxes (mapcar (lambda (form)
                               (rect-form
                                (orrery.model::border-box
-                                (apply #'rect form) style)))
+                                (placement (apply #'rect form)) style)))
                             (list plain titled tabbed)))
              (x (mapcar #'first boxes))
              (y (mapcar #'second boxes))
@@ -410,18 +412,18 @@ bar frames it, else its placement."
 
 (test border-box-grows-the-window-rect-by-the-reserved-ring-width
   (is (equal '(5 5 490 590)
-             (rect-form (border-box (rect 8 8 484 584) (ringed-style)))))
+             (rect-form (border-box (placement (rect 8 8 484 584)) (ringed-style)))))
   ;; an unreserved ring adds nothing
   (is (equal '(9 19 32 42)
-             (rect-form (border-box (rect 10 20 30 40)
+             (rect-form (border-box (placement (rect 10 20 30 40))
                                     (test-style
                                      :rings '((1 0 0) (4 0 0 nil)))))))
   (is (equal '(10 20 30 40)
-             (rect-form (border-box (rect 10 20 30 40)
+             (rect-form (border-box (placement (rect 10 20 30 40))
                                     (test-style :rings '((4 0 0 nil)))))))
   ;; the gap and the padding add nothing either
   (is (equal '(10 20 30 40)
-             (rect-form (border-box (rect 10 20 30 40)
+             (rect-form (border-box (placement (rect 10 20 30 40))
                                     (test-style :inner-gap 7
                                                 :padding '(1 2 3 4)))))))
 
@@ -2532,13 +2534,13 @@ active window, showing ZOOM."
       (is (eq 'c (hit-tile plan (first (inside-corners zoom-rect)))))
       (dolist (point (outside-edges zoom-rect))
         (is (eq 'b (hit-tile shown point)) "~a, in the border" point))
-      (dolist (point (outside-edges (border-box zoom-rect (padded-style))))
+      (dolist (point (outside-edges (border-box (placement zoom-rect) (padded-style))))
         (is (null (hit-tile shown point)) "~a" point))))
   (multiple-value-bind (plan shown) (zoom-plans :fullscreen)
     (let ((corner (cons (rect-x *output-rect*) (rect-y *output-rect*))))
       (is (null (hit-tile plan corner)) "fixture: outside the rule plan")
       (is (eq 'b (hit-tile shown corner)))
-      (dolist (point (outside-edges (border-box *output-rect* (padded-style))))
+      (dolist (point (outside-edges (border-box (placement *output-rect*) (padded-style))))
         (is (null (hit-tile shown point)) "~a" point)))))
 
 (test a-shown-plan-is-current-for-the-inputs-its-rule-plan-was-evaluated-from

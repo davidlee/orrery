@@ -50,6 +50,7 @@ caller-owned memory, shared memory, and statx."))
    #:style-inner-border #:style-outer-border #:style-container-border
    ;; rule form
    #:placement #:placement-rect #:placement-visible-p #:placement-request
+   #:placement-lines
    #:placement-with #:hidden-placement #:title-request #:folded-request
    #:rule-traits #:make-rule-traits #:rule-traits-axis
    #:rule-traits-transparent-p #:rule-traits-move-edge #:rule-traits-step

@@ -143,18 +143,22 @@ for nothing across plans; its RECT, rounded edge by edge like a tile; its
 CONTENT, the rect its rule laid out, the rect left after the reserve when it
 has one and its exact tile otherwise; VISIBLE-P, inherited from its parent's
 entry and its parent's rule; and ACTIVE, the child the evaluator passed to its
-rule. What its rule reserved lives in the plan's bar list, not here."
+rule. What its rule reserved lives in the plan's bar list, not here. OUTLINE is
+the rect its border runs inside the edge of, nil for the root and in a style
+with no container border."
   (container nil :read-only t)
   (rect nil :read-only t)
   (content nil :read-only t)
   (visible-p nil :read-only t)
-  (active nil :read-only t))
+  (active nil :read-only t)
+  (outline nil :read-only t))
 
 (defun container-entry-with (entry &key (container (container-entry-container entry))
                                    (rect (container-entry-rect entry))
                                    (content (container-entry-content entry))
                                    (visible-p (container-entry-visible-p entry))
-                                   (active (container-entry-active entry)))
+                                   (active (container-entry-active entry))
+                                   (outline (container-entry-outline entry)))
   "ENTRY, a container entry, with the slots named in the keyword arguments
 replaced. The one place, with CONTAINER-ENTRY, that names a container entry's
 slots for a copy."
@@ -162,7 +166,8 @@ slots for a copy."
                         :rect rect
                         :content content
                         :visible-p visible-p
-                        :active active))
+                        :active active
+                        :outline outline))
 
 (defun hidden-entry (entry)
   "ENTRY, a container entry, with its visible-p nil and every other slot kept."
@@ -318,44 +323,45 @@ room a box in it takes."
   (let ((overlap (seam-overlap style)))
     (inset-rect tile (- overlap) 0 0 (- overlap))))
 
-(defun container-interior (rect style)
-  "What a nested container at RECT keeps for its children under STYLE: RECT less
-its border, which is drawn just outside this and lies on the seam before RECT,
-or in the gap there, or inside RECT when there is neither. RECT itself when it
-has no room for one."
-  (let* ((width (container-border-width style))
-         (overlap (seam-overlap style))
-         (before (if (and (plusp width)
-                          (or (plusp overlap) (zerop (style-inner-gap style))))
-                     1
-                     0)))
-    (let ((interior (inset-rect rect before width width before)))
-      (if (has-area-p interior) interior rect))))
+(defun rect-edges (rect)
+  "RECT's edges, (top right bottom left)."
+  (list (rect-y rect) (+ (rect-x rect) (rect-width rect))
+        (+ (rect-y rect) (rect-height rect)) (rect-x rect)))
 
-(defun client-in-tile (tile style &key (top t) (right t) (bottom t) (left t))
+(defun lines-within (lines outer inner)
+  "LINES, (top right bottom left), along the edges of the rect OUTER, as they
+pass inside the rect INNER in it: those on the edges the two share, else 0."
+  (mapcar (lambda (line outer-edge inner-edge)
+            (if (= outer-edge inner-edge) line 0))
+          lines (rect-edges outer) (rect-edges inner)))
+
+(defun client-in-tile (tile style &key (top t) (right t) (bottom t) (left t)
+                                    (lines '(0 0 0 0)))
   "The client's rect in TILE under STYLE: the selected edges of its inset box,
-then of the inner border inside that."
+then, inside that, of the container borders' LINES and the inner border."
   (let ((border (inner-border-width style)))
-    (inset-rect (inset-tile tile style :top top :right right :bottom bottom
-                                       :left left)
-                (if top border 0) (if right border 0)
-                (if bottom border 0) (if left border 0))))
+    (apply #'inset-rect
+           (inset-tile tile style :top top :right right :bottom bottom
+                                  :left left)
+           (mapcar (lambda (edge line) (if edge (+ line border) 0))
+                   (list top right bottom left) lines))))
 
 (defun grown-rect (rect width)
   "RECT grown by WIDTH on every side."
   (inset-rect rect (- width) (- width) (- width) (- width)))
 
 (defun leaf-placement (rect visible-p style &key (top t) (right t) (bottom t)
-                                        (left t))
+                                        (left t) (lines '(0 0 0 0)))
   "The placement of a window given its tile RECT: rounded by round-rect, then
-inset by the selected edges of LEAF-INSETS, whole pixels (the floor share left
+inset by the selected edges of CLIENT-IN-TILE, with LINES as there, whole pixels (the floor share left
 and top, the ceiling share right and bottom). A client directly under a bar is
 inset on its right, bottom and left but not its top: the bar already holds it
 below the tile's top edge. The client is visible when VISIBLE-P and its
 placement has area. A hidden client keeps the same rect."
   (let ((inset (client-in-tile (round-rect rect) style
-                           :top top :right right :bottom bottom :left left)))
-    (placement inset (and visible-p (has-area-p inset)))))
+                               :top top :right right :bottom bottom :left left
+                               :lines lines)))
+    (placement inset (and visible-p (has-area-p inset)) nil lines)))
 
 (defun box-outset (box style)
   "BOX grown by the four amounts of LEAF-INSETS: the tile an inset BOX was made
@@ -368,10 +374,19 @@ from, the inverse of INSET-TILE."
 LEAF-PLACEMENT. Whole pixels for an integer placement."
   (box-outset (grown-rect rect (inner-border-width style)) style))
 
-(defun border-box (window-rect style)
-  "WINDOW-RECT grown by STYLE's inner border and reserved width on every side. A
-window without area has no border box; callers decide what that means."
-  (grown-rect window-rect (+ (inner-border-width style) (reserved-width style))))
+(defun client-box (placed style)
+  "The box around the client of PLACED, a placement, under STYLE: its rect, the
+inner border and the container borders' lines."
+  (apply #'inset-rect
+         (grown-rect (placement-rect placed)
+                     (if style (inner-border-width style) 0))
+         (mapcar #'- (placement-lines placed))))
+
+(defun border-box (placed style)
+  "The CLIENT-BOX of PLACED, a placement, grown by STYLE's reserved width on
+every side. A window without area has no border box; callers decide what that
+means."
+  (grown-rect (client-box placed style) (reserved-width style)))
 
 ;;; Evaluation
 
@@ -544,17 +559,26 @@ published only while the container itself is. Signals invalid-placements when
 a rule's or a reserve's result cannot be used."
   (let ((windows '())
         (containers '()))
-    (labels ((visit (item rect visible-p active-p request &optional shared-title)
-               ;; (values the bar ITEM's placement asks for, the bars inside it)
-               (if (container-p item)
-                   (visit-container item rect visible-p active-p request)
-                   (visit-window item rect visible-p active-p request
-                                 shared-title)))
-             (visit-window (window rect visible-p active-p request shared-title)
+    (labels ((visit (item rect visible-p active-p request parent-box parent-lines
+                     &optional shared-title)
+               ;; (values the bar ITEM's placement asks for, the bars inside it).
+               ;; PARENT-LINES are the container borders inside PARENT-BOX, the
+               ;; box of the container around ITEM; nil and nil for the tree's
+               (let* ((tile (round-rect rect))
+                      (box (inset-tile tile style))
+                      (lines (if parent-box
+                                 (lines-within parent-lines parent-box box)
+                                 '(0 0 0 0))))
+                 (if (container-p item)
+                     (visit-container item rect tile box visible-p active-p
+                                      request lines)
+                     (visit-window item rect tile box visible-p active-p request
+                                   lines shared-title))))
+             (visit-window (window rect tile box visible-p active-p request lines
+                            shared-title)
                ;; the window's entry, and the bar its placement asks for;
                ;; SHARED-TITLE says a shared tab bar directly titles the window
-               (let* ((tile (round-rect rect))
-                      (strip (strip-request-p request)))
+               (let ((strip (strip-request-p request)))
                  (multiple-value-bind (reserve content)
                      (request-reserve request tile style)
                    (push (cons window
@@ -563,30 +587,33 @@ a rule's or a reserve's result cannot be used."
                                                                   request)
                                                style
                                                :top (not (or strip reserve
-                                                              shared-title))))
+                                                              shared-title))
+                                               :lines (if (or reserve
+                                                              shared-title)
+                                                          (cons 0 (rest lines))
+                                                          lines)))
                          windows)
                    (values (and visible-p reserve
-                                (bar (bar-request-kind request) window
-                                     (inset-tile tile style)
+                                (bar (bar-request-kind request) window box
                                      reserve active-p))
                            '()))))
-             (visit-container (container rect visible-p active-p request)
+             (visit-container (container rect tile box visible-p active-p request
+                               lines)
                (if (null (container-children container))
                    (values nil '())
-                   (let ((tile (round-rect rect)))
+                   (let* ((bordered-p (not (eq container item)))
+                          (inner-lines
+                            (if bordered-p
+                                (let ((line (container-border-width style)))
+                                  (mapcar (lambda (outer) (+ outer line)) lines))
+                                lines)))
                      ;; a request on the container's own placement carves before
                      ;; its rule runs: a strip hides it, a title leaves it the
                      ;; remainder
                      (multiple-value-bind (carved carved-content)
                          (request-reserve request tile style)
                        (let* ((inner-visible (content-visible-p visible-p request))
-                              (unbordered (or carved-content rect))
-                              ;; the root and a folded strip show no border
-                              (content-rect
-                                (if (or (eq container item)
-                                        (strip-request-p request))
-                                    unbordered
-                                    (container-interior unbordered style)))
+                              (content-rect (or carved-content rect))
                               (rounded (round-rect content-rect))
                               (active (active-child container history)))
                          (multiple-value-bind (reserve content)
@@ -596,7 +623,13 @@ a rule's or a reserve's result cannot be used."
                                                        :content (or content
                                                                     content-rect)
                                                        :visible-p inner-visible
-                                                       :active active)
+                                                       :active active
+                                                       :outline
+                                                       (and bordered-p
+                                                            (plusp (container-border-width
+                                                                    style))
+                                                            (apply #'inset-rect
+                                                                   box lines)))
                                  containers)
                            (let* ((layout-rect (or content content-rect))
                                   ;; a shared tab row titles its active child
@@ -628,6 +661,7 @@ a rule's or a reserve's result cannot be used."
                                                  (placement-rect placed)
                                                  child-visible (eq child active)
                                                  child-request
+                                                 box inner-lines
                                                  (and shared-content-p
                                                       (null child-request)
                                                       (equalp rounded-layout
@@ -637,8 +671,7 @@ a rule's or a reserve's result cannot be used."
                                         (push inside inside-bars)))
                              (values
                               (and visible-p carved
-                                   (bar (bar-request-kind request) container
-                                        (inset-tile tile style)
+                                   (bar (bar-request-kind request) container box
                                         carved active-p))
                               (append
                                (when shared-p
@@ -648,7 +681,7 @@ a rule's or a reserve's result cannot be used."
                                (nreverse child-bars)
                                (loop for bars in (nreverse inside-bars)
                                      append bars)))))))))))
-      (let ((bars (nth-value 1 (visit item rect visible-p nil nil))))
+      (let ((bars (nth-value 1 (visit item rect visible-p nil nil nil nil))))
         (values (nreverse windows) (nreverse containers) bars)))))
 
 (defun evaluate (tree area history style)
@@ -683,13 +716,14 @@ reserve's result cannot be used."
   (placement-with placed :rect (camera-rect camera (placement-rect placed))))
 
 (defun moved-container-entry (camera entry)
-  "ENTRY, a container entry, with its rect and its content where CAMERA shows
-them."
+  "ENTRY, a container entry, with its rects where CAMERA shows them."
   (container-entry-with entry
                         :rect (camera-rect camera
                                            (container-entry-rect entry))
                         :content (moved-rect camera
-                                             (container-entry-content entry))))
+                                             (container-entry-content entry))
+                        :outline (moved-rect camera
+                                             (container-entry-outline entry))))
 
 (defun moved-bar (camera bar)
   "BAR with its bounds and its reserve where CAMERA shows them."

@@ -3089,8 +3089,61 @@ chrome paints."
     (is (equal '(:top :bottom :left :right)
                (mapcar (lambda (item) (third (chrome-item-key item)))
                        (chrome-of-kind :container (chrome-of plan)))))
-    (is (equal (list nil #x123456ff nil)
-               (row-colours plan nil 300 498 499 500)))))
+    (is (equal (list nil #x123456ff nil #x123456ff nil)
+               (row-colours plan nil 300 4 5 250 494 495))
+        "along the edge of its box, across the gap between its windows")
+    (is (equal (list #x123456ff *inner-unfocused* nil
+                     nil *inner-unfocused* #x123456ff)
+               (row-colours plan nil 100 5 6 7 492 493 494))
+        "with its windows' borders just inside")
+    (is (equal '(506 6 488 588) (window-form plan 'c)))))
+
+(test a-container-border-leaves-the-bars-in-it-level-with-its-neighbours
+  ;; titled windows a and c side by side, a in a nested split: the bars meet in
+  ;; one line and end on one row, and only a's client is inset
+  (let* ((line #x123456ff)
+         (plan (bordered-plan '(share-h () (share-v () a b) c)
+                              (bordered-style :container-border line
+                                              :title-bars t)))
+         (bar (lambda (window)
+                (placed-bar-box (find window (placed-bars plan)
+                                      :key (lambda (placed)
+                                             (bar-subject
+                                              (orrery.model::placed-bar-bar
+                                               placed))))))))
+    (is (equal '(0 0 501 20) (funcall bar 'a)))
+    (is (equal '(500 0 501 20) (funcall bar 'c)))
+    (is (equal '(2 20 497 280) (window-form plan 'a)))
+    (is (equal (list *seam-border* *seam-border*)
+               (list (first (row-colours plan nil 10 0))
+                     (first (row-colours plan nil 10 500)))))
+    (is (equal (list line *inner-unfocused* nil nil *inner-unfocused* line nil)
+               (row-colours plan nil 100 0 1 2 498 499 500 501)))))
+
+(test container-borders-stack-a-line-for-each-level-of-nesting
+  ;; the bars of every level share both edges; below them the lines lie side by
+  ;; side, then the window's own border
+  (let ((line #x123456ff))
+    (loop for (form depth) in '(((tabbed () (tabbed () (tabbed () a b) c) d) 3)
+                                ((tabbed () (accordion () a b) c) 2)
+                                ((accordion () (tabbed () a c) b) 2))
+          do (let* ((plan (bordered-plan `(share-h () ,form z)
+                                         (bordered-style :container-border line)))
+                    (side (append (make-list depth :initial-element line)
+                                  (list *inner-focused* nil)))
+                    (columns (loop for x to (1+ depth) collect x)))
+               (is (every (lambda (placed)
+                            (destructuring-bind (x y width height)
+                                (placed-bar-box placed)
+                              (declare (ignore y height))
+                              (equal '(0 501) (list x width))))
+                          (placed-bars plan))
+                   "~S: bars" form)
+               (is (equal side (apply #'row-colours plan 'a 300 columns))
+                   "~S: the left" form)
+               (is (equal side (apply #'row-colours plan 'a 300
+                                      (mapcar (lambda (x) (- 500 x)) columns)))
+                   "~S: the right" form)))))
 
 (test a-container-border-takes-its-own-pixel-between-abutting-windows
   ;; the container's line lies on the seam it shares with c, and its own

@@ -897,7 +897,7 @@ each (A B DISTANCE AXIS)."
                        when (has-area-p (placement-rect placed))
                          collect (list window
                                        (placement-rect (plan-placement reference window))
-                                       (border-box (placement-rect placed) style))))
+                                       (border-box placed style))))
           (pairs 0)
           (defects '()))
       (loop for (a a-tile a-box) in boxed
@@ -1094,7 +1094,7 @@ floats, and framed once per placement."
                       (has-area-p rect))
               collect (cons window
                             (rect-y (orrery.model::window-item-rect
-                                     window rect bars style)))))))
+                                     window placement bars style)))))))
 
 (defun outside-bars (plan window)
   "PLAN's placed bars but those of WINDOW's own items: a bar inside the item it
