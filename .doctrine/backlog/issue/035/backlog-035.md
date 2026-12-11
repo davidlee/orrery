@@ -95,6 +95,22 @@ A question for SL-026.
 - Title and tab bar borders align pixel-exactly with the content border.
 - Title bars keep the inner gap.
 
+## Container borders (user, 2026-12-11, tentative)
+
+A configurable policy for drawing a border around **containers** too: for
+example a 1px line in the window inner border's style, so the structure of the
+page can be read from it. The user is not sure it will look good, and wants it
+as an option to try, either a boolean or its own width and colours.
+
+Inferred, for the design session:
+
+- It belongs to the same border model as `:inner-border`, so design them
+  together even if this lands later.
+- Containers have no inset today (symptom B). A container border needs a rule
+  for the space it takes, and for how it shares lines with its children's
+  borders when there is no gap.
+- IDE-009 (structure observability) has the same aim.
+
 ## Open for the design session
 
 - Which colour wins on a shared line between a focused and an unfocused pane?
