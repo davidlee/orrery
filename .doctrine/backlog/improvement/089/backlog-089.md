@@ -10,3 +10,9 @@ and with `Super+`, because Super is often still held from the prefix. A
 repetition. Related: IMP-044 (transparent root keys in a mode), which would
 also remove the repeated selection keys in `shape-mode` (DEC-168). Source:
 SL-014 design § shape-mode, C-196.
+
+## Outcome
+
+`defkeymap` takes several keys for one target, `(KEY... TARGET)`, so an arrow
+and its `Super+` twin are one binding. The shipped modes use it. IMP-044 still
+owns the repeated selection keys in `shape-mode`.
