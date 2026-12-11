@@ -98,14 +98,17 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;; The selected item is the outlined container, if one is outlined, else the
 ;; focused window.
 ;;   arrow            focus the window on that side (focus-left ...)
-;;   Shift+arrow      move the selected item towards that side (move-left ...);
-;;                    with no place on that side across the root's axis, the
-;;                    item goes beside the whole arrangement on that side: a
-;;                    new root holds the old root and the item
+;;   (In this list "the selection" is the run, else the outlined container, else
+;;    the focused window. A run moves and resizes as one item.)
+;;   Shift+arrow      move the selection towards that side (move-left ...);
+;;                    with no place on that side across the root's axis, it
+;;                    goes beside the whole arrangement on that side: a
+;;                    new root holds the old root and the selection
 ;;   s, then arrow    split-mode: the next new window goes on that side of the
 ;;                    focused one (split-left ...); one key, then it exits
-;;   g, then arrow    group-mode: group the focused window with its neighbour
-;;                    on that side (group-left ...); one key, then it exits
+;;   g, then arrow    group-mode: group the selection with its neighbour on
+;;                    that side, a folded container as a unit (group-left ...);
+;;                    one key, then it exits
 ;;   slash            start-span: selection-mode, until space. The run
 ;;                    is at first the selected item alone; in the mode
 ;;                      arrow        with or without Super, moves its far end
@@ -114,14 +117,15 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                      h v m o t a  groups the run into a new container, one
 ;;                                   letter per rule (share-h, share-v,
 ;;                                   master-stack, overlay, tabbed,
-;;                                   accordion), selects it and leaves
+;;                                   accordion), selects it and leaves; with
+;;                                   one container selected, sets its rule
 ;;                      Super+i      raises the selection to the container
 ;;                                   holding the run; Super+Shift+i lowers it,
 ;;                                   shrinking a run to its anchor
 ;;                      space        leaves keeping the run; Escape or Ctrl+g
 ;;                                   leaves shrinking it to its anchor
 ;;   r                resize-mode, until space: arrow (no Super) grows the
-;;                    selected item's edge (grow-left ...), Shift+arrow
+;;                    selection's edge (grow-left ...), Shift+arrow
 ;;                    shrinks it (shrink-left ...), each by
 ;;                    orrery:*resize-step* of the container whose edge moves;
 ;;                    Super+arrow and Super+Shift+arrow still focus and move
@@ -137,6 +141,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                                   one column-step right / left
 ;;                                   (adjust-left-max)
 ;;                      e            equalise: every child's weight 1
+;;                      u            unwrap: the selected containers' children
+;;                                   take their place
 ;;                      o            pick-orphan: leave the mode, choose a
 ;;                                   window in no context in noctalia's
 ;;                                   picker and attach it to this one
@@ -149,23 +155,21 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Next / Prior     (Page Down / Page Up) next-context / previous-context:
 ;;                    switch to the next / previous context in the sequence
 ;;   Shift+Next / Shift+Prior  carry-to-next-context / carry-to-previous-context:
-;;                    move the selected item (the outlined container, else the
-;;                    focused window) to the next / previous context and
+;;                    move the selection to the next / previous context and
 ;;                    follow it there
 ;;   Ctrl+Shift+Next / Ctrl+Shift+Prior  move-to-next-context /
-;;                    move-to-previous-context: move the selected item (the
-;;                    outlined container, else the focused window) to the next
-;;                    / previous context; the user stays where they are
+;;                    move-to-previous-context: move the selection to the
+;;                    next / previous context; the user stays where they are
 ;;   Ctrl+Next / Ctrl+Prior  swap-context-next / swap-context-previous:
 ;;                    move this context one place later / earlier in the
 ;;                    sequence; the trailing blank context stays last
 ;;   Alt+Next / Alt+Prior  attach-to-next-context /
-;;                    attach-to-previous-context: attach the focused window to
-;;                    the next / previous context as well, leaving it where it is
+;;                    attach-to-previous-context: attach every window selected
+;;                    to the next / previous context as well
 ;;   Ctrl+r           prompt-rename-context: type a new name for this context
 ;;                    in noctalia's launcher
 ;;   grave            last-context: back to the last context the user was in
-;;   d                detach-window: the focused window leaves this context
+;;   d                detach-window: every window selected leaves this context
 ;;                    (and is in no context, unless another one holds it)
 ;;   Ctrl+o           attach-orphans: attach every window in no context to
 ;;                    this one
@@ -174,7 +178,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   w                cycle-rule: the rule of the selection's container, through
 ;;                    orrery:*rules*
 ;;   Shift+w          cycle-root-rule: the same, for the root container
-;;   v                toggle-floating: float the focused window, lifted in
+;;   v                toggle-floating: float every window selected, lifted in
 ;;                    place from its tile, or tile it again
 ;;   Shift+v, Alt+v   focus-other-layer: focus the most recent window of the
 ;;                    other layer (tiles or floats)
@@ -197,7 +201,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    Super+Escape
 ;;   End / Home       focus-next / focus-previous: the next / previous window
 ;;                    in its layer's order, wrapping (reaches a hidden tab)
-;;   Shift+End / Shift+Home  swap-next / swap-previous: exchange the selected item
+;;   Shift+End / Shift+Home  swap-next / swap-previous: exchange the selection
 ;;                    with its next / previous sibling; at the end of its
 ;;                    container, it goes to the other end
 ;;   . / ,            (Super+period / Super+comma) focus-next-sibling /
@@ -207,9 +211,10 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    most recent window
 ;;   (focus-last and exit-session stay commands, unbound: exit-session ends the
 ;;    whole Wayland session, so bind it behind a confirming chord if at all)
-;;   Shift+q          close-window
-;;   z                promote: the selected item to first place
-;;   Shift+z          demote: the selected item to last place
+;;   Shift+q          close-window: every window selected; nothing with the
+;;                    root selected
+;;   z                promote: the selection to first place
+;;   Shift+z          demote: the selection to last place
 ;;   Alt+l            lock-session
 ;;   Ctrl+p           toggle-display-power
 ;; and without Super, the media and brightness keys, Print (screenshot-area)
@@ -221,14 +226,14 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;; Each directional family has a function taking a side (:left, :right, :top,
 ;; :bottom), for the REPL or a lambda binding:
 ;;   (orrery:focus side)        focus the window on that side
-;;   (orrery:move side)         move the selected item towards that side
+;;   (orrery:move side)         move the selection towards that side
 ;;   (orrery:split side)        hint where the next new window goes; the next
 ;;     adopted window takes it, and it applies only if the hinted window still
 ;;     has the primary seat's focus then
-;;   (orrery:group side [rule]) group with the neighbour on that side; rule
+;;   (orrery:group side [rule]) group the selection with the neighbour on that side; rule
 ;;     defaults to share-h for :left/:right, share-v for :top/:bottom
 ;; and for selection-mode's rule keys:
-;;   (orrery:group-span rule)   group the selection's run under that rule
+;;   (orrery:group-span rule)   group the selection's run under that rule, or set one container's
 (orrery:call-in-wm (lambda () (orrery:group :right 'orrery:overlay)))
 ;; orrery:*entry-policy* sets where a move lands a window in a container it
 ;; enters across the axis: :after-recent (default) or :last.
@@ -485,7 +490,7 @@ binding:
 | `(orrery:rename-context name [context])` | name it, or remove the name with nil; default the current one |
 | `(orrery:close-context [context])` | remove it; the windows only it held stay open, in no context |
 | `(orrery:attach-window [window context])` | put a window in a context as well; defaults the focused window and the current context |
-| `(orrery:detach-window [window context])` | take it out of a context; same defaults |
+| `(orrery:detach-window [window context])` | take it out of a context; defaults every window selected and the current context |
 | `(orrery:move-window [window destination source])` | move it from one context to another; the window defaults to the focused one and the two contexts to the current one |
 | `(orrery:focus-window window)` | focus it: in the current context if it is there, else in the most recently used context that holds it, which becomes current; a window in no context is refused |
 | `(orrery:raise-or-run app-id command)` | focus the window with that app id after the focused one, in a stable order and wrapping, as `focus-window` does; start the shell command when no context holds one. Bind it with a lambda: `(bind "Super+semicolon" (lambda () (orrery:raise-or-run "kitty" "kitty")))` |
@@ -494,8 +499,8 @@ The commands of no arguments, most bound above: `previous-context`,
 `next-context`, `move-to-previous-context`, `move-to-next-context`,
 `carry-to-previous-context`, `carry-to-next-context`,
 `attach-to-previous-context`, `attach-to-next-context`, `last-context`,
-`attach-orphans`, and `detach-window` and `close-context` on the focused
-window and the current context. `swap-context-previous` and
+`attach-orphans`, and `detach-window` and `close-context` on the selection
+and the current context. `swap-context-previous` and
 `swap-context-next` reorder the sequence, moving the current context one
 place; `prompt-rename-context` renames it from noctalia's launcher.
 
@@ -724,7 +729,7 @@ code of its own.
 | `src/model/geometry.lisp` | `rect` (exact rationals), `has-area-p`, `split-weighted`, `align`, `sendable-rect-p` |
 | `src/model/rule.lisp` | `placement`, `rule-traits` (axis, transparency, edge-move and direction handlers), `rule-axis`, `axis-step` |
 | `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `tree-group`, `side-rule`, `policy-position`, `normalise` |
-| `src/model/selection.lisp` | the seat selection: a level above the focus and a run of siblings from its anchor, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `shrunk-selection`, `extended-selection`, `selected-items`, `group-selection`, `edit-through-selection`, `selection-in-tree`, `outlined-container` |
+| `src/model/selection.lisp` | the seat selection: a level above the focus and a run of siblings from its anchor, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `shrunk-selection`, `extended-selection`, `selected-items`, `edit-run`, `group-selection`, `edit-through-selection`, `selection-in-tree`, `outlined-container` |
 | `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, `tabbed` (with `tab-reserve`), and their traits |
 | `src/model/style.lisp` | `ring`, `style`, `make-ring`, `make-style`, `style-with`, colours |
 | `src/model/chrome.lisp` | desired chrome (ring strips, tab bars, the selection outline) from a plan and a style; reconciling it with the live chrome |

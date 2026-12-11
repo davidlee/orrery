@@ -174,15 +174,14 @@ sibling order."
 
 ;;; The commit
 
-(test a-commit-of-one-item-changes-nothing-and-keeps-the-selection-it-had
-  (let* ((wm (started (outlined-wm *sibling-form* 'b 1)))
-         (seat (wm-seat wm))
-         (selection (seat-selection seat)))
+(test a-commit-of-one-window-changes-nothing-and-keeps-the-selection-it-had
+  (let* ((wm (started (history-wm *sibling-form* 'a)))
+         (seat (wm-seat wm)))
     (is (eq 'selection-mode (seat-keymap seat)) "fixture: the run started")
-    (is (equal '((share-v () b c)) (wm-run wm)) "fixture: a run of one")
+    (is (equal '(a) (wm-run wm)) "fixture: a run of one window")
     (run-command wm #'group-span 'master-stack)
-    (is (equal *sibling-form* (cell-form wm)) "nothing grouped")
-    (is (eq selection (seat-selection seat)) "the selection it had, kept")
+    (is (equal *sibling-form* (cell-form wm)) "one window is nothing to group")
+    (is (eq 'a (run-anchor wm)) "the selection it had, kept")
     (is (eq '*root-keymap* (seat-keymap seat)) "and the mode still leaves")))
 
 (test a-commit-of-a-run-groups-it-under-the-rule-key
@@ -295,3 +294,281 @@ sibling order."
     (run-command wm #'start-span)
     (is (equal '(a (share-v () b c)) (wm-run wm)))
     (is (eq 'selection-mode (seat-keymap seat)))))
+
+;;; Item commands over a run (IMP-141): the run acts as one item, and the edit
+;;; keeps it. *ROW*, from the selection suite, is four children weighted apart,
+;;; so a run sits in the middle of its container and a spread shows in the
+;;; weights.
+
+(test swap-next-on-a-run-exchanges-both-its-items-and-keeps-the-run
+  (let ((wm (started (history-wm *row* 'b))))
+    (run-command wm #'span-forward)
+    (is (equal '(b c) (wm-run wm)) "fixture: a run of two")
+    (run-command wm #'swap-next)
+    (is (equal '(share-h () a (d 4) (b 2) (c 3)) (cell-form wm))
+        "the run stepped past d as one item")
+    (is (equal '(b c) (wm-run wm)) "the run stays on both its items")))
+
+(test promote-on-a-run-goes-to-the-front-as-one-item-and-keeps-the-run
+  (let ((wm (started (history-wm *row* 'b))))
+    (run-command wm #'span-forward)
+    (run-command wm #'promote)
+    (is (equal '(share-h () (b 2) (c 3) a (d 4)) (cell-form wm)))
+    (is (equal '(b c) (wm-run wm)))))
+
+(test move-left-on-a-run-steps-the-pair-as-one-item-and-keeps-the-run
+  (let ((wm (started (history-wm *row* 'b))))
+    (run-command wm #'span-forward)
+    (run-command wm #'move-left)
+    (is (equal '(share-h () (b 2) (c 3) a (d 4)) (cell-form wm))
+        "the two windows stepped left together")
+    (is (equal '(b c) (wm-run wm)))))
+
+(test grow-right-on-a-run-moves-its-shared-edge-and-keeps-the-run
+  (let ((*resize-step* 1/10)
+        (wm (started (history-wm *row* 'b))))
+    (run-command wm #'span-forward)
+    (run-command wm #'grow-right)
+    (is (equal '(share-h () a (b 12/5) (c 18/5) (d 3)) (cell-form wm))
+        "both of the run's windows grew, in proportion")
+    (is (equal '(b c) (wm-run wm)))))
+
+(test a-run-grown-backwards-grows-and-keeps-its-direction
+  (let* ((*resize-step* 1/10)
+         (wm (started (history-wm *row* 'c)))
+         (seat (wm-seat wm))
+         (cell (presented-cell wm)))
+    (run-command wm #'span-backward)
+    (is (= -1 (selection-extent (seat-selection seat) (cell-tree cell)
+                                (seat-focus seat cell)
+                                (seat-stored-history seat)))
+        "fixture: grown backwards from c to b")
+    (run-command wm #'grow-right)
+    (is (equal '(share-h () a (b 12/5) (c 18/5) (d 3)) (cell-form wm))
+        "the backward run grows as one item")
+    (is (equal '(b c) (wm-run wm)) "and keeps both its items")
+    (run-command wm #'span-backward)
+    (is (equal '(a b c) (wm-run wm)) "its far end is still the one that moves")))
+
+;;; Grouping with the run (IMP-141): the selection, a run as one item, and its
+;;; neighbour on the side make one new container. Finding the neighbour needs a
+;;; plan, so these cells have an area, and the style is the test's own (STD-001).
+
+(test group-right-with-a-container-outlined-takes-the-neighbour-not-its-windows
+  (let ((*style* (make-style))
+        (wm (select-up (make-test-wm :tree *sibling-form* :focus '(b)
+                                     :area *plan-area*)
+                       1)))
+    (is (equal '(share-v () b c) (tree-form (selected-container wm)))
+        "fixture: the container is outlined")
+    (run-command wm #'group-right)
+    (is (equal '(share-h () a ((share-h () (share-v () b c) d) 2)) (cell-form wm))
+        "the container and its neighbour are one new container")
+    (is (equal '(share-v () b c) (tree-form (selected-container wm)))
+        "the outlined container stays selected, inside the new one")))
+
+(test group-left-with-a-container-outlined-takes-its-left-neighbour
+  (let ((*style* (make-style))
+        (wm (select-up (make-test-wm :tree *sibling-form* :focus '(b)
+                                     :area *plan-area*)
+                       1)))
+    (run-command wm #'group-left)
+    (is (equal '(share-h () ((share-h () a (share-v () b c)) 2) d) (cell-form wm)))
+    (is (equal '(share-v () b c) (tree-form (selected-container wm)))
+        "the outlined container stays selected, inside the new one")))
+
+(test group-right-with-a-run-makes-one-container-of-it-and-the-neighbour
+  (let ((*style* (make-style))
+        (wm (started (make-test-wm :tree *row* :focus '(b) :area *plan-area*))))
+    (run-command wm #'span-forward)
+    (is (equal '(b c) (wm-run wm)) "fixture: a run of two")
+    (run-command wm #'group-right)
+    (is (equal '(share-h () a ((share-h () (b 2) (c 3) (d 4)) 9)) (cell-form wm))
+        "the run's items and the neighbour are children of one new container")
+    (is (equal '(b c) (wm-run wm)) "the run stays on its items")))
+
+(test a-folded-neighbour-joins-a-run-as-one-unit
+  ;; a tab group is a strip only under a style with bars: BARRED-STYLE is the
+  ;; test's own, never the shipped one (STD-001)
+  (let ((*style* (barred-style))
+        (wm (started (make-test-wm :tree '(accordion () x (a 2) (tabbed () b c) d)
+                                   :focus '(x) :area *plan-area*))))
+    (run-command wm #'span-forward)
+    (is (equal '(x a) (wm-run wm)) "fixture: a run of two")
+    (run-command wm #'group-down)
+    (is (equal '(accordion () ((share-v () x (a 2) (tabbed () b c)) 4) d)
+               (cell-form wm))
+        "the folded container joined the run as one child, tabs and all")))
+
+(test group-with-a-run-at-the-end-of-its-container-changes-nothing
+  (let* ((*style* (make-style))
+         (wm (started (make-test-wm :tree *row* :focus '(c) :area *plan-area*)))
+         (tree (cell-tree (presented-cell wm))))
+    (run-command wm #'span-forward)
+    (is (equal '(c d) (wm-run wm)) "fixture: the run ends the row")
+    (run-command wm #'group-right)
+    (is (eq tree (cell-tree (presented-cell wm))) "nothing grouped")
+    (is (equal '(c d) (wm-run wm)) "and the run is where it was")))
+
+(test a-runs-neighbour-is-never-one-of-its-own-windows
+  ;; b lies on a's right, but it is a member of the run: c is the neighbour
+  (let ((*style* (make-style))
+        (wm (started (make-test-wm :tree *row* :focus '(a) :area *plan-area*))))
+    (run-command wm #'span-forward)
+    (is (equal '(a b) (wm-run wm)) "fixture: a run of two")
+    (run-command wm #'group-right)
+    (is (equal '(share-h () ((share-h () a (b 2) (c 3)) 6) (d 4)) (cell-form wm))
+        "c joined the run; b, a member, could not")))
+
+;;; Unwrap over a run (IMP-141)
+
+(test unwrap-over-a-run-of-containers-replaces-them-and-selects-their-parent
+  (let ((wm (started (select-up (make-test-wm :tree *unwrapping-row* :focus '(a))
+                                1))))
+    (run-command wm #'span-forward)
+    (is (= 2 (length (wm-run wm))) "fixture: two containers in the run")
+    (run-command wm #'unwrap)
+    (is (equal '(share-h () a b c d e) (cell-form wm))
+        "both containers' children took their places")
+    (is (eq (cell-tree (presented-cell wm)) (run-anchor wm))
+        "the parent of the run's anchor is selected")))
+
+(test unwrap-over-a-run-of-windows-changes-nothing
+  (let* ((wm (started (history-wm *row* 'b)))
+         (tree (cell-tree (presented-cell wm))))
+    (run-command wm #'span-forward)
+    (run-command wm #'unwrap)
+    (is (eq tree (cell-tree (presented-cell wm))) "no container in the run to unwrap")
+    (is (equal '(b c) (wm-run wm)))))
+
+;;; group-span over one container (IMP-141): the rule lands on the container
+;;; itself instead of making a new one.
+
+(test group-span-with-one-container-outlined-sets-its-rule-and-keeps-it-selected
+  (let* ((wm (select-up (make-test-wm :tree *sibling-form* :focus '(b)) 1))
+         (seat (wm-seat wm)))
+    (started wm)
+    (is (equal '((share-v () b c)) (wm-run wm)) "fixture: a run of one container")
+    (run-command wm #'group-span 'master-stack)
+    (is (equal '(share-h () a (master-stack () b c) d) (cell-form wm))
+        "the rule landed on the container")
+    (is (equal '(master-stack () b c) (tree-form (selected-container wm)))
+        "the container stays selected")
+    (is (eq '*root-keymap* (seat-keymap seat)) "and the mode leaves")))
+
+(test group-span-with-the-root-outlined-sets-the-roots-rule-and-keeps-it-selected
+  (let* ((wm (select-up (make-test-wm :tree *sibling-form* :focus '(b)) 2))
+         (seat (wm-seat wm)))
+    (started wm)
+    (run-command wm #'group-span 'run-h)
+    (is (equal '(run-h () a (share-v () b c) d) (cell-form wm))
+        "the root may take a root-only rule")
+    (is (eq (cell-tree (presented-cell wm)) (run-anchor wm)) "the root stays selected")
+    (is (eq '*root-keymap* (seat-keymap seat)))))
+
+(test group-span-with-a-root-only-rule-below-the-root-is-refused-and-the-mode-stays
+  (let* ((wm (select-up (make-test-wm :tree *sibling-form* :focus '(b)) 1))
+         (seat (wm-seat wm)))
+    (started wm)
+    (is (= 1 (length (command-warnings wm #'group-span 'run-h))))
+    (is (equal *sibling-form* (cell-form wm)) "nothing grouped")
+    (is (equal '((share-v () b c)) (wm-run wm)) "the run stays")
+    (is (eq 'selection-mode (seat-keymap seat)) "and so does the mode")))
+
+;;; Every window selected (IMP-141): close-window and toggle-floating take the
+;;; run's windows. These need windows river could name, so they are adopted, and
+;;; close requests are recorded rather than sent.
+
+(defun window-wm (form names focus &key floating (area *plan-area*))
+  "A WM whose cell holds FORM, with each of NAMES, symbols, an adopted window of
+that proxy; FOCUS names the windows its one seat focuses, most recent last;
+FLOATING names those the cell floats; AREA is the output's. Every window is
+registered with river."
+  (let* ((by-name (apply #'windows-by-name names))
+         (wm (make-test-wm :tree (sublis by-name form)
+                           :focus (windows-named focus by-name)
+                           :floating (apply #'floats-in-box
+                                            (windows-named floating by-name))
+                           :area area)))
+    (apply #'register-windows wm (mapcar #'cdr by-name))))
+
+(defun closes-asked (wm)
+  "The proxy of each window one CLOSE-WINDOW of WM asks river to close, in order."
+  (loop for call in (requests-sent (list (cons :close 'rwm:river-window-v1-close))
+                                   (lambda () (run-command wm #'close-window)))
+        when (eq :close (first call))
+          collect (first (rest call))))
+
+(defun run-proxies (wm &optional (seat (wm-seat wm)))
+  "The proxy of each window SEAT's run covers in WM's current cell, in order."
+  (let ((cell (presented-cell wm)))
+    (mapcar #'window-proxy
+            (selected-windows (seat-selection seat) (cell-tree cell)
+                              (seat-focus seat cell) (seat-stored-history seat)))))
+
+(defun floating-proxies (wm)
+  "The proxy of each window WM's current cell floats, in stored order."
+  (mapcar (lambda (entry) (window-proxy (car entry)))
+          (floating-form (presented-cell wm))))
+
+(test close-window-closes-each-window-of-a-run
+  (let ((wm (window-wm '(share-h () (a 1) (b 2) (c 3) (d 4)) '(a b c d) '(b))))
+    (started wm)
+    (run-command wm #'span-forward)
+    (is (equal '(b c) (run-proxies wm)) "fixture: a run of two")
+    (is (equal '(b c) (closes-asked wm)) "both windows of the run were asked")))
+
+(test close-window-closes-every-window-of-a-container-outlined
+  (let ((wm (select-up (window-wm '(share-h () a (share-v () b c) d)
+                                 '(a b c d) '(b))
+                       1)))
+    (is-true (selected-container wm) "fixture: the container is outlined")
+    (is (equal '(b c) (closes-asked wm)))))
+
+(test close-window-with-the-root-outlined-closes-nothing
+  (let ((wm (select-up (window-wm '(share-h () a (share-v () b c) d)
+                                 '(a b c d) '(b))
+                       2)))
+    (is (eq (cell-tree (presented-cell wm)) (run-anchor wm)) "fixture: the root is outlined")
+    (is (null (closes-asked wm)))))
+
+(test close-window-with-a-run-of-all-the-roots-children-closes-nothing
+  (let ((wm (window-wm '(share-h () (a 1) (b 2)) '(a b) '(a))))
+    (started wm)
+    (run-command wm #'span-forward)
+    (is (equal '(a b) (run-proxies wm)) "fixture: the run is the whole root")
+    (is (null (closes-asked wm)))))
+
+(test close-window-with-one-window-in-the-root-closes-it
+  ;; a run has two or more: this selection is one window, and it closes
+  (let ((wm (window-wm '(share-h () a) '(a) '(a))))
+    (is (equal '(a) (closes-asked wm)))))
+
+(test close-window-with-a-float-focused-closes-that-float-alone
+  (let ((wm (window-wm '(share-h () (a 1) (b 2)) '(a b f) '(a f) :floating '(f))))
+    (is-true (run-command wm #'orrery.commands::float-focused-p)
+             "fixture: the float has the focus")
+    (is (equal '(f) (closes-asked wm)) "the float alone, not the tiles behind it")))
+
+(test toggle-floating-floats-every-window-of-a-run
+  (let ((*style* (bare-float-style))
+        (wm (window-wm '(share-h () a b c) '(a b c) '(b))))
+    (started wm)
+    (run-command wm #'span-forward)
+    (is (equal '(b c) (run-proxies wm)) "fixture: a run of two")
+    (run-command wm #'toggle-floating)
+    (is (equal '(a) (mapcar #'window-proxy
+                            (tree-windows (cell-tree (presented-cell wm)))))
+        "the run's tiles are freed")
+    (is (equal '(b c) (floating-proxies wm)) "both of them float")))
+
+(test toggle-floating-with-a-float-focused-tiles-that-float-alone
+  (let ((*style* (bare-float-style))
+        (wm (window-wm '(share-h () a b) '(a b f) '(a f) :floating '(f))))
+    (setf (context-new-window-policy (current-context wm)) :last)
+    (run-command wm #'toggle-floating)
+    (is (null (floating-form (presented-cell wm))) "the float tiled")
+    (is (equal '(a b f)
+               (mapcar #'window-proxy
+                       (tree-windows (cell-tree (presented-cell wm)))))
+        "the tiles stayed as they were, and the float landed last")))

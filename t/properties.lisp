@@ -412,7 +412,7 @@ Any other kind is a tree edit: EDIT-TREE with APPLY-EDIT."
       (:split (run-command wm #'split (second edit)))
       (:adopt (destructuring-bind (window policy) (rest edit)
                 (let ((*new-window-policy* policy))
-                  (place-in-context wm (current-seat wm) window
+                  (place-in-context wm (current-seat wm) (list window)
                                     (current-context wm)))))
       (:remove (cell-remove-windows cell (second edit))
        (forget-windows wm (second edit)))
@@ -1969,7 +1969,7 @@ fallback. The checks use the plan's rects directly, not SIDE-SPAN."
          (strict (remove-if-not (lambda (candidate)
                                   (on-side-p side (cdr candidate) me))
                                 candidates))
-         (answer (plan-neighbour plan window side))
+         (answer (plan-neighbour plan (list window) side))
          (entry (and answer (assoc answer candidates)))
          (defects '()))
     (when (and answer (null entry))
@@ -1988,10 +1988,10 @@ fallback. The checks use the plan's rects directly, not SIDE-SPAN."
           (note-centred form)
           (dolist (side *sides*)
             (multiple-value-bind (defects fallback) (focus-defects plan window side)
-              (when (plan-neighbour plan window side) (incf answers))
+              (when (plan-neighbour plan (list window) side) (incf answers))
               (when fallback (incf fallbacks))
               (is (null defects) "in ~S, ~S of ~S towards ~S: ~S"
-                  form (plan-neighbour plan window side) window side defects))))
+                  form (plan-neighbour plan (list window) side) window side defects))))
         (is (plusp answers) "no generated focus move found a neighbour")
         (is (plusp fallbacks) "no generated focus move was a diagonal fallback")))))
 

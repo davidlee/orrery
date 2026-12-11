@@ -3062,8 +3062,8 @@ chrome paints."
 
 (test focus-reaches-the-nearest-of-windows-that-share-their-borders
   (let ((plan (bordered-plan '(share-h () a b c) (bordered-style))))
-    (is (eq 'b (plan-neighbour plan 'a :right)))
-    (is (eq 'b (plan-neighbour plan 'c :left)))))
+    (is (eq 'b (plan-neighbour plan (list 'a) :right)))
+    (is (eq 'b (plan-neighbour plan (list 'c) :left)))))
 
 (test a-container-border-frames-nested-containers-only
   (let ((plan (barred-plan '(share-h () (share-v () a b) c)
@@ -3221,21 +3221,21 @@ chrome paints."
                                                     :nested-gap 0)))
         (accordion (barred-plan '(accordion () a b c) :history '(b)
                                 :style (bordered-style :inner-gap 10))))
-    (is (eq 'b (plan-neighbour nested 'a :bottom)))
-    (is (eq 'a (plan-neighbour nested 'b :top)))
-    (is (eq 'c (plan-neighbour nested 'b :right)))
-    (is (eq 'c (plan-neighbour accordion 'b :bottom)))
-    (is (eq 'a (plan-neighbour accordion 'b :top)))))
+    (is (eq 'b (plan-neighbour nested (list 'a) :bottom)))
+    (is (eq 'a (plan-neighbour nested (list 'b) :top)))
+    (is (eq 'c (plan-neighbour nested (list 'b) :right)))
+    (is (eq 'c (plan-neighbour accordion (list 'b) :bottom)))
+    (is (eq 'a (plan-neighbour accordion (list 'b) :top)))))
 
 (test a-folded-container-is-a-candidate-for-directional-focus-alone
   ;; The strip of a folded container stands for the window a press on it would
   ;; focus, from the plan's own history (IMP-135, SL-027). Every other caller
   ;; still steps over the fold: grouping through a strip is its own work.
   (let ((plan (barred-plan *fold-beside-an-open-child* :history '(a c))))
-    (is (eq 'c (plan-neighbour plan 'a :bottom :into-folds t)))
-    (is (eq 'c (plan-neighbour plan 'd :top :into-folds t)))
-    (is (eq 'd (plan-neighbour plan 'a :bottom)))
-    (is (eq 'a (plan-neighbour plan 'd :top)))))
+    (is (eq 'c (plan-neighbour plan (list 'a) :bottom :into-folds t)))
+    (is (eq 'c (plan-neighbour plan (list 'd) :top :into-folds t)))
+    (is (eq 'd (plan-neighbour plan (list 'a) :bottom)))
+    (is (eq 'a (plan-neighbour plan (list 'd) :top)))))
 
 (test a-fold-adds-an-entry-only-for-what-shows-nowhere-else
   ;; The cut is a :strip whose subject is a container. A container the accordion
@@ -3254,14 +3254,14 @@ chrome paints."
   ;; the primary seat's plan folds away (IMP-075), and its own placement is
   ;; where the direction is measured from.
   (let ((plan (barred-plan '(accordion () a (share-h () b c) d) :history '(a))))
-    (is (eq 'd (plan-neighbour plan 'b :right :into-folds t)))))
+    (is (eq 'd (plan-neighbour plan (list 'b) :right :into-folds t)))))
 
 (test nothing-is-reachable-inside-a-hidden-tab
   ;; A fold inside a hidden tab publishes no bar at all, so it offers no
   ;; candidate: direction on a tab bar keeps skipping up and over.
   (let ((plan (barred-plan '(tabbed () a (accordion () b c) d) :history '(a))))
-    (is (null (plan-neighbour plan 'a :bottom :into-folds t)))
-    (is (null (plan-neighbour plan 'a :right :into-folds t)))))
+    (is (null (plan-neighbour plan (list 'a) :bottom :into-folds t)))
+    (is (null (plan-neighbour plan (list 'a) :right :into-folds t)))))
 
 (test a-nested-windows-shadow-stays-in-its-own-tile
   (let ((plan (barred-plan '(share-h () (share-v () a b) c)

@@ -14,8 +14,9 @@
 ;;;; on the container the selection stands for and lowers its level by the
 ;;;; levels the edit removed from the focus's lineage; for a run of several it
 ;;;; acts on the container holding the run, and keeps the run where it can
-;;;; (EDIT-THROUGH-SELECTION, KEPT-RUN). An item edit acts on the item, finds it
-;;;; again in the new tree and drops the run (SELECTION-OF, DEC-176).
+;;;; (EDIT-THROUGH-SELECTION, KEPT-RUN). An item edit acts on the item, or on the run
+;;;; as one item, and finds it again in the new tree (EDIT-RUN, SELECTION-OF,
+;;;; DEC-176).
 
 (in-package #:orrery.model)
 
@@ -133,6 +134,11 @@ or above; nil at level 0, when void, or without a FOCUS in TREE."
 nil when none holds it."
   (mapcar #'child-item (sibling-children tree item)))
 
+(defun item-windows (item)
+  "The windows ITEM stands for: itself when it is a window, its tree's when it
+is a container."
+  (if (container-p item) (tree-windows item) (list item)))
+
 (defun selected-items (selection tree focus history)
   "The run of siblings SELECTION stands for in TREE, given FOCUS and HISTORY,
 in sibling order: one item when its extent is 0, nil when there is no item."
@@ -144,6 +150,18 @@ in sibling order: one item when its extent is 0, nil when there is no item."
                     (from (position item items :test #'eq))
                     (to (+ from extent)))
                (subseq items (min from to) (1+ (max from to))))))))
+
+(defun selected-windows (selection tree focus history)
+  "The windows of every item SELECTION covers in TREE, given FOCUS and HISTORY,
+in order: a container's windows, in tree order. Nil without an item; a FOCUS
+that floats, one TREE does not hold, gives just itself."
+  (mapcan #'item-windows (selected-items selection tree focus history)))
+
+(defun run-end (anchor run)
+  "The far end of RUN, its items in sibling order, from ANCHOR, its anchor: the
+item at the end opposite ANCHOR, which is the run's last when it reads forwards
+and its first when it reads backwards."
+  (if (eq anchor (first run)) (first (last run)) (first run)))
 
 (defun extended-selection (selection tree focus history direction)
   "SELECTION with its run's far end moved one sibling DIRECTION (:next or
@@ -202,7 +220,7 @@ took TREE to NEW-TREE: the run, when its ends still bound the same items there,
 else its anchor."
   (let* ((run (selected-items selection tree focus history))
          (anchor (selected-item selection tree focus history))
-         (end (if (eq anchor (first run)) (first (last run)) (first run)))
+         (end (run-end anchor run))
          (kept (selection-of anchor new-tree focus history end)))
     (cond ((null kept)
            (selection-after-edit selection tree new-tree focus history))
@@ -238,6 +256,37 @@ PREDICATE matches nothing; NEW-SELECTION is nil without a FOCUS."
                            selection tree new-tree focus history)))
         (values tree selection))))
 
+(defun edit-run (selection tree focus history fn &optional (ungroup #'tree-unwrap))
+  "Apply FN, (tree item) -> (values tree stop), to the run SELECTION covers in
+TREE, given FOCUS and HISTORY, as one item: a run of one is its item, a run of
+all its container's children is that container, and any other is grouped in a
+temporary container, which UNGROUP, (tree container) -> tree, then dissolves.
+Returns (values new-tree new-selection stop): the run found again in NEW-TREE
+and FN's STOP. TREE and SELECTION themselves when FN changes nothing, as without
+an item, when FN is not called."
+  (let* ((items (selected-items selection tree focus history))
+         (anchor (selected-item selection tree focus history))
+         (group-p (and (rest items)
+                       (not (equal items (sibling-items tree anchor)))))
+         ;; OVERLAY is not transparent, so no normalise in FN can dissolve it
+         (start (if group-p
+                    (tree-group tree anchor items 'overlay)
+                    tree))
+         (item (if (rest items) (second (lineage start anchor)) anchor)))
+    (if (null item)
+        (values tree selection nil)
+        (multiple-value-bind (edited stop) (funcall fn start item)
+          (if (eq edited start)
+              (values tree selection stop)
+              (let ((new-tree (if group-p
+                                  (values (funcall ungroup edited
+                                                   (second (lineage edited anchor))))
+                                  edited)))
+                (values new-tree
+                        (selection-of anchor new-tree focus history
+                                      (run-end anchor items))
+                        stop)))))))
+
 (defun selection-in-tree (selection tree)
   "SELECTION standing against TREE, the tree the cell stored after the edit the
 selection was made by: an edit's result is stamped, and stamping a tree that
@@ -272,31 +321,62 @@ selection further down."
                                                     new-tree history))
           (t (selection-after-edit selection tree new-tree focus history 1)))))
 
+(defun unwrap-containers (tree containers)
+  "TREE with each of CONTAINERS unwrapped in turn: (values tree stop), STOP
+being TREE-UNWRAP's reason when one of them stops it."
+  (loop for container in containers
+        do (multiple-value-bind (new-tree stop) (tree-unwrap tree container)
+             (if stop
+                 (return (values tree stop))
+                 (setf tree new-tree)))
+        finally (return (values tree nil))))
+
 (defun unwrap-selection (selection tree focus history)
-  "Unwrap the outlined container and select its parent or the parent's
-replacement. Returns (values new-tree new-selection stop), STOP being
-TREE-UNWRAP's reason when nothing changed. TREE and SELECTION are unchanged
-on a stop and when no container is outlined."
-  (let ((container (outlined-container selection tree focus history)))
-    (if container
-        (multiple-value-bind (new-tree stop)
-            (tree-unwrap tree container)
+  "Unwrap every container the selection covers, in order, and select the parent
+of the anchor's container or the parent's replacement. Windows in the run are
+left where they are, and a run of no container changes nothing. Returns
+(values new-tree new-selection stop), STOP being TREE-UNWRAP's reason when an
+unwrap stops. TREE and SELECTION are unchanged on a stop and when no container
+is covered."
+  (let ((containers (remove-if-not #'container-p
+                                   (selected-items selection tree focus history))))
+    (if containers
+        (multiple-value-bind (unwrapped stop) (unwrap-containers tree containers)
           (if stop
               (values tree selection stop)
-              (values new-tree
-                      (selection-after-unwrap selection tree new-tree focus history)
+              (values unwrapped
+                      (selection-after-unwrap selection tree unwrapped focus history)
                       nil)))
         (values tree selection nil))))
 
+(defun arrived-run-end (tree item windows)
+  "The furthest sibling of ITEM in TREE, contiguous with it, whose windows are
+all among WINDOWS: forwards from ITEM when one of those fits, else backwards,
+else ITEM itself."
+  (let* ((items (sibling-items tree item))
+         (from (position item items :test #'eq))
+         (fits (lambda (sibling) (subsetp (item-windows sibling) windows))))
+    (flet ((furthest (siblings)
+             (first (last (loop for sibling in siblings
+                                while (funcall fits sibling)
+                                collect sibling)))))
+      (or (furthest (nthcdr (1+ from) items))
+          (furthest (reverse (subseq items 0 from)))
+          item))))
+
 (defun arrived-selection (windows tree window history)
-  "The selection that stands for the item WINDOWS arrived in TREE as, through
-WINDOW, under HISTORY: the outermost container below the root, on WINDOW's
-lineage, whose windows are all among WINDOWS. Nil when there is none."
-  (let ((item (find-if (lambda (item)
-                         (and (container-p item)
-                              (subsetp (tree-windows item) windows)))
+  "The selection that stands for the run WINDOWS arrived in TREE as, through
+WINDOW, under HISTORY: the outermost item below the root, on WINDOW's lineage,
+whose windows are all among WINDOWS, taken from that item to the furthest
+sibling contiguous with it whose windows are all among WINDOWS
+(ARRIVED-RUN-END). Nil when that item is a window and WINDOWS is a run of one:
+a single window arriving alone stands for no run."
+  (let ((item (find-if (lambda (item) (subsetp (item-windows item) windows))
                        (reverse (butlast (lineage tree window))))))
-    (and item (selection-of item tree window history))))
+    (if (and item (or (container-p item) (rest windows)))
+        (selection-of item tree window history
+                      (arrived-run-end tree item windows))
+        nil)))
 
 ;;; Grouping a run
 

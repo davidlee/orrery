@@ -519,10 +519,17 @@ is built with *RULES* bound, so its blank cells read no shipped rule order."
 (defun move-container (wm &key (seat (current-seat wm)) (container (moving-container wm))
                             (destination (destination-context wm))
                             (source (current-context wm)))
-  "MOVE-CONTAINER-TO-CONTEXT in WM: by default the commanding SEAT is the primary
-seat, CONTAINER the one MOVING-CONTAINER names, from the current context to the
+  "MOVE-ITEMS in WM: by default the commanding SEAT is the primary seat,
+CONTAINER the one MOVING-CONTAINER names, from the current context to the
 destination."
-  (move-container-to-context wm seat container destination source))
+  (move-items wm (list container) :seat seat :destination destination :source source))
+
+(defun move-items (wm items &key (seat (current-seat wm))
+                          (destination (destination-context wm))
+                          (source (current-context wm)))
+  "MOVE-ITEMS-TO-CONTEXT of ITEMS in WM: by default for the commanding SEAT,
+the primary seat, from the current context to the destination."
+  (move-items-to-context wm seat items destination source))
 
 (defun tree-container-ids (tree)
   "The id of TREE's root and of every container below it."

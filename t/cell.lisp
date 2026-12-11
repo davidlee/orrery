@@ -298,7 +298,7 @@ was given, the cell's hint afterwards (NIL: it lapsed)."
     (when hint
       (apply #'set-hint (presented-cell wm) hint))
     (dolist (window windows)
-      (place-in-context wm (current-seat wm) window (current-context wm)))
+      (place-in-context wm (current-seat wm) (list window) (current-context wm)))
     (values (cell-form wm)
             (seat-focus (first (wm-seats wm)) (presented-cell wm))
             (and hint (hint-data (cell-hint (presented-cell wm)))))))
@@ -377,7 +377,7 @@ the command SPLIT (split-down, say) has run."
   "Place WINDOW into WM's current context as a new window under the placement
 policy this function binds; return the literal for the cell's tree."
   (let ((*new-window-policy* :after-focused))
-    (place-in-context wm (current-seat wm) window (current-context wm))
+    (place-in-context wm (current-seat wm) (list window) (current-context wm))
     (cell-form wm)))
 
 (test an-unused-hint-lapses-at-the-next-adopt

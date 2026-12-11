@@ -618,6 +618,50 @@ TREE itself; on success the normalised tree and NIL."
                                          (replace-children parent spliced)))
                      nil))))))
 
+(defun spread-weight (container weight)
+  "CONTAINER with its children's weights scaled, exactly, so that together they
+weigh WEIGHT, the weight the container's child has; CONTAINER itself when they
+already do."
+  (let* ((children (container-children container))
+         (total (reduce #'+ children :key #'child-weight)))
+    (if (or (null children) (= total weight))
+        container
+        (rebuild-container
+         container
+         :children (mapcar (lambda (child)
+                             (child-with child
+                                         :weight (* weight
+                                                    (/ (child-weight child)
+                                                       total))))
+                           children)))))
+
+(defun tree-unwrap-spread (tree container)
+  "TREE with CONTAINER's children taking its place among CONTAINER's siblings as
+TREE-UNWRAP does, their weights first scaled, exactly, so that together they
+weigh what CONTAINER's own child weighs: the container shrinks or grows as one
+item and its children share the change. Returns (values tree stop) as
+TREE-UNWRAP."
+  (check-type container container)
+  (let ((parent (second (lineage tree container))))
+    (if parent
+        (let ((spread (spread-weight
+                       container
+                       (child-weight (find-child (container-children parent)
+                                                 container)))))
+          (tree-unwrap (replant (lineage tree container) spread) spread))
+        (tree-unwrap tree container))))
+
+(defun tree-insert-run (tree children tree-position)
+  "TREE with CHILDREN, items or children of items not in TREE, inserted together
+in their order at TREE-POSITION (see TREE-INSERT), each at weight 1, normalised:
+they enter as one temporary container of rule OVERLAY, which is then unwrapped
+(TREE-UNWRAP), so marks of CHILDREN survive while their weights do not. TREE
+itself when CHILDREN is empty."
+  (if children
+      (let ((temporary (container 'overlay :children (mapcar #'fresh-child children))))
+        (tree-unwrap (tree-insert tree temporary tree-position) temporary))
+      tree))
+
 (defun tree-swap (tree item direction)
   "TREE with ITEM exchanged with its :next or :previous sibling, each keeping
 its weight; an item at an end of its container goes to the other end."

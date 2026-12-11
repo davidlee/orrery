@@ -454,7 +454,7 @@ during an adoption leaves the next adoption quiet."
         ;; A resumed adoption after a failed placement must not place it twice,
         ;; even when the current context moved in between.
         (unless (window-contexts wm window)
-          (place-in-context wm (primary-seat wm) window (current-context wm)
+          (place-in-context wm (primary-seat wm) (list window) (current-context wm)
                             :focus (not quiet)))
         (greet-window window)
         (setf (window-new-p window) nil)))

@@ -35,7 +35,8 @@ caller-owned memory, shared memory, and statx."))
   (:export
    ;; geometry
    #:rect #:rect-x #:rect-y #:rect-width #:rect-height #:split-weighted
-   #:inset-rect #:scale-rect #:rect-moved #:rect-fraction #:clamp-offset
+   #:inset-rect #:rect-union #:scale-rect #:rect-moved #:rect-fraction
+   #:clamp-offset
    ;; style
    #:ring #:make-ring #:ring-width #:ring-focused #:ring-unfocused
    #:ring-reserved-p
@@ -78,7 +79,8 @@ caller-owned memory, shared memory, and statx."))
    #:policy-position #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
-   #:tree-unwrap #:tree-to-end #:tree-sibling
+   #:tree-unwrap #:tree-unwrap-spread #:tree-insert-run
+   #:tree-to-end #:tree-sibling
    #:floated #:unfloated #:floating-windows #:floating-entry
    #:floating-input-entry
    #:window-layer #:layer-windows #:other-layer-window
@@ -92,14 +94,16 @@ caller-owned memory, shared memory, and statx."))
    #:selected-lineage #:selection-level #:selection-extent
    #:raise-selection #:lower-selection #:shrunk-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
-   #:unwrap-selection #:selected-item #:selected-items #:extended-selection
+   #:unwrap-selection #:selected-item #:selected-items #:selected-windows
+   #:item-windows
+   #:edit-run #:extended-selection
    #:selection-of #:group-selection #:arrived-selection #:sibling-step
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:accordion #:accordion-params #:accordion-move-edge #:params-over
    #:master-columns #:left-count #:left-max-adjusted #:run-h #:run-width #:run-margin #:run-extent
    ;; resize
-   #:clamp-transfer #:trade-weight #:tree-move-edge
+   #:clamp-transfer #:trade-weight #:tree-move-edge #:resize-selection
    ;; direction
    #:entry-predecessor #:column-top #:tree-move #:plan-neighbour
    #:master-stack-mirror
@@ -278,7 +282,7 @@ mailbox and gate locks."))
    #:find-context #:context-by-id
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context
-   #:detach-from-context #:move-to-context #:move-container-to-context
+   #:detach-from-context #:move-to-context #:move-items-to-context
    #:toggle-floating-in-context
    #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts

@@ -146,3 +146,15 @@ ITEM is nil or :root."
   (check-type item tree-window)
   (or (climb-move-edge (lineage tree item) edge (rational delta))
       tree))
+
+(defun resize-selection (selection tree focus history edge delta)
+  "Move EDGE of the run SELECTION covers in TREE, given FOCUS and HISTORY, by
+DELTA, a fraction of its container's extent, as TREE-MOVE-EDGE moves one item's:
+the run grows or shrinks as one tile, and its items share the change in
+proportion to their weights, as TREE-UNWRAP-SPREAD spreads the temporary
+container's new weight over them. Returns (values new-tree new-selection stop),
+as EDIT-RUN does."
+  (edit-run selection tree focus history
+            (lambda (tree item)
+              (values (tree-move-edge tree item edge delta) nil))
+            #'tree-unwrap-spread))

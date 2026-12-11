@@ -569,11 +569,9 @@ bound to INVOKING, in a WM with SEATS."
                          (lambda () (group :right 'overlay))
                          :area *plan-area*))))
 
-(test group-down-steps-over-a-folded-container-and-keeps-its-tabs-together
-  ;; SL-027 keeps reaching a fold to directional focus alone: grouping through
-  ;; a strip would pull its active tab out of the group that strip stands for.
-  ;; Grouping with the container itself is its own work.
-  (is (equal '(accordion () ((share-v () a d) 2) (tabbed () b c))
+(test group-down-takes-a-folded-container-as-a-unit
+  ;; the strip stands for the container, so its tabs come along together
+  (is (equal '(accordion () ((share-v () a (tabbed () b c)) 2) d)
              (form-after *fold-beside-an-open-child* '(c a) 'group-down
                          :area *plan-area*))))
 
@@ -830,21 +828,25 @@ once; return the tree's literal. The seat's focus history is HISTORY."
   (is (equal '(share-v () a (share-v () b (tabbed () c d)))
              (form-after-voiding #'focus-last '(c a)))))
 
-(test a-window-edit-voids-the-selection
-  ;; swap-next now moves the outlined container, and keeps the selection: the
-  ;; share-v container swaps to the front and cycle-rule still acts on it
+(test a-swap-and-a-group-both-keep-the-selection
+  ;; both edits act on the selection and keep it: swap-next moves the outlined
+  ;; container and cycle-rule still acts on it, and group-left groups that
+  ;; container with its left neighbour and still selects the container
   (is (equal '(share-h () (overlay () b (tabbed () c d)) a)
              (form-after-voiding #'swap-next)))
-  ;; a window edit that still voids: group-left on c groups it with a
-  (let* ((seat (make-focused-seat :seat-proxy 'c))
+  (let* ((*style* (make-style))
+         (seat (make-focused-seat :seat-proxy 'c))
          (wm (select-up (focus-seats-in-cell
                          (make-test-wm :tree *three-level-form* :seats (list seat)
                                        :area *plan-area*))
                         2)))
     (is (selected-container wm) "fixture: the selection applies before the edit")
     (run-command wm #'group-left)
-    (is (not (equal *three-level-form* (cell-form wm))) "fixture: group-left edited")
-    (is (null (selected-container wm)) "a group-left kept the selection")))
+    (is (equal '(share-h () ((share-h () a (share-v () b (tabbed () c d))) 2))
+               (cell-form wm))
+        "the container grouped with its left neighbour")
+    (is (equal '(share-v () b (tabbed () c d)) (tree-form (selected-container wm)))
+        "and the grouped container is still selected")))
 
 (test an-explicit-target-voids-the-selection
   (is (equal '(overlay () a (share-v () b (master-stack () c d)))
@@ -1832,8 +1834,9 @@ a hint on it and the seat's selection survive."
       (let ((seat (wm-seat wm))
             (context (current-context wm))
             (stranger (first (adopted-windows :stranger))))
-        (is-true (run-command wm #'toggle-floating-in-context wm seat b context))
-        (is-false (run-command wm #'toggle-floating-in-context wm seat stranger context)
+        (is-true (run-command wm #'toggle-floating-in-context wm seat (list b) context))
+        (is-false (run-command wm #'toggle-floating-in-context wm seat (list stranger)
+                               context)
                   "a window the cell does not hold")
         (is (equal (list (list b)) (floating-form (presented-cell wm))))))))
 
@@ -2207,7 +2210,7 @@ windows are named by keyword."
            (let ((wm (preview-candidate (layered-wm '(:b :f :a))))
                  (new (first (adopted-windows :n))))
              (is (eq :f (focused-name wm)) "fixture: the float is previewed")
-             (is-true (run-command wm #'place-in-context wm (wm-seat wm) new
+             (is-true (run-command wm #'place-in-context wm (wm-seat wm) (list new)
                                    (current-context wm)))
              (is (eq :f (focused-name wm)) "during the preview")
              wm)))

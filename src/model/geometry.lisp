@@ -30,6 +30,16 @@ are out."
          (<= (rect-y rect) y)
          (< y (+ (rect-y rect) (rect-height rect))))))
 
+(defun rect-union (a b)
+  "The smallest rect holding both A and B: their bounding box. Exact: no
+rounding."
+  (let* ((x (min (rect-x a) (rect-x b)))
+         (y (min (rect-y a) (rect-y b)))
+         (right (max (+ (rect-x a) (rect-width a)) (+ (rect-x b) (rect-width b))))
+         (bottom (max (+ (rect-y a) (rect-height a))
+                      (+ (rect-y b) (rect-height b)))))
+    (rect x y (- right x) (- bottom y))))
+
 (defun inset-rect (rect top right bottom left)
   "RECT smaller by each amount on its side; a negative amount grows it. The
 origin moves by LEFT and TOP; a size that would be negative becomes zero. Exact:

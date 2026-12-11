@@ -740,3 +740,254 @@ EXPECTED, a container of TREE, under a history of WINDOW."
       (is-tree `(,outer () x (,middle () (,inner (:marker t) w y) z))
                (edit-through-selection (selection-at 'w 0 tree history)
                                        tree 'w history #'marked nil)))))
+
+;;; Acting on the run (IMP-141): an item command acts on the whole selection,
+;;; its run, as one item. The row below holds four children so that a run can
+;;; sit in the middle of it, and their weights differ so a spread shows.
+
+(defparameter *row* '(share-h () (a 1) (b 2) (c 3) (d 4))
+  "Four children of a row, the middle two weighted apart: a run of them weighs
+5 of the row's 10.")
+
+(defun row-history (window)
+  "A stored history holding WINDOW, most recent first."
+  (mru-raise nil window))
+
+(defun run-from (tree window history anchor end)
+  "The selection of the run from ANCHOR to END among TREE's children, under
+HISTORY, its focus WINDOW."
+  (selection-of anchor tree window history end))
+
+(test a-run-swapped-takes-both-its-items-and-keeps-the-run
+  (let* ((tree (tree-of *row*))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept stop)
+        (edit-run selection tree 'b history
+                  (lambda (tree item) (tree-swap tree item :next)))
+      (is-tree '(share-h () a (d 4) (b 2) (c 3)) new-tree)
+      (is (null stop))
+      (is (= 1 (selection-extent kept new-tree 'b history)))
+      (is (equal '(b c) (selected-items kept new-tree 'b history))
+          "the run moved with its items"))))
+
+(test a-run-goes-to-an-end-as-one-item
+  (let* ((tree (tree-of *row*))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept)
+        (edit-run selection tree 'b history
+                  (lambda (tree item) (tree-to-end tree item :first)))
+      (is-tree '(share-h () (b 2) (c 3) a (d 4)) new-tree)
+      (is (equal '(b c) (selected-items kept new-tree 'b history))))))
+
+(test a-run-moves-into-a-sibling-container-together
+  ;; it lands where a newcomer entering across the axis lands: after the
+  ;; container's entry predecessor, here its first child
+  (let* ((tree (tree-of '(share-h () (a 1) (b 2) (c 3) (share-v () d e))))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept)
+        (edit-run selection tree 'b history
+                  (lambda (tree item) (tree-move tree item :right)))
+      (is-tree '(share-h () a (share-v () d (b 2) (c 3) e)) new-tree)
+      (is (equal '(b c) (selected-items kept new-tree 'b history))))))
+
+(test a-run-climbs-out-of-a-container-with-no-place-for-it
+  ;; a column has no :right place, so the run climbs to the row beside the
+  ;; column; the column, left with d alone, collapses into it
+  (let* ((tree (tree-of '(share-h () (a 1) (share-v () (b 2) (c 3) (d 1)))))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept)
+        (edit-run selection tree 'b history
+                  (lambda (tree item) (tree-move tree item :right)))
+      (is-tree '(share-h () a d (b 2) (c 3)) new-tree)
+      (is (equal '(b c) (selected-items kept new-tree 'b history))))))
+
+(test a-run-wraps-the-root-as-one-item
+  (let* ((tree (tree-of *row*))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept)
+        (edit-run selection tree 'b history
+                  (lambda (tree item) (tree-move tree item :top)))
+      (is-tree '(share-v () (b 2) (c 3) (share-h () a (d 4))) new-tree)
+      (is (equal '(b c) (selected-items kept new-tree 'b history))
+          "the run is found again under the new root"))))
+
+(test a-run-grows-and-shrinks-as-one-tile-and-shares-the-change
+  (let* ((tree (tree-of *row*))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept)
+        (resize-selection selection tree 'b history :right 1/10)
+      (is-tree '(share-h () a (b 12/5) (c 18/5) (d 3)) new-tree)
+      (is (equal '(b c) (selected-items kept new-tree 'b history))
+          "both windows grew, in proportion"))
+    (multiple-value-bind (new-tree)
+        (resize-selection selection tree 'b history :left -1/10)
+      (is-tree '(share-h () (a 2) (b 8/5) (c 12/5) (d 4)) new-tree))))
+
+(test a-run-that-cannot-grow-leaves-the-tree-alone
+  ;; d is already at *MINIMUM-SHARE*, so the edge cannot move and FN changes
+  ;; nothing: the answer is the tree and the selection as they were
+  (let* ((tree (tree-of '(share-h () (a 1) (b 2) (c 3) (d 1/20))))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept)
+        (resize-selection selection tree 'b history :right 1/10)
+      (is (eq tree new-tree))
+      (is (eq selection kept)))))
+
+(test a-run-grown-backwards-is-kept-backwards
+  (let* ((tree (tree-of *row*))
+         (history (row-history 'c))
+         (selection (selection-of 'c tree 'c history 'b)))   ; c back to b
+    (multiple-value-bind (new-tree kept)
+        (resize-selection selection tree 'c history :right 1/10)
+      (is-tree '(share-h () a (b 12/5) (c 18/5) (d 3)) new-tree)
+      (is (= -1 (selection-extent kept new-tree 'c history))
+          "the run still reads backwards from its anchor")
+      (is (equal '(b c) (selected-items kept new-tree 'c history))))))
+
+(test a-run-that-is-all-its-containers-children-acts-on-the-container
+  ;; the run is both of share-v's children, so the edit reaches share-v itself:
+  ;; the edge trade is with the row's d, and the rule survives
+  (let* ((tree (tree-of '(share-h () (a 1) ((share-v () b c) 2) (d 4))))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept)
+        (resize-selection selection tree 'b history :right 1/10)
+      (is-tree '(share-h () a ((share-v () b c) 27/10) (d 33/10)) new-tree)
+      (is (equal '(b c) (selected-items kept new-tree 'b history))))))
+
+(test a-run-of-a-containers-first-children-is-not-all-of-them
+  (let* ((tree (tree-of '(share-h () a (share-v () b c d))))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (is-tree '(share-h () a (share-v () d b c))
+             (edit-run selection tree 'b history
+                       (lambda (tree item) (tree-to-end tree item :last))))))
+
+(test a-run-of-all-the-roots-children-is-the-root-and-no-item-edit-moves-it
+  (let* ((tree (tree-of '(share-h () a b c d)))
+         (history (row-history 'a))
+         (run (selection-of 'a tree 'a history 'd))
+         (root (selection-of tree tree 'a history)))
+    (dolist (fn (list (lambda (tree item) (tree-swap tree item :next))
+                      (lambda (tree item) (tree-to-end tree item :first))
+                      (lambda (tree item) (tree-move tree item :right))
+                      (lambda (tree item) (tree-move-edge tree item :right 1/10))))
+      (multiple-value-bind (new-tree kept)
+          (edit-run run tree 'a history fn)
+        (is (eq tree new-tree))
+        (is (eq run kept))))
+    ;; tree-move stops as it does on the root alone, its only item
+    (let ((mover (lambda (tree item) (tree-move tree item :right))))
+      (is (equal (nth-value 2 (edit-run run tree 'a history mover))
+                 (nth-value 2 (edit-run root tree 'a history mover)))))))
+
+(test a-run-may-hold-a-container-beside-a-window
+  (let* ((tree (tree-of '(share-h () a (share-v () x y) b c)))
+         (history (row-history 'x))
+         (selection (selection-of (second (lineage tree 'x)) tree 'x
+                                  history 'b)))
+    (multiple-value-bind (new-tree kept)
+        (edit-run selection tree 'x history
+                  (lambda (tree item) (tree-to-end tree item :last)))
+      (is-tree '(share-h () a c (share-v () x y) b) new-tree)
+      (is (equal (list (second (lineage new-tree 'x)) 'b)
+                 (selected-items kept new-tree 'x history))
+          "the run holds the container and the window"))))
+
+(test an-edit-that-changes-nothing-keeps-the-tree-and-the-selection
+  (let* ((tree (tree-of *row*))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept stop)
+        (edit-run selection tree 'b history
+                  (lambda (tree item) (declare (ignore item)) tree))
+      (is (eq tree new-tree))
+      (is (eq selection kept))
+      (is (null stop)))))
+
+(test edit-run-without-a-focus-returns-its-inputs
+  (let* ((tree (tree-of *row*))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (multiple-value-bind (new-tree kept stop)
+        (edit-run selection tree nil history
+                  (lambda (tree item) (tree-swap tree item :next)))
+      (is (eq tree new-tree))
+      (is (eq selection kept))
+      (is (null stop)))))
+
+;;; The windows of the selection
+
+(test selected-windows-spans-every-item-the-selection-covers
+  (let* ((tree (tree-of '(share-h () a (share-v () x y) b)))
+         (history (row-history 'x))
+         (run (selection-of (second (lineage tree 'x)) tree 'x history 'b)))
+    (is (equal '(x y b) (selected-windows run tree 'x history))
+        "a container gives its windows, in order")
+    (is (equal '(b) (selected-windows nil tree 'b history)) "a run of one")
+    (is (equal '(z) (selected-windows nil tree 'z history))
+        "a focus that floats gives just that window")
+    (is (null (selected-windows nil tree nil history)) "no focus")))
+
+;;; Unwrapping the run
+
+(defparameter *unwrapping-row* '(share-h () (share-v () a b) (share-v () c d) e)
+  "Two containers side by side in a row: a run over both, or over one and e.")
+
+(test unwrap-of-a-run-unwraps-every-container-in-it
+  (let* ((tree (tree-of *unwrapping-row*))
+         (history (row-history 'a))
+         (run (selection-of (second (lineage tree 'a)) tree 'a history 'e)))
+    (multiple-value-bind (new-tree kept stop)
+        (unwrap-selection run tree 'a history)
+      (is-tree '(share-h () a b c d e) new-tree)
+      (is (null stop))
+      (is (eq new-tree (selected-item kept new-tree 'a history))
+          "the parent of the anchor's container is selected"))))
+
+(test unwrap-of-a-run-leaves-the-windows-it-holds-alone
+  (let* ((tree (tree-of '(share-h () (share-v () a b) d e)))
+         (history (row-history 'a))
+         (run (selection-of (second (lineage tree 'a)) tree 'a history 'd)))
+    (multiple-value-bind (new-tree kept)
+        (unwrap-selection run tree 'a history)
+      (is-tree '(share-h () a b d e) new-tree)
+      (is (eq new-tree (selected-item kept new-tree 'a history))
+          "the parent of the anchor's container is selected"))))
+
+(test unwrap-of-a-run-grown-backwards-takes-both-containers
+  (let* ((tree (tree-of *unwrapping-row*))
+         (history (row-history 'c))
+         (run (selection-of (second (lineage tree 'c)) tree 'c history
+                            (second (lineage tree 'a)))))
+    (is (= -1 (selection-extent run tree 'c history)) "fixture: grown backwards")
+    (multiple-value-bind (new-tree)
+        (unwrap-selection run tree 'c history)
+      (is-tree '(share-h () a b c d e) new-tree))))
+
+(test unwrap-of-a-nested-container-takes-only-the-one-level
+  (let* ((tree (tree-of '(share-h () ((share-v () a (share-h () b c)) 2) d)))
+         (history (row-history 'a))
+         (run (selection-of (second (lineage tree 'a)) tree 'a history 'd)))
+    (multiple-value-bind (new-tree)
+        (unwrap-selection run tree 'a history)
+      (is-tree '(share-h () a (share-h () b c) d) new-tree)
+      (is (container-p (second (lineage new-tree 'b)))
+          "the container the run did not hold survives"))))
+
+(test unwrap-with-no-container-in-the-run-changes-nothing
+  (let* ((tree (tree-of *row*))
+         (history (row-history 'b))
+         (run (selection-of 'b tree 'b history 'c)))
+    (multiple-value-bind (new-tree kept stop)
+        (unwrap-selection run tree 'b history)
+      (is (eq tree new-tree))
+      (is (eq run kept))
+      (is (null stop)))))

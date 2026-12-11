@@ -268,54 +268,76 @@ only the tidy."
           (remember-window seat cell window))))
   (tidy-contexts wm))
 
-(defun place-in-context (wm seat window context &key (focus t))
-  "Put WINDOW in CONTEXT's cell at ENTRY-POSITION, then WINDOW-ARRIVED, which
-takes the focus only when FOCUS is true: a quiet adoption places a window
-without disturbing the restored focus. NIL when the cell already holds WINDOW:
+(defun place-in-context (wm seat windows context &key (focus t))
+  "Put WINDOWS in CONTEXT's cell at one ENTRY-POSITION, in their order and as
+one run, then WINDOW-ARRIVED for each, which takes the focus only when FOCUS is
+true: a quiet adoption places a window without disturbing the restored focus. A
+window the cell already holds is left alone. NIL when it holds them all:
 nothing changes and the hint stays. The caller has checked eligibility
 \(ATTACH-TO-CONTEXT) or is adoption, which places a window no cell holds; true
-when it placed the window."
+when it placed any."
   (check-context-member wm context)
-  (let ((cell (context-cell context)))
-    (unless (cell-holds-window-p cell window)
+  (let* ((cell (context-cell context))
+         (entering (remove-if (lambda (window) (cell-holds-window-p cell window))
+                              windows)))
+    (when entering
       (let ((tree-position (entry-position context cell seat)))
-        (edit-tree cell (lambda (tree) (tree-insert tree window tree-position)))
-        (window-arrived wm seat window context :focus focus)
-        t))))
+        (edit-tree cell
+                   (lambda (tree)
+                     (tree-insert-run tree (mapcar #'child entering) tree-position))))
+      (dolist (window entering)
+        (window-arrived wm seat window context :focus focus))
+      t)))
 
-(defun toggle-floating-in-context (wm seat window context)
-  "Float WINDOW in CONTEXT's cell, lifted in place from its rule plan when it has
-no box yet, or tile it again at ENTRY-POSITION's place for SEAT. The box stays on
-the window, and with it the marks, the focus and the context; SEAT's selection is
-cleared whenever the cell changed. Nothing when the cell holds WINDOW in neither
-layer, or when no box can be made for it, which the rule plan decides. True when
-it changed the cell."
+(defun toggle-floating-in-context (wm seat windows context)
+  "Float every tiled window of WINDOWS in CONTEXT's cell, or tile every floating
+one when none of them is tiled. A missing box is lifted from one plan of the
+cell for them all, taken before the first floats, so nothing reflows under it;
+when a box cannot be made nothing changes. The windows tile again at
+ENTRY-POSITION's place for SEAT. The box stays on the window, and with it the
+marks, the focus and the context; SEAT's selection is cleared whenever the cell
+changed. Nothing when the cell holds none of WINDOWS. True when it changed the
+cell."
   (check-context-member wm context)
   (let ((cell (context-cell context)))
     (flet ((changed ()
              (when seat
                (setf (seat-selection seat) nil))
-             t))
-      (cond ((floating-entry (cell-floating cell) window)
-             (unfloat-window cell window (entry-position context cell seat))
-             (changed))
-            ((tree-child (cell-tree cell) window)
-             (when (or (floating-box cell window)
-                       (setf (floating-box cell window)
-                             (let ((plan (fresh-plan wm cell)))
-                               (lifted-box (plan-placement plan window)
-                                           (plan-area plan)
-                                           (plan-style plan)))))
-               (float-window cell window)
-               (clear-hint cell (list window))
-               (changed)))))))
+             t)
+           (tiled-p (window) (tree-child (cell-tree cell) window)))
+      (if (some #'tiled-p windows)
+          (let* ((tiled (remove-if-not #'tiled-p windows))
+                 (missing (remove-if (lambda (window) (floating-box cell window))
+                                     tiled))
+                 (plan (and missing (fresh-plan wm cell)))
+                 (boxes (mapcar (lambda (window)
+                                  (or (floating-box cell window)
+                                      (lifted-box (plan-placement plan window)
+                                                  (plan-area plan)
+                                                  (plan-style plan))))
+                                tiled)))
+            (when (every #'identity boxes)
+              (loop for window in tiled
+                    for box in boxes
+                    do (setf (floating-box cell window) box)
+                       (float-window cell window))
+              (clear-hint cell tiled)
+              (changed)))
+          (let ((floating (remove-if-not
+                           (lambda (window)
+                             (floating-entry (cell-floating cell) window))
+                           windows)))
+            (when floating
+              (dolist (window floating)
+                (unfloat-window cell window (entry-position context cell seat)))
+              (changed)))))))
 
-(defun attach-to-context (wm seat window context)
-  "Place WINDOW in CONTEXT; refuse and change nothing when it is not
+(defun attach-to-context (wm seat windows context)
+  "Place WINDOWS in CONTEXT; refuse and change nothing when one is not
 attachable. Otherwise what PLACE-IN-CONTEXT returns."
   (check-context-member wm context)
-  (when (check-attachable wm window)
-    (place-in-context wm seat window context)))
+  (when (every (lambda (window) (check-attachable wm window)) windows)
+    (place-in-context wm seat windows context)))
 
 (defun forget-cell-windows (wm cell windows)
   "Drop every seat's occurrences of WINDOWS in CELL (see FORGET-OCCURRENCES):
@@ -325,21 +347,27 @@ one pass, so a seat's focus falls to a window that stays."
                                 (member (occurrence-window occurrence) windows
                                         :test #'eq)))))
 
-(defun detach-from-context (wm window context)
-  "Remove WINDOW from CONTEXT's cell: its leaf or floating entry, the stale plan,
-the hint when WINDOW was its target, and every seat's occurrences of it there,
-each seat's focus falling to the next window of that cell. Warn when WINDOW is
-now in no context. An unattachable window changes nothing and is refused; a
-window the cell does not hold changes nothing."
+(defun detach-from-context (wm windows context)
+  "Remove WINDOWS from CONTEXT's cell: their leaves or floating entries, the
+stale plan, the hint when one was its target, and every seat's occurrences of
+them there, in one pass each, so a seat's focus falls to a window that stays.
+Warn once, with how many are now in no context. An unattachable window refuses
+the whole detach and changes nothing; a window the cell does not hold is passed
+over."
   (check-context-member wm context)
   (let ((cell (context-cell context)))
-    (when (and (check-attachable wm window)
-               (cell-holds-window-p cell window))
-      (cell-remove-windows cell (list window))
-      (forget-cell-windows wm cell (list window))
-      (when (null (window-contexts wm window))
-        (warn "orrery: the window is now in no context."))
-      (tidy-contexts wm))))
+    (when (every (lambda (window) (check-attachable wm window)) windows)
+      (let ((held (remove-if-not (lambda (window) (cell-holds-window-p cell window))
+                                 windows)))
+        (when held
+          (cell-remove-windows cell held)
+          (forget-cell-windows wm cell held)
+          (let ((orphaned (count-if (lambda (window)
+                                      (null (window-contexts wm window)))
+                                    held)))
+            (when (plusp orphaned)
+              (warn "orrery: ~D window~:P now in no context." orphaned)))
+          (tidy-contexts wm))))))
 
 (defun move-to-context (wm seat window destination source)
   "Move WINDOW from SOURCE to DESTINATION carrying its whole occurrence: its
@@ -360,7 +388,7 @@ leaves WINDOW in SOURCE alone."
          (refuse "orrery: ~A is not in the source context; nothing moved."
                  window))
         ((cell-holds-window-p (context-cell destination) window)
-         (detach-from-context wm window source))
+         (detach-from-context wm (list window) source))
         (t
          ;; DEC-153: the new occurrence carries the source's marks; the
          ;; arrival leaves it unmarked.
@@ -373,60 +401,69 @@ leaves WINDOW in SOURCE alone."
                   (add-floating destination-cell (fresh-child float))
                   (window-arrived wm seat window destination))
                  (t
-                  (attach-to-context wm seat window destination)
+                  (attach-to-context wm seat (list window) destination)
                   (edit-marks destination-cell window (constantly marks))))
-           (detach-from-context wm window source)))))
+           (detach-from-context wm (list window) source)))))
 
-(defun move-container-to-context (wm seat container destination source)
-  "Move CONTAINER, a container of SOURCE's tree other than its root, and every
-window in it to DESTINATION. Returns the windows that arrived there.
+(defun move-items-to-context (wm seat items destination source)
+  "Move ITEMS, siblings in SOURCE's tree, none its root, with every window in them to DESTINATION. Returns the windows that arrived there.
 
-SEAT is the commanding seat, or NIL; only its focus history gains the arrivals,
-and every seat loses its occurrences of the moved windows in SOURCE. Moving to
-SOURCE itself, a container SOURCE does not hold below its root, and a container
-holding a window that is not attachable all change nothing and return NIL, the
-last with a refusal."
+The arrivals enter DESTINATION's tree together, in their order, through
+TREE-INSERT-RUN, so their marks survive, each at weight 1; a window DESTINATION
+already holds stays where it is. SEAT is the commanding seat, or NIL; only its
+focus history gains the arrivals, and every seat loses its occurrences of the
+moved windows in SOURCE. Moving to SOURCE itself, an item SOURCE does not hold
+below its root, and a window that is not attachable all change nothing and
+return NIL, the last with a refusal."
   (check-context-member wm destination)
   (check-context-member wm source)
-  (let ((source-cell (context-cell source))
-        (destination-cell (context-cell destination)))
-    (when (and (not (eq destination source))
-               (second (lineage (cell-tree source-cell) container)))
-      (let ((windows (tree-windows container)))
-        (when (every (lambda (window) (check-attachable wm window)) windows)
-          (let* ((overlap (remove-if-not
-                           (lambda (window)
-                             (cell-holds-window-p destination-cell window))
-                           windows))
-                 (arriving (remove-if (lambda (window)
-                                        (member window overlap :test #'eq))
-                                      windows))
-                 (ordered (recent-first arriving
-                                        (seat-focus-history seat source-cell)))
-                 (source-tree (edited-tree
-                               source-cell
-                               (lambda (tree)
-                                 (tree-remove-windows tree windows))))
-                 (destination-tree
-                   (if arriving
-                       (let ((position (entry-position destination
-                                                       destination-cell seat)))
-                         (edited-tree
-                          destination-cell
-                          (lambda (tree)
-                            (tree-insert tree
-                                         (tree-remove-windows container overlap)
-                                         position))))
-                       (cell-tree destination-cell))))
-            (forget-cell-windows wm source-cell windows)
-            (expect-departure source-cell windows)
-            (store-edited-trees destination-cell destination-tree
-                                source-cell source-tree)
-            (when seat
-              (dolist (window ordered)
-                (remember-window seat destination-cell window)))
-            (tidy-contexts wm)
-            arriving))))))
+  (let* ((source-cell (context-cell source))
+         (destination-cell (context-cell destination))
+         (source-tree (cell-tree source-cell))
+         (windows (mapcan #'item-windows items)))
+    (when (and items
+               (not (eq destination source))
+               (every (lambda (item) (second (lineage source-tree item))) items)
+               (every (lambda (window) (check-attachable wm window)) windows))
+      (let* ((held (remove-if-not
+                    (lambda (window) (cell-holds-window-p destination-cell window))
+                    windows))
+             (arriving (remove-if (lambda (window)
+                                    (member window held :test #'eq))
+                                  windows))
+             ;; the children SOURCE holds for ITEMS, less the windows
+             ;; DESTINATION keeps: an OVERLAY, which NORMALISE keeps whole
+             (children (container-children
+                        (tree-remove-windows
+                         (container 'overlay
+                                    :children (mapcar (lambda (item)
+                                                        (tree-child source-tree item))
+                                                      items))
+                         held)))
+             (ordered (recent-first arriving
+                                    (seat-focus-history seat source-cell)))
+             (departing (edited-tree
+                         source-cell
+                         (lambda (tree)
+                           (tree-remove-windows tree windows))))
+             (destination-tree
+               (if children
+                   (let ((position (entry-position destination
+                                                   destination-cell seat)))
+                     (edited-tree
+                      destination-cell
+                      (lambda (tree)
+                        (tree-insert-run tree children position))))
+                   (cell-tree destination-cell))))
+        (forget-cell-windows wm source-cell windows)
+        (expect-departure source-cell windows)
+        (store-edited-trees destination-cell destination-tree
+                            source-cell departing)
+        (when seat
+          (dolist (window ordered)
+            (remember-window seat destination-cell window)))
+        (tidy-contexts wm)
+        arriving))))
 
 (defun remove-context (wm context)
   "Remove CONTEXT from WM's list, orphan the windows only it held and warn with

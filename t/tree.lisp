@@ -1251,6 +1251,60 @@ result literal, or :UNCHANGED for the very tree it was given."
       (is (eq tree result) "an absent container changed the tree")
       (is (eq :absent stop)))))
 
+;;; tree-unwrap-spread: children weighted to what their container weighed
+;;; (IMP-141)
+
+(test tree-unwrap-spread-scales-children-to-what-their-container-weighs
+  ;; the column weighs 6 in the row and its children 3 between them: each
+  ;; spreads to twice its weight
+  (let* ((tree (tree-of '(share-h () a ((share-v () (b 2) (c 1)) 6) d)))
+         (column (tree-container-of tree 'b)))
+    (is-tree '(share-h () a (b 4) (c 2) d) (tree-unwrap-spread tree column))))
+
+(test tree-unwrap-spread-is-exact
+  (let* ((tree (tree-of '(share-h () a ((share-v () (b 2) (c 3)) 1) d)))
+         (column (tree-container-of tree 'b)))
+    (is-tree '(share-h () a (b 2/5) (c 3/5) d) (tree-unwrap-spread tree column))))
+
+(test tree-unwrap-spread-leaves-children-that-already-weigh-their-container
+  (let* ((tree (tree-of '(share-h () a ((share-v () (b 2) (c 1)) 3) d)))
+         (column (tree-container-of tree 'b)))
+    (is-tree '(share-h () a (b 2) c d) (tree-unwrap-spread tree column))))
+
+(test tree-unwrap-spread-of-the-root-or-an-absent-container-answers-tree-unwraps
+  (let* ((tree (tree-of '(share-h () a ((share-v () b c) 3))))
+         (absent (container 'overlay :children (list (child 'z)))))
+    (multiple-value-bind (result stop) (tree-unwrap-spread tree tree)
+      (is (eq tree result))
+      (is (eq :root stop)))
+    (multiple-value-bind (result stop) (tree-unwrap-spread tree absent)
+      (is (eq tree result))
+      (is (eq :absent stop)))))
+
+;;; tree-insert-run: children arriving together (IMP-141)
+
+(test tree-insert-run-inserts-children-in-order-at-the-tree-position
+  (let ((tree (tree-of '(share-h () a d))))
+    (is-tree '(share-h () a b c d)
+             (tree-insert-run tree (list (child 'b) (child 'c)) '(:after a)))
+    (is-tree '(share-h () a d b c)
+             (tree-insert-run tree (list (child 'b) (child 'c)) :last))))
+
+(test tree-insert-run-gives-each-child-weight-one-and-keeps-its-marks
+  (let* ((tree (tree-of '(share-h () a (d 3))))
+         (result (tree-insert-run tree
+                                  (list (child 'b 5 '(:maximized :on))
+                                        (child 'c 1/2))
+                                  :last)))
+    (is-tree '(share-h () a (d 3) b c) result)
+    (is-marks '(:maximized :on) (child-marks (tree-child result 'b)))
+    (is (= 1 (child-weight (tree-child result 'b))))
+    (is (= 1 (child-weight (tree-child result 'c))))))
+
+(test tree-insert-run-with-no-children-changes-nothing
+  (let ((tree (tree-of '(share-h () a b))))
+    (is (eq tree (tree-insert-run tree '() :last)))))
+
 ;;; policy-position with a hint (DEC-025)
 
 (test policy-position-with-a-hint-on-the-focused-window-goes-beside-it

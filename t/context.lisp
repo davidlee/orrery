@@ -409,7 +409,7 @@ against the stored tree, so the copy does not void it."
            (*new-window-policy* :after-focused))
       (register-windows wm a w)
       (set-hint cell 'y :bottom)
-      (is (attach-to-context wm seat w other))
+      (is (attach-to-context wm seat (list w) other))
       ;; the hint on y is honoured because y, not a, is the focus of that cell
       (is (equal (list 'share-h nil 'x (list 'share-v nil 'y w)) (cell-tree-form cell)))
       (is (eq 'y (seat-focus seat cell)) "the focus there changed")
@@ -431,7 +431,7 @@ against the stored tree, so the copy does not void it."
             (is (= 1 (length (warnings-from
                               (lambda ()
                                 (setf result (attach-to-context wm (current-seat wm)
-                                                                window home)))))))
+                                                                (list window) home)))))))
             (is (null result))))
         (is (equal before (membership-state wm)))))))
 
@@ -442,7 +442,7 @@ against the stored tree, so the copy does not void it."
            (*new-window-policy* :last))
       (register-windows wm w)
       (setf (context-new-window-policy other) :first)
-      (attach-to-context wm (current-seat wm) w other)
+      (attach-to-context wm (current-seat wm) (list w) other)
       (is (equal (list 'share-h nil w 'x 'y) (cell-tree-form (second (context-cells wm))))
           "the default policy won over the context's own"))))
 
@@ -454,7 +454,7 @@ against the stored tree, so the copy does not void it."
       (register-windows wm w)
       (set-hint (second (context-cells wm)) 'x :bottom)
       (let ((before (membership-state wm)))
-        (is (null (attach-to-context wm (current-seat wm) w other)))
+        (is (null (attach-to-context wm (current-seat wm) (list w) other)))
         (is (equal before (membership-state wm)))
         (is (equal '(x :bottom) (hint-data (cell-hint (second (context-cells wm))))))))))
 
@@ -464,7 +464,7 @@ against the stored tree, so the copy does not void it."
                             :contexts (list (list :tree (list 'share-h nil w)))))
           (*new-window-policy* :after-focused))
       (register-windows wm a w)
-      (is (attach-to-context wm (current-seat wm) w (current-context wm)))
+      (is (attach-to-context wm (current-seat wm) (list w) (current-context wm)))
       (is (equal (list 'share-h nil a w) (cell-form wm)))
       (is (eq w (primary-focus wm)))
       (is (context-blank-p (trailing-context wm)))
@@ -477,7 +477,7 @@ against the stored tree, so the copy does not void it."
                                                   :focus (list b))))))
       (register-windows wm a b)
       (is (eq b (primary-focus wm)))
-      (is (null (warnings-from (lambda () (detach-from-context wm b (current-context wm))))))
+      (is (null (warnings-from (lambda () (detach-from-context wm (list b) (current-context wm))))))
       (is (equal (list 'share-h nil a) (cell-form wm)))
       (is (eq a (primary-focus wm)))
       (is (eq b (seat-focus (current-seat wm) (second (context-cells wm))))
@@ -489,7 +489,7 @@ against the stored tree, so the copy does not void it."
     (let ((wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a b))))
       (register-windows wm a b)
       (is (= 1 (length (warnings-from
-                        (lambda () (detach-from-context wm b (current-context wm)))))))
+                        (lambda () (detach-from-context wm (list b) (current-context wm)))))))
       (is (equal (list 'share-h nil a) (cell-form wm)))
       (is (eq a (primary-focus wm)))
       (is (equal (list b) (orphans wm))))))
@@ -503,11 +503,12 @@ against the stored tree, so the copy does not void it."
       (register-windows wm a w gone announced)
       (setf (window-closed-p gone) t)
       (let ((before (membership-state wm)))
-        (is (null (warnings-from (lambda () (detach-from-context wm w home))))
+        (is (null (warnings-from (lambda () (detach-from-context wm (list w) home))))
             "a window not in the cell")
-        (is (= 1 (length (warnings-from (lambda () (detach-from-context wm gone home)))))
+        (is (= 1 (length (warnings-from (lambda () (detach-from-context wm (list gone) home)))))
             "a closed window")
-        (is (= 1 (length (warnings-from (lambda () (detach-from-context wm announced home)))))
+        (is (= 1 (length (warnings-from
+                          (lambda () (detach-from-context wm (list announced) home)))))
             "an announced window")
         (is (equal before (membership-state wm)))))))
 
@@ -575,7 +576,7 @@ against the stored tree, so the copy does not void it."
       (register-windows wm x y w)
       (run-command-as wm (current-seat wm) #'select-parent)
       (is (equal '((0 :top) (0 :bottom) (0 :left) (0 :right)) (outline-strips wm)))
-      (attach-to-context wm (current-seat wm) w (find-context wm 2))
+      (attach-to-context wm (current-seat wm) (list w) (find-context wm 2))
       (is (null (outline-strips wm)) "the selection survived a write to the seat's history"))))
 
 (test an-attach-by-a-second-seat-focuses-it-there-and-leaves-the-containers-active-child
@@ -589,7 +590,7 @@ against the stored tree, so the copy does not void it."
              (cell (presented-cell wm)))
         (register-windows wm a b)
         (setf (seat-focus other-seat cell) a)
-        (is (attach-to-context wm other-seat b (current-context wm)))
+        (is (attach-to-context wm other-seat (list b) (current-context wm)))
         (is (eq b (seat-focus other-seat cell)))
         (is (eq a (primary-focus wm)))
         (is (fresh-visible-p wm a) "the container stopped showing a")
@@ -851,7 +852,7 @@ would report. Return the proposals and focus requests the manage sent, in order.
            (home (current-context wm))
            (left (find-context wm 2)))
       (run-command wm #'switch-context 2)
-      (warnings-from (lambda () (detach-from-context wm w left)))
+      (warnings-from (lambda () (detach-from-context wm (list w) left)))
       (run-command wm #'switch-context 1)
       (is (not (member left (context-sequence wm))) "the blank context was not collected")
       (let ((before (context-sequence wm)))
@@ -897,7 +898,7 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (warnings-from (lambda () (run-command wm #'close-context closed)))
       (is (not (member closed (context-sequence wm))))
       (run-command wm #'switch-context collected)
-      (warnings-from (lambda () (detach-from-context wm x collected)))
+      (warnings-from (lambda () (detach-from-context wm (list x) collected)))
       (run-command wm #'switch-context home)
       (is (not (member collected (context-sequence wm))))
       (let ((before (context-sequence wm)))
@@ -1349,7 +1350,7 @@ would report. Return the proposals and focus requests the manage sent, in order.
                             :focus (list a f))))
       (register-windows wm a f)
       (is (eq f (primary-focus wm)) "fixture: the float is focused")
-      (warnings-from (lambda () (detach-from-context wm f (current-context wm))))
+      (warnings-from (lambda () (detach-from-context wm (list f) (current-context wm))))
       (is (null (floating-form (presented-cell wm))))
       (is (equal (list 'share-h nil a) (cell-form wm)))
       (is (eq a (primary-focus wm)))
@@ -1370,7 +1371,7 @@ would report. Return the proposals and focus requests the manage sent, in order.
       (register-windows wm a b f)
       (run-command wm #'click-focus seat f)
       (is (eq f (primary-focus wm)) "fixture: the float was focused")
-      (warnings-from (lambda () (detach-from-context wm f (current-context wm))))
+      (warnings-from (lambda () (detach-from-context wm (list f) (current-context wm))))
       (is (seat-history seat))
       (is (every (lambda (occurrence)
                    (member (occurrence-window occurrence)
@@ -1454,7 +1455,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (is (eq f (primary-focus wm)) "fixture: the float has the focus")
       (is (eq a (recent-tile (seat-focus-history seat cell) (cell-tree cell)))
           "fixture: the most recent tile is a")
-      (is (place-in-context wm seat w (current-context wm)))
+      (is (place-in-context wm seat (list w) (current-context wm)))
       (is (equal (list 'share-h nil a w b) (cell-form wm)) "the window is not in the tree after a")
       (is (equal (list f) (mapcar #'car (floating-form cell))) "the floating list changed")
       (is (eq w (primary-focus wm))))))
@@ -1554,7 +1555,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
            (other (find-context wm 2)))
       (register-windows wm a f)
       (setf (context-new-window-policy (current-context wm)) :last)
-      (is (attach-to-context wm (current-seat wm) f (current-context wm)))
+      (is (attach-to-context wm (current-seat wm) (list f) (current-context wm)))
       (is (equal (list 'share-h nil a f) (cell-form wm)) "it did not enter the tree")
       (is (null (floating-form (presented-cell wm))))
       (is (equal '(nil :on) (marks-in-cells wm f :maximized))
@@ -1580,7 +1581,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
       (is (null (floating-form cell)))
       (is (not (member f (seat-focus-history seat cell)))))))
 
-;;; Moving a container between contexts: move-container-to-context, called
+;;; Moving a container between contexts: move-items-to-context, called
 ;;; through move-container. The source is the current context,
 ;;; tiling *MOVING-SOURCE*; the destination is the context named "dest".
 
@@ -1998,8 +1999,363 @@ outlined in its current cell, or NIL when none is."
       (is (eq (destination-context wm) (current-context wm)))
       (is (eq (first (registered-windows wm :f)) (primary-focus wm))))))
 
-(test attach-to-next-context-with-a-container-outlined-attaches-the-focused-window-only
+(test attach-to-next-context-with-a-container-outlined-attaches-every-window-in-it
   (let ((wm (outlined-move-wm 1 :source-focus '(:b) :destination-tree '(share-h () :x))))
     (command-warnings wm #'attach-to-next-context)
-    (is (equal '(share-h () :x :b) (cell-proxy-form (destination-cell wm))))
-    (is (equal `(share-h () :a ,*moved-form* :e) (cell-proxy-form (presented-cell wm))))))
+    (is (equal '(share-h () :x :b :c :d :g) (cell-proxy-form (destination-cell wm)))
+        "every window of the container, in its order")
+    (is (equal `(share-h () :a ,*moved-form* :e) (cell-proxy-form (presented-cell wm)))
+        "attaching removes nothing from the source")))
+
+;;; A run: the membership operations on several windows at once (IMP-141). The
+;;; command resolves a seat's selection to the run's windows; these are those
+;;; lists, in order.
+
+(test attaching-a-run-places-it-in-order-after-the-focused-tile
+  (destructuring-bind (a b w y) (adopted-windows :a :b :w :y)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a))))
+      (register-windows wm a b w y)
+      (setf (context-new-window-policy (current-context wm)) :after-focused)
+      (is (attach-to-context wm (current-seat wm) (list w y) (current-context wm)))
+      (is (equal (list 'share-h nil a w y b) (cell-form wm))))))
+
+(test attaching-a-run-to-an-empty-cell-keeps-its-order
+  (destructuring-bind (w y) (adopted-windows :w :y)
+    (let ((wm (make-test-wm :tree '(share-h ()))))
+      (register-windows wm w y)
+      (is (attach-to-context wm (current-seat wm) (list w y) (current-context wm)))
+      (is (equal (list 'share-h nil w y) (cell-form wm))))))
+
+(test attaching-a-run-places-only-the-windows-the-cell-lacks
+  (destructuring-bind (a w y) (adopted-windows :a :w :y)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a w) :focus (list a))))
+      (register-windows wm a w y)
+      (setf (context-new-window-policy (current-context wm)) :after-focused)
+      (is (attach-to-context wm (current-seat wm) (list y w) (current-context wm)))
+      (is (equal (list 'share-h nil a y w) (cell-form wm))
+          "the window the cell holds moved or entered twice"))))
+
+(test attaching-a-run-with-an-unattachable-window-warns-once-and-changes-nothing
+  (destructuring-bind (a w gone) (adopted-windows :a :w :gone)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a) :focus (list a))))
+      (register-windows wm a w gone)
+      (setf (window-closed-p gone) t)
+      (let ((before (membership-state wm)))
+        (is (= 1 (length (warnings-from
+                          (lambda () (attach-to-context wm (current-seat wm)
+                                                       (list w gone)
+                                                       (current-context wm))))))
+            "one warning for the run")
+        (is (equal before (membership-state wm)))))))
+
+(test detaching-a-run-warns-once-with-how-many-are-now-in-no-context
+  (destructuring-bind (a w y) (adopted-windows :a :w :y)
+    (let ((wm (make-test-wm :tree (list 'share-h nil a w y) :focus (list a w))))
+      (register-windows wm a w y)
+      (let ((warnings (warnings-from
+                       (lambda () (detach-from-context wm (list w y)
+                                                       (current-context wm))))))
+        (is (= 1 (length warnings)) "one warning for the run")
+        (is (search "2 windows" (first warnings)) "~S" warnings)
+        (is (equal (list 'share-h nil a) (cell-form wm)))
+        (is (equal (list w y) (orphans wm)))))))
+
+(test toggling-a-run-floats-each-tiled-window-from-one-layout
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a b)
+                               :area '(0 0 100 100)))
+             (cell (presented-cell wm))
+             (plan (fresh-plan wm cell))
+             (expected (mapcar (lambda (window)
+                                 (lifted-box (plan-placement plan window)
+                                             (plan-area plan) (plan-style plan)))
+                               (list a b))))
+        (register-windows wm a b)
+        (is-true (toggle-floating-in-context wm (current-seat wm) (list a b)
+                                             (current-context wm)))
+        (is (not (equalp (first expected) (second expected)))
+            "fixture: one layout gives the two windows different boxes")
+        (is (equalp expected (mapcar (lambda (window) (floating-box cell window))
+                                     (list a b)))
+            "a box came from a layout the first float had already changed")
+        (is (equal (list a b) (mapcar #'car (floating-form cell))))
+        (is (null (tree-windows (cell-tree cell))))))))
+
+(test toggling-a-mixed-run-floats-the-tiled-windows-only
+  (with-zero-style
+    (destructuring-bind (a b f) (adopted-windows :a :b :f)
+      (let* ((wm (make-test-wm :tree (list 'share-h nil a b) :floating (floats-in-box f)
+                               :focus (list a) :area '(0 0 100 100)))
+             (cell (presented-cell wm)))
+        (register-windows wm a b f)
+        (is-true (toggle-floating-in-context wm (current-seat wm) (list a f)
+                                             (current-context wm)))
+        (is (equal (list f a) (mapcar #'car (floating-form cell))))
+        (is (equal (list b) (tree-windows (cell-tree cell))))))))
+
+(test toggling-a-run-of-floats-tiles-them-all
+  (with-zero-style
+    (destructuring-bind (a f g) (adopted-windows :a :f :g)
+      (let* ((wm (make-test-wm :tree (list 'share-h nil a) :floating (floats-in-box f g)
+                               :focus (list a) :area '(0 0 100 100)))
+             (cell (presented-cell wm))
+             (context (current-context wm)))
+        (register-windows wm a f g)
+        (setf (context-new-window-policy context) :last)
+        (is-true (toggle-floating-in-context wm (current-seat wm) (list f g) context))
+        (is (null (floating-form cell)))
+        (is (equal (list a f g) (tree-windows (cell-tree cell))))))))
+
+(test moving-a-run-of-windows-keeps-their-order-and-marks
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x)))
+         (source (presented-cell wm))
+         (destination (destination-cell wm)))
+    (destructuring-bind (c d) (registered-windows wm :c :d)
+      (mark-in-cell source c :maximized :on)
+      (mark-in-cell source d :fullscreen :on)
+      (is (equal (list c d) (move-items wm (list c d))))
+      (is (equal '(:x :c :d)
+                 (mapcar #'window-proxy (tree-windows (cell-tree destination)))))
+      (is (equal '(:maximized :on) (window-marks (cell-tree destination) c)))
+      (is (equal '(:fullscreen :on) (window-marks (cell-tree destination) d)))
+      (is (equal '(:a :b :g :e)
+                 (mapcar #'window-proxy (tree-windows (cell-tree source))))))))
+
+(test moving-a-window-beside-a-container-keeps-their-order
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x)))
+         (container (moving-container wm))
+         (e (first (registered-windows wm :e))))
+    (is (equal '(:b :c :d :g :e) (mapcar #'window-proxy (move-items wm (list container e)))))
+    (is (equal '(:x :b :c :d :g :e)
+               (mapcar #'window-proxy
+                       (tree-windows (cell-tree (destination-cell wm))))))
+    (is (equal '(:a) (mapcar #'window-proxy
+                             (tree-windows (cell-tree (presented-cell wm))))))))
+
+(test moving-a-run-whose-window-the-destination-holds-leaves-that-occurrence-alone
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x :g)
+                                :destination-focus '(:x)))
+         (destination (destination-cell wm))
+         (g (first (registered-windows wm :g))))
+    (mark-in-cell destination g :fullscreen :on)
+    (destructuring-bind (b) (registered-windows wm :b)
+      (is (equal (list b) (move-items wm (list b g))))
+      (is (equal '(:x :g :b)
+                 (mapcar #'window-proxy (tree-windows (cell-tree destination)))))
+      (is (equal '(:fullscreen :on) (window-marks (cell-tree destination) g)))
+      (is (equal '(:a :c :d :e)
+                 (mapcar #'window-proxy
+                         (tree-windows (cell-tree (presented-cell wm)))))))))
+
+(test moving-a-run-with-an-unattachable-window-is-refused-and-nothing-changes
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x)))
+         (destination (destination-cell wm)))
+    (hint-destination wm :x)
+    (destructuring-bind (c d) (registered-windows wm :c :d)
+      (setf (window-closed-p d) t)
+      (let ((before (context-state wm))
+            (arrived :unset))
+        (is (= 1 (length (warnings-from (lambda () (setf arrived (move-items wm (list c d))))))))
+        (is (null arrived))
+        (is (equal before (context-state wm)))
+        (is (equal (list (first (registered-windows wm :x)) :bottom)
+                   (hint-data (cell-hint destination))))))))
+
+;;; The context commands take the whole run (IMP-141), not only the window its
+;;; anchor stands on. Each test makes the run in the mode, as a user does, and
+;;; leaves the mode: the run outlives it.
+
+(defun run-forms (wm &optional (seat (wm-seat wm)))
+  "The literal for each item SEAT's run covers in WM's current cell, in sibling
+order: a window as its proxy, a container built of its windows' proxies."
+  (let* ((cell (presented-cell wm))
+         (items (selected-items (seat-selection seat) (cell-tree cell)
+                                (seat-focus seat cell) (seat-stored-history seat))))
+    (mapcar (lambda (item)
+              (if (container-p item)
+                  (sublis (mapcar (lambda (window)
+                                    (cons window (window-proxy window)))
+                                  (item-windows item))
+                          (tree-form item))
+                  (window-proxy item)))
+            items)))
+
+(test attaching-a-run-to-the-next-context-places-it-in-order-after-the-focused-tile
+  (let* ((wm (container-move-wm :source-tree '(share-h () :a :b :c)
+                                :source-focus '(:a)
+                                :destination-tree '(share-h () :x)
+                                :destination-focus '(:x)
+                                :policy :after-focused))
+         (source (presented-cell wm)))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (is (equal '(:a :b) (run-forms wm)) "fixture: a run of two")
+    (run-command wm #'leave-keymap)
+    (run-command wm #'attach-to-next-context)
+    (is (equal '(share-h () :x :a :b) (cell-proxy-form (destination-cell wm)))
+        "the run entered together, in its order, after the focused tile")
+    (is (equal '(share-h () :a :b :c) (cell-proxy-form source))
+        "attaching removed nothing from the source")))
+
+(test attaching-a-run-to-an-empty-context-keeps-its-order
+  (let ((wm (container-move-wm :source-tree '(share-h () :a :b :c)
+                               :source-focus '(:a)
+                               :destination-tree '(share-h ()))))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (run-command wm #'leave-keymap)
+    (run-command wm #'attach-to-next-context)
+    (is (equal '(share-h () :a :b) (cell-proxy-form (destination-cell wm))))))
+
+(test moving-a-run-to-the-next-context-places-it-in-order-after-the-focused-tile
+  (let* ((wm (container-move-wm :source-tree '(share-h () :a :b :c)
+                                :source-focus '(:a)
+                                :destination-tree '(share-h () :x)
+                                :destination-focus '(:x)
+                                :policy :after-focused))
+         (source (presented-cell wm)))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (is (equal '(:a :b) (run-forms wm)) "fixture: a run of two")
+    (run-command wm #'leave-keymap)
+    (run-command wm #'move-to-next-context)
+    (is (equal '(share-h () :x :a :b) (cell-proxy-form (destination-cell wm)))
+        "the run entered together, in its order, after the focused tile")
+    (is (equal '(share-h () :c) (cell-proxy-form source))
+        "both the run's windows left the source")))
+
+(test moving-a-run-to-an-empty-context-keeps-its-order
+  (let ((wm (container-move-wm :source-tree '(share-h () :a :b :c)
+                               :source-focus '(:a)
+                               :destination-tree '(share-h ()))))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (run-command wm #'leave-keymap)
+    (run-command wm #'move-to-next-context)
+    (is (equal '(share-h () :a :b) (cell-proxy-form (destination-cell wm))))))
+
+(test moving-a-run-that-holds-a-container-keeps-the-containers-arrangement
+  (let* ((wm (container-move-wm
+              :source-tree '(share-h () :a (master-stack (:ratio 3/5) :b :c) :e)
+              :source-focus '(:a)
+              :destination-tree '(share-h ())))
+         (source (presented-cell wm)))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (is (equal '(:a (master-stack (:ratio 3/5) :b :c)) (run-forms wm))
+        "fixture: the run holds the container and a window")
+    (run-command wm #'leave-keymap)
+    (run-command wm #'move-to-next-context)
+    (is (equal '(share-h () :a (master-stack (:ratio 3/5) :b :c))
+               (cell-proxy-form (destination-cell wm)))
+        "the container keeps its rule, its params and its children")
+    (is (equal '(share-h () :e) (cell-proxy-form source)))))
+
+(test carrying-a-run-to-the-next-context-keeps-it-selected-there
+  (let* ((wm (container-move-wm :source-tree '(share-h () :a :b :c)
+                                :source-focus '(:a)
+                                :destination-tree '(share-h () :x)))
+         (source (presented-cell wm)))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (run-command wm #'leave-keymap)
+    (run-command wm #'carry-to-next-context)
+    (is (eq (destination-context wm) (current-context wm)) "the user followed the run")
+    (is (equal '(:a :b) (run-forms wm)) "the run is selected in the destination")
+    (is (eq (first (registered-windows wm :a)) (primary-focus wm))
+        "and the window focused before is focused again")
+    (is (equal '(share-h () :c) (cell-proxy-form source)))))
+
+(test carrying-a-run-grown-backwards-to-the-next-context-keeps-it-selected
+  (let* ((wm (container-move-wm :source-tree '(share-h () :a :b :c)
+                                :source-focus '(:b)
+                                :destination-tree '(share-h () :x)))
+         (seat (wm-seat wm))
+         (cell (presented-cell wm)))
+    (run-command wm #'start-span)
+    (run-command wm #'span-backward)
+    (is (= -1 (selection-extent (seat-selection seat) (cell-tree cell)
+                                (seat-focus seat cell)
+                                (seat-stored-history seat)))
+        "fixture: grown backwards from b to a")
+    (run-command wm #'leave-keymap)
+    (run-command wm #'carry-to-next-context)
+    (is (eq (destination-context wm) (current-context wm)) "the user followed the run")
+    (is (equal '(:a :b) (run-forms wm)) "the run is selected in the destination")
+    (is (eq (first (registered-windows wm :b)) (primary-focus wm))
+        "and the window focused before is focused again")))
+
+(test moving-a-run-of-all-the-roots-children-takes-them-all
+  (let* ((wm (container-move-wm :source-tree '(share-h () :a :b)
+                                :source-focus '(:a)
+                                :destination-tree '(share-h () :x)))
+         (source (presented-cell wm)))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (is (equal '(:a :b) (run-forms wm)) "fixture: the run is the whole root")
+    (run-command wm #'leave-keymap)
+    (run-command wm #'move-to-next-context)
+    (is (equal '(share-h () :x :a :b) (cell-proxy-form (destination-cell wm))))
+    (is (null (tree-windows (cell-tree source))) "the source holds no window")))
+
+;;; detach-window takes every window selected (IMP-141)
+
+(test detaching-a-run-removes-both-its-windows-and-warns-once
+  (let* ((wm (container-move-wm :source-tree '(share-h () :a :b :c)
+                                :source-focus '(:a)))
+         (source (presented-cell wm)))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (is (equal '(:a :b) (run-forms wm)) "fixture: a run of two")
+    (run-command wm #'leave-keymap)
+    (let ((warnings (warnings-from (lambda () (run-command wm #'detach-window)))))
+      (is (= 1 (length warnings)) "one warning for the run")
+      (is (search "2 windows" (first warnings)) "~S" warnings))
+    (is (equal '(share-h () :c) (cell-proxy-form source)))
+    (is (every (lambda (window) (null (window-contexts wm window)))
+               (registered-windows wm :a :b))
+        "both are now in no context")))
+
+(test detaching-a-container-outlined-removes-every-window-in-it
+  (let* ((wm (outlined-move-wm 1 :source-tree '(share-h () :a (share-v () :b :c) :e)
+                               :source-focus '(:b)))
+         (source (presented-cell wm)))
+    (is (equal '(share-v () :b :c) (outlined-name-form wm))
+        "fixture: the container is outlined")
+    (run-command wm #'detach-window)
+    (is (equal '(share-h () :a :e) (cell-proxy-form source)))))
+
+(test detaching-with-the-root-outlined-removes-every-window-in-it
+  (let* ((wm (outlined-move-wm 2 :source-tree '(share-h () :a (share-v () :b :c) :e)
+                               :source-focus '(:b)))
+         (source (presented-cell wm)))
+    (run-command wm #'detach-window)
+    (is (null (tree-windows (cell-tree source))))))
+
+(test detach-window-with-a-window-named-removes-that-one-despite-a-run
+  (let* ((wm (container-move-wm :source-tree '(share-h () :a :b :c)
+                                :source-focus '(:a)))
+         (source (presented-cell wm))
+         (b (first (registered-windows wm :b))))
+    (run-command wm #'start-span)
+    (run-command wm #'span-forward)
+    (is (equal '(:a :b) (run-forms wm)) "fixture: a run of two")
+    (run-command wm #'leave-keymap)
+    (run-command wm #'detach-window b)
+    (is (equal '(share-h () :a :c) (cell-proxy-form source))
+        "the window named alone left")))
+
+(test detach-window-with-a-float-focused-removes-that-float-alone
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let* ((wm (make-test-wm :tree (list 'share-h nil a)
+                             :floating (floats-in-box f)
+                             :focus (list a f)))
+           (cell (presented-cell wm)))
+      (register-windows wm a f)
+      (let ((warnings (warnings-from (lambda () (run-command wm #'detach-window)))))
+        (is (= 1 (length warnings)) "one warning for the one window")
+        (is (search "1 window" (first warnings)) "~S" warnings))
+      (is (null (floating-form cell)) "the float left")
+      (is (equal (list a) (tree-windows (cell-tree cell)))
+          "the tile behind it stayed"))))

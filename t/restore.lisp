@@ -681,7 +681,7 @@ changes just it: an alist of the name and a function of (WM A B)."
             (window-attributes a) (list (cons "key" "value"))
             (window-fullscreen-requested-p a) t)
       (register-windows wm a unidentified closed b unplaced placed)
-      (place-in-context wm (current-seat wm) placed (current-context wm))
+      (place-in-context wm (current-seat wm) (list placed) (current-context wm))
       (let ((windows (snapshot-windows (state-snapshot wm))))
         (is (equal (list a b placed) (mapcar #'car windows))
             "the windows are not the open, identified, placed ones in the WM's order")
@@ -1196,7 +1196,7 @@ handles never gets here."
       (manage-recorded wm :around (replacing-step
                                    'place-in-context
                                    (lambda (&rest arguments)
-                                     (if (eq g (third arguments))
+                                     (if (member g (third arguments) :test #'eq)
                                          (error "orrery test: the placement failed.")
                                          (apply original arguments))))))
     (is (null (wm-pending-restore wm)) "the restore did not settle")
@@ -1438,9 +1438,9 @@ that names no function, a macro, a special operator, and none at all."
     (let ((placed '()))
       (manage-recorded wm :signals '(:set-tiled)
                           :around (replacing-step 'place-in-context
-                                                  (lambda (wm seat window context &rest keys)
+                                                  (lambda (wm seat windows context &rest keys)
                                                     (declare (ignore wm seat context keys))
-                                                    (push window placed))))
+                                                    (push windows placed))))
       (is (null placed) "a matched window was placed")
       (is (equal (list a b) (tree-windows (cell-tree (context-cell (context-by-id wm "cxa"))))))
       (is (notany #'orrery.wm::window-new-p (list a b))))))
