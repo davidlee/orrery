@@ -45,8 +45,29 @@ no run logic of its own; grow and shrink are the likeliest to need care.
 `detach-window`, `toggle-floating` and `close-window` are included: each acts
 on every window selected. "Just 'do all the things' to the windows" (user).
 
-## Open: `unwrap` with a run (IMP-142's review, 2026-12-11, reproduced by pi)
+## Ruling: `unwrap` with a run (user, 2026-12-11)
 
-`unwrap` acts on the anchor alone: nothing for a run of windows; for a run of
-containers it unwraps the first-picked one and drops the run. For the user to
-rule on: unwrap each container in the run, or the container holding it.
+It unwraps every container in the run and leaves the run's windows alone. Today
+(IMP-142's review, reproduced by pi) it unwraps the anchor alone and drops the
+run, or does nothing for a run of windows.
+
+## Sketch (proposed 2026-12-11, not agreed)
+
+"Selected" is the run, or the outlined container, or the focused window.
+
+| commands | on a selection |
+|---|---|
+| `move-*`, `swap-*`, `promote`, `demote`, `grow-*`, `shrink-*` | the run as a unit |
+| `move-to-*-context`, `carry-to-*-context`, `attach-to-*-context` | every window selected; containers keep their arrangement when moved |
+| `detach-window`, `close-window` | every window selected |
+| `toggle-floating` | every window selected: float all if any is tiled, else tile all |
+| `group-*` | the selected item or run, with its neighbour as a unit (takes in IMP-138) |
+| `unwrap` | every container in the run |
+| `focus-*`, `split-*`, `swap-last`, fullscreen, maximised | unchanged: the focused window |
+
+Keys: a rule letter in `selection-mode`, with one container selected, sets that
+container's rule. Today it does nothing. Other commands are reached from root
+after `space`.
+
+With the root outlined, `close-window` and `detach-window` would take every
+window in the context: proposed to do nothing there.
