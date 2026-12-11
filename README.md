@@ -38,7 +38,7 @@ Currently supported:
   - focus
   - movement
   - group, split, wrap neighbour
-  - selection (parent/child traversal)
+  - selection (parent/child traversal; a span of siblings, grouped)
   - resize
 - zoom (toggle maximise; fullscreen)
 - MRU fast application / context switching
@@ -106,6 +106,15 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;                    focused one (split-left ...); one key, then it exits
 ;;   g, then arrow    group-mode: group the focused window with its neighbour
 ;;                    on that side (group-left ...); one key, then it exits
+;;   slash            start-span: selection-mode, until space. A span stands
+;;                    on the selected item, and
+;;                      arrow        with or without Super, moves its far end
+;;                                   one sibling on (Right, Down) or back
+;;                                   (Left, Up): span-forward, span-backward
+;;                      h v m o t a  groups the span into a new container, one
+;;                                   letter per rule (share-h, share-v,
+;;                                   master-stack, overlay, tabbed,
+;;                                   accordion), selects it and leaves
 ;;   r                resize-mode, until space: arrow (no Super) grows the
 ;;                    selected item's edge (grow-left ...), Shift+arrow
 ;;                    shrinks it (shrink-left ...), each by
@@ -150,7 +159,7 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Ctrl+r           prompt-rename-context: type a new name for this context
 ;;                    in noctalia's launcher
 ;;   grave            last-context: back to the last context the user was in
-;;   Ctrl+d           detach-window: the focused window leaves this context
+;;   d                detach-window: the focused window leaves this context
 ;;                    (and is in no context, unless another one holds it)
 ;;   Ctrl+o           attach-orphans: attach every window in no context to
 ;;                    this one
@@ -161,8 +170,11 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Shift+w          cycle-root-rule: the same, for the root container
 ;;   v                toggle-floating: float the focused window, lifted in
 ;;                    place from its tile, or tile it again
-;;   Alt+v            focus-other-layer: focus the most recent window of the
+;;   Shift+v, Alt+v   focus-other-layer: focus the most recent window of the
 ;;                    other layer (tiles or floats)
+;;   f                toggle-fullscreen
+;;   m                toggle-maximized
+;;   x                pick-command: choose a command in noctalia's picker
 ;;   i                select-parent: select the container of the selection
 ;;                    (or of the focused window); its outline shows it
 ;;   Shift+i          select-child: select one level back down, towards
@@ -171,11 +183,15 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   Tab              switch-window: hold Super, Tab steps back through the
 ;;                    focus history, Shift+Tab forward, release commits (a tap
 ;;                    toggles to the previous window)
+;;   Shift+Tab        swap-last: swap the focused window with the previous one
+;;   MouseLeft        drag-under-pointer: drag a floating window, or a tiled
+;;                    one onto the window to swap with
+;;   MouseRight       drag-resize: resize the window under the pointer
 ;;   Escape           passthrough: every key reaches the window until
 ;;                    Super+Escape
-;;   n / p            focus-next / focus-previous: the next / previous window
+;;   End / Home       focus-next / focus-previous: the next / previous window
 ;;                    in its layer's order, wrapping (reaches a hidden tab)
-;;   Shift+n / Shift+p  swap-next / swap-previous: exchange the selected item
+;;   Shift+End / Shift+Home  swap-next / swap-previous: exchange the selected item
 ;;                    with its next / previous sibling; at the end of its
 ;;                    container, it goes to the other end
 ;;   . / ,            (Super+period / Super+comma) focus-next-sibling /
@@ -186,8 +202,12 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;   (focus-last and exit-session stay commands, unbound: exit-session ends the
 ;;    whole Wayland session, so bind it behind a confirming chord if at all)
 ;;   Shift+q          close-window
-;;   Shift+Return     promote: the selected item to first place
-;;   Ctrl+Return      demote: the selected item to last place
+;;   z                promote: the selected item to first place
+;;   Shift+z          demote: the selected item to last place
+;;   Alt+l            lock-session
+;;   Ctrl+p           toggle-display-power
+;; and without Super, the media and brightness keys, Print (screenshot-area)
+;; and Ctrl+Print (screenshot).
 ;; "arrow" is Left, Right, Up or Down. Commands run on the WM thread: bind
 ;; them to a key, or from the REPL call
 ;; (orrery:call-in-wm #'orrery:close-window).
@@ -201,6 +221,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;;     has the primary seat's focus then
 ;;   (orrery:group side [rule]) group with the neighbour on that side; rule
 ;;     defaults to share-h for :left/:right, share-v for :top/:bottom
+;; and for selection-mode's rule keys:
+;;   (orrery:group-span rule)   group the span's items under that rule
 (orrery:call-in-wm (lambda () (orrery:group :right 'orrery:overlay)))
 ;; orrery:*entry-policy* sets where a move lands a window in a container it
 ;; enters across the axis: :after-recent (default) or :last.
@@ -208,8 +230,8 @@ Run `just nested`, then in a SLY REPL started from this directory:
 (orrery:bind "Super+y" (lambda () (orrery:spawn "foot")))
 (orrery:unbind "Super+y")
 (orrery:bind "Super+t" 'orrery:spawn-terminal)
-;; A mode's keys: :keymap names one of split-mode, group-mode, resize-mode or
-;; shape-mode. Super may still be held from the prefix: bind both forms.
+;; A mode's keys: :keymap names one of split-mode, group-mode, resize-mode,
+;; shape-mode or selection-mode. Super may still be held from the prefix: bind both forms.
 (orrery:bind "x" 'orrery:mirror :keymap 'orrery:shape-mode)
 
 ;; A rule is a function named by a symbol:
@@ -688,6 +710,7 @@ code of its own.
 | `src/model/rule.lisp` | `placement`, `rule-traits` (axis, transparency, edge-move and direction handlers), `rule-axis`, `axis-step` |
 | `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `tree-group`, `side-rule`, `policy-position`, `normalise` |
 | `src/model/selection.lisp` | the seat selection: a level above the focus, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `edit-through-selection`, `selection-in-tree`, `outlined-container` |
+| `src/model/span.lisp` | the span a seat makes in selection-mode: a run of siblings from the selected item; `span-of`, `span-extended`, `span-grouped` |
 | `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, `tabbed` (with `tab-reserve`), and their traits |
 | `src/model/style.lisp` | `ring`, `style`, `make-ring`, `make-style`, `style-with`, colours |
 | `src/model/chrome.lisp` | desired chrome (ring strips, tab bars, the selection outline) from a plan and a style; reconciling it with the live chrome |
