@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 257
+slug = "an-overlay-draws-floats-only-by-presentation"
+title = "An overlay draws floats only by presentation; its tree is not forbidden"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-252 keeps a pad a context like any other, so nothing in the type forbids a tree on an overlay cell. If one were drawn it would land in the same area as the base tier and its windows would be hidden while focused, which is the state DEC-253 exists to prevent."
+choice = "Floats-only is a presentation rule: the composed plan evaluates an overlay tier from its floating list alone. The tree stays possible. No new code path writes an overlay's tree, and restore warns naming the entry when a restored overlay cell holds tiles."
+alternatives = ["an overlay cell holding a tile signals on every evaluation", "evaluate-cell generalises to the (tree, floats) pair and an overlay gets a constructor that takes no tree"]
+rationale = "The user wants the invariant soft because a later overlay may genuinely render its tree (a terminal popup, an operations or comms layout), and a tree-less constructor would have to be undone then. Turning the tree off in presentation keeps today's behaviour and costs one argument where tiers are folded."
+consequences = ["composition withholds the tree for a tier whose context is not in the sequence, so the rule is stated once where the tiers are folded", "no new code path writes an overlay's tree while existing move paths keep refusing a tiled arrival (IMP-122)", "restore warns and names the entry rather than refusing, so a restored overlay carrying tiles still shows its floats", "an overlay that later does render its tree changes one call site rather than a type"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

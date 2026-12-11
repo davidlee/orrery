@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 261
+slug = "focus-resolves-a-window-to-its-drawn-occurrence"
+title = "Focus resolves a window to its drawn occurrence, and the seat points at that tier"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Focus is stored per cell: SEAT-FOCUS is the first entry of that cell's history, and SEND-FOCUS reads it through PRESENTED-CELL. With a pinned tier drawn, that read is wrong both ways: a pin holding the keyboard is invisible to it, and a stale entry in another tier could take the keyboard."
+choice = "The seat gains an active tier: a pointer to the displayed cell owning the keyboard. A focus action resolves its window to the winning occurrence through the composed display, raises that window in that cell's history and points the seat there; SEND-FOCUS and the focus ring read the drawn occurrence. ENTER-CONTEXT keeps the focused window across a switch when its pinned occurrence stays drawn. FOCUSED-WINDOW and the command readers take the seat's resolved focus."
+alternatives = ["the seat stores the focus occurrence as a (cell . window) pair", "per-tier focus with the topmost focused tier taking the keyboard"]
+rationale = "Keeps the per-occurrence focus model and the saved format untouched, adds one piece of display state (which tier owns the keyboard) instead of a duplicated focus, and carries the window through resolution so a pin that last focused another window cannot hijack a focus aimed at a window drawn in both tiers."
+consequences = ["the focus writer takes the resolved cell, so a window drawn in both tiers is raised where it is drawn", "FOCUSED-WINDOW, CLOSE-WINDOW and the selection helpers' callers read the seat's resolved focus rather than the presented cell's first history entry", "ENTER-CONTEXT keeps the focused window across a switch when its pinned occurrence stays drawn, and a base-only focus hands the keyboard back without erasing the pin's history", "SEND-FOCUS reads the composed display's occurrence for the focused window, so a stale per-cell entry cannot take the keyboard", "the saved focus format is unchanged; restore lands on the base cell, so keyboard focus on a pin after a restart needs a rule of its own"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

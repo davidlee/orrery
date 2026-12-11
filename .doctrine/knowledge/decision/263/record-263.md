@@ -1,0 +1,7 @@
+The user chose ordinary departure for all three cases on 2026-12-11, and made two things explicit that the existing rule alone gets wrong.
+
+**Per seat, and drawn first.** A departure is resolved for each seat separately: take the next window that seat remembers which is actually *drawn* in the seat's active tier. Only when none is drawn there does the pointer return to the base, which then takes the first window it remembers that is drawn there, or clears focus. The drawn-ness test is the substance of the answer rather than a detail: a pin tier can draw a window the seat has never focused, so a rule triggered by the tier becoming empty would miss the case where the tier still draws something this seat has no history for — the pointer would keep the keyboard on a tier whose drawing the seat has nothing to do with.
+
+**Unpin into the current context, spelled out.** That case has two existing outcomes and they must not be flattened. A window that arrives in the base takes focus as any `MOVE-TO-CONTEXT` arrival does; the resolution happens after the pin occurrence is detached and while the base occurrence is the drawn one, so the focus action names the occurrence that survives. A window the base already holds is detach-only under DEC-255, and the ordinary departure fallback runs instead.
+
+Nothing here adds focus-on-open: `pin` and `unpin` move windows, and focus moves as it does for a move. SL-030 owns focusing a pad when it is summoned.

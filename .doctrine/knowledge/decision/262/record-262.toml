@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 262
+slug = "the-saved-state-carries-each-contexts-role"
+title = "The saved state carries each context's role, and restore partitions and repairs rather than refusing"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The saved state carries contexts as facts, a tree and a floating list, plus windows and a per-context focus. Overlay contexts are new, and today's decoder refuses a file whose ordinals or names repeat, so a second list changes what uniqueness means."
+choice = "Role joins CONTEXT-FACTS, the file keeps one contexts list, and the format becomes 3 with no migration. Restore partitions in file order, keeps the first pin, reports every demotion or unknown role by context id, keeps the first genuine sequence context current, and makes a blank base when none survives. Ordinals are unique among sequence contexts only and a demoted context takes a fresh one; ids and names stay unique across both lists. Base focus takes the first remembered window actually drawn in the base, or clears."
+alternatives = ["a separate :overlays key mirroring the two-list storage", "refuse a file with a duplicate pin or an unknown role", "write a 2 to 3 migration that supplies :role :sequence"]
+rationale = "One list and one new field, with no versioning question beyond the format constant; the WM's two-list storage is a runtime choice that need not be forced on the file; coercion keeps every window a file describes; and DEC-194 already makes a format change cost one fresh start and writes a migration only when a release warrants it."
+consequences = ["+RESTART-STATE-FORMAT+ becomes 3 and a format-2 session starts fresh with the existing report; no migration is written", "role is written for every context and decodes as :sequence when absent", "restore partitions in file order and reports each demoted duplicate pin or unknown role by context id", "ordinal uniqueness is checked among sequence contexts, a demoted context takes a fresh sequence ordinal, and ids and names stay unique across both lists", "a blank base is created when no sequence context survives the partition", "base focus skips a leading entry drawn in the pin and clears when no remembered window is drawn in the base"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

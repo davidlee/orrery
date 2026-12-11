@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 258
+slug = "an-overlays-kind-is-a-role-and-the-pad-slot-is-display-state"
+title = "An overlay's kind is a role on the context; which pad is shown is display state"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-029 stores the pinned context outside the sequence. Where the storage lives decides both how SL-030 adds the pad and whether IDE-015's several pads need a second refactor."
+choice = "Overlay contexts live in WM-OVERLAYS, each carrying its role (:sequence by default, :pinned, :pad). ALL-CONTEXTS is WM-CONTEXTS plus WM-OVERLAYS. Which pad is shown is the display's slot (SL-030, with its visibility flag). PINNED-CONTEXT is the overlay whose role is :pinned, at most one, enforced by pin and by restore."
+alternatives = ["a slot field per tier on the WM, wm-pinned-context and later wm-pad-context", "a role on the context with the display finding the pad by role, one pad at most"]
+rationale = "It is the only shape that survives several pads without a second refactor; it separates kind (data) from shown (display), which is the split the user drew; and it keeps SL-030 to a slot and a flag rather than a storage change. A new overlay kind becomes a role value, not a WM slot and a union site."
+consequences = ["WM-CONTEXTS keeps meaning the sequence, and SHOWING-CELL's promised walk over the tiers becomes real", "ALL-CONTEXTS is the union the seven membership readers take", "a context gains a role field defaulting to :sequence, written to the saved state and honoured by restore", "at most one context may be :pinned, enforced only by pin and by restore", "several pad contexts may exist; which one is shown is the display's slot, so per-app pads need no storage change", "a new overlay kind is a role value, not a WM slot"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

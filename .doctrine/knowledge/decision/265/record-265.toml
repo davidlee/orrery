@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 265
+slug = "the-pinned-context-can-never-become-current"
+title = "The pinned context can never become current: sequence operations refuse it, and focus-window focuses a pin in place"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-252 puts the shared membership check on the union of sequence and overlay contexts. The operations that enter or reorder the sequence use that check, so focus-window or raise-or-run on a pinned window would make the pinned context current and put it in the sequence."
+choice = "The pinned context can never become current. Commands that switch to, swap or close a context refuse it with a message. FOCUS-WINDOW on a pinned window focuses it where it is and leaves the current context alone, even when another context also holds that window."
+alternatives = ["a pinned context can be visited, shown with its tree and floats like any workspace"]
+rationale = "It keeps DEC-252's split between the sequence and what lies outside it, and needs no rule for a context that is both current and drawn on top."
+consequences = ["the sequence operations check membership of the sequence, the membership operations check the union", "focus-window resolves a pinned window to its drawn occurrence (DEC-261) before it looks for a context to enter"]
+decided_by = "user"
+decided_on = "2026-12-12"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

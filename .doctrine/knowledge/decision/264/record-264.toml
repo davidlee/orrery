@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 264
+slug = "the-keyboard-reaches-the-pinned-tier"
+title = "The switcher and focus-last span the drawn tiers, focus-other-layer cycles through the pinned tier, and one command toggles between pin and base"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Every directional, layer-order, last-window and switcher command stays inside one cell, and DEC-261 keeps a focused pin across a context switch, so the keyboard could neither leave a pin nor reach one with them."
+choice = "SWITCH-WINDOW and FOCUS-LAST cover every window drawn, in most-recently-used order; FOCUS-OTHER-LAYER cycles tiles, floats, pinned; directional focus stays within its layer; and one new command toggles focus between the pinned tier and the base."
+alternatives = ["directional focus also crosses tiers", "only the toggle command, leaving the switcher blind to pins"]
+rationale = "The commands that already switch between groups learn the new one, and a direct toggle is there beside them. A pin lying over a tile would make a direction ambiguous, and tiles and floats do not cross today."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-12"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

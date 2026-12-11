@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 259
+slug = "zoom-is-resolved-inside-a-tier-then-composed"
+title = "Zoom is resolved inside a tier, then composed"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Composition (DEC-256) folds each visible tier's plan. SHOW-ZOOM hides every other entry, so where in the pipeline the zoom is applied decides whether a maximised window keeps or erases the pinned tier."
+choice = "Each visible tier's plan is zoomed with SHOW-ZOOM from the same zoom inputs before composition. A maximised window hides its own tier's other entries only; a maximised pin covers the whole output; fullscreen is river's request and covers every tier. ZOOM-OPERATIONS runs per tier plan."
+alternatives = ["zoom after composition, so a maximised or fullscreen window hides every tier (the recorded regression, IMP-128 to fix)", "overlays reserve space, so a maximised window is placed in the area left above the pin"]
+rationale = "Composition already folds post-zoom plans, so per-tier zoom needs no new rule and keeps the sticky window doing what sticky implies. Reserving space would redefine maximised and would require suppressing river's fullscreen request, which is out of this slice's reach."
+consequences = ["zoom-operations runs per tier plan, since plan-zoom is one pair per plan", "a maximised pin covers the whole output and the tests state it", "a maximised base window keeps the pin above it, so IMP-128's maximised half lands here", "fullscreen is unchanged and still covers the tiers"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

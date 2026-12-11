@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 256
+slug = "composed-display-plan-is-what-every-reader-takes"
+title = "The composed display plan is what every reader takes; PRESENTED-CELL stays the builder input"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-029 draws a pinned context over the current one, so a display pass has more than one cell's plans to show. The composition has to be visible to input and chrome as well as to the two appliers."
+choice = "A pure COMPOSE-PLANS in src/model/plan.lisp folds the visible tiers' already-zoomed plans into one display plan: windows, containers and bars concatenated in tier order, with a lower entry hidden when its window is drawn above it. PRESENTED-CELL keeps its meaning and stays what ARRANGE evaluates; the read sites take the display plan instead of (CELL-PLAN (PRESENTED-CELL WM))."
+alternatives = ["PRESENTED-CELL becomes PRESENTED-CELLS and each reader loops the tiers", "composition inside ARRANGE and RENDER only, every other reader keeping the base cell"]
+rationale = "Hiding becomes DEC-094's existing rule rather than a new test across tiers; the raise order stays one pure list as DEC-182 requires; hit-testing and the drag are unchanged because they already take a plan; and the tier order becomes a model value the unit tests drive with no WM thread, which is where ADR-004 puts geometry."
+consequences = ["a display-plan accessor on the WM is the read path and ARRANGE gains a composition step after the per-tier evaluation", "RENDER, WM-DESIRED-CHROME, SEND-FOCUS and PRESS-STRIP take the display plan instead of a cell and its stored plan", "the composed plan must keep each entry's source cell so a strip press still names the cell it was drawn from (inq-strip-identity)", "zoom is applied within a tier before composition, so a maximised window hides its own tier and not the others (inq-zoom-vs-tiers)"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

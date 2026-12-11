@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 260
+slug = "chrome-is-derived-per-tier-and-stacked"
+title = "Chrome is derived per tier and stacked; a pinned window draws what a float draws"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-256 makes one composed plan the display value, but chrome is paired with the plan that drew it: bars, borders and rings are published per plan, and RAISE-OPERATIONS ends by raising the interaction outlines above everything."
+choice = "WM-DESIRED-CHROME derives chrome once per visible tier, with that tier's plan and that tier's cell for a strip press, concatenates the items in tier order, and concatenates the raise lists with the interaction outlines last. DESIRED-CHROME and the stack builder stay single-plan; the display keeps each tier's plan beside the composed one. A pinned window draws what a float draws: its ring and its shadow, no bar."
+alternatives = ["teach DESIRED-CHROME and RAISE-OPERATIONS about tiers, sorting tier first and by kind within it", "give the overlay tier a bar naming its context, so a pin is identifiable at a glance"]
+rationale = "Pairing is by construction, so ISS-032's unpaired float chrome becomes impossible rather than fixed; the outlines keep one owner and still outrank every tier; no pure function grows a notion of a tier. A bar for a group of floats is a chrome decision QUE-016 still owes, not one this slice should invent."
+consequences = ["RAISE-OPERATIONS keeps the stack and OUTLINE-OPERATIONS supplies the interaction raises, so a one-plan RAISE-OPERATIONS stays their append and existing tests read unchanged", "a tier's press carries that tier's own cell, so a strip press on the pin names the overlay cell without a per-entry source-cell lookup", "the tier bar and a [pin] label belong to QUE-016's chrome half, with the shape recorded in this slice's design", "bar and border keys come from minter ids, so two tiers cannot collide"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

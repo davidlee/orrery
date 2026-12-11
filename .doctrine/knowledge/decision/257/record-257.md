@@ -1,0 +1,7 @@
+The user's answer to whether the floats-only rule should be structural or presentational, 2026-12-11: keep it **soft**.
+
+`EVALUATE-CELL` already reads only `(CELL-%TREE CELL)` and `(FLOATING-INPUT CELL)` from a cell, so an overlay cell with no tiles evaluates correctly today and no constructor change is forced. The rule therefore lives at the composition site: an overlay tier is folded in from its floating list alone, and any tiled member is absent from the composed plan, so `DEC-094` hides it rather than drawing it over the base tier in the wrong place.
+
+The user's reason for keeping it presentation-level is forward-looking: an overlay may legitimately want to render its tree later — a quick terminal popup, a hotkey-driven operations layout, a comms layout. A constructor that cannot hold a tree would have to be dismantled then. What matters instead is that nothing *accidentally* writes an overlay's tree, and that today's display turns it off.
+
+The loud check stays where the mistake would be made: `IMP-122` refuses a tiled arrival at move time, at the data boundary. Restore warns and names the entry rather than refusing, because a file is external data and one warning beats an unreadable overlay whose floats are intact.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 263
+slug = "a-departure-falls-back-per-seat-against-what-is-drawn"
+title = "A departure falls back per seat against what is drawn, and only then to the base"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Pinning the focused window, or unpinning it into a context that is not current, takes it out of the cell that showed it. The departure rule that handles closes and moves predates tiers, and DEC-261's active tier pointer can outlive the tier it names."
+choice = "All three cases are ordinary departures, resolved per seat: the next window the seat remembers that is drawn in its active tier; when none is drawn there, the pointer returns to the base, which takes the first window it remembers that is drawn there, or clears focus. An unpin into the current context focuses a new arrival as move-to-context does, resolved after the pin occurrence detaches; a window the base already holds is detach-only and falls back as a departure."
+alternatives = ["focus follows the window across a pin or an unpin", "a pin departure clears focus rather than falling back"]
+rationale = "One departure rule for closes, moves, pins and unpins; the drawn-ness test is what makes it correct once a tier can draw windows the seat never focused, where tier emptiness is too narrow a trigger; and it leaves focus-on-open to SL-030 instead of smuggling it in."
+consequences = ["the fallback is computed per seat against the composed display, never against tier emptiness", "an unpin into the current context focuses a new arrival as move-to-context does, resolved after the pin occurrence detaches while the base occurrence is drawn", "a window the base already holds is detach-only under DEC-255, so the ordinary fallback runs", "neither pin nor unpin adds focus-on-open; SL-030 owns focusing a summoned pad"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

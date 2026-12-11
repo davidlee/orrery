@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 266
+slug = "context-moving-commands-act-on-the-pin"
+title = "Context-moving commands take the context that shows the focused window as their source, so on a pin they act on the pin"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The commands that move a window between contexts take the current context as the source, and it does not hold a window that is only pinned."
+choice = "The source is the context that shows the focused window. With a pin focused, the move, carry and detach commands unpin it and attach leaves it pinned; next and previous are read from the current context."
+alternatives = ["refuse with a message: unpin first"]
+rationale = "One rule covers every command, and a pinned window is moved like any other."
+consequences = ["a move key pressed while a pin has the focus unpins it", "move-window with no arguments on a pin is an unpin into the current context"]
+decided_by = "user"
+decided_on = "2026-12-12"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"
