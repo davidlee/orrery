@@ -202,7 +202,7 @@ live and reports that it looks good; nothing said yet about accordion strips.
 
 - Accordion strips: the user decided **not** to inset them to match the open
   child's title. The wider strips stay. The related setting is IMP-137.
-- Revise SPEC-002 for the new inset rule (the look is accepted).
+- Done: SPEC-002 revised for the new inset rule (REV-028).
 - Border model (C, D, F, container borders, bar border colour): the rulings
   above are the input. Prototype first; decide with the user whether it needs a
   slice. SL-026 stays paused until the user says this fixup is done.

@@ -146,12 +146,13 @@ its columns: an edge move never resizes them (DEC-028).
 
 A reserve function takes the params, the rounded container rect and the
 style. It returns two integer rects, the reserve and the remaining
-content. The evaluator validates that both fit inside the container and
+content, or `nil` for both when the rect is too small to hold a reserve.
+The evaluator validates that both rects fit inside the container and
 can be sent to river. It publishes the reserved band in the ordered plan bar
 list and passes the content rect to the placement rule. The optional
 `style-params` trait derives call-local placement parameters. Reserve
 callbacks and saved state continue to use the stored parameter values. `tabbed` reserves a strip
-at the top. The `:bar-height` param takes precedence over the style's
+at the top of the container's inset box (see "From tree to plan"). The `:bar-height` param takes precedence over the style's
 bar height (DEC-036, DEC-039).
 
 ## Tree edits
@@ -235,9 +236,22 @@ the exact rational rect passed down from the parent.
 At a window leaf,
 the evaluator rounds all four tile edges once (Common Lisp `round`, ties
 to even). Share rules then have adjoining tile edges at the same pixel.
-For an unbarred leaf, the evaluator insets the rounded tile by its share of
-the inner gap and its reserved rings. A tiled leaf with a title is flush
-below the title. The effective style offers `:title-bars`, off by default.
+
+A tile's inset box is the rounded tile less its share of the inner gap and
+its reserved rings. A window with no bar fills that box. A window with a
+title shares the box with it: the title takes the top of the box at the
+box's full width, and the window fills the rest, flush below the title. A
+tab bar and the window it directly titles share their container's inset box
+in the same way. A barred window and an unbarred one therefore keep the
+same distance from their neighbours. A maximised window and its title
+follow this rule in the padded area.
+
+A container below a title or a tab bar is laid out in the full width of the
+tile. Its own leaves and bars take their insets there, so its contents start
+one top inset below the bar. A folded strip takes no inset and fills its
+tile.
+
+The effective style offers `:title-bars`, off by default.
 An explicit rule request takes precedence. The shared tab bar supplies the
 immediate active pane title. Bar height, border and focused, active and
 inactive title and strip colours come from the style. A window rect with no area is hidden. Hidden windows
@@ -252,7 +266,7 @@ The two 50 px tiles still meet at their shared edge.
 |---|---|
 | Window entries | One placement per window in tree order, with an integer window rect and a visibility flag. |
 | Container entries | One entry per non-empty container, parent before children. Each records the container, its rounded rect, its visibility and its active child. |
-| Bars | Ordered shared tabs, titles and folded strips. Each records its subject, tile bounds and reserve rect. A bar appears ahead of bars from its descendants. |
+| Bars | Ordered shared tabs, titles and folded strips. Each records its subject, bounds and reserve rect. The bounds are the inset box, or the whole tile for a folded strip. A bar appears ahead of bars from its descendants. |
 | Style | The style used for the evaluation. Render uses it to derive chrome from this plan. |
 
 A container entry refers to a container in that plan's tree. A consumer
