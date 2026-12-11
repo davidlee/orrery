@@ -144,3 +144,25 @@ Note that the finder question is shared with IMP-139 (picker ergonomics).
   user made (a restore, a move across contexts, an emergent attach at startup).
 - Whether `orphans` and `windows` report tags identically (they share
   `window-item`, so probably yes).
+
+## The finder's line, given DEC-178 (2026-12-11)
+
+Noctalia's dmenu shows the text before the first tab as the row's title and the
+rest, hidden in compact mode, as a subtitle. So a line that is meant to be
+*read* — tags included — carries its tags before the tab, and the designator
+stays the last tab-separated field:
+
+    notes  editor  [web dev]  [research]        @cwpcccd
+
+That fixes which side of the pipeline the tags belong on: a `jq` transform over
+`orrery --json windows` (prototype) or a server line that grows the tags. Both
+leave the parser alone.
+
+## The user's answers (2026-12-11)
+
+- **Strip**: the current context's tag only — `Super+Shift+D` composes with
+  `Super+d` (`detach-window`) as "no longer relevant to this task".
+- **Key name**: `marks`, tentatively; `tags` was the sketch's, `labels` the
+  other.
+- **Finder**: prototype with `jq` over `--json`, not a filter argument yet.
+- **Scope**: windows. Containers and occurrences stay deferred as above.
