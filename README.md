@@ -5,6 +5,8 @@ A contextual, task-oriented, hierarchical tiling window manager written in Commo
 you can terminate it to force a cold restart, which rehydrate states and continue with everything
 just as it was, with the most recent code running.
 
+![orrery](./orrery.png)
+
 Orrery is lovingly vibe-engineered with [Doctrine](https://github.com/davidlee/doctrine).
 All agents were hand-reared, and the code has been at least smelled by a human.
 
