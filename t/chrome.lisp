@@ -445,28 +445,19 @@ in COLUMN."
          (:fill 0 0 984 1 #x888888ff) (:fill 0 1 1 18 #x888888ff)
          (:fill 0 19 984 1 #x888888ff) (:fill 983 1 1 18 #x888888ff))))
      (bars-of plan :focused 'a))
-    ;; The focused item's border sits inside its placement (8 36 484 556).
-    ;; Its top and bottom strips hold the border at y 36 and y 591, plus the
-    ;; existing three ring rows. The side strips start at y 37 and stop before
-    ;; y 591, so the horizontal strips own the corners. b's strips frame its
-    ;; placement with the three unfocused ring pixels and no inner border.
+    ;; With no border set, each shown item's strips frame its placement with the
+    ;; three ring pixels: a's in the focused colours, b's in the unfocused.
     (is-chrome
-     '(((:ring a :top) (:screen 5 33) 490 4
-        ((:fill 3 3 484 1 #x888888ff) (:fill 2 2 486 1 #xa1a1a1ff)
-         (:fill 2 3 1 1 #xa1a1a1ff) (:fill 487 3 1 1 #xa1a1a1ff)
-         (:fill 0 0 490 2 #xa2a2a2ff) (:fill 0 2 2 2 #xa2a2a2ff)
-         (:fill 488 2 2 2 #xa2a2a2ff)))
-       ((:ring a :bottom) (:screen 5 591) 490 4
-        ((:fill 3 0 484 1 #x888888ff) (:fill 2 1 486 1 #xa1a1a1ff)
-         (:fill 2 0 1 1 #xa1a1a1ff) (:fill 487 0 1 1 #xa1a1a1ff)
-         (:fill 0 2 490 2 #xa2a2a2ff) (:fill 0 0 2 2 #xa2a2a2ff)
-         (:fill 488 0 2 2 #xa2a2a2ff)))
-       ((:ring a :left) (:screen 5 37) 4 554
-        ((:fill 3 0 1 554 #x888888ff) (:fill 2 0 1 554 #xa1a1a1ff)
-         (:fill 0 0 2 554 #xa2a2a2ff)))
-       ((:ring a :right) (:screen 491 37) 4 554
-        ((:fill 0 0 1 554 #x888888ff) (:fill 1 0 1 554 #xa1a1a1ff)
-         (:fill 2 0 2 554 #xa2a2a2ff)))
+     '(((:ring a :top) (:screen 5 33) 490 3
+        ((:fill 2 2 486 1 #xa1a1a1ff) (:fill 0 0 490 2 #xa2a2a2ff)
+         (:fill 0 2 2 1 #xa2a2a2ff) (:fill 488 2 2 1 #xa2a2a2ff)))
+       ((:ring a :bottom) (:screen 5 592) 490 3
+        ((:fill 2 0 486 1 #xa1a1a1ff) (:fill 0 1 490 2 #xa2a2a2ff)
+         (:fill 0 0 2 1 #xa2a2a2ff) (:fill 488 0 2 1 #xa2a2a2ff)))
+       ((:ring a :left) (:screen 5 36) 3 556
+        ((:fill 2 0 1 556 #xa1a1a1ff) (:fill 0 0 2 556 #xa2a2a2ff)))
+       ((:ring a :right) (:screen 492 36) 3 556
+        ((:fill 0 0 1 556 #xa1a1a1ff) (:fill 1 0 2 556 #xa2a2a2ff)))
        ((:ring b :top) (:screen 505 33) 490 3
         ((:fill 2 2 486 1 #x111111ff) (:fill 0 0 490 2 #x222222ff)
          (:fill 0 2 2 1 #x222222ff) (:fill 488 2 2 1 #x222222ff)))
@@ -2760,21 +2751,15 @@ pixel then its two outer pixels, and the same outside its right edge."
 (test the-focused-items-bottom-corner-joins-its-side-over-a-lower-strip
   ;; A plain accordion, b open and focused, a folded above and c below: c's strip
   ;; begins on b's item's lower edge, so c's unfocused frame starts on the rows
-  ;; of b's focused bottom ring. The corner is b's: the tile's last row keeps the
-  ;; focused item's 1px border, the ring's inner pixel runs to both ends, the
-  ;; outer 2px wraps outside them, and the bar's side border shows below.
+  ;; of b's focused bottom ring. The corner is b's: the ring's inner pixel runs
+  ;; to both ends and the outer 2px wraps outside them.
   (let* ((style (seam-style :title-bars t :inner-gap 0))
          (plan (barred-plan '(accordion () a b c) :history '(b) :style style))
          (items (chrome-of plan :focused 'b))
          (form (window-item-form plan 'b))
-         (bottom (+ (second form) (fourth form)))
-         (x (first form))
-         (width (third form))
-         (client-y (rect-y (placement-rect (plan-placement plan 'b)))))
+         (bottom (+ (second form) (fourth form))))
     (is (= (second (window-item-form plan 'c)) bottom)
         "fixture: the folded strip below begins on b's lower edge")
-    (is (seam-band plan items 'b form (1- bottom) *seam-border*)
-        "the focused tile's last row keeps its 1px tan border")
     (is (seam-band plan items 'b form bottom
                    *seam-inner-focused* *seam-outer-focused*
                    *seam-outer-focused*)
@@ -2783,11 +2768,7 @@ pixel then its two outer pixels, and the same outside its right edge."
                      *seam-outer-focused* *seam-inner-focused*
                      *seam-outer-focused* *seam-outer-focused*)
                (seam-edge plan items 'b form bottom))
-        "the inner pixel reaches both corners and the outer 2px wraps them")
-    (is (equal (list *seam-border* *seam-border*)
-               (list (final-colour-at plan items 'b x (+ client-y 10))
-                     (final-colour-at plan items 'b (1- (+ x width)) (+ client-y 10))))
-        "the 1px border continues along both client sides inside the ring")))
+        "the inner pixel reaches both corners and the outer 2px wraps them")))
 
 (test the-focused-items-bottom-ring-keeps-both-outer-rows-over-a-lower-client
   ;; share-v with a 4px gap and a 3px frame, neither window barred: a's item ends
@@ -2816,12 +2797,15 @@ pixel then its two outer pixels, and the same outside its right edge."
         "and the lower window keeps the last row of its own top ring")))
 
 (test a-shared-tab-focus-frame-wraps-the-whole-bar-and-content
-  (let* ((style (seam-style :inner-gap 8))
+  (let* ((style (seam-style :inner-gap 8
+                            :inner-border (list :width 1
+                                                :focused *seam-border*
+                                                :unfocused *seam-border*)))
          (plan (barred-plan '(tabbed () a b) :history '(a) :style style))
          (items (chrome-of plan :focused 'a))
          (frame '(4 4 992 592)))
-    (is (equal '(4 24 992 572) (window-item-form plan 'a))
-        "the client fills the pane below its 20px bar")
+    (is (equal '(5 24 990 571) (window-form plan 'a))
+        "the client fills the pane below its 20px bar, inside its border")
     (is (equal (window-item-form plan 'a) (window-item-form plan 'b))
         "both tabs keep the same proposal when visibility changes")
     (is (seam-band plan items 'a frame (- (second frame) 3)
@@ -2889,3 +2873,121 @@ pixel then its two outer pixels, and the same outside its right edge."
   (let* ((plan (barred-plan '(tabbed () a b) :history '(a)))
          (synthetic (orrery.model::plan-with plan :history '(b))))
     (is (equalp (tab-steps plan) (tab-steps synthetic)))))
+
+;;; Borders (ISS-035). The inner border lies 1px inside the box a window and its
+;;; bar share, and the bar lies over it. With no gap neighbouring boxes overlap
+;;; by that pixel and so share one line: a bar's colour wins it, then the
+;;; focused window's. The outer border lies just outside the box.
+
+(defparameter *inner-focused* #xff0000ff)
+(defparameter *inner-unfocused* #x00ff00ff)
+(defparameter *outer-unfocused* #x0000ffff)
+
+(defun bordered-style (&rest keys)
+  "BARRED-STYLE with a bar border and an inner border, no gap and no rings, and
+KEYS."
+  (apply #'barred-style
+         (append keys
+                 (list :inner-gap 0 :rings '() :bar-border *seam-border*
+                       :inner-border (list :width 1 :focused *inner-focused*
+                                           :unfocused *inner-unfocused*)))))
+
+(defun bordered-plan (form style)
+  "FORM in an area whose boxes fill (0 0 1001 601) when they share borders."
+  (barred-plan form :area (rect 0 0 1001 601) :style style))
+
+(defun row-colours (plan focused row &rest columns)
+  "The final colours of COLUMNS of ROW in PLAN with FOCUSED focused, nil where no
+chrome paints."
+  (let ((items (chrome-of plan :focused focused)))
+    (loop for column in columns
+          for colour = (final-colour-at plan items focused column row)
+          collect (and (integerp colour) colour))))
+
+(test an-inner-border-continues-its-bars-border-exactly
+  ;; with a 10px gap each tile is 500 wide (from 0.5 rounded): the tab pane's
+  ;; box and the plain window's both show one line, at the box's first and last
+  ;; column, beside the bar and below it alike, and focus moves no line
+  (let* ((plan (barred-plan '(share-h () (tabbed () a b) c)
+                            :style (bordered-style :inner-gap 10))))
+    (is (equal '(6 25 488 569) (window-form plan 'a)))
+    (is (equal '(506 6 488 588) (window-form plan 'c)))
+    (loop for (focused a-colour c-colour)
+            in (list (list 'a *inner-focused* *inner-unfocused*)
+                     (list 'c *inner-unfocused* *inner-focused*))
+          do (is (equal (list nil *seam-border* *seam-border* nil)
+                        (row-colours plan focused 10 4 5 494 495))
+                 "the bar's rows")
+             (is (equal (list nil a-colour nil nil a-colour
+                              nil c-colour nil)
+                        (row-colours plan focused 300 4 5 6 493 494 495 505 506))
+                 "the rows below the bar")
+             (is (equal (list *seam-border*) (row-colours plan focused 24 250))
+                 "the one line between the bar and its client is the bar's"))))
+
+(test abutting-plain-windows-share-one-line-in-the-focused-colour
+  (let ((plan (bordered-plan '(share-h () a b) (bordered-style))))
+    (loop for (focused colour) in (list (list 'a *inner-focused*)
+                                        (list 'b *inner-focused*)
+                                        (list nil *inner-unfocused*))
+          do (is (equal (list nil colour nil)
+                        (row-colours plan focused 300 499 500 501))))
+    (is (equal (list *inner-unfocused* *inner-unfocused*)
+               (row-colours plan nil 300 0 1000))
+        "the group's own edges keep a whole line inside the area")))
+
+(test a-bar-wins-the-line-it-shares-with-a-window-whatever-the-focus
+  (let ((plan (bordered-plan '(share-h () (tabbed () a b) c) (bordered-style))))
+    (dolist (focused '(a c))
+      (is (equal (list *seam-border* nil)
+                 (row-colours plan focused 10 500 501))
+          "beside the bar")
+      (is (equal (list nil *inner-focused* nil)
+                 (row-colours plan focused 300 499 500 501))
+          "below it, between two panes"))))
+
+(test a-nested-bar-shares-the-line-of-the-bar-above-and-covers-no-client
+  (let* ((plan (bordered-plan '(tabbed () (tabbed () a b) c) (bordered-style)))
+         (boxes (mapcar #'placed-bar-box (placed-bars plan))))
+    (is (equal '((0 0 1001 20) (0 19 1001 20)) boxes))
+    (is (= 39 (second (window-form plan 'a))))))
+
+(test an-unreserved-outer-border-shows-around-abutting-windows-not-between
+  (let ((plan (bordered-plan '(share-h () a b)
+                             (bordered-style
+                              :padding '(5 5 5 5)
+                              :outer-border (list :width 1 :reserved-p nil
+                                                  :focused *outer-unfocused*
+                                                  :unfocused *outer-unfocused*)))))
+    (is (equal (list nil *outer-unfocused* *inner-unfocused* nil)
+               (row-colours plan nil 300 3 4 5 6)))
+    (is (equal (list *inner-unfocused* *outer-unfocused* nil)
+               (row-colours plan nil 300 995 996 997)))
+    (is (notany (lambda (colour) (eql colour *outer-unfocused*))
+                (apply #'row-colours plan nil 300
+                       (loop for x from 5 to 995 collect x))))))
+
+(test a-reserved-outer-border-is-one-shared-line-between-abutting-windows
+  (let* ((plan (bordered-plan '(share-h () a b)
+                              (bordered-style
+                               :outer-border (list :width 1 :focused *outer-unfocused*
+                                                   :unfocused *outer-unfocused*))))
+         (columns (loop for x from 490 to 510 collect x))
+         (colours (apply #'row-colours plan nil 300 columns)))
+    (is (equal (list *inner-unfocused* *outer-unfocused* *inner-unfocused*)
+               (remove nil colours)))))
+
+(test focus-reaches-the-nearest-of-windows-that-share-their-borders
+  (let ((plan (bordered-plan '(share-h () a b c) (bordered-style))))
+    (is (eq 'b (plan-neighbour plan 'a :right)))
+    (is (eq 'b (plan-neighbour plan 'c :left)))))
+
+(test a-container-border-frames-nested-containers-only
+  (let ((plan (barred-plan '(share-h () (share-v () a b) c)
+                           :style (bordered-style :inner-gap 10
+                                                  :container-border #x123456ff))))
+    (is (equal '(:top :bottom :left :right)
+               (mapcar (lambda (item) (third (chrome-item-key item)))
+                       (chrome-of-kind :container (chrome-of plan)))))
+    (is (equal (list nil #x123456ff nil)
+               (row-colours plan nil 300 498 499 500)))))

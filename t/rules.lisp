@@ -500,9 +500,9 @@ as data.")
 
 (defun tab-reserve-forms (rect &key (params '()) (style (test-style)))
   "(RESERVE CONTENT) as forms: what tab-reserve gives for RECT, PARAMS and
-STYLE."
+STYLE; nil when it declines."
   (multiple-value-bind (reserve content) (tab-reserve params rect style)
-    (list (rect-form reserve) (rect-form content))))
+    (and reserve (list (rect-form reserve) (rect-form content)))))
 
 (test rule-reserve-is-nil-for-an-untraited-rule-and-the-built-ins-without-one
   (is (null (rule-reserve (make-symbol "UNTRAITED"))))
@@ -554,11 +554,10 @@ STYLE."
              (tab-reserve-forms *tile* :params '(:bar-height 15)
                                        :style (test-style :bar-height 8))))
   ;; a param of 0 wins over a nonzero style bar: no reserve at all
-  (is (equal '((10 20 120 0) (10 20 120 60))
-             (tab-reserve-forms *tile* :params '(:bar-height 0)
-                                       :style (test-style :bar-height 20))))
+  (is (null (tab-reserve-forms *tile* :params '(:bar-height 0)
+                                      :style (test-style :bar-height 20))))
   ;; the zero style has a bar height of 0
-  (is (equal '((10 20 120 0) (10 20 120 60)) (tab-reserve-forms *tile*))))
+  (is (null (tab-reserve-forms *tile*))))
 
 (test tab-reserve-of-a-rect-lower-than-the-bar-is-all-reserve
   ;; the content has no height, at the rect's bottom edge

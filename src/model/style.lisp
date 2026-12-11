@@ -22,7 +22,8 @@
                        bar-focused bar-active bar-inactive bar-border
                        font-family font-size selection-width
                        selection-colour float-offset float-margin
-                       float-shadow))
+                       float-shadow inner-border outer-border
+                       container-border))
                   (:copier nil))
   "Chrome sizes, colours and fonts. Immutable: make one with `make-style`
 or `style-with`. Readers return the stored values, which are shared with
@@ -45,7 +46,10 @@ the style and must not be modified."
   (selection-colour 0 :read-only t)
   (float-offset '(16 16) :read-only t)
   (float-margin 32 :read-only t)
-  (float-shadow '((3 6) #x00000014) :read-only t))
+  (float-shadow '((3 6) #x00000014) :read-only t)
+  (inner-border nil :read-only t)
+  (outer-border nil :read-only t)
+  (container-border 0 :read-only t))
 
 ;;; Checks. Each returns the value to store, or signals an error naming
 ;;; the slot and the value.
@@ -143,6 +147,16 @@ OFFSETS a non-empty proper list of positive integers, COLOUR an integer."
 
 ;;; Constructors
 
+(defun checked-border (slot value)
+  "VALUE, given for SLOT, as a border: nil, or a ring at most 1px wide, which a
+MAKE-RING plist stands for."
+  (let ((border (if (and value (alexandria:proper-list-p value))
+                    (apply #'make-ring value)
+                    value)))
+    (if (or (null border) (and (ring-p border) (<= (ring-width border) 1)))
+        border
+        (bad-value slot value "nil, or a ring or make-ring plist at most 1 wide"))))
+
 (defun make-ring (&key (width 0) (focused 0) (unfocused 0) (reserved-p t))
   "A ring WIDTH pixels wide, coloured FOCUSED or UNFOCUSED (colour
 designators) by the window's focus. RESERVED-P: it takes space from the
@@ -161,7 +175,8 @@ window. Signals an error on an invalid value."
                      (bar-border 0)
                      font-family (font-size 0) (selection-width 0)
                      (selection-colour 0) (float-offset '(16 16))
-                     (float-margin 32) (float-shadow '((3 6) "#00000014")))
+                     (float-margin 32) (float-shadow '((3 6) "#00000014"))
+                     inner-border outer-border (container-border 0))
   "A style; with no arguments, the zero style: no gap, padding, rings or
 chrome, and the float values at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
@@ -173,7 +188,12 @@ TITLE-BARS gives every visible tiled window an ordinary title. SELECTION-* are t
 outline's width in pixels and its colour. FLOAT-OFFSET is the two integers a
 new float's box is offset by; FLOAT-MARGIN is how much of a clamped float stays
 inside the area; FLOAT-SHADOW is nil or (offsets colour) for the strips cast
-below a float. Lists and strings are copied. Signals an error on an invalid
+below a float. INNER-BORDER is nil or the 1px border drawn inside the box a
+window and its bar share, under the bar's own; OUTER-BORDER is nil or the one
+drawn just outside that box, inside the rings, and one that is not reserved is
+hidden where it would cross another box. Each is a ring or a MAKE-RING plist.
+CONTAINER-BORDER is the colour of a line around each nested container; a
+transparent one draws none. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
@@ -193,7 +213,10 @@ value."
                (checked-colour :selection-colour selection-colour)
                (checked-float-offset float-offset)
                (checked-count :float-margin float-margin)
-               (checked-float-shadow float-shadow)))
+               (checked-float-shadow float-shadow)
+               (checked-border :inner-border inner-border)
+               (checked-border :outer-border outer-border)
+               (checked-colour :container-border container-border)))
 
 (defun style-with (style &rest changes)
   "A style like STYLE with the slots named in the keyword plist CHANGES
@@ -218,7 +241,10 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :selection-colour (style-selection-colour style)
                        :float-offset (style-float-offset style)
                        :float-margin (style-float-margin style)
-                       :float-shadow (style-float-shadow style)))))
+                       :float-shadow (style-float-shadow style)
+                       :inner-border (style-inner-border style)
+                       :outer-border (style-outer-border style)
+                       :container-border (style-container-border style)))))
 
 ;;; Derived values
 
@@ -227,12 +253,47 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
   (let ((gap (style-inner-gap style)))
     (values (floor gap 2) (ceiling gap 2))))
 
+(defun outer-bands (style)
+  "The rings STYLE draws outside an item's box, innermost first: its outer
+border, if it has one, then its rings."
+  (let ((outer (style-outer-border style)))
+    (if outer (cons outer (style-rings style)) (style-rings style))))
+
 (defun reserved-width (style)
-  "The summed widths of STYLE's reserved rings."
-  (loop for ring in (style-rings style)
+  "The summed widths of STYLE's reserved outer bands."
+  (loop for ring in (outer-bands style)
         when (ring-reserved-p ring) sum (ring-width ring)))
 
 (defun rings-width (style)
-  "The summed widths of every ring STYLE's draws, reserved or not: how far its
-border reaches out from the rect it is drawn around."
-  (loop for ring in (style-rings style) sum (ring-width ring)))
+  "The summed widths of every outer band STYLE draws, reserved or not: how far
+it reaches out from the box it is drawn around."
+  (loop for ring in (outer-bands style) sum (ring-width ring)))
+
+(defun inner-border-width (style)
+  "How far STYLE's inner border reaches in from the edge of an item's box."
+  (let ((border (style-inner-border style)))
+    (if border (ring-width border) 0)))
+
+(defun seam-overlap (style)
+  "How far neighbouring boxes overlap under STYLE, so that they share one
+border: the width of their outermost reserved border when there is no gap, else
+0. Reserved rings part them, so then it is 0 too."
+  (let ((outer (style-outer-border style)))
+    (cond ((plusp (style-inner-gap style)) 0)
+          ((find-if (lambda (ring) (and (ring-reserved-p ring)
+                                        (plusp (ring-width ring))))
+                    (style-rings style))
+           0)
+          ((and outer (ring-reserved-p outer) (plusp (ring-width outer)))
+           (ring-width outer))
+          (t (inner-border-width style)))))
+
+(defun bar-line-colour (style)
+  "The colour of a bar's border and tab dividers under STYLE: its :bar-border,
+else its inner border's unfocused colour, so it never follows the focus; 0 when
+it has neither."
+  (let ((border (style-inner-border style)))
+    (cond ((plusp (ldb (byte 8 0) (style-bar-border style)))
+           (style-bar-border style))
+          (border (ring-unfocused border))
+          (t 0))))

@@ -73,6 +73,10 @@ parent title and a nested tab bar live and die apart (DEC-232)."
 :right."
   (list :selection edge))
 
+(defun container-border-key (id edge)
+  "The key of the strip at EDGE of the border of the container with ID."
+  (list :container id edge))
+
 (defun swap-key (role edge)
   "The key of a swap outline's strip on EDGE, one of :top :bottom :left
 :right; ROLE is :grabbed or :target."
@@ -170,12 +174,12 @@ left is a step. CUT nil leaves FILLS."
   (if focused-p (ring-focused ring) (ring-unfocused ring)))
 
 (defun ring-bands (style focused-p)
-  "The rings of STYLE as (distance width colour), innermost first: DISTANCE is
+  "The outer bands of STYLE as (distance width colour), innermost first: DISTANCE is
 the summed widths of the rings inside it, COLOUR its focused colour when
 FOCUSED-P. Rings with no width or no colour are left out; they still count in
 the distances."
   (loop with distance = 0
-        for ring in (style-rings style)
+        for ring in (outer-bands style)
         for width = (ring-width ring)
         for colour = (ring-colour ring focused-p)
         when (and (plusp width) (opaque-p colour))
@@ -214,25 +218,26 @@ bar gives way to, in rings and in bars alike (DEC-233)."
   (let ((subject (bar-subject bar)))
     (or (eq subject item) (inside-p item subject))))
 
-(defun giving-way-edge (item top bars)
+(defun giving-way-edge (item top bars &optional (overlap 0))
   "The row from which ITEM starts painting, or nil when it does not give way:
 the lowest lower edge among BARS, placed bars, that hold ITEM and whose box
 reaches below TOP, ITEM's first painted row. A bar whose lower edge touches
-TOP does not cut it."
+TOP does not cut it, nor one that reaches past it by the seam OVERLAP: they
+share that border."
   (let ((edges (loop for placed in bars
                      for edge = (bar-lower-edge placed)
-                     when (and (< top edge)
+                     when (and (< (+ top overlap) edge)
                                (bar-holds-p (placed-bar-bar placed) item))
                        collect edge)))
     (when edges (reduce #'max edges))))
 
-(defun bar-drop (bar bars)
+(defun bar-drop (bar bars overlap)
   "The drop of BAR under BARS, the placed bars drawn before it: down to the
 lowest lower edge among those that hold its subject and reach below its first
-row, else 0."
+row by more than the seam OVERLAP, else 0."
   (let* ((reserve (bar-reserve bar))
          (top (rect-y reserve))
-         (edge (giving-way-edge (bar-subject bar) top bars)))
+         (edge (giving-way-edge (bar-subject bar) top bars overlap)))
     (if edge (- edge top) 0)))
 
 (defun bar-box (bar drop)
@@ -281,7 +286,7 @@ it, and a bar with no area draws none."
     (when style
       (dolist (bar (plan-bars plan))
         (when (bar-shown-p plan bar)
-          (let* ((drop (bar-drop bar bars))
+          (let* ((drop (bar-drop bar bars (seam-overlap style)))
                  (box (bar-box bar drop)))
             (when box
               (push (make-placed-bar :bar bar :box box :drop drop) bars))))))
@@ -324,69 +329,65 @@ width of all rings."
         (:left (list flank y total height))
         (:right (list (+ x width) y total height))))))
 
-(defun strip-fills (edge total size bands giving-way-box cut)
+(defun strip-fills (edge total size bands giving-way-box cuts)
   "The fills of BANDS for EDGE, clipped below GIVING-WAY-BOX on the top strip
-when supplied, then cut by CUT. Both boxes use strip coordinates."
+when supplied, less the boxes CUTS. All boxes use strip coordinates."
   (loop for band in bands
         for fills = (ring-band-fills edge total size band)
         for kept = (if (and giving-way-box (eq edge :top))
                        (clip-fills fills giving-way-box)
                        fills)
-        append (cut-fills kept cut)))
+        append (reduce #'cut-fills cuts :initial-value kept)))
 
 (defun window-ring-strips (window item style focused-p bar-edge &key
-                                                       protect-box bar-cut)
-  "The screen strips framing WINDOW's shown ITEM, with the rings outside it.
-When BAR-EDGE is set the top strip gives way to a containing bar. PROTECT-BOX
-cuts ring paint that would cover the focused item.
+                                                       protect-box
+                                                       inner-cuts outer-cuts)
+  "The screen strips framing WINDOW's shown ITEM, its box: the inner border 1px
+inside it, the rings outside it. When BAR-EDGE is set the top strip gives way
+to a containing bar. PROTECT-BOX, the focused item's, takes no paint.
+INNER-CUTS, boxes, are cut from the inner border: the bars, which lie over it.
+OUTER-CUTS are cut from an unreserved outer border: the other items.
 
-The focused item's 1px inner border is the first band of a frame inset by one
-pixel. Growing the ring distances by one keeps their screen positions. BAR-CUT
-excludes WINDOW's own bar, which already paints the border. When the item is
-one pixel across or high, its border fills the item and the top strip draws it."
-  (let* ((border (and focused-p (style-bar-border style)))
-         (border-p (and border (opaque-p border)))
-         (inset-p (and border-p
-                       (<= 2 (rect-width item)) (<= 2 (rect-height item))))
-         (frame (if inset-p (inset-rect item 1 1 1 1) item))
-         (total (+ (rings-width style) (if inset-p 1 0)))
-         (bands (ring-bands style focused-p)))
-    (when inset-p
-      (setf bands (loop for (distance width colour) in bands
-                        collect (list (1+ distance) width colour))))
-    (when (and (or (plusp total) border-p) (has-area-p item))
+The inner border is the first band of a frame inset by its width, so the rings
+lie that much further out from the frame."
+  (let* ((inner (style-inner-border style))
+         (inset (inner-border-width style))
+         (outer-p (and (style-outer-border style)
+                       (not (ring-reserved-p (style-outer-border style)))))
+         (frame (grown-rect item (- inset)))
+         (total (+ (rings-width style) inset))
+         (border-bands (when inner
+                         (let ((colour (ring-colour inner focused-p)))
+                           (when (and (plusp inset) (opaque-p colour))
+                             (list (list 0 inset colour))))))
+         (bands (loop for (distance width colour) in (ring-bands style focused-p)
+                      collect (list (+ distance inset) width colour))))
+    (when (and (plusp total) (has-area-p item))
       (let ((size (list (rect-width frame) (rect-height frame))))
         (loop for edge in '(:top :bottom :left :right)
               for (x y width height) = (strip-rect edge frame total)
-              for solid-border-p = (and border-p (not inset-p) (eq edge :top))
-              for strip-height = (if solid-border-p
-                                     (+ height (rect-height item))
-                                     height)
-              for giving-way-box = (when (and bar-edge (eq edge :top))
-                                     (let ((row (- bar-edge y)))
-                                       (list 0 row width (- strip-height row))))
-              for own-bar = (and bar-cut (local-box bar-cut x y))
-              for border-fills =
-                (cond (inset-p
-                       (strip-fills edge total size (list (list 0 1 border))
-                                    giving-way-box own-bar))
-                      (solid-border-p
-                       (cut-fills
-                        (fill-steps (local-box (rect-box item) x y) border
-                                    (or giving-way-box
-                                        (list 0 0 width strip-height)))
-                        own-bar)))
-              when (and (plusp width) (plusp strip-height))
-                collect (make-chrome-item
-                         :key (ring-key window edge)
-                         :origin (list :screen x y)
-                         :width width :height strip-height
-                         :picture (append
-                                   border-fills
-                                   (strip-fills
-                                    edge total size bands giving-way-box
-                                    (and protect-box
-                                         (local-box protect-box x y))))))))))
+              when (and (plusp width) (plusp height))
+                collect
+                (flet ((fills (bands cuts)
+                         (strip-fills edge total size bands
+                                      (when bar-edge
+                                        (let ((row (- bar-edge y)))
+                                          (list 0 row width (- height row))))
+                                      (loop for cut in (if protect-box
+                                                           (cons protect-box cuts)
+                                                           cuts)
+                                            collect (local-box cut x y))))
+                       (outer-band-p (band) (= inset (first band))))
+                  (make-chrome-item
+                   :key (ring-key window edge)
+                   :origin (list :screen x y)
+                   :width width :height height
+                   :picture (append
+                             (fills border-bands inner-cuts)
+                             (fills (when outer-p (remove-if-not #'outer-band-p bands))
+                                    outer-cuts)
+                             (fills (if outer-p (remove-if #'outer-band-p bands) bands)
+                                    '())))))))))
 
 (defun window-bar (window bars)
   "The placed bar of BARS whose subject is WINDOW, else nil: the title or folded
@@ -394,14 +395,18 @@ strip the window publishes for itself."
   (find-if (lambda (placed) (eq window (bar-subject (placed-bar-bar placed))))
            bars))
 
-(defun window-item-rect (window rect bars)
+(defun client-box (rect style)
+  "The box around the client's RECT under STYLE: RECT and the inner border."
+  (grown-rect rect (if style (inner-border-width style) 0)))
+
+(defun window-item-rect (window rect bars style)
   "The item of WINDOW placed at RECT: its own bar's published tile bounds when
-BARS has one for it, else RECT itself, the placement. The bar and the client
+BARS has one for it, else the box around RECT, the placement. The bar and the client
 are one item, so this is the rect the style's rings frame from outside."
   (let ((own (window-bar window bars)))
     (if own
         (bar-bounds (placed-bar-bar own))
-        rect)))
+        (client-box rect style))))
 
 (defun plan-item-rects (plan bars)
   "PLAN's displayed items as (window . rect) in plan order: the frames
@@ -427,8 +432,8 @@ inset on its right, bottom and left but not its top."
                      (and active (eq window (child-item active))
                           content
                           (rect-below-reserve-p content reserve)
-                          (equalp rect (inset-tile (round-rect content) style
-                                                   :top nil))
+                          (equalp rect (client-in-tile (round-rect content)
+                                                       style :top nil))
                           (equal (placed-bar-box placed) (rect-box reserve)))))))
              bars)))
 
@@ -441,7 +446,7 @@ inset on its right, bottom and left but not its top."
 (defun plan-item-frames (plan bars)
   "PLAN's displayed items as (window rect bar client-visible-p) in plan order:
 what the picture frames. RECT is BAR's bounds when a bar frames the item, else
-the placement; BAR is FRAME-BAR of the item, a directly owned title or folded
+the box around the placement; BAR is FRAME-BAR of the item, a directly owned title or folded
 strip, or the shared tab bar of its full pane. A window shows through its own
 bar even when its client is hidden, as a folded strip does; a window with a
 hidden client and no bar of its own shows nothing, so a hidden tab or the
@@ -455,7 +460,9 @@ placement's and determines whether the frame is a swap-drag target."
                       (window-bar window bars))
         when (or visible-p bar)
           collect (list window
-                        (if bar (bar-bounds (placed-bar-bar bar)) rect)
+                        (if bar
+                            (bar-bounds (placed-bar-bar bar))
+                            (client-box rect (plan-style plan)))
                         bar
                         visible-p)))
 
@@ -468,27 +475,40 @@ the client rect back the same way."
     (cond ((null bar) (leaf-outset rect style))
           ((eq :strip (bar-kind (placed-bar-bar bar)))
            (bar-bounds (placed-bar-bar bar)))
-          (t (leaf-outset (bar-bounds (placed-bar-bar bar)) style)))))
+          (t (box-outset (bar-bounds (placed-bar-bar bar)) style)))))
 
 (defun ring-strips (plan focused bars)
   "Frame each shown item of PLAN, including folded strips and shared tab panes.
-An unfocused tiled ring leaves the focused item clear. Upper bars can cut the
-rings that give way, and the focused tiled frame paints over those bars."
+An unfocused tiled frame leaves the focused item clear. Upper bars can cut the
+rings that give way, and the focused tiled rings paint over those bars; every
+bar lies over a tile's inner border."
   (let* ((style (plan-style plan))
          (items (and style (plan-item-frames plan bars)))
          (focus-rect (second (assoc focused items :test #'eq)))
-         (focus-box (and focus-rect (rect-box focus-rect))))
-    (loop for (window rect bar) in items
-          for focused-p = (eq window focused)
-          for tiled-p = (eq :tiled (plan-layer plan window))
-          unless (eq :fullscreen (plan-zoom-of plan window))
-            append (window-ring-strips
-                    window rect style focused-p
-                    (unless (and focused-p tiled-p)
-                      (giving-way-edge window (rect-y rect)
-                                       (remove bar bars :test #'eq)))
-                    :protect-box (and tiled-p (not focused-p) focus-box)
-                    :bar-cut (and bar (placed-bar-box bar))))))
+         (focus-box (and focus-rect
+                         (rect-box (grown-rect focus-rect
+                                               (reserved-width style)))))
+         (bar-boxes (mapcar #'placed-bar-box bars)))
+    (flet ((tiled-p (window) (eq :tiled (plan-layer plan window))))
+      (loop for (window rect bar) in items
+            for focused-p = (eq window focused)
+            for tiled-p = (tiled-p window)
+            unless (eq :fullscreen (plan-zoom-of plan window))
+              append (window-ring-strips
+                      window rect style focused-p
+                      (unless (and focused-p tiled-p)
+                        (giving-way-edge window (rect-y rect)
+                                         (remove bar bars :test #'eq)
+                                         (seam-overlap style)))
+                      :protect-box (and tiled-p (not focused-p) focus-box)
+                      :inner-cuts (cond (tiled-p bar-boxes)
+                                        (bar (list (placed-bar-box bar))))
+                      :outer-cuts (when tiled-p
+                                    (append bar-boxes
+                                            (loop for (other box) in items
+                                                  when (and (not (eq other window))
+                                                            (tiled-p other))
+                                                    collect (rect-box box)))))))))
 
 ;;; Shadows. A window casts a shadow down and to the right, so that it reads as
 ;;; lying above what is beneath it: a float above the tiles even when its rings
@@ -646,7 +666,7 @@ drawn over them."
     (let* ((bar (placed-bar-bar placed))
            (container (bar-subject bar))
            (style (plan-style plan))
-           (border (style-bar-border style))
+           (border (bar-line-colour style))
            (separator-width (if (opaque-p border) 1 0))
            (entry (bar-entry plan bar))
            (active (if entry
@@ -753,7 +773,7 @@ draws."
        :picture (append (bar-personal-steps placed plan label-of
                                             (bar-holds-p bar focused))
                         (border-steps width height
-                                      (style-bar-border (plan-style plan))
+                                      (bar-line-colour (plan-style plan))
                                       :bottom-p (not follow-bottom-p)
                                       :right-p (not follow-right-p)))
        :activation activation))))
@@ -816,6 +836,25 @@ rect inset by the width has no area."
           (rect-outline (container-entry-rect entry) width
                         (style-selection-colour style) #'selection-key
                         :hollow-only t))))))
+
+(defun container-borders (plan)
+  "A 1px line around each visible nested container of PLAN, in its style's
+container border colour, as chrome items; none when that is transparent. It
+takes no space: it lies in the middle of the gap, or on the shared border when
+there is none, starting one pixel before the container's rect so that two
+abutting containers share a line."
+  (let* ((style (plan-style plan))
+         (colour (if style (style-container-border style) 0)))
+    (when (opaque-p colour)
+      (loop for entry in (visible-entries plan)
+            for container = (container-entry-container entry)
+            unless (eq container (plan-tree plan))
+              append (rect-outline (inset-rect (container-entry-rect entry)
+                                               -1 0 0 -1)
+                                   1 colour
+                                   (lambda (edge)
+                                     (container-border-key
+                                      (container-id container) edge)))))))
 
 (defun swap-tile-outline (plan window role)
   "The frame of WINDOW's tile in PLAN, keyed (:swap ROLE edge) in ROLE's colour:
@@ -899,7 +938,8 @@ window to the (values width height) its client reports, LABEL-OF to its label;
 FOCUSED is the focused window or nil. CELL, the cell PLAN is of, opaque here,
 lets a folded strip take a press; without it no bar does."
   (let ((bars (placed-bars plan)))
-    (append (ring-strips plan focused bars)
+    (append (container-borders plan)
+            (ring-strips plan focused bars)
             (shadow-strips plan size-of bars)
             (bar-items plan label-of focused bars cell)
             (selection-outline plan selected)
@@ -942,6 +982,7 @@ neighbouring bars."
                          (placement-visible-p placed)
                          (eq :tiled (plan-layer plan focused)))
                 (list (list :top focused)))
+              (raised '(:container))
               (raised '(:ring)
                       (lambda (key)
                         (and (not (eq focused (chrome-key-window key)))

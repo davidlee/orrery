@@ -1094,7 +1094,7 @@ floats, and framed once per placement."
                       (has-area-p rect))
               collect (cons window
                             (rect-y (orrery.model::window-item-rect
-                                     window rect bars)))))))
+                                     window rect bars style)))))))
 
 (defun outside-bars (plan window)
   "PLAN's placed bars but those of WINDOW's own items: a bar inside the item it
@@ -2763,3 +2763,31 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
         "the zoom dropped the camera")
     (is (null (plan-bars zoomed)))
     (is (null (bar-keys zoomed)))))
+
+(test bordered-clients-lie-clear-of-bars-and-of-each-other
+  ;; with a 1px inner border, boxes that share a line overlap by it, but no
+  ;; shown client reaches another or a bar, and no reserve is refused
+  (with-fixed-random-state
+    (let ((checked 0)
+          (border '(:width 1 :focused #xff0000ff :unfocused #x00ff00ff)))
+      (for-all ((form (gen-tree-literal :rules '(share-h share-v tabbed accordion)
+                                        :allow-empty nil))
+                (area (gen-area)))
+        (dolist (keys (list '(:inner-gap 0) '(:inner-gap 7)
+                            (list :inner-gap 0 :title-bars t)
+                            (list :inner-gap 0 :outer-border border)))
+          (let* ((style (apply #'test-style :bar-height 20 :inner-border border
+                               :bar-border #x888888ff keys))
+                 (plan (evaluated-plan form :area area :style style))
+                 (bars (mapcar #'placed-bar-box (placed-bars plan)))
+                 (clients (loop for (nil . placed) in (plan-windows plan)
+                                when (placement-visible-p placed)
+                                  collect (rect-form (placement-rect placed)))))
+            (incf checked (length clients))
+            (is (null (loop for (client . rest) on clients
+                            when (some (lambda (box)
+                                         (orrery.model::box-overlap client box))
+                                       (append rest bars))
+                              collect client))
+                "~S in ~S under ~S" form area keys))))
+      (is (plusp checked)))))

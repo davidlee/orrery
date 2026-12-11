@@ -86,7 +86,7 @@ frame from outside, the window's own bar's published tile bounds when it
 publishes one, else its placement."
   (rect-form (orrery.model::window-item-rect
               window (placement-rect (plan-placement plan window))
-              (placed-bars plan))))
+              (placed-bars plan) (plan-style plan))))
 
 (defun reserve-form (plan)
   "The reserve of the shared tab bar drawn for each container entry of PLAN, as

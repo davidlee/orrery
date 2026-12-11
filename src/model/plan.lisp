@@ -292,20 +292,44 @@ PLAN-TREE: a hand-built plan with no tree has no tiled occurrence."
 ;;; Leaf step
 
 (defun leaf-insets (style)
-  "The (values top right bottom left) STYLE insets a tile by: the gap share
-before (top, left) or after (right, bottom), plus the reserved ring width."
+  "The (values top right bottom left) STYLE insets a tile by to leave its box:
+the gap share before (top, left) or after (right, bottom), plus the reserved
+width. The top and left amounts give up the seam overlap, so with no gap a box
+reaches over the border of the box before it; they can be negative."
   (multiple-value-bind (before after) (gap-shares style)
-    (let ((ring (reserved-width style)))
-      (values (+ before ring) (+ after ring) (+ after ring) (+ before ring)))))
+    (let* ((ring (reserved-width style))
+           (first (- (+ before ring) (seam-overlap style)))
+           (last (+ after ring)))
+      (values first last last first))))
 
 (defun inset-tile (rect style &key (top t) (right t) (bottom t) (left t))
   "RECT inset by the selected edges of STYLE's LEAF-INSETS: all four by
 default. The one expression of what a tile's gap share and reserved ring take
-from it; a bar and the client under it are laid out inside this box."
+from it; a bar and the client under it are laid out inside this box, and the
+inner border is drawn inside it."
   (multiple-value-bind (top-inset right-inset bottom-inset left-inset)
       (leaf-insets style)
     (inset-rect rect (if top top-inset 0) (if right right-inset 0)
                 (if bottom bottom-inset 0) (if left left-inset 0))))
+
+(defun seam-box (tile style)
+  "TILE and the seam it shares with the tiles before it under STYLE: the most
+room a box in it takes, and what a folded strip fills."
+  (let ((overlap (seam-overlap style)))
+    (inset-rect tile (- overlap) 0 0 (- overlap))))
+
+(defun client-in-tile (tile style &key (top t) (right t) (bottom t) (left t))
+  "The client's rect in TILE under STYLE: the selected edges of its inset box,
+then of the inner border inside that."
+  (let ((border (inner-border-width style)))
+    (inset-rect (inset-tile tile style :top top :right right :bottom bottom
+                                       :left left)
+                (if top border 0) (if right border 0)
+                (if bottom border 0) (if left border 0))))
+
+(defun grown-rect (rect width)
+  "RECT grown by WIDTH on every side."
+  (inset-rect rect (- width) (- width) (- width) (- width)))
 
 (defun leaf-placement (rect visible-p style &key (top t) (right t) (bottom t)
                                         (left t))
@@ -315,22 +339,25 @@ and top, the ceiling share right and bottom). A client directly under a bar is
 inset on its right, bottom and left but not its top: the bar already holds it
 below the tile's top edge. The client is visible when VISIBLE-P and its
 placement has area. A hidden client keeps the same rect."
-  (let ((inset (inset-tile (round-rect rect) style
+  (let ((inset (client-in-tile (round-rect rect) style
                            :top top :right right :bottom bottom :left left)))
     (placement inset (and visible-p (has-area-p inset)))))
 
-(defun leaf-outset (rect style)
-  "RECT grown by the four amounts of LEAF-INSETS: the tile a placement RECT was
-made from, the inverse of the full inset inside LEAF-PLACEMENT. Whole pixels
-for an integer placement."
+(defun box-outset (box style)
+  "BOX grown by the four amounts of LEAF-INSETS: the tile an inset BOX was made
+from, the inverse of INSET-TILE."
   (multiple-value-bind (top right bottom left) (leaf-insets style)
-    (inset-rect rect (- top) (- right) (- bottom) (- left))))
+    (inset-rect box (- top) (- right) (- bottom) (- left))))
+
+(defun leaf-outset (rect style)
+  "The tile a placement RECT was made from, the inverse of the full inset inside
+LEAF-PLACEMENT. Whole pixels for an integer placement."
+  (box-outset (grown-rect rect (inner-border-width style)) style))
 
 (defun border-box (window-rect style)
-  "WINDOW-RECT grown by STYLE's reserved ring width on every side. A window
-without area has no border box; callers decide what that means."
-  (let ((ring (reserved-width style)))
-    (inset-rect window-rect (- ring) (- ring) (- ring) (- ring))))
+  "WINDOW-RECT grown by STYLE's inner border and reserved width on every side. A
+window without area has no border box; callers decide what that means."
+  (grown-rect window-rect (+ (inner-border-width style) (reserved-width style))))
 
 ;;; Evaluation
 
@@ -360,7 +387,7 @@ when the result cannot be used."
           (funcall reserve-function (rule-params container)
                    rounded style)
         (cond ((and (null reserve) (null content)) (values nil nil))
-              ((valid-reserve-p reserve content rounded)
+              ((valid-reserve-p reserve content (seam-box rounded style))
                (values reserve content))
               (t (error 'invalid-placements
                         :rule (container-rule container))))))))
@@ -397,8 +424,11 @@ it from STYLE, which the container's own override."
     placements))
 
 (defun padded-area (area style)
-  "AREA inset by STYLE's padding (top right bottom left). Exact: no rounding."
-  (apply #'inset-rect area (style-padding style)))
+  "AREA inset by STYLE's padding (top right bottom left), and by the overlap
+its first boxes reach back over. Exact: no rounding."
+  (let ((overlap (seam-overlap style)))
+    (inset-rect (apply #'inset-rect area (style-padding style))
+                overlap 0 0 overlap)))
 
 (defun request-reserve (request rounded style)
   "The reserve a placement's bar REQUEST cuts from its rounded tile ROUNDED
@@ -428,7 +458,7 @@ published bars."
                          (- (rect-height rounded)
                             (- (rect-y box) (rect-y rounded)) height))))))
       (:strip
-       (values (and (has-area-p rounded) rounded)
+       (values (and (has-area-p rounded) (seam-box rounded style))
                (rect (rect-x rounded)
                      (+ (rect-y rounded) (rect-height rounded))
                      (rect-width rounded) 0))))))
@@ -507,7 +537,7 @@ a rule's or a reserve's result cannot be used."
                          windows)
                    (values (and visible-p reserve
                                 (bar (bar-request-kind request) window
-                                     (if strip tile
+                                     (if strip (seam-box tile style)
                                          (inset-tile tile style))
                                      reserve active-p))
                            '()))))
@@ -574,7 +604,7 @@ a rule's or a reserve's result cannot be used."
                               (and visible-p carved
                                    (bar (bar-request-kind request) container
                                         (if (strip-request-p request)
-                                            tile
+                                            (seam-box tile style)
                                             (inset-tile tile style))
                                         carved active-p))
                               (append
@@ -932,7 +962,7 @@ between it and its tile's edge is drawn by nothing, and hits nothing."
   (let ((ring (if style (rings-width style) 0)))
     (if (zerop ring)
         rect
-        (inset-rect rect (- ring) (- ring) (- ring) (- ring)))))
+        (grown-rect rect ring))))
 
 ;; chrome.lisp, compiled after this file, owns the frame and bar readers used
 ;; here; declare them so the forward calls compile without a warning.
@@ -1031,10 +1061,10 @@ the bar, flush with it and inset on its other sides."
   (if (eq zoom :fullscreen)
       (placement output-rect)
       (if bar
-          (let* ((box (inset-tile padded-rect style))
-                 (height (rect-height (bar-reserve bar))))
-            (placement (rect (rect-x box) (+ (rect-y box) height)
-                             (rect-width box) (- (rect-height box) height))))
+          (let ((border (inner-border-width style))
+                (height (rect-height (bar-reserve bar))))
+            (placement (inset-rect (inset-tile padded-rect style)
+                                   height border border border)))
           (leaf-placement padded-rect t style))))
 
 (defun show-zoom (plan requested-p output-rect)

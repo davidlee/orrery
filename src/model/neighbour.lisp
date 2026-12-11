@@ -59,8 +59,13 @@ the earlier item; no wrap."
     (when placement
       (let* ((bars (placed-bars plan))
              (items (plan-item-rects plan bars))
-             (from (or (cdr (assoc window items :test #'eq))
-                       (window-item-rect window (placement-rect placement) bars)))
+             (style (plan-style plan))
+             ;; neighbours sharing a border overlap, and are still past it
+             (from (grown-rect
+                    (or (cdr (assoc window items :test #'eq))
+                        (window-item-rect window (placement-rect placement) bars
+                                          style))
+                    (if style (- (seam-overlap style)) 0)))
              (layer (plan-layer plan window))
              (beyond (loop for (other . rect) in items
                            when (and (not (eq other window))
