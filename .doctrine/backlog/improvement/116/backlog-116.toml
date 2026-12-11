@@ -8,7 +8,7 @@ kind = "improvement"
 status = "started"
 resolution = ""
 created = "2026-12-08"
-updated = "2026-12-09"
+updated = "2026-12-11"
 tags = ["area:chrome", "area:rules", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

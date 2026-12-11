@@ -128,3 +128,48 @@ cached per value of `*style*` (`plan-current-p`, `src/model/plan.lisp`).
 
 Undecided: whether SL-026 is then abandoned in favour of IMP-108 (context
 setups), as the agent suggested.
+
+## What the prototype did (2026-12-11)
+
+Built in `~/.config/orrery/init.lisp`; no repo change. Three layers, each
+beating the one before it:
+
+1. `:title-bars` in the config's `set-style` block — the shipped global switch.
+2. `*context-title-bars*`, a `(name . on-or-off)` table; a context it does not
+   name inherits the style above, and so does a context with no name. Applied by
+   redefining `plan-inputs`, read where a cell is planned.
+3. `*context-title-bar-pins*`, a `(context . on-or-off)` table keyed by context
+   *object*, so an unnamed context pins too. Session only: a `defparameter`, so
+   a reload forgets the pins and the layers beneath answer again.
+
+Keys: `Super+Shift+b` flips the global setting, which every unpinned, unnamed
+context follows; `Super+Ctrl+b` pins the presented context to the opposite of
+what it shows now, not of the layer beneath it, so the key always does
+something visible. A flip of the default does not disturb a pin — a pin is what
+survives a change of default. Neither key needs `(refresh)`: a command runs in
+the manage sequence's drain, before that sequence's arrange.
+
+Confirmed on screen (user, 2026-12-11): switching between an on and an off
+context, a window present in both, a live edit of the table, a `set-style`
+change, and a resize drag in an overridden context.
+
+**What it reached: nothing internal.** `plan-inputs`, `set-style`, `bind`,
+`presented-cell`, `context-sequence`, `context-name`, `style-title-bars` are all
+exported. The gap it marks is a *missing extension point* (DEC-223): a plan's
+style has no per-context form, so the only way in is redefining a whole exported
+function. That is the shape DEC-223 admits — a named kind, not hook machinery —
+but the kind is not named yet. A second gap sits under the table: nothing
+exported tells a config about a cell's context beyond its name, which is
+IMP-108's territory.
+
+**Caching is a correctness requirement, not an optimisation.** Plans and drags
+compare styles by `eq` (`plan-current-p`), so a fresh style object on every
+call makes every plan stale and ends every drag mid-gesture. The prototype
+returns `*style*` itself when nothing changed, and otherwise the same derived
+object until `*style*` changes.
+
+**Two tables for one idea is one too many.** If this is promoted through
+IMP-108, a context setup carries its own `:title-bars` and both tables — name
+keyed and object keyed — collapse into the contexts' own state. That is the
+argument for promoting rather than keeping SL-026 as a style input, and it is
+the question still open.
