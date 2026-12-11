@@ -379,7 +379,34 @@ report."
                   (rest lines))
             "no line carries ~A as a designator: ~S" id lines)
         (is (search "*" window-line)
-            "the focused window's line carries no mark: ~S" window-line)))))
+            "the focused window's line carries no mark: ~S" window-line)
+        (is (not (find #\Tab window-line))
+            "the line grew a designator column: ~S" window-line)))))
+
+(test every-tree-item-carries-the-id-it-stands-for
+  ;; rejects: an object whose id is absent, null or another item's, which no
+  ;; caller could act on; and a line that repeats the id as a field, which
+  ;; would change what `$ orrery tree` prints.
+  (with-session ()
+    (spawn-windows 1)
+    (with-control-socket (server :table (table-of (shipped-entry "tree")
+                                                  (shipped-entry "windows")))
+      (let* ((items (listed-items server "tree"))
+             (window-id (gethash "id" (first (listed-items server "windows"))))
+             (ids (mapcar (lambda (item) (gethash "id" item)) items))
+             (kinds (remove-duplicates
+                     (mapcar (lambda (item) (gethash "kind" item)) items)
+                     :test #'equal)))
+        (is (every #'stringp ids) "some item carries no id, or a null: ~S" ids)
+        (is (= (length ids) (length (remove-duplicates ids :test #'equal)))
+            "two items carry the same id: ~S" ids)
+        (is (member "context" kinds :test #'equal)
+            "no context item: ~S" kinds)
+        (is (member "container" kinds :test #'equal)
+            "no container item: ~S" kinds)
+        (is (member window-id ids :test #'equal)
+            "the window's item does not carry the window's id ~A: ~S"
+            window-id ids)))))
 
 ;;; The record over the wire (SL-015 PHASE-03, EX-1 and EX-2). The requests go
 ;;; through the shipped entries and the shipped types, so the attributes type

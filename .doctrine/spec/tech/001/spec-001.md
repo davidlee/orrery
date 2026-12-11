@@ -271,12 +271,16 @@ run as code or passed to a shell.
   `windows` (`id`, `app_id`, `title`, `focused`, `contexts`, `attributes`),
   `commands` (`name`, `kind`, `parameters`, `doc`, the whole docstring, and
   `summary`, its first line), `tree` (`depth`, `kind` — `context`,
-  `container` or `window` — and `text`, its own line, indentation included:
+  `container` or `window` — `id`, the id the item stands for, and `text`, its
+  own line, indentation included:
   `context` takes an optional designator and lists the context's own line,
   then an item a line of its tree, depth first, two spaces a level, ids as
   `@id` — the form a designator takes, so a printed id can be typed back —
   the focused window marked `*`, and every item whose weight is not 1 marked
-  with it to two decimal places).
+  with it to two decimal places). `id` is the item's own id — the context's, a
+  container's or a window's — so a caller that needs to act on an item reads
+  it here rather than parsing `text`; the line is unchanged and carries no id
+  field of its own.
   `attributes` is an object of caller-chosen keys to
   a string or an array of strings; a window with none carries `{}`, never
   `null`. Lines carry ids as `@id`; a designator argument accepts the same

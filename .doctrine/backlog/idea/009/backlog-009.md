@@ -115,3 +115,31 @@ Prototype by extracting the id from the selection; to promote, the `tree` query
 would gain a designator column for window items — cheap, but it makes `text`
 and the picker line two renderings of one item, which the query deliberately
 avoided.
+
+## Prototype in config: `pick-tree`, a noctalia popup (2026-12-11)
+
+The shell surface, tried first (§ above). `Super+Shift+t` runs
+
+    orrery --json tree | jq -r '.[] | .text + "\t@" + .id' | noctalia dmenu |
+    orrery focus-window -
+
+so the popup shows the shipped lines and a picked window line focuses that
+window. Landing it needed one source change: **every `tree` item carries `id`**
+— the context's, a container's or a window's — so a caller acts on an item
+without parsing `text`. The line is unchanged (SPEC-001 now says so, and a
+socket test pins it: no designator column in the lines mode).
+
+Gaps it marks:
+
+- **No command takes a container id.** The popup lists containers and the
+  context, and picking one refuses: selection naming a container by id is
+  IMP-058, and the command that would consume it is IMP-076/DEC-248's. So the
+  tree is only half pickable, and the half that is not is the interesting one
+  for navigation.
+- **It is not a toggle.** Nothing holds it open across tree edits, and there is
+  no state to turn off; each keypress is a fresh snapshot. The orrery-drawn
+  surface above is what would make it live.
+- **The display form is still open.** `text` still shows ids in full, and the
+  popup inherits that. What is drawn and what is typed stays undecided.
+- No extension-point gap: the pipeline goes through `orrery --json`, so the
+  config reaches nothing internal.

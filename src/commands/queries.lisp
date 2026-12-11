@@ -95,14 +95,14 @@ with ARGUMENTS."
 WEIGHT its parent gave it: ITEM's, then its children's, depth first and in
 order."
   (if (container-p item)
-      (cons (list :depth depth :kind "container"
+      (cons (list :depth depth :kind "container" :id (container-id item)
                   :text (tree-line depth "~(~a~)~@[ ~s~]~a"
                                    (container-rule item) (rule-params item)
                                    (tree-weight-mark weight)))
             (loop for child in (container-children item)
                   append (tree-items (child-item child) (1+ depth)
                                      (child-weight child))))
-      (list (list :depth depth :kind "window"
+      (list (list :depth depth :kind "window" :id (window-id item)
                   :text (tree-line depth "~:[ ~;*~]~a  ~s  @~a~a"
                                    (eq item (focused-window))
                                    (window-app-id item) (window-title item)
@@ -115,11 +115,11 @@ number of its floating windows. One item a line: the context's own first, then
 each container and window of its tree, depth first, indented two spaces a
 level, ids as `@id`, and the weight of every item whose weight is not 1, to
 two decimal places."
-  (:fields (depth :integer) (kind :string) (text :string))
+  (:fields (depth :integer) (kind :string) (id :id) (text :string))
   (:line text)
   (with-contexts ((context (or designator (current-context))))
     (let ((cell (context-cell context)))
-      (list* (list :depth 0 :kind "context"
+      (list* (list :depth 0 :kind "context" :id (context-id context)
                    :text (format nil "context @~a  camera ~a  floats ~a"
                                  (context-id context)
                                  (camera-x (cell-camera cell))
