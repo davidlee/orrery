@@ -14,3 +14,13 @@ shared-line border rules of ISS-035. The default is not stated.
 
 - If nested gaps are explicitly on, should an accordion inside a container
   respect the inner gap? (Folded strips take no gap today.)
+
+## Built as a prototype (2026-12-11, `1e1d7f11`, under ISS-035)
+
+`:nested-gap`, a style slot: the inner gap between the children of a nested
+container, at any depth; nil, the default, is `:inner-gap`. The user agreed
+that "nested" means any container but the root, so at 0 a split inside a
+top-level tab has no gaps. A nested container's windows fill its box whatever
+the gap. The accordion question is settled: it is always one flush stack.
+
+Remaining: SPEC-002, with ISS-035.

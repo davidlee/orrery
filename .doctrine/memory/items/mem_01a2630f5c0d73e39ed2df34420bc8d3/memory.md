@@ -30,10 +30,15 @@ From outside in, for one tile:
   (`lines-within`), kept in `placement-lines`. Lines of nested containers stack.
 - **Accordion:** the trait `:child-insets` gives up the gap and reserved rings
   once, at the accordion's edge, so its strips and open child abut in one box.
+- **Nested gap:** the children of a nested container are inset by
+  `nested-style`, not the plan's style; `item-style` gives the one for an item.
+  Their boxes still fill the container's box (`content-tile`). Nothing under a
+  bar takes a gap share at its top (`tile-below`).
 
 Traps:
 
-- Anything comparing edges must allow for the overlap. `plan-neighbour`,
+- Anything comparing edges must allow for the overlap (`overlap-allowance`;
+  boxes share borders inside a gapped layout too). `plan-neighbour`,
   `bar-drop` and the reserve check each broke, or would have, at gap 0.
 - Adding a slot to the `style` or `placement` struct needs an orrery restart. Do not reload
   it in the live session.

@@ -387,3 +387,15 @@ you're moving between depths." Built (`664d45f9`): a number, `t` for 1 or
 `nil`; focused when the container holds the focused window; none without an
 inner border. A colour there is now an error, so the user's config has to
 change with the promotion.
+
+### Gaps in nested containers (2026-12-11, `1e1d7f11`), not yet seen on screen
+
+Agreed by the user and built:
+
+- A container under a bar (tab bar, or an accordion's open title) lies against
+  it, sharing its line: no gap share there. A reserved ring still parts them.
+- `:nested-gap`: see IMP-137.
+
+A window or bar below another may now share a border with it inside a layout
+that has a gap, so edge comparisons use `overlap-allowance`, not
+`seam-overlap`. This also applies inside an accordion.
