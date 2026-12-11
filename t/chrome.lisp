@@ -2874,9 +2874,9 @@ pixel then its two outer pixels, and the same outside its right edge."
          (synthetic (orrery.model::plan-with plan :history '(b))))
     (is (equalp (tab-steps plan) (tab-steps synthetic)))))
 
-;;; Borders (ISS-035). The inner border lies 1px inside the box a window and its
-;;; bar share, and the bar lies over it. With no gap neighbouring boxes overlap
-;;; by that pixel and so share one line: a bar's colour wins it, then the
+;;; Borders (ISS-035). The inner border lies inside the edge of the box a window
+;;; and its bar share, and the bar lies over it. With no gap neighbouring boxes
+;;; overlap by the border and so share one line: a bar's colour wins it, then the
 ;;; focused window's. The outer border lies just outside the box.
 
 (defparameter *inner-focused* #xff0000ff)
@@ -2889,12 +2889,18 @@ KEYS."
   (apply #'barred-style
          (append keys
                  (list :inner-gap 0 :rings '() :bar-border *seam-border*
-                       :inner-border (list :width 1 :focused *inner-focused*
-                                           :unfocused *inner-unfocused*)))))
+                       :inner-border (inner-border 1)))))
+
+(defun inner-border (width)
+  "An inner border WIDTH wide, in the colours above."
+  (list :width width :focused *inner-focused* :unfocused *inner-unfocused*))
 
 (defun bordered-plan (form style)
-  "FORM in an area whose boxes fill (0 0 1001 601) when they share borders."
-  (barred-plan form :area (rect 0 0 1001 601) :style style))
+  "FORM in an area whose tiles fill 1000x600 under STYLE, beside the border its
+boxes share: (0 0 1001 601) for a 1px one."
+  (let ((overlap (orrery.model::seam-overlap style)))
+    (barred-plan form :area (rect 0 0 (+ 1000 overlap) (+ 600 overlap))
+                      :style style)))
 
 (defun row-colours (plan focused row &rest columns)
   "The final colours of COLUMNS of ROW in PLAN with FOCUSED focused, nil where no
@@ -2924,6 +2930,56 @@ chrome paints."
                  "the rows below the bar")
              (is (equal (list *seam-border*) (row-colours plan focused 24 250))
                  "the one line between the bar and its client is the bar's"))))
+
+(test a-wide-inner-border-continues-its-bars-border-exactly
+  ;; 3px: the bar's outline, the line under it and the sides below are all 3px,
+  ;; and the client starts just inside
+  (let ((plan (barred-plan '(share-h () (tabbed () a b) c)
+                           :style (bordered-style :inner-gap 10
+                                                  :inner-border (inner-border 3))))
+        (bar (make-list 6 :initial-element *seam-border*))
+        (pane (make-list 6 :initial-element *inner-focused*)))
+    (is (equal '(8 25 484 567) (window-form plan 'a)))
+    (is (equal `(nil ,@bar nil)
+               (row-colours plan 'a 10 4 5 6 7 492 493 494 495)))
+    (is (equal `(nil ,@pane nil nil nil)
+               (row-colours plan 'a 300 4 5 6 7 492 493 494 495 8 491)))
+    (dolist (row '(5 6 7 22 23 24))
+      (is (equal (list *seam-border*) (row-colours plan 'a row 100))
+          "row ~D of the bar's outline" row))
+    (is (notany (lambda (row) (equal (list *seam-border*)
+                                     (row-colours plan 'a row 100)))
+                '(8 21 25))
+        "and no more than 3 rows")))
+
+(test abutting-windows-share-one-wide-line
+  ;; 3px: one line over columns 500 to 502, a bar's beside the bar and the
+  ;; focused window's below it; a's two tabs are parted by the same width
+  (let ((plan (bordered-plan '(share-h () (tabbed () a b) c)
+                             (bordered-style :inner-border (inner-border 3))))
+        (bar (make-list 3 :initial-element *seam-border*))
+        (pane (make-list 3 :initial-element *inner-focused*)))
+    (dolist (focused '(a c))
+      (is (equal `(,@bar nil) (row-colours plan focused 10 500 501 502 503)))
+      (is (equal `(nil ,@pane nil)
+                 (row-colours plan focused 300 499 500 501 502 503))))
+    (is (equal bar (row-colours plan nil 10 251 252 253)) "the tab divider")
+    (is (notany (lambda (colour) (eql colour *seam-border*))
+                (row-colours plan nil 10 250 254)))))
+
+(test a-wide-outer-border-shows-around-abutting-windows-not-between
+  (let ((plan (bordered-plan '(share-h () a b)
+                             (bordered-style
+                              :padding '(5 5 5 5)
+                              :outer-border (list :width 3 :reserved-p nil
+                                                  :focused *outer-unfocused*
+                                                  :unfocused *outer-unfocused*)))))
+    (is (equal (list nil *outer-unfocused* *outer-unfocused* *outer-unfocused*
+                     *inner-unfocused*)
+               (row-colours plan nil 300 1 2 3 4 5)))
+    (is (notany (lambda (colour) (eql colour *outer-unfocused*))
+                (apply #'row-colours plan nil 300
+                       (loop for x from 5 to 995 collect x))))))
 
 (test abutting-plain-windows-share-one-line-in-the-focused-colour
   (let ((plan (bordered-plan '(share-h () a b) (bordered-style))))

@@ -347,7 +347,7 @@ when supplied, less the boxes CUTS. All boxes use strip coordinates."
                                                        protect-box
                                                        inner-cuts outer-cuts
                                                        (key #'ring-key))
-  "The screen strips framing WINDOW's shown ITEM, its box: the inner border 1px
+  "The screen strips framing WINDOW's shown ITEM, its box: the inner border
 inside it, the rings outside it. When BAR-EDGE is set the top strip gives way
 to a containing bar. PROTECT-BOX, the focused item's, takes no paint.
 INNER-CUTS, boxes, are cut from the inner border: the bars, which lie over it.
@@ -643,19 +643,22 @@ under any zoom every other entry is hidden, so no window casts one."
                         :cuts (unless floating-p bar-boxes)))))))
 
 ;;; Tab bar pictures, in bar coordinates. A bar is its band, so its tabs share
-;;; the whole of its width; its edge is a 1px border drawn after them.
+;;; the whole of its width; its edge is a border drawn after them.
 
-(defun border-steps (width height colour &key (bottom-p t) (right-p t))
-  "A 1px border inside the bar. A bar that follows below or to the right
-supplies the shared line. The side columns still reach the last row when
-the bottom line belongs to the bar below."
-  (let ((side-height (- height (if bottom-p 2 1))))
-    (append (fill-steps (list 0 0 width 1) colour (list 0 0 width height))
-            (fill-steps (list 0 1 1 side-height) colour (list 0 0 width height))
-            (when (and bottom-p (< 1 height))
-              (fill-steps (list 0 (1- height) width 1) colour))
-            (when (and right-p (< 1 width))
-              (fill-steps (list (1- width) 1 1 side-height) colour)))))
+(defun border-steps (width height line colour &key (bottom-p t) (right-p t))
+  "A border LINE wide inside a bar WIDTH by HEIGHT, cut short where the bar has
+no room for it. A bar that follows below or to the right supplies the shared
+line. The side columns still reach the last row when the bottom line belongs to
+the bar below."
+  (let* ((top (min line height))
+         (bottom (if bottom-p (min line (- height top)) 0))
+         (left (min line width))
+         (right (if right-p (min line (- width left)) 0))
+         (side (- height top bottom)))
+    (append (fill-steps (list 0 0 width top) colour)
+            (fill-steps (list 0 top left side) colour)
+            (fill-steps (list 0 (- height bottom) width bottom) colour)
+            (fill-steps (list (- width right) top right side) colour))))
 
 (defun tab-spans (width count)
   "The (start . end) columns of COUNT tabs sharing WIDTH: tab k spans
@@ -700,9 +703,9 @@ otherwise, its inactive colours for every other child."
 (defun bar-tab-steps (placed plan label-of focused-p)
   "The tab steps of PLACED, a shared tab bar of PLAN: per child of its subject,
 in order, a separator in the style's bar border colour for each tab but the
-first, then the tab's fill and text. The separator is 1px, and there is none,
-nor any column reserved for one, when that colour is not opaque; it is no wider
-than its tab. The steps cover the whole bar, which is its band; the border is
+first, then the tab's fill and text. The separator is as wide as that
+border, and there is none, nor any column reserved for one, when the colour is
+not opaque; it is no wider than its tab. The steps cover the whole bar, which is its band; the border is
 drawn over them."
   (destructuring-bind (x y width height) (placed-bar-box placed)
     (declare (ignore x y))
@@ -710,7 +713,7 @@ drawn over them."
            (container (bar-subject bar))
            (style (plan-style plan))
            (border (bar-line-colour style))
-           (separator-width (if (opaque-p border) 1 0))
+           (separator-width (if (opaque-p border) (bar-line-width style) 0))
            (entry (bar-entry plan bar))
            (active (if entry
                        (container-entry-active entry)
@@ -816,6 +819,7 @@ draws."
        :picture (append (bar-personal-steps placed plan label-of
                                             (bar-holds-p bar focused))
                         (border-steps width height
+                                      (bar-line-width (plan-style plan))
                                       (bar-line-colour (plan-style plan))
                                       :bottom-p (not follow-bottom-p)
                                       :right-p (not follow-right-p)))

@@ -148,14 +148,14 @@ OFFSETS a non-empty proper list of positive integers, COLOUR an integer."
 ;;; Constructors
 
 (defun checked-border (slot value)
-  "VALUE, given for SLOT, as a border: nil, or a ring at most 1px wide, which a
-MAKE-RING plist stands for."
+  "VALUE, given for SLOT, as a border: nil, or a ring, which a MAKE-RING plist
+stands for."
   (let ((border (if (and value (alexandria:proper-list-p value))
                     (apply #'make-ring value)
                     value)))
-    (if (or (null border) (and (ring-p border) (<= (ring-width border) 1)))
+    (if (or (null border) (ring-p border))
         border
-        (bad-value slot value "nil, or a ring or make-ring plist at most 1 wide"))))
+        (bad-value slot value "nil, or a ring or make-ring plist"))))
 
 (defun make-ring (&key (width 0) (focused 0) (unfocused 0) (reserved-p t))
   "A ring WIDTH pixels wide, coloured FOCUSED or UNFOCUSED (colour
@@ -182,14 +182,15 @@ chrome, and the float values at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
 TAB-* and BAR-* is nil or (fill text) colour designators, the TAB-* pairs for a
 shared tab bar and the BAR-* pairs for a title or folded strip, independent of
-each other; BAR-BORDER is the one colour of the 1px border a bar draws inside
+each other; BAR-BORDER is the one colour of the border a bar draws inside
 its box, over its fill, and wants to read on every face, so it is not a pair;
 TITLE-BARS gives every visible tiled window an ordinary title. SELECTION-* are the selection
 outline's width in pixels and its colour. FLOAT-OFFSET is the two integers a
 new float's box is offset by; FLOAT-MARGIN is how much of a clamped float stays
 inside the area; FLOAT-SHADOW is nil or (offsets colour) for the strips cast
-below a float. INNER-BORDER is nil or the 1px border drawn inside the box a
-window and its bar share, under the bar's own; OUTER-BORDER is nil or the one
+below a float. INNER-BORDER is nil or the border drawn inside the box a
+window and its bar share, under the bar's own,
+which is as wide, or 1px when there is none; OUTER-BORDER is nil or the one
 drawn just outside that box, inside the rings, and one that is not reserved is
 hidden where it would cross another box. Each is a ring or a MAKE-RING plist.
 CONTAINER-BORDER is the colour of a 1px line around each nested container, in
@@ -291,6 +292,11 @@ border: the width of their outermost reserved border when there is no gap, else
 (defun container-border-width (style)
   "How wide a line STYLE draws around each nested container: 1, or 0 for none."
   (if (plusp (ldb (byte 8 0) (style-container-border style))) 1 0))
+
+(defun bar-line-width (style)
+  "How wide a bar's border and tab dividers are under STYLE: as wide as its
+inner border, so that the two line up; 1 when it has none."
+  (max 1 (inner-border-width style)))
 
 (defun bar-line-colour (style)
   "The colour of a bar's border and tab dividers under STYLE: its :bar-border,

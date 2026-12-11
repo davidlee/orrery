@@ -2764,15 +2764,24 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
     (is (null (plan-bars zoomed)))
     (is (null (bar-keys zoomed)))))
 
+(defun bars-hold-border-p (form width)
+  "Whether every tab bar FORM gives a height of its own is hidden or at least as
+high as a border WIDTH wide; a lower one cannot hold the line it shares."
+  (loop for (key value) on (alexandria:flatten form)
+        never (and (eq :bar-height key) (< 0 value width))))
+
 (test bordered-clients-lie-clear-of-bars-and-of-each-other
-  ;; with a 1px inner border, boxes that share a line overlap by it, but no
-  ;; shown client reaches another or a bar, and no reserve is refused
+  ;; boxes that share a border overlap by it, but no shown client reaches
+  ;; another or a bar, and no reserve is refused
   (with-fixed-random-state
-    (let ((checked 0)
-          (border '(:width 1 :focused #xff0000ff :unfocused #x00ff00ff)))
+    (let ((checked 0))
       (for-all ((form (gen-tree-literal :rules '(share-h share-v tabbed accordion)
                                         :allow-empty nil))
-                (area (gen-area)))
+                (area (gen-area))
+                (border (gen-one-element
+                         '(:width 1 :focused #xff0000ff :unfocused #x00ff00ff)
+                         '(:width 4 :focused #xff0000ff :unfocused #x00ff00ff))
+                        (bars-hold-border-p form (getf border :width))))
         (dolist (keys (list '(:inner-gap 0) '(:inner-gap 7)
                             (list :inner-gap 0 :title-bars t)
                             (list :inner-gap 0 :outer-border border)
@@ -2791,5 +2800,5 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
                                          (orrery.model::box-overlap client box))
                                        (append rest bars))
                               collect client))
-                "~S in ~S under ~S" form area keys))))
+                "~S in ~S under ~S, ~S" form area border keys))))
       (is (plusp checked)))))
