@@ -23,8 +23,8 @@ Today `PRESENTED-CELL` is one cell and `CELL-PLAN` one plan. Nine sites outside
 their definitions read them, and every one of them means "the cell this pass is
 for" (research § Thread 2, finding 1). That count covers `src/wm/` only:
 `src/commands/commands.lisp` has about 20 more, which objective 9 audits.
-Composition has to happen **before**
-`ARRANGE`: arrange emits `:propose` dimensions and zoom states per plan, so two
+Composition has to happen before
+`ARRANGE` sends anything: it emits `:propose` dimensions and zoom states per plan, so two
 plans arranged independently contradict each other inside one manage sequence.
 
 DEC-094 already delivers the visibility half: a window with no entry in the
@@ -44,15 +44,14 @@ rule.
    (DEC-258), named by the display and always shown. Membership is the overlay
    list's, what is shown is the display's. No visibility flag, no swap, no pad
    slot (SL-030).
-3. **The composed display plan**, built once before `ARRANGE` and read by
-   `ARRANGE`, `RENDER`, `WM-DESIRED-CHROME`, the `HIT-TILE` callers,
-   `DRAG-LIVE-IN-P` and the raise path. The nine `PRESENTED-CELL` reads are the
-   audit surface and each takes the composed plan (DEC-256): one pure
-   composition over the visible tiers' already-zoomed plans, hiding a lower
-   entry whose window is drawn above it, and keeping each tier's plan because
-   chrome is paired per tier. `PRESENTED-CELL` keeps meaning the cell the coming
-   pass is for and stays what `ARRANGE` evaluates. Zoom is resolved inside a tier
-   before composition, so a maximised window hides its own tier only (DEC-259).
+3. **The display**: a stack of tiers, bottom to top, each a cell with its plan and
+   the windows it holds (DEC-256 as DEC-267 amends it). The topmost tier holding
+   a window owns it, and lower tiers' plans omit it. `ARRANGE`, `RENDER`,
+   `WM-DESIRED-CHROME`, the raise path, strip presses and drags read it. It is
+   composed from the stored plans when read, never stored. `PRESENTED-CELL` keeps
+   meaning the current context's cell. Zoom is resolved inside a tier before
+   composition, for a window that tier owns, so a maximised window hides its own
+   tier only (DEC-259).
 4. **Floats-only presentation** for a non-sequence context (DEC-257). The
    composition withholds the tree, so an overlay draws its floating list and
    nothing else; the tree stays possible for an overlay that later wants one.
@@ -61,23 +60,24 @@ rule.
 5. **Per-tier chrome, stacked** (DEC-260). Chrome is derived once per tier, with
    that tier's own plan and its own cell for a strip press, and concatenated in
    tier order; within a tier the kind order and focus recency stand (DEC-182)
-   and a float keeps its own rings (DEC-242). The interaction outlines keep one
+   and a float keeps its own rings (DEC-242). A tier above one
+   showing a fullscreen window draws no chrome. The interaction outlines keep one
    owner and are raised above every tier, so `RAISE-OPERATIONS` splits into the
    stack and the outlines rather than growing a notion of a tier. Pairing is by
-   construction, which makes ISS-032 impossible rather than fixed, and a press
+   construction, and a press
    on a strip names the cell its tier was drawn from.
-6. **Focus across tiers** (DEC-261). The seat points at the tier that owns the
-   keyboard. A focus action resolves its window to the drawn occurrence through
-   the composed display, raises it in that cell's history and points the seat
-   there; `SEND-FOCUS` and the focus ring read the drawn occurrence;
-   `ENTER-CONTEXT` keeps the focused window across a switch when its pinned
-   occurrence stays drawn; `FOCUSED-WINDOW` and the command readers take the
-   seat's resolved focus. A departure falls back per seat against what is drawn
-   in the active tier, and to the base only when nothing there is drawn
-   (DEC-263). No focus-on-pin anywhere.
+6. **Focus across tiers** (DEC-261). The seat records the cell that has the
+   keyboard. A focus action resolves its window to the topmost shown cell holding
+   it, and ends the seat's gesture when that moves the keyboard to another cell.
+   A window a higher tier holds counts for neither the focus of the cell below nor
+   what its layout opens, and a strip press naming one opens the fold on another.
+   A focused pin keeps the keyboard across a context switch. A departure falls
+   back to the next window the seat remembers in its active cell, then to the base
+   (DEC-263). Only the primary seat is guaranteed a window its layout shows; the
+   rest is IMP-144. No focus-on-pin anywhere.
 7. **`pin` and `unpin` as config commands** over exported primitives
    (`TOGGLE-FLOATING-IN-CONTEXT` then `MOVE-TO-CONTEXT`), prototyped in
-   `~/.config/orrery/init.lisp` (PRD-003). No new transfer verb in `src/`; each
+   `~/.config/orrery/commands.lisp` (PRD-003). No new transfer verb in `src/`; each
    reach into `orrery::` marks a missing extension point (DEC-223).
 8. **Save and restore** (DEC-262). The role joins the facts every context
    carries, so the file keeps one contexts list; the format becomes 3 with no
@@ -88,8 +88,8 @@ rule.
    and lands base focus on the first remembered window actually drawn in the
    base.
 9. **Commands with a pin focused.** The keyboard reaches and leaves the pinned
-   tier (DEC-264): `switch-window` and `focus-last` span every window drawn,
-   `focus-other-layer` cycles tiles, floats, pinned, and one new command toggles
+   tier (DEC-264): `switch-window` and `focus-last` span the windows the
+   seat remembers in both tiers, `focus-other-layer` cycles tiles, floats, pinned, and one new command toggles
    between pin and base. The pinned context never becomes current (DEC-265,
    narrowing DEC-252): sequence operations and `close-context` refuse it, and
    `focus-window` focuses a pin in place. Context-moving commands take the
@@ -116,19 +116,17 @@ tier, with its own chrome above the base context's; a click on it focuses it; a
 workspace switch keeps it; tidy and the workspace list never learn it exists;
 it comes back after a restart; and `unpin` reports which outcome it took.
 Green means: the unit and integration suites, `lint` with zero warnings, and the
-default-perturbation run (POL-002). ISS-032's witness joins the suite; the
-pinned tier is the first case where a float and its chrome must not be separated
-by another float.
+default-perturbation run (POL-002). The headless run the design describes
+passes against a real river.
 
 ## Follow-Ups
 
 - **QUE-016** gains two gaps this slice names and does not solve: floats draw no
   chrome bar at all, and a `[pin]` label for a pinned float group needs a bar
   subject convention.
-- **IMP-122** carries DEC-255: `MOVE-TO-CONTEXT` reports its outcome. It is a
-  prerequisite for objective 7's promised `unpin` outcome report — until it
-  lands the report can only speak for the outcomes DEC-255 already settles.
-- **SL-030** inherits the composed plan, the tier order and the elision rule.
+- **IMP-122** is done: `MOVE-TO-CONTEXT` reports its outcome (DEC-269), which
+  objective 7's `unpin` reads.
+- **SL-030** inherits the display, the tier order and the ownership rule.
 - Still open and pointed at, not solved: IMP-127 (the three toggles), IMP-128
   (zoom), IMP-129 (setters), IMP-033 (rules), IMP-004 (multi-output pads),
-  QUE-015 (the word `tier`), QUE-016's remainder (telling float groups apart).
+  IMP-144 (a second seat's focus), QUE-016's remainder (telling float groups apart).

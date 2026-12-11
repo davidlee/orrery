@@ -10,13 +10,20 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
-concluded = false
+concluded = true
 
 [[review.turn]]
 act = "conclude"
 role = "raiser"
 note = """
 Reviewed the complete seven-section SL-029 design at 1c4189c1, matching the working design, and replayed the earlier findings against the response diff from 3531c8b0. The revised text covers the original single-seat tab activation case, explicit focus after detach-only toggle-floating, the ordinary swap target obscured by a pin, the edited cell's float inputs, absent-role default, independent compositor witnesses, and the IMP-122 entry gate. The protocol supports the render-between-manages guarantee. Fresh source and protocol traces found five major issues: keyboard eligibility under zoom/fullscreen, pin chrome above fullscreen, unremembered switch candidates, plan-based ownership after upper-plan invalidation, and ownership changes during a pending switch. This was design and source verification. No implementation or compositor tests were run.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Ten findings raised over eleven passes, all verified. The five I raised as reviewer B are closed as follows: F-6 the pin group's order and the reach of the two pin commands, settled in Commands with DEC-264's own body checked; F-7 the span family in the first table and take-focus ending a gesture on a cell change, with both key tests; F-8 the client-facing half of a suppressed zoom stated and tested; F-9 the entry anchor reckoned from the most recent uncovered tile, with the previous-window consequence left as a recorded residual; F-10 REQ-038's float-only exception and move-window's recovery path. Nothing else outstanding: no open or contested findings, no unanswered contest.
 """
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
@@ -233,7 +240,7 @@ note = """Settled: a group's first window is its layer's order (tree order for t
 
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A tier change silently reinterprets a live selection and leaves a pending span mode active"
 detail = """
@@ -303,6 +310,21 @@ Accepted; both remaining points are fixed.
 2. The span family now sits in the first table, taking focused-cell. With a pin focused it does nothing, since each of its commands already refuses or changes nothing while a float has the focus.
 Key tests: the root keymap is active after a pin takes the keyboard mid-span; and with a pin focused, span-forward, group-span and set-rule change neither tree nor the run.
 One correction for the record: RV-119 F-3 is a weak test assertion and does not concern leaving a mode.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Accepted; both changes are in the text and both ground out.
+
+1. Focus, Taking the focus: "When that moves the keyboard to another cell, take-focus ends the seat's gesture, a pending switch or a span being selected, as switching context does. So no mode outlives the cell it was begun in." The precedent is real: enter-context already calls end-gesture (src/wm/context.lisp:192-201), and one place is enough because every command that can reach a pin goes through take-focus.
+2. The first table now reads "close-window, move, group, select-parent, start-span and its family". The no-op claim checks out: change-selection returns while a float has the focus (src/commands/commands.lisp:265-273), edit-through-seat-selection likewise (:312-318), start-span guards itself (:609), and each helper takes the cell it is given, so focused-cell routes them at the pin and the float guard does the work.
+3. Both key tests exist: "a pin taking the keyboard while a span is being selected leaves that mode: the root keymap is active, and the next key does what it does there", and the run of base tiles followed by a pin focused, with span-forward, group-span and set-rule changing neither tree nor the run.
+
+Correction accepted, for the record: RV-119 F-3 is a weak-assertion finding about a no-op commit keeping its selection, not about leaving a mode; my citation was wrong, and the substance stands on its own now the rule is written.
+
+One residual, no change asked: the sentence is broader than its mechanism. end-gesture leaves only when seat-gesture is set (src/wm/mode.lisp:36-40), and enter-keymap enters a mode with no gesture (src/commands/commands.lisp:178-181), so such a mode would still outlive the cell. No command in src/ reaches enter-keymap today, only a config keymap can, so say "gesture" in that sentence or widen the rule - the drafter's call.
 """
 
 [[finding]]

@@ -56,7 +56,7 @@ resolves zoom inside a tier, so the pin stays above a maximised base window.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-12 · design reviewing, run revision 65
+fresh-as-of: 2026-12-12 · design reviewing, run revision 67
 
 ### Produced
 
@@ -82,17 +82,17 @@ fresh-as-of: 2026-12-12 · design reviewing, run revision 65
 - Limiting the switcher to windows actually visible. Super+Tab reaches windows
   behind a tab or a zoom today, and choosing one reveals it.
 
+### Further review
+
+None needed before the lock. RV-122 took three rounds from Codex and Deepseek:
+ten findings, all verified, with fewer and narrower ones each round and none that
+changed the architecture. The edits since the last verification are one word in
+*Focus* (the reviewer's own suggestion) and the scope text. What a later pass
+should probe is the code: the display under a failed evaluation, focus as a
+window changes tiers, and chrome under fullscreen against a real river.
+
 ### Open
 
-- Design review: seven sections await the user.
-- IMP-122 is in progress elsewhere, and its landing is an entry criterion. It now
-  delivers only the result of `move-to-context`: `:moved`, `:detached` or
-  `:unchanged`, and nil when refused.
-  User, 2026-12-12: SL-029 takes the refusal of a tile bound for a floats-only
-  context. The design and scope say so as of run revision 57.
-- RV-122: ten findings, nine verified; F-7 is answered and awaits the raiser.
-  IMP-144 holds
-  the second-seat remainder.
-- Scope still to reconcile with the design at `review.scope`: it names `init.lisp`
-  for `pin` and `unpin` where the design says `commands.lisp`, and describes the
-  joined plan DEC-267 replaced.
+- Design lock: the user has yet to accept the seven sections.
+- QUE-015's answer counts a context's own floats as a tier; the design's base tier
+  holds tiles and floats together. Settle before PRD-002's glossary takes the word.

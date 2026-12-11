@@ -441,7 +441,7 @@ where the window is drawn. A window no shown cell holds changes nothing.
 
 When that moves the keyboard to another cell, `take-focus` ends the seat's
 gesture, a pending switch or a span being selected, as switching context does. So
-no mode outlives the cell it was begun in.
+neither outlives the cell it was begun in.
 
 `showing-cell` asks which cell *holds* a window, so it also finds one its layout is
 hiding: a folded window, or one behind a zoom. That is wanted, because focusing
