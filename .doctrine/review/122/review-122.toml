@@ -24,7 +24,7 @@ ref   = "SL-029"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Focus selection can still target a window the composed display hides"
 detail = "Replay against 1c4189c1. Filtering covered entries fixes the original single-seat tab example, but design §4 lines 386–402 still concludes that matching the history filter makes keyboard focus visible. PLAN-INPUTS uses the primary seat's history (src/wm/wm.lisp:504). Let the primary seat focus and maximise pin P1, while a second seat remembers P2 as its active pin. SHOW-ZOOM hides P2 in that tier (src/model/plan.lisp:1205), yet P2 is not covered by a higher tier, remains its seat's history head and prevents the fallback at design lines 418–427. No departure is needed to trigger this mismatch. The same structural rule is insufficient for a pin behind a base fullscreen window. DEC-263 requires fallback against what is drawn and §§4/7 promise a shown keyboard target. Keep membership-based resolution for explicit requests that can reveal a target, and specify final per-seat eligibility against the effective display, including compositor fullscreen. State how visibility-only loss repairs the active cell without later reviving a stale pin. Add a two-seat zoom witness."
@@ -60,6 +60,13 @@ disposition = "fix-now"
 route = "review"
 response = """
 Agreed on the remaining point. The design now makes the failed evaluation an explicit exception: the cell draws nothing for that pass and the keyboard stays on its window. That is what the one shown cell does today, and it restores itself when evaluation next succeeds. The Focus section states it, its key test and the generated invariant except it, and the failed-evaluation test in the Display section asserts the keyboard stays on the pin.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified against ac2a2130. Replayed the focused pin W with a failed pinned-cell evaluation. Section 3 still draws W in neither tier, preserving live ownership, and section 4 now explicitly preserves its keyboard focus for that frame. The failed-evaluation test asserts both outcomes. The section 4 test and section 7 generated invariant scope the drawn-focus guarantee to successful evaluation of the active tier. The primary-seat scope change and DEC-259 fullscreen exception remain explicit. Design and source verification only.
 """
 
 [[finding]]
@@ -184,7 +191,7 @@ note = "Verified at design §4. In the original case the base occurrence remains
 
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The pin group has no defined order, and toggle-pinned-focus reopens the rule F-3 narrowed"
 detail = """
@@ -219,6 +226,11 @@ response = """
 Correct that the order was unstated and that only-a-second-seat was wrong; Codex said the same when verifying F-3. Commands section now says: a group's first window is the first in its layer's order, tree order for tiles and floating-list order for floats and pins, as layer-windows gives today; focus-other-layer goes from the pins back to the tiles; covered windows are skipped. An unremembered pin is reachable by focus-other-layer and toggle-pinned-focus, and not by the switcher or focus-last. DEC-264 needs no further amendment: its body already has focus-other-layer reach a pin the seat has never focused, and the F-3 narrowing covered only the other two. Key tests added for two unremembered pins and for the round trip.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Settled: a group's first window is its layer's order (tree order for tiles, floating-list order for floats and pins), focus-other-layer goes from the pins back to the tiles, both commands reach an unremembered pin, and the switcher and focus-last keep to history. I checked DEC-264's body: "focus-other-layer cycles tiles, then floats, then pinned, so it reaches a pin the seat has never focused" is original text, so the F-3 narrowing covered only the switcher and focus-last, as the response says. Key tests for two unremembered pins and the round trip are present."""
+
 [[finding]]
 id = "F-7"
 status = "answered"
@@ -238,14 +250,14 @@ The mode is the sharper half. SL-028's own round established that a mode must be
 
 Please state the rule for the selection and its mode across a tier change — cancel on any change of `focused-cell`, or keep the selection tied to its own tree and reserve `focused-cell` for commands that have no selection — and say that the pinned cell is never the target of a tree edit, with the shared empty tree named as read-only. Add key tests: a span in the base then a pin focused then the commit key; `close-window` with the root selected and a pin focused; and the active keymap after the tier change.
 """
-disposition = "aligned"
+disposition = "fix-now"
 route = "review"
 response = """
-Contested on the mechanism, clarified in the text.
-- A selection does not survive the focus change. selection-applies-p compares the focus, the tree and the stored history, and a focus change replaces all that matters, so it is void both on the pin and back in the base. close-window then closing the pin is the wanted result, the same as moving from a tile to a float today.
-- No command can write the pinned tree through the selection. edit-through-seat-selection and change-selection both return at once while a float has the focus, which covers move, group, select-parent, set-rule on the selection, rotate and unwrap. Nor is the constant empty tree involved: it is only an input to evaluation, and commands read the cell's own tree.
-- The span mode staying up after a focus move that does not end the gesture is what happens today between a tile and a float of one cell. Pins add no new case; group-span changes nothing and leaves the mode.
-Commands section, The rule, now states the first two, and a key test covers a run in the base followed by a pin taking the focus.
+Accepted; both remaining points are fixed.
+1. Mode. When a focus action moves the keyboard to another cell, take-focus ends the seat's gesture. That is the rule enter-context already applies when the current cell changes, so it is one place and covers every command that can reach a pin, toggle-pinned-focus and focus-other-layer included. Focus section, Taking the focus. A focus move within one cell, tile to float, is left as it is today.
+2. The span family now sits in the first table, taking focused-cell. With a pin focused it does nothing, since each of its commands already refuses or changes nothing while a float has the focus.
+Key tests: the root keymap is active after a pin takes the keyboard mid-span; and with a pin focused, span-forward, group-span and set-rule change neither tree nor the run.
+One correction for the record: RV-119 F-3 is a weak test assertion and does not concern leaving a mode.
 """
 
 [[finding.turn]]
@@ -265,9 +277,37 @@ Contested on the mechanism, clarified in the text.
 Commands section, The rule, now states the first two, and a key test covers a run in the base followed by a pin taking the focus.
 """
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Accepted in part; the mode half is not answered.
+
+The selection half is fixed and I accept it: "A selection belongs to the focus it was made under" plus "Every command that edits the selection's tree does nothing while a float has the focus" is the rule I asked for, and the added test pins it. Two things still are not covered.
+
+1. **The rule is about the selection, not the mode, and nothing in the code ends a mode on a focus change.** `start-span` enters `:selecting` (src/commands/commands.lisp:608-618) and `seat-selecting-p` reads the gesture (src/wm/seat.lisp:68-70). `take-focus` does not end a gesture (src/wm/seat.lisp:105-108); only `user-focus` does (:111-114). The design describes the new commands in terms of `take-focus` ("`take-focus` and `user-focus` lose their cell argument"), so `toggle-pinned-focus` and `focus-other-layer` move the keyboard to a pin with the span still up — the exact defect SL-028's RV-119 F-3 fixed, reproduced across tiers. `outlined-items` also outlines because `seat-selecting-p` is true, not because a selection applies (src/wm/wm.lisp:633-644), so the stray mode is visible.
+
+2. **The span family is not in the first table, so it keeps reading `presented-cell`.** `span-forward`, `span-backward` (src/commands/commands.lisp:620-626), `group-span` (:633-650) and the readers behind them, `selected-run` and `selected-run-windows` (:38-45), all pass `presented-cell`; the table's examples are `close-window`, `move`, `group`, `select-parent`. With a pin focused and a span up, the arrows extend the base's run and a rule key groups base tiles, silently, while the keyboard shows a pin. I cannot tell from the design whether that is the intent, and the added test does not ask: it asserts `group-span` and `set-rule` change neither cell's tree, not which run the arrows move or which keymap is active.
+
+Please settle it one way: either the first table gains the span family, taking `focused-cell`, and the design says what a span can do when the keyboard is on a pin (nothing, since a pin has no tree, in which case the mode should be left rather than left standing); or it says plainly that the span family keeps `presented-cell`, so a span in a cell that no longer has the keyboard goes on editing that cell. Either way add the test SL-028's F-3 asked for — the active keymap after the keyboard changes tier, and what the next arrow or rule key does.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted; both remaining points are fixed.
+1. Mode. When a focus action moves the keyboard to another cell, take-focus ends the seat's gesture. That is the rule enter-context already applies when the current cell changes, so it is one place and covers every command that can reach a pin, toggle-pinned-focus and focus-other-layer included. Focus section, Taking the focus. A focus move within one cell, tile to float, is left as it is today.
+2. The span family now sits in the first table, taking focused-cell. With a pin focused it does nothing, since each of its commands already refuses or changes nothing while a float has the focus.
+Key tests: the root keymap is active after a pin takes the keyboard mid-span; and with a pin focused, span-forward, group-span and set-rule change neither tree nor the run.
+One correction for the record: RV-119 F-3 is a weak test assertion and does not concern leaving a mode.
+"""
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A suppressed zoom informs the client it was unmaximised, and informs it again on unpin"
 detail = """
@@ -298,9 +338,14 @@ response = """
 Contested on the mechanism: the base proposes nothing, because composition omits its entry for a window the pin owns. The pinned occurrence is what informs the client, and telling it the zoom it is drawn in is the rule today. A window drawn as a small float is not maximised and should be told so. The case is narrow: pin moves the window, and a move carries the marks, so only a window still held by the base can differ. The Display section, Zoom, now states this as accepted, and the key test asserts what the client is told.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = 'Accepted: the design now states the client-facing half ("The client is told the zoom it is drawn in, as today", the base sends nothing for a window it does not own, the pinned occurrence decides) and the key test asserts the client is told once of each change. The fullscreen case follows from the same sentence: :exit-fullscreen on pin, the transition back on unpin.'
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The covered focus filter silently changes where a moved window lands among children"
 detail = """
@@ -331,9 +376,14 @@ response = """
 Correct that it was unstated; it is intended. The anchor becomes the most recent tile that is not covered, the one with the base's focus, where a user would expect the window to land. The Focus section now says so where the filter is introduced, and a key test covers placement.
 """
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Accepted: "A window entering the context is placed by the same list, so its place is reckoned from the most recent tile that is not covered" plus the key test (with the most recent tile pinned, a new window is placed beside the most recent tile that is not) settles the placement half. Residual worth a line in the impact table rather than a change: the filter also shortens what previous-window answers (src/wm/seat.lisp:93-95), whose readers are focus-last and swap-last (src/commands/commands.lisp:157-176). focus-last moves to the switcher's two-tier list, as the Focus section says, so swap-last is left as the only reader and its anchor becomes the most recent uncovered window - consistent with the keyboard never landing on a covered window, but a named change to previous-window's meaning."""
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "A tile in the pinned cell is unreachable, and REQ-038 no longer holds for that cell"
 detail = """
@@ -369,6 +419,11 @@ response = """
 REQ-038: correct. The design now names a tile in the pinned cell as the exception, and the requirement joins the list to amend at reconcile.
 Reachability: contested. move-window takes the window, destination and source explicitly, and nothing refuses a tile leaving the pinned context, so it has an exit; the Save and restore section now says so. showing-cell does not answer the pinned cell for it either, since there holding means floating. DEC-257 and DEC-262 already settle that restore warns and keeps the tile, and section 2's refusals leave only a hand-edited file as the cause.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted: REQ-038 is now stated as an exception for a cell that draws only floats (Floats only, and the governance row), and there is a recovery path - move-window takes window, destination and source as optional arguments (src/commands/commands.lisp:754-761), so a held tile can be taken out of the pinned cell by the report's window name without a focus. The generated invariant that the pinned cell's tree holds no window keeps the case rare in practice."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

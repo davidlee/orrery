@@ -20,7 +20,7 @@ Today one context is drawn at a time, so orrery evaluates one plan (the value
 that says where each window goes) and everything reads that plan. From now on
 two are drawn, one above the other. This design calls each level a **tier**:
 the **base tier** is the current context, and the **pinned tier** lies over it.
-The word is provisional (`QUE-015` holds the naming question).
+The word is settled by `QUE-015`.
 
 ```mermaid
 flowchart TB
@@ -439,6 +439,10 @@ that is not covered. The saved history is not filtered, so unpinning brings the 
 resolve the cell themselves with `showing-cell`, so a focus action always lands
 where the window is drawn. A window no shown cell holds changes nothing.
 
+When that moves the keyboard to another cell, `take-focus` ends the seat's
+gesture, a pending switch or a span being selected, as switching context does. So
+no mode outlives the cell it was begun in.
+
 `showing-cell` asks which cell *holds* a window, so it also finds one its layout is
 hiding: a folded window, or one behind a zoom. That is wanted, because focusing
 such a window is what reveals it.
@@ -497,6 +501,8 @@ tiles in a tree, keeps reading one cell.
 - a focused pin keeps the keyboard across a context switch; an unfocused pin does
   not take it
 - pinning the focused window leaves the keyboard in the base
+- a pin taking the keyboard while a span is being selected leaves that mode: the
+  root keymap is active, and the next key does what it does there
 - closing a focused pin focuses the next pin the seat remembers, then the base
 - after the last remembered pin goes, pinning another window does not move the
   keyboard
@@ -527,7 +533,7 @@ things:
 
 | the command acts on | it takes | examples |
 |---|---|---|
-| the focus or the selection | `focused-cell`, new: the second value of `keyboard-focus` | `close-window`, `move`, `group`, `select-parent` |
+| the focus or the selection | `focused-cell`, new: the second value of `keyboard-focus` | `close-window`, `move`, `group`, `select-parent`, `start-span` and its family |
 | a window | `showing-cell`, as today | `toggle-maximized`, `grow-left`, `focus-right` |
 | the current context's layout | `presented-cell`, as today | `set-rule :root`, `cycle-root-rule` |
 
@@ -613,7 +619,8 @@ They need `pinned-context`, `move-to-context`, `toggle-floating-in-context` and
   `toggle-pinned-focus` each go to the first in the floating list
 - `toggle-pinned-focus` goes to a pin never focused, and comes back
 - with a run of base tiles selected and then a pin focused, `close-window` closes
-  the pin alone, and `group-span` and `set-rule` change neither cell's tree
+  the pin alone, and `span-forward`, `group-span` and `set-rule` change neither
+  cell's tree nor the run
 - `focus-window` on a pinned window leaves the current context current
 - each command in the third table has its stated effect; `toggle-floating` has it
   whether the current context held the window as a tile, as a float or not at all,
@@ -763,6 +770,7 @@ note in `src/packages.lisp` that lists such changes gains a line.
 | `DEC-252` | `DEC-265` narrows which operations accept an overlay |
 | `DEC-256` | `DEC-267` amends it |
 | `PRD-001` | pinned windows join its list of how a window stays reachable |
+| `PRD-002` | its glossary gains *tier* (`QUE-015`) |
 | `SPEC-001` | its account of cells and focus assumes one shown cell |
 | `REQ-038` | a context that draws only floats has plan entries for its floats only |
 | `CHR-032` | closed by the audit in *Commands* |
