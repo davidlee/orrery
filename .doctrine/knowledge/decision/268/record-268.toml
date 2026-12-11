@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 268
+slug = "toggle-floating-unpins-into-the-current-context"
+title = "toggle-floating on a pinned window unpins it into the current context as a tile"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A pinned window always floats; so toggle-floating had no outcome there. The draft refused it; IMP-114 had left it to be tried in the config."
+choice = "With a pin focused toggle-floating moves the window to the current context as a tile."
+alternatives = ["refuse with a message"]
+rationale = "The user's ruling."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-12"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

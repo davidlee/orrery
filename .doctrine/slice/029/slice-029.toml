@@ -17,17 +17,17 @@ note = "seam: non-sequence contexts, composed display plan, floats-only evaluati
 
 [[selector]]
 selector = "src/model/plan.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
 
 [[selector]]
 selector = "src/model/chrome.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
 
 [[selector]]
 selector = "src/model/restart-state.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
 
 [[selector]]
@@ -37,8 +37,60 @@ note = "seam: non-sequence contexts, composed display plan, floats-only evaluati
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
 note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
+
+[[selector]]
+selector = "src/model/display.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/mode.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/cell.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/restore.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/commands/queries.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
 
 [[relation]]
 label = "fulfils"

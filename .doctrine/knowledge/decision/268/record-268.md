@@ -1,0 +1,1 @@
+The user ruled on 2026-12-12: "toggle-floating should pin to the current context", answering whether it should be refused or should unpin the window into the current context as a tile. Read as the second.

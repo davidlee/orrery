@@ -16,7 +16,7 @@ this slice is its seam plus its first tier. DEC-252 (where a non-sequence
 context is stored), DEC-253 (focus is per window), DEC-254 (own floats and
 overlay floats shown together, which only bites in SL-030) and DEC-255
 (`move-to-context` stays detach-only and says so) fixed the model before the
-design. The design inquiry then settled the mechanism in DEC-256 to DEC-266, so
+design. The design inquiry then settled the mechanism in DEC-256 to DEC-268, so
 the objectives below state decisions rather than choices.
 
 Today `PRESENTED-CELL` is one cell and `CELL-PLAN` one plan. Nine sites outside
@@ -93,7 +93,8 @@ rule.
    between pin and base. The pinned context never becomes current (DEC-265,
    narrowing DEC-252): sequence operations and `close-context` refuse it, and
    `focus-window` focuses a pin in place. Context-moving commands take the
-   context that shows the focused window as their source (DEC-266). CHR-032's
+   context that shows the focused window as their source (DEC-266), and
+   `toggle-floating` unpins into the current context as a tile (DEC-268). CHR-032's
    re-audit of the command sites, and the tests it lists, land here.
 
 ## Non-Goals
@@ -103,8 +104,6 @@ rule.
 - Zoom above the tiers. IMP-128 keeps the fullscreen half and the polish: a
   maximised window hides its own tier only (DEC-259), while a fullscreen window
   still covers the pin because that is river's request.
-- `toggle-floating` run on an overlay window. IMP-114's alternative (move it
-  into the current context's tree) is to be tried in the config first.
 - Window rules for pinning by app id. IMP-033.
 - Multiple outputs (IMP-004), tiled composition (IDE-024), floating containers
   (IMP-093), promoting the config commands into `src/`.
@@ -123,8 +122,6 @@ by another float.
 
 ## Follow-Ups
 
-- **ISS-032** is subsumed by objective 5's construction; close it when that
-  objective lands.
 - **QUE-016** gains two gaps this slice names and does not solve: floats draw no
   chrome bar at all, and a `[pin]` label for a pinned float group needs a bar
   subject convention.

@@ -69,7 +69,7 @@ took, and refuse a tiled window bound for a context that draws only floats.
 | `STD-001` to `STD-003` | tests supply their own config, state behaviour, and share fixtures |
 
 The decisions made for this slice are `DEC-252`, `DEC-253`, `DEC-255` and
-`DEC-256` to `DEC-267`. Each section cites the ones it carries out.
+`DEC-256` to `DEC-268`. Each section cites the ones it carries out.
 
 <!-- doctrine:section sec-02 -->
 ## Contexts outside the sequence
@@ -455,7 +455,7 @@ tiles in a tree, keeps reading one cell.
 <!-- doctrine:section sec-05 -->
 ## Commands
 
-This section carries out `DEC-264` and `DEC-266`, and does the audit `CHR-032`
+This section carries out `DEC-264`, `DEC-266` and `DEC-268`, and does the audit `CHR-032`
 asks for: which cell each command means, now that there are two.
 
 ### The rule
@@ -481,7 +481,7 @@ would close a base window while the keyboard is in a pin.
 | `focus-other-layer` | goes round the base's tiles, the base's floats, then the pins, skipping an empty group and a covered window; picks the group's most recent window, else its first |
 | `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the first; nothing when there is nothing to go to |
 | `focus-left` and its family, `focus-next`, `focus-previous` | stay in the focused window's layer, as today |
-| `focus-window`, `raise-or-run` | focus a shown window where it is; otherwise enter a context that holds it, as today |
+| `focus-window`, `raise-or-run` | focus a shown window where it is; otherwise enter the context of the sequence that holds it, as today; refused when only the pinned context does |
 
 The new command ships unbound. The choice of group in `focus-other-layer` is a
 pure function in `src/model/`, over the groups, the history and the focused
@@ -499,11 +499,14 @@ that shows it, where today they take the current one:
 | `attach-to-next-context`, `attach-to-previous-context` | adds it there too, as a tile; it stays pinned |
 | `move-window`, no arguments | unpins it into the current context |
 | `detach-window`, no arguments | unpins it, with today's warning if no context holds it then |
-| `toggle-floating` | refused: a pinned window always floats |
+| `toggle-floating` | unpins it into the current context as a tile, and it keeps the focus |
 
-Next and previous are counted from the current context. `toggle-floating` names
-the showing context for the same reason as the rest: a window both pinned and in
-the current context would otherwise be floated in the base, out of sight.
+Next and previous are counted from the current context.
+
+`toggle-floating` is `move-to-context` followed by tiling: if the window floats
+in the current context once it is there, it is tiled. That gives one result in
+every case, including the one where the current context already held the window.
+Pressing the key again floats it there, and does not pin it again.
 
 ### `pin` and `unpin`
 
@@ -527,7 +530,155 @@ They need `pinned-context`, `move-to-context`, `toggle-floating-in-context` and
 - `focus-other-layer` goes round three groups, and skips an empty one
 - `toggle-pinned-focus` goes to a pin never focused, and comes back
 - `focus-window` on a pinned window leaves the current context current
-- each command in the third table has its stated effect
+- each command in the third table has its stated effect; `toggle-floating` has it
+  whether the current context held the window as a tile, as a float or not at all
 - resizing a pinned window by key writes its box, the positive path `CHR-032`
   found untested
+
+<!-- doctrine:section sec-06 -->
+## Save and restore
+
+This section carries out `DEC-262`.
+
+### The file
+
+Each context in the saved state gains one field, its role. The file keeps a single
+list of contexts, the sequence first and then the overlays:
+
+```lisp
+(:id "kx2b9q" :role :pinned :ordinal 0 :name nil :policy nil :visited nil
+ :tree (...) :floating ((...)))
+```
+
+The format number goes from 2 to 3. A file in format 2 is reported and discarded,
+so the first start after this slice begins fresh (`DEC-194`). No migration is
+written.
+
+The field is required, as every field of a saved context is. `DEC-262` also has an
+absent role read as `:sequence`, but no file could show the difference: format 2
+is discarded before its contexts are read, and format 3 always writes the role.
+
+### Reading it back
+
+Two faults matter here, and they are treated differently:
+
+| fault | example | what happens |
+|---|---|---|
+| the file is malformed | a role that is not a keyword; two sequence contexts with one ordinal | the file is refused, as today |
+| the file is sound but cannot be honoured as written | a second pinned context; a role this version does not know | repaired and reported; no window is lost |
+
+Ordinals are checked among sequence contexts only, since an overlay has no place in
+the sequence. Ids and names stay unique across the whole file.
+
+The repair is a pure function in `src/model/restart-state.lisp`:
+
+```lisp
+(defun partitioned-contexts (contexts)
+  "CONTEXTS, saved-contexts in file order, split by role: (values sequence
+overlays notes). The first of role :PINNED is the one overlay kept. A later one,
+or one of a role not known here, joins the end of the sequence with a fresh
+ordinal. NOTES says so for each, naming its id.")
+```
+
+The current context is the first of the sequence. The file lists genuine sequence
+contexts in most-recently-used order and demoted ones join the end, so that is the
+context the user was in.
+
+Two gaps are filled while the contexts are built, before anything is installed: a
+file with no sequence context gets a blank one, and a file with no pinned context
+gets an empty one. If the pinned context holds tiles, restore reports it and names
+the windows. They stay there, hidden, and the report is how the user learns of
+them.
+
+### Focus after a restart
+
+The seat's `active-cell` is not saved, so the keyboard starts in the base tier. The
+saved history is restored whole, pins included, and `seat-focus` already skips a
+window that is drawn as a pin. So the keyboard goes to the first remembered window
+that the base really draws, or to none. Restore needs no rule of its own.
+
+### Key tests
+
+Pure:
+
+- a role survives being written and read
+- two pinned contexts, and an unknown role, are repaired as above, with a note each
+- an overlay's ordinal may repeat a sequence ordinal; two sequence contexts' may not
+
+With a WM:
+
+- a pinned window is pinned after a restore, in its box
+- the keyboard starts in the base, even when the saved focus was a pin or a window
+  that is also pinned
+- a file with only a pinned context restores to a blank current context
+- a format 2 file is reported and starts fresh
+
+<!-- doctrine:section sec-07 -->
+## Verification and impact
+
+### How this is tested
+
+Most of the behaviour is a decision, and is tested as a pure function: composition,
+the raise order, the choice of group, and the repair of a saved file. Focus and
+commands need a WM but no compositor, and use the existing test WM. Each section
+above lists its own tests.
+
+Two kinds of test reach further.
+
+**Generated runs.** `t/properties.lisp` already drives a test WM through random
+commands and checks invariants after each. It gains steps that float, pin and
+unpin a window, which also closes `CHR-032`'s gap that no generated run ever has a
+float. New invariants:
+
+- each window is proposed a size at most once per pass
+- each live window is either shown by one tier or hidden
+- the keyboard is never on a window no tier draws
+- the pinned context is never in the sequence
+- the pinned cell's tree holds no window
+
+**One headless run.** Against a real river: pin a window, switch context, and check
+that the pin is still shown and still has the keyboard. It is the one test that
+proves river accepts what two tiers send it.
+
+The existing 50 ms bound on a context switch (`REQ-023`) is checked as it is today.
+The second evaluation covers only a handful of floats.
+
+### Code
+
+| path | change |
+|---|---|
+| `src/model/display.lisp`, new | the tier, composition, the display's render operations |
+| `src/model/plan.lisp` | a plan less some windows; `show-zoom` leaves alone a window a higher tier owns |
+| `src/model/chrome.lisp` | `raise-operations` split into the stack and the outlines |
+| `src/model/tree.lisp` | `other-layer-window` replaced by the choice among groups |
+| `src/model/restart-state.lisp` | the role, format 3, the repair |
+| `src/wm/context.lisp` | roles, overlays, the two checks, `shown-cells`, `showing-cell`, refusing a tile |
+| `src/wm/seat.lisp`, `src/wm/mode.lisp` | `active-cell`, `keyboard-focus`, resolving in `take-focus`, committing a switch across cells |
+| `src/wm/cell.lisp` | the tree becomes an argument of evaluation |
+| `src/wm/wm.lisp` | `plan-inputs`, `arrange`, `render`, chrome by tier |
+| `src/wm/drag.lisp` | a drag's site is found among the tiers |
+| `src/wm/restore.lisp` | building and saving overlays |
+| `src/commands/commands.lisp`, `src/commands/queries.lisp` | `focused-cell` and the showing context; `toggle-pinned-focus` |
+| `src/packages.lisp`, `orrery.asd` | exports, and the new file |
+| `~/.config/orrery/commands.lisp` | the `plan-inputs` wrapper; `pin` and `unpin` |
+
+Structs change layout, so a running image cannot be reloaded across this slice. The
+note in `src/packages.lisp` that lists such changes gains a line.
+
+### Governance
+
+| record | what changes at reconcile |
+|---|---|
+| `DEC-115` | "a click focuses its window in the current cell" becomes "in the cell that shows it" |
+| `DEC-252` | `DEC-265` narrows which operations accept an overlay |
+| `DEC-256` | `DEC-267` amends it |
+| `PRD-001` | pinned windows join its list of how a window stays reachable |
+| `SPEC-001` | its account of cells and focus assumes one shown cell |
+| `CHR-032` | closed by the audit in *Commands* |
+
+### Assumptions
+
+- `IMP-122` has landed first. Without it `unpin` cannot say what it did, and a tile
+  moved to the pinned context vanishes.
+- One output, as everywhere in orrery until `IMP-004`.
 
