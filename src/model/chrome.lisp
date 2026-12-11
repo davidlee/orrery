@@ -77,6 +77,10 @@ parent title and a nested tab bar live and die apart (DEC-232)."
   "The key of the strip at EDGE of the border of the container with ID."
   (list :container id edge))
 
+(defun bar-frame-key (bar-key edge)
+  "The key of the strip at EDGE of the frame of the bar keyed BAR-KEY."
+  (list :frame bar-key edge))
+
 (defun swap-key (role edge)
   "The key of a swap outline's strip on EDGE, one of :top :bottom :left
 :right; ROLE is :grabbed or :target."
@@ -341,12 +345,14 @@ when supplied, less the boxes CUTS. All boxes use strip coordinates."
 
 (defun window-ring-strips (window item style focused-p bar-edge &key
                                                        protect-box
-                                                       inner-cuts outer-cuts)
+                                                       inner-cuts outer-cuts
+                                                       (key #'ring-key))
   "The screen strips framing WINDOW's shown ITEM, its box: the inner border 1px
 inside it, the rings outside it. When BAR-EDGE is set the top strip gives way
 to a containing bar. PROTECT-BOX, the focused item's, takes no paint.
 INNER-CUTS, boxes, are cut from the inner border: the bars, which lie over it.
-OUTER-CUTS are cut from an unreserved outer border: the other items.
+OUTER-CUTS are cut from an unreserved outer border: the other items. Each
+strip is keyed (funcall KEY WINDOW edge).
 
 The inner border is the first band of a frame inset by its width, so the rings
 lie that much further out from the frame."
@@ -379,7 +385,7 @@ lie that much further out from the frame."
                                             collect (local-box cut x y))))
                        (outer-band-p (band) (= inset (first band))))
                   (make-chrome-item
-                   :key (ring-key window edge)
+                   :key (funcall key window edge)
                    :origin (list :screen x y)
                    :width width :height height
                    :picture (append
@@ -509,6 +515,30 @@ bar lies over a tile's inner border."
                                                   when (and (not (eq other window))
                                                             (tiled-p other))
                                                     collect (rect-box box)))))))))
+
+(defun bar-frames (plan focused bars)
+  "The outer border around the box of each of BARS that frames no window of its
+own: a tab bar, title or folded strip of a container of PLAN. Its rings and
+inner border are left to the windows inside."
+  (let* ((style (plan-style plan))
+         (items (and style (plan-item-frames plan bars)))
+         (bare (and style (style-with style :rings '() :inner-border nil)))
+         (covers (append (mapcar #'placed-bar-box bars)
+                         (loop for (window rect) in items
+                               when (eq :tiled (plan-layer plan window))
+                                 collect (rect-box rect)))))
+    (when (and style (style-outer-border style))
+      (loop for placed in (set-difference bars (mapcar #'third items))
+            for bar = (placed-bar-bar placed)
+            for subject = (bar-subject bar)
+            for box = (bar-bounds bar)
+            append (window-ring-strips
+                    (bar-item-key bar) box bare (bar-holds-p bar focused)
+                    (giving-way-edge subject (rect-y box)
+                                     (remove placed bars)
+                                     (seam-overlap style))
+                    :outer-cuts covers
+                    :key #'bar-frame-key)))))
 
 ;;; Shadows. A window casts a shadow down and to the right, so that it reads as
 ;;; lying above what is beneath it: a float above the tiles even when its rings
@@ -939,6 +969,7 @@ FOCUSED is the focused window or nil. CELL, the cell PLAN is of, opaque here,
 lets a folded strip take a press; without it no bar does."
   (let ((bars (placed-bars plan)))
     (append (container-borders plan)
+            (bar-frames plan focused bars)
             (ring-strips plan focused bars)
             (shadow-strips plan size-of bars)
             (bar-items plan label-of focused bars cell)
@@ -982,7 +1013,7 @@ neighbouring bars."
                          (placement-visible-p placed)
                          (eq :tiled (plan-layer plan focused)))
                 (list (list :top focused)))
-              (raised '(:container))
+              (raised '(:container :frame))
               (raised '(:ring)
                       (lambda (key)
                         (and (not (eq focused (chrome-key-window key)))

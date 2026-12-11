@@ -2967,6 +2967,24 @@ chrome paints."
                 (apply #'row-colours plan nil 300
                        (loop for x from 5 to 995 collect x))))))
 
+(test an-outer-border-wraps-every-nested-tab-bar
+  ;; three rows of tabs: the box of each bar's container starts at column 5 and
+  ;; ends at 995, and the topmost bar at row 5; the border runs the group's
+  ;; whole height, in the focused colour where the bar's container holds focus
+  (let ((plan (bordered-plan '(tabbed () (tabbed () (tabbed () a b) c) d)
+                             (bordered-style
+                              :padding '(5 5 5 5)
+                              :outer-border (list :width 1 :reserved-p nil
+                                                  :focused *inner-focused*
+                                                  :unfocused *outer-unfocused*)))))
+    (loop for (focused colour) in (list (list 'a *inner-focused*)
+                                        (list nil *outer-unfocused*))
+          do (is (equal (list colour) (row-colours plan focused 4 300)) "the top")
+             (dolist (row '(5 10 30 50 300))
+               (is (equal (list nil colour colour nil)
+                          (row-colours plan focused row 3 4 996 997))
+                   "row ~D" row)))))
+
 (test a-reserved-outer-border-is-one-shared-line-between-abutting-windows
   (let* ((plan (bordered-plan '(share-h () a b)
                               (bordered-style
