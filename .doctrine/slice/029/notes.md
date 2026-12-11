@@ -85,4 +85,10 @@ fresh-as-of: 2026-12-12 · design reviewing, run revision 55
 ### Open
 
 - Design review: seven sections await the user; RV-122 is the review pass.
-- IMP-122 is started elsewhere; its landing is an entry criterion.
+- IMP-122 is in progress elsewhere, and its landing is an entry criterion. It now
+  delivers only the result of `move-to-context`: `:moved`, `:detached` or
+  `:unchanged`, and nil when refused. User, 2026-12-12: SL-029 takes the refusal
+  of a tile bound for a floats-only context. To be written into the design once
+  the Codex review of RV-122 clears: the opening section's *Out of scope*, the
+  `move-to-context` row of *Operations that place a tile*, and *Assumptions*;
+  then objective 4 and the IMP-122 follow-up in the slice's scope.
