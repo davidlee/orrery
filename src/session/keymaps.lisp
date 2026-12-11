@@ -13,10 +13,7 @@ signals a TYPE-ERROR and leaves NAME as it was."
            (let ((new (funcall function (symbol-value name))))
              (check-type new keymap)
              (setf (symbol-value name) new))))
-    ;; NOT-RUNNING means the WM thread will never run UPDATE, so it is safe
-    ;; to run here.
-    (handler-case (call-in-wm #'update)
-      (not-running () (update)))))
+    (call-in-wm-if-running #'update)))
 
 (defun warn-unresolved-target (target)
   "Warn when TARGET is a symbol naming neither a command nor a keymap: the
@@ -44,6 +41,16 @@ parsed as for BIND."
   (let ((key (parse-key key)))
     (update-keymap keymap (lambda (old) (keymap-unbind old key)))))
 
+(eval-when (:compile-toplevel :load-toplevel :execute)
+  (defun key-bindings (binding)
+    "BINDING, a (KEY... TARGET) form of DEFKEYMAP, as one (KEY TARGET) per key."
+    (let ((keys (butlast binding))
+          (target (first (last binding))))
+      (unless (and keys (or (null (rest keys)) (every #'stringp keys)))
+        (error "defkeymap: ~S is not (KEY TARGET), nor (KEY... TARGET) with ~
+every KEY a string." binding))
+      (mapcar (lambda (key) (list key target)) keys))))
+
 (defmacro defkeymap (name &body bindings)
   "Define the keymap variable NAME, and set it to exactly BINDINGS. Return NAME.
 
@@ -53,7 +60,8 @@ options (see KEYMAP). EXIT is parsed with PARSE-EXIT-RULE (default :one-shot): a
 CANCEL and EAT are evaluated (default true).
 
 Each binding is (KEY TARGET). KEY is evaluated: a key or a string such as
-\"Super+Return\" (see PARSE-KEY for the syntax). TARGET is a symbol, taken
+\"Super+Return\" (see PARSE-KEY for the syntax). Several keys may share a target,
+\(KEY... TARGET), each then a string. TARGET is a symbol, taken
 literally, or any other form, which is evaluated, such as (lambda () ...) or
 #'function. A symbol target that names neither a command nor a keymap warns,
 and is bound all the same. Like DEFPARAMETER, re-evaluating resets the keymap,
@@ -72,21 +80,20 @@ INVALID-EXIT-RULE, and either leaves an existing NAME as it was."
          ;; A symbol target that names nothing warns here, in the caller's
          ;; thread, where the user evaluating the form will see it: UPDATE-KEYMAP
          ;; runs its function on the WM thread (DEC-013).
-         ,@(loop for binding in bindings
-                 append (destructuring-bind (key target) binding
-                          (declare (ignore key))
-                          (when (symbolp target)
-                            (list `(warn-unresolved-target ',target)))))
+         ,@(loop for target in (mapcar (lambda (binding) (first (last binding)))
+                                       bindings)
+                 when (symbolp target)
+                   collect `(warn-unresolved-target ',target))
          (update-keymap ',name
                         (constantly
                          (let ((,keymap (empty-keymap :exit ,exit-form
                                                       :cancel-p ,cancel :eats-p ,eat)))
-                           ,@(loop for binding in bindings
-                                   collect (destructuring-bind (key target) binding
-                                             `(setf ,keymap (keymap-bind
-                                                             ,keymap (parse-key ,key)
-                                                             ,(if (symbolp target)
-                                                                  `',target
-                                                                  target)))))
+                           ,@(loop for (key target) in (mapcan #'key-bindings bindings)
+                                   collect `(setf ,keymap
+                                                  (keymap-bind
+                                                   ,keymap (parse-key ,key)
+                                                   ,(if (symbolp target)
+                                                        `',target
+                                                        target))))
                            ,keymap)))
          ',name))))

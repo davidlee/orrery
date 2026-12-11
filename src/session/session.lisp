@@ -255,6 +255,12 @@ first, FUNCTION is abandoned: it never runs, and the caller gets an error."
               (:values (values-list payload))
               (:error (error payload))))))))
 
+(defun call-in-wm-if-running (function)
+  "Call FUNCTION on the WM thread, or here when orrery is not running: the WM
+thread will then never run it, so this thread may. Return its values."
+  (handler-case (call-in-wm function)
+    (not-running () (funcall function))))
+
 (defun spawn-environment (display)
   "The environment SPAWN gives a client on DISPLAY: WAYLAND_DISPLAY, and, when
 *CURSOR-THEME* is set, XCURSOR_THEME and XCURSOR_SIZE, so the client draws the

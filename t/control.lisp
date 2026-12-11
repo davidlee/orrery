@@ -1005,7 +1005,7 @@ received (a list of lists) and the WMs the lookup was given."
          (wms '())
          (type (make-parameter-type
                 'thing #'identity
-                (id-resolver (lambda (wm id)
+                (orrery.commands::id-resolver (lambda (wm id)
                                (push wm wms)
                                (cdr (assoc id lookup-table :test #'equal)))
                              "thing")))

@@ -521,7 +521,8 @@ bound to INVOKING, in a WM with SEATS."
          (expansion (macroexpand-1
                      '(orrery.commands::define-side-commands probe (side)
                        "doc" side)))
-         (names (loop for (nil name) in (rest expansion) collect name)))
+         (names (loop for (name nil) in (rest (second expansion))
+                     collect name)))
     (is (equal (loop for suffix in '("LEFT" "RIGHT" "UP" "DOWN")
                      collect (intern (format nil "PROBE-~A" suffix)
                                      (symbol-package 'probe)))

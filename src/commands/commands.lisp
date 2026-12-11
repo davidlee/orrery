@@ -29,20 +29,18 @@ none there), or :last, at the end. See ENTRY-PREDECESSOR.")
 seat."
   (seat-focus (current-seat) (presented-cell)))
 
-(defun float-focused-p (&optional cell)
+(defun float-focused-p (&optional (cell (showing-cell (focused-window))))
   "True when the current seat's focus, effective while a switch previews, has an
 entry in the floating list of CELL, by default the cell that shows the focus.
 Reads the cell, never the plan."
-  (let* ((window (focused-window))
-         (cell (or cell (showing-cell window))))
-    (and cell (floating-entry (cell-floating cell) window))))
+  (and cell (floating-entry (cell-floating cell) (focused-window))))
 
 (defun edit-focused-window (function &rest arguments)
   "When a window is focused, edit the tree of the cell that shows it to
 \(FUNCTION tree window . ARGUMENTS). Nothing while a float has the focus."
-  (let* ((window (focused-window))
-         (cell (showing-cell window)))
-    (when (and cell (not (float-focused-p cell)))
+  (when-let* ((window (focused-window))
+              (cell (showing-cell window)))
+    (unless (float-focused-p cell)
       (edit-tree cell
                  (lambda (tree) (apply function tree window arguments))))))
 
@@ -67,15 +65,41 @@ listed. Below the root (ROOT-P false), root-only rules are not offered."
   "Focus the window DIRECTION (:next or :previous) of the focused one in its
 layer's order, wrapping: the tree's order for a tile, the floating list's stored
 order for a float. Does nothing without a focus in its layer."
-  (let* ((window (focused-window))
-         (cell (showing-cell window)))
-    (when cell
-      (let* ((floating (cell-floating cell))
-             (target (neighbour (layer-windows (cell-tree cell) floating
-                                               (window-layer floating window))
-                                window direction :wrap t)))
-        (when target
-          (take-focus (current-seat) cell target))))))
+  (when-let* ((window (focused-window))
+              (cell (showing-cell window))
+              (layer (window-layer (cell-floating cell) window))
+              (target (neighbour (layer-windows (cell-tree cell)
+                                                (cell-floating cell) layer)
+                                 window direction :wrap t)))
+    (take-focus (current-seat) cell target)))
+
+;;; Families of commands: one command of no arguments per value, so a key can
+;;; bind each.
+
+(defmacro define-command-family ((variable &rest commands) docstring &body body)
+  "Define each of COMMANDS, (NAME VALUE), as a command of no arguments that runs
+BODY with VARIABLE bound to VALUE, a keyword. DOCSTRING is a format control: ~A
+in it is the value's name, \"next\" for :next. Its first line is what a picker
+shows."
+  `(progn
+     ,@(loop for (name value) in commands
+             collect `(defcommand ,name ()
+                        ,(format nil docstring (string-downcase value))
+                        (let ((,variable ,value))
+                          ,@body)))))
+
+(defmacro define-side-commands (name (side) docstring &body body)
+  "Define NAME-left, NAME-right, NAME-up and NAME-down as a family
+\(DEFINE-COMMAND-FAMILY), SIDE being :left, :right, :top or :bottom."
+  `(define-command-family
+       (,side ,@(loop for (direction value) in '(("LEFT" :left) ("RIGHT" :right)
+                                                 ("UP" :top) ("DOWN" :bottom))
+                      collect (list (intern (concatenate 'string (symbol-name name)
+                                                         "-" direction)
+                                            (symbol-package name))
+                                    value)))
+       ,docstring
+     ,@body))
 
 (defmacro define-shell-commands (&body commands)
   "Define each of COMMANDS, (NAME COMMAND-LINE DOCSTRING), as a command of no
@@ -121,40 +145,37 @@ Refused when river's window manager global is too old to offer exit_session."
       (request-exit *wm*)
       (refuse "~A" (exit-session-unsupported-text *wm*))))
 
+(defun call-with-previous-window (function)
+  "Call FUNCTION with the cell that shows the focus and the window the current
+seat focused there before, when there is one."
+  (when-let* ((cell (showing-cell (focused-window)))
+              (window (previous-window (current-seat) cell)))
+    (funcall function cell window)))
+
 (defcommand focus-last ()
   "Focus the current seat's previously focused window, if it has one."
-  (let ((seat (current-seat)))
-    (when seat
-      (let ((cell (showing-cell (focused-window))))
-        (when cell
-          (let ((window (previous-window seat cell)))
-            (when window
-              (take-focus seat cell window))))))))
+  (call-with-previous-window
+   (lambda (cell window) (take-focus (current-seat) cell window))))
 
 (defcommand swap-last ()
   "Swap the focused window with the current seat's previous window, as
 FOCUS-LAST reads it. Focus stays on the window that moved. Nothing unless both
 windows are tiles."
-  (let ((seat (current-seat)))
-    (when seat
-      (let ((cell (showing-cell (focused-window))))
-        (when cell
-          (let ((previous (previous-window seat cell)))
-            (when previous
-              (edit-focused-window #'tree-swap-items previous))))))))
+  (call-with-previous-window
+   (lambda (cell window)
+     (declare (ignore cell))
+     (edit-focused-window #'tree-swap-items window))))
 
 (defun enter-keymap (keymap-symbol)
   "Make KEYMAP-SYMBOL the current seat's mode; does nothing without a seat."
-  (let ((seat (current-seat)))
-    (when seat
-      (enter-mode seat keymap-symbol))))
+  (when-let ((seat (current-seat)))
+    (enter-mode seat keymap-symbol)))
 
 ;; Keep the export in orrery.wm: seat-active-keymap names this symbol as data.
 (defcommand leave-keymap ()
-  "Return the current seat to root, discarding a pending switch."
-  (let ((seat (current-seat)))
-    (when seat
-      (leave-mode seat))))
+  "Return the current seat to root, discarding a pending switch or a span."
+  (when-let ((seat (current-seat)))
+    (leave-mode seat)))
 
 (defconstant +switch-window-keymap+ '*switcher-keymap*
   "The keymap SWITCH-WINDOW enters, by name.")
@@ -162,69 +183,56 @@ windows are tiles."
 (defcommand switch-window ()
   "Start a pending switch on the current seat at its previous window, and
 enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
-  (let ((seat (current-seat)))
-    (when seat
-      (let ((switch (start-switch (history-in (seat-history seat)
-                                              (presented-cell)))))
-        (when switch
-          (enter-mode seat +switch-window-keymap+ switch))))))
+  (when-let* ((seat (current-seat))
+              (switch (start-switch (history-in (seat-history seat)
+                                                (presented-cell)))))
+    (enter-mode seat +switch-window-keymap+ switch)))
 
 (setf (entered-keymap 'switch-window) +switch-window-keymap+)
 
-(defcommand switch-next ()
-  "Move the current seat's pending switch to the next older window."
-  (let ((seat (current-seat)))
-    (when seat
-      (step-switch seat :next))))
+(define-command-family (direction (switch-next :next)
+                                  (switch-previous :previous))
+    "Move the current seat's pending switch to the ~A window, wrapping.
 
-(defcommand switch-previous ()
-  "Move the current seat's pending switch one place newer, wrapping."
-  (let ((seat (current-seat)))
-    (when seat
-      (step-switch seat :previous))))
+The windows go from the most recently used to the least: the next is older."
+  (when-let ((seat (current-seat)))
+    (step-switch seat direction)))
 
-(defcommand focus-next ()
-  "Focus the window after the focused one in its layer's order, wrapping."
-  (focus-in-layer-order :next))
-
-(defcommand focus-previous ()
-  "Focus the window before the focused one in its layer's order, wrapping."
-  (focus-in-layer-order :previous))
+(define-command-family (direction (focus-next :next)
+                                  (focus-previous :previous))
+    "Focus the ~A window in the focused one's layer's order, wrapping."
+  (focus-in-layer-order direction))
 
 (defcommand focus-other-layer ()
   "Focus the most recent window of the other layer of the cell that shows the
 focus: of the floats when a tile has the focus, else of the tiles; the first in
 that layer's order when the focus history holds none. Nothing without a focus,
 or when that layer is empty. Leaves a pending switch alone."
-  (let* ((seat (current-seat))
-         (window (focused-window))
-         (cell (showing-cell window)))
-    (when cell
-      (let ((target (other-layer-window (cell-tree cell) (cell-floating cell)
-                                        (seat-focus-history seat cell)
-                                        window)))
-        (when target
-          (take-focus seat cell target))))))
+  (when-let* ((seat (current-seat))
+              (window (focused-window))
+              (cell (showing-cell window))
+              (target (other-layer-window (cell-tree cell) (cell-floating cell)
+                                          (seat-focus-history seat cell)
+                                          window)))
+    (take-focus seat cell target)))
 
 (defcommand close-window ()
   "Ask river to close the current seat's focused window, if it has one."
-  (let ((window (focused-window)))
-    (when window
-      (request-close window))))
+  (when-let ((window (focused-window)))
+    (request-close window)))
 
 (defun toggle-zoom (zoom)
   "Show the focused window's ZOOM (:fullscreen or :maximized) where it lives,
 a tile or a float, or end it: one edit of the occurrence's marks, over what
 the window shows now. Nothing when no window is focused."
-  (let* ((window (focused-window))
-         (cell (showing-cell window)))
-    (when cell
-      (edit-marks cell window
-                  (lambda (marks)
-                    (toggled-marks
-                     marks
-                     (occurrence-zoom window marks #'window-zoom-requested-p)
-                     zoom))))))
+  (when-let* ((window (focused-window))
+              (cell (showing-cell window)))
+    (edit-marks cell window
+                (lambda (marks)
+                  (toggled-marks
+                   marks
+                   (occurrence-zoom window marks #'window-zoom-requested-p)
+                   zoom)))))
 
 (defcommand toggle-fullscreen ()
   "Show the focused window fullscreen, above everything else, or return it to
@@ -238,21 +246,17 @@ tile or its box."
 
 (defcommand toggle-floating ()
   "Float the focused window, or tile it again."
-  (let ((window (focused-window)))
-    (when window
-      (toggle-floating-in-context *wm* (current-seat) window (current-context)))))
+  (when-let ((window (focused-window)))
+    (toggle-floating-in-context *wm* (current-seat) window (current-context))))
 
 (defun change-selection (function)
-  "Store in the current seat the selection FUNCTION returns from the seat's
-selection, the current cell's tree, the seat's focus and its stored history.
-Does nothing without a seat. Nothing while a float has the focus."
+  "Store in the current seat the selection FUNCTION returns from what
+CALL-WITH-SELECTION gives it. Does nothing without a seat. Nothing while a float
+has the focus."
   (unless (float-focused-p)
-    (let ((seat (current-seat)))
-      (when seat
-        (setf (seat-selection seat)
-              (funcall function (seat-selection seat) (cell-tree (presented-cell))
-                       (seat-focus seat (presented-cell))
-                       (seat-stored-history seat)))))))
+    (when-let ((seat (current-seat)))
+      (setf (seat-selection seat)
+            (call-with-selection function seat (presented-cell))))))
 
 (defcommand select-parent ()
   "Select the container one level above the current seat's selection, stopping
@@ -271,54 +275,40 @@ float has the focus: that test comes before END-GESTURE, which otherwise goes
 first, as for CLICK-FOCUS.
 SIBLING-STEP holds every decision."
   (unless (float-focused-p)
-    (let ((seat (current-seat)))
-      (when seat
-        (let* ((cell (presented-cell))
-               (tree (cell-tree cell)))
-          (end-gesture seat)
-          (multiple-value-bind (sibling window)
-              (sibling-step (seat-selection seat) tree (seat-focus seat cell)
-                            (seat-stored-history seat) (seat-focus-history seat cell)
-                            direction)
-            (when sibling
-              (take-focus seat cell window)
-              ;; TAKE-FOCUS replaced the stored history, so read it here.
-              (setf (seat-selection seat)
-                    (selection-of sibling tree window
-                                  (seat-stored-history seat))))))))))
+    (when-let ((seat (current-seat))
+               (cell (presented-cell)))
+      (end-gesture seat)
+      (multiple-value-bind (sibling window)
+          (call-with-selection #'sibling-step seat cell
+                               (seat-focus-history seat cell) direction)
+        (when sibling
+          (take-focus seat cell window)
+          ;; TAKE-FOCUS replaced the focus and the stored history: read them now.
+          (setf (seat-selection seat)
+                (selection-of sibling (cell-tree cell) window
+                              (seat-stored-history seat))))))))
 
-(defcommand focus-next-sibling ()
-  "Focus the next sibling of the selected item, wrapping, and select it: a
-container sibling is outlined, with the focus on its most recent window."
-  (focus-sibling :next))
+(define-command-family (direction (focus-next-sibling :next)
+                                  (focus-previous-sibling :previous))
+    "Focus the ~A sibling of the selected item, wrapping, and select it.
 
-(defcommand focus-previous-sibling ()
-  "Focus the previous sibling of the selected item, wrapping, and select it: a
-container sibling is outlined, with the focus on its most recent window."
-  (focus-sibling :previous))
+A container sibling is outlined, with the focus on its most recent window."
+  (focus-sibling direction))
 
 (defun edit-through-seat-selection (edit)
-  "Edit the current cell's tree by EDIT, a function of the current seat's
-selection, the tree, the seat's focus and its stored history that returns
-(values new-tree kept-selection result). The new tree goes to the cell; the
-kept selection, standing against the tree the cell stored (RSK-011), to the
-seat; RESULT is returned. Nothing while a float has the focus."
+  "Edit the current cell's tree by EDIT, a function of what CALL-WITH-SELECTION
+gives it that returns (values new-tree kept-selection result). The new tree goes
+to the cell; the kept selection, standing against the tree the cell stored
+\(RSK-011), to the seat; RESULT is returned. Nothing while a float has the
+focus."
   (unless (float-focused-p)
     (let ((seat (current-seat))
-          (cell (presented-cell))
-          (kept nil)
-          (result nil))
-      (let ((tree (edit-tree cell
-                             (lambda (tree)
-                               (multiple-value-bind (new-tree selection value)
-                                   (funcall edit (seat-selection seat) tree
-                                            (seat-focus seat cell)
-                                            (seat-stored-history seat))
-                                 (setf kept selection
-                                       result value)
-                                 new-tree)))))
-        (when seat
-          (setf (seat-selection seat) (selection-in-tree kept tree)))
+          (cell (presented-cell)))
+      (multiple-value-bind (new-tree kept result)
+          (call-with-selection edit seat cell)
+        (let ((tree (edit-tree cell (constantly new-tree))))
+          (when seat
+            (setf (seat-selection seat) (selection-in-tree kept tree))))
         result))))
 
 (defun edit-selected-container (fn &optional predicate)
@@ -346,58 +336,49 @@ Return FUNCTION's second value, or nil without a selected item."
              (values new-tree (selection-of item new-tree focus history) stop))
            (values tree selection nil))))))
 
-(defun edit-command-container (fn target target-p)
-  "With TARGET-P, apply FN to the container TARGET names (DEC-020); the edit
-voids the selection. Otherwise apply it through the current seat's selection."
-  (if target-p
-      (edit-tree (presented-cell) (lambda (tree) (edit-container tree target fn)))
-      (edit-selected-container fn)))
+(defun edit-target-container (fn target)
+  "Apply FN to the container TARGET names and whether it is the current cell's
+root. TARGET is :selection, for the container the current seat's selection stands
+for (EDIT-SELECTED-CONTAINER), or :root or a window, for what EDIT-CONTAINER
+takes it to name (DEC-020): that edit voids the selection."
+  (let* ((cell (presented-cell))
+         (root (cell-tree cell))
+         (edit (lambda (container) (funcall fn container (eq container root)))))
+    (if (eq :selection target)
+        (edit-selected-container edit)
+        (edit-tree cell (lambda (tree) (edit-container tree target edit))))))
 
-(defun edit-command-container-knowing-root (fn target target-p)
-  "As EDIT-COMMAND-CONTAINER, FN taking the container and whether it is the
-current cell's root: the tree that cell held before the edit, read once."
-  (let ((root (cell-tree (presented-cell))))
-    (edit-command-container (lambda (container)
-                              (funcall fn container (eq container root)))
-                            target target-p)))
-
-(defun set-rule (rule &optional (target nil target-p))
+(defun set-rule (rule &optional (target :selection))
   "Set the rule of a container to RULE, so the container takes the layout RULE
-supplies: with TARGET, that of the container TARGET names (:root, or the
-container holding a window); by default the container the current seat's
-selection stands for: without one, the container holding the focused window,
-or the root without a focus. A root-only rule is refused, with a warning,
-below the root. Nothing changes when TARGET is a window not in the tree."
+supplies. TARGET names the container: :root; a window, for the one holding it;
+or :selection, the default, for the one the current seat's selection stands for:
+without one, the container holding the focused window, or the root without a
+focus. A root-only rule is refused, with a warning, below the root. Nothing
+changes when TARGET is a window not in the tree."
   (check-type rule symbol)
-  (edit-command-container-knowing-root
+  (edit-target-container
    (lambda (container root-p)
      (if (root-only-refused-p rule root-p)
          container
          (container-with-rule container rule)))
-   target target-p))
+   target))
 
-(defun cycle-rule (&optional (target nil target-p))
-  "Set the rule of a container, as for SET-RULE, to the one after its rule in
-*RULES*: with TARGET the container TARGET names, by default the container the
-current seat's selection stands for. Below the root, root-only rules are
-skipped. Nothing changes when TARGET is a window not in the tree."
-  (edit-command-container-knowing-root
+(defun cycle-rule (&optional (target :selection))
+  "Set the rule of the container TARGET names, as for SET-RULE, to the one after
+its rule in *RULES*. Below the root, root-only rules are skipped."
+  (edit-target-container
    (lambda (container root-p)
      (container-with-rule container
                           (next-rule (container-rule container) root-p)))
-   target target-p))
+   target))
 
-(defcommand rotate-next ()
-  "Rotate the children of the container the current seat's selection stands
-for, as for SET-RULE, one place on: the last child becomes the first."
-  (edit-selected-container (lambda (container)
-                             (container-rotated container :next))))
+(define-command-family (direction (rotate-next :next)
+                                  (rotate-previous :previous))
+    "Move each child of the selection's container to the ~A child's place.
 
-(defcommand rotate-previous ()
-  "Rotate the children of the container the current seat's selection stands
-for, as for SET-RULE, one place back: the first child becomes the last."
+The container is as for SET-RULE; the child at the end goes round to the other."
   (edit-selected-container (lambda (container)
-                             (container-rotated container :previous))))
+                             (container-rotated container direction))))
 
 (defcommand mirror ()
   "Mirror the container the current seat's selection stands for, as for
@@ -438,9 +419,8 @@ being the box the edit starts from: what a command that resizes or moves a float
 writes through. Nothing when no presented cell shows WINDOW: the box belongs to
 the window, so a cell that does not hold it would write the box with another
 cell's area and style."
-  (let ((cell (showing-cell window)))
-    (when cell
-      (write-float-box *wm* cell window (floating-box cell window) edit))))
+  (when-let ((cell (showing-cell window)))
+    (write-float-box *wm* cell window (floating-box cell window) edit)))
 
 (defun stretch-float (window edge share)
   "Move EDGE (:left, :right, :top or :bottom) of WINDOW's float tile out by
@@ -468,25 +448,19 @@ share of its own tile's extent, and its box's EDGE moves out."
       (stretch-float (focused-window) edge delta)
       (edit-selected-item #'tree-move-edge edge delta)))
 
-(defcommand swap-next ()
-  "Exchange the selected item with its next sibling; at the end of its
-container the item goes to the other end."
-  (edit-selected-item #'tree-swap :next))
+(define-command-family (direction (swap-next :next)
+                                  (swap-previous :previous))
+    "Exchange the selected item with its ~A sibling.
 
-(defcommand swap-previous ()
-  "Exchange the selected item with its previous sibling; at the start of its
-container the item goes to the other end."
-  (edit-selected-item #'tree-swap :previous))
+At the end of its container the item goes to the other end."
+  (edit-selected-item #'tree-swap direction))
 
-(defcommand promote ()
-  "Move the selected item to first place among its siblings, or, already
-there, exchange it with the one beside it."
-  (edit-selected-item #'tree-to-end :first))
+(define-command-family (end (promote :first)
+                            (demote :last))
+    "Move the selected item to ~A place among its siblings.
 
-(defcommand demote ()
-  "Move the selected item to last place among its siblings, or, already
-there, exchange it with the one beside it."
-  (edit-selected-item #'tree-to-end :last))
+Already there, it is exchanged with the one beside it."
+  (edit-selected-item #'tree-to-end end))
 
 (defcommand unwrap ()
   "Replace the outlined container with its children and select its parent.
@@ -516,10 +490,7 @@ manage sequence. An invalid value signals here, and nothing is changed."
   (apply #'style-with (make-style) changes)
   (flet ((update ()
            (setf *style* (apply #'style-with *style* changes))))
-    ;; NOT-RUNNING means the WM thread will never run UPDATE, so it is safe
-    ;; to run here.
-    (handler-case (call-in-wm #'update)
-      (not-running () (update)))))
+    (call-in-wm-if-running #'update)))
 
 ;;; The directional functions: each takes a side, :left, :right, :top or
 ;;; :bottom, and acts in the current cell.
@@ -528,19 +499,16 @@ manage sequence. An invalid value signals here, and nothing is changed."
   "The window of the focused window's layer on SIDE of it in CELL's fresh plan,
 or NIL, as without a focus. INTO-FOLDS reaches a folded container's strip, as
 directional focus does and grouping does not (see SL-027)."
-  (let ((window (focused-window)))
-    (and window (plan-neighbour (fresh-plan *wm* cell) window side
-                                :into-folds into-folds))))
+  (when-let ((window (focused-window)))
+    (plan-neighbour (fresh-plan *wm* cell) window side :into-folds into-folds)))
 
 (defun focus (side)
   "Focus the window on SIDE of the focused one in the fresh plan of the cell
 that shows the focus, if there is one. A folded container is entered through
 the window a press on its strip would focus."
-  (let ((cell (showing-cell (focused-window))))
-    (when cell
-      (let ((target (focused-neighbour side cell :into-folds t)))
-        (when target
-          (take-focus (current-seat) cell target))))))
+  (when-let* ((cell (showing-cell (focused-window)))
+              (target (focused-neighbour side cell :into-folds t)))
+    (take-focus (current-seat) cell target)))
 
 (defun move (side)
   "Move the selected item towards SIDE in the tree: it steps among its
@@ -568,9 +536,8 @@ says so, as a refusal; the others are silent, so a held key does not speak."
 window, if that window still has the primary seat's focus when the new one
 arrives. Nothing while a float has the focus."
   (unless (float-focused-p)
-    (let ((window (focused-window)))
-      (when window
-        (set-hint (presented-cell) window side)))))
+    (when-let ((window (focused-window)))
+      (set-hint (presented-cell) window side))))
 
 (defun group (side &optional (rule (side-rule side)))
   "Put the focused window and its neighbour on SIDE in the fresh plan into a new
@@ -579,45 +546,40 @@ container of RULE, in the order they lie on SIDE. RULE defaults to share-h for
 with a warning, since the new container is never the root. Nothing changes
 without a neighbour. Unlike FOCUS, a folded container's strip is not a
 neighbour: grouping with the container as a unit is separate work (SL-027)."
-  (let ((cell (showing-cell (focused-window))))
-    (when cell
-      (let ((partner (focused-neighbour side cell)))
-        (when partner
-          (unless (root-only-refused-p rule nil)
-            (edit-focused-window
-             (lambda (tree window)
-               (tree-group tree window (side-ordered side partner window)
-                           rule)))))))))
+  (when-let* ((cell (showing-cell (focused-window)))
+              (partner (focused-neighbour side cell)))
+    (unless (root-only-refused-p rule nil)
+      (edit-focused-window
+       (lambda (tree window)
+         (tree-group tree window (side-ordered side partner window) rule))))))
 
-;;; Commands of no arguments, one per direction, so a key can bind them.
-
-(defmacro define-side-commands (name (side) docstring &body body)
-  "Define the commands NAME-left, NAME-right, NAME-up and NAME-down, of no
-arguments, each running BODY with SIDE bound to :left, :right, :top or :bottom.
-DOCSTRING describes the family in terms of SIDE."
-  `(progn
-     ,@(loop for (direction value) in '(("LEFT" :left) ("RIGHT" :right)
-                                        ("UP" :top) ("DOWN" :bottom))
-             collect `(defcommand ,(intern (concatenate 'string (symbol-name name) "-" direction)
-                                           (symbol-package name))
-                          ()
-                        ,(format nil "~A~%~%SIDE is :~(~A~)." docstring
-                                 (symbol-name value))
-                        (let ((,side ,value))
-                          ,@body)))))
+;;; Their commands, one per side.
 
 (define-side-commands focus (side)
-                      "Focus the window on SIDE of the focused one."
+                      "Focus the window on the ~A side of the focused one."
   (focus side))
 
 (define-side-commands move (side)
-                      "Move the selected item towards SIDE; with no place, wrap the
-root. A float's box moves SIDE instead of an item among its siblings."
+                      "Move the selected item towards the ~A; with no place, wrap the root.
+
+A float's box moves instead of an item among its siblings."
   (move side))
 
 (define-side-commands split (side)
-                      "Hint that the next new window goes on SIDE of the focused one."
+                      "Put the next new window on the ~A side of the focused one."
   (split side))
+
+(define-side-commands group (side)
+                      "Group the focused window with its neighbour on the ~A side."
+  (group side))
+
+(define-side-commands grow (side)
+                      "Grow the selected item by moving its ~A edge out by *RESIZE-STEP*."
+  (move-edge side *resize-step*))
+
+(define-side-commands shrink (side)
+                      "Shrink the selected item by moving its ~A edge in by *RESIZE-STEP*."
+  (move-edge side (- *resize-step*)))
 
 ;;; The selection span: a run of an item's siblings, grouped under a rule.
 
@@ -633,32 +595,24 @@ focused window, and a raised selection spans its own siblings, so Super+i
 followed by Super+/ spans containers. Nothing while a float has the focus,
 without a focus, or where the item is the root, which has no siblings."
   (unless (float-focused-p)
-    (let ((seat (current-seat))
-          (cell (presented-cell)))
-      (when (and seat cell)
-        (let ((span (span-of (seat-selection seat) (cell-tree cell)
-                             (seat-focus seat cell) (seat-stored-history seat))))
-          (when span
-            (enter-mode seat 'selection-mode span)))))))
+    (when-let* ((seat (current-seat))
+                (span (call-with-selection #'span-of seat (presented-cell))))
+      (enter-mode seat 'selection-mode span))))
 
 (defun step-span (direction)
   "Move the current seat's span one sibling DIRECTION (:next or :previous) in the
 current cell's tree."
-  (let ((span (current-span)))
-    (when span
-      (setf (seat-gesture (current-seat))
-            (span-extended span (cell-tree (presented-cell)) direction)))))
+  (when-let ((span (current-span)))
+    (setf (seat-gesture (current-seat))
+          (span-extended span (cell-tree (presented-cell)) direction))))
 
-(defcommand span-forward ()
-  "Move the span's far end to the next of its siblings, so the run grows away
-from where it was started, or narrows back towards it; right and down in the
-mode. Stops where the container ends: a span does not wrap."
-  (step-span :next))
+(define-command-family (direction (span-forward :next)
+                                  (span-backward :previous))
+    "Move the span's far end to the ~A of its siblings.
 
-(defcommand span-backward ()
-  "Move the span's far end to the previous of its siblings: left and up in the
-mode. Stops where the container ends: a span does not wrap."
-  (step-span :previous))
+The run grows away from where it was started, or narrows back towards it, and
+stops where the container ends: a span does not wrap."
+  (step-span direction))
 
 (defun group-span (rule)
   "Group the span's run in a new container of RULE, select it and leave the mode.
@@ -672,18 +626,6 @@ with a warning, and the span stays."
            (span-grouped (current-span) tree focus history rule)
          (values new-tree (or kept selection) nil))))
     (leave-mode (current-seat))))
-
-(define-side-commands group (side)
-                      "Group the focused window with its neighbour on SIDE."
-  (group side))
-
-(define-side-commands grow (side)
-                      "Grow the selected item by moving its SIDE edge out by *RESIZE-STEP*."
-  (move-edge side *resize-step*))
-
-(define-side-commands shrink (side)
-                      "Shrink the selected item by moving its SIDE edge in by *RESIZE-STEP*."
-  (move-edge side (- *resize-step*)))
 
 (defcommand drag-resize ()
   "Resize the window under the pointer by dragging, when a button press began this
@@ -808,10 +750,9 @@ no context is refused. Discards a pending switch, as a click does."
 (defun focus-in-context (window context)
   "Make CONTEXT current and focus WINDOW, which it holds, there. Without a seat
 it does nothing."
-  (let ((seat (current-seat)))
-    (when seat
-      (switch-to-context *wm* context)
-      (user-focus seat (context-cell context) window))))
+  (when-let ((seat (current-seat)))
+    (switch-to-context *wm* context)
+    (user-focus seat (context-cell context) window)))
 
 ;;; Raise or run (IMP-071)
 
@@ -837,43 +778,31 @@ window with APP-ID."
 by default the whole sequence, or NIL at either end or when SEQUENCE lacks it."
   (neighbour sequence (current-context) direction))
 
-(defun to-adjacent (direction function)
-  "Call FUNCTION with the adjacent context DIRECTION of the current one, if
-there is one."
-  (let ((context (adjacent-context direction)))
-    (when context
-      (funcall function context))))
+(defun to-adjacent (direction function &rest arguments)
+  "Call FUNCTION with ARGUMENTS, then the adjacent context DIRECTION of the
+current one, if there is one."
+  (when-let ((context (adjacent-context direction)))
+    (apply function (append arguments (list context)))))
 
 (defun window-to-adjacent (direction function)
   "Call FUNCTION with the focused window, then the adjacent context DIRECTION of
 the current one, if there is a window and one."
-  (let ((window (focused-window)))
-    (when window
-      (to-adjacent direction
-                   (lambda (context) (funcall function window context))))))
+  (when-let ((window (focused-window)))
+    (to-adjacent direction function window)))
 
-(defcommand previous-context ()
-  "Switch to the context before the current one in the sequence."
-  (to-adjacent :previous #'switch-context))
-
-(defcommand next-context ()
-  "Switch to the context after the current one in the sequence."
-  (to-adjacent :next #'switch-context))
+(define-command-family (direction (previous-context :previous)
+                                  (next-context :next))
+    "Switch to the ~A context in the sequence."
+  (to-adjacent direction #'switch-context))
 
 (defun item-to-adjacent (direction function)
   "Call FUNCTION with the current seat's selected item, then the adjacent
 context DIRECTION of the current one, if there is an item other than the root
 and a context."
-  (let ((seat (current-seat)))
-    (when seat
-      (let* ((cell (presented-cell))
-             (tree (cell-tree cell))
-             (item (selected-item (seat-selection seat) tree
-                                  (seat-focus seat cell)
-                                  (seat-stored-history seat))))
-        (when (and item (not (eq item tree)))
-          (to-adjacent direction
-                       (lambda (context) (funcall function item context))))))))
+  (let* ((cell (presented-cell))
+         (item (call-with-selection #'selected-item (current-seat) cell)))
+    (when (and item (not (eq item (cell-tree cell))))
+      (to-adjacent direction function item))))
 
 (defun move-item (item context)
   "Move ITEM from the current context to CONTEXT: a container by
@@ -899,62 +828,44 @@ was focused, and keep a moved container outlined (DEC-214)."
   "Make the current seat's selection stand for the item WINDOWS arrived in
 CONTEXT's tree as, through WINDOW (see ARRIVED-SELECTION). Nothing without a
 seat."
-  (let ((seat (current-seat)))
-    (when seat
-      (setf (seat-selection seat)
-            (arrived-selection windows (cell-tree (context-cell context)) window
-                               (seat-stored-history seat))))))
+  (when-let ((seat (current-seat)))
+    (setf (seat-selection seat)
+          (arrived-selection windows (cell-tree (context-cell context)) window
+                             (seat-stored-history seat)))))
 
-(defcommand move-to-previous-context ()
-  "Move the selected item: the outlined container, else the focused window, to
-the context before the current one; the user stays."
-  (item-to-adjacent :previous #'move-item))
+(define-command-family (direction (move-to-previous-context :previous)
+                                  (move-to-next-context :next))
+    "Move the selected item to the ~A context; the user stays.
 
-(defcommand move-to-next-context ()
-  "Move the selected item: the outlined container, else the focused window, to
-the context after the current one; the user stays."
-  (item-to-adjacent :next #'move-item))
+The item is the outlined container, else the focused window."
+  (item-to-adjacent direction #'move-item))
 
-(defcommand carry-to-previous-context ()
-  "Move the selected item: the outlined container, else the focused window, to
-the context before the current one; the user follows it there."
-  (item-to-adjacent :previous #'carry-item))
+(define-command-family (direction (carry-to-previous-context :previous)
+                                  (carry-to-next-context :next))
+    "Move the selected item to the ~A context; the user follows it there.
 
-(defcommand carry-to-next-context ()
-  "Move the selected item: the outlined container, else the focused window, to
-the context after the current one; the user follows it there."
-  (item-to-adjacent :next #'carry-item))
+The item is the outlined container, else the focused window."
+  (item-to-adjacent direction #'carry-item))
 
-(defcommand attach-to-previous-context ()
-  "Attach the focused window to the context before the current one as well."
-  (window-to-adjacent :previous #'attach-window))
+(define-command-family (direction (attach-to-previous-context :previous)
+                                  (attach-to-next-context :next))
+    "Attach the focused window to the ~A context as well."
+  (window-to-adjacent direction #'attach-window))
 
-(defcommand attach-to-next-context ()
-  "Attach the focused window to the context after the current one as well."
-  (window-to-adjacent :next #'attach-window))
+(define-command-family (direction (swap-context-previous :previous)
+                                  (swap-context-next :next))
+    "Exchange the current context with the ~A one in the sequence.
 
-(defun swap-with-adjacent (direction)
-  "Exchange the current context with the one DIRECTION of it in the sequence.
 The trailing context stays last: it neither moves nor is passed."
-  (let ((context (adjacent-context direction (butlast (context-sequence *wm*)))))
-    (when context
-      (swap-contexts *wm* (current-context) context))))
-
-(defcommand swap-context-previous ()
-  "Move the current context one place earlier in the sequence."
-  (swap-with-adjacent :previous))
-
-(defcommand swap-context-next ()
-  "Move the current context one place later in the sequence, but not past the
-trailing context."
-  (swap-with-adjacent :next))
+  (when-let ((context (adjacent-context direction
+                                        (butlast (context-sequence *wm*)))))
+    (swap-contexts *wm* (current-context) context)))
 
 (defcommand last-context ()
   "Switch to the first visited context after the current one in the WM's list,
 if there is one: back to where the user was."
-  (let ((context (last-visited-context *wm*)))
-    (when context
-      (switch-context context))))
+  (when-let ((context (last-visited-context *wm*)))
+    (switch-context context)))
 
 (defcommand attach-orphans ()
   "Attach every orphan, a window in no context, to the current context."
@@ -1006,27 +917,19 @@ contain 1-16 strings. Each payload and resulting record has at most
 
 (defkeymap (split-mode)
   ("space" leave-keymap)
-  ("Left" split-left)
-  ("Down" split-down)
-  ("Up" split-up)
-  ("Right" split-right)
-  ;; Super still held from the prefix
-  ("Super+Left" split-left)
-  ("Super+Down" split-down)
-  ("Super+Up" split-up)
-  ("Super+Right" split-right))
+  ;; Super may still be held from the prefix
+  ("Left" "Super+Left" split-left)
+  ("Down" "Super+Down" split-down)
+  ("Up" "Super+Up" split-up)
+  ("Right" "Super+Right" split-right))
 
 (defkeymap (group-mode)
   ("space" leave-keymap)
-  ("Left" group-left)
-  ("Down" group-down)
-  ("Up" group-up)
-  ("Right" group-right)
-  ;; Super still held from the prefix
-  ("Super+Left" group-left)
-  ("Super+Down" group-down)
-  ("Super+Up" group-up)
-  ("Super+Right" group-right))
+  ;; Super may still be held from the prefix
+  ("Left" "Super+Left" group-left)
+  ("Down" "Super+Down" group-down)
+  ("Up" "Super+Up" group-up)
+  ("Right" "Super+Right" group-right))
 
 (defkeymap (resize-mode :exit :sticky :eat nil)
   ("space" leave-keymap)
@@ -1053,15 +956,9 @@ contain 1-16 strings. Each payload and resulting record has at most
 
 (defkeymap (shape-mode :exit :sticky)
   ("space" leave-keymap)
-  ("Right" rotate-next)
-  ("Down" rotate-next)
-  ("Left" rotate-previous)
-  ("Up" rotate-previous)
-  ;; Super still held from the prefix
-  ("Super+Right" rotate-next)
-  ("Super+Down" rotate-next)
-  ("Super+Left" rotate-previous)
-  ("Super+Up" rotate-previous)
+  ;; Super may still be held from the prefix
+  ("Right" "Down" "Super+Right" "Super+Down" rotate-next)
+  ("Left" "Up" "Super+Left" "Super+Up" rotate-previous)
   ("m" mirror)
   ("e" equalise)
   ("o" pick-orphan)
@@ -1084,15 +981,9 @@ contain 1-16 strings. Each payload and resulting record has at most
   ("o" (lambda () (group-span 'overlay)))
   ("t" (lambda () (group-span 'tabbed)))
   ("a" (lambda () (group-span 'accordion)))
-  ("Right" span-forward)
-  ("Down" span-forward)
-  ("Left" span-backward)
-  ("Up" span-backward)
-  ;; Super still held from the prefix
-  ("Super+Right" span-forward)
-  ("Super+Down" span-forward)
-  ("Super+Left" span-backward)
-  ("Super+Up" span-backward))
+  ;; Super may still be held from the prefix
+  ("Right" "Down" "Super+Right" "Super+Down" span-forward)
+  ("Left" "Up" "Super+Left" "Super+Up" span-backward))
 
 (defkeymap *root-keymap*
   ("Super+Left" focus-left)

@@ -303,7 +303,7 @@ mailbox and gate locks."))
    #:*client-maximize* #:client-requests #:record-lost-fullscreen
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
-   #:seat-history #:seat-focus #:seat-focus-history #:take-focus #:user-focus
+   #:seat-history #:seat-focus #:call-with-selection #:seat-focus-history #:take-focus #:user-focus
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus
@@ -382,7 +382,8 @@ mailbox and gate locks."))
         #:com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1)
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
-   #:start #:stop #:refresh #:call-in-wm #:spawn #:spawn-environment #:main
+   #:start #:stop #:refresh #:call-in-wm #:call-in-wm-if-running #:spawn
+   #:spawn-environment #:main
    #:not-running #:no-answer
    #:bind #:unbind #:defkeymap
    ;; the command table
@@ -421,6 +422,7 @@ mailbox and gate locks."))
         #:orrery.wm
         #:orrery.river
         #:orrery.session)
+  (:import-from #:alexandria #:when-let #:when-let*)
   ;; the ORPHANS query, beside orrery.wm's function of that name
   (:shadow #:orphans)
   (:export
@@ -466,9 +468,7 @@ mailbox and gate locks."))
    #:pick-command
    #:set-window-attributes
    ;; the style
-   #:set-style
-   ;; test hooks: used only by the tests
-   #:id-resolver)
+   #:set-style)
   (:documentation "L5: commands and the default keymap."))
 
 (defpackage #:orrery
@@ -492,9 +492,6 @@ mailbox and gate locks."))
    #:bind #:unbind #:defkeymap #:*root-keymap* #:parse-key #:invalid-key
    ;; modes
    #:enter-keymap #:leave-keymap #:*cancel-keys* #:entered-keymap
-   #:switch-window #:switch-next #:switch-previous
-   #:*switcher-keymap* #:*passthrough-keymap*
-   #:split-mode #:group-mode #:resize-mode #:shape-mode #:selection-mode
    ;; rules
    #:share-h #:run-h #:share-v #:master-stack #:overlay #:tabbed #:accordion
    #:placement
@@ -507,7 +504,7 @@ mailbox and gate locks."))
    #:rule-axis #:axis-step
    #:entry-predecessor
    ;; styles
-   #:*style* #:*cursor-theme* #:set-style #:make-style #:make-ring #:ring-width
+   #:*style* #:*cursor-theme* #:make-style #:make-ring #:ring-width
    #:ring-focused #:ring-unfocused
    #:ring-reserved-p #:style-inner-gap #:style-padding #:style-rings
    #:style-bar-height #:style-title-bars #:style-tab-focused
@@ -528,36 +525,11 @@ mailbox and gate locks."))
    #:wm-windows #:wm-area #:window-width #:window-height
    ;; contexts
    #:current-context #:find-context #:context-new-window-policy
-   #:switch-context #:rename-context #:close-context
-   #:attach-window #:detach-window #:move-window #:focus-window
-   #:raise-or-run
-   #:previous-context #:next-context
-   #:move-to-previous-context #:move-to-next-context
-   #:carry-to-previous-context #:carry-to-next-context
-   #:attach-to-previous-context #:attach-to-next-context
-   #:last-context #:attach-orphans #:pick-orphan
-   #:swap-context-next #:swap-context-previous #:prompt-rename-context
-   #:pick-command
-   ;; default commands
-   #:spawn-terminal #:toggle-bar #:close-window #:exit-session
-   ;; shell commands
-   #:define-shell-commands #:raise-volume #:lower-volume #:toggle-mute
-   #:toggle-mic-mute #:toggle-playback #:previous-track #:next-track
-   #:raise-brightness #:lower-brightness #:lock-session #:toggle-display-power
-   #:screenshot-area #:screenshot
-   #:focus-last #:focus-next #:focus-previous
-   #:toggle-fullscreen #:toggle-maximized
-   #:swap-next #:swap-previous #:promote #:demote #:unwrap #:cycle-rule #:set-rule
-   #:cycle-root-rule #:select-parent #:select-child
-   #:focus-next-sibling #:focus-previous-sibling
-   #:rotate-next #:rotate-previous #:mirror #:equalise #:adjust-left-max
-   #:focus #:focus-left #:focus-right #:focus-up #:focus-down
-   #:*entry-policy* #:move #:move-left #:move-right #:move-up #:move-down
-   #:split #:split-left #:split-right #:split-up #:split-down
-   #:group #:group-left #:group-right #:group-up #:group-down
-   #:start-span #:span-forward #:span-backward #:group-span
-   #:*resize-step* #:move-edge #:grow-left #:grow-right #:grow-up #:grow-down
-   #:shrink-left #:shrink-right #:shrink-up #:shrink-down)
+   .
+   ;; every name the commands layer exports: a command is defined, exported
+   ;; from its layer, and so is in the facade
+   #.(loop for symbol being the external-symbols of '#:orrery.commands
+           collect (symbol-name symbol)))
   (:documentation
    "The REPL API: the facade over the layer packages, with no code of its own.
 

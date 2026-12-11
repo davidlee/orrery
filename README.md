@@ -233,6 +233,12 @@ Run `just nested`, then in a SLY REPL started from this directory:
 ;; A mode's keys: :keymap names one of split-mode, group-mode, resize-mode,
 ;; shape-mode or selection-mode. Super may still be held from the prefix: bind both forms.
 (orrery:bind "x" 'orrery:mirror :keymap 'orrery:shape-mode)
+;; A mode of your own; a target may have several keys.
+(orrery:defkeymap (my-mode :exit :sticky)
+  ("space" orrery:leave-keymap)
+  ("Right" "Super+Right" orrery:focus-next)
+  ("Left" "Super+Left" orrery:focus-previous))
+(orrery:bind "Super+a" 'my-mode)
 
 ;; A rule is a function named by a symbol:
 ;; (children params rect active) -> one placement per child, in order.

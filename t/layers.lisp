@@ -193,60 +193,29 @@ reference in a higher layer's file, and files directly under src/, are not."
 
 (defparameter *facade-exports*
   '(start stop refresh call-in-wm spawn *wm* main not-running no-answer
-    start-control-socket stop-control-socket
-    rule-params rule-params-key container-with-rule-params
-    recent-errors skipped-error-condition skipped-error-backtrace skipped-error-time
-    defcommand defquery refuse
-    bind unbind defkeymap *root-keymap* parse-key invalid-key
-    enter-keymap leave-keymap *cancel-keys* entered-keymap
-    spawn-terminal toggle-bar close-window exit-session focus-last focus-next focus-previous
-    toggle-fullscreen toggle-maximized
-    define-shell-commands raise-volume lower-volume toggle-mute toggle-mic-mute
-    toggle-playback previous-track next-track raise-brightness lower-brightness
-    lock-session toggle-display-power screenshot-area screenshot
-    switch-window switch-next switch-previous *switcher-keymap* *passthrough-keymap*
-    split-mode group-mode resize-mode shape-mode selection-mode
-    start-span span-forward span-backward group-span
-    swap-next swap-previous promote demote unwrap
-    rotate-next rotate-previous mirror equalise adjust-left-max
-    cycle-rule set-rule cycle-root-rule
-    select-parent select-child focus-next-sibling focus-previous-sibling
-    focus focus-left focus-right focus-up focus-down
-    *entry-policy* move move-left move-right move-up move-down
-    split split-left split-right split-up split-down
-    group group-left group-right group-up group-down
-    *resize-step* move-edge grow-left grow-right grow-up grow-down
-    shrink-left shrink-right shrink-up shrink-down
-    switch-context rename-context close-context attach-window detach-window
-    move-window focus-window raise-or-run previous-context next-context
-    move-to-previous-context move-to-next-context
-    carry-to-previous-context carry-to-next-context
-    attach-to-previous-context attach-to-next-context
-    last-context attach-orphans pick-orphan current-context find-context
-    swap-context-next swap-context-previous prompt-rename-context pick-command
-    context-new-window-policy
-    share-h run-h share-v master-stack overlay tabbed accordion placement
-    rect rect-x rect-y rect-width rect-height
-    split-weighted rule-traits make-rule-traits
-    rule-traits-axis rule-traits-transparent-p rule-traits-move-edge
-    rule-traits-step rule-traits-beside rule-traits-entry
-    rule-traits-mirror rule-traits-reserve rule-traits-style-params
-    rule-axis axis-step
-    entry-predecessor
-    child-item child-weight container-rule container-children container-params
-    placement-rect placement-visible-p plan-placement
-    clamp-transfer trade-weight
-    presented-cell showing-cell cell-tree cell-plan edit-tree *rules* *new-window-policy*
-    container child tree-windows tree-set-rule tree-set-param
-    wm-windows wm-area window-width window-height
-    *style* *cursor-theme* set-style make-style make-ring ring-width ring-focused
-    ring-unfocused ring-reserved-p style-inner-gap style-padding style-rings
-    style-bar-height style-title-bars style-tab-focused style-tab-active
-    style-tab-inactive style-bar-focused style-bar-active style-bar-inactive
-    style-bar-border
-    style-font-family style-font-size
+    start-control-socket stop-control-socket rule-params rule-params-key
+    container-with-rule-params recent-errors skipped-error-condition
+    skipped-error-backtrace skipped-error-time defcommand defquery refuse bind
+    unbind defkeymap *root-keymap* parse-key invalid-key enter-keymap
+    leave-keymap *cancel-keys* entered-keymap current-context find-context
+    context-new-window-policy share-h run-h share-v master-stack overlay
+    tabbed accordion placement rect rect-x rect-y rect-width rect-height
+    split-weighted rule-traits make-rule-traits rule-traits-axis
+    rule-traits-transparent-p rule-traits-move-edge rule-traits-step
+    rule-traits-beside rule-traits-entry rule-traits-mirror
+    rule-traits-reserve rule-traits-style-params rule-axis axis-step
+    entry-predecessor child-item child-weight container-rule
+    container-children container-params placement-rect placement-visible-p
+    plan-placement clamp-transfer trade-weight presented-cell showing-cell
+    cell-tree cell-plan edit-tree *rules* *new-window-policy* container child
+    tree-windows tree-set-rule tree-set-param wm-windows wm-area window-width
+    window-height *style* *cursor-theme* make-style make-ring ring-width
+    ring-focused ring-unfocused ring-reserved-p style-inner-gap style-padding
+    style-rings style-bar-height style-title-bars style-tab-focused
+    style-tab-active style-tab-inactive style-bar-focused style-bar-active
+    style-bar-inactive style-bar-border style-font-family style-font-size
     style-selection-width style-selection-colour)
-  "The curated facade API: every name is an external symbol of ORRERY.")
+  "The facade's names from below the commands: every one is curated.")
 
 (defun external-symbol-names (package)
   "The names of PACKAGE's external symbols, sorted."
@@ -256,8 +225,10 @@ reference in a higher layer's file, and files directly under src/, are not."
     (sort names #'string<)))
 
 (test facade-exports-public-api
-  "The external symbols of ORRERY are exactly the curated API."
-  (let* ((expected (sort (mapcar #'string *facade-exports*) #'string<))
+  "The external symbols of ORRERY are the curated names and all that the commands
+layer exports."
+  (let* ((expected (append (mapcar #'string *facade-exports*)
+                           (external-symbol-names "ORRERY.COMMANDS")))
          (actual (external-symbol-names "ORRERY")))
     (is (null (set-difference expected actual :test #'string=))
         "missing from ORRERY's exports: ~S"
@@ -265,3 +236,14 @@ reference in a higher layer's file, and files directly under src/, are not."
     (is (null (set-difference actual expected :test #'string=))
         "unexpected ORRERY exports: ~S"
         (set-difference actual expected :test #'string=))))
+
+(test every-command-is-in-the-facade
+  "A command on the socket has its name in ORRERY, so a config can bind it."
+  (loop for entry in (orrery.session::table-entry-list
+                      orrery.session::*command-table*)
+        for name = (orrery.session::entry-name entry)
+        when (and (eq :command (orrery.session::entry-kind entry))
+                  (eq (find-package "ORRERY.COMMANDS") (symbol-package name)))
+          do (is (eq :external (nth-value 1 (find-symbol (symbol-name name)
+                                                         "ORRERY")))
+                 "~S is not exported from ORRERY" name)))

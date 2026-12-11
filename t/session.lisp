@@ -130,9 +130,18 @@ WM. *WM* is bound to a non-WM, so any attempt to post fails differently."
           "the lambda target was not evaluated: ~S" (lookup map "Super+b")))))
 
 (test defkeymap-rejects-malformed-binding
-  "Each binding is exactly (KEY TARGET); anything else fails at expansion."
+  "A binding is (KEY... TARGET), more than one KEY being strings; anything else
+fails at expansion."
   (signals error (macroexpand-1 '(defkeymap *test-keymap* ("Super+a"))))
   (signals error (macroexpand-1 '(defkeymap *test-keymap* ("Super+a" foo bar)))))
+
+(test defkeymap-binds-every-key-of-a-binding
+  (let ((name (make-symbol "TEST-DEFKEYMAP-KEYS")))
+    (eval (defkeymap-form name '("Super+a" "a" foo) '("Super+b" bar)))
+    (let ((map (symbol-value name)))
+      (is (eq 'foo (lookup map "Super+a")))
+      (is (eq 'foo (lookup map "a")))
+      (is (eq 'bar (lookup map "Super+b"))))))
 
 (test defkeymap-option-rows
   (dolist (row `((()                                          (:one-shot 0 t t))

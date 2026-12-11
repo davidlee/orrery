@@ -84,6 +84,13 @@ NIL. What the plan and the commands read."
   "The window SEAT has in focus in CELL, or NIL, as when SEAT is NIL."
   (first (seat-focus-history seat cell)))
 
+(defun call-with-selection (function seat cell &rest arguments)
+  "Call FUNCTION with what the model resolves a selection from, SEAT's in CELL:
+the selection, CELL's tree, SEAT's focus in CELL and its stored history, then
+ARGUMENTS. Return its values. Without a SEAT all but the tree are NIL."
+  (apply function (seat-selection seat) (cell-tree cell) (seat-focus seat cell)
+         (seat-stored-history seat) arguments))
+
 (defun previous-window (seat cell)
   "The window SEAT had in focus in CELL before its focus, or NIL."
   (second (seat-focus-history seat cell)))
