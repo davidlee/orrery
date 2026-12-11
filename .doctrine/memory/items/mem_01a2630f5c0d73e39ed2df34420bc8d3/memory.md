@@ -1,6 +1,6 @@
 # Border model
 
-Built by ISS-035 as a prototype. SPEC-002 does not describe it yet.
+Built by ISS-035. Governed by DEC-249 and SPEC-002, "Boxes, borders and gaps".
 
 From outside in, for one tile:
 

@@ -9,3 +9,5 @@ The unit suite's wall time (`*suite-budgets*` in t/package.lisp, IMP-087: 5 s, r
 Options: shorten saver delays further (tens of ms already); move the slowest timing cases to a separate slow suite; or raise the unit budget with a reason. `scripts/time-tests.lisp` finds the tests that pushed a run over. Source: SL-017 C4/C5 hand-backs (notes § Implementation run).
 
 - SL-017 PHASE-11 (C8, 2026-12-07): integration 1014 / 0 at 76.0 s, over its 75 s soft budget (was 73-75 s; the three restart scenarios). Unit 5.5 s.
+
+- ISS-035 (2026-12-11): 5.9 s.

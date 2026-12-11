@@ -23,7 +23,7 @@ choices and their reasons. An *item* here is a window or container in its tile.
 
 ## Chosen while building
 
-The user has not ruled on these.
+The user agreed to keep these as built (2026-12-11).
 
 - A bar's outline takes the inner border's width, so the two line up.
 - A bar's outline does not follow focus. Its fill and text do.

@@ -1,8 +1,8 @@
 id      = 30
 slug    = "spec-002-adr-004-prd-002-borders-shared-seams-nested-gaps-and-the-accordions-one-box"
 title   = "SPEC-002, ADR-004, PRD-002: borders, shared seams, nested gaps and the accordion's one box"
-status  = "proposed"   # work lifecycle: proposed | started | done | abandoned
-approval = "none"      # SEPARATE axis, orthogonal to status: none | requested | approved | rejected
+status = "done"
+approval = "approved"
 updated = "2026-12-11"
 tags    = []
 

@@ -23,4 +23,4 @@ that "nested" means any container but the root, so at 0 a split inside a
 top-level tab has no gaps. A nested container's windows fill its box whatever
 the gap. The accordion question is settled: it is always one flush stack.
 
-Remaining: SPEC-002, with ISS-035.
+SPEC-002 now describes it (REV-030, DEC-249).
