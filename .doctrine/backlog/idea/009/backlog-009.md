@@ -65,3 +65,26 @@ to walk a context's tree, it is an input to CHR-030 and CHR-029.
 
 It shows ids in full. The display-form decision above (what is drawn and
 typed) is still open.
+
+## Promoted: the `tree` query (2026-12-11)
+
+The "on demand" form became a shipped query rather than a config prototype.
+`defquery tree` (`src/commands/queries.lisp`) serves SPEC-001's `tree` entry:
+`$ orrery tree`, `$ orrery tree web`, `$ orrery tree 3`, `$ orrery tree @c4`,
+and `$ orrery --json tree` for objects. Each item carries `depth`, `kind`
+(`context`, `container` or `window`) and `text`, its own line, since the line
+renderer carries only a text field and `bin/orrery` stays dumb (DEC-119). The
+config's `tree-lines` is retired; `show-tree` is now a three-line printer over
+the query, so the REPL and the CLI cannot disagree.
+
+Marked gaps:
+
+- The config still reaches `orrery.commands::tree`, because the facade does not
+  export the queries. Exposing a query name publicly is the outstanding
+  extension point (DEC-223); `contexts`, `windows` and `commands` have the same
+  gap today.
+- The display-form decision below is untouched: `text` shows ids in full.
+- `text` is a rendering, so `--json` carries no structured rule, params or
+  weight. A structured field set would be a second projection of the same
+  numbers, and the line renderer could not carry it; leaving it out keeps one
+  shape for both surfaces.

@@ -1,0 +1,42 @@
+memory_uid = "mem_01a264291ffa774298d0ed0b73232aff"
+memory_key = "mem.pattern.control.introspection-is-a-query"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "Introspection is a query on the command table, not a new protocol operation"
+summary = "New read-only views (tree dumps, inspections) belong in defquery, with the line rendered server-side; the CLI stays dumb (DEC-119)."
+created = "2026-12-11"
+updated = "2026-12-11"
+
+[scope]
+paths = ["src/commands/queries.lisp"]
+globs = []
+commands = []
+tags = ["control", "introspection", "cli"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "e9c008aaa2369711cace0022bb5caadf5b120c54"
+ref_name = ""
+checkout_state_id = "3c2562d8c6ccc0f15dcc7394a0654e753895623f71691f36705d495c4daecd99"
+base_commit = "cb4ce8f0c4db9995dd5d50a7a18f8b116c93c0ad"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "medium"
+weight = 0
+
