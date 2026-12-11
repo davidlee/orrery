@@ -17,12 +17,17 @@ act = "conclude"
 role = "raiser"
 note = "Commit 9a988f48 against IMP-141's rulings and sketch, IMP-138 and DEC-251. Read src/commands, src/model/{selection,tree,neighbour,resize,direction}, src/wm/context; two pi reviews with separate lenses; probes of the severe findings. Gate run (13224 checks, lint 0 warnings); integration and perturbation not re-run."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Commit 9a988f48 reviewed against IMP-141's rulings and sketch, with two pi reviews and probes; all eight findings fixed in 3dac3b11 and checked by the fixing agent. No independent reader has reviewed the fixes."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "IMP-141"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "toggle-floating does nothing, silently, when any window selected is hidden"
 detail = """
@@ -30,14 +35,27 @@ Expected (IMP-141 sketch): float every window selected if any is tiled.
 Observed (probed): in (share-h a (tabbed b c) d), with the tabbed container outlined, or a run of it and d, or of a and it, toggle-floating floats nothing and gives no message. The same with overlay. With share-v or accordion it works.
 Cause: src/wm/context.lisp toggle-floating-in-context needs a box for every window; lifted-box (src/model/plan.lisp:834) gives none for a placement that is not visible, so one hidden tab without a stored box stops them all. A focused window is always visible, so this was unreachable before the command took a selection. The only multi-window test uses share-h.
 """
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. A hidden window lifts from its own rect, or, folded, from that of the window its container shows (lift-placement). Agreed by the user."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. A hidden window lifts from its own rect, or, folded, from that of the window its container shows (lift-placement). Agreed by the user."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read back by the fixing agent; gate, integration and perturbation pass."
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "major"
 title = "In a master-stack a run is read as one window, so move and resize act on the wrong columns"
 detail = """
@@ -48,42 +66,81 @@ Observed (probed), because edit-run's temporary container is one child and maste
 3. No left-max: (master-stack a b c d), run a b (master and top of the stack), grow-right moves the divider inside the run: ratio 1/2 -> 3/5, so b narrows with the column. The run's right edge is the screen's.
 IMP-141's known limit names only a numeric left count; case 3 is wider. src/model/selection.lisp edit-run; src/model/resize.lisp master-stack-move-edge; src/model/direction.lisp column-step, hop-answer.
 """
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. The container is refitted when a run is gathered or spread out (the refit trait); a run across columns resizes by its outer edges only (run-edge). Left count restored when the run leaves."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. The container is refitted when a run is gathered or spread out (the refit trait); a run across columns resizes by its outer edges only (run-edge). Left count restored when the run leaves."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read back by the fixing agent; gate, integration and perturbation pass. A fuzz of 20000 edits split no run that began in one column, and no resize moved a window between columns."
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Attaching a run makes its first window the destination's focus, not the focused one"
 detail = """
 Expected: as for a moved run, which move-items-to-context remembers most recently focused first (recent-first).
 Observed (probed): (share-h a b c), focus c, run b c grown backwards, attach-to-next-context then next-context: b has the focus. move-to-next-context gives c. place-in-context (src/wm/context.lisp) calls window-arrived for each window in tree order. Read, not probed: the same loop, into the current context, leaves the focus on the run's last window.
 """
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. place-in-context takes arrivals in focus order (arrival-order)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. place-in-context takes arrivals in focus order (arrival-order)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read back by the fixing agent; gate, integration and perturbation pass."
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "A run moved into another container enters at its windows' own weights, not 1"
 detail = """
 Expected: an item entering a container takes weight 1 (enter-container and take-step say so; a run moved to another context does too).
 Observed (probed): (share-h (a 3) (b 5) (share-v c d)), run a b, move-right -> (share-v c (a 3) (b 5) d): the run takes 8 of 10 parts. A lone window would enter at 1. The temporary container enters at 1 but edit-run's plain unwrap discards that. Weights other than 1 are ordinary: a grouped container weighs the sum of its members. Disclosed under "Choices" in IMP-141; not ruled on.
 """
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. User ruling: the run weighs 1 in total on entering a container."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. User ruling: the run weighs 1 in total on entering a container."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read back by the fixing agent; gate, integration and perturbation pass."
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Some new tests cannot fail, and the two broken cells have none"
 detail = """
@@ -92,49 +149,101 @@ From reading; no mutation was run.
 - a-commit-of-one-window-changes-nothing...: run-anchor is the focused window whatever the selection, so "the selection it had, kept" cannot fail. The assertion it replaced compared the selection object.
 - No test covers toggle-floating with a hidden window, or a run in a master-stack.
 """
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. The vacuous assertion compares the selection object again; the misnamed test is renamed and the guard, now in group-partner, has a pure test; both broken cells have tests."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. The vacuous assertion compares the selection object again; the misnamed test is renamed and the guard, now in group-partner, has a pure test; both broken cells have tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read back by the fixing agent; gate, integration and perturbation pass."
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Shared test helpers are reached by load order (STD-003)"
 detail = """
 *row* and *unwrapping-row* are defined in t/selection.lisp and used by t/span-commands.lisp. STD-003: no test file defines a helper another uses. They belong in t/named-trees.lisp.
 """
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. Both trees moved to t/named-trees.lisp."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. Both trees moved to t/named-trees.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read back by the fixing agent; gate, integration and perturbation pass."
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The rule 'a run of all its container's children is that container' is written twice"
 detail = """
 edit-run (src/model/selection.lisp) and root-selected-p (src/commands/commands.lisp) each decide it, differently spelled. It is a pure decision, so it belongs once in the model (ADR-003), with both callers asking it.
 """
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. selected-unit in the model; edit-run and close-window ask it."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. selected-unit in the model; edit-run and close-window ask it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read back by the fixing agent; gate, integration and perturbation pass."
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "README still defines the selected item without the run"
 detail = """
 README.md:100-101 says the selected item is the outlined container else the focused window; lines 103-104 then define "the selection" with the run. One definition would do.
 """
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. One definition."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 3dac3b11. One definition."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read back by the fixing agent; gate, integration and perturbation pass."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

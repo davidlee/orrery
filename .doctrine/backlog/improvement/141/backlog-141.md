@@ -145,3 +145,21 @@ Verified: gate (13224 checks, no warnings), integration, perturbation.
    would. In `(share-h a b c)`, moving `a b` up gives
    `(share-v (share-h a b) c)`, not one column of three. This amends IMP-142's
    ruling 3 (an item command leaves no container behind).
+
+Agreed with the sketch that followed (user, 2026-12-12): a split neighbour is
+still taken as a window ("keep that for now, it seems more useful that way"),
+which settles ruling 1. Extending the selection's tail to a group was raised
+and left (YAGNI).
+
+## Done after the review (3dac3b11)
+
+RV-121's findings and the three rulings. This replaces parts of "Done" above:
+the known limit in a master-stack is gone; a run weighs 1 in total on entering a
+container; a run that leaves its container keeps that container's rule
+(move-selection), dissolving where the rule is the same, or root-only.
+Unchanged: moved to another context, each item still arrives loose, at weight 1.
+A run that already lies across both columns of a master-stack counts as in the
+left one when it moves.
+
+Verified: gate (13270 checks, no warnings), integration, perturbation, and a
+fuzz of 20000 edits of runs.

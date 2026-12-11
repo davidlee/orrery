@@ -103,3 +103,8 @@ Kept per `quotient help leash`. Tune later briefs from these.
   reading: `every` over lists of unequal length took a prefix run for the whole,
   and a test `defparameter` shadowed another suite's. Ask for unequal-length and
   prefix cases by name, and to grep before defining a shared test name.
+- 2026-12-12, IMP-141 review via two `judgement` lenses (27 and 33 requests,
+  $0.22 in all): asking for the answer by request 45 worked. Probed claims were
+  accurate; several "untested" and "latent" ones had no reachable path. Both missed
+  the worst bug (floating a hidden tab), which came from reading; one called
+  master-stack runs sound that a probe broke.
