@@ -1,14 +1,18 @@
 # ORRERY
 
 A contextual, task-oriented, hierarchical tiling window manager written in Common Lisp, for the
-[river](https://codeberg.org/river/river) compositor. You can modify Orrery live in a REPL;
-you can terminate it to force a cold restart, which rehydrate states and continue with everything
+[river](https://codeberg.org/river/river) compositor. You can modify Orrery live in a REPL.
+Terminate it to force a cold restart; it rehydrates itself and continues with everything
 just as it was, with the most recent code running.
+
+Detach windows you don't need for a while. Reattach them to multiple contexts, with
+independent properties: occurrence is not identity. Alter layouts non-destructively. Redefine
+Orrery's behaviour behaviour while it runs. Adapt the firmament to your needs.
 
 ![orrery](./orrery.jpg)
 
 Orrery is lovingly vibe-engineered with [Doctrine](https://github.com/davidlee/doctrine).
-All agents were hand-reared, and the code has been at least smelled by a human.
+I haven't read all the code, but I've smelled it (tm).
 
 ## Requirements
 
@@ -39,20 +43,25 @@ Currently supported:
 - navigation (keeb / mouse):
   - focus
   - movement
+  - resize
   - group, split, wrap neighbour
   - selection (parent/child traversal; a run of siblings, extended and grouped)
-  - resize
+  - span operations
+  - tree picker
+  - detach windows
+  - pick & attach a window
+  - reattach all "orphans"
+  - rename & move contexts live
+  - command picker
+  - fuzzy find & attach windows to multiple contexts
 - zoom (toggle maximise; fullscreen)
 - MRU fast application / context switching
 - 'raise or run'
-- fuzzy find & attach windows to multiple contexts
-- detach windows
-- reattach all "orphans"
-- command picker
 - session restore
 
 integrations:
 
+- set & retrieve metadata for integration
 - bar support (noctalia tested; others might work)
 - noctalia for:
   - notifications
