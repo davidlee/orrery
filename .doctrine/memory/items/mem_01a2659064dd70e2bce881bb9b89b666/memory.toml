@@ -1,0 +1,43 @@
+memory_uid = "mem_01a2659064dd70e2bce881bb9b89b666"
+memory_key = "mem.fact.orrery.id-shape"
+schema_version = 1
+lifespan = "semantic"
+memory_type = "fact"
+status = "active"
+title = "Window and container ids are seven-character nanoids; context ids are small integers"
+summary = "Ids are opaque tokens (@d7r6x55), not numbers; only contexts are numbered, so a digit pattern silently matches nothing."
+created = "2026-12-11"
+updated = "2026-12-11"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["ids"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "f6f7db9036c7ef9a7e84d96889c3a48a2a514e70"
+ref_name = ""
+checkout_state_id = "1ab0fc825165a2769917d6c2e7aeb41de9cd389e11c91d0cd7e12053de750d9d"
+base_commit = "b471ee27938d1559744e2008b4810a0f4f96bfd4"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+

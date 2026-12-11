@@ -6,7 +6,7 @@ status = "active"
 title = "Live river checks: the session runs stable; reach it through slynk under call-in-wm"
 summary = "The user's orrery runs .worktrees/stable; inspect or hot-load through slynk 127.0.0.1:4008 under orrery:call-in-wm; uncommitted fixes need a hot-load or a promote"
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-11"
 
 [scope]
 paths = []

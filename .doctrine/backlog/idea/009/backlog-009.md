@@ -143,3 +143,49 @@ Gaps it marks:
   popup inherits that. What is drawn and what is typed stays undecided.
 - No extension-point gap: the pipeline goes through `orrery --json`, so the
   config reaches nothing internal.
+
+### Rows read as text only, without compact mode (2026-12-12)
+
+The popup read badly: every row showed the tree line *and* a second, small line
+with the same `@id`, because a line's subtitle is what follows its first tab.
+The display form resolves further than § above allowed. noctalia 5.2.1
+(`/workspace/noctalia`):
+
+- The dmenu interface is `--prompt` and nothing else
+  (`src/cli/schema_dmenu.h`), and the daemon takes the prompt as a header line
+  and then candidate bytes (`src/launcher/dmenu_cli.cpp`), so no option can be
+  given per call.
+- Compact is global config — `shell.launcher.compact`, read in
+  `LauncherPanel::syncLauncherListStyle` (`launcher_panel.cpp:2096`) — so
+  turning it on for the tree turns it on for the attach pickers, which want
+  their `app-id · title` subtitle.
+- A row shows a subtitle only when not compact and the field after the tab is
+  non-empty (`launcher_panel.cpp:380`). A tab-free line is therefore a
+  one-line row by construction.
+
+So the tab was never needed for display, and it duplicated the id: a window's
+`text` already ends in `@id` (`src/commands/queries.lisp`), and the context's
+text carries it mid-line. The prototype now pipes `.text` alone and recovers
+the designator from the picked line:
+
+    orrery --json tree | jq -r '.[].text' | noctalia dmenu |
+      grep -o '@[^ ]*' | tail -1 | xargs -r orrery focus-window
+
+Recovering the id by pattern has one trap, and it cost a round: **a window id
+is a nanoid, not a number.** `+id-alphabet+` is `23456789abcdefghijkmnpqrstuvwxyz`
+and ids are seven of them (`src/model/ids.lisp`), so a picker line reads
+`@d7r6x55`. Contexts are the numbered ones (`@3`), which is what makes a
+numeric pattern look right and silently match nothing; `xargs -r` then runs no
+command at all, so a pick does nothing and says nothing. The pattern is `@` and
+what follows up to the next space, taken **last** in the line: the id comes
+after the quoted title, which may itself hold an `@`.
+
+Confirmed working 2026-12-12: a picked window line focuses that window.
+
+Gap it marks, beyond the container half: **no per-picker display control in
+noctalia.** Every dmenu row also carries a `terminal` glyph
+(`dmenu_stdin_provider.cpp`), so rows are never purely text; and the id is
+recovered by pattern, which is the fragility a `--compact` flag on `noctalia
+dmenu` (carried over the socket, applied while the scoped provider shows) or a
+launcher plugin (IDE-026, IMP-139) would remove — and the id column a
+promoted `tree` picker line would make unnecessary (§ above).
