@@ -29,8 +29,8 @@ threads post closures and send `manage_dirty`.
 Key bindings are binding objects per seat, reconciled with the seat's keymap
 each manage step; a press runs its command on the WM thread.
 Bindings are generated at build time from river's protocol XML by a vendored,
-patched cl-wayland-client (DEC-001). See README § Design for the diagram and
-file map.
+patched cl-wayland-client (DEC-001). See `docs/architecture.md` for the diagram
+and file map.
 
 ## Structure
 
@@ -44,15 +44,15 @@ file map.
     hint each), seats, bindings, chrome, manage/render;
     `river/` L3 event adapters; `session/` L4 thread, REPL entry points,
     keymap editing; `commands/` L5 commands and the default keymap
-    (directional focus, move, split and group on the arrow keys; README
-    § Live session lists every default key and command)
+    (directional focus, move, split and group on the arrow keys;
+    `docs/keys.md` lists every default key and command)
   - SL-005 files: `model/style.lisp` (ring and style values, colours; L1),
     `model/chrome.lisp` (desired chrome from a plan and a style, and its
     reconcile with the live chrome; L1), `foreign/cairo.lisp` and
     `foreign/shm.lisp` (cairo and shared-memory bindings; L0),
     `wm/paint.lisp` (paints a chrome item's picture; no Wayland; L2),
     `wm/chrome.lisp` (applies chrome operations; owns the buffers and the
-    live table; L2). README § Configuration documents `*style*`.
+    live table; L2). `docs/configuration.md` documents `*style*`.
 - `t/`: unit tests (no compositor) and integration tests (headless river)
 - `vendor/`: cl-wayland-client and asdf-generated-system; patches listed in
   `vendor/README.md`
@@ -79,7 +79,7 @@ All tools come from `flake.nix` (direnv/dev-envs, or `nix develop`).
 
 REPL: SLY started from the checkout (direnv supplies `CL_SOURCE_REGISTRY`),
 then `(asdf:load-system "orrery")` and `(orrery:start :display ...)`. See
-README § Live session.
+README § Try it.
 
 Reload `orrery` (`(asdf:load-system "orrery")`), never a protocol system:
 the running WM holds proxies for the generated bindings. A reload
@@ -94,7 +94,8 @@ cell's plan; start a fresh image again.
 
 ## Further Reading
 
-- `README.md`: design diagram, file map, live-session walkthrough
+- `README.md`: live-session walkthrough and the index of `docs/`
+- `docs/architecture.md`: design diagram, file map
 - ADR-001 (Lisp on river), ADR-002 (threading), DEC-001 (vendored bindings),
   EVD-001 (spike result): `doctrine show <ID>`
 - Work: `doctrine backlog list`; open questions: `doctrine knowledge list`
