@@ -3009,3 +3009,38 @@ chrome paints."
                        (chrome-of-kind :container (chrome-of plan)))))
     (is (equal (list nil #x123456ff nil)
                (row-colours plan nil 300 498 499 500)))))
+
+(test a-container-border-takes-its-own-pixel-between-abutting-windows
+  ;; the container's line lies on the seam it shares with c, and its own
+  ;; windows' borders one pixel inside that; two windows in it still share one
+  ;; line. Only the focused window's border takes the seam from it.
+  (let* ((line #x123456ff)
+         (plan (bordered-plan '(share-h () (share-v () a b) c)
+                              (bordered-style :container-border line))))
+    (is (equal (list line *inner-unfocused* nil nil *inner-unfocused* line nil)
+               (row-colours plan nil 100 0 1 2 498 499 500 501)))
+    (is (equal (list *inner-focused*) (row-colours plan 'c 100 500)))
+    (loop for (row colour) in (list (list 0 line) (list 1 *inner-unfocused*)
+                                    (list 300 *inner-unfocused*)
+                                    (list 301 nil) (list 600 line))
+          do (is (equal (list colour) (row-colours plan nil row 250))
+                 "row ~D" row))))
+
+(test a-container-border-lies-inside-the-outer-border-of-the-group
+  (let* ((line #x123456ff)
+         (plan (bordered-plan '(share-h () (share-v () a b) c)
+                              (bordered-style
+                               :container-border line :padding '(5 5 5 5)
+                               :outer-border (list :width 1 :reserved-p nil
+                                                   :focused *outer-unfocused*
+                                                   :unfocused *outer-unfocused*)))))
+    (is (equal (list nil *outer-unfocused* line *inner-unfocused*)
+               (row-colours plan nil 100 3 4 5 6)))))
+
+(test a-bar-wins-the-line-a-container-below-it-starts-on
+  (let* ((line #x123456ff)
+         (plan (bordered-plan '(tabbed () (share-v () a b) c)
+                              (bordered-style :container-border line))))
+    (is (equal (list *seam-border* line)
+               (append (row-colours plan nil 19 250)
+                       (row-colours plan nil 100 0))))))

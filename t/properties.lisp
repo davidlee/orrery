@@ -2775,7 +2775,9 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
                 (area (gen-area)))
         (dolist (keys (list '(:inner-gap 0) '(:inner-gap 7)
                             (list :inner-gap 0 :title-bars t)
-                            (list :inner-gap 0 :outer-border border)))
+                            (list :inner-gap 0 :outer-border border)
+                            (list :inner-gap 0 :container-border #x123456ff)
+                            (list :inner-gap 7 :container-border #x123456ff)))
           (let* ((style (apply #'test-style :bar-height 20 :inner-border border
                                :bar-border #x888888ff keys))
                  (plan (evaluated-plan form :area area :style style))

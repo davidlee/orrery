@@ -318,6 +318,20 @@ room a box in it takes, and what a folded strip fills."
   (let ((overlap (seam-overlap style)))
     (inset-rect tile (- overlap) 0 0 (- overlap))))
 
+(defun container-interior (rect style)
+  "What a nested container at RECT keeps for its children under STYLE: RECT less
+its border, which is drawn just outside this and lies on the seam before RECT,
+or in the gap there, or inside RECT when there is neither. RECT itself when it
+has no room for one."
+  (let* ((width (container-border-width style))
+         (overlap (seam-overlap style))
+         (before (if (and (plusp width)
+                          (or (plusp overlap) (zerop (style-inner-gap style))))
+                     1
+                     0)))
+    (let ((interior (inset-rect rect before width width before)))
+      (if (has-area-p interior) interior rect))))
+
 (defun client-in-tile (tile style &key (top t) (right t) (bottom t) (left t))
   "The client's rect in TILE under STYLE: the selected edges of its inset box,
 then of the inner border inside that."
@@ -551,7 +565,13 @@ a rule's or a reserve's result cannot be used."
                      (multiple-value-bind (carved carved-content)
                          (request-reserve request tile style)
                        (let* ((inner-visible (content-visible-p visible-p request))
-                              (content-rect (or carved-content rect))
+                              (unbordered (or carved-content rect))
+                              ;; the root and a folded strip show no border
+                              (content-rect
+                                (if (or (eq container item)
+                                        (strip-request-p request))
+                                    unbordered
+                                    (container-interior unbordered style)))
                               (rounded (round-rect content-rect))
                               (active (active-child container history)))
                          (multiple-value-bind (reserve content)

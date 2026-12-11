@@ -77,9 +77,9 @@ parent title and a nested tab bar live and die apart (DEC-232)."
   "The key of the strip at EDGE of the border of the container with ID."
   (list :container id edge))
 
-(defun bar-frame-key (bar-key edge)
-  "The key of the strip at EDGE of the frame of the bar keyed BAR-KEY."
-  (list :frame bar-key edge))
+(defun frame-key (framed edge)
+  "The key of the strip at EDGE of the frame of what FRAMED names."
+  (list :frame framed edge))
 
 (defun swap-key (role edge)
   "The key of a swap outline's strip on EDGE, one of :top :bottom :left
@@ -494,7 +494,8 @@ bar lies over a tile's inner border."
          (focus-box (and focus-rect
                          (rect-box (grown-rect focus-rect
                                                (reserved-width style)))))
-         (bar-boxes (mapcar #'placed-bar-box bars)))
+         (bar-boxes (mapcar #'placed-bar-box bars))
+         (covers (and style (seam-covers plan items bars))))
     (flet ((tiled-p (window) (eq :tiled (plan-layer plan window))))
       (loop for (window rect bar) in items
             for focused-p = (eq window focused)
@@ -509,36 +510,48 @@ bar lies over a tile's inner border."
                       :protect-box (and tiled-p (not focused-p) focus-box)
                       :inner-cuts (cond (tiled-p bar-boxes)
                                         (bar (list (placed-bar-box bar))))
-                      :outer-cuts (when tiled-p
-                                    (append bar-boxes
-                                            (loop for (other box) in items
-                                                  when (and (not (eq other window))
-                                                            (tiled-p other))
-                                                    collect (rect-box box)))))))))
+                      :outer-cuts (when tiled-p covers))))))
 
-(defun bar-frames (plan focused bars)
-  "The outer border around the box of each of BARS that frames no window of its
-own: a tab bar, title or folded strip of a container of PLAN. Its rings and
-inner border are left to the windows inside."
+(defun seam-covers (plan items bars)
+  "The boxes of PLAN an unreserved outer border is hidden under: its tiled
+ITEMS, its BARS and, where boxes share seams, its bordered containers."
+  (append (mapcar #'placed-bar-box bars)
+          (loop for (window rect) in items
+                when (eq :tiled (plan-layer plan window))
+                  collect (rect-box rect))
+          (when (plusp (seam-overlap (plan-style plan)))
+            (mapcar (lambda (bordered) (rect-box (second bordered)))
+                    (container-border-boxes plan)))))
+
+(defun container-frames (plan focused bars)
+  "The outer border around each box of PLAN that is no window's own: that of a
+bar of BARS that titles a container, and, where boxes share seams, a container's
+border. The rings and inner border are left to the windows inside."
   (let* ((style (plan-style plan))
          (items (and style (plan-item-frames plan bars)))
          (bare (and style (style-with style :rings '() :inner-border nil)))
-         (covers (append (mapcar #'placed-bar-box bars)
-                         (loop for (window rect) in items
-                               when (eq :tiled (plan-layer plan window))
-                                 collect (rect-box rect)))))
-    (when (and style (style-outer-border style))
-      (loop for placed in (set-difference bars (mapcar #'third items))
-            for bar = (placed-bar-bar placed)
-            for subject = (bar-subject bar)
-            for box = (bar-bounds bar)
-            append (window-ring-strips
-                    (bar-item-key bar) box bare (bar-holds-p bar focused)
-                    (giving-way-edge subject (rect-y box)
-                                     (remove placed bars)
-                                     (seam-overlap style))
-                    :outer-cuts covers
-                    :key #'bar-frame-key)))))
+         (covers (and style (seam-covers plan items bars))))
+    (flet ((frame (key subject box focused-p bars)
+             (window-ring-strips key box bare focused-p
+                                 (giving-way-edge subject (rect-y box) bars
+                                                  (seam-overlap style))
+                                 :outer-cuts covers :key #'frame-key)))
+      (when (and style (style-outer-border style))
+        (append
+         (loop for placed in (set-difference bars (mapcar #'third items))
+               for bar = (placed-bar-bar placed)
+               append (frame (bar-item-key bar) (bar-subject bar)
+                             (bar-bounds bar) (bar-holds-p bar focused)
+                             (remove placed bars)))
+         (when (plusp (seam-overlap style))
+           (loop for (container rect) in (container-border-boxes plan)
+                 append (frame (list :container (container-id container))
+                               container rect (inside-p focused container)
+                               ;; its own tab bar lies inside its border
+                               (remove container bars
+                                       :key (lambda (placed)
+                                              (bar-subject (placed-bar-bar placed)))
+                                       :test #'eq)))))))))
 
 ;;; Shadows. A window casts a shadow down and to the right, so that it reads as
 ;;; lying above what is beneath it: a float above the tiles even when its rings
@@ -867,24 +880,30 @@ rect inset by the width has no area."
                         (style-selection-colour style) #'selection-key
                         :hollow-only t))))))
 
-(defun container-borders (plan)
-  "A 1px line around each visible nested container of PLAN, in its style's
-container border colour, as chrome items; none when that is transparent. It
-takes no space: it lies in the middle of the gap, or on the shared border when
-there is none, starting one pixel before the container's rect so that two
-abutting containers share a line."
-  (let* ((style (plan-style plan))
-         (colour (if style (style-container-border style) 0)))
-    (when (opaque-p colour)
-      (loop for entry in (visible-entries plan)
+(defun container-border-boxes (plan)
+  "The visible nested containers of PLAN as (container rect): the rect its
+style's container border runs inside the edge of, one pixel outside the boxes
+in it; none when the style has no such border."
+  (let ((style (plan-style plan)))
+    (when (and style (plusp (container-border-width style)))
+      (loop with before = (1+ (seam-overlap style))
+            for entry in (visible-entries plan)
             for container = (container-entry-container entry)
-            unless (eq container (plan-tree plan))
-              append (rect-outline (inset-rect (container-entry-rect entry)
-                                               -1 0 0 -1)
-                                   1 colour
-                                   (lambda (edge)
-                                     (container-border-key
-                                      (container-id container) edge)))))))
+            for rect = (container-entry-rect entry)
+            when (and (not (eq container (plan-tree plan))) (has-area-p rect))
+              collect (list container
+                            (inset-rect rect (- before) -1 -1 (- before)))))))
+
+(defun container-borders (plan)
+  "The border of each visible nested container of PLAN, as chrome items. Two
+containers that abut, or a container and a window that share a seam, show one
+line there."
+  (loop for (container rect) in (container-border-boxes plan)
+        append (let ((container container))
+                 (rect-outline rect 1 (style-container-border (plan-style plan))
+                               (lambda (edge)
+                                 (container-border-key (container-id container)
+                                                       edge))))))
 
 (defun swap-tile-outline (plan window role)
   "The frame of WINDOW's tile in PLAN, keyed (:swap ROLE edge) in ROLE's colour:
@@ -969,7 +988,7 @@ FOCUSED is the focused window or nil. CELL, the cell PLAN is of, opaque here,
 lets a folded strip take a press; without it no bar does."
   (let ((bars (placed-bars plan)))
     (append (container-borders plan)
-            (bar-frames plan focused bars)
+            (container-frames plan focused bars)
             (ring-strips plan focused bars)
             (shadow-strips plan size-of bars)
             (bar-items plan label-of focused bars cell)
@@ -1013,11 +1032,12 @@ neighbouring bars."
                          (placement-visible-p placed)
                          (eq :tiled (plan-layer plan focused)))
                 (list (list :top focused)))
-              (raised '(:container :frame))
+              (raised '(:frame))
               (raised '(:ring)
                       (lambda (key)
                         (and (not (eq focused (chrome-key-window key)))
                              (not (floating-ring-p plan key)))))
+              (raised '(:container))
               (raised '(:bar))
               (raised '(:ring)
                       (lambda (key)

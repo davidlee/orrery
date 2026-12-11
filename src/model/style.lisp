@@ -192,8 +192,8 @@ below a float. INNER-BORDER is nil or the 1px border drawn inside the box a
 window and its bar share, under the bar's own; OUTER-BORDER is nil or the one
 drawn just outside that box, inside the rings, and one that is not reserved is
 hidden where it would cross another box. Each is a ring or a MAKE-RING plist.
-CONTAINER-BORDER is the colour of a line around each nested container; a
-transparent one draws none. Lists and strings are copied. Signals an error on an invalid
+CONTAINER-BORDER is the colour of a 1px line around each nested container, in
+space the container's children give up; a transparent one draws none. Lists and strings are copied. Signals an error on an invalid
 value."
   (%make-style (checked-count :inner-gap inner-gap)
                (checked-padding padding)
@@ -287,6 +287,10 @@ border: the width of their outermost reserved border when there is no gap, else
           ((and outer (ring-reserved-p outer) (plusp (ring-width outer)))
            (ring-width outer))
           (t (inner-border-width style)))))
+
+(defun container-border-width (style)
+  "How wide a line STYLE draws around each nested container: 1, or 0 for none."
+  (if (plusp (ldb (byte 8 0) (style-container-border style))) 1 0))
 
 (defun bar-line-colour (style)
   "The colour of a bar's border and tab dividers under STYLE: its :bar-border,
