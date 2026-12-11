@@ -210,3 +210,43 @@ live and reports that it looks good; nothing said yet about accordion strips.
   review.
 - `.worktrees/iss035` (jj workspace) holds nothing uncommitted; forget it when
   no longer wanted.
+
+## Border prototype (2026-12-11)
+
+The user agreed to prototype without a slice, in `.worktrees/iss035`, and
+corrected the model. Not yet judged on screen. Gate and perturbation run green.
+
+User rulings:
+
+- There are two borders, both 1px by default. The **inner** one aligns exactly
+  with the border of the window's tab or title bar, and the bar wins, as if
+  stacked on top. The **outer** one wraps bar and window, flush with the inner.
+- The outer border may be unreserved. Unreserved with no inner gap, it shows
+  as a line around all the windows together, not between them.
+- The focus indicator is a ring, always unreserved. Whether the borders are
+  themselves defined with rings is undecided.
+
+Built:
+
+- `:inner-border` and `:outer-border`: nil, or a ring or `make-ring` plist at
+  most 1px wide. `:container-border`: a colour, transparent by default.
+- The inner border takes its pixel from the client, so nothing is covered. The
+  focused window's old 1px `:bar-border` frame is gone.
+- With no gap and no reserved ring, neighbouring boxes overlap by 1px
+  (`seam-overlap`). Bar colour wins a shared line, then the focused window's.
+- `:bar-border` stays, one colour for every bar state. Unset, it is the inner
+  border's unfocused colour.
+- A tab bar 0 high now reserves nothing: its children were inset twice.
+
+Chosen while building, for the user to confirm: a *reserved* outer border with
+no gap is one shared line between two inner ones, three pixels in all.
+
+Open:
+
+- Should a bar's outline follow focus? Its fill and text do, through
+  `:bar-focused`; its outline does not.
+- SPEC-002, ADR-004, DEC-224 and DEC-233 do not cover the borders. Settle in
+  the slice, if the prototype is kept.
+- Folded strips with an inner gap still use the older line-sharing rule
+  (`following-bar-p`).
+- The shipped default style gains an inner border; its colours are a guess.
