@@ -1,7 +1,7 @@
 id = 28
 slug = "selection-mode-extends-a-span-of-siblings-and-groups-them-into-a-container"
 title = "Selection mode extends a span of siblings and groups them into a container"
-status = "started"
+status = "done"
 created = "2026-12-11"
 updated = "2026-12-11"
 tags = ["area:chrome", "area:keymap", "area:tree"]

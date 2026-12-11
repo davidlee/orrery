@@ -22,7 +22,7 @@ ref   = "SL-028"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "A span draws through a second outline path and chrome kind, where design §5 says it is not a new chrome kind; expected one outline over a list of items"
 detail = """
@@ -31,14 +31,27 @@ Observed: a second kind throughout src/model/chrome.lisp: SPAN-KEY beside SELECT
 Cost, already paid once: the live probe's finding, boxes drawn but never raised (commit 0af3ad19), happened because the new kind was missing from the raise list. Under one kind it could not have.
 Suggested: DESIRED-CHROME takes OUTLINED, a list of items; one SELECTION-OUTLINE resolves each with SHOWN-ITEM-RECT and keys (:selection index edge). WM-DESIRED-CHROME passes the span's items, else the selected container as a list of one. SPAN-KEY, SPAN-OUTLINE, the :SPAN kind, STYLED-RECT-OUTLINE as a shared seam, and the IF all go. Not prototyped; it changes the selection's keys, so tests and t/chrome-headless.lisp move with it.
 """
+disposition = "fix-now"
+response = "48804164: one SELECTION-OUTLINE over a list of items, keyed (:selection index edge); the :span kind, SPAN-KEY, SPAN-OUTLINE and STYLED-RECT-OUTLINE are gone."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "48804164: one SELECTION-OUTLINE over a list of items, keyed (:selection index edge); the :span kind, SPAN-KEY, SPAN-OUTLINE and STYLED-RECT-OUTLINE are gone."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in 48804164; gate (12857 checks), integration (1098) and the default perturbation run all green."
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "What a mode carries is spelled out at every exit, so the exits disagree: FOCUS-SIBLING ends a pending switch but leaves a dead span with its mode up"
 detail = """
@@ -48,14 +61,27 @@ Probed: start a span, SPAN-FORWARD, then FOCUS-NEXT-SIBLING: mode SELECTION-MODE
 Also: ENTER-MODE takes its switch as an argument but a span must be SETF'd afterwards, and START-SELECTION carries a comment explaining the required order. That comment is the temporal coupling.
 Suggested: one slot for the mode's payload (a switch or a span), passed to ENTER-MODE and cleared by LEAVE-MODE, and one "end the gesture" function that USER-FOCUS, FOCUS-SIBLING and ENTER-CONTEXT share.
 """
+disposition = "fix-now"
+response = "48804164: one GESTURE slot on the seat and one way out, END-GESTURE, which leaves the mode. FOCUS-SIBLING, USER-FOCUS and ENTER-CONTEXT all use it; tested from a command and from a context switch."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "48804164: one GESTURE slot on the seat and one way out, END-GESTURE, which leaves the mode. FOCUS-SIBLING, USER-FOCUS and ENTER-CONTEXT all use it; tested from a command and from a context switch."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in 48804164; gate (12857 checks), integration (1098) and the default perturbation run all green."
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Six generated SPAN-<rule> commands stand in for one command with an argument, and a user-defined rule cannot be reached without an internal"
 detail = """
@@ -65,14 +91,27 @@ Extension gap (DEC-223): COMMIT-SPAN is not exported, so a rule the user defines
 Counter-argument, weighed: DEFINE-SIDE-COMMANDS is a precedent for families, and named commands are callable over IPC. But the four sides are a closed set and rules are open; one SPAN-GROUP command with a rule parameter type would be callable over IPC for every rule.
 Suggested: one exported command taking a rule, six lambdas in the keymap, no macro.
 """
+disposition = "fix-now"
+response = "48804164: GROUP-SPAN takes the rule; the six generated commands and their macro are gone; a root-only rule is refused and the span stays. It is a plain function as SET-RULE is, so it is not on the socket."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "48804164: GROUP-SPAN takes the rule; the six generated commands and their macro are gone; a root-only rule is refused and the span stays. It is a plain function as SET-RULE is, so it is not on the socket."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in 48804164; gate (12857 checks), integration (1098) and the default perturbation run all green."
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The RV-119 F-4 repair moved START-SELECTION's assembly into SPAN-OF without simplifying it, and orphaned an export"
 detail = """
@@ -84,14 +123,27 @@ Prototyped in a scratch copy, existing tests unmodified, 12862 of 12862 pass, li
     (when (second (lineage tree anchor))
       (make-seat-span (selection-of anchor tree focus history) anchor)))
 """
+disposition = "fix-now"
+response = "48804164: SPAN-OF is a LET and a WHEN over SELECTED-ITEM; SELECTION-APPLIES-P is no longer exported."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "48804164: SPAN-OF is a LET and a WHEN over SELECTED-ITEM; SELECTION-APPLIES-P is no longer exported."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in 48804164; gate (12857 checks), integration (1098) and the default perturbation run all green."
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Three SHOWN-*-RECT functions and RECTS-BOUNDS do one lookup, and the bounding box is over a list of at most one rect"
 detail = """
@@ -104,14 +156,27 @@ Prototyped together with the SPAN-OF finding's edits, same green run (unit tests
         (and strip (box-rect (placed-bar-box strip)))))
 The two findings' edits remove about 40 lines from src/, part of it docstring. WINDOW-BAR's parameter would want renaming, since it then takes an item. One behaviour differs, untested: a window inside a folded container no longer resolves to that container's strip.
 """
+disposition = "fix-now"
+response = "48804164: one SHOWN-ITEM-RECT; RECTS-BOUNDS and the two per-kind functions are gone."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "48804164: one SHOWN-ITEM-RECT; RECTS-BOUNDS and the two per-kind functions are gone."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in 48804164; gate (12857 checks), integration (1098) and the default perturbation run all green."
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "RV-119 F-7's headline is not repaired: the span's chrome tests are still in two blocks 800 lines apart, and one now splits the selection-outline section"
 detail = """
@@ -120,14 +185,27 @@ Observed: t/chrome.lisp:1501-1540 and :1566-1612, then :2326-2382. The WM-level 
 A-SPAN-KEY-IS-OF-THE-SPAN-KIND (:1574) asserts a list's shape (STD-002).
 Suggested: t/span-chrome.lisp, or one section here; largely subsumed if F-1 of this review is taken.
 """
+disposition = "fix-now"
+response = "48804164: every span chrome test is in t/span-chrome.lisp."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "48804164: every span chrome test is in t/span-chrome.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in 48804164; gate (12857 checks), integration (1098) and the default perturbation run all green."
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "Small prose and naming slips in the span's files"
 detail = """
@@ -138,10 +216,23 @@ detail = """
 - STARTING-A-SPAN-OVER-A-SPAN-RESTARTS-IT-AT-THE-SELECTION (t/span-commands.lisp): the fixture has no selection; it restarts at the focus.
 - Stray blank line after BOX-RECT (src/model/chrome.lisp).
 """
+disposition = "fix-now"
+response = "48804164: corrected; START-SELECTION is START-SPAN."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "48804164: corrected; START-SELECTION is START-SPAN."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in 48804164; gate (12857 checks), integration (1098) and the default perturbation run all green."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

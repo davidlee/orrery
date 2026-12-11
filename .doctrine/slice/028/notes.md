@@ -202,24 +202,14 @@ because raising from `a` selects the root, where the mode never starts (F-3); th
 model factory is named `span-of` and the test helper becomes `wm-span`, since the
 test package uses `orrery.model` (F-4).
 
-## RV-120 fix round (in progress, 2026-12-11)
+## RV-120 fix round and close (2026-12-11)
 
-The user approved fixing all seven findings. All seven are in the code, in one
-commit; unit gate green (12857 checks, lint 0). Left to do:
+All seven findings fixed in `48804164` and verified; gate, integration and
+perturb green. The user closed the slice with the prototype kept in place. The
+README is the durable document; `design.md`, `plan.md` and the notes above
+record the run, under names the fix round retired (`span-outline`, `%span`,
+`start-selection`, the six `span-<rule>` commands).
 
-- run `integration` (the selection's chrome keys changed to `(:selection index
-  edge)`; t/chrome-headless.lisp moved with them) and `perturb` (POL-002), each
-  in `nix develop -c just …`;
-- design.md: §2 (`%span` slot is now the seat's one `gesture` slot, `span-of`),
-  §4 (group at any member), §5 (one outline over items; no `:span` kind); plan.md
-  and these notes name retired things (`span-outline`, `commit-span`,
-  `start-selection`, the six `span-<rule>` commands);
-- README: `group-span` in the table of functions with arguments;
-- RV-120: dispose F-1..F-7 as responder, verify as raiser, then the synthesis.
-
-Choices the user has not yet been told of: `start-selection` became `start-span`
-but `selection-mode` kept its name (the slice's title); `group-span` is a plain
-function like `set-rule`, so the span rule keys are no longer IPC commands; a
-context switch now leaves the mode of a pending switch or span (`end-gesture`),
-where it used to clear the switch and leave the mode up; a root-only rule is
-refused and the span stays.
+Behaviour the round changed: `start-selection` is `start-span`; span grouping
+is `(group-span rule)`, not on the socket; a context switch leaves the mode of
+a pending switch or span; a root-only rule is refused and the span stays.
