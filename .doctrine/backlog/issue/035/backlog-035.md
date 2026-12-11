@@ -258,3 +258,12 @@ pixel-perfect". One defect: the outer border was missing around the parent tab
 bars of nested tabs. It was drawn per window, and those bars belong to
 containers. Fixed by `bar-frames`, which also covers a container's title or
 folded strip. Such a bar gets the outer border only, not the rings.
+
+The nested tab bar fix is confirmed on screen (`aa08ba70`).
+
+User ruling: the container border is **reserved**, so that it gives subtle
+structural clues even with no inner gap. Built: a nested container's children
+give up 1px on each side, and the container's line lies outside their borders,
+one line per level of nesting. At gap 0 the line shares its pixel with the
+neighbour's border; a bar wins that pixel, then the focused window, then the
+container, then an unfocused window. `:container-border` is still one colour.
