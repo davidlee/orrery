@@ -380,5 +380,10 @@ inner sides cost nothing, and the outline shows across the gaps between its
 windows. The seam order is unchanged: bar, focused window, container,
 unfocused window.
 
-Still open: `:container-border` is a colour, always 1px; whether it takes a
-width, or a focused colour, is not decided.
+User ruling: `:container-border` is a width, or a boolean, in the inner
+border's colours; the width is there for a stronger hint if one is needed. "It's
+not supposed to literally tell you the count, but to give a liminal cue when
+you're moving between depths." Built (`664d45f9`): a number, `t` for 1 or
+`nil`; focused when the container holds the focused window; none without an
+inner border. A colour there is now an error, so the user's config has to
+change with the promotion.
