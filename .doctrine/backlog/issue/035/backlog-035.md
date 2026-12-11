@@ -184,8 +184,8 @@ content, focused or not. Then prototype the border model.
 
 ## Progress (2026-12-11)
 
-Implemented in jj workspace `.worktrees/iss035`; tests and lint pass, not yet
-tried in a live session.
+Implemented, promoted to `main` and `stable` (`1746ab48`). The user tried it
+live and reports that it looks good; nothing said yet about accordion strips.
 
 - **E:** tab dividers are 1px in `:bar-border`, independent of the rings.
 - **A, B:** a bar and its client occupy the box a plain window would
@@ -197,3 +197,15 @@ tried in a live session.
 - **Owed:** SPEC-002 still says the inset applies to unbarred leaves and that a
   titled leaf is flush to its tile. Revise once the look is accepted.
 - **Not done:** C, D, F and container borders wait for the border model.
+
+### Next
+
+- Ask whether accordion strips should be inset to match the open child's title.
+- Revise SPEC-002 for the new inset rule (the look is accepted).
+- Border model (C, D, F, container borders, bar border colour): the rulings
+  above are the input. Prototype first; decide with the user whether it needs a
+  slice. SL-026 stays paused until the user says this fixup is done.
+- The pre-existing tests rewritten for the new geometry were only sampled in
+  review.
+- `.worktrees/iss035` (jj workspace) holds nothing uncommitted; forget it when
+  no longer wanted.

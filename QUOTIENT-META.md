@@ -92,3 +92,8 @@ Kept per `quotient help leash`. Tune later briefs from these.
   five symptoms from screenshots, restated as pixel offsets, box sizes and the
   tree with weights (pi cannot see images). One run answered all five, with
   numbers from the pure functions; spot-checked citations held.
+- 2026-12-11, geometry change via `implement`: the policy caps a run at 60
+  requests. A change that moves many pinned test values took three runs and
+  hit the cap each time; the third ended at 264k of 280k context. Run the
+  source change and the test fallout as separate sessions, and verify the tree
+  after a ceiling, since the work usually landed.
