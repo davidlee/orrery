@@ -636,16 +636,9 @@ without a focus, or where the item is the root, which has no siblings."
     (let ((seat (current-seat))
           (cell (presented-cell)))
       (when (and seat cell)
-        (let* ((tree (cell-tree cell))
-               (focus (seat-focus seat cell))
-               (history (seat-stored-history seat))
-               (selection (seat-selection seat))
-               (stand (if (selection-applies-p selection tree focus history)
-                          selection
-                          (and focus (selection-of focus tree focus history))))
-               (anchor (and stand (selected-item stand tree focus history)))
-               (span (and anchor (make-seat-span stand anchor))))
-          (when (and span (span-items span tree focus history))
+        (let ((span (span-of (seat-selection seat) (cell-tree cell)
+                             (seat-focus seat cell) (seat-stored-history seat))))
+          (when span
             ;; the mode first: entering one leaves the mode already up, which
             ;; ends the span it was making
             (enter-mode seat 'selection-mode)
@@ -685,18 +678,19 @@ already grouped under RULE in its own container leaves the tree as it is."
       (leave-mode seat))))
 
 (defmacro define-span-commands (&body rules)
-  "Define SPAN-NAME for each (NAME RULE) in RULES: the modes' rule keys, each
-grouping the span's run under RULE."
+  "Define SPAN-NAME for each RULE name in RULES: the modes' rule keys, each
+grouping the span's run under RULE. RULE names the container TYPE, a symbol of
+ORRERY.MODEL (src/model/builtin-rules.lisp), so the command is interned here, in
+ORRERY.COMMANDS, where the keymap looks for it."
   `(progn
-     ,@(loop for (name rule) in rules
-             for command = (intern (concatenate 'string "SPAN-" (string name))
-                                   *package*)
+     ,@(loop for rule in rules
+             for command = (intern (concatenate 'string "SPAN-" (string rule))
+                                   (find-package '#:orrery.commands))
              collect `(defcommand ,command ()
                           ,(format nil "Group the span's run into a ~(~A~) container,\nselect it and leave the mode." rule)
                           (commit-span ',rule)))))
 
-(define-span-commands (master-stack master-stack) (share-h share-h) (share-v share-v)
-                      (overlay overlay) (tabbed tabbed) (accordion accordion))
+(define-span-commands master-stack share-h share-v overlay tabbed accordion)
 
 (define-side-commands group (side)
                       "Group the focused window with its neighbour on SIDE."

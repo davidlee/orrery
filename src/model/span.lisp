@@ -48,6 +48,20 @@ selection no longer applies, or the item stands for no run of siblings."
   (let ((anchor (span-anchor span tree focus history)))
     (and anchor (run-between tree anchor (seat-span-cursor span)))))
 
+;;; The stand
+
+(defun span-of (selection tree focus history)
+  "The span to stand on SELECTION in TREE, given FOCUS and HISTORY: on the item
+SELECTION stands for, or, when SELECTION no longer applies, on FOCUS. Nil when
+nothing stands — no focus, an item neither names, or an item that is the root,
+which has no siblings to run among."
+  (let* ((stand (if (selection-applies-p selection tree focus history)
+                    selection
+                    (and focus (selection-of focus tree focus history))))
+         (anchor (and stand (selected-item stand tree focus history)))
+         (span (and anchor (make-seat-span stand anchor))))
+    (and span (span-items span tree focus history) span)))
+
 ;;; The step
 
 (defun span-extended (span tree direction)

@@ -650,7 +650,7 @@ not caught up with draws neither."
                                         focused (seat-stored-history seat))
                     :cell cell
                     :drag (running-swap-drag wm)
-                    :span items)))
+                    :span-items items)))
 
 (defun live-windows (wm)
   "WM's windows that river has as live: adopted and not yet closed. A window

@@ -11,7 +11,7 @@
 (defparameter *tabbed-form* '(share-h () (tabbed () a b) d)
   "A tab group beside an open child: a span over both tabs commits inside it.")
 
-(defun span-of (wm &optional (seat (wm-seat wm)))
+(defun wm-span (wm &optional (seat (wm-seat wm)))
   "The span SEAT of WM, the one seat by default, is making."
   (seat-span seat))
 
@@ -57,7 +57,7 @@ sibling order."
 
 (test a-span-does-not-start-without-a-focus
   (let ((wm (started (command-wm '(share-h () a b) nil))))
-    (is (null (span-of wm)))
+    (is (null (wm-span wm)))
     (is (eq '*root-keymap* (seat-keymap (wm-seat wm))))))
 
 (test a-span-on-an-only-child-stands-and-does-not-extend
@@ -72,7 +72,7 @@ sibling order."
 (test a-span-does-not-start-with-the-root-selected
   ;; the root has no siblings, so a raised selection on it stands for no run
   (let ((wm (started (outlined-wm *sibling-form* 'a 1))))
-    (is (null (span-of wm)))
+    (is (null (wm-span wm)))
     (is (eq '*root-keymap* (seat-keymap (wm-seat wm))))))
 
 (test a-span-does-not-start-while-a-float-has-the-focus
@@ -82,7 +82,7 @@ sibling order."
     (is-true (run-command wm #'orrery.commands::float-focused-p)
              "fixture: a float has the focus")
     (started wm)
-    (is (null (span-of wm)))
+    (is (null (wm-span wm)))
     (is (eq '*root-keymap* (seat-keymap (wm-seat wm))))))
 
 ;;; Extending
@@ -114,12 +114,17 @@ sibling order."
 ;;; The commit
 
 (test a-commit-of-one-item-changes-nothing-and-keeps-the-selection-it-had
-  (let* ((wm (started (history-wm *sibling-form* 'a)))
+  ;; the span stands on the container b's selection raised to, whose siblings are
+  ;; a and d, so it is a run of one: nothing to group, and the seat keeps the
+  ;; selection it had rather than losing it to the no-op.
+  (let* ((wm (started (outlined-wm *sibling-form* 'b 1)))
          (seat (wm-seat wm))
          (selection (seat-selection seat)))
+    (is (eq 'selection-mode (seat-keymap seat)) "fixture: the span started")
+    (is (equal '((share-v () b c)) (span-windows wm)) "fixture: a run of one")
     (run-command wm #'span-master-stack)
-    (is (equal *sibling-form* (cell-form wm)))
-    (is (eq selection (seat-selection seat)))
+    (is (equal *sibling-form* (cell-form wm)) "nothing grouped")
+    (is (eq selection (seat-selection seat)) "the selection it had, kept")
     (is (eq '*root-keymap* (seat-keymap seat)) "and the mode still leaves")))
 
 (test a-commit-of-a-run-groups-it-under-the-rule-key

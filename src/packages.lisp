@@ -93,8 +93,7 @@ caller-owned memory, shared memory, and statx."))
    #:edit-through-selection #:selection-in-tree #:outlined-container
    #:unwrap-selection #:selected-item #:selection-of #:arrived-selection #:sibling-step
    ;; seat span
-   #:make-seat-span #:seat-span-selection #:span-items #:span-anchor
-   #:span-extended #:span-grouped
+   #:span-of #:span-items #:span-anchor #:span-extended #:span-grouped
    ;; built-in rules
    #:share-h #:share-v #:master-stack #:overlay #:tabbed #:tab-reserve
    #:accordion #:accordion-params #:accordion-move-edge #:params-over

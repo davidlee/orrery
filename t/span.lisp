@@ -59,6 +59,26 @@ on the new container: (values tree selection)."
            (span (span-at 'a 1 'e tree '())))
       (is (equal (list band-item 'e) (span-items span tree 'a '()))))))
 
+;;; The stand
+
+(test a-span-stands-on-the-item-the-selection-names
+  (with-band (tree)
+    (let ((span (span-of (selection-at 'a 0 tree '()) tree 'a '())))
+      (is (eq 'a (span-anchor span tree 'a '())))
+      (is (equal '(a) (span-items span tree 'a '()))))))
+
+(test a-span-stands-on-the-focus-when-the-seats-selection-is-stale
+  ;; the selection was made under another focus history, so it no longer
+  ;; applies: the span stands on the focus rather than on nothing
+  (with-band (tree)
+    (is (eq 'a (span-anchor (span-of (selection-at 'b 0 tree '(b)) tree 'a '())
+                            tree 'a '())))))
+
+(test a-span-does-not-stand-on-the-root
+  ;; the root has no siblings, so it runs among nothing
+  (with-band (tree)
+    (is (null (span-of (selection-at 'a 1 tree '(a)) tree 'a '(a))))))
+
 ;;; The step
 
 (test extending-a-span-moves-its-cursor-one-sibling-and-narrows-back
@@ -81,6 +101,14 @@ on the new container: (values tree selection)."
       (is (eq last (span-extended last tree :next)) "no wrap, and no new span")
       (is (equal '(a b c d) (span-items last tree 'a '())))
       (is (eq first (span-extended first tree :previous)) "nor before the first"))))
+
+(test stepping-towards-the-anchor-from-a-run-grown-backwards-pops-the-far-end
+  ;; the cursor walked back from c to a, so the run reads (a b c) while the walk
+  ;; reads c, b, a: the cursor is one end of the run, not a direction it grows
+  ;; in, so a step forward moves it to b and the run narrows to (b c)
+  (with-band (tree)
+    (let ((span (span-at 'c 0 'a tree '())))
+      (is (equal '(b c) (span-items (span-extended span tree :next) tree 'c '()))))))
 
 ;;; When a span no longer applies
 
