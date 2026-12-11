@@ -1,0 +1,41 @@
+memory_uid = "mem_01a263956a897562a8a2e3f911f368b7"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "Directional focus may reach sideways; deliberate until it bites"
+summary = "plan-neighbour ranks strict candidates by centre distance with no perpendicular-overlap preference, so focus can leave the column. The user ruled this intentional, not a defect."
+created = "2026-12-11"
+updated = "2026-12-11"
+
+[scope]
+paths = ["src/model/neighbour.lisp"]
+globs = []
+commands = []
+tags = ["focus", "directional", "decision", "plan"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "be92e3cf365c2bf1eb8ebaf4ddc7d03d24015447"
+ref_name = ""
+checkout_state_id = "4272c5535e4e3e71d3d335b897e1baa63acf750cbe477df06d59caf16d58652d"
+base_commit = "80423f257d19f5ea40d64efabf2d743651acbb6a"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "medium"
+
+[ranking]
+severity = "medium"
+weight = 0
+
