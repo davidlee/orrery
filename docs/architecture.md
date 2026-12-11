@@ -1,0 +1,160 @@
+# Architecture
+
+A tour for anyone reading or changing the code. The decisions behind it are
+recorded as ADRs (architecture decision records), linked from the
+[README](../README.md#specifications-and-decisions).
+
+## Who does what
+
+river is the compositor: it draws, handles input and owns the Wayland
+connection to every client. It has no opinions about where windows go. orrery
+is a separate process that supplies those opinions over river's
+`river-window-management-v1` protocol: layout, focus, key bindings, borders.
+
+## Layers
+
+The source is six layers, one package and one directory each (ADR-003). A
+layer may use the ones below it and nothing above; `just lint` fails on an
+upward reference. The `orrery` package on top is a facade with no code of its
+own. It re-exports what you use from the REPL and your init file.
+
+```
+ orrery            facade: the REPL API
+   │
+ orrery.commands   L5  commands and the default keymap
+ orrery.session    L4  WM thread, control socket, saved state, keymap editing
+ orrery.river      L3  protocol events → WM state
+ orrery.wm         L2  WM state, seats, manage and render steps
+ orrery.model      L1  pure data: geometry, rules, layout tree, keys, keymaps, styles, chrome
+ orrery.foreign    L0  libxkbcommon, cairo, shared memory, statx
+```
+
+The weight is deliberately at the bottom. L1 is pure functions over plain
+values, where the decisions are made and where most of the tests are. The
+layers above apply those decisions to river and stay thin.
+
+## One thread owns the state
+
+river accepts window-management changes only inside a *manage sequence*: the
+stretch between its `manage_start` event and orrery's `manage_finish` request.
+orrery leans into that. One thread, the WM thread, owns all window-manager
+state, and it touches that state only inside a manage sequence (ADR-002).
+
+```
+ REPL thread (SLY)                     WM thread ("orrery")
+ ─────────────────                     ─────────────────────────────────
+ (defun my-rule ...)                   loop: wl_display_dispatch
+ (orrery:refresh) / call-in-wm           manage_start → run mailbox,
+   ├─ mailbox ← closure                    reap closed, adopt new,
+   └─ manage_dirty + flush ──river──►      lay out, focus → manage_finish
+                                         render_start → node positions
+                                           → render_finish
+ key press ──river──► pressed on a binding object → manage sequence
+                        → the key's command runs on the WM thread
+```
+
+Every other thread (the REPL, the control socket) gets work done by posting a
+closure to a mailbox and sending river `manage_dirty`, which any thread may
+do. river answers with `manage_start`, the WM thread wakes, and the closure
+runs. `call-in-wm` is that, plus waiting for the result. An error in the
+closure is signalled again in the caller, so a REPL mistake stays in the REPL.
+
+Keys work the same way. Each seat's keymap is reconciled with river's binding
+objects on every manage step, and a press runs its command on the WM thread,
+acting on the seat that pressed it.
+
+A handler that fails offers a `skip-event` restart, and `manage_finish` and
+`render_finish` are always sent, so a bug can't leave river waiting. Started
+from a REPL, a bug pauses orrery in the debugger. Running as the session's
+window manager it's recorded and skipped instead (see
+[session](session.md#when-something-goes-wrong)).
+
+## Layout is a tree; geometry is derived
+
+A *cell* is one context on one output (ADR-005), and each cell holds a layout
+tree (ADR-004). A container in the tree has a rule, a plist of params and
+weighted children, each a window or another container.
+
+A rule is a pure function from `(children params rect active)` to one
+placement per child. A *plan* step walks the tree, calls the rules and
+produces integer rectangles, and that plan is what gets sent to river. Nothing
+stores geometry: it's recomputed from the tree.
+
+The tree names its rules by symbol rather than holding the functions. That's
+what makes live editing work: redefine the function, call `(orrery:refresh)`,
+and every container using it lays out again. See [layout](layout.md) for
+writing one.
+
+The tree, its rectangles and the plan are immutable values. An edit builds a
+new tree.
+
+## Files
+
+| file | role |
+|---|---|
+| `src/packages.lisp` | one package per layer, plus the `orrery` facade |
+| **foreign** (L0) | |
+| `foreign/xkb.lisp` | libxkbcommon keysym lookups |
+| `foreign/cairo.lisp` | cairo bindings, for painting chrome |
+| `foreign/shm.lisp` | shared-memory pools, for chrome buffers |
+| `foreign/statx.lisp` | a file's type, device, inode and ctime |
+| **model** (L1) | |
+| `model/lists.lisp` | list helpers |
+| `model/geometry.lisp` | `rect` in exact rationals, weighted splits |
+| `model/side.lisp` | the side vocabulary: which way a side points along an axis |
+| `model/rule.lisp` | `placement` and `rule-traits`: what a rule declares about itself |
+| `model/tree.lisp` | `container`, `child`, tree queries and edits |
+| `model/builtin-rules.lisp` | the built-in rules and their traits |
+| `model/plan.lisp` | evaluates a tree into a plan |
+| `model/camera.lisp` | where a scrolling strip is seen from |
+| `model/selection.lisp` | the selection: a level above the focus, and a run of siblings |
+| `model/direction.lisp` | directional moves through the tree |
+| `model/neighbour.lisp` | directional focus: the nearest visible window on a side |
+| `model/resize.lisp` | moving an edge, climbing to the ancestor that owns it |
+| `model/drag.lisp` | a pointer drag as a value, and the resize edits it makes |
+| `model/focus-history.lisp` | per-seat most-recently-used lists |
+| `model/switch.lisp` | a pending window switch: a snapshot of the history and a position in it |
+| `model/keys.lisp` | `parse-key` and the key type |
+| `model/keymap.lisp` | immutable keymaps |
+| `model/mode.lisp` | mode decisions: when a mode leaves, which keys it swallows |
+| `model/reconcile.lisp` | which binding objects to create and destroy |
+| `model/style.lisp` | `ring`, `style`, colours |
+| `model/chrome.lisp` | the chrome a plan and a style call for (rings, tab bars, the selection outline), and its diff against what's on screen |
+| `model/ids.lisp` | short random ids |
+| `model/attributes.lisp` | a window's attribute record, and its JSON |
+| `model/control.lisp` | the socket's requests, replies, argument parsers and command-table value |
+| `model/restart-state.lisp` | encoding and decoding the saved state |
+| `model/mailbox.lisp` | the mailbox other threads post to |
+| `model/handoff.lisp` | the newest snapshot, passed from the WM thread to the saver |
+| `model/gate.lisp` | guards a resource one thread tears down while others use it |
+| **wm** (L2) | |
+| `wm/cell.lisp` | the cell (tree and plan), `edit-tree`, `*rules*`, `*style*`, `*new-window-policy*` |
+| `wm/context.lisp` | contexts, and moving windows between them |
+| `wm/workspaces.lisp` | publishes contexts to bars as workspaces |
+| `wm/seat.lisp` | seats, focus, `*root-keymap*` |
+| `wm/bindings.lisp` | reconciles binding objects; runs presses |
+| `wm/mode.lisp` | modes on seats: entering, leaving, the effective keymap |
+| `wm/drag.lisp` | the pointer drag session |
+| `wm/paint.lisp` | paints a chrome item with cairo |
+| `wm/chrome.lisp` | applies chrome operations; owns the buffers |
+| `wm/restore.lisp` | applies a saved state at the start of a manage sequence |
+| `wm/wm.lisp` | WM state, `*wm*`, the manage and render steps |
+| **river** (L3) | |
+| `river/river.lisp` | thin adapters from protocol events to `wm/` |
+| **session** (L4) | |
+| `session/session.lisp` | connecting, the WM thread, `start`, `stop`, `refresh`, `call-in-wm`, `spawn` |
+| `session/main.lisp` | the entry point as session WM: slynk, the init file |
+| `session/skipping.lisp` | the debugger hook that keeps the WM thread out of the debugger |
+| `session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
+| `session/command-table.lisp` | `defcommand`, `defquery`, `define-parameter-type` |
+| `session/control.lisp` | the control socket server |
+| `session/runtime-files.lisp` | names of the files kept in `XDG_RUNTIME_DIR` |
+| `session/restart-state.lisp` | the state file: its path, reading it, writing it |
+| `session/saver.lisp` | the thread that writes the state file |
+| **commands** (L5) | |
+| `commands/commands.lisp` | the commands, the default keymap and its modes |
+| `commands/queries.lisp` | the socket's queries |
+| **elsewhere** | |
+| `bin/orrery` | the command-line client |
+| `scripts/session` | what river runs to start orrery |
+| `vendor/` | cl-wayland-client and its build helper, patched (see `vendor/README.md`) |

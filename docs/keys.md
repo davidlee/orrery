@@ -1,0 +1,216 @@
+# Keys and bindings
+
+These are the keys orrery ships with, and how to change them. They're my
+defaults, not a recommendation: the keymap lives at the bottom of
+`src/commands/commands.lisp`, and rebinding is one line.
+
+A few words used throughout:
+
+- **arrow** means Left, Right, Up or Down.
+- **The selection** is whatever a command will act on. Usually that's the
+  focused window. If you've selected a container (it gets an outline), it's
+  that container. If you've selected a *run*, several neighbouring siblings at
+  once, it's the run, which moves and resizes as one thing.
+- A **mode** is a temporary keymap that takes over from the root one until you
+  leave it.
+
+Everything in the root tables is pressed with Super held. The command names
+are the same ones the [control socket](control-socket.md) uses.
+
+## Root keys
+
+### Focus and selection
+
+| Super+ | command | does |
+|---|---|---|
+| arrow | `focus-left` … | focus the window on that side |
+| End / Home | `focus-next` / `focus-previous` | the next / previous window in its layer's order, wrapping; reaches a hidden tab |
+| `.` / `,` | `focus-next-sibling` / `focus-previous-sibling` | step from the selected item to its next / previous sibling, wrapping; a container sibling is selected (outlined), with the focus on its most recent window |
+| i | `select-parent` | select the container of the selection (or of the focused window); its outline shows it |
+| Shift+i | `select-child` | select one level back down, towards the focused window |
+| Tab | `switch-window` | hold Super: Tab steps back through the focus history, Shift+Tab forward, release commits. A tap toggles to the previous window |
+| Shift+v, Alt+v | `focus-other-layer` | focus the most recent window of the other layer (tiles or floats) |
+
+### Moving and arranging
+
+| Super+ | command | does |
+|---|---|---|
+| Shift+arrow | `move-left` … | move the selection towards that side (see below) |
+| Shift+End / Shift+Home | `swap-next` / `swap-previous` | exchange the selection with its next / previous sibling; at the end of its container, it goes to the other end |
+| Shift+Tab | `swap-last` | swap the focused window with the previous one |
+| z / Shift+z | `promote` / `demote` | the selection to first / last place |
+| w | `cycle-rule` | the rule of the selection's container, through `orrery:*rules*` |
+| Shift+w | `cycle-root-rule` | the same, for the root container |
+| v | `toggle-floating` | float every window selected, lifted in place from its tile, or tile it again |
+| f | `toggle-fullscreen` | |
+| m | `toggle-maximized` | |
+| MouseLeft | `drag-under-pointer` | drag a floating window, or a tiled one onto the window to swap with |
+| MouseRight | `drag-resize` | resize the window under the pointer |
+
+Moving walks the selection through the tree, in and out of containers. Push
+it past the edge of the whole arrangement and it lands beside everything, as a
+new column or row. A run stays together when it leaves its container.
+When a move enters a container, `orrery:*entry-policy*` decides where it
+lands: next to the most recently focused window there (`:after-recent`, the
+default) or at the end (`:last`).
+
+### Modes
+
+| Super+ | mode | until |
+|---|---|---|
+| s | [split-mode](#split-mode-and-group-mode) | one key |
+| g | [group-mode](#split-mode-and-group-mode) | one key |
+| slash | [selection-mode](#selection-mode) (`start-span`) | space |
+| r | [resize-mode](#resize-mode) | space |
+| o | [shape-mode](#shape-mode) | space |
+| Escape | passthrough: every key reaches the window | Super+Escape |
+
+### Contexts
+
+Next and Prior are Page Down and Page Up. See [contexts](contexts.md).
+
+| Super+ | command | does |
+|---|---|---|
+| Next / Prior | `next-context` / `previous-context` | switch to the next / previous context in the sequence |
+| Shift+Next / Shift+Prior | `carry-to-next-context` / `carry-to-previous-context` | move the selection there and follow it |
+| Ctrl+Shift+Next / Ctrl+Shift+Prior | `move-to-next-context` / `move-to-previous-context` | move the selection there; you stay where you are |
+| Alt+Next / Alt+Prior | `attach-to-next-context` / `attach-to-previous-context` | attach every window selected to that context as well |
+| Ctrl+Next / Ctrl+Prior | `swap-context-next` / `swap-context-previous` | move this context one place later / earlier in the sequence; the trailing blank context stays last |
+| grave | `last-context` | back to the last context you were in |
+| Ctrl+r | `prompt-rename-context` | type a new name for this context in noctalia's launcher |
+| d | `detach-window` | every window selected leaves this context (and is in no context, unless another one holds it) |
+| Ctrl+o | `attach-orphans` | attach every window in no context to this one |
+| Ctrl+Shift+q | `close-context` | remove this context; the windows only it held stay open, in no context |
+
+### Session
+
+| Super+ | command | does |
+|---|---|---|
+| Return | `spawn-terminal` | foot |
+| Shift+q | `close-window` | every window selected; nothing with the root selected |
+| x | `pick-command` | choose a command in noctalia's picker |
+| b | `toggle-bar` | hide or show noctalia's bar; hidden, it gives up its reserved space |
+| Alt+l | `lock-session` | |
+| Ctrl+p | `toggle-display-power` | |
+
+Without Super: the media and brightness keys, Print (`screenshot-area`) and
+Ctrl+Print (`screenshot`).
+
+Two commands have no key: `focus-last` and `exit-session`. The second ends
+the whole Wayland session, so if you bind it, put it somewhere you won't hit
+by accident.
+
+## Modes
+
+### split-mode and group-mode
+
+Both take one arrow and then exit. Space backs out.
+
+| key | command | does |
+|---|---|---|
+| arrow, in split-mode | `split-left` … | the next new window goes on that side of the focused one |
+| arrow, in group-mode | `group-left` … | group the selection with its neighbour on that side; a neighbour that is folded, tabbed or in an overlay brings its whole container |
+
+### selection-mode
+
+Starts a run from the selected item; grow it, then group it or act on it.
+
+| key | does |
+|---|---|
+| arrow, with or without Super | moves the run's far end one sibling on (Right, Down) or back (Left, Up): `span-forward`, `span-backward` |
+| h v m o t a | groups the run into a new container, one letter per rule (`share-h`, `share-v`, `master-stack`, `overlay`, `tabbed`, `accordion`), selects it and leaves; with one container selected, sets its rule |
+| Super+i | raises the selection to the container holding the run |
+| Super+Shift+i | lowers it, shrinking a run to its anchor |
+| space | leaves, keeping the run |
+| Escape, Ctrl+g | leaves, shrinking the run to its anchor |
+
+### resize-mode
+
+| key | command | does |
+|---|---|---|
+| arrow | `grow-left` … | grows the selection's edge on that side |
+| Shift+arrow | `shrink-left` … | shrinks it |
+
+Space leaves. Each step is `orrery:*resize-step*` (default 1/20) of the
+container whose edge moves. Super+arrow and Super+Shift+arrow still focus and
+move, so you can resize several things in one visit.
+
+### shape-mode
+
+Rearranges the children of the selection's container. Space leaves.
+
+| key | command | does |
+|---|---|---|
+| arrow, with or without Super | `rotate-next` (Right, Down), `rotate-previous` (Left, Up) | rotates the container's children |
+| m | `mirror` | the children in reverse order, or, for a master-stack, its columns swapped with the master kept |
+| `.` / `,` | `adjust-left-max` | widens / narrows the nearest master-stack's master by one column-step |
+| e | `equalise` | every child's weight 1 |
+| u | `unwrap` | dissolves the selected containers; their children take their place |
+| o | `pick-orphan` | leave the mode, choose a window in no context in noctalia's picker and attach it to this one |
+| Super+i / Super+Shift+i | `select-parent` / `select-child` | as at root |
+| Super+`.` / Super+`,` | `focus-next-sibling` / `focus-previous-sibling` | as at root |
+
+Other keys do nothing.
+
+## Binding keys
+
+Bind keys at the REPL to try them, and in your
+[init file](session.md#the-init-file) to keep them. A binding's target is a
+function or the name of one, and you can give several keys at once.
+
+```lisp
+(orrery:bind "Super+t" 'orrery:spawn-terminal)
+(orrery:bind "Super+y" (lambda () (orrery:spawn "foot")))
+(orrery:unbind "Super+y")
+(orrery:bind '("Super+q" "Super+Shift+q") 'orrery:close-window)
+(orrery:unbind '("Super+Home" "Super+End"))
+```
+
+To bind inside a mode, pass `:keymap` with the mode's name (`split-mode`,
+`group-mode`, `resize-mode`, `shape-mode` or `selection-mode`). You'll often
+still be holding Super from the key that entered the mode, so bind the
+`Super+` form too if you want both to work.
+
+```lisp
+(orrery:bind "x" 'orrery:mirror :keymap 'orrery:shape-mode)
+```
+
+You can define modes of your own:
+
+```lisp
+(orrery:defkeymap (my-mode :exit :sticky)
+  ("space" orrery:leave-keymap)
+  ("Right" "Super+Right" orrery:focus-next)
+  ("Left" "Super+Left" orrery:focus-previous))
+(orrery:bind "Super+a" 'my-mode)
+```
+
+A key that doesn't parse is an error at the REPL, where you typed it, and
+changes nothing. Note that reloading orrery re-evaluates its `defkeymap`
+forms, which resets `orrery:*root-keymap*` to the defaults and drops anything
+you bound by hand. Bindings in the init file are the ones that last.
+
+## Commands from Lisp
+
+Commands have to run on the window manager's own thread. A key binding does
+that for you; from the REPL, wrap the call in `call-in-wm`:
+
+```lisp
+(orrery:call-in-wm #'orrery:close-window)
+```
+
+The directional commands (`focus-left`, `move-up` and so on) are thin
+wrappers over one function per family that takes a side: `:left`, `:right`,
+`:top` or `:bottom`. Use these in lambdas and at the REPL:
+
+| function | does |
+|---|---|
+| `(orrery:focus side)` | focus the window on that side |
+| `(orrery:move side)` | move the selection towards that side |
+| `(orrery:split side)` | hint where the next new window goes. The next adopted window takes the hint, and it applies only if the hinted window still has the primary seat's focus then |
+| `(orrery:group side [rule])` | group the selection with the neighbour on that side; `rule` defaults to `share-h` for `:left`/`:right`, `share-v` for `:top`/`:bottom` |
+| `(orrery:group-span rule)` | group the selection's run under that rule, or set one container's rule (selection-mode's rule keys) |
+
+```lisp
+(orrery:call-in-wm (lambda () (orrery:group :right 'orrery:overlay)))
+```
