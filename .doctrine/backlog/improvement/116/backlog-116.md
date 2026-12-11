@@ -110,3 +110,21 @@ DEC-236, DEC-237 and REV-027 record those contracts.
 
 SL-026 carries the remaining per-context opt-in. Its scope reuses the shipped
 bar mechanism. IMP-117 still owns minimise-to-bar behavior.
+
+## Per-context titles: prototype first (2026-12-11)
+
+User ruling: the main point of SL-026 was to get title bars working, which is
+done; the per-context setting is to be driven by a prototype in the user's
+config, before any design.
+
+Proposed prototype, not yet agreed in detail: a table in
+`~/.config/orrery/init.lisp` from context name to title bars on or off, absent
+meaning inherit, applied by wrapping `plan-inputs` (`src/wm/wm.lisp:504`). It
+survives a restart with no change to saved state, but leaves unnamed contexts
+out.
+
+Constraint: plans and drags compare styles by `eq`, so the derived style must be
+cached per value of `*style*` (`plan-current-p`, `src/model/plan.lisp`).
+
+Undecided: whether SL-026 is then abandoned in favour of IMP-108 (context
+setups), as the agent suggested.
