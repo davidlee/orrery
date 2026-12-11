@@ -1,0 +1,147 @@
+id    = 120
+slug  = "sl-028-final-review-design-quality-after-the-rv-119-repairs"
+title = "SL-028 final review: design quality after the RV-119 repairs"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "opus"
+responder = "implementer"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Design quality of the whole SL-028 source delta and the RV-119 repairs, read in full; unit gate green (12862 checks, lint 0). Tests and caller census read by two pi runs, their claims checked before raising. F-4 and F-5 prototyped in a scratch copy; F-2 probed. Integration and perturbation suites not run."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-028"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "major"
+title = "A span draws through a second outline path and chrome kind, where design §5 says it is not a new chrome kind; expected one outline over a list of items"
+detail = """
+Expected: design §5 opens "The span's outline is not a new chrome kind" and closes "it *is* the selection being made". One outline: a box per item, the selection being the list of one.
+Observed: a second kind throughout src/model/chrome.lisp: SPAN-KEY beside SELECTION-KEY (:71-79), SPAN-OUTLINE beside SELECTION-OUTLINE (:907-923), a place of its own in RAISE-OPERATIONS ('(:selection :span :swap)), and in DESIRED-CHROME a positional SELECTED plus a :SPAN-ITEMS key that are mutually exclusive, with an IF to choose (:1037-1039). WM-DESIRED-CHROME computes both and passes both.
+Cost, already paid once: the live probe's finding, boxes drawn but never raised (commit 0af3ad19), happened because the new kind was missing from the raise list. Under one kind it could not have.
+Suggested: DESIRED-CHROME takes OUTLINED, a list of items; one SELECTION-OUTLINE resolves each with SHOWN-ITEM-RECT and keys (:selection index edge). WM-DESIRED-CHROME passes the span's items, else the selected container as a list of one. SPAN-KEY, SPAN-OUTLINE, the :SPAN kind, STYLED-RECT-OUTLINE as a shared seam, and the IF all go. Not prototyped; it changes the selection's keys, so tests and t/chrome-headless.lisp move with it.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "minor"
+title = "What a mode carries is spelled out at every exit, so the exits disagree: FOCUS-SIBLING ends a pending switch but leaves a dead span with its mode up"
+detail = """
+Expected: one owner for "state that dies with the mode", as LEAVE-MODE's docstring claims ("the two die together").
+Observed: the seat has two payload slots, switch and span, and callers enumerate them. USER-FOCUS (src/wm/seat.lisp:111) tests both; FOCUS-SIBLING (src/commands/commands.lisp:278), the same rule written out again, tests only the switch; ENTER-CONTEXT (src/wm/context.lisp) clears only the switch, by hand.
+Probed: start a span, SPAN-FORWARD, then FOCUS-NEXT-SIBLING: mode SELECTION-MODE, span non-nil, span items NIL. The seat sits in a key-eating mode with no span outlined. The same probe through USER-FOCUS returns to root. Not reachable from the shipped keymap; a user binding in the mode, or the command run over IPC, would reach it.
+Also: ENTER-MODE takes its switch as an argument but a span must be SETF'd afterwards, and START-SELECTION carries a comment explaining the required order. That comment is the temporal coupling.
+Suggested: one slot for the mode's payload (a switch or a span), passed to ENTER-MODE and cleared by LEAVE-MODE, and one "end the gesture" function that USER-FOCUS, FOCUS-SIBLING and ENTER-CONTEXT share.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "minor"
+title = "Six generated SPAN-<rule> commands stand in for one command with an argument, and a user-defined rule cannot be reached without an internal"
+detail = """
+Expected: the idiom the file already uses and README § Commands documents: a command with an argument is bound with a lambda, as shape-mode does with ADJUST-LEFT-MAX (src/commands/commands.lisp:1091-1093).
+Observed: DEFINE-SPAN-COMMANDS mints six one-line commands, listed again in two export blocks of src/packages.lisp and again in the keymap. RV-119 F-6 spent its repair on which package the macro should intern into; without the macro there is no question.
+Extension gap (DEC-223): COMMIT-SPAN is not exported, so a rule the user defines cannot be bound to a span key without reaching an internal.
+Counter-argument, weighed: DEFINE-SIDE-COMMANDS is a precedent for families, and named commands are callable over IPC. But the four sides are a closed set and rules are open; one SPAN-GROUP command with a rule parameter type would be callable over IPC for every rule.
+Suggested: one exported command taking a rule, six lambdas in the keymap, no macro.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "minor"
+title = "The RV-119 F-4 repair moved START-SELECTION's assembly into SPAN-OF without simplifying it, and orphaned an export"
+detail = """
+Expected: behind the boundary, the model's own verbs do the work.
+Observed (src/model/span.lisp, SPAN-OF): the LET* arrived almost verbatim. It branches on SELECTION-APPLIES-P, though SELECTED-ITEM already falls back to the focus when the selection is stale; it then builds a span and asks SPAN-ITEMS for a whole run, only to learn whether the anchor has a parent. SELECTION-APPLIES-P stays exported (src/packages.lisp:92) with no reader outside the model since the move, not even a test.
+SPAN-GROUPED resolves the anchor twice (SPAN-ITEMS, then SPAN-ANCHOR). A run is contiguous, so grouping at any member gives the same tree: (first items) serves.
+Prototyped in a scratch copy, existing tests unmodified, 12862 of 12862 pass, lint 0 warnings:
+  (let ((anchor (selected-item selection tree focus history)))
+    (when (second (lineage tree anchor))
+      (make-seat-span (selection-of anchor tree focus history) anchor)))
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "minor"
+title = "Three SHOWN-*-RECT functions and RECTS-BOUNDS do one lookup, and the bounding box is over a list of at most one rect"
+detail = """
+Expected: one function saying where an item shows.
+Observed: SHOWN-ITEM-RECT (src/model/chrome.lisp:447) dispatches on type to SHOWN-WINDOW-RECT and SHOWN-CONTAINER-RECT, each with that one caller. SHOWN-CONTAINER-RECT collects the folded rects of a container's windows and takes their RECTS-BOUNDS, while its docstring says there is only one. RECTS-BOUNDS (src/model/geometry.lisp:61) is new general geometry with no other caller and no test of its own. The strip's bar already names the container as its subject, and WINDOW-BAR finds a bar by subject.
+Prototyped together with the SPAN-OF finding's edits, same green run (unit tests and lint; not the integration suite):
+  (or (container-outline-rect plan item)
+      (cdr (assoc item (plan-item-rects plan bars) :test #'eq))
+      (let ((strip (window-bar item bars)))
+        (and strip (box-rect (placed-bar-box strip)))))
+The two findings' edits remove about 40 lines from src/, part of it docstring. WINDOW-BAR's parameter would want renaming, since it then takes an item. One behaviour differs, untested: a window inside a folded container no longer resolves to that container's strip.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "minor"
+title = "RV-119 F-7's headline is not repaired: the span's chrome tests are still in two blocks 800 lines apart, and one now splits the selection-outline section"
+detail = """
+Expected: the span's chrome coverage in one place, as F-7's title asks; it was verified there on the helpers alone.
+Observed: t/chrome.lisp:1501-1540 and :1566-1612, then :2326-2382. The WM-level block sits between the selection-outline tests and their "The stale plan" section (:1542). Both blocks assert the same eight keys (:1527, :1582, :2347); SPAN-KEYS-OF is CHROME-OF-KIND (:23) plus a MAPCAR; DESIRED-CHROME-DRAWS-THE-SPAN-IN-PLACE-... (:1601) writes out the call SPAN-CHROME (:2329) wraps.
+A-SPAN-KEY-IS-OF-THE-SPAN-KIND (:1574) asserts a list's shape (STD-002).
+Suggested: t/span-chrome.lisp, or one section here; largely subsumed if F-1 of this review is taken.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "nit"
+title = "Small prose and naming slips in the span's files"
+detail = """
+- span.lisp's header: "any edit to the tree ends the span". It voids it; the seat still holds the span and stays in the mode.
+- START-SELECTION and SELECTION-MODE start a span, not a selection; the header itself insists the two differ. SPAN-FORWARD, COMMIT-SPAN and SEAT-SPAN already use the right word.
+- RUN-BETWEEN takes (second lineage) twice; TREE-SIBLING and TREE-CHILD hold the same parent-then-children step, so a small helper would serve all three.
+- ENTER-MODE guards LEAVE-MODE with the test LEAVE-MODE already makes (src/wm/mode.lisp).
+- STARTING-A-SPAN-OVER-A-SPAN-RESTARTS-IT-AT-THE-SELECTION (t/span-commands.lisp): the fixture has no selection; it restarts at the focus.
+- Stray blank line after BOX-RECT (src/model/chrome.lisp).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
