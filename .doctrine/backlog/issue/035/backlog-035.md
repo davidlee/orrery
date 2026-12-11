@@ -331,3 +331,23 @@ Ask before building:
 The list under "Border prototype" above, then the slice: the recommendation
 stands that keeping the prototype takes a small one, for SPEC-002, ADR-004,
 DEC-224 and DEC-233. The user has not decided.
+
+### Progress: item 1 done (`f8fb1bb7`)
+
+- `:inner-border` and `:outer-border` take any width. A bar's outline and tab
+  dividers take the inner border's width, or 1px when there is none: chosen
+  while building, so that they stay aligned. `:bar-border` stays a colour only.
+- A tab bar lower than the border is not supported: bars and windows overlap.
+- The container border is still 1px, pending item 2.
+
+### 3. Accordion and the inner gap (user, 2026-12-11)
+
+"The previous fix for containers & inner-gap seems like it needs some love for
+accordion layout", with a screenshot. This reopens the earlier ruling that
+the wider strips stay. Seen there (gap 20): the folded strips fill the whole
+tile, so they stand half a gap proud of the neighbour's top edge, and wider
+than the open child on both sides; and a half gap parts them from that child.
+
+Proposed, not agreed: treat an accordion as a tabbed container is treated. Its
+strips and its open child's title share one inset box, flush, with no gap
+inside.
