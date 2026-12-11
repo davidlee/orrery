@@ -214,7 +214,7 @@ live and reports that it looks good; nothing said yet about accordion strips.
 ## Border prototype (2026-12-11)
 
 The user agreed to prototype without a slice, in `.worktrees/iss035`, and
-corrected the model. Not yet judged on screen. Gate and perturbation run green.
+corrected the model. Gate and perturbation run green.
 
 User rulings:
 
@@ -250,3 +250,11 @@ Open:
 - Folded strips with an inner gap still use the older line-sharing rule
   (`following-bar-p`).
 - The shipped default style gains an inner border; its colours are a guess.
+
+### On screen (2026-12-11)
+
+Promoted (`3dc02072`) and tried. The user, with the inner gap off: "damn near
+pixel-perfect". One defect: the outer border was missing around the parent tab
+bars of nested tabs. It was drawn per window, and those bars belong to
+containers. Fixed by `bar-frames`, which also covers a container's title or
+folded strip. Such a bar gets the outer border only, not the rings.
