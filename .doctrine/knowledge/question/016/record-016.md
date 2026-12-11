@@ -35,3 +35,14 @@ layer. Still open: whether own floats and a pad's floats are shown together by
 default, and how the groups are told apart on screen.
 
 Shapes: IMP-114 (the mechanism), IMP-127 (the visibility command).
+
+## Note, 2026-12-11
+
+The first question is answered: a pad's floats and the current context's own
+floats are shown together, and that is the default (`DEC-254`). The rule behind
+it is the tier order — every visible tier draws its floats, and a pad that
+suppressed another tier's would be the only one that hides.
+
+Still open: how the groups are told apart on screen (a ring style, a shadow, an
+offset, or nothing beyond stacking), and what a floating command that names no
+window means when two float groups are shown. Both are `SL-030`'s follow-ups.

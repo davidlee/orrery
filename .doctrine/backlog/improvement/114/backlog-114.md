@@ -168,3 +168,27 @@ One item, two units of work:
   pad's floats show beside the current context's (QUE-016). Prototype these in
   `~/.config/orrery/init.lisp`; each reach into `orrery::` marks a missing
   extension point (DEC-223).
+
+## Note, 2026-12-11 (split; SL-029 and SL-030)
+
+The seam half is now two scoped slices, in order:
+
+- **SL-029** — non-sequence contexts by storage, the composed display plan,
+  floats-only evaluation, per-tier chrome, and the **pinned tier** as its first
+  and only tier. `pin` and `unpin` stay config commands, as this item's ruling
+  requires.
+- **SL-030** — the **pad slot**, its visibility flag (carried, always true), the
+  swap, focus on summon, and REQ-017's acceptance.
+
+Four records settle what the model left open: `DEC-252` (a pad is a context in
+every structural respect, stored **outside** `WM-CONTEXTS`, with `ALL-CONTEXTS`
+the union the membership readers take), `DEC-253` (§7.1: focus is per window, so
+a switch never moves focus onto a hidden occurrence), `DEC-254` (own floats and a
+pad's floats shown together), `DEC-255` (`MOVE-TO-CONTEXT` stays detach-only and
+says so).
+
+The policy half stays here, unchanged: `toggle-floating` inside an overlay,
+sweeping a pad, the focus rules beyond §2.5, and whether any of the config
+commands are promoted into `src/`. `IMP-127` (the three visibility toggles) is
+the third slice after SL-030; `IMP-128` (zoom above the tiers) is untouched by
+both and is a known regression until it lands.

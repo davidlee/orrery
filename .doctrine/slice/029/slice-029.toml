@@ -1,0 +1,73 @@
+id = 29
+slug = "pinned-context-over-the-current-context"
+title = "A pinned context shown over the current context: one composed display plan, drawn through floats only"
+status = "proposed"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[relationships]
+needs = []                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/wm/**"
+intent = "scope-relevant"
+note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "scope-relevant"
+note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
+
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "scope-relevant"
+note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "scope-relevant"
+note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
+
+[[selector]]
+selector = "src/model/lists.lisp"
+intent = "scope-relevant"
+note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+note = "seam: non-sequence contexts, composed display plan, floats-only evaluation, per-tier chrome, save/restore"
+
+[[relation]]
+label = "fulfils"
+target = "IDE-017"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-005"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-004"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-114"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "the pinned tier is one of the reachability mechanisms REQ-017 names; the toggle itself lands in SL-030"
+target = "REQ-017"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.

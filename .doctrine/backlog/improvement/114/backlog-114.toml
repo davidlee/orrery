@@ -5,10 +5,10 @@ id = 114
 slug = "display-overlays-a-pinned-layer-and-one-pad-slot-shown-through-floats-only-contexts-outside-the"
 title = "Display overlays: a pinned layer and one pad slot, shown through floats only; contexts outside the sequence"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-08"
-updated = "2026-12-08"
+updated = "2026-12-11"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

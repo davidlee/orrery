@@ -1,0 +1,29 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 254
+slug = "own-floats-and-a-pads-floats-are-shown-together"
+title = "Own floats and a pad's floats are shown together"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = ["area:plan", "scope:v1"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "QUE-016: three float groups can share one output under IMP-114, the current context's own floats, the pinned context's and the pad's. May own floats and a pad's floats be shown at the same time, and is that the default?"
+choice = "Shown together. A pad is a tier of the display, not a mode that displaces what lies beneath it: every visible tier draws its floats. How the groups are told apart on screen is not answered here."
+alternatives = ["showing a pad hides the current context's own floats"]
+rationale = "Consistency with the fixed tier order: tiles below own floats below pinned below pad are all drawn. A pad that suppressed the current context's own floats would be the only tier that hides another. The user's answer was 'yes, for now'."
+consequences = ["QUE-016 stays open for how the groups are told apart on screen and for what a floating command that names no window means", "IMP-127's per-tier defaults are read against this"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)

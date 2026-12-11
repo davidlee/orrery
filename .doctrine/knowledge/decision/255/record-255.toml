@@ -1,0 +1,29 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 255
+slug = "move-to-context-detach-only-is-said-not-silent"
+title = "move-to-context stays detach-only when the destination already holds the window and says so"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = ["area:contexts"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-122: MOVE-TO-CONTEXT has four ways to do something other than move, and the destination already holding the window is silent: the window leaves the source and arrives nowhere new. IMP-114 builds pin, unpin, send-to-pad and restore on this function, so the case becomes ordinary."
+choice = "Detach-only remains the outcome and reports that it took it: a stop naming the case, not a silent success and not a no-op."
+alternatives = ["a no-op that changes nothing and reports the collision"]
+rationale = "Unpinning a window that the current context already holds is exactly this case, and the useful outcome is that it leaves the pinned layer; refusing it would leave the pin in place with no other command to clear it."
+consequences = ["IMP-122's stop shape distinguishes moved from detached", "the config's unpin reads the stop to say which outcome it took", "IMP-114's overlay transfer may rely on detach-only rather than guarding against it"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)

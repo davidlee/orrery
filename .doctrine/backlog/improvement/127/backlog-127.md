@@ -56,3 +56,15 @@ mechanism.
   is a group under `IMP-093`).
 - Whether the flag is saved per layer or per (layer, output) once `IMP-004` gives
   a context a cell per output.
+
+## Note, 2026-12-11 (sequenced third)
+
+The user asked for a hotkey each for own floats, pins and the pad. That is this
+item, and it is the third slice in the chain: `SL-029` (the seam and the pinned
+tier, no flag) then `SL-030` (the pad slot, the flag carried always true) then
+this one, which makes the flag settable, persisted and bindable.
+
+`DEC-254` fixes the default it settles on: every visible tier draws its floats
+and a pad does not suppress the current context's own. `QUE-016`'s remaining
+half — how a pad's floats are told apart on screen — is the companion question
+here, since hiding and telling apart are the same surface.

@@ -16,3 +16,15 @@ Pencilled in: one pinned layer per display, itself a context outside the
 sequence, always shown above the pad slot. Pinning is a move into it, not a
 flag on the window. Mechanism: IMP-114. This bears on PRD-001's OQ-10 (one
 mechanism or two): one mechanism, two slots.
+
+## Note, 2026-12-11 (scoped)
+
+`SL-029` delivers the pinned tier: a context outside the sequence, shown through
+its floats only, with `pin`/`unpin` as config commands over existing primitives.
+`DEC-252` settles the storage (outside `WM-CONTEXTS`, no flag on the window or
+the context at runtime), `DEC-253` the focus rule, `DEC-255` what unpinning into
+a context that already holds the window does.
+
+A dashboard or clock that should appear in a context created later is the same
+tier: the pin is a context outside the sequence, so nothing needs to be
+re-attached to each new one.

@@ -1,0 +1,59 @@
+id = 30
+slug = "pad-slot-second-overlay-context"
+title = "A pad slot: a second overlay context, sent to and summoned over the current context"
+status = "proposed"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[relationships]
+needs = ["SL-029"]                      # slice→work hard prerequisite
+after = []                      # slice→work soft sequence: { to, rank }
+
+[[selector]]
+selector = "src/wm/**"
+intent = "scope-relevant"
+note = "pad slot: slot state, visibility flag input, second floats-only tier, focus on summon, save/restore"
+
+[[selector]]
+selector = "src/model/plan.lisp"
+intent = "scope-relevant"
+note = "pad slot: slot state, visibility flag input, second floats-only tier, focus on summon, save/restore"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "scope-relevant"
+note = "pad slot: slot state, visibility flag input, second floats-only tier, focus on summon, save/restore"
+
+[[selector]]
+selector = "t/**"
+intent = "scope-relevant"
+note = "pad slot: slot state, visibility flag input, second floats-only tier, focus on summon, save/restore"
+
+[[relation]]
+label = "fulfils"
+target = "IDE-015"
+
+[[relation]]
+label = "governed_by"
+target = "ADR-005"
+
+[[relation]]
+label = "references"
+role = "originates_from"
+target = "IMP-114"
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "the pad half: send to a pad summon it and have it hidden without being closed"
+target = "REQ-017"
+
+# STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
+# `[relationships]` axis. Slices carry no typed STRUCTURAL
+# relation axes — the `[relationships]` table above holds only the dep/seq payload
+# (`needs`/`after`). Author a structural edge with the `doctrine link` verb
+# — it validates the (source, label) pair and resolves the target:
+#   doctrine link SL-NNN specs SPEC-NNN
+#   doctrine link SL-NNN governed_by ADR-NNN
+# `doctrine inspect SL-NNN` renders the inbound + outbound edges.

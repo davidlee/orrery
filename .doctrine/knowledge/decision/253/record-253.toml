@@ -1,0 +1,29 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 253
+slug = "focus-follows-the-window-across-an-overlay-switch"
+title = "Focus follows the focused window across an overlay switch, not the shown occurrence's place"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = ["area:contexts", "area:focus", "scope:v1"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-003 section 7.1: a workspace switch while a pad window has focus, where that window also occurs in the arrival context. The fixed tier order makes the pad's float the shown occurrence; RFC-003 section 2.5 said focus moves to the arrival occurrence. Both cannot hold, because focus would sit on an entry the composed plan hides."
+choice = "Focus is per window. It stays on the window across the switch, and the shown occurrence is derived: the pad's float stays shown and focused, and the arrival context's tile stays hidden while the pad is open. No elision exception, no second rule."
+alternatives = ["the pad yields to the arrival occurrence for that one case", "the pad closes on a workspace switch"]
+rationale = "DEC-095 already stores the window and derives the place at read time. The alternative needs the derived place to override elision, which is the larger rule, and it would leave focus on a hidden entry."
+consequences = ["SEND-FOCUS reads the active occurrence across the shown tier stack (IMP-114)", "a pad window focused at switch keeps focus and the arrival context shows no focus ring for it until the pad closes or is hidden", "RFC-003 section 2.5's arrival-occurrence sentence is superseded for the case the window is shown in a pad"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)

@@ -19,3 +19,15 @@ an overlay (ADR-005's contexts × outputs), or its own kind? Floating geometry
 Answer pencilled in to "is a pad a context shown as an overlay, or its own
 kind?": a context outside the sequence, shown through its floats only, in the
 display's one pad slot. Mechanism: IMP-114.
+
+## Note, 2026-12-11 (scoped)
+
+`SL-030` carries the mechanism (the pad slot and REQ-017's acceptance), with
+`SL-029` before it for the seam and the pinned tier. `DEC-252` settles what a pad
+*is*: a context in every structural respect — id, name, cell, floating layer,
+memberships, saved state — stored outside the workspace sequence rather than
+flagged inside it. `DEC-253` settles what focus does when a pad window is
+focused and the workspace switches.
+
+Still this item's own, beyond the three slices: the per-app pads whose windows
+arrive by rule (`IMP-033`), and a pad holding a group (`IMP-093`).

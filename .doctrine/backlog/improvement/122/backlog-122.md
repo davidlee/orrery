@@ -63,3 +63,15 @@ carry an account itself, where today each caller carries its own.
   primitive needs no branch for that: `toggle-floating-in-context` plus
   `move-to-context` is a config command, so neither this item nor IMP-114 ships
   it. What lands here is the refusal only.
+
+## Note, 2026-12-11 (ruling)
+
+`DEC-255` settles the behaviour question this item left to the user: the
+destination already holding the window stays detach-only, and the function
+reports that it detached rather than moved. The stop shape is still this item's
+to design — nil when it did the thing, else the stage that stopped it — with the
+detach case naming itself, because it did something, just not the thing asked.
+
+`unpin` reads that account: unpinning a window the current context already holds
+is exactly this case, and the useful outcome is that the window leaves the
+pinned tier and stays where it is shown.

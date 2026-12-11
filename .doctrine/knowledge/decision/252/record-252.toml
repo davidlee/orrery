@@ -1,0 +1,29 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 252
+slug = "pads-reuse-the-context-entity-outside-the-sequence"
+title = "Pads and pins reuse the context entity but are stored outside the sequence"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = ["area:contexts", "area:plan", "scope:v1"]
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-114 makes a pad and the pinned layer contexts outside the workspace sequence. WM-CONTEXTS is one MRU list doing two jobs: the sequence the user steps along (current is its first, ordered by ordinal, tidied, published as workspaces) and the set of contexts that exist (membership, reachability, naming, MOVE-TO-CONTEXT). A flag on the context answers the first job with a filter at every sequence reader: about seven sites."
+choice = "A pad or pinned context is a context in every structural respect: id, name, cell, floating layer, memberships, saved state. It is stored outside WM-CONTEXTS, which keeps meaning the sequence; the display's overlay slots name it. One accessor, ALL-CONTEXTS, is the union the membership readers use."
+alternatives = ["a boolean on the context (SEQUENCED-P) with a filter at each sequence reader", "a separate pad entity duplicating cells and floats", "a mount entity as RFC-003's original brief proposed"]
+rationale = "Both shapes cost about seven edits. They differ in failure mode: a forgotten filter lets TIDY-CONTEXTS drop the pad and take its cell and memberships with it, silently, while a forgotten union either raises CHECK-CONTEXT-MEMBER's error or reports a pad's window as an orphan. The sequence readers stay unchanged and safe by construction. Named contexts are already never blank, so today's safety is an accident of naming rather than a rule."
+consequences = ["WM-CONTEXTS and CONTEXT-SEQUENCE keep their meanings and no sequence reader changes", "CURRENT-CONTEXT and PRESENTED-CELL are untouched while no overlay is shown", "the saved state records each context's role", " so the flag is a file fact rather than a runtime boolean", "FIND-CONTEXT by position and workspace publication exclude overlays by construction", "the membership readers (WINDOW-CONTEXTS/CHECK-CONTEXT-MEMBER/CELL-CONTEXT/FIND-CONTEXT/CONTEXT-BY-ID/save) read ALL-CONTEXTS", "PRD-001's reachability invariant gains the hidden-pad exception"]
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)

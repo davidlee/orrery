@@ -27,3 +27,12 @@ and any chrome that ever names a level.
 A preference, not a ruling: `tier`. One syllable, unused in `src/`; its only
 prior use is `docs/GLIVER-VS-ARGEN.md` §5's table of drag contracts, which is
 unrelated and could be read as "kind of drag".
+
+## Note, 2026-12-11
+
+Deferred. The work does not wait on it, so the two slices use **tier** as a
+working word (`DEC-252`, `SL-029`, `SL-030`) without settling it here. `layer`
+keeps its two existing meanings in the meantime.
+
+What still needs an answer before any user-facing surface uses the word: the
+display stack has a name, and `PRD-002`'s L0–L5 already own `layer`.
