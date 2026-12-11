@@ -35,3 +35,9 @@ function with no key of its own. The gaps are of reach:
 - the README's shape-mode list omits `u`, `unwrap`.
 
 IMP-142 decides what a selection is, so the run's row waits on it.
+
+## Ruling (user, 2026-12-11)
+
+An item command acts on a run as a unit and leaves no container behind
+(IMP-142, ruling 3). Untested idea: group, act, unwrap, so that each verb needs
+no run logic of its own; grow and shrink are the likeliest to need care.
