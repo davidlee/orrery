@@ -78,7 +78,7 @@ most recently focused window in that container. With no history match it
 passes the first child. This gives rules the focus information they need
 through an argument. Rules use exact rational geometry and leave window
 rounding to the evaluator. A placement can request a title of a given height
-or a strip that fills the folded tile and hides its subtree (DEC-231).
+or a strip that fills the folded tile's inset box and hides its subtree (DEC-231).
 
 The evaluator checks the entire result before using it. The rule must
 return a proper list with one placement per child. Each rect's position,
@@ -89,7 +89,10 @@ An invalid result signals `invalid-placements` with the rule's name.
 
 Traits live on the rule symbol. The share rules and default handlers use
 the axis, and normalisation uses the transparency flag. Traits can also
-name custom handlers, a mirror function and a reserve function. A rule symbol with no traits
+name custom handlers, a mirror function and a reserve function. The
+`child-insets` trait names a function of the params and style: the insets a
+rule's children give up once, at the container's edge, in place of their own
+leaf insets. A rule symbol with no traits
 has no axis or reserve, keeps single-child containers and uses the default
 handlers. A share rule needs its axis to place children. The `root-only-p`
 trait marks a rule allowed only at a cell's root (DEC-217, DEC-222).
@@ -238,18 +241,8 @@ the evaluator rounds all four tile edges once (Common Lisp `round`, ties
 to even). Share rules then have adjoining tile edges at the same pixel.
 
 A tile's inset box is the rounded tile less its share of the inner gap and
-its reserved rings. A window with no bar fills that box. A window with a
-title shares the box with it: the title takes the top of the box at the
-box's full width, and the window fills the rest, flush below the title. A
-tab bar and the window it directly titles share their container's inset box
-in the same way. A barred window and an unbarred one therefore keep the
-same distance from their neighbours. A maximised window and its title
-follow this rule in the padded area.
-
-A container below a title or a tab bar is laid out in the full width of the
-tile. Its own leaves and bars take their insets there, so its contents start
-one top inset below the bar. A folded strip takes no inset and fills its
-tile.
+its reserved bands. "Boxes, borders and gaps" below says how items share and
+divide their boxes.
 
 The effective style offers `:title-bars`, off by default.
 An explicit rule request takes precedence. The shared tab bar supplies the
@@ -259,14 +252,14 @@ keep their rects.
 
 For example, `share-h` can divide a 100 × 60 area into two 50 × 60
 tiles. With zero padding, an 8 px inner gap and a 2 px reserved ring,
-each window rect is 38 × 48. The border boxes are 8 px apart.
+each window rect is 38 × 48 with no borders. The border boxes are 8 px apart.
 The two 50 px tiles still meet at their shared edge.
 
 | Part of the plan | Contents |
 |---|---|
-| Window entries | One placement per window in tree order, with an integer window rect and a visibility flag. |
-| Container entries | One entry per non-empty container, parent before children. Each records the container, its rounded rect, its visibility and its active child. |
-| Bars | Ordered shared tabs, titles and folded strips. Each records its subject, bounds and reserve rect. The bounds are the inset box, or the whole tile for a folded strip. A bar appears ahead of bars from its descendants. |
+| Window entries | One placement per window in tree order, with an integer window rect, a visibility flag and the widths of the container lines on its edges. |
+| Container entries | One entry per non-empty container, parent before children. Each records the container, its rounded rect, its visibility, its active child, the rect its children are laid out in and the outline its border follows. |
+| Bars | Ordered shared tabs, titles and folded strips. Each records its subject, bounds and reserve rect. The bounds are the inset box the bar shares with what it titles. A bar appears ahead of bars from its descendants. |
 | Style | The style used for the evaluation. Render uses it to derive chrome from this plan. |
 
 A container entry refers to a container in that plan's tree. A consumer
@@ -278,6 +271,61 @@ maximised bounds. Fullscreen publishes no bars (DEC-236).
 An empty tree produces no entries. If evaluation signals an error,
 the WM wrapper reports it and supplies an empty plan (SPEC-001).
 Plan readers return stored values that callers must treat as immutable.
+
+### Boxes, borders and gaps
+
+DEC-249 gives the reasons for this model.
+
+```
+tile → gap share and reserved bands → inset box → container lines → inner border → window rect
+```
+
+**One box.** A window with no bar fills its inset box. A window with a title
+shares the box with it: the title takes the top of the box at the box's full
+width, and the window fills the rest, flush below the title. A tab bar and the
+window it directly titles share their container's inset box in the same way. A
+folded strip fills its tile's inset box. Barred and unbarred windows therefore
+keep the same distance from their neighbours. A maximised window and its title
+follow this rule in the padded area.
+
+**Borders.** The style has three, each off unless set:
+
+| Style slot | Where it lies | Space |
+|---|---|---|
+| `:inner-border` | Inside the box, under the bars. A window below a bar has none along the bar: the bar's outline stands for it. | From the window. |
+| `:outer-border` | Just outside the box, inside the rings. Also around a bar that titles a container. | From the tile if reserved. If unreserved, none, and other tiled boxes and bars hide it. |
+| `:container-border` | Inside the edge of each nested container's box, under the bars. | From the windows on that edge. |
+
+The bands outside the box are the outer border, then the style's rings. A bar's
+outline and tab dividers are as wide as the inner border, or 1px with none. They
+take the one `:bar-border` colour, or the inner border's unfocused colour if
+that is unset, and do not follow focus. With neither colour they do not show. The container border is in the inner
+border's colours, focused when the container holds the focused window. Without
+an inner border there is none. The root container never has one.
+
+The container border moves no tile and no bar. A window gives up a line on each
+side that its box shares with a container's box, so the lines of nested
+containers lie side by side, outermost first.
+
+**Shared borders.** With no inner gap, neighbours show one border and not two:
+a reserved outer border, which then lies once between their boxes, or else the
+inner border, over which the boxes overlap. Each tile's inset reaches back to
+the left and above to make this so, and the padded area gives up the same amount
+at its top and left. A reserved ring turns sharing off. Where inner borders and
+container borders meet a bar, the bar wins, then the focused window, then a
+container, then an unfocused window. The focused tiled window's rings are drawn
+over all of these.
+
+**Gaps.** `:inner-gap` parts the children of every container, and `:nested-gap`,
+when set, replaces it for containers other than the root. A nested container's
+children fill its box whatever the two gaps are. Two places take no gap:
+
+- **Below a bar.** A container below a title or tab bar lies against it and
+  shares its border, as a directly titled window does. A reserved ring still
+  parts them.
+- **In an accordion.** The accordion gives up the gap and reserved bands once,
+  at its own edge. Its strips and open child abut and share the inner border. An
+  accordion with no strips spaces its children as any other rule does.
 
 ## Plan queries and operations
 
@@ -357,8 +405,9 @@ each shipped default changed to another legal value.
 ## Concerns
 
 - **Plan geometry (REQ-038).** Share tiles partition their input rect
-  after rounding. Window rects then lose the space used by gaps and
-  reserved rings. With a styled plan, the criterion about window entry
+  after rounding. Inset boxes then give up gaps and reserved bands, and
+  with no gap they overlap by a shared border; window rects also lose the
+  inner border and container lines. With a styled plan, the criterion about window entry
   rects partitioning the container is false. Evaluation also consults
   the current rule and reserve definitions, so repeatability assumes
   those definitions and traits stay fixed (REQ-034).

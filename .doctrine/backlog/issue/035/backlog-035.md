@@ -429,3 +429,11 @@ Open, none blocking:
 - The unit suite reports 5.9 s against a 5 s budget. It does not fail the gate;
   when it crossed was not checked.
 - `.worktrees/iss035` can be forgotten.
+
+## Governance (2026-12-11)
+
+The user confirmed the fixup is done and ruled that no slice is needed. DEC-249
+(proposed) records the border model. REV-030 (awaiting approval) covers
+SPEC-002, ADR-004, PRD-002 and SPEC-001, whose text is already written.
+When both are approved: accept DEC-249, supersede DEC-240, finish REV-030,
+resolve this issue and IMP-137, and resume SL-026.

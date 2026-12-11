@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 249
+slug = "border-model-one-box-shared-borders-nesting-lines"
+title = "Border model: one box per item, shared borders and nesting lines"
+record_kind = "decision"
+status = "proposed"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Gaps vanished around bars and tabbed containers; borders and bar outlines did not line up; nested containers gave no cue to depth (ISS-035)."
+choice = "A bar and its window share one inset box. The inner border is inside it and the outer border around it. With no gap neighbours share a border. A nested container draws a line in space its windows give up. An accordion is one box; nothing under a bar takes a gap; :nested-gap sets the gap inside nested containers."
+alternatives = []
+rationale = "One box keeps barred and unbarred windows equally spaced and lets bar and window borders align. Sharing borders keeps gapless layouts to single lines. The container line hints at depth without adding to the bars."
+consequences = []
+decided_by = "user"
+decided_on = "2026-12-11"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "ISS-035"

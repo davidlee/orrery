@@ -125,13 +125,14 @@ raises the primary seat's focused window if that window has a visible entry.
 
 Next it destroys chrome surfaces unmapped in the preceding render,
 reconciles live chrome with the plan and applies the stacking order. An
-unfocused tiled ring sits below the bars. The focused tiled ring sits above
+unfocused tiled ring sits below the container borders, which sit below the
+bars. The focused tiled ring sits above
 bars and can cover the neighbouring bar. A visible float's ring is immediately
 below its own client in the bottom-to-top float order. Interaction outlines sit
 above the float layer. Rings are screen surfaces with empty input regions.
 A folded strip with a target has an input region for the named-surface press.
 This step uses the plan's style, current window sizes, labels and primary-seat
-focus (DEC-041, DEC-234, DEC-242, ISS-032). orrery ends with `render_finish`.
+focus (DEC-041, DEC-234, DEC-242, DEC-249, ISS-032). orrery ends with `render_finish`.
 
 ## Source boundaries
 

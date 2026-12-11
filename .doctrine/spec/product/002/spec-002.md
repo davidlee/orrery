@@ -106,7 +106,7 @@ They follow that design and are reconciled when SL-005 closes.
 | canonical form | A tree in which no container is empty and no transparent container has exactly one child, except the root (ADR-004 §4). |
 | rule | A function, named by a symbol, that places one container's children. Never "layout". |
 | params | A container's property list of rule settings, such as `(:ratio 11/20)`. |
-| rule traits | Metadata about a rule, stored on its symbol: its axis, its transparency, its rule handlers and its reserve. |
+| rule traits | Metadata about a rule, stored on its symbol: its axis, its transparency, its rule handlers, its reserve and its child insets. |
 | rule handler | A function that a rule names in its traits. It answers one question about one container: move-edge, step, beside or entry. |
 | lineage | A window's ancestry in a tree: the list `(window parent … root)`, innermost first. |
 | tree position, container position | Where a child goes. A *tree position* names windows. A *container position* names children of one container, and a rule handler returns one. |
@@ -153,10 +153,12 @@ They follow that design and are reconciled when SL-005 closes.
 | side | One of `:left`, `:right`, `:top`, `:bottom`. It names a tile's edge, a direction of travel, or the side of an insertion hint. Command names say `up` and `down`. |
 | edge | The boundary of a tile on one side. Edge resize moves it. |
 | reserve † | Space a rule takes from its container's rect before it lays out the children. |
-| inner gap † | The distance between neighbouring border boxes. |
-| border box † | A window's tile, inset by its share of the inner gap. |
-| window rect † | The border box, inset by the widths of its reserved rings. It is the size orrery proposes to the client. |
-| placement | A rect and a visibility flag. |
+| inner gap † | The distance between neighbouring border boxes. At 0 they share one border. There is none between a bar and what lies below it, or between an accordion's strips and its open child. |
+| nested gap † | The inner gap between the children of a container other than the root, when the style sets one. |
+| border box † | An item's tile, inset by its share of the inner gap. |
+| inset box † | The border box, inset by its reserved bands. A bar and its window share it. |
+| window rect † | The inset box, less any bar, container borders and inner border in it. It is the size orrery proposes to the client. |
+| placement | A rect and a visibility flag, with any bar request and container lines. |
 | plan | The evaluator's result for one cell: its window entries, container entries and ordered bar list (DEC-035, DEC-230). |
 | window entry | A window's entry in the plan: its placement. |
 | container entry † | A container's entry in the plan: its rect, whether it is visible, and its active child. |
@@ -166,9 +168,12 @@ They follow that design and are reconciled when SL-005 closes.
 
 | term | meaning |
 |---|---|
-| chrome | What orrery draws itself: window rings, shared tab bars, titles, folded strips and outlines. |
-| ring † | One band of a window's border: a width, a focused colour and an unfocused colour. |
-| reserved ring † | A ring that takes space from the window. An unreserved ring is drawn outside the border box, over the gap. |
+| chrome | What orrery draws itself: window rings, borders, shadows, shared tab bars, titles, folded strips and outlines. |
+| ring † | One band around an inset box: a width, a focused colour and an unfocused colour. |
+| reserved ring † | A ring that takes space from the window. An unreserved ring takes none and is drawn over the gap. |
+| inner border † | The border inside an inset box, in line with the outline of the bar. |
+| outer border † | The border just outside an inset box, inside the rings. |
+| container border † | The line inside the edge of a nested container's inset box, drawn under its bars. |
 | ring strip † | One of the four screen surfaces that draw a shown item's rings. A strip has an empty input region. |
 | tab bar † | The shared bar drawn for a visible `tabbed` container, in its published reserve. |
 | Title bar | A bar paired with an open tiled window or accordion child. |

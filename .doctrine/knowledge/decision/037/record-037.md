@@ -19,3 +19,8 @@ Revised 2026-12-04 (user, same session, after the first acceptance): the gap is 
 
 
 Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): "containers have no rings until selection" is answered without a ring: the selected container is drawn as the selection outline, separate chrome (DEC-077).
+
+
+Note 2026-12-11 (ISS-035, REV-030): Neighbouring border boxes are the inner gap apart only where a gap applies. At
+gap 0 they share a border; inside an accordion and below a bar they abut. A bar's
+outline lines up with the inner border, not the rings (DEC-249).
