@@ -43,6 +43,22 @@
     (is (equal (orrery.model::rect-box (cdr (first folds)))
                (shown-box plan (second-item plan))))))
 
+(test the-window-a-folded-container-stands-for-shows-as-nothing
+  ;; RV-120 F-5. A folded container publishes one strip, and the strip's subject is
+  ;; the container, not the window it stands for: the window takes no box of its
+  ;; own, so a run over folded tabs cannot claim that strip once per member. The
+  ;; container itself still resolves to the strip (the test above).
+  (let* ((plan (span-plan *fold-beside-an-open-child*))
+         (bars (placed-bars plan))
+         (container (second-item plan))
+         (fold (first (orrery.model::folded-container-rects plan bars)))
+         (window (car fold))
+         (strip (orrery.model::rect-box (cdr fold))))
+    (is (equal strip (shown-box plan container)) "fixture: the container shows as its strip")
+    (is (null (shown-box plan window)) "the window the strip stands for shows as nothing")
+    (is (null (orrery.model::selection-outline plan bars (list window)))
+        "so a run over it draws no box at all")))
+
 (test a-member-the-picture-does-not-show-takes-no-box
   (let* ((plan (span-plan *fold-beside-an-open-child*))
          (buried (first (tree-windows (second-item plan)))))
