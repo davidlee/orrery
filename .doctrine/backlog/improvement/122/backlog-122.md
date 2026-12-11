@@ -34,6 +34,10 @@ towards another cell (T9) meets it too.
 - Whether detach-only stays the outcome, or becomes a stop that changes
   nothing, is a behaviour question for the user. Decide it by trying it.
 - `move-container-to-context` beside it: same treatment or a stated reason not.
+  **Superseded, 2026-12-12:** that function is gone. `move-items-to-context`
+  replaced it and answers the windows that arrived; its report is a partition —
+  some arrive, some the destination already holds — and a partition is not an
+  outcome, so it keeps its own shape (`DEC-269`).
 
 ## What it triggers
 
@@ -75,3 +79,31 @@ detach case naming itself, because it did something, just not the thing asked.
 `unpin` reads that account: unpinning a window the current context already holds
 is exactly this case, and the useful outcome is that the window leaves the
 pinned tier and stays where it is shown.
+
+## Landed, 2026-12-12
+
+The account is an outcome, not a stop: `DEC-269` amends `DEC-255`'s shape
+sentence and keeps its ruling. `move-to-context` answers `:moved`, `:detached`
+or `:unchanged`, and nil when a refusal changed nothing. Every outcome is true,
+so a caller asking whether the window arrived tests `:moved`, never truth.
+
+- `:unchanged` is a real case, not a corner, and the item's shape had no word for
+  it: a command acting on a pin takes the context that shows it as its source
+  (`DEC-266`), so pinning a pinned window finds source and destination in one
+  context.
+- `t/context.lisp` asserts the three outcomes and the nil of a refusal.
+  `warnings-from` now also answers, as a second value, what its thunk answered,
+  so one call asks both what an operation said and what it did.
+
+**Reassigned.** The floats-only refusal — a tiled window bound for a context
+that draws only floats — is not this item's. The context it asks about does not
+exist until `SL-029` builds overlays, and `SL-029`'s design (§ *Operations that
+place a tile*) already gives the other three operations that place a tile one
+shared predicate, naming this as the fourth use. It lands there. Three places in
+`SL-029`'s design name `IMP-122` for a check it will not carry, and each becomes
+a sentence less when the design leaves review: the opening line, that section's
+table row, and the Assumptions entry.
+
+**Left.** `move-items-to-context` keeps its own report (above). The title still
+says "returns a stop"; `DEC-269` settled that it returns an outcome, and no verb
+renames a backlog title, so the wording waits for a sweep.

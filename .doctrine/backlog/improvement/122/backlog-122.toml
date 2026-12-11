@@ -5,10 +5,10 @@ id = 122
 slug = "move-to-context-stop"
 title = "move-to-context returns a stop: a destination that already holds the window is said, not silent"
 kind = "improvement"
-status = "triaged"
+status = "started"
 resolution = ""
 created = "2026-12-09"
-updated = "2026-12-09"
+updated = "2026-12-11"
 tags = ["next"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

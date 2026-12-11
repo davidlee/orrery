@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 269
+slug = "move-to-context-reports-its-outcome"
+title = "move-to-context reports the outcome it took, so only a refusal answers nil"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-11"
+updated = "2026-12-11"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-255 keeps the detach-only outcome for a destination that already holds the window, and asks the function to say which outcome it took, in the stop shape TREE-MOVE returns since ISS-029: nil when it did the thing, else the stage that stopped it. move-to-context is effectful, though: its two failures already signal a refusal on the channel every operation uses, so a stop value would file a vacuous ask and a partial success in a channel its failures do not use, and nil would mark a detachment as stopped when nothing stopped it."
+choice = "The function returns the outcome, always: :MOVED when the window left the source and arrived in the destination, :DETACHED when the destination already held it so only the departure happened, :UNCHANGED when source and destination are one context, and NIL when a refusal changed nothing."
+alternatives = ["the stop shape DEC-255 names", " nil when it did the thing and else the stage that stopped it", " two booleans for moved and detached", " returning the window when it arrived as move-items-to-context returns arriving windows"]
+rationale = "A stop channel exists because a pure function cannot signal. This one can, and does. Every outcome is true and only a refusal answers nil, so a caller asking whether the window arrived tests :MOVED rather than truth. :UNCHANGED is a real case rather than a corner: a command acting on a pin takes the context that shows it as its source (DEC-266), so pinning a pinned window finds source and destination in one context."
+consequences = ["DEC-255's ruling stands and its shape sentence is replaced by this one", " unpin reads :MOVED and :DETACHED to say which it did", " the refusal of a tiled window bound for a floats-only destination is not IMP-122's and lands with SL-029's shared placement check", " move-items-to-context keeps its partition report because a partition is not an outcome"]
+decided_by = "user"
+decided_on = "2026-12-12"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"
