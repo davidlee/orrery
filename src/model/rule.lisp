@@ -71,7 +71,13 @@ container's rect, or is nil for none. STYLE-PARAMS names the function
 effective style, or is nil for none: the container's own params win key by
 key. CHILD-INSETS names the function (params style) -> (top right bottom left),
 or nil, that says what a container of this rule gives up at its own edge in
-place of its children's leaf insets, or is nil for none."
+place of its children's leaf insets, or is nil for none. STACKED-P: a
+container of this rule shows one child at a time, in one place. REFIT names
+the function (container from) -> container that keeps the windows of CONTAINER
+where FROM shows them, when FROM's children were gathered into one child or one
+was spread out (see RULE-REFITTED), or is nil for none needed. RUN-EDGE names
+the function (container run edge) -> item that says whose EDGE is that of RUN,
+items of the container, or is nil when it is always the run's as one child's."
   (axis nil :read-only t)
   (transparent-p nil :read-only t)
   (root-only-p nil :read-only t)
@@ -82,7 +88,10 @@ place of its children's leaf insets, or is nil for none."
   (mirror nil :read-only t)
   (reserve nil :read-only t)
   (style-params nil :read-only t)
-  (child-insets nil :read-only t))
+  (child-insets nil :read-only t)
+  (stacked-p nil :read-only t)
+  (refit nil :read-only t)
+  (run-edge nil :read-only t))
 
 (defun rule-traits (rule)
   "The traits declared for the symbol RULE; the defaults when none were."
@@ -99,6 +108,10 @@ place of its children's leaf insets, or is nil for none."
 (defun rule-root-only-p (rule)
   "True when the symbol RULE may be applied only at a cell's root."
   (rule-traits-root-only-p (rule-traits rule)))
+
+(defun rule-stacked-p (rule)
+  "True when a container of the symbol RULE shows one child at a time."
+  (rule-traits-stacked-p (rule-traits rule)))
 
 (defun rule-style-params (rule)
   "The name of the function of the symbol RULE that derives its call-local

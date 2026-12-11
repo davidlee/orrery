@@ -147,14 +147,31 @@ ITEM is nil or :root."
   (or (climb-move-edge (lineage tree item) edge (rational delta))
       tree))
 
+(defun run-edge-item (tree run edge)
+  "The item of TREE whose EDGE is that of RUN, siblings, when their container's
+rule says it is not the run's as one child's (the run-edge trait), else nil."
+  (let* ((container (second (lineage tree (first run))))
+         (run-edge (and (rest run)
+                        (rule-traits-run-edge
+                         (rule-traits (container-rule container))))))
+    (and run-edge (funcall run-edge container run edge))))
+
 (defun resize-selection (selection tree focus history edge delta)
   "Move EDGE of the run SELECTION covers in TREE, given FOCUS and HISTORY, by
 DELTA, a fraction of its container's extent, as TREE-MOVE-EDGE moves one item's:
 the run grows or shrinks as one tile, and its items share the change in
-proportion to their weights, as TREE-UNWRAP-SPREAD spreads the temporary
-container's new weight over them. Returns (values new-tree new-selection stop),
-as EDIT-RUN does."
-  (edit-run selection tree focus history
-            (lambda (tree item)
-              (values (tree-move-edge tree item edge delta) nil))
-            #'tree-unwrap-spread))
+proportion to their weights (TREE-UNWRAP-SPREAD). Where the run is not one tile,
+the item its edge belongs to moves it (RUN-EDGE-ITEM). Returns (values new-tree
+new-selection stop), as EDIT-RUN does."
+  (let* ((run (selected-items selection tree focus history))
+         (edge-item (run-edge-item tree run edge)))
+    (if edge-item
+        (let ((new-tree (tree-move-edge tree edge-item edge delta)))
+          (values new-tree
+                  (if (eq new-tree tree)
+                      selection
+                      (kept-run selection tree new-tree focus history))
+                  nil))
+        (edit-run selection tree focus history
+                  (lambda (tree item)
+                    (values (tree-move-edge tree item edge delta) nil))))))

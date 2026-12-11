@@ -2026,6 +2026,25 @@ outlined in its current cell, or NIL when none is."
       (is (attach-to-context wm (current-seat wm) (list w y) (current-context wm)))
       (is (equal (list 'share-h nil w y) (cell-form wm))))))
 
+(test attach-to-next-context-remembers-the-focused-window-of-a-run-first
+  (destructuring-bind (a b c) (adopted-windows :a :b :c)
+    (let ((wm (contexts-wm (list a b c))))
+      (take-focus (wm-seat wm) (presented-cell wm) c)
+      (run-command wm #'span-backward)
+      (command-warnings wm #'attach-to-next-context)
+      (run-command wm #'next-context)
+      (is (eq c (primary-focus wm)) "the run is b and c, and c had the focus"))))
+
+(test attaching-a-run-to-the-current-context-focuses-the-most-recent-of-it
+  (destructuring-bind (a w y) (adopted-windows :a :w :y)
+    (let* ((wm (contexts-wm (list w y) (list :windows (list a) :name "b")))
+           (seat (wm-seat wm)))
+      (take-focus seat (presented-cell wm) y)
+      (take-focus seat (presented-cell wm) w)
+      (run-command wm #'switch-context "b")
+      (attach-to-context wm seat (list w y) (current-context wm))
+      (is (eq w (primary-focus wm))))))
+
 (test attaching-a-run-places-only-the-windows-the-cell-lacks
   (destructuring-bind (a w y) (adopted-windows :a :w :y)
     (let ((wm (make-test-wm :tree (list 'share-h nil a w) :focus (list a))))

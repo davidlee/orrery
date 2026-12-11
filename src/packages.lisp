@@ -95,7 +95,7 @@ caller-owned memory, shared memory, and statx."))
    #:raise-selection #:lower-selection #:shrunk-selection
    #:edit-through-selection #:selection-in-tree #:outlined-container
    #:unwrap-selection #:selected-item #:selected-items #:selected-windows
-   #:item-windows
+   #:item-windows #:selected-unit
    #:edit-run #:extended-selection
    #:selection-of #:group-selection #:arrived-selection #:sibling-step
    ;; built-in rules
@@ -105,7 +105,8 @@ caller-owned memory, shared memory, and statx."))
    ;; resize
    #:clamp-transfer #:trade-weight #:tree-move-edge #:resize-selection
    ;; direction
-   #:entry-predecessor #:column-top #:tree-move #:plan-neighbour
+   #:entry-predecessor #:column-top #:tree-move #:move-selection #:plan-neighbour
+   #:group-partner
    #:master-stack-mirror
    ;; zoom decisions
    #:requested-zoom #:marked-p #:occurrence-zoom
@@ -119,7 +120,7 @@ caller-owned memory, shared memory, and statx."))
    #:bar-request-kind #:bar-request-height
    #:plan-current-p #:origin-camera #:camera-rect #:camera-following #:camera-within #:camera-x
    #:plan-tiles #:padded-area #:item-entries #:leaf-insets #:leaf-outset
-   #:lifted-box #:floating-tile #:moved-box
+   #:lifted-box #:lift-placement #:floating-tile #:moved-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window

@@ -270,3 +270,35 @@ style, shown from the origin camera with HISTORY: columns a b c d at canvas x 0,
         (plan-neighbour plan '(a) :bottom)
       (is (eq 'd answer))
       (is (null container) "a window the picture shows is no fold"))))
+
+;;; group-partner: what a window found on a side stands for in a grouping
+
+(defun partner-form (form window folded windows)
+  "The literal of GROUP-PARTNER's answer in the tree of FORM: FOLDED, when true,
+makes the container holding WINDOW the folded one."
+  (let ((tree (tree-of form)))
+    (item-form (group-partner tree window
+                              (and folded (tree-container-of tree window))
+                              windows))))
+
+(test a-partner-in-a-stack-is-the-outermost-stack-apart-from-the-selection
+  (is (equal '(tabbed () b c)
+             (partner-form '(share-h () a (tabbed () b c)) 'b nil '(a))))
+  (is (equal '(tabbed () (overlay () b c) d)
+             (partner-form '(share-h () a (tabbed () (overlay () b c) d)) 'b nil '(a))))
+  (is (eq 'b (partner-form '(share-h () x (tabbed () (share-h () a b) d)) 'b nil '(a)))
+      "the stack holds the selection too"))
+
+(test a-partner-in-a-split-is-the-window
+  (is (eq 'b (partner-form '(share-h () a (share-v () b c)) 'b nil '(a)))))
+
+(test a-partner-in-a-folded-container-is-that-container
+  (is (equal '(share-v () b c)
+             (partner-form '(accordion () a (share-v () b c)) 'b t '(a)))))
+
+(test there-is-no-partner-in-a-folded-container-holding-the-selection
+  (is (null (partner-form '(accordion () x (share-v () b c)) 'b t '(c)))))
+
+(test a-floating-partner-is-the-window-and-no-neighbour-is-none
+  (is (eq 'f (partner-form '(share-h () a b) 'f nil '(a))))
+  (is (null (partner-form '(share-h () a b) nil nil '(a)))))

@@ -49,19 +49,24 @@ anything else."
 ;; first in the system and LEFT-COUNT is defined below it (POL-001 allows no
 ;; forward reference).
 
-(defun left-max-adjusted (container delta)
-  "CONTAINER, a master-stack, with its left count moved by DELTA and stored as
-:left-max: the visible left count clamped to the stack, kept as :all at the
-top so the master stays on the right as the stack grows. CONTAINER itself when
-nothing changes or it has no stack."
-  (let* ((n (length (rest (container-children container))))
-         (params (rule-params container))
-         (visible (left-count (getf params :left-max 0) n))
-         (left (min n (max 0 (+ visible delta)))))
-    (if (= left visible)
+(defun with-left-count (container left)
+  "CONTAINER, a master-stack, showing LEFT of its stack children left of the
+master: stored as :all when that is all of them, so the master stays on the
+right as the stack grows. CONTAINER itself when it already shows that many."
+  (let ((n (length (rest (container-children container))))
+        (params (rule-params container)))
+    (if (= left (left-count (getf params :left-max 0) n))
         container
         (container-with-rule-params
          container (params-with params :left-max (if (= left n) :all left))))))
+
+(defun left-max-adjusted (container delta)
+  "CONTAINER, a master-stack, with its visible left count moved by DELTA and
+clamped to the stack (WITH-LEFT-COUNT). CONTAINER itself when nothing changes or
+it has no stack."
+  (let* ((n (length (rest (container-children container))))
+         (visible (left-count (getf (rule-params container) :left-max 0) n)))
+    (with-left-count container (min n (max 0 (+ visible delta))))))
 
 (defun master-columns (children params)
   "The columns of a master-stack with CHILDREN and its PARAMS entry, as
@@ -70,6 +75,38 @@ child. All three nil when CHILDREN is empty."
   (let* ((stack (rest children))
          (count (left-count (getf params :left-max 0) (length stack))))
     (values (subseq stack 0 count) (first children) (nthcdr count stack))))
+
+(defun master-stack-refit (container from)
+  "CONTAINER, a master-stack of the windows of the master-stack FROM with some
+children gathered into one or spread out of one, keeping the windows in the
+columns FROM has them in. A child gathered from both columns goes left; what is
+spread out of FROM's master goes left when FROM has a left column, so that it
+stays beside the new master."
+  (multiple-value-bind (left master)
+      (master-columns (container-children from) (rule-params from))
+    (let ((lefts (mapcan (lambda (child) (item-windows (child-item child)))
+                         (if left (cons master left) '()))))
+      (with-left-count container
+        (count-if (lambda (child)
+                    (intersection (item-windows (child-item child)) lefts))
+                  (rest (container-children container)))))))
+
+(defun master-stack-run-edge (container run edge)
+  "The item of CONTAINER, a master-stack, whose EDGE is that of RUN, some of its
+items, when RUN lies in several columns: one in the column RUN reaches furthest
+to at :left or :right, and CONTAINER itself at :top and :bottom. Nil when RUN
+lies in one column."
+  (multiple-value-bind (left master right)
+      (master-columns (container-children container) (rule-params container))
+    (let ((items (loop for column in (list left (list master) right)
+                       for item = (find-if (lambda (item) (member item run))
+                                           (mapcar #'child-item column))
+                       when item collect item)))
+      (when (rest items)
+        (case edge
+          (:left (first items))
+          (:right (first (last items)))
+          (t container))))))
 
 (defun master-stack (children params rect active)
   "Place CHILDREN in the columns MASTER-COLUMNS reads. The columns that hold a
@@ -294,11 +331,13 @@ layout, so it passes."
       (rule-traits 'master-stack)
       (make-rule-traits :transparent-p t :move-edge 'master-stack-move-edge
                         :step 'master-stack-step :beside 'master-stack-beside
-                        :entry 'master-stack-entry :mirror 'master-stack-mirror)
+                        :entry 'master-stack-entry :mirror 'master-stack-mirror
+                        :refit 'master-stack-refit
+                        :run-edge 'master-stack-run-edge)
       (rule-traits 'overlay)
-      (make-rule-traits)
+      (make-rule-traits :stacked-p t)
       (rule-traits 'tabbed)
-      (make-rule-traits :reserve 'tab-reserve)
+      (make-rule-traits :stacked-p t :reserve 'tab-reserve)
       (rule-traits 'accordion)
       (make-rule-traits :axis :vertical
                         :step 'accordion-step

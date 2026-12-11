@@ -226,20 +226,12 @@ or when that layer is empty. Leaves a pending switch alone."
                                           window)))
     (take-focus seat cell target)))
 
-(defun root-selected-p ()
-  "True when the current seat's selection is the current cell's root, or a run
-of every item in it."
-  (let ((run (selected-run))
-        (root (cell-tree (presented-cell))))
-    (or (eq root (first run))
-        (and (rest run)
-             (= (length run) (length (container-children root)))
-             (eq (first run) (child-item (first (container-children root))))))))
-
 (defcommand close-window ()
   "Ask river to close every window selected. Nothing with the root selected:
 that would close every window of the context."
-  (unless (root-selected-p)
+  (unless (eq (cell-tree (presented-cell))
+              (call-with-selection #'selected-unit (current-seat)
+                                   (presented-cell)))
     (mapc #'request-close (selected-run-windows))))
 
 (defun toggle-zoom (zoom)
@@ -535,8 +527,9 @@ the window a press on its strip would focus."
 (defun move (side)
   "Move the selection, a run as one item, towards SIDE in the tree: it steps
 among its siblings, or climbs to the nearest ancestor with a place beside the
-subtree it left, or, with no place, wraps the root. An item carried into a container
-across its axis lands where *ENTRY-POLICY* says, judged by the invoking seat's
+subtree it left, or, with no place, wraps the root. A run that leaves its
+container stays together, under that container's rule (MOVE-SELECTION). An item
+carried into a container across its axis lands where *ENTRY-POLICY* says, judged by the invoking seat's
 focus history. A float has no tree to move in, so on one SIDE is the direction
 its box moves, by *RESIZE-STEP* of its own extent (NUDGE-FLOAT).
 Return TREE-MOVE's stop: nil when an outcome was taken, else (:no-subject),
@@ -545,10 +538,12 @@ says so, as a refusal; the others are silent, so a held key does not speak."
   (if (float-focused-p)
       (progn (nudge-float (focused-window) side *resize-step*)
              nil)
-      (let ((stop (edit-selected-item
-                   #'tree-move side
-                   :history (seat-focus-history (current-seat) (presented-cell))
-                   :entry-policy *entry-policy*)))
+      (let ((stop (edit-through-seat-selection
+                   (lambda (selection tree focus history)
+                     (move-selection selection tree focus history side
+                                     :history (seat-focus-history (current-seat)
+                                                                  (presented-cell))
+                                     :entry-policy *entry-policy*)))))
         (when (eq :root-only (second stop))
           (refuse-root-only (third stop)))
         stop)))
@@ -563,8 +558,9 @@ arrives. Nothing while a float has the focus."
 
 (defun group (side &optional (rule (side-rule side)))
   "Put the selection, a run as one item, and its neighbour on SIDE in the fresh
-plan into a new container of RULE, in the order they lie on SIDE. A folded
-container is a neighbour as a unit, its tabs kept together. RULE defaults to share-h for
+plan into a new container of RULE, in the order they lie on SIDE. A neighbour in
+a container that is folded, or shows one child at a time, brings the whole
+container (GROUP-PARTNER). RULE defaults to share-h for
 :left and :right, share-v for :top and :bottom; a root-only rule is refused,
 with a warning, since the new container is never the root. Nothing changes
 without a neighbour, or when it is a folded container that holds the
@@ -572,10 +568,9 @@ selection."
   (let ((windows (selected-run-windows)))
     (multiple-value-bind (window folded)
         (neighbour-on side (presented-cell) windows)
-      (let ((partner (or folded window)))
-        (unless (or (null partner)
-                    (intersection (item-windows partner) windows)
-                    (root-only-refused-p rule nil))
+      (let ((partner (group-partner (cell-tree (presented-cell)) window folded
+                                    windows)))
+        (unless (or (null partner) (root-only-refused-p rule nil))
           (edit-selected-item
            (lambda (tree item)
              (tree-group tree item (side-ordered side partner item) rule))))))))

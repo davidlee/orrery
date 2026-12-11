@@ -258,6 +258,11 @@ nil."
               (if (container-p item) (tree-windows item) (list item))))
           (container-children tree)))
 
+(defun item-windows (item)
+  "The windows ITEM stands for: itself when it is a window, its tree's when it
+is a container."
+  (if (container-p item) (tree-windows item) (list item)))
+
 (defun tree-container-of (tree target)
   "The container TARGET names in TREE: TREE for :root, the container holding a
 window, or nil for a window not in TREE. A type error for nil."
@@ -598,25 +603,45 @@ absent or the edit would change nothing (see ALREADY-GROUPED-P)."
                                        members)
                                rule))))))))))
 
+(defun container-unwrapped (container child-container &optional
+                            (children (container-children child-container)))
+  "CONTAINER with CHILDREN, by default CHILD-CONTAINER's, in place of its child
+holding CHILD-CONTAINER."
+  (let* ((siblings (container-children container))
+         (index (position child-container siblings :key #'child-item)))
+    (replace-children container
+                      (append (subseq siblings 0 index) children
+                              (nthcdr (1+ index) siblings)))))
+
 (defun tree-unwrap (tree container)
   "TREE with CONTAINER's children taking its place among CONTAINER's siblings,
 keeping their order, weights and marks. Returns (values tree stop): the tree
 unchanged with :ABSENT when CONTAINER is not in TREE, or with :ROOT when it is
 TREE itself; on success the normalised tree and NIL."
   (check-type container container)
-  (let* ((lineage (lineage tree container))
-         (parent (second lineage)))
+  (let ((lineage (lineage tree container)))
     (cond ((null lineage) (values tree :absent))
-          ((null parent) (values tree :root))
-          (t
-           (let* ((children (container-children parent))
-                  (index (position container children :key #'child-item))
-                  (spliced (append (subseq children 0 index)
-                                   (container-children container)
-                                   (nthcdr (1+ index) children))))
-             (values (normalise (replant (rest lineage)
-                                         (replace-children parent spliced)))
-                     nil))))))
+          ((null (rest lineage)) (values tree :root))
+          (t (values (edit-lineage (rest lineage)
+                                   (lambda (parent)
+                                     (container-unwrapped parent container)))
+                     nil)))))
+
+;;; A run of siblings gathered into one container, and spread out again
+
+(defun rule-refitted (container from)
+  "CONTAINER as its rule keeps FROM's windows in place (the refit trait):
+CONTAINER is FROM with children gathered into one, or one spread out."
+  (let ((refit (rule-traits-refit (rule-traits (container-rule container)))))
+    (if refit (funcall refit container from) container)))
+
+(defun tree-gather (tree anchor items)
+  "TREE with ITEMS, siblings with ANCHOR among them, in one new container of rule
+OVERLAY in ANCHOR's place (TREE-GROUP), their container refitted (RULE-REFITTED).
+OVERLAY is not transparent, so no normalise dissolves the container."
+  (let ((from (second (lineage tree anchor))))
+    (replant-with (cddr (lineage (tree-group tree anchor items 'overlay) anchor))
+                  (lambda (container) (rule-refitted container from)))))
 
 (defun spread-weight (container weight)
   "CONTAINER with its children's weights scaled, exactly, so that together they
@@ -639,17 +664,36 @@ already do."
   "TREE with CONTAINER's children taking its place among CONTAINER's siblings as
 TREE-UNWRAP does, their weights first scaled, exactly, so that together they
 weigh what CONTAINER's own child weighs: the container shrinks or grows as one
-item and its children share the change. Returns (values tree stop) as
-TREE-UNWRAP."
+item and its children share the change. Its parent is refitted (RULE-REFITTED).
+Returns (values tree stop) as TREE-UNWRAP."
   (check-type container container)
-  (let ((parent (second (lineage tree container))))
-    (if parent
-        (let ((spread (spread-weight
-                       container
-                       (child-weight (find-child (container-children parent)
-                                                 container)))))
-          (tree-unwrap (replant (lineage tree container) spread) spread))
+  (let ((above (rest (lineage tree container))))
+    (if above
+        (values (edit-lineage
+                 above
+                 (lambda (parent)
+                   (let ((spread (spread-weight
+                                  container
+                                  (child-weight
+                                   (find-child (container-children parent)
+                                               container)))))
+                     (rule-refitted
+                      (container-unwrapped parent container
+                                           (container-children spread))
+                      parent))))
+                nil)
         (tree-unwrap tree container))))
+
+(defun with-params-of (tree container)
+  "TREE with the params of its container that has CONTAINER's id made CONTAINER's:
+TREE itself when none has, as when CONTAINER has no id."
+  (let ((found (and (container-id container)
+                    (find-container tree (container-id container)))))
+    (if found
+        (replant-with (lineage tree found)
+                      (lambda (old)
+                        (rebuild-container old :params (container-params container))))
+        tree)))
 
 (defun tree-insert-run (tree children tree-position)
   "TREE with CHILDREN, items or children of items not in TREE, inserted together

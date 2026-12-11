@@ -742,12 +742,8 @@ EXPECTED, a container of TREE, under a history of WINDOW."
                                        tree 'w history #'marked nil)))))
 
 ;;; Acting on the run (IMP-141): an item command acts on the whole selection,
-;;; its run, as one item. The row below holds four children so that a run can
-;;; sit in the middle of it, and their weights differ so a spread shows.
-
-(defparameter *row* '(share-h () (a 1) (b 2) (c 3) (d 4))
-  "Four children of a row, the middle two weighted apart: a run of them weighs
-5 of the row's 10.")
+;;; its run, as one item. *ROW* (t/named-trees.lisp) holds four children so that a
+;;; run can sit in the middle of it, and their weights differ so a spread shows.
 
 (defun row-history (window)
   "A stored history holding WINDOW, most recent first."
@@ -781,16 +777,15 @@ HISTORY, its focus WINDOW."
       (is-tree '(share-h () (b 2) (c 3) a (d 4)) new-tree)
       (is (equal '(b c) (selected-items kept new-tree 'b history))))))
 
-(test a-run-moves-into-a-sibling-container-together
+(test a-run-moves-into-a-sibling-container-as-a-container-of-the-rule-it-left
   ;; it lands where a newcomer entering across the axis lands: after the
   ;; container's entry predecessor, here its first child
   (let* ((tree (tree-of '(share-h () (a 1) (b 2) (c 3) (share-v () d e))))
          (history (row-history 'b))
          (selection (run-from tree 'b history 'b 'c)))
     (multiple-value-bind (new-tree kept)
-        (edit-run selection tree 'b history
-                  (lambda (tree item) (tree-move tree item :right)))
-      (is-tree '(share-h () a (share-v () d (b 2) (c 3) e)) new-tree)
+        (move-selection selection tree 'b history :right)
+      (is-tree '(share-h () a (share-v () d (share-h () (b 2) (c 3)) e)) new-tree)
       (is (equal '(b c) (selected-items kept new-tree 'b history))))))
 
 (test a-run-climbs-out-of-a-container-with-no-place-for-it
@@ -800,9 +795,8 @@ HISTORY, its focus WINDOW."
          (history (row-history 'b))
          (selection (run-from tree 'b history 'b 'c)))
     (multiple-value-bind (new-tree kept)
-        (edit-run selection tree 'b history
-                  (lambda (tree item) (tree-move tree item :right)))
-      (is-tree '(share-h () a d (b 2) (c 3)) new-tree)
+        (move-selection selection tree 'b history :right)
+      (is-tree '(share-h () a d (share-v () (b 2) (c 3))) new-tree)
       (is (equal '(b c) (selected-items kept new-tree 'b history))))))
 
 (test a-run-wraps-the-root-as-one-item
@@ -810,11 +804,125 @@ HISTORY, its focus WINDOW."
          (history (row-history 'b))
          (selection (run-from tree 'b history 'b 'c)))
     (multiple-value-bind (new-tree kept)
-        (edit-run selection tree 'b history
-                  (lambda (tree item) (tree-move tree item :top)))
-      (is-tree '(share-v () (b 2) (c 3) (share-h () a (d 4))) new-tree)
+        (move-selection selection tree 'b history :top)
+      (is-tree '(share-v () (share-h () (b 2) (c 3)) (share-h () a (d 4))) new-tree)
       (is (equal '(b c) (selected-items kept new-tree 'b history))
           "the run is found again under the new root"))))
+
+(test a-run-moved-within-its-container-stays-loose
+  (let* ((tree (tree-of *row*))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (is-tree '(share-h () a (d 4) (b 2) (c 3))
+             (move-selection selection tree 'b history :right))))
+
+(test a-run-moved-into-a-container-of-the-rule-it-left-joins-it-weighing-1
+  ;; the overlay has no place on its left, so the run climbs to the outer row
+  (let* ((tree (tree-of '(share-h () x (overlay () (share-h () (a 3) (b 5) c) y))))
+         (history (row-history 'a))
+         (selection (run-from tree 'a history 'a 'b)))
+    (multiple-value-bind (new-tree kept)
+        (move-selection selection tree 'a history :left)
+      (is-tree '(share-h () x (a 3/8) (b 5/8) (overlay () c y)) new-tree)
+      (is (equal '(a b) (selected-items kept new-tree 'a history))))))
+
+(test a-run-of-columns-leaving-a-root-only-strip-stays-loose-weighing-1
+  ;; a strip's rule is never below the root, so the run cannot keep it
+  (let* ((tree (tree-of '(run-h () (a 3) (b 5) (share-v () c d))))
+         (history (row-history 'a))
+         (selection (run-from tree 'a history 'a 'b)))
+    (multiple-value-bind (new-tree kept)
+        (move-selection selection tree 'a history :right)
+      (is-tree '(run-h () (share-v () c (a 3/8) (b 5/8) d)) new-tree)
+      (is (equal '(a b) (selected-items kept new-tree 'a history))))))
+
+(test a-run-moved-out-and-back-acts-as-its-container
+  (let* ((tree (tree-of '(share-h () a b c)))
+         (history (row-history 'a))
+         (selection (run-from tree 'a history 'a 'b)))
+    (multiple-value-bind (up kept)
+        (move-selection selection tree 'a history :top)
+      (is-tree '(share-v () (share-h () a b) c) up)
+      (is-tree '(share-v () c (share-h () a b))
+               (move-selection kept up 'a history :bottom)))))
+
+(test a-selection-of-one-moves-as-its-item
+  (let ((tree (tree-of '(share-h () a b c)))
+        (history (row-history 'a)))
+    (is-tree '(share-v () a (share-h () b c))
+             (move-selection nil tree 'a history :top))
+    (is (eq tree (move-selection nil tree nil history :top)) "no focus")))
+
+;;; A run in a master-stack: its columns are read from the tree as it is, not
+;;; from the one where the run is a single child.
+
+(defun moved-in-stack (form anchor end side)
+  "The literal for FORM after the run from ANCHOR to END moves towards SIDE."
+  (let* ((tree (tree-of form))
+         (history (row-history anchor)))
+    (tree-form (move-selection (run-from tree anchor history anchor end)
+                               tree anchor history side))))
+
+(defun resized-in-stack (form anchor end edge)
+  "The literal for FORM after the run from ANCHOR to END grows at EDGE by 1/10."
+  (let* ((tree (tree-of form))
+         (history (row-history anchor)))
+    (tree-form (resize-selection (run-from tree anchor history anchor end)
+                                 tree anchor history edge 1/10))))
+
+(test a-run-hops-whole-from-one-column-of-a-master-stack-to-the-other
+  (is (equal '(master-stack (:left-max 3) a b d e c)
+             (moved-in-stack '(master-stack (:left-max 1) a b c d e)
+                             'd 'e :bottom))
+      "right to left, under b")
+  (is (equal '(master-stack (:left-max 1) a f d e b c)
+             (moved-in-stack '(master-stack (:left-max 3) a f b c d e)
+                             'b 'c :bottom))
+      "left to right, under e"))
+
+(test a-run-that-is-a-whole-column-of-a-master-stack-does-not-hop
+  (let ((form '(master-stack (:left-max 2) a b c d e)))
+    (is (equal form (moved-in-stack form 'b 'c :bottom)))))
+
+(test a-run-steps-within-its-column-of-a-master-stack
+  (is (equal '(master-stack (:left-max 3) a d b c e f)
+             (moved-in-stack '(master-stack (:left-max 3) a b c d e f)
+                             'b 'c :bottom))))
+
+(test a-run-in-one-column-of-a-master-stack-trades-weight-there-alone
+  (is (equal '(master-stack (:left-max 2) a b c d e)
+             (resized-in-stack '(master-stack (:left-max 2) a b c d e)
+                               'b 'c :bottom))
+      "it is the whole left column; d, on the right, gives nothing")
+  (is (equal '(master-stack (:left-max 3) a (b 23/20) (c 23/20) (d 7/10) e f)
+             (resized-in-stack '(master-stack (:left-max 3) a b c d e f)
+                               'b 'c :bottom)))
+  ;; the entry's keys may come in any order
+  (is (equal '(3/10 2)
+             (destructuring-bind (rule params &rest children)
+                 (resized-in-stack '(master-stack (:left-max 2) a b c d e)
+                                   'b 'c :right)
+               (declare (ignore rule children))
+               (list (getf params :ratio) (getf params :left-max))))
+      "its edge facing the master moves both dividers"))
+
+(test a-run-across-columns-of-a-master-stack-has-only-its-outer-edges
+  (let ((form '(master-stack () a b c d)))
+    (dolist (edge '(:left :right :top :bottom))
+      (is (equal form (resized-in-stack form 'a 'b edge))
+          "~S: the divider is inside the run" edge)))
+  (is (equal '(master-stack (:ratio 7/10 :left-max 1) a b c d)
+             (resized-in-stack '(master-stack (:left-max 1) a b c d) 'a 'b :right))
+      "master and left column: the right divider is the run's edge"))
+
+(test a-run-leaving-a-master-stack-leaves-its-left-count-as-it-was
+  ;; the stored tree has ids, as a cell's has
+  (let* ((tree (stamp-ids (tree-of '(share-h () (master-stack (:left-max 2) a b c d e) x))
+                          (counting-minter)))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c)))
+    (is (equal '(share-h () (master-stack () b c) (master-stack (:left-max 2) a d e) x)
+               (tree-form (move-selection selection tree 'b history :left))))))
 
 (test a-run-grows-and-shrinks-as-one-tile-and-shares-the-change
   (let* ((tree (tree-of *row*))
@@ -937,9 +1045,6 @@ HISTORY, its focus WINDOW."
     (is (null (selected-windows nil tree nil history)) "no focus")))
 
 ;;; Unwrapping the run
-
-(defparameter *unwrapping-row* '(share-h () (share-v () a b) (share-v () c d) e)
-  "Two containers side by side in a row: a run over both, or over one and e.")
 
 (test unwrap-of-a-run-unwraps-every-container-in-it
   (let* ((tree (tree-of *unwrapping-row*))

@@ -134,11 +134,6 @@ or above; nil at level 0, when void, or without a FOCUS in TREE."
 nil when none holds it."
   (mapcar #'child-item (sibling-children tree item)))
 
-(defun item-windows (item)
-  "The windows ITEM stands for: itself when it is a window, its tree's when it
-is a container."
-  (if (container-p item) (tree-windows item) (list item)))
-
 (defun selected-items (selection tree focus history)
   "The run of siblings SELECTION stands for in TREE, given FOCUS and HISTORY,
 in sibling order: one item when its extent is 0, nil when there is no item."
@@ -150,6 +145,15 @@ in sibling order: one item when its extent is 0, nil when there is no item."
                     (from (position item items :test #'eq))
                     (to (+ from extent)))
                (subseq items (min from to) (1+ (max from to))))))))
+
+(defun selected-unit (selection tree focus history)
+  "The one item SELECTION acts as in TREE, given FOCUS and HISTORY: its item, or,
+for a run of all its container's children, that container. Nil for any other run
+and without an item."
+  (let ((items (selected-items selection tree focus history)))
+    (cond ((null (rest items)) (first items))
+          ((equal items (sibling-items tree (first items)))
+           (second (lineage tree (first items)))))))
 
 (defun selected-windows (selection tree focus history)
   "The windows of every item SELECTION covers in TREE, given FOCUS and HISTORY,
@@ -256,36 +260,42 @@ PREDICATE matches nothing; NEW-SELECTION is nil without a FOCUS."
                            selection tree new-tree focus history)))
         (values tree selection))))
 
-(defun edit-run (selection tree focus history fn &optional (ungroup #'tree-unwrap))
-  "Apply FN, (tree item) -> (values tree stop), to the run SELECTION covers in
-TREE, given FOCUS and HISTORY, as one item: a run of one is its item, a run of
-all its container's children is that container, and any other is grouped in a
-temporary container, which UNGROUP, (tree container) -> tree, then dissolves.
-Returns (values new-tree new-selection stop): the run found again in NEW-TREE
-and FN's STOP. TREE and SELECTION themselves when FN changes nothing, as without
-an item, when FN is not called."
-  (let* ((items (selected-items selection tree focus history))
-         (anchor (selected-item selection tree focus history))
-         (group-p (and (rest items)
-                       (not (equal items (sibling-items tree anchor)))))
-         ;; OVERLAY is not transparent, so no normalise in FN can dissolve it
-         (start (if group-p
-                    (tree-group tree anchor items 'overlay)
-                    tree))
-         (item (if (rest items) (second (lineage start anchor)) anchor)))
-    (if (null item)
+(defun release-run (edited tree anchor ungroup)
+  "EDITED, TREE with the run gathered about ANCHOR (TREE-GATHER) and edited, with
+the gathering container dissolved by UNGROUP. The container the run left has its
+params as in TREE again: only its gathering had refitted them."
+  (let* ((from (second (lineage tree anchor)))
+         (home (third (lineage edited anchor)))
+         (restored (if (equal (container-id from) (container-id home))
+                       edited
+                       (with-params-of edited from))))
+    (values (funcall ungroup restored (second (lineage restored anchor))))))
+
+(defun edit-run (selection tree focus history fn
+                 &optional (ungroup #'tree-unwrap-spread))
+  "Apply FN, (tree item) -> (values tree stop), to what SELECTION covers in TREE,
+given FOCUS and HISTORY, as one item: its SELECTED-UNIT, else its run, gathered
+in a temporary container (TREE-GATHER), which UNGROUP, (tree container) -> tree,
+then dissolves. Returns (values new-tree new-selection stop): the run found
+again in NEW-TREE and FN's STOP. TREE and SELECTION themselves when FN changes
+nothing, as without an item, when FN is not called."
+  (let ((items (selected-items selection tree focus history))
+        (anchor (selected-item selection tree focus history))
+        (unit (selected-unit selection tree focus history)))
+    (if (null items)
         (values tree selection nil)
-        (multiple-value-bind (edited stop) (funcall fn start item)
-          (if (eq edited start)
-              (values tree selection stop)
-              (let ((new-tree (if group-p
-                                  (values (funcall ungroup edited
-                                                   (second (lineage edited anchor))))
-                                  edited)))
-                (values new-tree
-                        (selection-of anchor new-tree focus history
-                                      (run-end anchor items))
-                        stop)))))))
+        (let ((start (if unit tree (tree-gather tree anchor items))))
+          (multiple-value-bind (edited stop)
+              (funcall fn start (or unit (second (lineage start anchor))))
+            (if (eq edited start)
+                (values tree selection stop)
+                (let ((new-tree (if unit
+                                    edited
+                                    (release-run edited tree anchor ungroup))))
+                  (values new-tree
+                          (selection-of anchor new-tree focus history
+                                        (run-end anchor items))
+                          stop))))))))
 
 (defun selection-in-tree (selection tree)
   "SELECTION standing against TREE, the tree the cell stored after the edit the

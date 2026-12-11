@@ -327,3 +327,28 @@ STOP when nothing has a place for WINDOW; a type error when WINDOW is nil or
                        (values tree (list :inadmissible
                                           (wrap-constraint rule side) rule)))
                       (t (values tree '(:no-candidate))))))))))
+
+(defun settle-run (tree container rule)
+  "TREE with CONTAINER, the temporary one a run that left a container of RULE
+moved in, dissolved where its parent has that RULE, as it has when the run never
+left it, and where RULE may not be below the root; elsewhere kept, as a
+container of RULE."
+  (destructuring-bind (container parent &rest above) (lineage tree container)
+    (declare (ignore above))
+    (if (or (eq rule (container-rule parent)) (rule-root-only-p rule))
+        (tree-unwrap-spread tree container)
+        (edit-lineage (lineage tree container)
+                      (lambda (run) (container-with-rule run rule))))))
+
+(defun move-selection (selection tree focus history side &rest inputs)
+  "Move what SELECTION covers in TREE, given FOCUS and HISTORY, one step towards
+SIDE as TREE-MOVE moves one item, with INPUTS. A run stays loose in its container,
+and one that leaves it keeps its arrangement (SETTLE-RUN). Returns (values
+new-tree new-selection stop), as EDIT-RUN does."
+  (edit-run selection tree focus history
+            (lambda (tree item) (apply #'tree-move tree item side inputs))
+            (lambda (edited container)
+              (settle-run edited container
+                          (container-rule
+                           (second (lineage tree (selected-item selection tree
+                                                                focus history))))))))

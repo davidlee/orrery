@@ -22,3 +22,12 @@
 (defun named-tree (name)
   "A fresh tree built from the literal called NAME."
   (tree-of (named-form name)))
+
+;;; Rows for a run of siblings
+
+(defparameter *row* '(share-h () (a 1) (b 2) (c 3) (d 4))
+  "Four children of a row, the middle two weighted apart: a run of them weighs
+5 of the row's 10.")
+
+(defparameter *unwrapping-row* '(share-h () (share-v () a b) (share-v () c d) e)
+  "Two containers side by side in a row: a run over both, or over one and e.")

@@ -59,6 +59,23 @@ leaf."
           when (and (container-p subject) (eq answer (bar-window plan bar)))
             return subject)))
 
+(defun group-partner (tree window folded windows)
+  "The item WINDOW, the neighbour of WINDOWS found through FOLDED, if any
+\(PLAN-NEIGHBOUR), stands for when they group with it in TREE: the outermost
+container that holds it, holds none of WINDOWS and is FOLDED or shows one child
+at a time (the stacked-p trait), else WINDOW. Nil without WINDOW, and when FOLDED
+holds any of WINDOWS."
+  (flet ((apart-p (container)
+           (null (intersection (tree-windows container) windows))))
+    (unless (and folded (not (apart-p folded)))
+      (or (find-if (lambda (item)
+                     (and (container-p item)
+                          (or (eq item folded)
+                              (rule-stacked-p (container-rule item)))
+                          (apart-p item)))
+                   (reverse (lineage tree window)))
+          window))))
+
 (defun plan-neighbour (plan windows side &key into-folds)
   "The visible window nearest WINDOWS, a run of windows, towards SIDE in PLAN, or
 nil. Only windows of the first window's layer (see PLAN-LAYER) are candidates,

@@ -95,19 +95,20 @@ Run `just nested`, then in a SLY REPL started from this directory:
 (orrery:spawn "foot")
 
 ;; Default keys (Super+...):
-;; The selected item is the outlined container, if one is outlined, else the
-;; focused window.
+;; "The selection" below is the run, else the outlined container, else the
+;; focused window. A run moves and resizes as one item.
 ;;   arrow            focus the window on that side (focus-left ...)
-;;   (In this list "the selection" is the run, else the outlined container, else
-;;    the focused window. A run moves and resizes as one item.)
 ;;   Shift+arrow      move the selection towards that side (move-left ...);
 ;;                    with no place on that side across the root's axis, it
 ;;                    goes beside the whole arrangement on that side: a
-;;                    new root holds the old root and the selection
+;;                    new root holds the old root and the selection. A run
+;;                    that leaves its container stays together, in a
+;;                    container of the same rule
 ;;   s, then arrow    split-mode: the next new window goes on that side of the
 ;;                    focused one (split-left ...); one key, then it exits
 ;;   g, then arrow    group-mode: group the selection with its neighbour on
-;;                    that side, a folded container as a unit (group-left ...);
+;;                    that side (group-left ...); a neighbour that is folded,
+;;                    tabbed or in an overlay brings its whole container;
 ;;                    one key, then it exits
 ;;   slash            start-span: selection-mode, until space. The run
 ;;                    is at first the selected item alone; in the mode
@@ -729,13 +730,13 @@ code of its own.
 | `src/model/geometry.lisp` | `rect` (exact rationals), `has-area-p`, `split-weighted`, `align`, `sendable-rect-p` |
 | `src/model/rule.lisp` | `placement`, `rule-traits` (axis, transparency, edge-move and direction handlers), `rule-axis`, `axis-step` |
 | `src/model/tree.lisp` | `container`, `child`, tree queries and edits, `tree-group`, `side-rule`, `policy-position`, `normalise` |
-| `src/model/selection.lisp` | the seat selection: a level above the focus and a run of siblings from its anchor, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `shrunk-selection`, `extended-selection`, `selected-items`, `edit-run`, `group-selection`, `edit-through-selection`, `selection-in-tree`, `outlined-container` |
+| `src/model/selection.lisp` | the seat selection: a level above the focus and a run of siblings from its anchor, kept with the tree and focus history it was made in; `raise-selection`, `lower-selection`, `shrunk-selection`, `extended-selection`, `selected-items`, `selected-unit`, `edit-run`, `group-selection`, `edit-through-selection`, `selection-in-tree`, `outlined-container` |
 | `src/model/builtin-rules.lisp` | built-in rules `share-h`, `share-v`, `master-stack`, `overlay`, `tabbed` (with `tab-reserve`), and their traits |
 | `src/model/style.lisp` | `ring`, `style`, `make-ring`, `make-style`, `style-with`, colours |
 | `src/model/chrome.lisp` | desired chrome (ring strips, tab bars, the selection outline) from a plan and a style; reconciling it with the live chrome |
 | `src/model/resize.lisp` | edge moves: `tree-move-edge`, climbing to the nearest ancestor with that edge, and the `:move-edge` handlers |
 | `src/model/plan.lisp` | evaluates a tree into a plan; arrange and render operations |
-| `src/model/direction.lisp` | the default and master-stack direction handlers, `entry-predecessor`, `tree-move`, `plan-neighbour` |
+| `src/model/direction.lisp` | the default and master-stack direction handlers, `entry-predecessor`, `tree-move`, `move-selection` |
 | `src/model/mailbox.lisp` | the only state shared between threads |
 | `src/model/keys.lisp` | `parse-key` and the key type |
 | `src/model/keymap.lisp` | immutable keymaps |

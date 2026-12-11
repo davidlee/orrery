@@ -176,12 +176,15 @@ sibling order."
 
 (test a-commit-of-one-window-changes-nothing-and-keeps-the-selection-it-had
   (let* ((wm (started (history-wm *sibling-form* 'a)))
-         (seat (wm-seat wm)))
+         (seat (wm-seat wm))
+         (selection (progn (run-command wm #'cancel-span)
+                           (seat-selection (wm-seat (started wm))))))
+    (is-true selection "fixture: a selection was made")
     (is (eq 'selection-mode (seat-keymap seat)) "fixture: the run started")
     (is (equal '(a) (wm-run wm)) "fixture: a run of one window")
     (run-command wm #'group-span 'master-stack)
     (is (equal *sibling-form* (cell-form wm)) "one window is nothing to group")
-    (is (eq 'a (run-anchor wm)) "the selection it had, kept")
+    (is (eq selection (seat-selection seat)) "the selection it had, kept")
     (is (eq '*root-keymap* (seat-keymap seat)) "and the mode still leaves")))
 
 (test a-commit-of-a-run-groups-it-under-the-rule-key
@@ -296,7 +299,7 @@ sibling order."
     (is (eq 'selection-mode (seat-keymap seat)))))
 
 ;;; Item commands over a run (IMP-141): the run acts as one item, and the edit
-;;; keeps it. *ROW*, from the selection suite, is four children weighted apart,
+;;; keeps it. *ROW* (t/named-trees.lisp) is four children weighted apart,
 ;;; so a run sits in the middle of its container and a spread shows in the
 ;;; weights.
 
@@ -410,7 +413,7 @@ sibling order."
     (is (eq tree (cell-tree (presented-cell wm))) "nothing grouped")
     (is (equal '(c d) (wm-run wm)) "and the run is where it was")))
 
-(test a-runs-neighbour-is-never-one-of-its-own-windows
+(test group-right-with-a-run-passes-over-the-runs-own-windows
   ;; b lies on a's right, but it is a member of the run: c is the neighbour
   (let ((*style* (make-style))
         (wm (started (make-test-wm :tree *row* :focus '(a) :area *plan-area*))))
@@ -572,3 +575,57 @@ registered with river."
                (mapcar #'window-proxy
                        (tree-windows (cell-tree (presented-cell wm)))))
         "the tiles stayed as they were, and the float landed last")))
+
+(test toggle-floating-floats-the-hidden-windows-of-a-selection-too
+  (dolist (rule '(tabbed overlay))
+    (let* ((*style* (bare-float-style))
+           (wm (select-up (window-wm `(share-h () a (,rule () b c) d) '(a b c d) '(b))
+                          1))
+           (cell (presented-cell wm)))
+      (run-command wm #'toggle-floating)
+      (is (equal '(b c) (floating-proxies wm)) "~S" rule)
+      (is (apply #'equalp (mapcar (lambda (entry) (floating-box cell (car entry)))
+                                  (floating-form cell)))
+          "~S: the hidden one floats where the shown one was" rule))))
+
+(test a-folded-window-floats-where-the-open-child-of-its-container-is
+  (let* ((*style* (barred-style))
+         (wm (select-up (window-wm '(accordion () a (tabbed () b c)) '(a b c) '(a)) 1))
+         (cell (presented-cell wm)))
+    (run-command wm #'toggle-floating)
+    (is (equal '(a b c) (floating-proxies wm)))
+    (destructuring-bind (a b c) (mapcar (lambda (entry) (floating-box cell (car entry)))
+                                        (floating-form cell))
+      (is (equalp a b))
+      (is (equalp a c)))))
+
+(test move-up-on-a-run-keeps-it-side-by-side-and-selected
+  (let ((wm (started (history-wm '(share-h () a b c) 'a))))
+    (run-command wm #'span-forward)
+    (run-command wm #'move-up)
+    (is (equal '(share-v () (share-h () a b) c) (cell-form wm)))
+    (is (equal '(a b) (wm-run wm)))))
+
+(test a-run-leaving-a-master-stack-in-a-cell-restores-its-left-count
+  (let ((wm (started (history-wm '(share-h () (master-stack (:left-max 2) a b c d e) x)
+                                 'b))))
+    (run-command wm #'span-forward)
+    (run-command wm #'move-left)
+    (is (equal '(share-h () (master-stack () b c) (master-stack (:left-max 2) a d e) x)
+               (cell-form wm)))))
+
+(test group-right-takes-a-neighbour-in-a-tab-group-with-its-group
+  (dolist (rule '(tabbed overlay))
+    (let ((*style* (make-style))
+          (wm (make-test-wm :tree `(share-h () a (,rule () b c) d) :focus '(b a)
+                            :area *plan-area*)))
+      (run-command wm #'group-right)
+      (is (equal `(share-h () ((share-h () a (,rule () b c)) 2) d) (cell-form wm))
+          "~S" rule))))
+
+(test group-right-takes-a-neighbour-in-a-split-alone
+  (let ((*style* (make-style))
+        (wm (make-test-wm :tree '(share-h () a (share-v () b c)) :focus '(b a)
+                          :area *plan-area*)))
+    (run-command wm #'group-right)
+    (is (equal '(share-h () (share-h () a b) c) (cell-form wm)))))

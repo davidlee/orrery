@@ -268,10 +268,20 @@ only the tidy."
           (remember-window seat cell window))))
   (tidy-contexts wm))
 
+(defun arrival-order (seat windows focused-p)
+  "WINDOWS in the order WINDOW-ARRIVED takes them, so that the one SEAT focused
+most recently, in any cell, is the first it returns to: that one first when each
+is remembered, and last when each takes the focus, FOCUSED-P."
+  (let ((recent (recent-first windows
+                              (remove-duplicates
+                               (mapcar #'occurrence-window (seat-history seat))
+                               :from-end t))))
+    (if focused-p (reverse recent) recent)))
+
 (defun place-in-context (wm seat windows context &key (focus t))
   "Put WINDOWS in CONTEXT's cell at one ENTRY-POSITION, in their order and as
-one run, then WINDOW-ARRIVED for each, which takes the focus only when FOCUS is
-true: a quiet adoption places a window without disturbing the restored focus. A
+one run, then WINDOW-ARRIVED for each, in ARRIVAL-ORDER, which takes the focus
+only when FOCUS is true: a quiet adoption places a window without disturbing the restored focus. A
 window the cell already holds is left alone. NIL when it holds them all:
 nothing changes and the hint stays. The caller has checked eligibility
 \(ATTACH-TO-CONTEXT) or is adoption, which places a window no cell holds; true
@@ -285,7 +295,8 @@ when it placed any."
         (edit-tree cell
                    (lambda (tree)
                      (tree-insert-run tree (mapcar #'child entering) tree-position))))
-      (dolist (window entering)
+      (dolist (window (arrival-order seat entering
+                                     (and focus (eq context (current-context wm)))))
         (window-arrived wm seat window context :focus focus))
       t)))
 
@@ -312,7 +323,7 @@ cell."
                  (plan (and missing (fresh-plan wm cell)))
                  (boxes (mapcar (lambda (window)
                                   (or (floating-box cell window)
-                                      (lifted-box (plan-placement plan window)
+                                      (lifted-box (lift-placement plan window)
                                                   (plan-area plan)
                                                   (plan-style plan))))
                                 tiled)))

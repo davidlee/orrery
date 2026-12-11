@@ -849,6 +849,25 @@ a tile at the area's edge overhangs, as the placement clamp expects."
                                    dx dy)
                        padded)))))
 
+(defun lift-placement (plan window)
+  "The placement WINDOW lifts from when it floats out of PLAN's tiles, shown
+there or not: its own when that has area, else, as for a folded window, that of
+the first window shown in the nearest container holding one. Nil when there is
+none."
+  (flet ((placed (window)
+           (let ((placement (plan-placement plan window)))
+             (and placement
+                  (has-area-p (placement-rect placement))
+                  placement))))
+    (let ((own (placed window)))
+      (if own
+          (placement-with own :visible-p t)
+          (loop for container in (rest (lineage (plan-tree plan) window))
+                thereis (loop for other in (tree-windows container)
+                              for placement = (placed other)
+                              when (and placement (placement-visible-p placement))
+                                return placement))))))
+
 (defun clamped-tile (tile area style)
   "TILE, a float's tile in AREA with STYLE, moved so that its placement keeps
 STYLE's float margin inside AREA: the clamp only moves it, never resizes it."
