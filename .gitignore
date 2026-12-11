@@ -100,3 +100,5 @@
 
 # The user's live config, reachable from the repo root while prototyping.
 /config
+
+/scratch

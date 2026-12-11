@@ -68,7 +68,7 @@
 
     # The fonts chrome text may name, pinned so jails (no host fonts) and the
     # host render alike. Hasklug is a placeholder for tab labels.
-    fonts = pkgs: [pkgs.nerd-fonts.hasklug];
+    fonts = pkgs: [pkgs.nerd-fonts.hasklug pkgs.nerd-fonts.proggy-clean-tt];
     fontsConf = pkgs: pkgs.makeFontsConf {fontDirectories = fonts pkgs;};
 
     # Every tool the project's gate needs. No agents, k mkgoand no Doctrine: jails and
