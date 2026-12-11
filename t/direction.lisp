@@ -489,7 +489,19 @@ itself, else the literal of the result."
      ,(named-form :master-stack) s3 :top () (master-stack () m s1 s3 s2))
     ("enter the left column after its active child l1"
      ,(named-form :centred) m :left (:history (l1 l2))
-     (share-h () (share-v () l1 m l2) (share-v () r1 r2 r3))))
+     (share-h () (share-v () l1 m l2) (share-v () r1 r2 r3)))
+    ("accordion: a step onto a tab group takes its slot, not a tab"
+     (accordion () a (tabbed () b c) d) a :bottom ()
+     (accordion () (tabbed () b c) a d))
+    ("accordion: a step onto a column takes its slot"
+     (accordion () (share-v () a b) c) c :top ()
+     (accordion () c (share-v () a b)))
+    ("accordion: the slot takes the weight of the item it trades with"
+     (accordion () (a 2) (tabbed () b c)) a :bottom ()
+     (accordion () (tabbed () b c) (a 2)))
+    ("accordion: a window inside a slot climbs out to a slot of its own"
+     (accordion () (share-v () a b) c) b :bottom ()
+     (accordion () a b c)))
   "The worked cases of design § Directional move: (NAME FORM WINDOW SIDE INPUTS
 EXPECTED), EXPECTED a literal or :UNCHANGED.")
 
@@ -497,6 +509,18 @@ EXPECTED), EXPECTED a literal or :UNCHANGED.")
   (loop for (name form window side inputs expected) in *worked-moves*
         do (is (equal expected (apply #'move-outcome form window side inputs))
                "~A: ~S ~S towards ~S with ~S" name form window side inputs)))
+
+(test a-step-onto-a-container-enters-it-outside-the-accordion
+  ;; SPEC-002 § Directional movement: a step to a container enters it. The
+  ;; accordion is the one rule whose children are slots, so a step along its
+  ;; axis trades places with the neighbour instead (ISS-036).
+  (is (equal '(share-h () a (overlay () b c) d)
+             (move-outcome '(share-h () a (overlay () b) c d) 'c :left)))
+  (is (equal '(share-h () (share-v () b a c) d)
+             (move-outcome '(share-h () a (share-v () b c) d) 'a :right
+                           :history '(b c))))
+  (is (equal '(accordion () (tabbed () b c) a d)
+             (move-outcome '(accordion () a (tabbed () b c) d) 'a :bottom))))
 
 (test tree-move-of-an-absent-window-returns-its-input
   (let ((tree (tree-of (named-form :flat-row))))

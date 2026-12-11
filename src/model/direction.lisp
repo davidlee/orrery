@@ -127,6 +127,21 @@ otherwise, on a lone child's every side, and for an empty container."
               ((or (member child left) (member child right))
                (column-step left right params master child side)))))))
 
+(defun accordion-step (container child side &rest inputs &key &allow-other-keys)
+  "The step handler of accordion: CHILD changes places with the neighbour
+towards SIDE along the axis, as (:replace CHILDREN ENTRY) with the rule's own
+params. An accordion's children are its slots, so a step along its axis takes a
+slot, whether that slot holds a window or a container, where a step otherwise
+enters a container it names (SPEC-002 § Directional movement; ISS-036). Nil at
+an end and across the axis, leaving the climb and the root wrap to answer."
+  (declare (ignore inputs))
+  (let* ((children (container-children container))
+         (direction (side-direction (container-rule container) side))
+         (neighbour (and direction (neighbour children child direction))))
+    (and neighbour
+         (list :replace (swap-members children child neighbour)
+               (rule-params container)))))
+
 (defun column-top (container side)
   "The container position that puts a newcomer at the top of CONTAINER's
 column on SIDE (:left or :right) of the master, or nil when that column will

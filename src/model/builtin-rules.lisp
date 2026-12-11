@@ -301,6 +301,7 @@ layout, so it passes."
       (make-rule-traits :reserve 'tab-reserve)
       (rule-traits 'accordion)
       (make-rule-traits :axis :vertical
+                        :step 'accordion-step
                         :move-edge 'accordion-move-edge
                         :style-params 'accordion-params
                         :child-insets 'accordion-child-insets)

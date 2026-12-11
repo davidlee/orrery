@@ -36,33 +36,59 @@ handler, so its answer is plain adjacency — `default-step`
 (`direction.lisp:43`) next to the neighbour — and a container child on that side
 is entered.
 
-## Decision to take
+## Decision (user)
 
-Proposal: **an accordion's children are its slots, and taking a slot is a swap,
-container or window.** The accordion's axis is the whole meaning of its child
+**An accordion's children are its slots, and taking a slot is a swap, container
+or window.** The accordion's axis is the whole meaning of its child
 order, so a step along it is never a dive. A dive is what a perpendicular step
 into a column means — `(share-h …)` moving right into a `share-v` — and that
 stays as it is.
 
-## Sketch (two small pieces, no new machinery)
+## Constraint (user, this session)
 
-1. `take-step`: honour `:swap`. The answer already means "exchange places"
-   (`move-child`, `src/model/tree.lisp:170`) and `master-step` already answers it
-   (`swap-with`, `direction.lisp:71`); today the container test runs first, so
-   `(:swap C)` with a container sibling enters too. For adjacent members a swap
-   and the place path give the same order, so no other movement changes.
-2. Accordion gets `:step 'accordion-step`, answering `(swap-with neighbour)`
-   along its axis and nil at an end, so `climb-beside` and the root wrap are
-   untouched. `master-stack-step` is the precedent.
+**No non-accordion movement may change.** Within a `tabbed` container, for
+instance, a step keeps doing exactly what it does now.
 
-Not touched: focus (IMP-135 is that half), weights (the accordion derives heights
-from strips), and `tabbed`'s non-axis step, which walks tab order in every
-direction by design.
+That rules out the first sketch's shared change: honouring `:swap` inside
+`take-step` would also alter `master-stack`'s step where a column holds a
+container, and it would falsify the banner contract at `direction.lisp:4` ("no
+handler tests whether a sibling is a container").
+
+## Taken: accordion only (implemented)
+
+One handler, no shared machinery touched. `accordion-step`
+(`src/model/direction.lisp`, beside `master-stack-step`) answers
+`(:replace CHILDREN ENTRY)`, the container-level vocabulary for reordering its
+own children, with `swap-members` and its own params passed through unchanged;
+nil across the axis and at an end. `accordion` gains `:step 'accordion-step`
+(`builtin-rules.lisp`).
+
+It is also the right level: the decision belongs to the container, not to the
+sibling — the handler behaves identically whether the neighbour holds a window
+or a container, so the banner contract survives untouched.
+
+Not touched: `take-step`, `master-stack`, `tabbed`, focus (IMP-135 is that
+half), weights (the accordion derives heights from strips), layout (the rules
+read the same child order), and `tabbed`'s non-axis step, which walks tab order
+in every direction by design.
 
 ## Verification
 
-The move table in `t/direction.lisp` gains both reproductions and the leaving
-case beside them. Layout is unaffected — the accordion's rules read the same
-child order — so no plan fixtures move. Live check: a concertina holding a tab
-group and a column, drag the focused window through both, then a nested
-accordion.
+- 4 rows in `*worked-moves*` (`t/direction.lisp`): both reproductions, the slot
+  taking the weight of the item it trades with, and the leaving case beside
+  them. One test names the contrast: outside the accordion a step onto a
+  container still enters it.
+- A prototype run over 13 non-accordion moves of every rule (overlay entry,
+  column entry, tabbed order, master-stack swap and step, nested containers):
+  **0 changed**, before and after the trait. The 16 pre-existing worked cases:
+  **0 differ**.
+- `just test`: 12728 checks green. `just lint`: 0 warnings.
+- Still to do by eye in a live session: a concertina holding a tab group and a
+  column, moving the focused window through both, then a nested accordion.
+
+## Outstanding
+
+SPEC-002 § Directional movement states "a step to a container enters it". The
+accordion is now the one rule that takes the slot instead. That sentence needs a
+one-line companion naming the accordion's exception (a REV through `/spec-tech`);
+the general paragraph stays as it is.
