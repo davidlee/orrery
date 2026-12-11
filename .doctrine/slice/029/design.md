@@ -176,16 +176,17 @@ and `DEC-260`.
 ### From one plan to a stack of tiers
 
 A **tier** pairs a cell (one context's windows and layout) with the plan drawn
-from it. The **display** is a list of tiers, bottom to top. It is a pure value
+from it and the windows it holds. The **display** is a list of tiers, bottom to top. It is a pure value
 in a new file, `src/model/display.lisp`:
 
 ```lisp
 (defstruct tier
-  cell    ; opaque here, as in a drag: compared with EQ only
-  plan)   ; what this tier draws
+  cell      ; opaque here, as in a drag: compared with EQ only
+  plan      ; what this tier draws
+  windows)  ; what it holds, drawn or not
 
 (defun compose-display (tiers)
-  "TIERS, bottom to top, each plan less the windows a higher tier's plan has.")
+  "TIERS, bottom to top, each plan less the windows a higher tier holds.")
 ```
 
 ```mermaid
@@ -194,7 +195,7 @@ flowchart LR
     b["REPLAN the base cell<br/>rule plan, then its zoom"]
     p["REPLAN the pinned cell<br/>floats only, then its zoom"]
   end
-  b -->|stored plan| c["COMPOSE-DISPLAY<br/>drop a window a higher tier has"]
+  b -->|stored plan| c["COMPOSE-DISPLAY<br/>drop a window a higher tier holds"]
   p -->|stored plan| c
   c --> ops["sizes and zoom requests"]
   c --> ren["RENDER: show, hide, stack"]
@@ -230,7 +231,9 @@ keeps its entry, so `REQ-038` (a cell's plan has one entry per window it holds)
 still holds.
 
 The higher tier wins by **holding** the window, not by how the window looks
-there (`DEC-267`). If one pin is maximised, the others are hidden under it, and a base
+there or whether its plan has it (`DEC-267`). So if an error leaves the pinned
+cell's plan empty, a pinned window is drawn nowhere until the next pass, rather
+than in the base. If one pin is maximised, the others are hidden under it, and a base
 occurrence of one of them stays hidden too. This is the rule focus uses, so the
 two cannot disagree.
 
@@ -278,6 +281,11 @@ windows a higher tier owns, and answers the ordinary layout when its subject is
 one of them. The mark stays on the base occurrence, and applies again once the
 window is unpinned.
 
+River draws a fullscreen window over every other window, but goes on drawing any
+shell surface stacked above it, and orrery's chrome is made of shell surfaces. A
+pin's ring would stay on screen without its pin. So a tier above one whose plan
+shows a fullscreen window draws no chrome.
+
 ### The consumers
 
 | consumer | today | target |
@@ -300,6 +308,8 @@ current context's cell.
 `showing-cell` asks which cell *holds* a window and never reads a plan, as
 today. A command runs before the next `arrange`, when the stored plans still
 describe the last pass. For the pinned cell, holding means floating in it.
+One function answers the windows a cell holds in this sense, and composition, the
+zoom and `showing-cell` all read it.
 
 `raise-operations` splits in two: `stack-operations` for one plan's windows and
 chrome, and `outline-operations` for the interaction outlines, which lie above
@@ -327,6 +337,8 @@ Pure, over hand-built plans:
 
 - a window in both tiers is kept in the higher and omitted from the lower, with
   its own title bar; a tab bar it shares stays
+- a window the higher tier holds is omitted from the lower even when the higher
+  tier's plan is empty
 - tiers that share no window are left as they are
 - the raise order puts every pinned window above every base bar, ring and float,
   and the outlines above all
@@ -336,7 +348,11 @@ With a WM:
 - a window pinned and still in the base gets one size proposal per pass
 - a window in neither tier is hidden; a window in either is not
 - a pinned window stays drawn across a context switch
+- when the pinned cell's evaluation fails, a window pinned and still in the base is
+  drawn in neither
 - a maximised base window leaves the pin drawn
+- a fullscreen base window leaves no pin chrome on screen, and the pin's ring
+  returns when the fullscreen ends
 - a window maximised in the base and also pinned leaves the base's ordinary layout
   drawn, and is maximised there again once unpinned
 - a swap released over a pin changes nothing, and outlines no target
@@ -397,6 +413,10 @@ window of this list that it holds. So the focused window is always one its layou
 is showing. Filtering the focus alone would break that: with a tab group open on a
 pinned window, the keyboard would go to a tab behind it.
 
+That holds for the primary seat, whose history the layout follows (`DEC-008`). A
+second seat's keyboard may be on a window the layout hides, as it may today. And a
+pin behind a fullscreen window keeps the keyboard (`DEC-259`).
+
 The effect for the user is that a tab group whose open window gets pinned opens its
 next most recent tab. A group remembering no other window opens its first, and if
 that one is covered the group shows an empty space. The saved history is not
@@ -445,11 +465,16 @@ leaves the keyboard in the base, on the next window remembered there.
 
 `switch-window` starts from the occurrences whose cell is the one showing their
 window. The pinned and current cells both contribute, and a window in both appears
-once. A window its layout is hiding is offered, as today: choosing it reveals it. The seat's present focus is put first, since after
-a fallback it may not be the most recent.
+once. A window its layout is hiding is offered, as today: choosing it reveals it. A
+window the seat does not remember is not offered, also as today; only a second
+seat can meet one. The seat's present focus is put first, since after a fallback
+it may not be the most recent.
 
-While a switch is pending, the keyboard belongs to its candidate, so `active-cell`
-answers the candidate's cell. Committing writes the slot along with the history.
+While a switch is pending, the keyboard belongs to its candidate's window, in
+whichever cell `showing-cell` answers for it. That is asked at every read, so a
+window pinned while it is the candidate gets the keyboard where it is now drawn.
+`seat-history` raises the window in that cell, `active-cell` answers that cell,
+and committing writes both. A candidate no shown cell holds raises nothing.
 
 `focus-last` takes the second of the same list. `swap-last`, which exchanges two
 tiles in a tree, keeps reading one cell.
@@ -466,10 +491,12 @@ tiles in a tree, keeps reading one cell.
   keyboard
 - pinning the open window of a tab group opens its next most recent tab, and the
   keyboard goes there
-- after any step, the window with the keyboard is one its tier's plan shows
+- after any step, the primary seat's keyboard is on a window its tier's plan shows
 - a press on a strip standing for a covered window opens the fold on another, and
   focuses the pin when there is none
 - the switcher offers a window behind a tab or a zoom
+- a window pinned while it is the switcher's candidate has the keyboard as a pin,
+  while previewed and once chosen; cancelling restores the earlier focus
 - the switcher offers base and pinned windows once each, starting from the one
   before the focus
 
@@ -663,7 +690,7 @@ float. New invariants:
 
 - each window is proposed a size at most once per pass
 - each live window is either shown by one tier or hidden
-- the window with the keyboard is one its tier's plan shows
+- the primary seat's keyboard is on a window its tier's plan shows
 - the pinned context is never in the sequence
 - the pinned cell's tree holds no window
 
@@ -683,6 +710,7 @@ The second evaluation covers only a handful of floats.
 | `src/model/plan.lisp` | a plan less some windows; `show-zoom` leaves alone a window a higher tier owns |
 | `src/model/chrome.lisp` | `raise-operations` split into the stack and the outlines |
 | `src/model/tree.lisp` | `other-layer-window` replaced by the choice among groups |
+| `src/model/switch.lisp` | the candidate raised is the one its caller resolves |
 | `src/model/restart-state.lisp` | the role, format 3, the repair |
 | `src/wm/context.lisp` | roles, overlays, the two checks, `shown-cells`, `showing-cell`, refusing a tile |
 | `src/wm/seat.lisp`, `src/wm/mode.lisp` | `active-cell`, `keyboard-focus`, resolving in `take-focus`, committing a switch across cells |

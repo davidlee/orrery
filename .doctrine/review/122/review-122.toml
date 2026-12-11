@@ -8,9 +8,146 @@ title = "design review of SL-029"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed the complete seven-section SL-029 design at 1c4189c1, matching the working design, and replayed the earlier findings against the response diff from 3531c8b0. The revised text covers the original single-seat tab activation case, explicit focus after detach-only toggle-floating, the ordinary swap target obscured by a pin, the edited cell's float inputs, absent-role default, independent compositor witnesses, and the IMP-122 entry gate. The protocol supports the render-between-manages guarantee. Fresh source and protocol traces found five major issues: keyboard eligibility under zoom/fullscreen, pin chrome above fullscreen, unremembered switch candidates, plan-based ownership after upper-plan invalidation, and ownership changes during a pending switch. This was design and source verification. No implementation or compositor tests were run.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-029"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "Focus selection can still target a window the composed display hides"
+detail = "Replay against 1c4189c1. Filtering covered entries fixes the original single-seat tab example, but design §4 lines 386–402 still concludes that matching the history filter makes keyboard focus visible. PLAN-INPUTS uses the primary seat's history (src/wm/wm.lisp:504). Let the primary seat focus and maximise pin P1, while a second seat remembers P2 as its active pin. SHOW-ZOOM hides P2 in that tier (src/model/plan.lisp:1205), yet P2 is not covered by a higher tier, remains its seat's history head and prevents the fallback at design lines 418–427. No departure is needed to trigger this mismatch. The same structural rule is insufficient for a pin behind a base fullscreen window. DEC-263 requires fallback against what is drawn and §§4/7 promise a shown keyboard target. Keep membership-based resolution for explicit requests that can reveal a target, and specify final per-seat eligibility against the effective display, including compositor fullscreen. State how visibility-only loss repairs the active cell without later reviving a stale pin. Add a two-seat zoom witness."
+disposition = "design-wrong"
+route = "review"
+response = """
+Two seats: correct, and the claim is narrowed rather than the mechanism extended. DEC-008 has the layout follow the primary seat, so a second seat's keyboard can be on a hidden window today, without pins. Focus section: the rule that the keyboard is on a shown window now holds for the primary seat only, as do its key test and the generated invariant. DEC-263 is amended to match; IMP-144 holds full second-seat support. User agreed 2026-12-12.
+Fullscreen: contested. The note on DEC-259 already settles that a pin behind a fullscreen window keeps focus; the Focus section now says so.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Two seats: correct, and the claim is narrowed rather than the mechanism extended. DEC-008 has the layout follow the primary seat, so a second seat's keyboard can be on a hidden window today, without pins. Focus section: the rule that the keyboard is on a shown window now holds for the primary seat only, as do its key test and the generated invariant. DEC-263 is amended to match; IMP-144 holds full second-seat support. User agreed 2026-12-12.
+Fullscreen: contested. The note on DEC-259 already settles that a pin behind a fullscreen window keeps focus; the Focus section now says so.
+"""
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Pin chrome can render above a fullscreen base client"
+detail = "Design §1 lines 49–55 says River covers the pin with a fullscreen base window. Section 3 lines 280–305 still derives all pin chrome and raises it above the base stack. Pin rings are River shell surfaces (src/wm/chrome.lisp:248–265). The local River protocol at river-window-management-v1.xml:934–942 expressly preserves shell surfaces raised above the top fullscreen client. WindowManager.zig:497–522 puts those shell surfaces in the fullscreen scene layer while leaving ordinary pin clients in the WM layer. Thus a fullscreen base can hide the pin client while its ring remains visible on the fullscreen content. This is a render/chrome issue distinct from F-1's focus eligibility. Define suppression of chrome for covered tiers, keep genuinely global interaction outlines under their own policy, and verify a base fullscreen transition with a ringed pin visible before and after it."
+disposition = "fix-now"
+route = "review"
+response = """
+Correct, checked against river's WindowManager.zig. Display section, Zoom: a tier above one whose plan shows a fullscreen window draws no chrome, interaction outlines included since they are chrome of that tier. Key test added: a fullscreen base window leaves no pin chrome on screen, and the ring returns when the fullscreen ends.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Correct, checked against river's WindowManager.zig. Display section, Zoom: a tier above one whose plan shows a fullscreen window draws no chrome, interaction outlines included since they are chrome of that tier. Key test added: a fullscreen base window leaves no pin chrome on screen, and the ring returns when the fullscreen ends.
+"""
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "The switcher needs explicit handling for candidates absent from stored history"
+detail = "Design §4 lines 443–454 admits both tiers, but specifies neither how to include a drawn window the invoking seat has never focused nor how to preview it. WINDOW-ARRIVED remembers a window only on the commanding seat (src/wm/context.lisp:260–269), and restore maps only the primary seat's saved history (src/wm/restore.lisp:163–171). A second seat can have base A focused and visible pin P known only to the first seat. DEC-264 says the switcher and FOCUS-LAST cover all drawn windows, but a history-only list omits P. Appending P to the candidate snapshot alone also fails: EFFECTIVE-HISTORY only raises a candidate that is in stored history (src/model/switch.lisp:62–67). Define the deterministic order of unremembered candidates, preview without a stored write, and commit/cancel. Test the actual previewed window and cell, not just list membership. Also settle the explicit expansion to hidden candidates in §4 against DEC-264's drawn-window wording."
+disposition = "design-wrong"
+route = "review"
+response = """
+Correct that the list is drawn from history; narrowed rather than extended. Only a second seat can meet a shown window it does not remember, and the same gap exists today in one cell. The Focus section, The switcher, now says such a window is not offered. DEC-264 is amended: the switcher and focus-last cover the windows of the shown cells that the seat remembers, including ones the layout hides, which the user had already ruled on. IMP-144 holds the rest. User agreed 2026-12-12.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Correct that the list is drawn from history; narrowed rather than extended. Only a second seat can meet a shown window it does not remember, and the same gap exists today in one cell. The Focus section, The switcher, now says such a window is not offered. DEC-264 is amended: the switcher and focus-last cover the windows of the shown cells that the seat remembers, including ones the layout hides, which the user had already ruled on. IMP-144 holds the rest. User agreed 2026-12-12.
+"""
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "An empty upper plan can give a still-pinned window back to the base"
+detail = "Design §3 lines 186–211 composes ownership from the stored plans: a lower record is dropped only if a higher plan has the window. Lines 231–234 and DEC-267 assign ownership by membership. Start with W in both the base’s visible share layout and the pinned tier, and another pin Q. Detach Q without touching W: CELL-REMOVE-WINDOWS empties the whole pin plan (src/wm/cell.lisp:292–305), while the complete base plan still contains W. An escape from the remainder of the mailbox drain prevents ARRANGE (src/wm/wm.lisp:312–341), but manage-finish is sent on unwind and River can render that state (src/river/river.lisp:23–30). Recomposition from the stored plans alone yields W's base occurrence, although it is still pinned and SHOWING-CELL answers the pin. The same mismatch is possible when pin evaluation returns an empty plan. Specify that higher-tier membership masks lower entries even when its plan is missing or invalid, or specify another failure policy that preserves ownership. Test this with a deliberately missing upper plan; a hidden entry in a complete plan is insufficient."
+disposition = "fix-now"
+route = "review"
+response = """
+Correct: composition tested the higher tier's plan where DEC-267 says holding. A tier now carries the windows it holds, and compose-display drops a lower window that a higher tier holds. One function answers what a cell holds, read by composition, the zoom and showing-cell. After an error that empties the pinned plan, the pin is drawn nowhere until the next pass. Key tests added: pure, with an empty upper plan; with a WM, a failed evaluation of the pinned cell.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Correct: composition tested the higher tier's plan where DEC-267 says holding. A tier now carries the windows it holds, and compose-display drops a lower window that a higher tier holds. One function answers what a cell holds, read by composition, the zoom and showing-cell. After an error that empties the pinned plan, the pin is drawn nowhere until the next pass. Key tests added: pure, with an empty upper plan; with a WM, a failed evaluation of the pinned cell.
+"""
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "major"
+title = "A pending switch can commit an occurrence whose window changed tiers"
+detail = "Design §4 lines 443–454 filters ownership at switch start, then takes active-cell and commitment directly from the candidate's cell. While previewing base occurrence W, move another occurrence of W from a noncurrent workspace into the pin using the explicit source/destination primitive. The old base membership is still present, so the normal forget path removes only the unrelated source occurrence (src/wm/context.lisp:353–359, 383–417). EFFECTIVE-HISTORY and SWITCH-DROP still accept the snapshot's base occurrence (src/model/switch.lisp:37–67). The revised base reader filters that occurrence as covered, while preview and commit still point at its base cell, so releasing the switch can give focus to a different base window from the one the user chose. Re-resolve or invalidate snapshot candidates against current ownership at preview/commit; preserve cancel semantics and stable candidate order. Add a witness where a move changes ownership without removing the snapshot occurrence."
+disposition = "fix-now"
+route = "review"
+response = """
+Correct. Focus section, The switcher: the candidate's window is resolved with showing-cell at every read, for the preview and the commit alike, so a window pinned mid-switch gets the keyboard as a pin. The snapshot still fixes the order, and cancelling stores nothing. Key test added for that case. src/model/switch.lisp joins the code impact list.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Correct. Focus section, The switcher: the candidate's window is resolved with showing-cell at every read, for the preview and the commit alike, so a window pinned mid-switch gets the keyboard as a pin. The snapshot still fixes the order, and cancelling stores nothing. Key test added for that case. src/model/switch.lisp joins the code impact list.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

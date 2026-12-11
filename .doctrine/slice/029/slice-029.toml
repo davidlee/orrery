@@ -92,6 +92,10 @@ intent = "design-target"
 selector = "orrery.asd"
 intent = "design-target"
 
+[[selector]]
+selector = "src/model/switch.lisp"
+intent = "design-target"
+
 [[relation]]
 label = "fulfils"
 target = "IDE-017"

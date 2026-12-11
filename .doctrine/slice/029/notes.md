@@ -56,7 +56,7 @@ resolves zoom inside a tier, so the pin stays above a maximised base window.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-12 · design reviewing, run revision 57
+fresh-as-of: 2026-12-12 · design reviewing, run revision 59
 
 ### Produced
 
@@ -90,4 +90,8 @@ fresh-as-of: 2026-12-12 · design reviewing, run revision 57
   `:unchanged`, and nil when refused.
   User, 2026-12-12: SL-029 takes the refusal of a tile bound for a floats-only
   context. The design and scope say so as of run revision 57.
-- RV-122 is concluded with five major findings, none yet disposed.
+- RV-122: all five findings answered; the raiser has yet to verify. IMP-144 holds
+  the second-seat remainder.
+- Scope still to reconcile with the design at `review.scope`: it names `init.lisp`
+  for `pin` and `unpin` where the design says `commands.lisp`, and describes the
+  joined plan DEC-267 replaced.

@@ -5,3 +5,7 @@ The user chose ordinary departure for all three cases on 2026-12-11, and made tw
 **Unpin into the current context, spelled out.** That case has two existing outcomes and they must not be flattened. A window that arrives in the base takes focus as any `MOVE-TO-CONTEXT` arrival does; the resolution happens after the pin occurrence is detached and while the base occurrence is the drawn one, so the focus action names the occurrence that survives. A window the base already holds is detach-only under DEC-255, and the ordinary departure fallback runs instead.
 
 Nothing here adds focus-on-open: `pin` and `unpin` move windows, and focus moves as it does for a move. SL-030 owns focusing a pad when it is summoned.
+
+
+
+Amended 2026-12-12 (SL-029 design review, RV-122 F-1; the user agreed). The rule that a fallback lands on a *drawn* window is guaranteed for the primary seat only, because the layout follows that seat's history (`DEC-008`). A second seat still falls back per seat, through the windows it remembers, but the layout may be hiding the one it lands on.
