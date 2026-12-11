@@ -117,13 +117,12 @@
         when (eq :title (bar-kind bar)) collect (rect-form (bar-reserve bar))))
 
 (test title-bars-is-off-by-default-and-titles-every-visible-tiled-window
-  ;; off publishes no ordinary title; on carves one per leaf before the leaf
-  ;; step, of the style's bar height: two tiles of 200 by 100, each reserved a
-  ;; 20 high title at its tile's full width. A bar separates a leaf from its
-  ;; neighbours, so a barred window is placed flush on its tile, taking neither
-  ;; the gap (10, so 5 a side) nor the reserved rings (1 + 2 = 3), and its
-  ;; client fills the rest: (0 20 200 80) and (0 120 200 80), not the
-  ;; (8 28 184 64) a leaf without a bar of its own keeps
+  ;; off publishes no ordinary title; on carves one per leaf, of the style's
+  ;; bar height, from the inset box the bar and client share: two tiles of 200
+  ;; by 100 inset by the gap (10, so 5 a side) and the reserved rings (1 + 2 =
+  ;; 3) are (8 8 184 84) and (8 108 184 84). Each title is the top 20 rows of
+  ;; its box, and its client is flush below it: (8 28 184 64) and
+  ;; (8 128 184 64)
   (let ((area (rect 0 0 200 200)))
     (is (null (plan-bars (evaluated-plan '(share-v () a b) :area area
                                          :style (barred-style)))))
@@ -131,8 +130,8 @@
                                 :style (barred-style :title-bars t))))
       (is-true (style-title-bars (plan-style plan))
                "the plan carries the style its titles were resolved from")
-      (is (equal '((0 0 200 20) (0 100 200 20)) (title-forms plan)))
-      (is-plan '((a 0 20 200 80) (b 0 120 200 80)) plan))))
+      (is (equal '((8 8 184 20) (8 108 184 20)) (title-forms plan)))
+      (is-plan '((a 8 28 184 64) (b 8 128 184 64)) plan))))
 
 (test an-explicit-request-wins-over-the-ordinary-title
   ;; a rule that asks for a bar of its own keeps it: the ordinary title is not
@@ -155,16 +154,15 @@
 (test a-nested-layouts-leaves-are-titled-at-their-own-level
   ;; the nested container carries no title of its own; its leaves do. The outer
   ;; share-v gives the nested row and c 200 by 100 each, the inner one gives a
-  ;; and b 100 by 100; each leaf's 20 high title spans its own tile, so the
-  ;; reserves are c (0 100 200 20), a (0 0 100 20) and b (100 0 100 20). A
-  ;; barred leaf keeps its whole tile — no gap share, no reserved ring — and
-  ;; its client fills what its bar leaves: (0 20 100 80), (100 20 100 80) and
-  ;; (0 120 200 80)
+  ;; and b 100 by 100; each leaf's 20 high title is the top of its inset box, so
+  ;; the reserves are c (8 108 184 20), a (8 8 84 20) and b (108 8 84 20). A
+  ;; barred leaf's client is flush below its bar inside that box: (8 28 84 64),
+  ;; (108 28 84 64) and (8 128 184 64)
   (let ((plan (evaluated-plan '(share-v () (share-h () a b) c)
                               :area (rect 0 0 200 200)
                               :style (barred-style :title-bars t))))
-    (is (equal '((0 100 200 20) (0 0 100 20) (100 0 100 20)) (title-forms plan)))
-    (is-plan '((a 0 20 100 80) (b 100 20 100 80) (c 0 120 200 80)) plan)))
+    (is (equal '((8 108 184 20) (8 8 84 20) (108 8 84 20)) (title-forms plan)))
+    (is-plan '((a 8 28 84 64) (b 108 28 84 64) (c 8 128 184 64)) plan)))
 
 (test a-leaf-with-no-area-gets-no-ordinary-title
   (let ((plan (evaluated-plan '(share-h () (a 1) (b 999))
@@ -177,7 +175,7 @@
   (let ((plan (evaluated-plan '(share-h () a) :area (rect 0 0 200 200)
                               :style (barred-style :title-bars t)
                               :floating '((f (0 0 1/2 1/2) ())))))
-    (is (equal '((0 0 200 20)) (title-forms plan))
+    (is (equal '((8 8 184 20)) (title-forms plan))
         "the tiled window's title only, never the float's")))
 
 (test an-accordions-own-request-leaves-the-ordinary-title-nothing-to-do
@@ -753,10 +751,12 @@ PARAMS, when given, win over the style's by key."
 
 (test an-accordion-keeps-its-band-height-at-a-fractional-origin
   ;; The parent gives the accordion y 50.5 through 101. Its snapped tile
-  ;; starts at 50. Three 9px bars leave 24 client rows with any child open.
-  (dolist (scenario '((a (50 83 92) (0 59 200 24))
-                      (b (50 59 92) (0 68 200 24))
-                      (c (50 59 68) (0 77 200 24))))
+  ;; starts at 50. Three 9px bars leave 24 client rows with any child open; the
+  ;; open child's title is inset like any title, so its bar and client move in
+  ;; by the 3px ring while the folded strips keep their old geometry.
+  (dolist (scenario '((a ((3 53 194 9) (0 83 200 9) (0 92 200 9)) (3 62 194 18))
+                      (b ((0 50 200 9) (3 62 194 9) (0 92 200 9)) (3 71 194 18))
+                      (c ((0 50 200 9) (0 59 200 9) (3 71 194 9)) (3 80 194 18))))
     (destructuring-bind (focus rows client) scenario
       (let* ((plan (evaluated-plan '(share-v () (other 1) ((accordion () a b c) 1))
                                    :area (rect 0 0 200 101)
@@ -764,7 +764,7 @@ PARAMS, when given, win over the style's by key."
                                    :history (list focus)))
              (bars (plan-bars plan)))
         (is (equal '(a b c) (mapcar #'bar-subject bars)))
-        (is (equal (mapcar (lambda (row) (list 0 row 200 9)) rows)
+        (is (equal rows
                    (mapcar (lambda (bar) (rect-form (bar-reserve bar))) bars))
             "bar extents with ~S open" focus)
         (is (equal client (placement-form (plan-placement plan focus)))

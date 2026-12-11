@@ -52,14 +52,14 @@ for the duration as the rule function of RESULT-FN."
   (let* ((plan (evaluated-plan '(accordion () a b c) :style (barred-style)))
          (bars (plan-bars plan)))
     (is (equal '(:title :strip :strip) (mapcar #'bar-kind bars)))
-    (is (equal '((10 20 120 14) (10 52 120 14) (10 66 120 14))
+    (is (equal '((18 28 104 14) (10 52 120 14) (10 66 120 14))
                (mapcar (lambda (bar) (rect-form (bar-reserve bar))) bars))))
   ;; a container's own :strip-height wins over the style's bar height
   (let* ((plan (evaluated-plan '(accordion (:strip-height 12) a b c)
                                :style (barred-style)))
          (bars (plan-bars plan)))
     (is (equal '(:title :strip :strip) (mapcar #'bar-kind bars)))
-    (is (equal '((10 20 120 12) (10 56 120 12) (10 68 120 12))
+    (is (equal '((18 28 104 12) (10 56 120 12) (10 68 120 12))
                (mapcar (lambda (bar) (rect-form (bar-reserve bar))) bars)))))
 
 (test evaluation-places-a-nested-tree
@@ -224,6 +224,186 @@ for the duration as the rule function of RESULT-FN."
   (let ((placed (leaf-placement (rect 0 0 11 11) t (test-style :inner-gap 10))))
     (is-true (has-area-p (placement-rect placed)))
     (is-true (placement-visible-p placed))))
+
+;;; A bar and its client share the box a plain window keeps
+
+(defun mixed-sibling-plan (children style &key (area (rect 0 0 600 300)) titled)
+  "The plan of CHILDREN as a mixed SHARE-H's children in AREA under STYLE.
+Each child whose item is in TITLED asks for a title of STYLE's bar height; the
+rest are plain. A child may be a container literal, so a tabbed child draws its
+own bar."
+  (let ((mixed (make-symbol "MIXED")))
+    (with-rule-functions
+        ((mixed (lambda (kids params rect active)
+                  (loop for child in kids
+                        for placed in (share-h kids params rect active)
+                        collect (if (member (child-item child) titled
+                                            :test #'eq)
+                                    (placement-with
+                                     placed
+                                     :request (title-request
+                                               (style-bar-height style)))
+                                    placed)))))
+      (evaluated-plan (list* mixed nil children) :area area :style style))))
+
+(defun frame-rect-form (plan window)
+  "WINDOW's frame in PLAN as data: its bar's bounds when a title or shared tab
+bar frames it, else its placement."
+  (let* ((rect (placement-rect (plan-placement plan window)))
+         (bar (orrery.model::frame-bar plan window rect (placed-bars plan))))
+    (rect-form (if bar (bar-bounds (placed-bar-bar bar)) rect))))
+
+(defun frame-border-box-form (plan window style)
+  "The border box around WINDOW's frame in PLAN under STYLE, as data."
+  (rect-form (border-box (apply #'rect (frame-rect-form plan window)) style)))
+
+(defun window-tile-form (plan window style)
+  "The tile WINDOW's placement in PLAN was made from under STYLE, as data."
+  (rect-form (orrery.model::window-tile-rect
+              plan window (placement-rect (plan-placement plan window))
+              style (placed-bars plan))))
+
+(defun border-box-insets (box tile)
+  "BOX's left, right and bottom edges as distances inside TILE."
+  (list (- (first box) (first tile))
+        (- (+ (first tile) (third tile)) (+ (first box) (third box)))
+        (- (+ (second tile) (fourth tile)) (+ (second box) (fourth box)))))
+
+(defun horizontal-gaps (boxes)
+  "The gaps between adjacent BOXES, (x y width height) forms in a row."
+  (loop for (left right) on boxes
+        while right
+        collect (- (first right) (+ (first left) (third left)))))
+
+(test a-bar-and-its-client-occupy-the-plain-box-of-the-same-tile
+  ;; Three siblings in one share-h under gap 20 and a 2px reserved ring: the
+  ;; insets are 10 + 2 = 12 a side. A plain window, a titled window and a tabbed
+  ;; container therefore all have the same item box (12 12 176 276) in their
+  ;; 200-wide tiles. The title and tab bars are the top 20 rows of that box,
+  ;; and the clients are flush below them, inset only on right, bottom and
+  ;; left; the border boxes, what rings are drawn around, are exactly the 20px
+  ;; gap apart with equal tops and bottoms.
+  (let ((style (test-style :inner-gap 20 :rings '((2 0 0)) :bar-height 20)))
+    (let* ((plan (mixed-sibling-plan '(a b (tabbed () c)) style :titled '(b)))
+           (plain (window-form plan 'a))
+           (title (find 'b (plan-bars plan) :key #'bar-subject :test #'eq))
+           (tab (find :tab (plan-bars plan) :key #'bar-kind))
+           (titled (rect-form (bar-bounds title)))
+           (tabbed (rect-form (bar-bounds tab)))
+           (clients (list (window-form plan 'a)
+                          (window-form plan 'b)
+                          (window-form plan 'c))))
+      (is (equal '(12 12 176 276) plain))
+      (is (equal '(212 12 176 20) (rect-form (bar-reserve title))))
+      (is (equal '(412 12 176 20) (rect-form (bar-reserve tab))))
+      (is (equal '(212 12 176 276) titled) "the title box")
+      (is (equal '(412 12 176 276) tabbed) "the tab box")
+      (is (equal '((12 12 176 276) (212 32 176 256)
+                   (412 32 176 256))
+                 clients)
+          "the titled and tabbed clients are flush below their bars")
+      (let* ((boxes (mapcar (lambda (form)
+                              (rect-form
+                               (orrery.model::border-box
+                                (apply #'rect form) style)))
+                            (list plain titled tabbed)))
+             (x (mapcar #'first boxes))
+             (y (mapcar #'second boxes))
+             (right (mapcar (lambda (box) (+ (first box) (third box)))
+                            boxes)))
+        (is (equal (list 10 210 410) x))
+        (is (equal '((10 10 180 280) (210 10 180 280) (410 10 180 280))
+                   boxes))
+        (is (= 20 (- (second x) (first right))) "the first gap")
+        (is (= 20 (- (third x) (second right))) "the second gap")
+        (is (equal (list (first y) (first y) (first y)) y))))))
+
+(test an-odd-gap-keeps-titled-tabbed-and-plain-siblings-aligned
+  ;; A 7px gap splits as 3 before and 4 after, and the 2px ring is reserved
+  ;; too. A plain window, a titled window and a tabbed container still have
+  ;; border boxes with one top and one bottom, and their gaps are the 7px a
+  ;; pair of plain siblings has under the same style.
+  (let* ((style (test-style :inner-gap 7 :rings '((2 0 0)) :bar-height 20))
+         (plan (mixed-sibling-plan '(a b (tabbed () c)) style :titled '(b)))
+         (plain (mixed-sibling-plan '(a b) style))
+         (boxes (loop for window in '(a b c)
+                      collect (frame-border-box-form plan window style)))
+         (plain-boxes (loop for window in '(a b)
+                            collect (frame-border-box-form plain window style))))
+    (is (= 1 (length (remove-duplicates
+                      (mapcar (lambda (box) (second box)) boxes)))))
+    (is (= 1 (length (remove-duplicates
+                      (mapcar (lambda (box) (+ (second box) (fourth box)))
+                              boxes)))))
+    (is (equal '(7 7) (horizontal-gaps boxes)))
+    (is (equal (horizontal-gaps boxes)
+               (list (first (horizontal-gaps plain-boxes))
+                     (first (horizontal-gaps plain-boxes)))))))
+
+(test a-nested-share-v-under-a-tab-bar-keeps-the-plain-siblings-box
+  ;; The plain sibling a and the tabbed container have equal tiles. Inside the
+  ;; tabbed pane a share-v fills the content below the tab bar, so its leaves
+  ;; b and c keep the plain sibling's left, right and bottom border-box insets;
+  ;; b, the top leaf, starts one full top inset below the bar's seam because
+  ;; the bar titles the pane, not b directly.
+  (let* ((style (test-style :inner-gap 7 :rings '((2 0 0)) :bar-height 20))
+         (plan (mixed-sibling-plan '(a (tabbed () (share-v () b c)))
+                                   style))
+         (boxes (loop for window in '(a b c)
+                      collect (frame-border-box-form plan window style)))
+         (tiles (loop for window in '(a b c)
+                      collect (window-tile-form plan window style)))
+         (tab (find :tab (plan-bars plan) :key #'bar-kind))
+         (reserve (bar-reserve tab))
+         (seam (+ (rect-y reserve) (rect-height reserve))))
+    (multiple-value-bind (top-inset) (leaf-insets style)
+      (is (= (+ seam top-inset)
+             (second (window-item-form plan 'b)))
+          "the top leaf starts one top inset below the tab bar"))
+    (is (equal (border-box-insets (first boxes) (first tiles))
+               (border-box-insets (second boxes) (second tiles))))
+    (is (equal (border-box-insets (first boxes) (first tiles))
+               (border-box-insets (third boxes) (third tiles))))))
+
+(test a-maximised-titled-window-keeps-the-untitled-box
+  ;; A maximised window's title, when a style titles it, is the top strip of
+  ;; the same inset box: the bar bounds that same box, and the client fills it
+  ;; below the title. The box equals the placement of a maximised untitled
+  ;; window under the same geometry.
+  (let* ((bounds (list :inner-gap 7 :rings '((2 0 0)) :bar-height 20))
+         (titled-style (apply #'test-style :title-bars t bounds))
+         (untitled-style (apply #'test-style bounds))
+         (form '(share-h () a b))
+         (marks '((a :maximized :on)))
+         (titled (show-in-output
+                  (marked-plan form marks :history '(a)
+                               :area (rect 0 0 600 300) :style titled-style)))
+         (untitled (show-in-output
+                    (marked-plan form marks :history '(a)
+                                 :area (rect 0 0 600 300)
+                                 :style untitled-style)))
+         (bar (find :title (plan-bars titled) :key #'bar-kind)))
+    (is-true bar "fixture: the maximised titled window has a title")
+    (is (equal (rect-form (bar-bounds bar))
+               (window-form untitled 'a)))
+    (is (equal (window-form titled 'a)
+               (list (rect-x (bar-bounds bar))
+                     (+ (rect-y (bar-bounds bar))
+                        (rect-height (bar-reserve bar)))
+                     (rect-width (bar-bounds bar))
+                     (- (rect-height (bar-bounds bar))
+                        (rect-height (bar-reserve bar)))))
+        "the titled client is the box below the bar")))
+
+(test window-tile-rect-recovers-the-tile-behind-a-plain-title-or-tab-bar
+  ;; The three equal tiles behind a plain, a titled and a tabbed sibling: each
+  ;; bar and client share the tile's inset box, so the shadow room is the whole
+  ;; tile again, not the item box the bar publishes.
+  (let* ((style (test-style :inner-gap 7 :rings '((2 0 0)) :bar-height 20))
+         (plan (mixed-sibling-plan '(a b (tabbed () c)) style :titled '(b))))
+    (is (equal '((0 0 200 300) (200 0 200 300) (400 0 200 300))
+               (loop for window in '(a b c)
+                     collect (window-tile-form plan window style))))))
 
 ;;; border-box
 
@@ -828,13 +1008,13 @@ The caller declares RESERVE as the reserve trait of RULE."
                             :bar-height 20))
          (plan (evaluated-plan '(tabbed () a b) :history '(a) :area *wide-area*
                                                 :style style)))
-    (is-plan (list :windows '((a 0 20 1000 580) (b 0 20 1000 580 :hidden))
+    (is-plan (list :windows '((a 8 28 984 564) (b 8 28 984 564 :hidden))
                    :containers '((tabbed 0 0 1000 600 :active a
-                                  :reserve (0 0 1000 20)))
+                                  :reserve (8 8 984 20)))
                    :style style)
              plan)
-    (is (equal '(-3 17 1006 586) (border-box-form plan 'a style)))
-    (is (equal '(-3 17 1006 586) (border-box-form plan 'b style)))))
+    (is (equal '(5 25 990 570) (border-box-form plan 'a style)))
+    (is (equal '(5 25 990 570) (border-box-form plan 'b style)))))
 
 (test evaluation-reserves-exactly-the-bar-height-from-an-exact-rect-at-100-and-a-half
   ;; y = 201/2 rounds to 100 and its far edge 301/2 to 150 (CL rounds halves to
@@ -3047,25 +3227,25 @@ as forms."
 (test show-camera-on-a-strip-moves-tiles-and-container-entries-by-its-camera
   ;; d, the recent tile, is the window at 980..1300 (see *STRIP*), off the
   ;; right of the viewport 20..980. From the origin camera: inset =
-  ;; min(16, (960 - 320)/2) = 16, camera = 1300 - (980 - 16) = 336
+  ;; min(16, (960 - 320)/2) = 16, camera = 1300 - (980 - 16) = 329
   (let* ((unshown (strip-plan *strip* '(d c)))
          (shown (show-camera unshown (camera-at 0))))
-    (is (equalp (camera-at 336) (plan-camera shown)))
-    ;; d shown at 980 - 336 = 644; c, hidden, goes with it; a at 27 - 336
-    (is (equal '(644 30 320 560) (window-form shown 'd)))
-    (is (equal '(644 30 320 560 :hidden) (window-form shown 'c)))
-    (is (equal '(-309 17 306 566) (window-form shown 'a)))
-    ;; the tab group: tile x 980 gives reserve (980 10 320 20), content (980 30
-    ;; 320 560), shown 644 and 644; the root's rect and content 20 - 336
-    (is (equal '(((-316 10 960 580) nil (-316 10 960 580))
-                 ((644 10 320 580) (644 10 320 20) (644 30 320 560)))
+    (is (equalp (camera-at 329) (plan-camera shown)))
+    ;; d shown at 987 - 329 = 658; c, hidden, goes with it; a at 27 - 329
+    (is (equal '(658 37 306 546) (window-form shown 'd)))
+    (is (equal '(658 37 306 546 :hidden) (window-form shown 'c)))
+    (is (equal '(-302 17 306 566) (window-form shown 'a)))
+    ;; the tab group: tile x 980 gives reserve (987 17 306 20), content (980 37
+    ;; 320 553), shown 651, 658 and 651; the root's rect and content 20 - 329
+    (is (equal '(((-309 10 960 580) nil (-309 10 960 580))
+                 ((651 10 320 580) (658 17 306 20) (651 37 320 553)))
                (entry-rects shown)))
     ;; every window and every entry rect, reserve and content is the unshown
-    ;; plan's, moved 336 left
-    (is (equal (mapcar (lambda (entry) (cons (car entry) (slid-left (cdr entry) 336)))
+    ;; plan's, moved 329 left
+    (is (equal (mapcar (lambda (entry) (cons (car entry) (slid-left (cdr entry) 329)))
                        (windows-literal unshown))
                (windows-literal shown)))
-    (is (equal (mapcar (lambda (forms) (mapcar (lambda (form) (slid-left form 336)) forms))
+    (is (equal (mapcar (lambda (forms) (mapcar (lambda (form) (slid-left form 329)) forms))
                        (entry-rects unshown))
                (entry-rects shown)))))
 
@@ -3075,7 +3255,7 @@ as forms."
          (shown (show-camera unshown (camera-at 0))))
     (is (equal (window-form (show-floating unshown floating) 'z)
                (window-form (show-floating shown floating) 'z)))
-    (is (equalp (camera-at 336) (plan-camera (show-floating shown floating))))))
+    (is (equalp (camera-at 329) (plan-camera (show-floating shown floating))))))
 
 (test show-camera-on-a-root-that-is-not-a-strip-records-the-origin-camera
   ;; even from a camera at 77, a share-h root is not shown moved
@@ -3102,46 +3282,46 @@ as forms."
     (is (equal '(36 17 306 566) (window-form shown 'e)))))
 
 (test show-camera-lands-by-the-root-margin
-  ;; *STRIP* with :margin 0: d's window 980..1300 lands flush with the
-  ;; viewport's right edge 980, camera = 1300 - 980 = 320, d at 660 (16 would
-  ;; give 336 and 644)
+  ;; *STRIP* with :margin 0: d's window 987..1293 lands flush with the
+  ;; viewport's right edge 980, camera = 1293 - 980 = 313, d at 674 (16 would
+  ;; give 329 and 658)
   (let ((shown (show-camera (strip-plan (list* 'run-h '(:width 1/3 :margin 0)
                                                (cddr *strip*))
                                         '(d c))
                             (camera-at 0))))
-    (is (equalp (camera-at 320) (plan-camera shown)))
-    (is (equal '(660 30 320 560) (window-form shown 'd)))))
+    (is (equalp (camera-at 313) (plan-camera shown)))
+    (is (equal '(674 37 306 546) (window-form shown 'd)))))
 
 (test show-camera-follows-the-most-recent-window-the-tree-holds
   ;; z, a float, leads the history; d is the most recent tile and is followed
-  ;; to 336 as when it leads
+  ;; to 329 as when it leads
   (let ((shown (show-camera (strip-plan *strip* '(z d c)) (camera-at 0))))
-    (is (equalp (camera-at 336) (plan-camera shown)))
-    (is (equal '(644 30 320 560) (window-form shown 'd)))))
+    (is (equalp (camera-at 329) (plan-camera shown)))
+    (is (equal '(658 37 306 546) (window-form shown 'd)))))
 
 (test show-camera-follows-a-recent-tile-hidden-behind-a-tab
   ;; evaluated with d the active tab, then shown with c, hidden behind it, as
   ;; the history's only window: c's window 980..1300 is off the right of 980,
-  ;; so camera = 1300 - (980 - 16) = 336, c shown at 644, still hidden
+  ;; so camera = 1300 - (980 - 16) = 329, c shown at 644, still hidden
   (let* ((canvas (orrery.model::plan-with (strip-plan *strip* '(d c))
                                           :history '(c)))
          (shown (show-camera canvas (camera-at 0))))
-    (is (equal '(980 30 320 560 :hidden) (window-form canvas 'c)))
-    (is (equalp (camera-at 336) (plan-camera shown)))
-    (is (equal '(644 30 320 560 :hidden) (window-form shown 'c)))))
+    (is (equal '(987 37 306 546 :hidden) (window-form canvas 'c)))
+    (is (equalp (camera-at 329) (plan-camera shown)))
+    (is (equal '(658 37 306 546 :hidden) (window-form shown 'c)))))
 
 (test plan-current-p-is-true-only-for-the-camera-the-plan-records
   ;; the strip of *STRIP* focused on d, its recent tile, shown from the origin
-  ;; camera to 336 (see the first row above): its other inputs held equal, a
+  ;; camera to 329 (see the first row above): its other inputs held equal, a
   ;; plan is current for the camera it records and for no other
   (let* ((style (strip-style))
          (history '(d c))
          (canvas (strip-plan *strip* history style))
          (tree (plan-tree canvas))
          (shown (show-camera canvas (origin-camera))))
-    (is (equalp (camera-at 336) (plan-camera shown)))
+    (is (equalp (camera-at 329) (plan-camera shown)))
     (is-true (plan-current-p shown tree '() *strip-area* history style
-                             (camera-at 336))
+                             (camera-at 329))
              "not current for the camera it records")
     (is-false (plan-current-p shown tree '() *strip-area* history style
                               (origin-camera))
@@ -3179,18 +3359,18 @@ as forms."
     (is (equal '(27 17 466 566) (window-form shown 'a)))))
 
 (test bar-camera-translation-moves-both-bar-rects-with-the-tiles
-  ;; *STRIP*'s tab group publishes a shared bar at (980 10 320 20); the camera
+  ;; *STRIP*'s tab group publishes a shared bar at (987 17 306 20); the camera
   ;; moves that bar and its reserve by the same offset as the tiles, and the
   ;; bar keeps its kind and subject, which is what the chrome keys read, so
   ;; paint and input use the shown plan's coordinates
   (let* ((unshown (strip-plan *strip* '(d c)))
          (shown (show-camera unshown (camera-at 0))))
     (is-true (plan-bars unshown) "fixture: the strip publishes a bar")
-    (is (equalp (camera-at 336) (plan-camera shown)))
+    (is (equalp (camera-at 329) (plan-camera shown)))
     (is (equal (mapcar (lambda (form)
                          (list* (first form) (second form)
-                                (slid-left (third form) 336)
-                                (slid-left (fourth form) 336)
+                                (slid-left (third form) 329)
+                                (slid-left (fourth form) 329)
                                 (cddddr form)))
                        (bar-forms unshown))
                (bar-forms shown))

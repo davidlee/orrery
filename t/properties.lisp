@@ -1167,9 +1167,16 @@ inside the gap share and ring width the rings paint over (ISS-006)."
           ;; goes through the same oracle first, and asserts the shape it exists
           ;; for, so the guards below reach it on every seed (DEC-225). The
           ;; counts below add up over both sources, hence "plans", not "trials".
+          (let ((give-way (barred-style
+                           :inner-gap 0
+                           :rings (list (list 1 #xa1a1a1ff #x111111ff nil)
+                                        (list 2 #xa2a2a2ff #x222222ff nil))
+                           :float-shadow '((3 6) #x112233aa))))
           (destructuring-bind (abutting sliver float)
-              (give-way-exemplar-plans (barred-style :float-shadow
-                                                     '((3 6) #x112233aa)))
+              (give-way-exemplar-plans
+               :style give-way
+               :float-style (barred-style :float-shadow
+                                          '((3 6) #x112233aa)))
             (check abutting 'b (format nil "the exemplar ~S" '*dropped-bar-tree*))
             (is (some-bar-abuts-p abutting)
                 "~S no longer has two bars meet on one row"
@@ -1185,11 +1192,17 @@ inside the gap share and ring width the rings paint over (ISS-006)."
           ;; A titled child's item is its own bar, so its first row is the
           ;; container bar's lower edge: the seam a bar may not cut.
           (let ((titled (barred-plan '(tabbed () (share-v () a b))
-                                     :style (barred-style :title-bars t))))
+                                     :style (barred-style
+                                             :title-bars t :inner-gap 0
+                                             :rings (list
+                                                     (list 1 #xa1a1a1ff
+                                                           #x111111ff nil)
+                                                     (list 2 #xa2a2a2ff
+                                                           #x222222ff nil))))))
             (check titled 'a (format nil "the titled exemplar ~S"
                                      '(tabbed () (share-v () a b))))
             (is (window-item-top-on-a-bar-seam-p titled)
-                "the titled exemplar no longer has an item top on a bar's seam"))
+                "the titled exemplar no longer has an item top on a bar's seam")))
           ;; A throw of its own (SL-023's D8), so that every plan's shadow is
           ;; thrown before its layers grow it.
           (let ((orrery.model::*shadow-offset*
@@ -2718,13 +2731,13 @@ a gap and a ring inside the viewport's edge, else a slide of -5000 to 5000."
     (list (rect-width rect) (rect-height rect))))
 
 (test a-tab-switch-under-a-camera-proposes-no-new-size
-  ;; the group's tile is wide enough that the camera follows it (336 left, see
+  ;; the group's tile is wide enough that the camera follows it (329 left, see
   ;; *STRIP*), and c and d hold that one tile: switching between them moves
   ;; neither the camera nor a window's size, and the hidden tab keeps the
   ;; visible tab's extent
   (let* ((c-plan (show-camera (strip-plan *strip* '(c d)) (camera-at 0)))
          (d-plan (show-camera (strip-plan *strip* '(d c)) (camera-at 0))))
-    (is (equalp (camera-at 336) (plan-camera c-plan))
+    (is (equalp (camera-at 329) (plan-camera c-plan))
         "fixture: the camera did not follow the group's tile")
     (is (equalp (plan-camera c-plan) (plan-camera d-plan))
         "the tab switch moved the camera")

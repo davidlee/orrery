@@ -103,3 +103,13 @@ float-margin of 32; KEYS (test-style keywords) override it."
   (apply #'test-style
          (append keys (list :padding '(4 4 4 4) :inner-gap 8
                             :rings '((3 0 0)) :float-margin 32))))
+
+(defun flat-barred-style (&rest keys)
+  "BARRED-STYLE without a gap share or reserved ring, so a bar spans its tile.
+For tests about a bar's own drawing rather than the inset box it shares with
+its client; KEYS override its slots."
+  (apply #'barred-style :inner-gap 0 :rings '() keys))
+
+(defun flat-parted-style (&rest keys)
+  "PARTED-STYLE without a gap share or reserved ring; see FLAT-BARRED-STYLE."
+  (apply #'parted-style :inner-gap 0 :rings '() keys))

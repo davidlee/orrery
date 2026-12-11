@@ -298,27 +298,33 @@ before (top, left) or after (right, bottom), plus the reserved ring width."
     (let ((ring (reserved-width style)))
       (values (+ before ring) (+ after ring) (+ after ring) (+ before ring)))))
 
-(defun leaf-placement (rect visible-p style &key barred-p)
+(defun inset-tile (rect style &key (top t) (right t) (bottom t) (left t))
+  "RECT inset by the selected edges of STYLE's LEAF-INSETS: all four by
+default. The one expression of what a tile's gap share and reserved ring take
+from it; a bar and the client under it are laid out inside this box."
+  (multiple-value-bind (top-inset right-inset bottom-inset left-inset)
+      (leaf-insets style)
+    (inset-rect rect (if top top-inset 0) (if right right-inset 0)
+                (if bottom bottom-inset 0) (if left left-inset 0))))
+
+(defun leaf-placement (rect visible-p style &key (top t) (right t) (bottom t)
+                                        (left t))
   "The placement of a window given its tile RECT: rounded by round-rect, then
-inset by LEAF-INSETS, whole pixels (the floor share left and top, the ceiling
-share right and bottom). A BARRED-P window has a title or shared tab bar, so
-its client fills the whole tile left by the bar. The client is visible when
-VISIBLE-P and its placement has area. A hidden client keeps the same rect."
-  (let* ((rounded (round-rect rect))
-         (inset (if barred-p
-                    rounded
-                    (multiple-value-call #'inset-rect rounded
-                                         (leaf-insets style)))))
+inset by the selected edges of LEAF-INSETS, whole pixels (the floor share left
+and top, the ceiling share right and bottom). A client directly under a bar is
+inset on its right, bottom and left but not its top: the bar already holds it
+below the tile's top edge. The client is visible when VISIBLE-P and its
+placement has area. A hidden client keeps the same rect."
+  (let ((inset (inset-tile (round-rect rect) style
+                           :top top :right right :bottom bottom :left left)))
     (placement inset (and visible-p (has-area-p inset)))))
 
-(defun leaf-outset (rect style &key barred-p)
+(defun leaf-outset (rect style)
   "RECT grown by the four amounts of LEAF-INSETS: the tile a placement RECT was
-made from, the inverse of the inset inside LEAF-PLACEMENT. Whole pixels for an
-integer placement. A BARRED-P placement was not inset, so RECT is its tile."
-  (if barred-p
-      rect
-      (multiple-value-bind (top right bottom left) (leaf-insets style)
-        (inset-rect rect (- top) (- right) (- bottom) (- left)))))
+made from, the inverse of the full inset inside LEAF-PLACEMENT. Whole pixels
+for an integer placement."
+  (multiple-value-bind (top right bottom left) (leaf-insets style)
+    (inset-rect rect (- top) (- right) (- bottom) (- left))))
 
 (defun border-box (window-rect style)
   "WINDOW-RECT grown by STYLE's reserved ring width on every side. A window
@@ -346,15 +352,18 @@ rect ROUNDED."
 (defun container-reserve (container rounded style)
   "Apply the reserve function of CONTAINER's rule, if it has one, to its
 ROUNDED rect. Answers (values reserve content), both nil when the rule has no
-reserve; invalid-placements when the result cannot be used."
+reserve, or declines one for a rect too small to hold it; invalid-placements
+when the result cannot be used."
   (let ((reserve-function (rule-reserve (container-rule container))))
     (when reserve-function
       (multiple-value-bind (reserve content)
           (funcall reserve-function (rule-params container)
                    rounded style)
-        (unless (valid-reserve-p reserve content rounded)
-          (error 'invalid-placements :rule (container-rule container)))
-        (values reserve content)))))
+        (cond ((and (null reserve) (null content)) (values nil nil))
+              ((valid-reserve-p reserve content rounded)
+               (values reserve content))
+              (t (error 'invalid-placements
+                        :rule (container-rule container))))))))
 
 (defun params-over (params defaults)
   "PARAMS with every key of DEFAULTS that PARAMS lacks: PARAMS wins key by key,
@@ -391,28 +400,33 @@ it from STYLE, which the container's own override."
   "AREA inset by STYLE's padding (top right bottom left). Exact: no rounding."
   (apply #'inset-rect area (style-padding style)))
 
-(defun request-reserve (request rounded)
-  "The reserve a placement's bar REQUEST cuts from its rounded tile ROUNDED, and
-the rect evaluation takes in its place: (values reserve content), nil when no
-request was made. A request whose bar would paint nothing cuts nothing: the
-reserve is nil and evaluation keeps the tile, except that a folded strip still
-visits the child with visibility false and zero-height content. A title takes a
-top reserve as high as its request, its height rounded and capped by the tile,
-its shared edge with the content rounded once, here; a folded strip takes the
-whole tile and leaves the child a zero-height rect at its bottom edge. See
-design § Rules and published bars."
+(defun request-reserve (request rounded style)
+  "The reserve a placement's bar REQUEST cuts from its rounded tile ROUNDED
+under STYLE, and the rect evaluation takes in its place: (values reserve
+content), nil when no request was made. A request whose bar would paint nothing
+cuts nothing: the reserve is nil and evaluation keeps the tile, except that a
+folded strip still visits the child with visibility false and zero-height
+content. A title takes a top reserve as high as its request, its height rounded
+and capped by the tile's inset box, at the inset box's left and width; the
+content is the tile's full width below it, so the leaf step insets a window's
+left, right and bottom once and a container's rule lays its children out from
+directly. A folded strip keeps its old geometry: it takes the whole tile and
+leaves the child a zero-height rect at its bottom edge. See design § Rules and
+published bars."
   (when request
     (ecase (bar-request-kind request)
       (:title
-       (let* ((height (min (round (bar-request-height request))
-                           (rect-height rounded)))
-              (reserve (rect (rect-x rounded) (rect-y rounded)
-                             (rect-width rounded) height)))
+       (let* ((box (inset-tile rounded style))
+              (height (min (round (bar-request-height request))
+                           (rect-height box)))
+              (reserve (rect (rect-x box) (rect-y box)
+                             (rect-width box) height)))
          (when (has-area-p reserve)
            (values reserve
-                   (rect (rect-x rounded) (+ (rect-y rounded) height)
+                   (rect (rect-x rounded) (+ (rect-y box) height)
                          (rect-width rounded)
-                         (- (rect-height rounded) height))))))
+                         (- (rect-height rounded)
+                            (- (rect-y box) (rect-y rounded)) height))))))
       (:strip
        (values (and (has-area-p rounded) rounded)
                (rect (rect-x rounded)
@@ -443,10 +457,8 @@ whatever it would have shown. One rule for the leaf step and the nested run."
   (and visible-p (not (strip-request-p request))))
 
 (defun rect-below-reserve-p (rect reserve)
-  "Whether RECT abuts RESERVE below it and they have the same horizontal span."
-  (and (= (rect-x rect) (rect-x reserve))
-       (= (rect-width rect) (rect-width reserve))
-       (= (rect-y rect) (+ (rect-y reserve) (rect-height reserve)))))
+  "Whether RECT starts on RESERVE's lower edge."
+  (= (rect-y rect) (+ (rect-y reserve) (rect-height reserve))))
 
 (defun item-entries (item rect visible-p history style)
   "The plan entries ITEM contributes when laid out in RECT. Answers (values
@@ -481,19 +493,23 @@ a rule's or a reserve's result cannot be used."
              (visit-window (window rect visible-p active-p request shared-title)
                ;; the window's entry, and the bar its placement asks for;
                ;; SHARED-TITLE says a shared tab bar directly titles the window
-               (let ((tile (round-rect rect)))
+               (let* ((tile (round-rect rect))
+                      (strip (strip-request-p request)))
                  (multiple-value-bind (reserve content)
-                     (request-reserve request tile)
+                     (request-reserve request tile style)
                    (push (cons window
                                (leaf-placement (or content rect)
                                                (content-visible-p visible-p
                                                                   request)
                                                style
-                                               :barred-p (or reserve shared-title)))
+                                               :top (not (or strip reserve
+                                                              shared-title))))
                          windows)
                    (values (and visible-p reserve
                                 (bar (bar-request-kind request) window
-                                     tile reserve active-p))
+                                     (if strip tile
+                                         (inset-tile tile style))
+                                     reserve active-p))
                            '()))))
              (visit-container (container rect visible-p active-p request)
                (if (null (container-children container))
@@ -503,7 +519,7 @@ a rule's or a reserve's result cannot be used."
                      ;; its rule runs: a strip hides it, a title leaves it the
                      ;; remainder
                      (multiple-value-bind (carved carved-content)
-                         (request-reserve request tile)
+                         (request-reserve request tile style)
                        (let* ((inner-visible (content-visible-p visible-p request))
                               (content-rect (or carved-content rect))
                               (rounded (round-rect content-rect))
@@ -557,11 +573,15 @@ a rule's or a reserve's result cannot be used."
                              (values
                               (and visible-p carved
                                    (bar (bar-request-kind request) container
-                                        tile carved active-p))
+                                        (if (strip-request-p request)
+                                            tile
+                                            (inset-tile tile style))
+                                        carved active-p))
                               (append
                                (when shared-p
-                                 (list (bar :tab container rounded reserve
-                                            active-p)))
+                                 (list (bar :tab container
+                                            (inset-tile rounded style)
+                                            reserve active-p)))
                                (nreverse child-bars)
                                (loop for bars in (nreverse inside-bars)
                                      append bars)))))))))))
@@ -991,31 +1011,31 @@ NIL when no title represents it -- a shared tab row alone included."
 but no more than TILE less one client row."
   (min (rect-height (bar-reserve title)) (max 0 (1- (rect-height tile)))))
 
-(defun maximised-title-bar (window title tile)
-  "The title bar WINDOW shows when maximised in TILE: as high as TITLE is, at
-the top of TILE, passive, and for the window itself rather than for the group
-whose title gave the height. NIL when no bar would paint."
-  (let ((reserve (rect (rect-x tile) (rect-y tile) (rect-width tile)
-                       (maximised-title-height title tile))))
+(defun maximised-title-bar (window title tile style)
+  "The title bar WINDOW shows when maximised in TILE under STYLE: as high as
+TITLE is, at the top of TILE's inset box, passive, and for the window itself
+rather than for the group whose title gave the height. Its bounds are the inset
+box the bar and client share. NIL when no bar would paint."
+  (let* ((box (inset-tile tile style))
+         (reserve (rect (rect-x box) (rect-y box) (rect-width box)
+                        (maximised-title-height title box))))
     (when (has-area-p reserve)
-      (bar :title window tile reserve nil))))
+      (bar :title window box reserve nil))))
 
 (defun zoom-placement (zoom padded-rect output-rect style bar)
   "The placement of a window showing ZOOM: the whole OUTPUT-RECT when
 :fullscreen, else PADDED-RECT below BAR's reserve -- the maximised tile with its
 title carved -- through the leaf step with STYLE, so a maximised window covers
-any reserve."
+any reserve. A title follows the bar rule: the client is the inset box below
+the bar, flush with it and inset on its other sides."
   (if (eq zoom :fullscreen)
       (placement output-rect)
-      (leaf-placement (if bar
-                         (rect (rect-x padded-rect)
-                               (+ (rect-y padded-rect)
-                                  (rect-height (bar-reserve bar)))
-                               (rect-width padded-rect)
-                               (- (rect-height padded-rect)
-                                  (rect-height (bar-reserve bar))))
-                         padded-rect)
-                      t style :barred-p (not (null bar)))))
+      (if bar
+          (let* ((box (inset-tile padded-rect style))
+                 (height (rect-height (bar-reserve bar))))
+            (placement (rect (rect-x box) (+ (rect-y box) height)
+                             (rect-width box) (- (rect-height box) height))))
+          (leaf-placement padded-rect t style))))
 
 (defun show-zoom (plan requested-p output-rect)
   "PLAN, a rule plan, with the zoom of its active occurrence applied, a tile or
@@ -1032,7 +1052,7 @@ window and passive, and a fullscreen window shows none."
          (maximised (eq zoom :maximized))
          (padded (and maximised (padded-area (plan-area plan) style)))
          (title (and maximised (maximised-title plan window)))
-         (bar (and title (maximised-title-bar window title padded))))
+         (bar (and title (maximised-title-bar window title padded style))))
     (if (null zoom)
         plan
         (plan-with plan

@@ -65,13 +65,15 @@ f's first row can fall inside the bar's band. Then the bar cuts f's top ring.")
   "f's box in *float-over-bar-tree*: the tile (100 10 200 100), whose first row
 10 is above the bar's lower edge, 20.")
 
-(defun give-way-exemplar-plans (&optional (style (barred-style)))
+(defun give-way-exemplar-plans (&key (style (barred-style))
+                                     (float-style style))
   "The plans of the give-way exemplars under STYLE: bars that abut, a window
-under a bar whose rings are whole, and a float whose top ring a bar cuts."
+under a bar whose rings are whole, and a float whose top ring a bar cuts. The
+float uses FLOAT-STYLE, STYLE by default."
   (list (barred-plan *dropped-bar-tree* :history '(b) :style style)
         (barred-plan *sliver-tile-tree* :history '(b) :style style)
         (evaluated-plan *float-over-bar-tree* :area *wide-area* :history '(f)
-                        :style style
+                        :style float-style
                         :floating (list (list 'f *float-over-bar* nil)))))
 
 (defun border-box-form (plan window style)

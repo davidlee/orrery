@@ -413,18 +413,24 @@ frame. Else it shows only when its placement does."
         collect (cons window rect)))
 
 (defun shared-title-bar (plan window rect bars)
-  "The shown shared tab bar that directly titles WINDOW's full pane RECT."
-  (find-if (lambda (placed)
-             (let ((bar (placed-bar-bar placed)))
-               (when (eq :tab (bar-kind bar))
-                 (let* ((entry (bar-entry plan bar))
-                        (active (and entry (container-entry-active entry)))
-                        (reserve (bar-reserve bar)))
-                   (and active (eq window (child-item active))
-                        (equalp rect (round-rect (container-entry-content entry)))
-                        (rect-below-reserve-p rect reserve)
-                        (equal (placed-bar-box placed) (rect-box reserve)))))))
-           bars))
+  "The shown shared tab bar that directly titles WINDOW's full pane RECT: WINDOW
+is the bar entry's active child, directly under the bar, and RECT is the pane
+inset on its right, bottom and left but not its top."
+  (let ((style (plan-style plan)))
+    (find-if (lambda (placed)
+               (let ((bar (placed-bar-bar placed)))
+                 (when (eq :tab (bar-kind bar))
+                   (let* ((entry (bar-entry plan bar))
+                          (active (and entry (container-entry-active entry)))
+                          (content (and entry (container-entry-content entry)))
+                          (reserve (bar-reserve bar)))
+                     (and active (eq window (child-item active))
+                          content
+                          (rect-below-reserve-p content reserve)
+                          (equalp rect (inset-tile (round-rect content) style
+                                                   :top nil))
+                          (equal (placed-bar-box placed) (rect-box reserve)))))))
+             bars)))
 
 (defun frame-bar (plan window rect bars)
   "WINDOW's own title or folded strip, or the shared tab bar of its full pane."
@@ -454,13 +460,15 @@ placement's and determines whether the frame is a swap-drag target."
                         visible-p)))
 
 (defun window-tile-rect (plan window rect style bars)
-  "The tile of WINDOW placed at RECT. A title, folded strip or shared tab bar
-gives its tile directly. Otherwise grow the client rect back through the leaf
-step to find the room the shadow can fill."
+  "The tile of WINDOW placed at RECT: the room the shadow can fill. A title or
+shared tab bar bounds the bar and client together, so grow that inset box back
+through the leaf step; a folded strip is already its whole tile. Otherwise grow
+the client rect back the same way."
   (let ((bar (frame-bar plan window rect bars)))
-    (if bar
-        (bar-bounds (placed-bar-bar bar))
-        (leaf-outset rect style))))
+    (cond ((null bar) (leaf-outset rect style))
+          ((eq :strip (bar-kind (placed-bar-bar bar)))
+           (bar-bounds (placed-bar-bar bar)))
+          (t (leaf-outset (bar-bounds (placed-bar-bar bar)) style)))))
 
 (defun ring-strips (plan focused bars)
   "Frame each shown item of PLAN, including folded strips and shared tab panes.

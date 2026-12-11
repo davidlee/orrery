@@ -150,12 +150,17 @@ context's new-window policy is :last."
 (defun tab-reserve (params rect style)
   "Split RECT into the tab bar on top and the content below, as
 \(values reserve content). The bar is :bar-height in PARAMS high, else STYLE's
-bar height, and at most as high as RECT."
-  (let ((bar (min (getf params :bar-height (style-bar-height style))
-                  (rect-height rect))))
-    (values (rect (rect-x rect) (rect-y rect) (rect-width rect) bar)
-            (rect (rect-x rect) (+ (rect-y rect) bar) (rect-width rect)
-                  (- (rect-height rect) bar)))))
+bar height, at most as high as RECT's inset box, and lies at the top of that
+box. The content spans RECT's full width below the bar, so a child's own leaf
+step insets it once. NIL when RECT's inset box has no area."
+  (let ((box (inset-tile rect style))
+        (height (getf params :bar-height (style-bar-height style))))
+    (when (has-area-p box)
+      (let ((bar (min height (rect-height box))))
+        (values (rect (rect-x box) (rect-y box) (rect-width box) bar)
+                (rect (rect-x rect) (+ (rect-y box) bar) (rect-width rect)
+                      (- (rect-height rect)
+                         (- (rect-y box) (rect-y rect)) bar)))))))
 
 ;;; accordion
 
