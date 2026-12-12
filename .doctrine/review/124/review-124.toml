@@ -1,0 +1,284 @@
+id    = 124
+slug  = "sl-029-plan-review-commitments"
+title = "SL-029 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "The design's `wm-display` already names the Wayland display; PHASE-03/EX-5 and VT-4 bind to the taken name"
+detail = """
+Evidence. Design sec-03 § From one plan to a stack of tiers: "The display is **not stored**. `wm-display` composes it from the cells' stored plans whenever it is read." (C-51). PHASE-03/EX-5: "`wm-display` composes the display from the cells' stored plans when read, and nothing stores it." PHASE-03/VT-4: test_file `src/wm/wm.lisp`, keywords ["wm-display", "wm-rendered-cells"]; the proof table has VT-4 as the only proof of PHASE-03/EX-3, EX-5 and EX-8.
+
+Observed in the tree: `wm-display` already exists and means something else. src/wm/wm.lisp:98 `((display :initarg :display :reader wm-display)` is the Wayland display connection; it is exported (src/packages.lisp:267) and called by src/session/session.lisp:117, 128, 161 (`wl-display-dispatch`, `wl-display-disconnect`, `wl-display-flush`).
+
+Why it matters. (1) The design and EX-5 bind the executor to a name that is taken; defining it as the composed display would break the session loop, and renaming either is an undecided design choice the phase would make silently. (2) VT-4's keyword "wm-display" is satisfied by today's file, so half of VT-4 is met before any work; C-51 (not stored), C-263, C-91, C-92 (shown-cells, presented-cell) and C-297/C-300 (via EX-3) rest on that floor.
+
+Proposed fix. Choose a new name for the composed display (e.g. `wm-shown-display` or `current-display`) and record it, as a design amendment or as an explicit plan note that the design name collides (the user's call: it touches a locked design). Reword PHASE-03/EX-5 to the chosen name. Replace VT-4's "wm-display" keyword with the new name, and add a VA to PHASE-03 that checks "nothing stores it": no WM slot or cell slot holds the display (grep the new name for setf/slot definitions).
+"""
+disposition = "fix-now"
+route = "review"
+response = "Composed display renamed wm-tiers in PHASE-03/EX-5, VT-4; realisation variance on C-51; PHASE-03/VA-3 checks it is never stored."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Composed display renamed wm-tiers in PHASE-03/EX-5, VT-4; realisation variance on C-51; PHASE-03/VA-3 checks it is never stored."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Four VT keyword floors are met before their phase starts (P01/VT-2, P04/VT-3, P06/VT-1, P03/VT-4), so their rows' proofs are empty"
+detail = """
+Evidence. Proof table rows whose keyword floors are met by the tree before the phase starts (counts from grep on the current working copy):
+- PHASE-01/VT-2: t/zoom.lisp, keywords ["maximised-tile", "float"]. Today t/zoom.lisp has maximised-tile = 2 hits (e.g. `a-maximised-tile-with-the-focus-hides-the-floats`, line 698) and float = 58. VT-2 is the only proof of PHASE-01/EX-5, which satisfies C-269 ("a maximised window leaves every tier above its own drawn") and C-293 ("A maximised base tile leaves the base's own floats and the pin drawn above it"). Worse, the test EX-4 tells the executor to rewrite (line 698) is what satisfies the floor.
+- PHASE-06/VT-1: t/drag.lisp, keywords ["drag-target"]; today 1 hit (line 367). It proves PHASE-06/EX-3 (C-299, C-311, C-312, C-313: the higher tiers' hit rects, swap over a pin or base float, covered tile's empty place, shared outline).
+- PHASE-04/VT-3: t/zoom.lisp, keywords ["fullscreen", "pinned-context"]. fullscreen has 171 hits today, and PHASE-03/VT-3 itself requires "pinned-context" in the same file. So VT-3 is met the moment PHASE-03 ends, before PHASE-04 writes anything. It proves PHASE-04/EX-5 and EX-6 alone (C-80, C-113: no pin chrome over a fullscreen base window and the ring returns; C-327: maximised base tile leaves floats and pin drawn with chrome).
+- PHASE-03/VT-4: see the `wm-display` finding; "wm-display" is already in src/wm/wm.lisp, and VT-4 is the sole proof of PHASE-03/EX-3 (the pure render operations, C-297, C-300) and EX-5.
+
+Why it matters. These rows are marked `proportionate`, but the mechanical part of their proof passes on a tree that does none of the work, so a phase can verify green with the behaviour missing. The audit is left with only the prose of the criteria.
+
+Proposed fix. Give each VT a keyword that only the new test can supply: PHASE-01/VT-2 a test-name token such as "leaves-the-floats" or "maximised-tile-keeps"; PHASE-06/VT-1 "higher" or the new parameter name of `drag-target`, plus "pinned"; PHASE-04/VT-3 a token such as "pin-chrome" or "ring-returns" and "stack-operations"; PHASE-03 a VT on t/display.lisp that names the render operations' function, with EX-3 added to PHASE-03/VT-1's proof row. Where a test name cannot be fixed until /phase-plan, say so and add a VA that reads the named tests against the rows.
+"""
+disposition = "fix-now"
+route = "review"
+response = "VT keywords replaced by names absent from today's files; rows on files an earlier phase fills got phase-specific keywords (checked by script)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "VT keywords replaced by names absent from today's files; rows on files an earlier phase fills got phase-specific keywords (checked by script)."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "PHASE-07/EX-2 narrows C-200 to the first row of sec-05's rule table: `toggle-maximized` on a focused pin is unclaimed, and row 3 contradicts the key test"
+detail = """
+Evidence. Design sec-05 § Key tests: "each command in the first table, run with a pin focused, acts on the pin or does nothing, and leaves the base alone" (C-200). The first table of sec-05 is § The rule, with three rows: (1) the focus or the selection: `close-window`, `move`, `group`, `select-parent`, `start-span` and its family; (2) a window: `toggle-maximized`, `grow-left`, `focus-right`; (3) the current context's layout: `set-rule :root`, `cycle-root-rule`. (The table count is confirmed by C-206, "each command in the third table", which is § Moving a pinned window.)
+
+PHASE-07/EX-2: "Run with a pin focused, `close-window`, `move`, `group`, `select-parent`, `start-span` and its family act on the pin or do nothing and leave the base alone". It names row 1 only.
+
+Gaps. (a) Row 2: `toggle-maximized` with a pin focused is claimed by no criterion. EX-1 only lists sites; EX-9 covers `grow-left`; nothing tests that maximising a focused pin maximises the pin, not a base window. That path is what makes a maximised pin (C-285, C-294) reachable by key. `focus-right` from a pin is not claimed either; EX-3 only claims "from the base". (b) Row 3 cannot "leave the base alone", because by C-169 `set-rule :root` and `cycle-root-rule` act on the current context's layout. The design's key test contradicts its own table for that row. The plan narrowed the test without recording why.
+
+Why it matters. Row 2 is where the `showing-cell` path meets a pin, and without a claim an executor can leave `toggle-maximized` reading the presented cell. Row 3's contradiction is design drift; the user should resolve it, not the executor.
+
+Proposed fix. Extend PHASE-07/EX-2 (or add an EX): with a pin focused, `toggle-maximized` maximises the pin in the pinned cell and the base's zoom is unchanged; `focus-right` steps among the pins and never into the base. For row 3, state that with a pin focused `set-rule :root` and `cycle-root-rule` act on the current context's layout and leave the pinned cell alone. Surface the key test's wording to the user as drift in C-200 (record a variance, or amend the design text at reconcile).
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-07/EX-2 now claims rows 1-2 of sec-05's table; row 3 (set-rule :root, cycle-root-rule) acts on the current context's layout per the design's table, which governs over the key test's looser wording (reported to the user)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-07/EX-2 now claims rows 1-2 of sec-05's table; row 3 (set-rule :root, cycle-root-rule) acts on the current context's layout per the design's table, which governs over the key test's looser wording (reported to the user)."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "major"
+title = "Implicit: the zoom follows the cell's focus, so after DEC-271 a click on a float over a maximised tile ends the zoom; neither the design nor the plan says so"
+detail = """
+Evidence. Today's `show-zoom` (src/model/plan.lisp:1205) applies the zoom of the plan's *active occurrence*, the cell's focus. t/zoom.lisp:688 `a-float-with-the-focus-and-no-zoom-over-a-maximised-tile-shows-no-zoom` asserts that a float with the focus over a maximised tile leaves the tile in its tile geometry with no zoom. The design keeps this model implicitly: sec-04 relies on the filtered history so a covered window cannot be "the subject of its zoom" (C-334), and sec-03 says a client-requested zoom "stays while that window is the most recent pin" (C-79).
+
+DEC-271 (sec-03 § Zoom, C-288..C-292) now leaves a cell's floats drawn over its maximised tile. Combined with the active-occurrence rule, this has a user-visible effect: a click on a visible base float over a maximised tile focuses the float, and the tile's zoom ends, so the whole tiled layout reappears behind it. sec-03 also says "a float above a maximised tile is drawn but cannot be dragged" (C-316). That holds only while the tile keeps the focus; once the float is clicked the zoom is gone and the float can be dragged. Neither the design nor any row states this consequence. PHASE-01/EX-4 ("no other assertion changes") keeps test 688 as it is, which fixes the behaviour without naming it.
+
+Why it matters. This is the behaviour a user meets first after PHASE-01: the floats are now visible and clickable over a maximised tile. Whether a click should collapse the maximised view is a design question that DEC-271 does not answer. An executor would inherit the answer by accident.
+
+Proposed fix. Ask the user (consult) whether a base float taking the focus should end its cell's maximised-tile zoom. If yes, add a PHASE-01 exit criterion: "the zoom remains the active occurrence's; focusing a float drawn over a maximised tile shows the ordinary layout, as t/zoom.lisp:688 asserts", and record it as an implicit row under sec-03 § Zoom. If no, the design needs an amendment before PHASE-01, since `show-zoom`'s choice of subject changes.
+"""
+disposition = "design-wrong"
+route = "review"
+response = "User chose zoom per layer (each layer takes its own subject), 2026-12-13. Design to be reopened to amend DEC-271 and show-zoom before PHASE-01; ledger refresh and PHASE-01 criteria follow the relock."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "User chose zoom per layer (each layer takes its own subject), 2026-12-13. Design to be reopened to amend DEC-271 and show-zoom before PHASE-01; ledger refresh and PHASE-01 criteria follow the relock."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "C-56 (lower occurrence draws no ring or shadow) cites PHASE-03/EX-2, where chrome stays on the base; no PHASE-04 criterion claims it"
+detail = """
+Evidence. C-56 quotes sec-03 § A window in two tiers: "| ring, shadow | chrome is built from the entries |". The table heading is "the lower occurrence sends no". The row is satisfied_by ["PHASE-03/EX-2"], with how "chrome follows the omitted entries". PHASE-03/EX-2 is about composition and bars and says nothing about rings or shadows. PHASE-03's objective says "Chrome and raising stay on the base until PHASE-04", so during PHASE-03 chrome is still built from the base cell's plan. That plan still has the base occurrence of a pinned window, so the claimed phase is the one where the commitment does not hold.
+
+PHASE-04/EX-3 ("`wm-desired-chrome` joins each tier's chrome ...") is where it becomes true, but no PHASE-04 criterion or test says that a window held by a higher tier gets no ring or shadow at its place in the lower tier. The design's key tests do not name it either.
+
+Why it matters. This is cited-but-wrong. A ring left at the empty place of a covered tile is the visible failure the omission table exists to prevent, and no test asks for it.
+
+Proposed fix. Re-point C-56 to PHASE-04/EX-3. Add to PHASE-04/EX-3 (or a new EX): "a window a higher tier holds has no ring or shadow in the lower tier, at its empty place or elsewhere", with a pure chrome test over a two-cell display.
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-04/EX-3 now states a window drawn by a higher tier gets no ring or shadow from the lower; C-56 re-pointed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-04/EX-3 now states a window drawn by a higher tier gets no ring or shadow from the lower; C-56 re-pointed."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "C-129, C-142 and C-79 are proportionate, but no test claims their edges (empty tab group, a new window takes the keyboard back, client zoom of a pin)"
+detail = """
+Evidence. Three proportionate rows whose design text is wider than any test their exit criteria claim:
+1. C-129 (sec-04): "a tab group whose open window gets pinned opens its next most recent tab. A group remembering no other window opens its first, and if that one is covered the group shows an empty space." Its satisfier, PHASE-05/EX-7, tests only the first sentence ("pinning the open window of a tab group opens its next most recent tab and the keyboard goes there"). PHASE-05/EX-3 states the filter, not the fallback to the first tab or the empty space.
+2. C-142 (sec-04 state diagram): "Pinned --> Base: focus a base window, or a new window opens". Its satisfier is PHASE-05/EX-1, which is structural (the slot is written by `(setf seat-focus)`). No test in PHASE-05/EX-7 or PHASE-06/EX-6 claims that a new window opening while a pin has the keyboard returns the keyboard to the base.
+3. C-79 (sec-03 § Zoom): "A zoom the client itself requested counts in both tiers, so it stays while that window is the most recent pin." It is satisfied only by the statement in PHASE-03/EX-7. Its proof, PHASE-03/VT-3, has the keywords "pinned-context" and "shown-cells". No test is claimed for a client-requested zoom of a pinned window.
+
+Why it matters. Each is a behaviour edge that the design states outright. Each could be broken while every claimed test passes.
+
+Proposed fix. Add to PHASE-05/EX-7: "a group remembering no other window opens its first, and shows an empty space when that one is covered"; and "a new window opening while a pin has the keyboard takes it, and the keyboard is in the base". Add to PHASE-03/EX-11: "a pinned window whose client requests fullscreen (or maximise) keeps that zoom while it is the most recent pin, and the base sends no zoom for it".
+"""
+disposition = "fix-now"
+route = "review"
+response = "Tests added: tab group first/empty and new-window-returns-keyboard (PHASE-05/EX-7); client-requested zoom on a pin (PHASE-12/EX-4)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Tests added: tab group first/empty and new-window-returns-keyboard (PHASE-05/EX-7); client-requested zoom on a pin (PHASE-12/EX-4)."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = """C-216's "repaired and reported; no window is lost" is claimed only as a pure note; no criterion reports it or keeps a demoted context's windows"""
+detail = """
+Evidence. sec-06 § Reading it back, fault table: "| the file is sound but cannot be honoured as written | a second pinned context; a role this version does not know | repaired and reported; no window is lost |" (C-216, satisfied_by PHASE-08/EX-4). PHASE-08/EX-4 states only the pure answer of `partitioned-contexts`: "(values sequence overlays notes) ... a note names each by id". PHASE-08/EX-6 tests "repaired with a note each", also pure.
+
+Gaps. (a) "reported": no criterion says restore passes the notes to the user (the log or report channel that a format-2 file and tiles in the pinned context already use, EX-2 and EX-5). A note that is computed and dropped would pass both EX-4 and EX-6. (b) "no window is lost": no criterion or WM test says that the windows of a demoted context (a second pinned context, or one with an unknown role) are restored and held by the demoted context in the sequence.
+
+Why it matters. The row is the design's whole account of a sound-but-unhonourable file. Its user-facing half, the report and the kept windows, is not claimed.
+
+Proposed fix. Add to PHASE-08/EX-5 or EX-7: "restore reports each note of `partitioned-contexts`; a file with two pinned contexts restores with a report naming the second, and every window it held is held by that context, now last in the sequence". Add the matching WM test to EX-7.
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-08/EX-7 now requires notes reported on restore and demoted contexts keeping their windows."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-08/EX-7 now requires notes reported on restore and demoted contexts keeping their windows."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "PHASE-07/EX-10 words `pin` for a focused tile only; the design pins a focused float directly"
+detail = """
+Evidence. sec-05 § `pin` and `unpin`: "`pin` floats the focused window if it is a tile, then moves it to the pinned context. A tile whose box cannot be made is left alone." (C-196, C-197). PHASE-07/EX-10: "`pin` floats a focused tile then moves it to the pinned context, leaving alone a tile whose box cannot be made".
+
+Gap. The criterion's wording covers only a focused tile. The design's main case, a focused float that is moved to the pinned context directly, is not stated. The criterion can be read as "pin acts on tiles". Its proof, PHASE-07/VH-1 ("The user loads the config, pins a window, switches context, unpins it"), does not separate the two cases or the refused-box case either.
+
+Why it matters. This is a small wording narrowing, but the config has no tests (STD-001), so the criterion text and VH-1 are the only checks.
+
+Proposed fix. Reword: "`pin` moves the focused window to the pinned context, floating it first if it is a tile; a tile whose box cannot be made is left alone". Extend VH-1: pin a float and pin a tile.
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-11/EX-3: pin moves a focused float directly and floats a tile first; VH-1 pins both."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-11/EX-3: pin moves a focused float directly and floats a tile first; VH-1 pins both."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "nit"
+title = "sec-07 code-table rows (tree, restart-state, seat/mode, wm/drag) are uncaptured; tree.lisp row contradicts P07/VT-2's waiver premise and keeps stale 'group' wording"
+detail = """
+Evidence. sec-07 § Code has rows that the ledger does not capture as commitments, governing or retired: "| `src/model/tree.lisp` | `other-layer-window` replaced by the choice among groups |", "| `src/model/restart-state.lisp` | the role, format 3, the repair |", "| `src/wm/seat.lisp`, `src/wm/mode.lisp` | `active-cell`, `keyboard-focus`, resolving in `take-focus`, committing a switch across cells |", "| `src/wm/drag.lisp` | a drag's site is found among the tiers |". The other rows of that table are captured (C-250..C-253, C-352..C-360). sec-01's "What governs this" rows for ADR-002, ADR-004, ADR-005 and STD-001..STD-003 are not captured either. Only ADR-003 is (C-13).
+
+Two items have content that no other row carries. (a) The tree.lisp row gives the pure choice a home, `src/model/tree.lisp`. PHASE-07/VT-2's waiver says the "name and home file are fixed at /phase-plan", which the design has already fixed. (b) The same row and sec-07 § How this is tested ("the choice of group") still say "group" after DEC-270 renamed the choice to one among tiers (C-341). This is residual drift in the locked design.
+
+Why it matters. The behaviour is covered elsewhere, so this is low risk. But the waiver rests on a premise the design contradicts, and the stale vocabulary will reach reconcile.
+
+Proposed fix. Add rows for the four code-table entries (satisfied by PHASE-07/EX-4, PHASE-08/EX-4, PHASE-05/EX-1/EX-4/EX-6, PHASE-06/EX-1). Point PHASE-07/VT-2 at t/tree.lisp with the home stated as the design gives it, or note why the home may move. Record the "group" wording as drift to fix at reconcile. The ADR and STD rows may stay uncaptured if the ledger convention leaves governance-binding rows to the gate, but say so in the ledger header.
+"""
+disposition = "fix-now"
+route = "review"
+response = "C-367..C-370 added for the four Code-table rows; next-tier-window in src/model/tree.lisp fixed at plan level (realisation variance), PHASE-10/VT-2 unwaived on t/neighbour.lisp; the stale 'choice of group' wording noted for reconcile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "C-367..C-370 added for the four Code-table rows; next-tier-window in src/model/tree.lisp fixed at plan level (realisation variance), PHASE-10/VT-2 unwaived on t/neighbour.lisp; the stale 'choice of group' wording noted for reconcile."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

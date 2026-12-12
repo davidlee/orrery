@@ -10,66 +10,103 @@ authored in the TOML. Use this for the plan's rationale and sequencing.
 The design (locked, run revision 112) turns one drawn cell into a stack of
 tiers: the current context's tiles, its own floats, and the pinned context's
 floats. The plan lands it bottom up: storage, then the pure display and its
-drawing, then what reads the display (chrome, focus, pointer, commands), then
-the saved file, then the tests that reach across all of it.
+drawing, then the zoom across tiers, then what reads the display (focus,
+chrome, pointer, commands), then the saved file, then the tests that reach
+across all of it. `plan.toml`'s array order is the execution order; ids are
+not, since PHASE-10 to PHASE-13 were split out after the plan review.
 
 ```text
-PHASE-01 zoom by layer (DEC-271, today's cell)
-PHASE-02 storage: roles, overlays, checks, refusals
-        \
-         PHASE-03 the display: tiers composed and drawn
-            |            \
-         PHASE-04 chrome   PHASE-05 focus
-                             |        \
-                          PHASE-06    PHASE-08 save and restore
-                          pointer
-                             |
-                          PHASE-07 commands; pin and unpin
-                             |
-                          PHASE-09 generated runs, headless run, gates
+PHASE-01 zoom by layer (DEC-271, today's cell)     PHASE-02 storage, checks, refusals
+                                     \              /
+                              PHASE-03 the display: tiers composed and drawn
+                                              |
+                              PHASE-12 zoom across tiers
+                                              |
+                              PHASE-05 focus across tiers ----------------+
+                                 |            \                           |
+                     PHASE-13 the switcher   PHASE-04 chrome and stacking  PHASE-08
+                                                  |                       save and
+                                             PHASE-06 the pointer           restore
+                                                  |
+                                             PHASE-07 the command audit
+                                                  |
+                                             PHASE-10 reaching the pinned tier
+                                                  |
+                                             PHASE-11 moving pins; pin and unpin
+                                                  |
+                              PHASE-09 generated runs, headless run, gates
 ```
 
 ## Sequencing & Rationale
 
-- **PHASE-01 first, alone.** `DEC-271` changes today's behaviour: a maximised
-  tile now leaves its context's floats drawn. It needs no pin, and it is the
-  one phase that rewrites existing assertions, so it lands on its own where
-  the diff is easy to read. Until PHASE-04 those floats draw without shadows,
-  because `shadow-strips` still casts none under any zoom in the one plan;
-  PHASE-04's per-tier zoom restores them. No user reaches that state with a
-  pin, and the gap is cosmetic.
+- **PHASE-01 first.** `DEC-271` changes today's behaviour: a maximised tile now
+  leaves its context's floats drawn. It needs no pin, and it is the one phase
+  built to rewrite existing assertions, so it lands where the diff is easy to
+  read.
 - **PHASE-02 before anything reads a second cell.** The pinned context must
   always exist and every membership reader must see it before the display can
-  name it. Saving stays sequence-only here: a window pinned through the REPL
-  before PHASE-08 is lost on restart, which no user path can reach since `pin`
-  arrives in PHASE-07.
-- **PHASE-03 is pure model plus its drawing, together.** The display is tested
-  pure, but splitting it from `arrange` and `render` would leave a phase whose
-  code has no caller. `wm-rendered-cells` changes here because `render` writes
-  it; its full use in `drag-start-site` waits for PHASE-06.
-- **PHASE-04 and PHASE-05 both need only PHASE-03.** They touch disjoint files
-  (`src/model/chrome.lisp`, `src/wm/wm.lisp` chrome vs `src/wm/seat.lisp`,
-  `src/wm/mode.lisp`, `src/model/switch.lisp`) and are parallel candidates.
-  Run serially by default.
+  name it. It also builds `make-pinned-wm`, the shared fixture every later
+  phase uses (STD-003).
+- **PHASE-03 is the pure display plus its drawing.** Splitting the model from
+  `arrange` and `render` would leave code with no caller. The zoom across tiers
+  is split out into PHASE-12, so PHASE-03 stays one unit: composition, render
+  operations, `shown-cells`, `showing-cell`.
+- **PHASE-12 before focus and chrome.** Focus filters a covered window out of a
+  zoom's subject, and chrome's shadows read each tier's own zoom.
+- **PHASE-05 before PHASE-04.** Chrome gives a tier the focus by the window that
+  has the keyboard, which is `keyboard-focus` (PHASE-05). Both phases edit
+  `src/wm/wm.lisp`, so they are not parallel. PHASE-05 also makes `send-focus`
+  tell river the keyboard focus; the design implies it and does not name it.
+- **PHASE-13, the switcher, follows focus** as its own unit: it touches
+  `src/model/switch.lisp` and the switcher's commit, and nothing else needs it
+  before PHASE-09.
 - **Focus before pointer.** A click on a pin must focus it in the pinned cell,
-  which needs `take-focus` to resolve its own cell (PHASE-05). The strip-press
-  rule for a covered window also needs PHASE-05's covered filter.
+  which needs `take-focus` to resolve its own cell, and the strip-press rule
+  needs the covered filter. The pointer also follows chrome, since
+  `swap-outlines` calls `drag-target`.
 - **Pointer before commands.** `write-float-box` changes in PHASE-06 for drags,
   and PHASE-07's key resize of a pin relies on it.
-- **PHASE-08 needs PHASE-05**, so that a restored pin leaves the keyboard in
-  the base by the focus filter alone; it is otherwise independent of PHASE-06
-  and PHASE-07 and can run beside them.
-- **PHASE-09 last.** The generated runs need pin steps, which need the
-  commands, and their invariants span every phase.
+- **Commands in three phases.** PHASE-07 is the audit of which cell each
+  command means; PHASE-10 adds the ways to reach a pin; PHASE-11 moves pins and
+  adds `pin` and `unpin` to the user's config.
+- **PHASE-08 needs only PHASE-05.** It follows the commands in the serial order
+  but can run beside PHASE-06 to PHASE-11.
+- **PHASE-09 last.** Its generated runs need pin steps, and its invariants span
+  every phase.
+
+Parallel candidates, run serially by default: PHASE-01 with PHASE-02; PHASE-08
+with any of PHASE-13, PHASE-04, PHASE-06, PHASE-07, PHASE-10, PHASE-11.
+
+### Interim states
+
+Each phase ends green, but some ends are not yet the design's picture. None is
+reachable by the user before PHASE-11 ships `pin`; through the REPL they are:
+
+- PHASE-01 to PHASE-04: floats above a maximised tile draw without shadows,
+  since `shadow-strips` casts none under a zoom in one plan.
+- PHASE-02 to PHASE-08: saving is sequence-only, so a pin is lost on restart.
+- PHASE-02 to PHASE-10: `focus-window` and `raise-or-run` refuse a window only
+  the pinned context holds.
+- PHASE-03 to PHASE-12: a window pinned and maximised in the base blanks the base.
+- PHASE-03 to PHASE-05: `send-focus` sends the base's focus to river.
+- PHASE-03 to PHASE-04: a pin is drawn but not raised above the base's floats,
+  and the base's chrome is drawn for a covered window.
+- PHASE-03 to PHASE-06: a drag can start on the tile beneath a pin.
 
 ## Notes
 
-- The commitment ledger (`commitment-ledger.toml`) was extracted before the
-  relock and refreshed after it; retired rows carry `intent` variances citing
-  `DEC-270`, `DEC-271` or `RV-123`.
+- The commitment ledger was extracted before the relock and refreshed after it;
+  retired rows carry `intent` variances citing `DEC-269`, `DEC-270`, `DEC-271`
+  or `RV-123`.
 - `RV-122` and `RV-123` have no routed findings: all were repaired in prose.
 - `IMP-122` has landed (`DEC-269`), so no entry criterion waits on it.
-- PHASE-07/VT-2 is waived until `/phase-plan` fixes the name and home of the
-  pure tier choice; PHASE-07/VA-2 checks the replacement meanwhile.
+- Plan review: `RV-124` (commitments) and `RV-125` (sequencing).
+- Names fixed at plan level, recorded as realisation variances: `wm-tiers`
+  reads the composed display (`wm-display` is the Wayland connection's reader);
+  `next-tier-window` in `src/model/tree.lisp` is the pure tier choice;
+  WM-level tier tests live in `t/tiers.lisp`, pure ones in `t/display.lisp`;
+  the shared fixture is `make-pinned-wm`.
+- Design sec-07 still calls the tier choice "the choice of group", stale after
+  `DEC-270`: fix at reconcile.
 - The governance edits of design sec-07 § Governance happen at reconcile, not
   in a phase.

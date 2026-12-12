@@ -18,11 +18,8 @@ collaborators = []
 targets      = []
 dependencies = []
 
-# One [[phase]] per ordered phase, in execution order — the authored array order
-# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
-# never reused once authored — edits append, they never renumber. Criterion ids
-# are local to their phase, bare, and equally immutable. Reference a criterion
-# from another phase phase-qualified (PHASE-03/EX-8).
+# One 
+
 
 [[phase]]
 id        = "PHASE-01"
@@ -41,10 +38,11 @@ exit_criteria = [
   { id = "EX-6", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
-  { id = "VT-1", expects = "pure show-zoom tests cover the three zoom kinds by layer", test_file = "t/plan.lisp", keywords = ["show-zoom", "maximised-float", "maximised-tile"], waived = false },
-  { id = "VT-2", expects = "a WM test shows a maximised tile leaving its floats drawn", test_file = "t/zoom.lisp", keywords = ["maximised-tile", "float"], waived = false },
+  { id = "VT-1", expects = "pure show-zoom tests cover the three zoom kinds by layer", test_file = "t/plan.lisp", keywords = ["show-zoom", "maximised-float-keeps"], waived = false },
+  { id = "VT-2", expects = "a WM test shows a maximised tile leaving its floats drawn", test_file = "t/zoom.lisp", keywords = ["leaves-its-floats"], waived = false },
   { id = "VA-1", expects = "`jj diff t/` read against EX-4: every changed assertion concerns a float under a maximised tile, and the phase notes list each." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+  { id = "VA-3", expects = "`just integration` is run in a fresh `nix develop` and ends green." },
 ]
 specs        = []
 requirements = []
@@ -66,6 +64,9 @@ exit_criteria = [
   { id = "EX-7", text = "Tests: a context switch, a tidy and a swap leave the pinned context where it is; a workspace list published with a pin in place has no entry for it; a pinned window that closes leaves the pinned cell and every seat's history; a pinned window is not an orphan and the `windows` query names its context's id; attaching or tiling a window in the pinned context is refused and changes nothing; switching to, swapping or closing it is refused and changes nothing." },
   { id = "EX-8", text = "The note in `src/packages.lisp` listing struct-layout changes gains this slice's line: a running image cannot be reloaded across it." },
   { id = "EX-9", text = "`just gate` is green with zero warnings." },
+  { id = "EX-10", text = "`focus-window` and `raise-or-run` refuse, with a message and no change, a window that only the pinned context holds (interim until PHASE-10 focuses it in place); no path reachable from the control socket raises an error on it." },
+  { id = "EX-11", text = "`t/fixtures/wm.lisp` gains one fixture, `make-pinned-wm`, for a test WM with a pinned window, used by this phase's tests and every later phase's (STD-003)." },
+  { id = "EX-12", text = "Every existing test this phase changes (e.g. the id-count tests at `t/cell.lisp:109-146` and `t/context.lisp:1803-1850`, which the pinned context's ids perturb) is listed in the phase notes with why; the phase decides, and notes, where the pinned context's ids are minted." },
 ]
 verification = [
   { id = "VT-1", expects = "storage, reader, check and refusal tests", test_file = "t/context.lisp", keywords = ["pinned-context", "all-contexts", "wm-overlays"], waived = false },
@@ -74,6 +75,8 @@ verification = [
   { id = "VA-3", expects = "`src/packages.lisp`'s struct-layout note is read and carries this slice's line (EX-8)." },
   { id = "VA-1", expects = "every `wm-contexts` read in `src/` is checked against the design's table and the phase notes list each read with the list it now takes." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+  { id = "VT-4", expects = "the shared pinned-WM fixture exists", test_file = "t/fixtures/wm.lisp", keywords = ["make-pinned-wm"], waived = false },
+  { id = "VA-4", expects = "the refusal of a pinned-only window by `focus-window` and `raise-or-run` is exercised, and the phase notes list every changed existing test and where the pinned context's ids are minted (EX-10, EX-12)." },
 ]
 specs        = []
 requirements = []
@@ -87,53 +90,53 @@ entrance_criteria = [
   { id = "EN-2", text = "PHASE-02/EX-1..EX-5 hold: the pinned context always exists, `all-contexts` and `cell-context` see it, and nothing can write a tile into it by accident." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`src/model/display.lisp` defines the tier (cell compared with EQ only, layer `:tiled` or `:floating`, plan, windows), `layer-plan` (tiled keeps tiles, containers and bars; floating keeps floats; the zoom kept only when its window is in the layer) and `compose-display` (tiers bottom to top, each plan less the windows a higher tier holds), and is in `orrery.asd`; a tier's plan is its cell's plan with entries taken away, so it still names its cell's tree, focus history and zoom." },
+  { id = "EX-1", text = "`src/model/display.lisp` defines the tier (cell compared with EQ only, layer `:tiled` or `:floating`, plan, windows), `layer-plan` (tiled keeps tiles, containers and bars; floating keeps floats; the zoom kept only when its window is in the layer) and `compose-display` (tiers bottom to top, each plan less the windows a higher tier holds), and is in `orrery.asd`, with `t/display.lisp` registered in its test system; a tier's plan is its cell's plan with entries taken away, so it still names its cell's tree, focus history and zoom." },
   { id = "EX-2", text = "Composition omits a window from a lower tier when a higher tier holds it, even when the higher tier's plan is empty; drops the bars whose subject is that window, so its own title bar goes and a tab bar it shares stays; and leaves tiers that share no window as they are. The omitted window's place in the lower layout stays empty and its neighbours do not move. The higher tier wins by holding the window, not by its plan: if one pin is maximised the others are hidden under it, and a base occurrence of one of them stays hidden too." },
   { id = "EX-3", text = "The display's render operations are pure: show each tier's windows, then hide every window of the given windows that no tier has; `render` passes the WM's windows and sends the answer." },
   { id = "EX-4", text = "A cell in the sequence gives two tiers, its tiles and its floats; a context outside the sequence gives its floats only; a single function answers a cell's tiers, and a single function answers the windows those tiers hold, which composition, the zoom and `showing-cell` all read." },
-  { id = "EX-5", text = "`shown-cells` answers the current context's cell then the pinned context's; `presented-cell` keeps meaning the current context's cell; `wm-display` composes the display from the cells' stored plans when read, and nothing stores it." },
-  { id = "EX-6", text = "`replan` passes `show-zoom` the windows its cell's tiers own, and `show-zoom` answers the ordinary layout when its subject is a window a higher tier owns or one no tier of its cell holds; a drag's fresh plan stays unzoomed." },
-  { id = "EX-7", text = "`arrange` replans each shown cell, then sends sizes and zoom requests for each tier of the display: a window pinned and still in the base gets one size proposal per pass, and the pinned occurrence decides its zoom; a zoom the client itself requested counts in both tiers, so it stays while that window is the most recent pin." },
+  { id = "EX-5", text = "`shown-cells` answers the current context's cell then the pinned context's; `presented-cell` keeps meaning the current context's cell; `wm-tiers` composes the display from the cells' stored plans when read, and nothing stores it." },
+  { id = "EX-7", text = "`arrange` replans each shown cell, then sends sizes and zoom requests for each tier of the display: a window pinned and still in the base gets one size proposal per pass." },
   { id = "EX-8", text = "`wm-rendered-cell` becomes `wm-rendered-cells`, the cells render drew; `drag-start-site` keeps today's behaviour against the current cell until PHASE-06." },
   { id = "EX-9", text = "`showing-cell` asks the shown cells top down which one holds a window (for the pinned cell, holding means floating in it) and never reads a plan." },
-  { id = "EX-10", text = "Pure tests: a plan split by layer; a window in both cells kept in the higher tier with its own title bar dropped and a shared tab bar kept; omission with the higher plan empty; tiers sharing nothing left alone; a zoom whose subject no tier of its cell holds, or a higher tier owns, shows the ordinary layout; a tier's plan shows a zoom only when it holds the zoom's subject." },
-  { id = "EX-11", text = "WM tests: a window pinned and still in the base gets one size proposal per pass; a window in no tier is hidden and one in any is not; a tile in the pinned cell is hidden and the pinned cell's stored plan has an entry for it; a pinned window stays drawn across a context switch; when the pinned cell's evaluation fails, a window pinned and still in the base is drawn in neither; when the base cell's evaluation fails the pins are still drawn; a window maximised in the base and also pinned leaves the base's ordinary layout drawn, is maximised again once unpinned, and its client is told once of each change; a maximised tile in the pinned cell leaves every pin drawn." },
+  { id = "EX-10", text = "Pure tests: a plan split by layer; a window in both cells kept in the higher tier with its own title bar dropped and a shared tab bar kept; omission with the higher plan empty; tiers sharing nothing left alone." },
+  { id = "EX-11", text = "WM tests: a window pinned and still in the base gets one size proposal per pass; a window in no tier is hidden and one in any is not; a tile in the pinned cell is hidden and the pinned cell's stored plan has an entry for it; a pinned window stays drawn across a context switch; when the pinned cell's evaluation fails, a window pinned and still in the base is drawn in neither; when the base cell's evaluation fails the pins are still drawn." },
   { id = "EX-12", text = "`plan-inputs` and evaluation are unchanged, and `~/.config/orrery/commands.lisp` still loads with its `plan-inputs` wrapper untouched." },
   { id = "EX-13", text = "`just gate` is green with zero warnings." },
+  { id = "EX-14", text = "A display of one cell renders what one plan rendered before the phase: the existing render and `wm-rendered-cell` tests (e.g. `t/cell.lisp:726-730`, `t/context.lisp:290-300`) change only to read `wm-rendered-cells`, and each change is listed in the phase notes." },
 ]
 verification = [
   { id = "VT-1", expects = "pure display tests: layer split, composition, render operations, ownership of the zoom", test_file = "t/display.lisp", keywords = ["layer-plan", "compose-display", "make-tier"], waived = false },
   { id = "VT-2", expects = "the display file exists with its three functions", test_file = "src/model/display.lisp", keywords = ["defstruct tier", "defun layer-plan", "defun compose-display"], patterns = ["^\\(defun compose-display"], waived = false },
-  { id = "VT-3", expects = "WM tests of drawing two cells", test_file = "t/zoom.lisp", keywords = ["pinned-context", "shown-cells"], waived = false },
-  { id = "VT-4", expects = "the WM draws the display", test_file = "src/wm/wm.lisp", keywords = ["wm-display", "wm-rendered-cells"], waived = false },
+  { id = "VT-3", expects = "WM tests of drawing two cells", test_file = "t/tiers.lisp", keywords = ["pinned-context", "shown-cells"], waived = false },
+  { id = "VT-4", expects = "the WM draws the display", test_file = "src/wm/wm.lisp", keywords = ["wm-tiers", "wm-rendered-cells"], waived = false },
   { id = "VA-1", expects = "`~/.config/orrery/commands.lisp` loads into a fresh image built from the phase's tree with no error, and `jj diff` shows it untouched." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+  { id = "VA-3", expects = "`grep -rn wm-tiers src/` shows no `setf` of it and no slot: the display is composed when read, never stored." },
+  { id = "VA-4", expects = "`just integration` is run in a fresh `nix develop` and ends green." },
+  { id = "VA-5", expects = "`jj diff t/` read against EX-14: each changed existing test differs only in reading `wm-rendered-cells`, and the phase notes list each." },
 ]
 specs        = []
 requirements = []
 
 [[phase]]
-id        = "PHASE-04"
-name      = "Chrome and stacking by tier"
-objective = "Build chrome and the raise order from the display (DEC-260): `raise-operations` splits into `stack-operations` (one tier's windows and chrome, by layer) and `outline-operations`; the display raises each tier's stack bottom to top, then the outlines once; `wm-desired-chrome` joins each tier's chrome with the focus, the selection and the swap drag given only where they belong; shadows read each tier's own zoom; a tier above one showing a fullscreen window draws no chrome."
+id        = "PHASE-12"
+name      = "Zoom across tiers"
+objective = "Resolve each cell's zoom for the windows its tiers own (DEC-271): `replan` passes `show-zoom` the windows its cell's tiers own; `show-zoom` answers the ordinary layout for a subject a higher tier owns or no tier of its cell holds; `layer-plan` keeps a zoom only in the layer holding its subject; the client is told the zoom it is drawn in."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-03/EX-1..EX-5 hold: the display exists, is composed from the stored plans, and each tier names its cell and layer." },
+  { id = "EN-1", text = "PHASE-01/EX-1..EX-3 and PHASE-03/EX-1, EX-4 and EX-7 hold: `show-zoom` hides by layer, and tiers, the windows they hold, and per-tier arrange exist." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`raise-operations` takes the display and answers each tier's `stack-operations`, bottom to top, then `outline-operations` once; a display of one cell raises what it raises today, and today's raise tests read unchanged once given one." },
-  { id = "EX-2", text = "The raise order puts every own float above every tile and bar, every pinned window above every own float, and the outlines above all." },
-  { id = "EX-3", text = "`wm-desired-chrome` joins each tier's chrome; a tier is given the focus only when it holds the focused window, and the selection and the swap drag only when it is the tiles tier of the cell they belong to; a cell's floats tier draws its floats' rings and shadows and nothing else, so no chrome key is emitted twice." },
-  { id = "EX-4", text = "Shadows read the zoom of the tier's own plan: the floats above a maximised tile keep their shadows, and the tiles beneath a maximised float keep theirs." },
-  { id = "EX-5", text = "A tier above one whose plan shows a fullscreen window draws no chrome: a fullscreen base window leaves no pin chrome on screen, and the pin's ring returns when the fullscreen ends." },
-  { id = "EX-6", text = "With a WM, a maximised base tile leaves the base's floats and the pin drawn, with their chrome." },
-  { id = "EX-7", text = "`just gate` is green with zero warnings." },
+  { id = "EX-1", text = "`replan` passes `show-zoom` the windows its cell's tiers own, and `show-zoom` answers the ordinary layout when its subject is a window a higher tier owns or one no tier of its cell holds; a drag's fresh plan stays unzoomed." },
+  { id = "EX-2", text = "The pinned occurrence decides a window's zoom: a window maximised in the base and pinned as an ordinary float is told it is no longer maximised, and told again when unpinned; a zoom the client itself requested counts in both tiers, so it stays while that window is the most recent pin." },
+  { id = "EX-3", text = "Pure tests: a zoom whose subject no tier of its cell holds, or a higher tier owns, shows the ordinary layout; a tier's plan shows a zoom only when it holds the zoom's subject." },
+  { id = "EX-4", text = "WM tests: a window maximised in the base and also pinned leaves the base's ordinary layout drawn, is maximised again once unpinned, and its client is told once of each change; a client-requested zoom on a pinned window stays while it is the most recent pin; a maximised tile in the pinned cell leaves every pin drawn." },
+  { id = "EX-5", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
-  { id = "VT-1", expects = "pure raise-order and chrome-per-tier tests", test_file = "t/chrome.lisp", keywords = ["stack-operations", "outline-operations", "raise-operations"], waived = false },
-  { id = "VT-2", expects = "the raise split exists", test_file = "src/model/chrome.lisp", keywords = ["defun stack-operations", "defun outline-operations"], waived = false },
-  { id = "VT-3", expects = "WM tests: fullscreen leaves no pin chrome; shadows above a maximised tile", test_file = "t/zoom.lisp", keywords = ["fullscreen", "pinned-context"], waived = false },
-  { id = "VA-1", expects = "`jj diff t/chrome.lisp` shows today's raise tests changed only to pass a one-cell display (EX-1)." },
-  { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+  { id = "VT-1", expects = "pure zoom-ownership tests", test_file = "t/display.lisp", keywords = ["show-zoom", "owned"], waived = false },
+  { id = "VT-2", expects = "WM zoom-across-tiers tests", test_file = "t/tiers.lisp", keywords = ["maximised-and-pinned"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green with zero warnings." },
+  { id = "VA-2", expects = "`just integration` is run in a fresh `nix develop` and ends green." },
 ]
 specs        = []
 requirements = []
@@ -151,17 +154,68 @@ exit_criteria = [
   { id = "EX-3", text = "`seat-focus-history` leaves out a covered window (held by a higher tier than its cell) and any window its cell holds but no tier of the cell draws; neither can become a cell's focus, its fallback after a departure, or its zoom's subject; the saved history is not filtered. Covered means held by a higher tier, by the same function composition reads, so focus and drawing cannot disagree." },
   { id = "EX-4", text = "`take-focus` and `user-focus` lose their cell argument and resolve it with `showing-cell`; a window no shown cell holds changes nothing; moving the keyboard to another cell ends the seat's gesture, a pending switch or a span being selected." },
   { id = "EX-5", text = "When a seat remembers nothing more in its active cell, `forget-occurrences` clears the slot and the keyboard returns to the base." },
-  { id = "EX-6", text = "`switch-window` starts from the occurrences whose cell is the one showing their window, both shown cells contributing and a window in both offered once, the present focus first; a candidate's cell is resolved by `showing-cell` at every read, `seat-history` raises the window there, `active-cell` answers it, and committing writes both; a candidate no shown cell holds raises nothing; `focus-last` takes the second of the same list; `swap-last` keeps reading one cell; in `src/model/switch.lisp` the candidate raised is the one its caller resolves." },
-  { id = "EX-7", text = "Tests: a focused pin keeps the keyboard across a context switch and an unfocused pin does not take it; pinning the focused window leaves the keyboard in the base; a tile restored into the pinned cell never becomes its focus, fallback or zoom subject, with or without a remembered history; a pin taking the keyboard while a span is being selected leaves that mode, the root keymap active; closing a focused pin focuses the next remembered pin, then the base; after the last remembered pin goes, pinning another does not move the keyboard; pinning the open window of a tab group opens its next most recent tab and the keyboard goes there; with the most recent tile pinned, a new window is placed beside the most recent tile that is not; after any step the primary seat's keyboard is on a window its tier's plan shows unless evaluating that tier failed; when the pinned cell's evaluation fails a window pinned and still in the base keeps the keyboard if it had it as a pin; a pin behind a fullscreen base window keeps the keyboard (DEC-259)." },
-  { id = "EX-8", text = "Switcher tests: it offers a window behind a tab or a zoom; a window pinned while it is the candidate has the keyboard as a pin, previewed and once chosen, and cancelling restores the earlier focus; it offers base and pinned windows once each, starting from the one before the focus." },
+  { id = "EX-7", text = "Tests: a focused pin keeps the keyboard across a context switch and an unfocused pin does not take it; pinning the focused window leaves the keyboard in the base; a tile restored into the pinned cell never becomes its focus, fallback or zoom subject, with or without a remembered history; a pin taking the keyboard while a span is being selected leaves that mode, the root keymap active; closing a focused pin focuses the next remembered pin, then the base; after the last remembered pin goes, pinning another does not move the keyboard; pinning the open window of a tab group opens its next most recent tab and the keyboard goes there; with the most recent tile pinned, a new window is placed beside the most recent tile that is not; after any step the primary seat's keyboard is on a window its tier's plan shows unless evaluating that tier failed; when the pinned cell's evaluation fails a window pinned and still in the base keeps the keyboard if it had it as a pin; a pin behind a fullscreen base window keeps the keyboard (DEC-259); a tab group remembering no other window opens its first tab, and shows an empty space when that one is covered; a new window opening while a pin has the keyboard takes the keyboard to the base." },
   { id = "EX-9", text = "`just gate` is green with zero warnings." },
+  { id = "EX-10", text = "`send-focus` sends each seat's `keyboard-focus`, so river's keyboard is on the pin when orrery's is; `render`'s focused window is the primary seat's `keyboard-focus`. A test reads the `focus_window` request sent when a pin takes the keyboard and when it gives it back." },
+  { id = "EX-11", text = "The `take-focus` and `user-focus` call sites in `t/` change only by the dropped cell argument; the phase notes list them." },
 ]
 verification = [
   { id = "VT-1", expects = "focus-across-tiers tests with a WM", test_file = "t/seat.lisp", keywords = ["active-cell", "keyboard-focus", "pinned-context"], waived = false },
   { id = "VT-2", expects = "the active cell and keyboard focus exist", test_file = "src/wm/seat.lisp", keywords = ["defun active-cell", "defun keyboard-focus"], waived = false },
-  { id = "VT-3", expects = "switcher tests over two cells", test_file = "t/commands.lisp", keywords = ["switch-window", "focus-last", "pinned-context"], waived = false },
   { id = "VA-1", expects = "every caller of `take-focus` and `user-focus` is read after the signature change; the phase notes list any whose meaning changed." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+  { id = "VT-4", expects = "river is sent the keyboard focus", test_file = "t/seat.lisp", keywords = ["send-focus", "keyboard-focus"], waived = false },
+  { id = "VA-3", expects = "`just integration` is run in a fresh `nix develop` and ends green." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-13"
+name      = "The switcher across tiers"
+objective = "Carry out the switcher half of DEC-264 over both shown cells: `switch-window` and `focus-last` range over the occurrences whose cell shows their window, the candidate resolved by `showing-cell` at every read."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03/EX-5 and PHASE-05/EX-1, EX-3 and EX-4 hold: `shown-cells`, the keyboard focus, the covered filter and focus resolution exist." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`switch-window` starts from the occurrences whose cell is the one showing their window, both shown cells contributing and a window in both offered once, the present focus first; a candidate's cell is resolved by `showing-cell` at every read, `seat-history` raises the window there, `active-cell` answers it, and committing writes both; a candidate no shown cell holds raises nothing; `focus-last` takes the second of the same list; `swap-last` keeps reading one cell; in `src/model/switch.lisp` the candidate raised is the one its caller resolves." },
+  { id = "EX-2", text = "Switcher tests: it offers a window behind a tab or a zoom; a window pinned while it is the candidate has the keyboard as a pin, previewed and once chosen, and cancelling restores the earlier focus; it offers base and pinned windows once each, starting from the one before the focus." },
+  { id = "EX-3", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "switcher tests over two cells", test_file = "t/commands.lisp", keywords = ["switch-window", "both-cells"], waived = false },
+  { id = "VT-2", expects = "the switcher raises the caller-resolved candidate", test_file = "src/model/switch.lisp", keywords = [], waived = true, waived_reason = "the caller-resolved candidate's name is fixed at /phase-plan; VA-1 reads the diff" },
+  { id = "VA-1", expects = "`jj diff src/model/switch.lisp` shows the candidate raised is the one its caller resolves." },
+  { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Chrome and stacking by tier"
+objective = "Build chrome and the raise order from the display (DEC-260): `raise-operations` splits into `stack-operations` (one tier's windows and chrome, by layer) and `outline-operations`; the display raises each tier's stack bottom to top, then the outlines once; `wm-desired-chrome` joins each tier's chrome with the focus, the selection and the swap drag given only where they belong; shadows read each tier's own zoom; a tier above one showing a fullscreen window draws no chrome."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-03/EX-1..EX-5 hold: the display exists, is composed from the stored plans, and each tier names its cell and layer." },
+  { id = "EN-2", text = "PHASE-05/EX-1 and EX-10 hold: `keyboard-focus` exists, so a tier is given the focus by the window that has the keyboard." },
+  { id = "EN-3", text = "PHASE-12/EX-1 holds: each tier's plan carries its own zoom, which shadows read." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`raise-operations` takes the display and answers each tier's `stack-operations`, bottom to top, then `outline-operations` once; a display of one cell raises what it raises today, and today's raise tests read unchanged once given one." },
+  { id = "EX-2", text = "The raise order puts every own float above every tile and bar, every pinned window above every own float, and the outlines above all." },
+  { id = "EX-3", text = "`wm-desired-chrome` joins each tier's chrome; a tier is given the focus only when it holds the focused window, and the selection and the swap drag only when it is the tiles tier of the cell they belong to; a cell's floats tier draws its floats' rings and shadows and nothing else, so no chrome key is emitted twice. `wm-desired-chrome`'s focused window is the primary seat's `keyboard-focus`. A window drawn by a higher tier gets no ring and no shadow from the lower tier." },
+  { id = "EX-4", text = "Shadows read the zoom of the tier's own plan: the floats above a maximised tile keep their shadows, and the tiles beneath a maximised float keep theirs." },
+  { id = "EX-5", text = "A tier above one whose plan shows a fullscreen window draws no chrome: a fullscreen base window leaves no pin chrome on screen, and the pin's ring returns when the fullscreen ends." },
+  { id = "EX-6", text = "With a WM, a maximised base tile leaves the base's floats and the pin drawn, with their chrome." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "pure raise-order and chrome-per-tier tests", test_file = "t/chrome.lisp", keywords = ["stack-operations", "outline-operations", "raise-operations"], waived = false },
+  { id = "VT-2", expects = "the raise split exists", test_file = "src/model/chrome.lisp", keywords = ["defun stack-operations", "defun outline-operations"], waived = false },
+  { id = "VT-3", expects = "WM tests: fullscreen leaves no pin chrome; shadows above a maximised tile", test_file = "t/tiers.lisp", keywords = ["pin-chrome", "fullscreen"], waived = false },
+  { id = "VA-1", expects = "`jj diff t/chrome.lisp` shows today's raise tests changed only to pass a one-cell display (EX-1)." },
+  { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+  { id = "VA-3", expects = "`just integration` is run in a fresh `nix develop` and ends green." },
 ]
 specs        = []
 requirements = []
@@ -173,6 +227,7 @@ objective = "Hit-test the display: `drag-start-site` looks through the tiers top
 entrance_criteria = [
   { id = "EN-1", text = "PHASE-03/EX-5 and EX-8 hold: `shown-cells` and `wm-rendered-cells` exist." },
   { id = "EN-2", text = "PHASE-05/EX-3 and EX-4 hold: covered windows are filtered and `take-focus` resolves its cell, so a click on a pin focuses it in the pinned cell." },
+  { id = "EN-3", text = "PHASE-04/EX-1 holds: `swap-outlines` in `src/model/chrome.lisp` calls `drag-target`, so the raise and chrome split is in place before `drag-target` changes." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`drag-start-site` hit-tests the tiers top down and answers the cell and plan of the tier hit; it answers NIL unless `wm-rendered-cells` equals `shown-cells` and the stored plan of each cell whose tiers it looks through, from the top down to the tier hit, is current." },
@@ -184,7 +239,7 @@ exit_criteria = [
   { id = "EX-7", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
-  { id = "VT-1", expects = "pure drag-target tests with higher tiers' hit rects", test_file = "t/drag.lisp", keywords = ["drag-target"], waived = false },
+  { id = "VT-1", expects = "pure drag-target tests with higher tiers' hit rects", test_file = "t/drag.lisp", keywords = ["drag-target", "higher-tier"], waived = false },
   { id = "VT-2", expects = "WM drag and press tests across tiers", test_file = "t/drag-session.lisp", keywords = ["drag-start-site", "pinned-context"], waived = false },
   { id = "VT-3", expects = "the drag site reads the rendered cells", test_file = "src/wm/drag.lisp", keywords = ["wm-rendered-cells", "shown-cells"], waived = false },
   { id = "VA-1", expects = "`just gate` is green with zero warnings." },
@@ -194,33 +249,67 @@ requirements = []
 
 [[phase]]
 id        = "PHASE-07"
-name      = "Commands with a pin focused; pin and unpin"
-objective = "Do CHR-032's audit (DEC-264, DEC-266, DEC-268): each command reads `focused-cell`, `showing-cell` or `presented-cell` by what it acts on; `focused-window` answers `keyboard-focus`; the stepping commands and `group` pass over covered windows; `focus-other-layer` cycles the display's tiers through a pure choice that replaces `other-layer-window`; the new `toggle-pinned-focus` ships unbound; `focus-window` and `raise-or-run` focus a shown window in place; the context-moving commands take the showing context as their source; `toggle-floating` unpins into the current context as a tile. Then `pin` and `unpin` in the user's config."
+name      = "The command audit: which cell each command means"
+objective = "Do CHR-032's audit (DEC-264): each command reads `focused-cell`, `showing-cell` or `presented-cell` by what it acts on; `focused-window` answers `keyboard-focus`; the stepping commands and `group` pass over covered windows; resizing a pin by key writes its box."
 entrance_criteria = [
   { id = "EN-1", text = "PHASE-05/EX-1, EX-3 and EX-4 hold: `keyboard-focus` exists, covered windows are filtered, and `take-focus` resolves its cell." },
   { id = "EN-2", text = "PHASE-06/EX-4 holds: `write-float-box` reads the inputs of the cell it edits, so resizing a pin by key writes the pinned cell." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`focused-cell` (the second value of `keyboard-focus`) is new and `focused-window` answers the first; each `presented-cell` read in `src/commands/` takes `focused-cell`, `showing-cell` or `presented-cell` by the design's rule (sec-05 § The rule), and the phase notes list every site with its choice." },
-  { id = "EX-2", text = "Run with a pin focused, `close-window`, `move`, `group`, `select-parent`, `start-span` and its family act on the pin or do nothing and leave the base alone; with a run of base tiles selected and then a pin focused, `close-window` closes the pin alone, and `span-forward`, `group-span` and `set-rule` change neither cell's tree nor the run." },
+  { id = "EX-2", text = "Run with a pin focused, `close-window`, `move`, `group`, `select-parent`, `start-span` and its family act on the pin or do nothing and leave the base alone; with a run of base tiles selected and then a pin focused, `close-window` closes the pin alone, and `span-forward`, `group-span` and `set-rule` change neither cell's tree nor the run. With a pin focused, `toggle-maximized`, `grow-left` and `focus-right` act on the pin through `showing-cell`; `set-rule :root` and `cycle-root-rule` act on the current context's layout, as the design's table (sec-05 § The rule) gives them." },
   { id = "EX-3", text = "`focus-left` and its family, `focus-next`, `focus-previous`, `focus-next-sibling` and `group` pass over a covered window; from the base, `focus-next`, `focus-left` and `focus-next-sibling` never move the keyboard to a pin." },
-  { id = "EX-4", text = "`focus-other-layer` goes round the display's tiers bottom to top (tiles, own floats, pins, back to tiles), skipping a tier that draws no window and a covered window, picking the tier's most recent window, else its first (tree order for tiles, the floating list otherwise); the choice is a pure function in `src/model/` that replaces `other-layer-window`." },
-  { id = "EX-5", text = "`toggle-pinned-focus` is new and ships unbound: from a pin to the base's focus, from the base to the most recent pin, else the first; nothing when there is nothing to go to; it reaches a pin the seat does not remember." },
-  { id = "EX-6", text = "`focus-window` and `raise-or-run` focus a shown window where it is, otherwise enter the context of the sequence that holds it as today, and are refused when only the pinned context holds it; `focus-window` on a pinned window leaves the current context current." },
-  { id = "EX-7", text = "With a pin focused, the move commands have the effects of the design's table (sec-05 § Moving a pinned window), next and previous counted from the current context; given arguments, `move-window`, `attach-window` and `detach-window` accept the pinned context, found by identity: a float moved in is pinned, a window moved out is unpinned, detaching from it unpins, with today's warning if no context then holds the window; a tile moved or attached in is refused and changes nothing." },
-  { id = "EX-8", text = "`toggle-floating` on a pin runs `move-to-context`, tiles the window if it floats in the current context, then focuses it; a refused move does nothing else; it has its effect whether the current context held the window as a tile, a float or not at all, and the window has the focus even when the base remembers another first; pressing again floats it and does not pin it." },
   { id = "EX-9", text = "Resizing a pinned window by key writes its box (the positive path CHR-032 found untested)." },
-  { id = "EX-10", text = "`pin` and `unpin` are added to `~/.config/orrery/commands.lisp` over `pinned-context`, `move-to-context`, `toggle-floating-in-context` and `float-focused-p`: `pin` floats a focused tile then moves it to the pinned context, leaving alone a tile whose box cannot be made; `unpin` moves it to the current context and says which outcome `move-to-context` took. Each `orrery::` reach is reported to the user as a gap; nothing else in the config changes, and no test reads it (STD-001)." },
   { id = "EX-11", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
-  { id = "VT-1", expects = "command tests with a pin focused", test_file = "t/commands.lisp", keywords = ["toggle-pinned-focus", "focus-other-layer", "pinned-context", "focused-cell"], waived = false },
-  { id = "VT-2", expects = "the pure choice among tiers replaces other-layer-window", test_file = "t/tree.lisp", keywords = ["focus-other-layer"], waived = true, waived_reason = "the pure function's name and home file are fixed at /phase-plan; VA-2 checks the replacement" },
-  { id = "VT-3", expects = "the commands read the keyboard focus", test_file = "src/commands/commands.lisp", keywords = ["defun focused-cell", "keyboard-focus", "toggle-pinned-focus"], waived = false },
+  { id = "VT-1", expects = "command tests with a pin focused", test_file = "t/commands.lisp", keywords = ["focused-cell", "pinned-context"], waived = false },
+  { id = "VT-3", expects = "the commands read the keyboard focus", test_file = "src/commands/commands.lisp", keywords = ["defun focused-cell", "keyboard-focus"], waived = false },
   { id = "VA-1", expects = "`grep -n presented-cell src/commands/` read against the phase notes' site list (EX-1)." },
-  { id = "VA-2", expects = "`grep -rn other-layer-window src/ t/` returns nothing, and the pure choice has tests in `t/`." },
-  { id = "VH-1", expects = "The user loads the config, pins a window, switches context, unpins it, and reads `unpin`'s report." },
   { id = "VA-3", expects = "`just gate` is green with zero warnings." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-10"
+name      = "Reaching the pinned tier"
+objective = "Carry out the reach half of DEC-264 and DEC-265: `focus-other-layer` cycles the display's tiers through the pure `next-tier-window`, which replaces `other-layer-window`; the new `toggle-pinned-focus` ships unbound; `focus-window` and `raise-or-run` focus a shown window in place."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07/EX-1 and PHASE-05/EX-3 hold: commands read `focused-window` and `focused-cell` from `keyboard-focus`, and covered windows are filtered." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`focus-other-layer` goes round the display's tiers bottom to top (tiles, own floats, pins, back to tiles), skipping a tier that draws no window and a covered window, picking the tier's most recent window, else its first (tree order for tiles, the floating list otherwise); the choice is the pure function `next-tier-window` in `src/model/tree.lisp`, which replaces `other-layer-window`." },
+  { id = "EX-2", text = "`toggle-pinned-focus` is new and ships unbound: from a pin to the base's focus, from the base to the most recent pin, else the first; nothing when there is nothing to go to; it reaches a pin the seat does not remember." },
+  { id = "EX-3", text = "`focus-window` and `raise-or-run` focus a shown window where it is, otherwise enter the context of the sequence that holds it as today, and are refused when only the pinned context holds it; `focus-window` on a pinned window leaves the current context current." },
+  { id = "EX-4", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "command tests reaching pins", test_file = "t/commands.lisp", keywords = ["toggle-pinned-focus", "focus-other-layer"], waived = false },
+  { id = "VT-2", expects = "pure tier-choice tests replace other-layer-window's", test_file = "t/neighbour.lisp", keywords = ["next-tier-window"], waived = false },
+  { id = "VA-1", expects = "`grep -rn other-layer-window src/ t/` returns nothing, and the pure choice has tests in `t/`." },
+  { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-11"
+name      = "Moving pins; pin and unpin"
+objective = "Carry out DEC-266 and DEC-268: the context-moving commands take the showing context as their source, `toggle-floating` unpins into the current context as a tile, and `move-window`, `attach-window` and `detach-window` accept the pinned context; then `pin` and `unpin` in the user's config."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-07/EX-1 and PHASE-10/EX-3 hold." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "With a pin focused, the move commands have the effects of the design's table (sec-05 § Moving a pinned window), next and previous counted from the current context; given arguments, `move-window`, `attach-window` and `detach-window` accept the pinned context, found by identity: a float moved in is pinned, a window moved out is unpinned, detaching from it unpins, with today's warning if no context then holds the window; a tile moved or attached in is refused and changes nothing." },
+  { id = "EX-2", text = "`toggle-floating` on a pin runs `move-to-context`, tiles the window if it floats in the current context, then focuses it; a refused move does nothing else; it has its effect whether the current context held the window as a tile, a float or not at all, and the window has the focus even when the base remembers another first; pressing again floats it and does not pin it." },
+  { id = "EX-3", text = "`pin` and `unpin` are added to `~/.config/orrery/commands.lisp` over `pinned-context`, `move-to-context`, `toggle-floating-in-context` and `float-focused-p`: `pin` moves a focused float to the pinned context, and floats a focused tile first, leaving alone a tile whose box cannot be made; `unpin` moves it to the current context and says which outcome `move-to-context` took. Each `orrery::` reach is reported to the user as a gap; nothing else in the config changes, and no test reads it (STD-001)." },
+  { id = "EX-4", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "move and toggle-floating tests with a pin", test_file = "t/commands.lisp", keywords = ["move-window", "toggle-floating", "unpins"], waived = false },
+  { id = "VH-1", expects = "The user loads the config, pins a tile and a float, switches context, unpins each, and reads `unpin`'s report." },
+  { id = "VA-1", expects = "`just gate` is green with zero warnings." },
 ]
 specs        = []
 requirements = []
@@ -231,7 +320,7 @@ name      = "Save and restore the pinned context"
 objective = "Carry out DEC-262: each saved context carries its role, the file keeps one list (the sequence then the overlays), the format becomes 3 with no migration, ordinals are checked among sequence contexts only, and the pure `partitioned-contexts` repairs a sound file that cannot be honoured as written. Restore fills the two gaps and reports tiles in the pinned context."
 entrance_criteria = [
   { id = "EN-1", text = "PHASE-02/EX-1 and EX-2 hold: the role exists and restore already makes an empty pinned context." },
-  { id = "EN-2", text = "PHASE-05/EX-3 holds: the base's focus history leaves out a pinned window, so restore needs no focus rule of its own." },
+  { id = "EN-2", text = "PHASE-05/EX-1 and EX-3 hold: the base's focus history leaves out a pinned window and the keyboard falls back to the base, so restore needs no focus rule of its own." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`state-snapshot` writes every context, the sequence first then the overlays, each with its role; a context without a role is read as `:sequence`, the only field a saved context may leave out." },
@@ -240,14 +329,15 @@ exit_criteria = [
   { id = "EX-4", text = "`partitioned-contexts` in `src/model/restart-state.lisp` answers (values sequence overlays notes): the first of role `:pinned` is the one overlay kept; a later one, or one of an unknown role, joins the end of the sequence with a fresh ordinal; a note names each by id; the current context is the first of the sequence." },
   { id = "EX-5", text = "While building, a file with no sequence context gets a blank one and a file with no pinned context an empty one; tiles in the pinned context are reported by name and stay there, hidden." },
   { id = "EX-6", text = "Pure tests: a role survives being written and read, and one left out reads as `:sequence`; two pinned contexts and an unknown role are repaired with a note each; an overlay's ordinal may repeat a sequence ordinal and two sequence contexts' may not." },
-  { id = "EX-7", text = "WM tests: a pinned window is pinned after a restore, in its box; the keyboard starts in the base, even when the saved focus was a pin or a window also pinned; a file with only a pinned context restores to a blank current context; a format 2 file is reported and starts fresh; a format 3 file whose pinned context holds a tile restores with a report naming it, the tile stays hidden in the pinned cell, and `move-window` given it and both contexts brings it back drawn." },
+  { id = "EX-7", text = "WM tests: a pinned window is pinned after a restore, in its box; the keyboard starts in the base, even when the saved focus was a pin or a window also pinned; a file with only a pinned context restores to a blank current context; a format 2 file is reported and starts fresh; a format 3 file whose pinned context holds a tile restores with a report naming it, the tile stays hidden in the pinned cell, and `move-window` given it and both contexts brings it back drawn; a file repaired by `partitioned-contexts` restores with each note reported, and each demoted context keeps its windows." },
   { id = "EX-8", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
   { id = "VT-1", expects = "pure format and repair tests", test_file = "t/restart-state.lisp", keywords = ["partitioned-contexts", ":role"], waived = false },
   { id = "VT-2", expects = "the repair and the format", test_file = "src/model/restart-state.lisp", keywords = ["defun partitioned-contexts", "+restart-state-format+ 3"], waived = false },
-  { id = "VT-3", expects = "WM restore tests", test_file = "t/restore.lisp", keywords = ["pinned-context"], waived = false },
+  { id = "VT-3", expects = "WM restore tests", test_file = "t/restore.lisp", keywords = ["partitioned-contexts"], waived = false },
   { id = "VA-1", expects = "`just gate` is green with zero warnings." },
+  { id = "VA-2", expects = "`just integration` is run in a fresh `nix develop` and ends green." },
 ]
 specs        = []
 requirements = []
@@ -257,7 +347,7 @@ id        = "PHASE-09"
 name      = "Generated runs, the headless run, and the gates"
 objective = "Reach further than the per-section tests: generated runs that float, pin and unpin and check the design's six invariants; one headless run against a real river proving river accepts what two cells' tiers send; REQ-023's switch bound checked as today; and the slice ending on POL-001 and POL-002."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-02 to PHASE-08 have concluded, each green." },
+  { id = "EN-1", text = "Every other phase of the plan has concluded, each green." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`t/properties.lisp` gains steps that float, pin and unpin a window, so a generated run has floats (closing CHR-032's gap)." },
@@ -267,7 +357,7 @@ exit_criteria = [
   { id = "EX-5", text = "`just lint` compiles from scratch with zero warnings (POL-001), the unit and integration suites pass, and `just perturb` ends green (POL-002)." },
 ]
 verification = [
-  { id = "VT-1", expects = "generated runs with pin steps and the new invariants", test_file = "t/properties.lisp", keywords = ["pinned-context", "pin"], waived = false },
+  { id = "VT-1", expects = "generated runs with pin steps and the new invariants", test_file = "t/properties.lisp", keywords = ["pinned-context", "pin-step"], waived = false },
   { id = "VT-2", expects = "the headless pin run", test_file = "t/context-headless.lisp", keywords = ["pinned-context"], waived = false },
   { id = "VA-1", expects = "`just gate`, `just integration` and `just perturb` are run in a fresh `nix develop` and end green." },
   { id = "VA-2", expects = "the REQ-023 switch-timing test in `t/context-headless.lisp` runs with a window pinned and reports its 95th percentile under 50 ms (EX-4)." },

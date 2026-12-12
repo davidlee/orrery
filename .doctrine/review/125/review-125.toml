@@ -1,0 +1,334 @@
+id    = 125
+slug  = "sl-029-plan-review-sequencing"
+title = "SL-029 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "PHASE-03's wm-display collides with the existing exported Wayland display reader"
+detail = """
+Evidence:
+- `wm-display` already exists: src/wm/wm.lisp:98 `(display :initarg :display :reader wm-display)` is the Wayland display (wl_display) of the WM, exported at src/packages.lisp:267, and read by the session loop at src/session/session.lisp:117 (`wl-display-dispatch`), :128 (`wl-display-disconnect`) and :161 (`wl-display-flush`).
+- PHASE-03/EX-5 requires "`wm-display` composes the display from the cells' stored plans when read" (design sec-03 § From one plan to a stack of tiers uses the same name; ledger C-rows quote it).
+- PHASE-03/VT-4 keywords `["wm-display", "wm-rendered-cells"]` against src/wm/wm.lisp: `wm-display` matches today's tree (line 98), so half the VT is satisfied before the phase starts.
+
+Why it matters: a `defun wm-display` replaces the slot reader's generic function. The session loop would then dispatch a list of tiers as a wl_display, and the redefinition warns (POL-001 lint fails). PHASE-03 cannot meet EX-5 as worded without either breaking the session or renaming an exported reader the plan never mentions.
+
+Proposed fix: pick a name that is free (checked: `tier`, `layer-plan`, `compose-display`, `shown-cells` and every other new name in the plan are unused; only `wm-display` collides), e.g. `wm-tiers` or `shown-display`, and record it as a naming variance against the locked design (the design's prose name is the only change). Change PHASE-03/EX-5 and VT-4 to the new name, with a `defun <name>` keyword so the VT cannot pass vacuously. If the user prefers to keep `wm-display` for the tiers, PHASE-03 must instead gain an explicit criterion renaming the Wayland reader (wm.lisp:98, packages.lisp:267, session.lisp:117/128/161) and its export.
+"""
+disposition = "fix-now"
+route = "review"
+response = "As RV-124 F-1: wm-tiers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "As RV-124 F-1: wm-tiers."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "PHASE-04 needs PHASE-05's keyboard focus: the parallel claim is false and C-298 lacks its need"
+detail = """
+Evidence:
+- Today chrome and the raise order read the base cell's focus: src/wm/wm.lisp:649-652 (`wm-desired-chrome`: `(seat-focus seat cell)` with `cell` = `presented-cell`, and `outlined-items` from that focus) and src/wm/wm.lisp:671-673,679 (`render` passes `(seat-focus (primary-seat wm) cell)` as `focused` to `raise-operations`).
+- PHASE-04/EX-3 (ledger C-298): "a tier is given the focus only when it holds the focused window, and the selection and the swap drag only when it is the tiles tier of the cell they belong to". "The focused window" with a pin focused is the keyboard focus, which only exists after PHASE-05/EX-1 (`active-cell`, `keyboard-focus`). The selection "belongs to the focus it was made under" (design sec-05 § The rule), i.e. to the focused cell, also a PHASE-05/PHASE-07 notion.
+- C-298 has `needs = []`; no PHASE-04 entry criterion names PHASE-05.
+- plan.md § Sequencing claims "PHASE-04 and PHASE-05 both need only PHASE-03. They touch disjoint files ... parallel candidates".
+
+Why it matters: built before PHASE-05, PHASE-04 can only hand the tiers the base's `seat-focus`. A focused pin then never gets its focused ring and is never treated as focused in the raise, and EX-3's rule cannot be tested for the case it exists for (focus in the pinned tier). PHASE-05 would then have to edit `wm-desired-chrome`/`render` in src/wm/wm.lisp, the file PHASE-04 owns, so the "disjoint files" claim fails too. Run in parallel, the two phases conflict in wm.lisp.
+
+Proposed fix: run PHASE-05 before PHASE-04 (PHASE-05 needs only PHASE-03; PHASE-04 then gains EN "PHASE-05/EX-1 holds: `keyboard-focus` answers the window and cell") and have PHASE-04/EX-3 say the focus handed to tiers is the first value of `keyboard-focus` for the primary seat, the selection that of the cell `keyboard-focus` answers. Record the need on C-298 (and C-307 for the selection) pointing at the `active-cell`/`keyboard-focus` rows (C-117, C-336). Drop the PHASE-04 ∥ PHASE-05 claim from plan.md.
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-05 now precedes PHASE-04; PHASE-04/EN-2 gates on PHASE-05/EX-1, EX-10; C-298, C-307 need C-120."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-05 now precedes PHASE-04; PHASE-04/EN-2 gates on PHASE-05/EX-1, EX-10; C-298, C-307 need C-120."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "No phase makes send-focus send the keyboard focus: river keeps focusing the base after PHASE-05"
+detail = """
+Evidence:
+- src/wm/seat.lisp:239-256 `send-focus` is what tells river where the keyboard goes: `(let ((cell (presented-cell wm))) ... (seat-focus seat cell) ... river-seat-v1-focus-window`.
+- Neither design.md, plan.toml nor commitment-ledger.toml mentions `send-focus` (grep: 0 hits in all three). PHASE-05's EX-1..EX-8 define `active-cell` and `keyboard-focus` and change `take-focus`, `seat-focus-history`, `enter-context` and the switcher, but no criterion makes `send-focus` send `keyboard-focus`.
+- PHASE-05/EX-7's tests are phrased as "keeps the keyboard", "the keyboard goes there", which a test can satisfy by reading `keyboard-focus` alone.
+- The only river-level check is PHASE-09/EX-3 (headless: "typed text reaches its client"), eight phases later.
+
+Why it matters: after PHASE-05 as written, orrery's own account says the pin has the keyboard while river is told to focus the base window: keys go to the wrong client. Every PHASE-05..08 test that reads `keyboard-focus` passes, so the defect surfaces only in PHASE-09's headless run, with the whole slice in the diff. This is an unclaimed implicit commitment (the `commitments` reviewer's class) but it is also a sequencing defect: the phase that owns seat.lisp ends without the one change that makes its behaviour real.
+
+Proposed fix: add to PHASE-05 an exit criterion "`send-focus` sends each seat's `keyboard-focus` window (its first value), so river focuses a focused pin" and a WM test in t/seat.lisp asserting the `focus_window` request names the pin after a click on it and after a context switch with a focused pin (request recorders exist: `requests-sent`, t/context.lisp:32-36). Raise the matching implicit commitment for the ledger. The same read applies to `render`'s `focused` (src/wm/wm.lisp:673), which the PHASE-04 ordering finding on this ledger covers.
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-05/EX-10: send-focus and render's focused window read keyboard-focus, with a focus_window request test (VT-4); implicit row C-371."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-05/EX-10: send-focus and render's focused window read keyboard-focus, with a focus_window request test (VT-4); implicit row C-371."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "Existing assertions PHASE-02, PHASE-03 and PHASE-05 must rewrite are not bounded by any criterion"
+detail = """
+Evidence (assertions that must change, with no criterion bounding the change; only PHASE-01 has one, EX-4 + VA-1):
+- PHASE-02 (the pinned context is made at construction, EX-2, so two more ids are minted for its id and its cell's root, DEC-085):
+  - t/cell.lisp:109-115 `the-default-context-and-cell-use-the-wms-minter`: "construction took exactly two ids from the WM's minter", `(is (= 3 (funcall minter)))`.
+  - t/cell.lisp:117-125: window id `3`, tree ids `'(4 a (5 b c))`.
+  - t/cell.lisp:135-146: a scripted generator of exactly `"w" "x" "y" "y" "z"`; two more construction draws exhaust or reorder it.
+  - t/context.lisp:1803-1834 and 1836-1850: "Building the WM draws 10 ids ... the 11th call is the grouping's" with `signalling-minter ... :on 11`.
+  - Every `make-test-wm` shares one counting minter (t/fixtures/wm.lisp:108-166), so any id literal after construction shifts.
+- PHASE-03 (`wm-rendered-cell` becomes `wm-rendered-cells`, EX-8): t/cell.lisp:726-730 and t/context.lisp:290-300 assert `wm-rendered-cell`; the old name is exported (src/packages.lisp:262).
+- PHASE-03 has no one-cell parity criterion for `render`/`arrange` (PHASE-04/EX-1 has one for the raise), so existing exact render-sequence assertions may be reordered without anything saying they must not be.
+- PHASE-05 (`take-focus`/`user-focus` lose the cell argument, EX-4): t/span-commands.lisp (2 calls), t/context.lisp (3), t/seat.lisp (1), t/commands.lisp (1).
+
+Why it matters: "each phase ends green" is met by rewriting tests, and nothing tells the executor which rewrites are expected and which would hide a regression. For PHASE-02 the order of draws is itself a decision (are the pinned context's ids drawn before or after `tidy-contexts` adds the trailing context?), and it is visible in DEC-085's tests.
+
+Proposed fix: give PHASE-02 an exit criterion fixing where the pinned context's two ids are drawn (e.g. "after the first context's and before the trailing context's") and an EX/VA like PHASE-01/EX-4: "the existing assertions counting construction's ids (t/cell.lisp:109-146, t/context.lisp:1803-1850) are rewritten to the new count, each named in the phase notes; no other assertion changes". Give PHASE-03 the same for the `wm-rendered-cell` tests plus a parity criterion ("a display of one cell renders and arranges what today's plan does; today's render and arrange tests read unchanged"), and PHASE-05 a VA listing the test call sites changed for the signature.
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-02/EX-12, PHASE-03/EX-14, PHASE-05/EX-11 bound and list each phase's rewrites of existing tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-02/EX-12, PHASE-03/EX-14, PHASE-05/EX-11 bound and list each phase's rewrites of existing tests."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "Entry criteria gaps: PHASE-06 needs PHASE-04; PHASE-08 needs PHASE-05/EX-1; PHASE-09 omits PHASE-01"
+detail = """
+Evidence:
+- PHASE-06 needs PHASE-04, which its entry criteria do not name. `swap-outlines` (src/model/chrome.lisp:924-933) calls `drag-target`; PHASE-06/EX-3 changes what `drag-target` is given ("the rects the higher tiers' windows are hit in"), so PHASE-06 edits chrome.lisp's swap outline too, which PHASE-04 rewrites per tier (EX-3: "the swap drag only when it is the tiles tier of the cell they belong to"). PHASE-06/EX-6's "outlines no target" reads that per-tier chrome. PHASE-06's EN cites only PHASE-03 and PHASE-05; with plan.md's PHASE-04 ∥ PHASE-05 path, PHASE-06 could start before PHASE-04 lands and both would edit chrome.lisp and wm.lisp.
+- PHASE-08/EN-2 cites only PHASE-05/EX-3 (the covered filter), but PHASE-08/EX-7 asserts "the keyboard starts in the base, even when the saved focus was a pin", which reads `active-cell`/`keyboard-focus` (PHASE-05/EX-1). Its "brings it back drawn" and "in its box" also read the display (PHASE-03), covered only transitively.
+- PHASE-09/EN-1: "PHASE-02 to PHASE-08 have concluded" omits PHASE-01, whose DEC-271 rule EX-2's third invariant checks ("a maximised tile never hides a window of a higher tier").
+
+Why it matters: entry criteria are what /dispatch and a parallel schedule rely on; each gap above lets a phase start against code it needs and does not have.
+
+Proposed fix: PHASE-06 EN-3 "PHASE-04/EX-3 holds: the swap drag's outlines are drawn by the tiles tier of its cell", and list src/model/chrome.lisp among PHASE-06's touched files; PHASE-08/EN-2 cite PHASE-05/EX-1 as well as EX-3; PHASE-09/EN-1 read "PHASE-01 to PHASE-08". Record the matching `needs` on the ledger rows for drag-target (PHASE-06/EX-3) → C-298/C-307.
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-06/EN-3 on PHASE-04/EX-1; PHASE-08/EN-2 cites PHASE-05/EX-1 and EX-3; PHASE-09/EN-1 covers every phase."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-06/EN-3 on PHASE-04/EX-1; PHASE-08/EN-2 cites PHASE-05/EX-1 and EX-3; PHASE-09/EN-1 covers every phase."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "major"
+title = "PHASE-07 (and PHASE-03) too large for one TDD unit: proposed splits"
+detail = """
+Evidence:
+- PHASE-07 carries 11 exit criteria spanning four separable jobs: (a) the CHR-032 audit of the 17 `presented-cell` reads in src/commands/commands.lisp (grep count) plus `focused-cell`/`focused-window` (EX-1, EX-2), the stepping commands passing over covered windows (EX-3) and key resize (EX-9); (b) reaching pins: the pure tier choice replacing `other-layer-window` (src/model/tree.lisp:868, tests in t/neighbour.lisp:165-185), `toggle-pinned-focus`, `focus-window`/`raise-or-run` (EX-4..EX-6); (c) moving pins: the six-row table of sec-05 § Moving a pinned window and `toggle-floating` (EX-7, EX-8); (d) `pin`/`unpin` in the user's config with a VH (EX-10). Each is a red/green/refactor cycle of its own; a failure in (c) holds (a) hostage.
+- PHASE-03 carries 13 exit criteria: a new model file with five definitions, `shown-cells`, the cell-tiers function, `showing-cell`, `show-zoom` ownership in plan.lisp and `replan` in cell.lisp, per-tier `arrange` with sizes and zoom requests, `render`, the `wm-rendered-cells` rename, 6 pure and 8 WM test cases. plan.md argues only against splitting the pure display from its drawing; the zoom-ownership work (EX-6, EX-7's zoom-request half, EX-10's last two cases, EX-11's two maximise cases) is a separable concern with its own tests (ledger C-295 already isolates it with `needs = ["C-292"]`).
+- PHASE-05 (8 EX) similarly bundles the switcher across cells (EX-6, EX-8, src/model/switch.lisp, src/wm/mode.lisp) with the focus core.
+
+Why it matters: a phase is one TDD unit and one commit with `just gate` green. Units this large raise the chance a phase stalls half-done and make the audit's phase-to-criterion mapping coarse.
+
+Proposed fix (append phases; never renumber):
+- PHASE-07 keeps (a): EX-1, EX-2, EX-3, EX-9. New PHASE-10 "Reaching pins": EX-4, EX-5, EX-6 (needs PHASE-07). New PHASE-11 "Moving pins; pin and unpin": EX-7, EX-8, EX-10, VH-1 (needs PHASE-07; serial with PHASE-10 since both edit commands.lisp). PHASE-09 then needs PHASE-11.
+- PHASE-03 keeps the display drawn without zoom ownership (EX-1..EX-5, EX-8, EX-9, EX-12, EX-10's first four cases, EX-11's first five cases). New phase "Zoom across tiers" takes EX-6, EX-7's zoom-request clause and the zoom test cases, ordered after PHASE-03 and before PHASE-04 (whose EX-4 shadows-by-tier-zoom fits it too).
+- Optional: split PHASE-05's switcher (EX-6, EX-8) into its own phase after the focus core.
+"""
+disposition = "fix-now"
+route = "review"
+response = "Split: zoom across tiers to PHASE-12; switcher to PHASE-13; PHASE-07 into PHASE-07 (audit), PHASE-10 (reach), PHASE-11 (moves, pin/unpin)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Split: zoom across tiers to PHASE-12; switcher to PHASE-13; PHASE-07 into PHASE-07 (audit), PHASE-10 (reach), PHASE-11 (moves, pin/unpin)."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "Verification rows: unregistered t/display.lisp, keywords already satisfied, wrong homes, no pinned fixture"
+detail = """
+Evidence:
+- PHASE-03/VT-1 `t/display.lisp` is a new test file; the test system lists its files explicitly (orrery.asd:91-178, `(:file "zoom")` etc.) and PHASE-03/EX-1 only requires `src/model/display.lisp` "is in orrery.asd". An unregistered t/display.lisp passes VT-1's keyword check while its tests never run.
+- Keywords already satisfied by today's tree (checked with a scan of each test_file): PHASE-01/VT-2 (`maximised-tile`, `float` in t/zoom.lisp, e.g. t/zoom.lisp:698); PHASE-06/VT-1 (`drag-target` in t/drag.lisp); PHASE-03/VT-4 (`wm-display`, src/wm/wm.lisp:98, see the naming finding); PHASE-01/VT-1 (`show-zoom`, `maximised-tile` in t/plan.lisp). PHASE-04/VT-3 (`fullscreen`, `pinned-context` in t/zoom.lisp) is satisfied as soon as PHASE-03/VT-3 adds `pinned-context` to the same file. PHASE-08/VT-3 (`pinned-context` in t/restore.lisp) is satisfied by any PHASE-02 restore test placed there (EX-2's "restore makes an empty one").
+- PHASE-07/VT-2 names t/tree.lisp, but `other-layer-window`'s tests live in t/neighbour.lisp:165-185; VA-2's grep will force their removal there.
+- Homes: t/zoom.lisp is suite `zoom-client-state` (what river is told of a zoom). PHASE-03/VT-3 (sizes once, hiding, context switch) and PHASE-04/VT-3 (chrome under fullscreen, shadows) are not zoom-client tests; WM-level chrome is tested in t/chrome-applier.lisp, with the `wm-desired-chrome` harness at t/fixtures/wm.lisp:451-456.
+- Fixtures: `make-test-wm` (t/fixtures/wm.lisp:108-166) can seed the current context and further sequence contexts but not the pinned context. PHASE-02, 03, 05, 06, 07, 08 and 09 tests all need "a WM with these windows pinned (and some also in the base)" and, for EX-11/EX-7, "a tile in the pinned cell" that the PHASE-02 refusals forbid writing through the operations. STD-003 wants one helper per idea in t/fixtures/.
+
+Why it matters: a VT whose keywords pre-exist proves nothing about the phase; an unregistered test file proves nothing at all; and without a shared fixture each phase will hand-roll pinning, against STD-003.
+
+Proposed fix: PHASE-03/EX-1 add "and t/display.lisp is in orrery.asd's orrery/tests system"; give each VT at least one keyword the phase introduces (e.g. PHASE-01/VT-2 the new test's name such as `maximised-tile-leaves-its-floats`, PHASE-06/VT-1 the new hit-rect argument name, PHASE-04/VT-3 `pin-chrome` or similar, PHASE-08/VT-3 `partitioned` or `format 2`); point PHASE-07/VT-2 at t/neighbour.lisp; move PHASE-03/VT-3 to a WM display file (t/display.lisp can hold both pure and WM tests, or t/context.lisp) and PHASE-04/VT-3 to t/chrome-applier.lisp; add to PHASE-02 an exit criterion for a fixture, e.g. `make-test-wm :pinned` (floats seeded into `pinned-context`, and an escape hatch for a pinned tile), used by every later phase.
+"""
+disposition = "fix-now"
+route = "review"
+response = "t/display.lisp registration in PHASE-03/EX-1; t/tiers.lisp for WM tier tests; make-pinned-wm fixture (PHASE-02/EX-11); PHASE-10/VT-2 on t/neighbour.lisp; keywords checked absent."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "t/display.lisp registration in PHASE-03/EX-1; t/tiers.lisp for WM tier tests; make-pinned-wm fixture (PHASE-02/EX-11); PHASE-10/VT-2 on t/neighbour.lisp; keywords checked absent."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Integration suite first runs in PHASE-09 though PHASE-01/03/04/05/08 change what river receives"
+detail = """
+Evidence:
+- justfile:44-47: `gate: test lint`; "`integration` needs river, so it stays outside". The integration system (orrery.asd:180-200) holds zoom-headless, chrome-headless, context-headless, restart-headless, drag-headless and pointer-headless.
+- Phases change what river receives long before PHASE-09: PHASE-01 the zoom (t/zoom-headless.lisp:83 "a float made fullscreen and back returns to its box"); PHASE-03 render and arrange for every pass (context-headless's switch timing and show/hide, t/context-headless.lisp:100-240); PHASE-04 the raise order and chrome (chrome-headless ordering checks, t/chrome-headless.lisp:469-623); PHASE-05 focus (t/context-headless.lisp:123 "empty context takes the keyboard"); PHASE-08 the saved format (restart-headless).
+- The first `just integration` run in the plan is PHASE-09/VA-1.
+
+Why it matters: a river-level regression introduced in PHASE-01 or PHASE-03 is found only at PHASE-09, with eight phases in the diff, and PHASE-09 is then a debugging phase rather than a verification one.
+
+Proposed fix: add a VA "`just integration` ends green in a fresh `nix develop`" to PHASE-01, PHASE-03, PHASE-04, PHASE-05 and PHASE-08 (the phases that change what river is sent or what restart reads). Where a jail lacks river, the phase notes say so and the user runs it.
+"""
+disposition = "fix-now"
+route = "review"
+response = "just integration VA added to PHASE-01, 03, 12, 05, 04, 08."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "just integration VA added to PHASE-01, 03, 12, 05, 04, 08."
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "Interim states after PHASE-02 and PHASE-03 are unstated; focus-window errors on a pinned-only window until PHASE-07"
+detail = """
+Evidence:
+- Between PHASE-03 and PHASE-04/05/06 a pin is shown but everything else still reads the base:
+  - raise: `render` still raises from the base plan (src/wm/wm.lisp:679 `raise-operations plan desired focused`), so a pin is never `:top`-ed and may stack under base tiles;
+  - chrome: `wm-desired-chrome` reads the base cell's stored plan (wm.lisp:649-656), which keeps the covered window's visible entry (omission happens only in composition), so its ring, shadow and title are drawn at the empty place it left;
+  - pointer: `drag-start-site` hit-tests only the base plan (src/wm/drag.lisp:55-67), so a press on a pin can start a drag of the tile beneath, or of the covered window's base occurrence;
+  - focus: PHASE-03/EX-9 makes `showing-cell` answer the pinned cell top down, so a click on a pin (`click-focus`, src/wm/seat.lisp:117-122) writes the pinned cell's history while `send-focus` (seat.lisp:239-256) still sends the base focus.
+- Between PHASE-02 and PHASE-07: PHASE-02/EX-3 widens `window-contexts` to every context. `focus-window` (src/commands/commands.lisp:764-778) takes `(first (window-contexts ...))`; for a window only the pinned context holds that is the pinned context, and `switch-to-context` then fails PHASE-02's `check-sequence-member` with an error, not the "in no context" refusal of today. `raise-or-run` (commands.lisp:790-796) goes through `focus-window`. Both are reachable from the control socket, and the `windows` query names the pinned context's id from PHASE-02 (EX-7). The refusal ("refused when only the pinned context holds it") arrives only with PHASE-07/EX-6.
+- plan.md records exactly one interim state (PHASE-01's missing shadows).
+
+Why it matters: none of these breaks a test, and pinning is REPL-only until PHASE-07, but the project explicitly encourages prototyping commands in the user's config (`pin` could appear there early). An executor or user meeting these states cannot tell an expected interim from a regression.
+
+Proposed fix: move the `focus-window`/`raise-or-run` refusal into PHASE-02 (it is caused by PHASE-02's widening; PHASE-02/EX-6 already covers "the commands in front" of the sequence operations), leaving PHASE-07/EX-6 the "focus a shown window in place" half. In plan.md § Sequencing, list the PHASE-03 interim states above with the phase that ends each (PHASE-04 raise and chrome, PHASE-05 focus and send, PHASE-06 pointer), as was done for PHASE-01.
+"""
+disposition = "fix-now"
+route = "review"
+response = "plan.md gains an Interim states section; focus-window/raise-or-run refusal of a pinned-only window moved into PHASE-02/EX-10."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "plan.md gains an Interim states section; focus-window/raise-or-run refusal of a pinned-only window moved into PHASE-02/EX-10."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "nit"
+title = "Missed parallel candidates: PHASE-01 with PHASE-02; PHASE-06 with PHASE-07 once write-float-box moves"
+detail = """
+Evidence:
+- PHASE-02 has no need on PHASE-01: its entry criterion is only "`just gate` is green"; no ledger row satisfied in PHASE-02 has a `needs` entry; files are disjoint (PHASE-01: src/model/plan.lisp, t/plan.lisp, t/zoom.lisp; PHASE-02: src/wm/context.lisp, src/wm/wm.lisp's slot, src/wm/restore.lisp, src/commands/commands.lisp, src/packages.lisp, t/context.lisp, t/cell.lisp). plan.md's diagram and prose put them in series ("PHASE-01 first, alone") for diff readability, not dependency.
+- PHASE-07 depends on PHASE-06 only through `write-float-box` (PHASE-07/EN-2, ledger C-337 → C-89). That change is one call: src/wm/wm.lisp:513-520 reads `(plan-inputs wm)` where it should read `(plan-inputs wm cell)`.
+
+Why it matters: the plan states parallel candidates for /dispatch; these two are missed, and the second removes an artificial serialisation between the pointer and command phases.
+
+Proposed fix: name PHASE-01 ∥ PHASE-02 as a parallel candidate (keep serial by default if the user wants PHASE-01's rewrite diff alone). Move `write-float-box` reading the edited cell's inputs into PHASE-07 itself (its only new caller is PHASE-07/EX-9, key resize of a pin; drags of a pin still need it in PHASE-06, so whichever of the two lands first makes the one-line change), re-point C-337's need, drop PHASE-07/EN-2, and mark PHASE-06 ∥ PHASE-07 (PHASE-06 edits src/wm/drag.lisp, src/model/drag.lisp, src/model/chrome.lisp's swap outline, seat.lisp's `press-strip`; PHASE-07 edits src/commands/ and src/model/tree.lisp).
+"""
+disposition = "fix-now"
+route = "review"
+response = "plan.md names PHASE-01 with PHASE-02, and PHASE-08 beside PHASE-13..PHASE-11, as parallel candidates; write-float-box stays in PHASE-06."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "plan.md names PHASE-01 with PHASE-02, and PHASE-08 beside PHASE-13..PHASE-11, as parallel candidates; write-float-box stays in PHASE-06."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
