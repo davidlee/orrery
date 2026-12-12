@@ -42,11 +42,11 @@ source = { section = "sec-01", heading = "What the user gets" }
 quote = '''
 A window can be **pinned**. It floats above whatever context is current, and it
 stays there when the user switches context.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11", "PHASE-07/EX-10"]
+how = "pinned window stays drawn across a switch (P03/EX-11); `pin` floats and moves it (P07/EX-10)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -56,11 +56,11 @@ source = { section = "sec-01", heading = "What the user gets" }
 quote = '''
 It takes focus, clicks and keys like
 any other window, and it comes back after a restart.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7", "PHASE-06/EX-6", "PHASE-08/EX-7"]
+how = "keyboard (P05), click (P06) and restore (P08) tests"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -70,11 +70,11 @@ source = { section = "sec-01", heading = "What the user gets" }
 quote = '''
 Unpinning gives it to the
 current context.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-7", "PHASE-07/EX-10"]
+how = "move commands and `unpin` give it to the current context"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -84,11 +84,11 @@ source = { section = "sec-01", heading = "What the user gets" }
 quote = '''
 A pinned window is a floating window that belongs to one special context, the
 **pinned context**.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-1"]
+how = "the pinned context is the overlay of role :pinned"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -98,11 +98,11 @@ source = { section = "sec-01", heading = "What the user gets" }
 quote = '''
 not one of the workspaces: the user never steps to it, tidying never removes
 it, and bars are not told of it.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-6", "PHASE-02/EX-7"]
+how = "checks and refusals keep it out of the sequence, tidy and the workspace list"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -112,11 +112,11 @@ source = { section = "sec-01", heading = "What the user gets" }
 quote = '''
 Instead its floats are drawn over the current
 context at all times.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-11"]
+how = "shown-cells and the display draw the pinned floats over the current context"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -165,11 +165,11 @@ kind = "explicit"
 source = { section = "sec-01", heading = "What changes in the program" }
 quote = '''
 ov["WM-OVERLAYS<br/>contexts outside the sequence"] -->|the one with role :pinned| pinned'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-5"]
+how = "the pinned overlay and the current cell's tiers feed the display"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -208,11 +208,11 @@ kind = "explicit"
 source = { section = "sec-01", heading = "What governs this" }
 quote = '''
 | `ADR-003` | which tier draws a window is decided in pure code in `src/model/`; `src/wm/` only sends |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+how = "the tier, composition and render operations are pure code in src/model/"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -222,11 +222,11 @@ source = { section = "sec-01", heading = "What changes in the program" }
 quote = '''
 From now on
 two contexts are drawn, one above the other.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-5"]
+how = "shown-cells answers the current then the pinned cell"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -237,11 +237,11 @@ quote = '''
 Each level of what is drawn is a
 **tier**: one cell (one context's windows and layout) and one of its layers,
 its tiles or its floats (`QUE-015`, `DEC-270`).'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1"]
+how = "the tier struct pairs cell and layer"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -252,11 +252,11 @@ quote = '''
 The current context gives two
 tiers, its **tiles** and its **own floats**; the pinned context gives one, the
 **pinned tier**, its floats.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "a sequence cell gives two tiers, the pinned context its floats"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -267,11 +267,11 @@ quote = '''
 The current context's two tiers together are the
 **base**.'''
 satisfied_by = []
-how = ""
+how = "vocabulary only"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "premise: no phase work"
 
 [[commitment]]
 id = "C-267"
@@ -280,11 +280,11 @@ source = { section = "sec-01", heading = "What changes in the program" }
 quote = '''
 seq["WM-CONTEXTS<br/>the sequence the user steps along"] -->|its first| tiles
   seq -->|its first| own'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-5"]
+how = "the pinned overlay and the current cell's tiers feed the display"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -295,11 +295,11 @@ quote = '''
 Switching context changes what
 the arrows from the sequence pick and leaves the pinned tier alone, which is
 why a pin survives a switch without any rule saying so.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11"]
+how = "a pinned window stays drawn across a context switch"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -310,11 +310,11 @@ quote = '''
 `IMP-128`'s
   maximised half lands here (`DEC-271`): a maximised window leaves every tier
   above its own drawn.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-6", "PHASE-01/EX-5"]
+how = "a maximised tile leaves floats and pins drawn"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -326,11 +326,11 @@ quote = '''
 its outcomes it took: `:moved`, `:detached` or `:unchanged`, and NIL when a
 refusal changed nothing.'''
 satisfied_by = []
-how = ""
+how = "IMP-122 landed"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "premise: no phase work"
 
 
 # ----------------------------------------------------------------------
@@ -344,11 +344,11 @@ source = { section = "sec-02", heading = "Storage" }
 quote = '''
 A context gains one read-only slot, its **role**: `:sequence`, the default, or
 `:pinned`.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 names the slot, list, all-contexts and pinned-context"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -358,11 +358,11 @@ source = { section = "sec-02", heading = "Storage" }
 quote = '''
 The WM gains one list, `wm-overlays`, holding the contexts whose role
 is not `:sequence`.'''
-satisfied_by = []
-how = ""
-needs = ["C-14"]
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 names the slot, list, all-contexts and pinned-context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -372,11 +372,11 @@ source = { section = "sec-02", heading = "Storage" }
 quote = '''
 `wm-contexts` keeps its meaning: the sequence, most recently
 used first.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-3"]
+how = "the sequence readers keep wm-contexts"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -387,11 +387,11 @@ quote = '''
 (defun all-contexts (wm)
   "Every context of WM: the sequence, most recently used first, then the overlays."
   (append (wm-contexts wm) (wm-overlays wm)))'''
-satisfied_by = []
-how = ""
-needs = ["C-15"]
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 names the slot, list, all-contexts and pinned-context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -402,11 +402,11 @@ quote = '''
 (defun pinned-context (&optional (wm *wm*))
   "WM's context of role :PINNED. Always there."
   (find :pinned (wm-overlays wm) :key #'context-role))'''
-satisfied_by = []
-how = ""
-needs = ["C-15", "C-14"]
+satisfied_by = ["PHASE-02/EX-1"]
+how = "EX-1 names the slot, list, all-contexts and pinned-context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -416,11 +416,11 @@ source = { section = "sec-02", heading = "Storage" }
 quote = '''
 The pinned context is made with the WM, by `initialize-contexts` after the first
 context is set up, and by restore when the saved file has none.'''
-satisfied_by = []
-how = ""
-needs = ["C-18"]
+satisfied_by = ["PHASE-02/EX-2"]
+how = "made with the WM and restore; no ordinal or name"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -430,11 +430,11 @@ source = { section = "sec-02", heading = "Storage" }
 quote = '''
 It therefore
 always exists, and no reader handles its absence.'''
-satisfied_by = []
-how = ""
-needs = ["C-19"]
+satisfied_by = ["PHASE-02/EX-2"]
+how = "made with the WM and restore; no ordinal or name"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -444,11 +444,11 @@ source = { section = "sec-02", heading = "Storage" }
 quote = '''
 It has no ordinal (its place
 in a sequence it is not in) and no name'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-2"]
+how = "made with the WM and restore; no ordinal or name"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -458,11 +458,11 @@ source = { section = "sec-02", heading = "Storage" }
 quote = '''
 the config reaches it through
 `pinned-context`, which is exported.'''
-satisfied_by = []
-how = ""
-needs = ["C-18"]
+satisfied_by = ["PHASE-02/EX-1"]
+how = "pinned-context is exported"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -471,11 +471,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Which list each reader takes" }
 quote = '''
 | `current-context`, `context-sequence`, `last-visited-context` | `window-contexts`, and so `orphans` |'''
-satisfied_by = []
-how = ""
-needs = ["C-17"]
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 gives each reader its list"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = "left: sequence readers unchanged; right: membership readers"
 
 [[commitment]]
@@ -484,11 +484,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Which list each reader takes" }
 quote = '''
 | `find-context` by position | `find-context` by identity or name, `context-by-id` |'''
-satisfied_by = []
-how = ""
-needs = ["C-17"]
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 gives each reader its list"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = "left unchanged"
 
 [[commitment]]
@@ -497,11 +497,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Which list each reader takes" }
 quote = '''
 | `tidy-contexts`, `add-context`'s next ordinal | `cell-context` |'''
-satisfied_by = []
-how = ""
-needs = ["C-17"]
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 gives each reader its list"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = "left unchanged"
 
 [[commitment]]
@@ -510,11 +510,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Which list each reader takes" }
 quote = '''
 | `reconcile-workspaces` | `check-context-member` |'''
-satisfied_by = []
-how = ""
-needs = ["C-17"]
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 gives each reader its list"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = "left unchanged"
 
 [[commitment]]
@@ -523,11 +523,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Which list each reader takes" }
 quote = '''
 | the `contexts` query | `context-cells`, and so `window-cells` and `reap-closed-windows` |'''
-satisfied_by = []
-how = ""
-needs = ["C-17"]
+satisfied_by = ["PHASE-02/EX-3"]
+how = "EX-3 gives each reader its list"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = "left unchanged"
 
 [[commitment]]
@@ -536,11 +536,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Which list each reader takes" }
 quote = '''
 | | `state-snapshot`, the saved state |'''
-satisfied_by = []
-how = ""
-needs = ["C-17"]
+satisfied_by = ["PHASE-08/EX-1"]
+how = "state-snapshot writes every context (P02/EX-3 omits it; PHASE-08 owns saving)"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -550,11 +550,11 @@ source = { section = "sec-02", heading = "Which list each reader takes" }
 quote = '''
 `reap-closed-windows` uses it to take a
 closed window out of every cell'''
-satisfied_by = []
-how = ""
-needs = ["C-17"]
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
+how = "membership readers and tests cover reaping and the windows query"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -564,11 +564,11 @@ source = { section = "sec-02", heading = "Which list each reader takes" }
 quote = '''
 The `windows` query reports the contexts holding each window. An empty list
 there means an orphan, so a pinned window must list the pinned context's id.'''
-satisfied_by = []
-how = ""
-needs = ["C-17"]
+satisfied_by = ["PHASE-02/EX-3", "PHASE-02/EX-7"]
+how = "membership readers and tests cover reaping and the windows query"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -577,11 +577,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Operations that only the sequence takes" }
 quote = '''
 | `enter-context`, `switch-to-context`, `swap-contexts`, `remove-context` | `check-sequence-member`, new: the context is in `wm-contexts` |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4 names both checks"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -590,11 +590,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Operations that only the sequence takes" }
 quote = '''
 | every other operation taking a context | `check-context-member`: it is in `all-contexts` |'''
-satisfied_by = []
-how = ""
-needs = ["C-26"]
+satisfied_by = ["PHASE-02/EX-4"]
+how = "EX-4 names both checks"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -604,11 +604,11 @@ source = { section = "sec-02", heading = "Operations that only the sequence take
 quote = '''
 The commands in front of these refuse the pinned context with a message and
 change nothing, so a user who names it sees a refusal and not an error.'''
-satisfied_by = []
-how = ""
-needs = ["C-31"]
+satisfied_by = ["PHASE-02/EX-6"]
+how = "commands refuse the pinned context with a message"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -618,11 +618,11 @@ source = { section = "sec-02", heading = "Operations that place a tile" }
 quote = '''
 `DEC-257` keeps such a tree
 possible but lets nothing write one by accident.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one predicate refuses tiles in an overlay"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -631,11 +631,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Operations that place a tile" }
 quote = '''
 | `attach-to-context` | every window, since an attached window arrives as a tile |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5"]
+how = "EX-5 names the operation"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -644,11 +644,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Operations that place a tile" }
 quote = '''
 | `toggle-floating-in-context` | tiling a float again; floating a tile is allowed |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5"]
+how = "EX-5 names the operation"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -657,11 +657,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Operations that place a tile" }
 quote = '''
 | `move-items-to-context` | every item, since a container cannot float |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5"]
+how = "EX-5 names the operation"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -670,11 +670,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Operations that place a tile" }
 quote = '''
 | `move-to-context` | a tiled window that would arrive there |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-5"]
+how = "EX-5 names the operation"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -683,11 +683,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Operations that place a tile" }
 quote = '''
 each refuses a context outside the sequence, changing nothing'''
-satisfied_by = []
-how = ""
-needs = ["C-35"]
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one predicate refuses a context outside the sequence"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -697,11 +697,11 @@ source = { section = "sec-02", heading = "Operations that place a tile" }
 quote = '''
 They share one predicate, so a later overlay that does draw its tree changes it
 in one place.'''
-satisfied_by = []
-how = ""
-needs = ["C-15"]
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one predicate refuses a context outside the sequence"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -710,11 +710,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Key tests" }
 quote = '''
 a context switch, a tidy and a swap leave the pinned context where it is'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named in EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -723,11 +723,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Key tests" }
 quote = '''
 a workspace list published with a pin in place has no entry for it'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named in EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -736,11 +736,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Key tests" }
 quote = '''
 a pinned window that closes leaves the pinned cell and every seat's history'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named in EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -749,11 +749,11 @@ kind = "explicit"
 source = { section = "sec-02", heading = "Key tests" }
 quote = '''
 a pinned window is not an orphan, and the `windows` query names its context'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named in EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -763,11 +763,11 @@ source = { section = "sec-02", heading = "Key tests" }
 quote = '''
 attaching a window to the pinned context, or tiling one there, is refused, and
   changes nothing'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named in EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -777,11 +777,11 @@ source = { section = "sec-02", heading = "Key tests" }
 quote = '''
 switching to, swapping or closing the pinned context is refused, and changes
   nothing'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-7"]
+how = "named in EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 # ----------------------------------------------------------------------
@@ -825,11 +825,11 @@ source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
 quote = '''
 (defun compose-display (tiers)
   "TIERS, bottom to top, each plan less the windows a higher tier holds.")'''
-satisfied_by = []
-how = ""
-needs = ["C-47", "C-48"]
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines the tier, layer-plan and compose-display"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -854,11 +854,11 @@ source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
 quote = '''
 The display is **not stored**. `wm-display` composes it from the cells' stored
 plans whenever it is read.'''
-satisfied_by = []
-how = ""
-needs = ["C-49"]
+satisfied_by = ["PHASE-03/EX-5"]
+how = "wm-display composes when read; nothing stores it"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -868,11 +868,11 @@ source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
 quote = '''
 Closing a window or moving it empties its cell's
 stored plan'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-5"]
+how = "existing behaviour kept by not storing the display"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -895,11 +895,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 | size proposal, zoom request | `arrange-operations` and `zoom-operations` walk the entries |'''
-satisfied_by = []
-how = ""
-needs = ["C-53"]
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-7"]
+how = "omitted entries send no size or zoom"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -908,11 +908,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 | show or hide | `render-operations` walks them too |'''
-satisfied_by = []
-how = ""
-needs = ["C-53"]
+satisfied_by = ["PHASE-03/EX-3"]
+how = "render operations walk the display"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -921,11 +921,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 | ring, shadow | chrome is built from the entries |'''
-satisfied_by = []
-how = ""
-needs = ["C-53"]
+satisfied_by = ["PHASE-03/EX-2"]
+how = "chrome follows the omitted entries"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -934,11 +934,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 | title bar, folded strip | composition drops the bars whose subject is that window |'''
-satisfied_by = []
-how = ""
-needs = ["C-53"]
+satisfied_by = ["PHASE-03/EX-2"]
+how = "composition drops the bars whose subject is that window"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -948,11 +948,11 @@ source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 The window's place in the lower layout stays empty while it is pinned: the cell
 still holds it, and its neighbours do not move.'''
-satisfied_by = []
-how = ""
-needs = ["C-53"]
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 states the omitted window's place stays empty and its neighbours do not move"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -977,11 +977,11 @@ source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 The higher tier wins by **holding** the window, not by how the window looks
 there or whether its plan has it (`DEC-267`).'''
-satisfied_by = []
-how = ""
-needs = ["C-49"]
+satisfied_by = ["PHASE-03/EX-2"]
+how = "omission even when the higher plan is empty"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -992,11 +992,11 @@ quote = '''
 So if an error leaves the pinned
 cell's plan empty, a pinned window is drawn nowhere until the next pass, rather
 than in the base.'''
-satisfied_by = []
-how = ""
-needs = ["C-60"]
+satisfied_by = ["PHASE-03/EX-11"]
+how = "when the pinned cell's evaluation fails the window is drawn in neither"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1035,11 +1035,11 @@ quote = '''
 Joining the tiers' entries into one plan would draw the same picture, but the
 result could not be read as a plan'''
 satisfied_by = []
-how = ""
+how = "rationale for the stack"
 needs = []
 gated_by = []
-verdict = ""
-note = "tiers stay separate; plan-placement and plans keep one-tree meaning"
+verdict = "deferred"
+note = "tiers stay separate; plan-placement and plans keep one-tree meaning; premise: no phase work; tiers stay separate"
 
 [[commitment]]
 id = "C-65"
@@ -1188,11 +1188,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 A tier shows a zoom only for a window it owns.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-10"]
+how = "show-zoom is told the windows its cell's tiers own"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1233,11 +1233,11 @@ The client is told the zoom it is drawn in, as today. The base sends nothing for
 a window it does not own, so the pinned occurrence decides: a window maximised in
 the base and pinned as an ordinary float is told it is no longer maximised, and
 told again when it is unpinned.'''
-satisfied_by = []
-how = ""
-needs = ["C-76"]
+satisfied_by = ["PHASE-03/EX-7", "PHASE-03/EX-11"]
+how = "the pinned occurrence decides the zoom; client told once of each change"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1247,11 +1247,11 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 A zoom the client itself requested counts in
 both tiers, so it stays while that window is the most recent pin.'''
-satisfied_by = []
-how = ""
-needs = ["C-76"]
+satisfied_by = ["PHASE-03/EX-7"]
+how = "EX-7 states a client-requested zoom counts in both tiers and stays while the window is the most recent pin"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1261,11 +1261,11 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 So a tier above one whose plan
 shows a fullscreen window draws no chrome.'''
-satisfied_by = []
-how = ""
-needs = ["C-49"]
+satisfied_by = ["PHASE-04/EX-5"]
+how = "a tier above a fullscreen one draws no chrome"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1274,11 +1274,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | `arrange` | replans one cell | replans each shown cell, then sends sizes and zoom requests for each tier of the display |'''
-satisfied_by = []
-how = ""
-needs = ["C-49"]
+satisfied_by = ["PHASE-03/EX-7"]
+how = "arrange replans each shown cell"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1313,11 +1313,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | the raise order | one plan's stack, then outlines | each tier's stack, bottom to top, then the outlines once |'''
-satisfied_by = []
-how = ""
-needs = ["C-49"]
+satisfied_by = ["PHASE-04/EX-1"]
+how = "each tier's stack then outlines once"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1326,11 +1326,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | `drag-start-site` | hit-tests one plan | hit-tests the tiers top down, and takes the cell and plan of the tier it hit |'''
-satisfied_by = []
-how = ""
-needs = ["C-49"]
+satisfied_by = ["PHASE-06/EX-1"]
+how = "hit-tests the tiers top down"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1339,11 +1339,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | `press-strip` | drops a press from any cell but the current one | accepts a press from any shown cell (see *Focus* for a strip standing for a pinned window) |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "press-strip accepts any shown cell"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1352,11 +1352,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | `drag-live-in-p` | needs the current cell | needs the drag's cell to be a shown one, and reads that cell's plan inputs |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-4"]
+how = "EX-4 names both"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1378,11 +1378,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | `write-float-box` | reads the current cell's plan inputs | reads those of the cell it edits |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-4"]
+how = "EX-4 names both"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1391,11 +1391,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | `showing-cell` | asks the current cell | asks the shown cells, top down |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-9"]
+how = "showing-cell asks shown cells top down and reads no plan"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1405,11 +1405,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 `shown-cells` answers the cells on display, bottom to top: the current
 context's, then the pinned context's.'''
-satisfied_by = []
-how = ""
-needs = ["C-18"]
+satisfied_by = ["PHASE-03/EX-5"]
+how = "shown-cells and presented-cell"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1419,11 +1419,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 `presented-cell` keeps its meaning, the
 current context's cell.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-5"]
+how = "shown-cells and presented-cell"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1433,11 +1433,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 `showing-cell` asks which cell *holds* a window and never reads a plan, as
 today.'''
-satisfied_by = []
-how = ""
-needs = ["C-90", "C-91"]
+satisfied_by = ["PHASE-03/EX-9"]
+how = "showing-cell asks shown cells top down and reads no plan"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1502,11 +1502,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 `drag-start-site` starts a drag only when every tier it looks through is as the
 last render drew it.'''
-satisfied_by = []
-how = ""
-needs = ["C-85"]
+satisfied_by = ["PHASE-03/EX-8", "PHASE-06/EX-1"]
+how = "wm-rendered-cells (P03/EX-8) checked by drag-start-site (P06/EX-1)"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1516,11 +1516,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 `wm-rendered-cell` becomes `wm-rendered-cells`, the cells
 that render drew, and must equal `shown-cells`'''
-satisfied_by = []
-how = ""
-needs = ["C-91"]
+satisfied_by = ["PHASE-03/EX-8", "PHASE-06/EX-1"]
+how = "wm-rendered-cells (P03/EX-8) checked by drag-start-site (P06/EX-1)"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1600,11 +1600,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a window the higher tier holds is omitted from the lower even when the higher
   tier's plan is empty'''
-satisfied_by = []
-how = ""
-needs = ["C-60"]
+satisfied_by = ["PHASE-03/EX-10"]
+how = "pure tests of EX-10"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1613,11 +1613,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 tiers that share no window are left as they are'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-10"]
+how = "pure tests of EX-10"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1640,11 +1640,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a window pinned and still in the base gets one size proposal per pass'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11"]
+how = "WM tests of EX-11"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1666,11 +1666,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a pinned window stays drawn across a context switch'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11"]
+how = "WM tests of EX-11"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1680,11 +1680,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 when the pinned cell's evaluation fails, a window pinned and still in the base is
   drawn in neither, and keeps the keyboard if it had it as a pin'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11", "PHASE-05/EX-7"]
+how = "pinned cell's evaluation fails"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1707,11 +1707,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a fullscreen base window leaves no pin chrome on screen, and the pin's ring
   returns when the fullscreen ends'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-5"]
+how = "fullscreen leaves no pin chrome; ring returns"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1722,11 +1722,11 @@ quote = '''
 a window maximised in the base and also pinned leaves the base's ordinary layout
   drawn, and is maximised there again once unpinned; its client is told once of
   each change'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11"]
+how = "WM tests of EX-11"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1749,11 +1749,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a drag begun on a pin moves the pin, and one begun beside it reaches the tile
   beneath'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-6"]
+how = "drag and swap tests of EX-6"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1764,11 +1764,11 @@ quote = '''
 A **tier** pairs a cell with one of its layers, `:tiled` or `:floating` (the
 second sense of layer, `DEC-180`), and carries the plan it draws and the windows
 it holds.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines the tier, layer-plan and compose-display"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1779,11 +1779,11 @@ quote = '''
 The **display** is a list of tiers, bottom to top: the current
 context's tiles, its own floats, then the pinned context's floats. It is a pure
 value in a new file, `src/model/display.lisp`'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines the tier, layer-plan and compose-display"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1796,11 +1796,11 @@ quote = '''
   layer     ; :tiled or :floating
   plan      ; what this tier draws: its cell's plan, this layer only
   windows)  ; what it holds, drawn or not'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines the tier, layer-plan and compose-display"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1812,11 +1812,11 @@ quote = '''
   "PLAN restricted to LAYER: the tiled layer keeps the tiles, the containers and
 the bars; the floating layer keeps the floats. PLAN's zoom is kept only when its
 window is in LAYER, so a tier shows a zoom only when it holds the zoom's subject.")'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 defines the tier, layer-plan and compose-display"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1828,11 +1828,11 @@ Each cell is evaluated and
 zoomed alone, as today, and stores its own plan. Composition then splits each
 plan into its tiers and reads them, and everything to its right reads the
 composition.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-5", "PHASE-03/EX-7"]
+how = "cells stored alone; display composed from stored plans"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1841,11 +1841,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Which tiers a cell gives" }
 quote = '''
 A cell in the sequence gives two tiers, its tiles and its floats.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 gives the tiers by role"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1856,11 +1856,11 @@ quote = '''
 A context
 outside the sequence gives its floats only (`DEC-257`): the pinned context draws
 no tiles because it has no tiles tier, and nothing else is needed.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "EX-4 gives the tiers by role"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1872,11 +1872,11 @@ Its cell is
 still evaluated whole, so its stored plan keeps an entry for every window it
 holds and `REQ-038` (a cell's plan has one entry per window it holds) holds for it
 unchanged.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-11"]
+how = "stored plan keeps an entry; the tile is in no tier and hidden"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1886,11 +1886,11 @@ source = { section = "sec-03", heading = "Which tiers a cell gives" }
 quote = '''
 A tile that reached the pinned cell anyway is in that plan but in no
 tier, and is hidden as any window that no tier draws is (`DEC-094`).'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-11"]
+how = "stored plan keeps an entry; the tile is in no tier and hidden"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1901,11 +1901,11 @@ quote = '''
 An overlay
 that later wants its tree drawn is given a tiles tier, in the one function that
 answers a cell's tiers.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4"]
+how = "one function answers a cell's tiers (plan says two functions)"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1915,11 +1915,11 @@ source = { section = "sec-03", heading = "Which tiers a cell gives" }
 quote = '''
 `plan-inputs` and evaluation do not change, so the user's config wrapper of
 `plan-inputs` (`~/.config/orrery/commands.lisp`) needs no change either.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-12"]
+how = "plan-inputs and evaluation unchanged"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1930,11 +1930,11 @@ quote = '''
 Within one cell a window is tiled or floating, never both, so a cell's two tiers
 never hold the same window.'''
 satisfied_by = []
-how = ""
+how = "existing invariant of a cell"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "premise: no phase work"
 
 [[commitment]]
 id = "C-283"
@@ -1943,11 +1943,11 @@ source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 It is drawn in the higher tier, and the lower tier's plan
 **omits** it.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2"]
+how = "composition omits the lower occurrence"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1957,11 +1957,11 @@ source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 The cell's own stored plan also
 keeps its entry, so `REQ-038` still holds for it.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11"]
+how = "the pinned cell's stored plan has an entry for a tile; ordinary cells unchanged"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1971,11 +1971,11 @@ source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 If one pin is maximised, the others are hidden under it, and a
 base occurrence of one of them stays hidden too.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-2"]
+how = "EX-2 states the higher tier wins by holding: a maximised pin hides the others, and their base occurrences stay hidden"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1985,11 +1985,11 @@ source = { section = "sec-03", heading = "A window in two tiers" }
 quote = '''
 This is the rule focus uses, so
 the two cannot disagree.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-3"]
+how = "EX-3 has covered read through the same holding function composition reads"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -1999,11 +1999,11 @@ source = { section = "sec-03", heading = "Why a stack and not one joined plan" }
 quote = '''
 A tier's plan is its cell's plan with entries
   taken away, so it still names its cell's tree, history and zoom.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1"]
+how = "EX-1 states a tier's plan is its cell's plan less entries, naming its tree, history and zoom"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2013,11 +2013,11 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 A cell's zoom is resolved before composition, from its own plan, and hides the
 other windows of its subject's tier only (`DEC-271`):'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-03/EX-6"]
+how = "zoom resolved per cell, hiding its subject's layer"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2026,11 +2026,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 | a maximised tile | the other tiles, the containers and the bars, but its own title | its floats; every higher tier |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1"]
+how = "maximised tile row"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2039,11 +2039,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 | a maximised float | the other floats | its tiles; every higher tier |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-2"]
+how = "maximised float row"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2052,11 +2052,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 | a fullscreen window | every other window of the cell, as today | every higher tier, which river covers |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-3"]
+how = "fullscreen row"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2069,11 +2069,11 @@ maximised tile does the same to the tiled layer and leaves the floats' entries
 alone; a maximised float hides the other floats and keeps every tile entry,
 container entry and bar as the rule plan had them. Fullscreen hides the whole
 cell as today.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "show-zoom by layer"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2083,11 +2083,11 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 A maximised base tile leaves the base's own floats and the pin
 drawn above it.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-6", "PHASE-01/EX-5"]
+how = "maximised base tile leaves floats and pin drawn"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2097,11 +2097,11 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 A maximised pin covers everything beneath it by its size.'''
 satisfied_by = []
-how = ""
+how = "follows from the pin's size"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "premise: no phase work"
 
 [[commitment]]
 id = "C-295"
@@ -2112,11 +2112,11 @@ quote = '''
 windows its cell's tiers own, and answers the ordinary layout when its subject is
 not one of them: a window a higher tier owns, or one no tier of its cell holds,
 such as a tile that reached the pinned cell by a fault.'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-10"]
+how = "show-zoom is told the windows its cell's tiers own"
+needs = ["C-292"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2126,11 +2126,11 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 The mark stays on the
 base occurrence, and applies again once the window is unpinned.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11"]
+how = "maximised again once unpinned"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2139,11 +2139,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | `render` | hides every window its plan omits | sends what the display's render operations answer |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-3"]
+how = "render sends the display's render operations"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2152,11 +2152,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus only when it holds the focused window, and the selection and the swap drag only when it is the tiles tier of the cell they belong to |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3"]
+how = "chrome joined per tier with focus and outlines placed"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2165,11 +2165,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 | `drag-target`, where a swap lands | hit-tests the drag's plan | is given the rects the higher tiers' windows are hit in, frame and rings included: none when the point is in one, else hit-tests the drag's plan less the windows a higher tier holds |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-3"]
+how = "drag-target takes the higher tiers' hit rects; outline and drop share it"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2181,11 +2181,11 @@ The display's render operations are pure, in `src/model/display.lisp`: show each
 tier's windows, then hide every window of the given windows that no tier has.
 `render` in `src/wm/wm.lisp` passes the WM's windows and sends the answer, as it
 sends a plan's today.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-3"]
+how = "pure render operations in display.lisp"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2195,11 +2195,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 A cell holds a window when one of its tiers does, so for
 the pinned cell holding means floating in it.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-9"]
+how = "holding by tiers; one reader"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2209,11 +2209,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 One function answers the windows a
 cell's tiers hold, and composition, the zoom and `showing-cell` all read it.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-4", "PHASE-03/EX-9"]
+how = "holding by tiers; one reader"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2224,11 +2224,11 @@ quote = '''
 Everything before the floats is the tiles tier's stack, and
 the floats with their rings are the floats tier's, so a cell's two tiers raise
 as one cell does now.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 splits and orders the raise"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2239,11 +2239,11 @@ quote = '''
 `raise-operations` splits in three: `stack-operations` for
 one tier's windows and chrome, by layer, and `outline-operations` for the
 interaction outlines.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 splits and orders the raise"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2254,11 +2254,11 @@ quote = '''
 The display's raise order is each tier's
 `stack-operations`, bottom to top, then `outline-operations` once, so no
 outline is ever raised below a higher tier.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 splits and orders the raise"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2269,11 +2269,11 @@ quote = '''
 `raise-operations` becomes that
 order, taking the display; a display of one cell raises what it raises today, so
 its tests read unchanged once given one.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-1"]
+how = "EX-1 splits and orders the raise"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2283,11 +2283,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 The selection outline and the swap outlines are built from a cell's tiled
 layout, so only that cell's tiles tier draws them.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3"]
+how = "only the tiles tier draws selection and swap outlines"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2297,11 +2297,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 A cell's floats tier draws its
 floats' rings and shadows and nothing else, so no chrome key is emitted twice.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3"]
+how = "only the tiles tier draws selection and swap outlines"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2313,11 +2313,11 @@ Shadows read the zoom of the tier's own plan. Today `shadow-strips` casts none
 under any zoom, since every other entry is hidden; after this slice that holds
 per tier. So the floats above a maximised tile keep their shadows, and the tiles
 beneath a maximised float keep theirs.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-4"]
+how = "shadows read the tier's own zoom"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2328,11 +2328,11 @@ quote = '''
 the stored plan of each cell
 whose tiers it looks through, from the top down to the tier hit, must be
 current.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-1"]
+how = "stored plan of each cell looked through must be current"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2341,11 +2341,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 A swap dropped on a pin, or on a base float, does nothing.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-6"]
+how = "swap over a pin or base float is no target"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2356,11 +2356,11 @@ quote = '''
 Nor is a covered tile's empty place, wherever its pin now floats: the
 target is found in the drag's plan less the windows a higher tier holds, as
 composition draws it.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-6"]
+how = "target found in the plan less higher tiers' windows"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2370,11 +2370,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 The outline that shows the target and the drop itself share
 `drag-target`, so neither can name a tile the other would not.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-3"]
+how = "drag-target takes the higher tiers' hit rects; outline and drop share it"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2384,11 +2384,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 No drag starts in a cell that shows a zoom, and none while any shown cell shows
 a fullscreen window: `drag-start-site` answers NIL.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2"]
+how = "no drag in a zoomed cell or under fullscreen"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2398,11 +2398,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 a drag's
 plan is a fresh evaluation, never zoomed.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-6"]
+how = "a drag's fresh plan stays unzoomed"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2412,11 +2412,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 So a float above a maximised tile is
 drawn but cannot be dragged, and a pin above a maximised base window can.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2"]
+how = "EX-2 covers the pin above a maximised base window; a float above a maximised tile follows from no drag in a zoomed cell"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2426,11 +2426,11 @@ source = { section = "sec-03", heading = "The consumers" }
 quote = '''
 Dragging inside a zoomed cell is `IMP-128`'s.'''
 satisfied_by = []
-how = ""
+how = "out of scope"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "premise: IMP-128's, no phase work"
 
 [[commitment]]
 id = "C-318"
@@ -2439,11 +2439,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a plan split by layer gives the tiles with the containers and bars, and the
   floats alone'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-10"]
+how = "pure tests of EX-10"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2453,11 +2453,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a window in both cells is kept in the higher tier and omitted from the lower,
   with its own title bar; a tab bar it shares stays'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-10"]
+how = "pure tests of EX-10"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2468,11 +2468,11 @@ quote = '''
 the raise order puts every own float above every tile and bar, every pinned
   window above every own float, and the outlines above all; a cell's two tiers
   raise in today's order'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "raise order tests"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2484,11 +2484,11 @@ a maximised tile hides the other tiles, the containers and every bar but its
   own title, and leaves the floats; a maximised float hides the other floats and
   leaves every tile, container and bar; a fullscreen window hides the rest of its
   cell'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+how = "zoom tests by layer"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2498,11 +2498,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a zoom whose subject no tier of its cell holds, or a higher tier owns, shows the
   ordinary layout'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-10"]
+how = "pure tests of EX-10"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2512,11 +2512,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a cell's two tiers emit no chrome key twice, and only the tiles tier draws the
   selection and swap outlines'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-3"]
+how = "no chrome key twice; selection and swap outlines by tiles tier"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2525,11 +2525,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a window in no tier is hidden; a window in any is not'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11"]
+how = "WM tests of EX-11"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2539,11 +2539,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a tile in the pinned cell is hidden, and the pinned cell's stored plan has an
   entry for it'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11"]
+how = "WM tests of EX-11"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2553,11 +2553,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 when the base cell's evaluation fails, the pins are still drawn, and a click on
   one focuses it'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11", "PHASE-06/EX-6"]
+how = "base evaluation fails: pins drawn, click focuses"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2566,11 +2566,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a maximised base tile leaves the base's floats and the pin drawn'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-6"]
+how = "maximised base tile leaves floats and pin drawn"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2580,11 +2580,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a swap released over a pin, or over a base float, changes nothing, and outlines
   no target'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-6"]
+how = "drag and swap tests of EX-6"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2594,11 +2594,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a swap released over the empty place of a covered tile whose pin floats
   elsewhere changes nothing, and outlines no target'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-6"]
+how = "drag and swap tests of EX-6"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2609,11 +2609,11 @@ quote = '''
 no drag starts in a cell showing a zoom, nor anywhere while a cell shows a
   fullscreen window; one begun on a pin above a maximised base window moves the
   pin'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-6"]
+how = "no drag in a zoomed cell, none under fullscreen"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2623,11 +2623,11 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a tier's plan shows a zoom only when it holds the zoom's subject, and the floats
   above a maximised tile keep their shadows'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-10", "PHASE-04/EX-4"]
+how = "zoom only for the subject's tier; shadows kept"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2636,11 +2636,11 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a maximised tile in the pinned cell leaves every pin drawn'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-11"]
+how = "WM tests of EX-11"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 
@@ -2654,11 +2654,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "The active cell" }
 quote = '''
 The seat gains one slot, `active-cell`: the cell it last took the focus in.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 gives active-cell and keyboard-focus"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2667,11 +2667,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "The active cell" }
 quote = '''
 `(setf seat-focus)` writes it, so no caller has to.'''
-satisfied_by = []
-how = ""
-needs = ["C-117"]
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 gives active-cell and keyboard-focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2681,11 +2681,11 @@ source = { section = "sec-04", heading = "The active cell" }
 quote = '''
 The shown cell that has SEAT's keyboard: the one it last took the focus in, or
 the presented cell when that one is not shown.'''
-satisfied_by = []
-how = ""
-needs = ["C-117", "C-91"]
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 gives active-cell and keyboard-focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2696,11 +2696,11 @@ quote = '''
 SEAT's focus and the cell it is in: (values window cell). The focus in the
 active cell, else, when that is an overlay with none, the focus in the presented
 cell.'''
-satisfied_by = []
-how = ""
-needs = ["C-119"]
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 gives active-cell and keyboard-focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2712,11 +2712,11 @@ After a
 context switch the slot may name the context just left; that cell is not shown,
 so the answer is the new current one. If it names the pinned cell, that is still
 shown, so a pin keeps the keyboard across the switch.'''
-satisfied_by = []
-how = ""
-needs = ["C-119"]
+satisfied_by = ["PHASE-05/EX-1"]
+how = "EX-1 gives active-cell and keyboard-focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2727,11 +2727,11 @@ quote = '''
 `enter-context` needs one guard. It raises the incoming context's remembered
 window, which would take the keyboard from a focused pin, so it skips that for a
 seat whose active cell is an overlay.'''
-satisfied_by = []
-how = ""
-needs = ["C-119"]
+satisfied_by = ["PHASE-05/EX-2"]
+how = "enter-context guard"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2755,11 +2755,11 @@ source = { section = "sec-04", heading = "A covered window is neither the focus 
 quote = '''
 The focus in a cell is the
 first window of this list.'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-05/EX-3"]
+how = "history leaves out covered and undrawn windows; saved history unfiltered"
+needs = ["C-302"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2770,11 +2770,11 @@ quote = '''
 The layout opens each tab group and fold on the first
 window of this list that it holds. So the focused window is always one its layout
 is showing.'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-7"]
+how = "focus and open window share the list; tab-group test"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2785,11 +2785,11 @@ quote = '''
 That holds for the primary seat, whose history the layout follows (`DEC-008`). A
 second seat's keyboard may be on a window the layout hides, as it may today.'''
 satisfied_by = []
-how = ""
+how = "scope of the primary seat"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "premise: no phase work"
 
 [[commitment]]
 id = "C-127"
@@ -2798,11 +2798,11 @@ source = { section = "sec-04", heading = "A covered window is neither the focus 
 quote = '''
 And a
 pin behind a fullscreen window keeps the keyboard (`DEC-259`).'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "EX-7 tests a pin behind a fullscreen base window keeping the keyboard"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2813,11 +2813,11 @@ quote = '''
 A cell whose
 evaluation fails draws nothing for that pass, and the keyboard stays on its
 window, as today'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "keyboard stays when a cell's evaluation fails"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2828,11 +2828,11 @@ quote = '''
 a tab group whose open window gets pinned opens its
 next most recent tab. A group remembering no other window opens its first, and if
 that one is covered the group shows an empty space.'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tab-group and placement tests"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2843,11 +2843,11 @@ quote = '''
 A window entering the
 context is placed by the same list, so its place is reckoned from the most recent tile
 that is not covered.'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tab-group and placement tests"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2856,11 +2856,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
 quote = '''
 The saved history is not filtered, so unpinning brings the old order back.'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-05/EX-3"]
+how = "history leaves out covered and undrawn windows; saved history unfiltered"
+needs = ["C-302"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2871,11 +2871,11 @@ quote = '''
 `take-focus` and `user-focus` lose their cell argument. They take the window and
 resolve the cell themselves with `showing-cell`, so a focus action always lands
 where the window is drawn.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-4"]
+how = "take-focus and user-focus resolve the cell"
 needs = ["C-90"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2884,11 +2884,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "Taking the focus" }
 quote = '''
 A window no shown cell holds changes nothing.'''
-satisfied_by = []
-how = ""
-needs = ["C-132"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-05/EX-4"]
+how = "take-focus and user-focus resolve the cell"
+needs = ["C-90"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2898,11 +2898,11 @@ source = { section = "sec-04", heading = "Taking the focus" }
 quote = '''
 When that moves the keyboard to another cell, `take-focus` ends the seat's
 gesture, a pending switch or a span being selected, as switching context does.'''
-satisfied_by = []
-how = ""
-needs = ["C-132"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-05/EX-4"]
+how = "take-focus and user-focus resolve the cell"
+needs = ["C-90"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2912,11 +2912,11 @@ source = { section = "sec-04", heading = "Taking the focus" }
 quote = '''
 `showing-cell` asks which cell *holds* a window, so it also finds one its layout is
 hiding: a folded window, or one behind a zoom.'''
-satisfied_by = []
-how = ""
-needs = ["C-90"]
+satisfied_by = ["PHASE-03/EX-9"]
+how = "showing-cell asks which cell holds a window, so finds a hidden one"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2925,11 +2925,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "Taking the focus" }
 quote = '''
 A press on a folded strip focuses the window the strip stands for.'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "press-strip focuses the first uncovered window, else the pin"
+needs = ["C-333"]
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2940,11 +2940,11 @@ quote = '''
 If that window
 is covered, the press takes the first window under the strip that is not, so the
 fold opens on something; if all are covered, it focuses the pin.'''
-satisfied_by = []
-how = ""
-needs = ["C-136", "C-123"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "press-strip focuses the first uncovered window, else the pin"
+needs = ["C-333"]
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2954,11 +2954,11 @@ source = { section = "sec-04", heading = "Losing the focus" }
 quote = '''
 When the focused window closes, moves or is unpinned, its occurrence leaves the
 history and the next one in that cell answers.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "closing and pinning tests"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2969,11 +2969,11 @@ quote = '''
 When a
 seat remembers nothing more in its active cell, `forget-occurrences` clears the
 slot, and the keyboard returns to the base.'''
-satisfied_by = []
-how = ""
-needs = ["C-117"]
+satisfied_by = ["PHASE-05/EX-5"]
+how = "forget-occurrences clears the slot"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2983,11 +2983,11 @@ source = { section = "sec-04", heading = "Losing the focus" }
 quote = '''
 the next window to be pinned would take the
 keyboard, and pinning must not do that.'''
-satisfied_by = []
-how = ""
-needs = ["C-139"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "closing and pinning tests"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -2996,11 +2996,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "Losing the focus" }
 quote = '''
 Base --> Pinned: focus a pinned window'''
-satisfied_by = []
-how = ""
-needs = ["C-119"]
+satisfied_by = ["PHASE-05/EX-1"]
+how = "active-cell moves with the focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3009,11 +3009,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "Losing the focus" }
 quote = '''
 Pinned --> Base: focus a base window, or a new window opens'''
-satisfied_by = []
-how = ""
-needs = ["C-119"]
+satisfied_by = ["PHASE-05/EX-1"]
+how = "active-cell moves with the focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3022,11 +3022,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "Losing the focus" }
 quote = '''
 Pinned --> Base: the last pin the seat remembers goes'''
-satisfied_by = []
-how = ""
-needs = ["C-139"]
+satisfied_by = ["PHASE-05/EX-5"]
+how = "the last pin goes: keyboard returns to the base"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3035,11 +3035,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "Losing the focus" }
 quote = '''
 Pinned --> Pinned: switch context, or one pin of several goes'''
-satisfied_by = []
-how = ""
-needs = ["C-119"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3048,11 +3048,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "Losing the focus" }
 quote = '''
 Base --> Base: switch context, or pin the focused window'''
-satisfied_by = []
-how = ""
-needs = ["C-119"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3062,11 +3062,11 @@ source = { section = "sec-04", heading = "Losing the focus" }
 quote = '''
 Pinning the focused window
 leaves the keyboard in the base, on the next window remembered there.'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3077,11 +3077,11 @@ quote = '''
 `switch-window` starts from the occurrences whose cell is the one showing their
 window. The pinned and current cells both contribute, and a window in both appears
 once.'''
-satisfied_by = []
-how = ""
-needs = ["C-91"]
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 describes the switcher"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3090,11 +3090,11 @@ kind = "implicit"
 source = { section = "sec-04", heading = "The switcher" }
 quote = '''
 A window its layout is hiding is offered, as today: choosing it reveals it.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-8"]
+how = "the switcher offers a window behind a tab or zoom"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3104,11 +3104,11 @@ source = { section = "sec-04", heading = "The switcher" }
 quote = '''
 A
 window the seat does not remember is not offered, also as today'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 describes the switcher"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3118,11 +3118,11 @@ source = { section = "sec-04", heading = "The switcher" }
 quote = '''
 The seat's present focus is put first, since after a fallback
 it may not be the most recent.'''
-satisfied_by = []
-how = ""
-needs = ["C-147", "C-120"]
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 describes the switcher"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3132,11 +3132,11 @@ source = { section = "sec-04", heading = "The switcher" }
 quote = '''
 While a switch is pending, the keyboard belongs to its candidate's window, in
 whichever cell `showing-cell` answers for it.'''
-satisfied_by = []
-how = ""
-needs = ["C-90", "C-119"]
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 describes the switcher"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3146,11 +3146,11 @@ source = { section = "sec-04", heading = "The switcher" }
 quote = '''
 `seat-history` raises the window in that cell, `active-cell` answers that cell,
 and committing writes both. A candidate no shown cell holds raises nothing.'''
-satisfied_by = []
-how = ""
-needs = ["C-151"]
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 describes the switcher"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3159,11 +3159,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "The switcher" }
 quote = '''
 `focus-last` takes the second of the same list.'''
-satisfied_by = []
-how = ""
-needs = ["C-147"]
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 describes the switcher"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3173,11 +3173,11 @@ source = { section = "sec-04", heading = "The switcher" }
 quote = '''
 `swap-last`, which exchanges two
 tiles in a tree, keeps reading one cell.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-6"]
+how = "EX-6 describes the switcher"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3187,11 +3187,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 a click on a pin gives it the keyboard; a click on a tile takes it back, and the
   pin's history is kept'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-6"]
+how = "click on a pin gives it the keyboard"
 needs = ["C-132"]
-gated_by = []
-verdict = ""
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3201,11 +3201,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 a focused pin keeps the keyboard across a context switch; an unfocused pin does
   not take it'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3215,11 +3215,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 a pin taking the keyboard while a span is being selected leaves that mode: the
   root keymap is active, and the next key does what it does there'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3228,11 +3228,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 closing a focused pin focuses the next pin the seat remembers, then the base'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3242,11 +3242,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 after the last remembered pin goes, pinning another window does not move the
   keyboard'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3256,11 +3256,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 pinning the open window of a tab group opens its next most recent tab, and the
   keyboard goes there'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3270,11 +3270,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 with the most recent tile pinned, a new window is placed beside the most recent
   tile that is not'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3284,11 +3284,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 after any step, the primary seat's keyboard is on a window its tier's plan shows,
   unless evaluating that tier failed'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3298,11 +3298,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 a press on a strip standing for a covered window opens the fold on another, and
   focuses the pin when there is none'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-5"]
+how = "EX-5 states the strip-press rule; EX-6 tests it"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3311,11 +3311,11 @@ kind = "explicit"
 source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 the switcher offers a window behind a tab or a zoom'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-8"]
+how = "switcher tests of EX-8"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3325,11 +3325,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 a window pinned while it is the switcher's candidate has the keyboard as a pin,
   while previewed and once chosen; cancelling restores the earlier focus'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-8"]
+how = "switcher tests of EX-8"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3339,11 +3339,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 the switcher offers base and pinned windows once each, starting from the one
   before the focus'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-8"]
+how = "switcher tests of EX-8"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3354,11 +3354,11 @@ quote = '''
 `seat-focus-history`, which answers the windows a seat has focused in a
 cell, leaves covered windows out, and with them any window the cell holds but no
 tier of the cell draws, such as a tile that reached the pinned cell by a fault.'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-05/EX-3"]
+how = "history leaves out covered and undrawn windows; saved history unfiltered"
+needs = ["C-302"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3368,11 +3368,11 @@ source = { section = "sec-04", heading = "A covered window is neither the focus 
 quote = '''
 Neither can then become a cell's focus, its fallback after a departure, or the
 subject of its zoom.'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-05/EX-3"]
+how = "history leaves out covered and undrawn windows; saved history unfiltered"
+needs = ["C-302"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3382,11 +3382,11 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 a tile restored into the pinned cell never becomes the pinned cell's focus, its
   fallback, or its zoom's subject, with or without a remembered history'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-05/EX-7"]
+how = "tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 
@@ -3400,11 +3400,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "The rule" }
 quote = '''
 | the focus or the selection | `focused-cell`, new: the second value of `keyboard-focus` | `close-window`, `move`, `group`, `select-parent`, `start-span` and its family |'''
-satisfied_by = []
-how = ""
-needs = ["C-120"]
+satisfied_by = ["PHASE-07/EX-1"]
+how = "each command reads the cell by what it acts on; focused-window answers keyboard-focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3413,11 +3413,11 @@ kind = "implicit"
 source = { section = "sec-05", heading = "The rule" }
 quote = '''
 | a window | `showing-cell`, as today | `toggle-maximized`, `grow-left`, `focus-right` |'''
-satisfied_by = []
-how = ""
-needs = ["C-90"]
+satisfied_by = ["PHASE-07/EX-1"]
+how = "each command reads the cell by what it acts on; focused-window answers keyboard-focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3426,11 +3426,11 @@ kind = "implicit"
 source = { section = "sec-05", heading = "The rule" }
 quote = '''
 | the current context's layout | `presented-cell`, as today | `set-rule :root`, `cycle-root-rule` |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1"]
+how = "each command reads the cell by what it acts on; focused-window answers keyboard-focus"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3440,11 +3440,11 @@ source = { section = "sec-05", heading = "The rule" }
 quote = '''
 `close-window` is the one that matters most: without the change it
 would close a base window while the keyboard is in a pin.'''
-satisfied_by = []
-how = ""
-needs = ["C-167"]
+satisfied_by = ["PHASE-07/EX-2"]
+how = "commands with a pin focused"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3453,11 +3453,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "The rule" }
 quote = '''
 A selection belongs to the focus it was made under. Any focus change ends it'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-2", "PHASE-05/EX-4"]
+how = "a focus change ends a selection"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3467,11 +3467,11 @@ source = { section = "sec-05", heading = "The rule" }
 quote = '''
 Every command that edits the selection's tree does nothing
 while a float has the focus, so none of them can write the pinned cell's tree.'''
-satisfied_by = []
-how = ""
-needs = ["C-167"]
+satisfied_by = ["PHASE-07/EX-2"]
+how = "tree edits do nothing while a float has the focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3506,11 +3506,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Reaching the pinned tier" }
 quote = '''
 | `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the first; nothing when there is nothing to go to |'''
-satisfied_by = []
-how = ""
-needs = ["C-120"]
+satisfied_by = ["PHASE-07/EX-5"]
+how = "toggle-pinned-focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3519,11 +3519,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Reaching the pinned tier" }
 quote = '''
 | `focus-left` and its family, `focus-next`, `focus-previous` | stay in the focused window's layer, as today, and pass over a covered window |'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-07/EX-3"]
+how = "stepping commands pass over covered windows"
+needs = ["C-333"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3532,11 +3532,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Reaching the pinned tier" }
 quote = '''
 | `focus-window`, `raise-or-run` | focus a shown window where it is; otherwise enter the context of the sequence that holds it, as today; refused when only the pinned context does |'''
-satisfied_by = []
-how = ""
-needs = ["C-90", "C-31"]
+satisfied_by = ["PHASE-07/EX-6"]
+how = "focus-window and raise-or-run focus in place"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3561,11 +3561,11 @@ source = { section = "sec-05", heading = "Reaching the pinned tier" }
 quote = '''
 Both commands reach a pin the seat does not remember, as `DEC-264` asks;
 only the switcher and `focus-last` keep to its history.'''
-satisfied_by = []
-how = ""
-needs = ["C-174", "C-175"]
+satisfied_by = ["PHASE-07/EX-4", "PHASE-07/EX-5"]
+how = "both commands reach an unremembered pin"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3575,11 +3575,11 @@ source = { section = "sec-05", heading = "Reaching the pinned tier" }
 quote = '''
 Passing over covered windows matters for the commands that step: `focus-next`,
 `focus-next-sibling`, `focus-left` and their families.'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-07/EX-3"]
+how = "stepping commands pass over covered windows"
+needs = ["C-333"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3588,11 +3588,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Reaching the pinned tier" }
 quote = '''
 `group` passes over them too, since it looks for a neighbour in the same way.'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-07/EX-3"]
+how = "stepping commands pass over covered windows"
+needs = ["C-333"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3601,11 +3601,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Reaching the pinned tier" }
 quote = '''
 The new command ships unbound.'''
-satisfied_by = []
-how = ""
-needs = ["C-175"]
+satisfied_by = ["PHASE-07/EX-5"]
+how = "toggle-pinned-focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3630,11 +3630,11 @@ source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 The commands that move a window between contexts take as their source the context
 that shows it, where today they take the current one:'''
-satisfied_by = []
-how = ""
-needs = ["C-90"]
+satisfied_by = ["PHASE-07/EX-7"]
+how = "move commands take the showing context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3643,11 +3643,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 | `move-to-next-context`, `move-to-previous-context` | unpins it into that context, still floating |'''
-satisfied_by = []
-how = ""
-needs = ["C-184"]
+satisfied_by = ["PHASE-07/EX-7"]
+how = "move commands take the showing context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3656,11 +3656,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 | `carry-to-next-context`, `carry-to-previous-context` | the same, and the user follows |'''
-satisfied_by = []
-how = ""
-needs = ["C-184"]
+satisfied_by = ["PHASE-07/EX-7"]
+how = "move commands take the showing context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3669,11 +3669,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 | `attach-to-next-context`, `attach-to-previous-context` | adds it there too, as a tile; it stays pinned |'''
-satisfied_by = []
-how = ""
-needs = ["C-184"]
+satisfied_by = ["PHASE-07/EX-7"]
+how = "move commands take the showing context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3682,11 +3682,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 | `move-window`, no arguments | unpins it into the current context |'''
-satisfied_by = []
-how = ""
-needs = ["C-184"]
+satisfied_by = ["PHASE-07/EX-7"]
+how = "move commands take the showing context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3695,11 +3695,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 | `detach-window`, no arguments | unpins it, with today's warning if no context holds it then |'''
-satisfied_by = []
-how = ""
-needs = ["C-184"]
+satisfied_by = ["PHASE-07/EX-7"]
+how = "move commands take the showing context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3708,11 +3708,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 | `toggle-floating` | unpins it into the current context as a tile, and it keeps the focus |'''
-satisfied_by = []
-how = ""
-needs = ["C-184", "C-12"]
+satisfied_by = ["PHASE-07/EX-7"]
+how = "move commands take the showing context"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3721,11 +3721,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 Next and previous are counted from the current context.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-7"]
+how = "move commands take the showing context"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3735,11 +3735,11 @@ source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 `toggle-floating` does three things in order: `move-to-context`; tile the window
 if it floats in the current context once there; then focus it.'''
-satisfied_by = []
-how = ""
-needs = ["C-190"]
+satisfied_by = ["PHASE-07/EX-8"]
+how = "toggle-floating on a pin"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3748,11 +3748,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 If the move is refused, nothing else happens.'''
-satisfied_by = []
-how = ""
-needs = ["C-190"]
+satisfied_by = ["PHASE-07/EX-8"]
+how = "toggle-floating on a pin"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3761,11 +3761,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 Pressing the key again floats it there, and does not pin it again.'''
-satisfied_by = []
-how = ""
-needs = ["C-190"]
+satisfied_by = ["PHASE-07/EX-8"]
+how = "toggle-floating on a pin"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3774,11 +3774,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "`pin` and `unpin`" }
 quote = '''
 Both start in the user's config (`~/.config/orrery/commands.lisp`)'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-10"]
+how = "pin and unpin in the user's config"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3788,11 +3788,11 @@ source = { section = "sec-05", heading = "`pin` and `unpin`" }
 quote = '''
 `pin` floats the focused window if it is a tile, then moves it to the pinned
   context.'''
-satisfied_by = []
-how = ""
-needs = ["C-22"]
+satisfied_by = ["PHASE-07/EX-10"]
+how = "pin and unpin in the user's config"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3801,11 +3801,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "`pin` and `unpin`" }
 quote = '''
 A tile whose box cannot be made is left alone.'''
-satisfied_by = []
-how = ""
-needs = ["C-196"]
+satisfied_by = ["PHASE-07/EX-10"]
+how = "pin and unpin in the user's config"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3816,11 +3816,11 @@ quote = '''
 `unpin` moves it from the pinned context to the current one, and says which
   outcome `move-to-context` took (`IMP-122`): moved, or only detached because the
   current context already held it.'''
-satisfied_by = []
-how = ""
-needs = ["C-12", "C-22"]
+satisfied_by = ["PHASE-07/EX-10"]
+how = "pin and unpin in the user's config"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3829,11 +3829,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "`pin` and `unpin`" }
 quote = '''
 This slice exports `pinned-context`'''
-satisfied_by = []
-how = ""
-needs = ["C-18"]
+satisfied_by = ["PHASE-02/EX-1"]
+how = "pinned-context is exported"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3843,11 +3843,11 @@ source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 each command in the first table, run with a pin focused, acts on the pin or does
   nothing, and leaves the base alone'''
-satisfied_by = []
-how = ""
-needs = ["C-167"]
+satisfied_by = ["PHASE-07/EX-2"]
+how = "commands with a pin focused"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3871,11 +3871,11 @@ source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 with two pins and neither remembered, `focus-other-layer` and
   `toggle-pinned-focus` each go to the first in the floating list'''
-satisfied_by = []
-how = ""
-needs = ["C-174", "C-175"]
+satisfied_by = ["PHASE-07/EX-4", "PHASE-07/EX-5"]
+how = "both commands reach an unremembered pin"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3884,11 +3884,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 `toggle-pinned-focus` goes to a pin never focused, and comes back'''
-satisfied_by = []
-how = ""
-needs = ["C-175"]
+satisfied_by = ["PHASE-07/EX-5"]
+how = "toggle-pinned-focus"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3899,11 +3899,11 @@ quote = '''
 with a run of base tiles selected and then a pin focused, `close-window` closes
   the pin alone, and `span-forward`, `group-span` and `set-rule` change neither
   cell's tree nor the run'''
-satisfied_by = []
-how = ""
-needs = ["C-167"]
+satisfied_by = ["PHASE-07/EX-2"]
+how = "commands with a pin focused"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3912,11 +3912,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 `focus-window` on a pinned window leaves the current context current'''
-satisfied_by = []
-how = ""
-needs = ["C-31"]
+satisfied_by = ["PHASE-07/EX-6"]
+how = "focus-window and raise-or-run focus in place"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3927,11 +3927,11 @@ quote = '''
 each command in the third table has its stated effect; `toggle-floating` has it
   whether the current context held the window as a tile, as a float or not at all,
   and the window has the focus even when the base remembers another first'''
-satisfied_by = []
-how = ""
-needs = ["C-190"]
+satisfied_by = ["PHASE-07/EX-7", "PHASE-07/EX-8"]
+how = "move and toggle-floating tests"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3941,11 +3941,11 @@ source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 from the base, `focus-next`, `focus-left` and `focus-next-sibling` never move the
   keyboard to a pin'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-07/EX-3"]
+how = "stepping commands pass over covered windows"
+needs = ["C-333"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3955,11 +3955,11 @@ source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 resizing a pinned window by key writes its box, the positive path `CHR-032`
   found untested'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-9"]
+how = "resizing by key writes the box"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3970,11 +3970,11 @@ quote = '''
 `focused-window`, which every group starts from, answers the first value of
 `keyboard-focus`; today it reads the presented cell's focus, so a command sees no
 focus while a pin has the keyboard.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1"]
+how = "each command reads the cell by what it acts on; focused-window answers keyboard-focus"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3986,11 +3986,11 @@ With that change the second group reaches a
 pin: `grow-left` and its family resolve the pinned cell with `showing-cell` and
 write the pin's box there, through `write-float-box`, which reads the inputs of
 the cell it edits rather than the presented cell's (see *The display*).'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-07/EX-9", "PHASE-06/EX-4"]
+how = "resizing a pin writes the pinned cell's box"
+needs = ["C-89"]
+gated_by = ["PHASE-07/EN-2"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -3999,11 +3999,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Reaching the pinned tier" }
 quote = '''
 | `switch-window`, `focus-last` | range over the windows of the base and the pinned tier (see *Focus*) |'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the switcher ranges over both shown cells"
+needs = ["C-91"]
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4012,11 +4012,11 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Reaching the pinned tier" }
 quote = '''
 | `focus-other-layer` | goes round the display's tiers bottom to top, the tiles, the own floats, the pins, and back to the tiles, skipping a tier that draws no window and a covered window; picks the tier's most recent window, else its first |'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-07/EX-4"]
+how = "focus-other-layer by tier"
+needs = ["C-333"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4027,11 +4027,11 @@ quote = '''
 A tier's first window is the first in its layer's order, as today: the tree's
 order for tiles, and the cell's floating list for the own floats and for the
 pins.'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-07/EX-4"]
+how = "focus-other-layer by tier"
+needs = ["C-333"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4042,11 +4042,11 @@ quote = '''
 The choice of tier in `focus-other-layer` is a
 pure function in `src/model/`, over the tiers' windows, the history and the
 focused window; it replaces `other-layer-window`.'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-07/EX-4"]
+how = "focus-other-layer by tier"
+needs = ["C-333"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4056,11 +4056,11 @@ source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 Given arguments, `move-window`, `attach-window` and `detach-window` act on the
 contexts they name, as today, and the pinned context may be one of them.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-7"]
+how = "given arguments the pinned context is accepted"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4071,11 +4071,11 @@ quote = '''
 It has
 no name and no position, so it is named by the context itself, which
 `pinned-context` answers; `find-context` finds it by identity.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-7"]
+how = "given arguments the pinned context is accepted"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4086,11 +4086,11 @@ quote = '''
 Moving a float into it pins that float; moving a window out of it
 unpins it; detaching from it unpins with today's warning if no context then
 holds the window.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-7"]
+how = "EX-7 covers moving in (pin), out (unpin), and detaching from it with today's warning"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4100,11 +4100,11 @@ source = { section = "sec-05", heading = "Moving a pinned window" }
 quote = '''
 The refusals of *Contexts outside the sequence* stand: a tile
 moved or attached there is refused and nothing changes.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-7"]
+how = "given arguments the pinned context is accepted"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4114,11 +4114,11 @@ source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 `focus-other-layer` goes round the three tiers and back to the tiles, and skips an
   empty one'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-07/EX-4"]
+how = "focus-other-layer by tier"
+needs = ["C-333"]
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4128,11 +4128,11 @@ source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 `move-window` given a float and the pinned context pins it, and given a tile is
   refused and changes nothing; given the pinned context as source it unpins'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-7"]
+how = "given arguments the pinned context is accepted"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 
@@ -4147,11 +4147,11 @@ source = { section = "sec-06", heading = "The file" }
 quote = '''
 Each context in the saved state gains one field, its role. The file keeps a single
 list of contexts, the sequence first and then the overlays:'''
-satisfied_by = []
-how = ""
-needs = ["C-14"]
+satisfied_by = ["PHASE-08/EX-1"]
+how = "state-snapshot writes every context with its role"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4160,11 +4160,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "The file" }
 quote = '''
 The format number goes from 2 to 3.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-2"]
+how = "format 3, no migration"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4174,11 +4174,11 @@ source = { section = "sec-06", heading = "The file" }
 quote = '''
 A file in format 2 is reported and discarded,
 so the first start after this slice begins fresh (`DEC-194`).'''
-satisfied_by = []
-how = ""
-needs = ["C-210"]
+satisfied_by = ["PHASE-08/EX-2"]
+how = "format 3, no migration"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4188,11 +4188,11 @@ source = { section = "sec-06", heading = "The file" }
 quote = '''
 No migration is
 written.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-2"]
+how = "format 3, no migration"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4202,11 +4202,11 @@ source = { section = "sec-06", heading = "The file" }
 quote = '''
 The role is written for every context, and a context without one is read as
 `:sequence`.'''
-satisfied_by = []
-how = ""
-needs = ["C-209"]
+satisfied_by = ["PHASE-08/EX-1"]
+how = "state-snapshot writes every context with its role"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4215,11 +4215,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "The file" }
 quote = '''
 It is the only field a saved context may leave out.'''
-satisfied_by = []
-how = ""
-needs = ["C-209"]
+satisfied_by = ["PHASE-08/EX-1"]
+how = "state-snapshot writes every context with its role"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4228,11 +4228,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 | the file is malformed | a role that is not a keyword; two sequence contexts with one ordinal | the file is refused, as today |'''
-satisfied_by = []
-how = ""
-needs = ["C-209"]
+satisfied_by = ["PHASE-08/EX-3"]
+how = "malformed files refused; ordinals among sequence contexts"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4241,11 +4241,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 | the file is sound but cannot be honoured as written | a second pinned context; a role this version does not know | repaired and reported; no window is lost |'''
-satisfied_by = []
-how = ""
-needs = ["C-209"]
+satisfied_by = ["PHASE-08/EX-4"]
+how = "partitioned-contexts repairs"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4255,11 +4255,11 @@ source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 Ordinals are checked among sequence contexts only, since an overlay has no place in
 the sequence.'''
-satisfied_by = []
-how = ""
-needs = ["C-209"]
+satisfied_by = ["PHASE-08/EX-3"]
+how = "malformed files refused; ordinals among sequence contexts"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4268,11 +4268,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 Ids and names stay unique across the whole file.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-3"]
+how = "malformed files refused; ordinals among sequence contexts"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4281,11 +4281,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 The repair is a pure function in `src/model/restart-state.lisp`'''
-satisfied_by = []
-how = ""
-needs = ["C-216"]
+satisfied_by = ["PHASE-08/EX-4"]
+how = "partitioned-contexts repairs"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4295,11 +4295,11 @@ source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 CONTEXTS, saved-contexts in file order, split by role: (values sequence
 overlays notes).'''
-satisfied_by = []
-how = ""
-needs = ["C-219"]
+satisfied_by = ["PHASE-08/EX-4"]
+how = "partitioned-contexts repairs"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4310,11 +4310,11 @@ quote = '''
 The first of role :PINNED is the one overlay kept. A later one,
 or one of a role not known here, joins the end of the sequence with a fresh
 ordinal.'''
-satisfied_by = []
-how = ""
-needs = ["C-219"]
+satisfied_by = ["PHASE-08/EX-4"]
+how = "partitioned-contexts repairs"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4323,11 +4323,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 NOTES says so for each, naming its id.'''
-satisfied_by = []
-how = ""
-needs = ["C-219"]
+satisfied_by = ["PHASE-08/EX-4"]
+how = "partitioned-contexts repairs"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4336,11 +4336,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 The current context is the first of the sequence.'''
-satisfied_by = []
-how = ""
-needs = ["C-219"]
+satisfied_by = ["PHASE-08/EX-4"]
+how = "partitioned-contexts repairs"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4350,11 +4350,11 @@ source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 The file lists genuine sequence
 contexts in most-recently-used order and demoted ones join the end'''
-satisfied_by = []
-how = ""
-needs = ["C-219"]
+satisfied_by = ["PHASE-08/EX-4"]
+how = "partitioned-contexts repairs"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4365,11 +4365,11 @@ quote = '''
 a
 file with no sequence context gets a blank one, and a file with no pinned context
 gets an empty one.'''
-satisfied_by = []
-how = ""
-needs = ["C-19"]
+satisfied_by = ["PHASE-08/EX-5"]
+how = "gaps filled; tiles reported"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4378,11 +4378,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 Two gaps are filled while the contexts are built, before anything is installed'''
-satisfied_by = []
-how = ""
-needs = ["C-225"]
+satisfied_by = ["PHASE-08/EX-5"]
+how = "gaps filled; tiles reported"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4392,11 +4392,11 @@ source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 If the pinned context holds tiles, restore reports it and names
 the windows. They stay there, hidden'''
-satisfied_by = []
-how = ""
-needs = ["C-225"]
+satisfied_by = ["PHASE-08/EX-5"]
+how = "gaps filled; tiles reported"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4405,11 +4405,11 @@ kind = "implicit"
 source = { section = "sec-06", heading = "Reading it back" }
 quote = '''
 `move-window`, given the window and both contexts, takes one out.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-7"]
+how = "move-window takes a hidden tile out"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4432,11 +4432,11 @@ source = { section = "sec-06", heading = "Focus after a restart" }
 quote = '''
 The
 saved history is restored whole, pins included'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-08/EX-7"]
+how = "restored history; keyboard on a window the base draws"
+needs = ["C-333"]
+gated_by = ["PHASE-08/EN-2"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4446,11 +4446,11 @@ source = { section = "sec-06", heading = "Focus after a restart" }
 quote = '''
 So the keyboard goes to the first remembered window
 that the base really draws, or to none. Restore needs no rule of its own.'''
-satisfied_by = []
-how = ""
-needs = ["C-123"]
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-08/EX-7"]
+how = "restored history; keyboard on a window the base draws"
+needs = ["C-333"]
+gated_by = ["PHASE-08/EN-2"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4459,11 +4459,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Key tests" }
 quote = '''
 a role survives being written and read, and one left out reads as `:sequence`'''
-satisfied_by = []
-how = ""
-needs = ["C-209"]
+satisfied_by = ["PHASE-08/EX-6"]
+how = "pure tests of EX-6"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4472,11 +4472,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Key tests" }
 quote = '''
 two pinned contexts, and an unknown role, are repaired as above, with a note each'''
-satisfied_by = []
-how = ""
-needs = ["C-219"]
+satisfied_by = ["PHASE-08/EX-6"]
+how = "pure tests of EX-6"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4485,11 +4485,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Key tests" }
 quote = '''
 an overlay's ordinal may repeat a sequence ordinal; two sequence contexts' may not'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-6"]
+how = "pure tests of EX-6"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4498,11 +4498,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Key tests" }
 quote = '''
 a pinned window is pinned after a restore, in its box'''
-satisfied_by = []
-how = ""
-needs = ["C-209"]
+satisfied_by = ["PHASE-08/EX-7"]
+how = "WM tests of EX-7"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4512,11 +4512,11 @@ source = { section = "sec-06", heading = "Key tests" }
 quote = '''
 the keyboard starts in the base, even when the saved focus was a pin or a window
   that is also pinned'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-7"]
+how = "WM tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4525,11 +4525,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Key tests" }
 quote = '''
 a file with only a pinned context restores to a blank current context'''
-satisfied_by = []
-how = ""
-needs = ["C-225"]
+satisfied_by = ["PHASE-08/EX-7"]
+how = "WM tests of EX-7"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4538,11 +4538,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Key tests" }
 quote = '''
 a format 2 file is reported and starts fresh'''
-satisfied_by = []
-how = ""
-needs = ["C-210"]
+satisfied_by = ["PHASE-08/EX-7"]
+how = "WM tests of EX-7"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4551,11 +4551,11 @@ kind = "explicit"
 source = { section = "sec-06", heading = "Focus after a restart" }
 quote = '''
 The seat's `active-cell` is not saved, so the keyboard starts in the base.'''
-satisfied_by = []
-how = ""
-needs = []
-gated_by = []
-verdict = ""
+satisfied_by = ["PHASE-08/EX-7"]
+how = "the keyboard starts in the base"
+needs = ["C-333"]
+gated_by = ["PHASE-08/EN-2"]
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4566,11 +4566,11 @@ quote = '''
 a format 3 file whose pinned context holds a tile restores with a report naming
   it; the tile stays in the pinned cell, is hidden, and `move-window` given it and
   both contexts brings it back drawn'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-08/EX-7"]
+how = "WM tests of EX-7"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 
@@ -4586,11 +4586,11 @@ quote = '''
 Focus and
 commands need a WM but no compositor, and use the existing test WM.'''
 satisfied_by = []
-how = ""
+how = "method"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "premise: no phase work"
 
 [[commitment]]
 id = "C-240"
@@ -4600,11 +4600,11 @@ quote = '''
 It gains steps that float, pin and
 unpin a window, which also closes `CHR-032`'s gap that no generated run ever has a
 float.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-1"]
+how = "property steps float, pin and unpin"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4613,11 +4613,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "How this is tested" }
 quote = '''
 each window is proposed a size at most once per pass'''
-satisfied_by = []
-how = ""
-needs = ["C-240"]
+satisfied_by = ["PHASE-09/EX-2"]
+how = "invariants of EX-2"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4626,11 +4626,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "How this is tested" }
 quote = '''
 each live window is either shown by one tier or hidden'''
-satisfied_by = []
-how = ""
-needs = ["C-240"]
+satisfied_by = ["PHASE-09/EX-2"]
+how = "invariants of EX-2"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4640,11 +4640,11 @@ source = { section = "sec-07", heading = "How this is tested" }
 quote = '''
 the primary seat's keyboard is on a window its tier's plan shows, unless
   evaluating that tier failed'''
-satisfied_by = []
-how = ""
-needs = ["C-240"]
+satisfied_by = ["PHASE-09/EX-2"]
+how = "invariants of EX-2"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4653,11 +4653,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "How this is tested" }
 quote = '''
 the pinned context is never in the sequence'''
-satisfied_by = []
-how = ""
-needs = ["C-240"]
+satisfied_by = ["PHASE-09/EX-2"]
+how = "invariants of EX-2"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4681,11 +4681,11 @@ quote = '''
 **One headless run.** Against a real river: pin a window, focus it, and switch
 context. The test then checks that the pin is on screen and that typed text
 reaches its client.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-3"]
+how = "headless run by means that do not ask orrery"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4695,11 +4695,11 @@ source = { section = "sec-07", heading = "How this is tested" }
 quote = '''
 Neither check asks orrery, whose own account is what is being
 tested.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-3"]
+how = "headless run by means that do not ask orrery"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4708,11 +4708,11 @@ kind = "implicit"
 source = { section = "sec-07", heading = "How this is tested" }
 quote = '''
 The existing 50 ms bound on a context switch (`REQ-023`) is checked as it is today.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-4"]
+how = "50 ms bound checked"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4734,11 +4734,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/model/switch.lisp` | the candidate raised is the one its caller resolves |'''
-satisfied_by = []
-how = ""
-needs = ["C-151"]
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the candidate raised is the one its caller resolves"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4747,11 +4747,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/packages.lisp`, `orrery.asd` | exports, and the new file |'''
-satisfied_by = []
-how = ""
-needs = ["C-48"]
+satisfied_by = ["PHASE-02/EX-1", "PHASE-03/EX-1"]
+how = "exports; display.lisp in orrery.asd"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4760,11 +4760,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/wm/restore.lisp` | building and saving overlays |'''
-satisfied_by = []
-how = ""
-needs = ["C-209"]
+satisfied_by = ["PHASE-08/EX-1"]
+how = "state-snapshot writes overlays"
+needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4774,11 +4774,11 @@ source = { section = "sec-07", heading = "Code" }
 quote = '''
 The
 note in `src/packages.lisp` that lists such changes gains a line.'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-8"]
+how = "packages.lisp note gains the line"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4788,10 +4788,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `DEC-115` | "a click focuses its window in the current cell" becomes "in the cell that shows it" |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -4801,10 +4801,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `DEC-252` | `DEC-265` narrows which operations accept an overlay |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -4827,10 +4827,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `PRD-001` | pinned windows join its list of how a window stays reachable |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -4853,10 +4853,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `SPEC-001` | its account of cells and focus assumes one shown cell |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -4879,10 +4879,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `CHR-032` | closed by the audit in *Commands* |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -4905,11 +4905,11 @@ source = { section = "sec-07", heading = "How this is tested" }
 quote = '''
 a maximised tile never hides a window of a higher tier, and a maximised float
   never hides a tile'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-2"]
+how = "invariants of EX-2"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4919,11 +4919,11 @@ source = { section = "sec-07", heading = "How this is tested" }
 quote = '''
 no step writes a window into the pinned cell's tree: it holds none unless
   restore put one there, which only a restore test does'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-09/EX-2"]
+how = "invariants of EX-2"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4932,11 +4932,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/model/display.lisp`, new | the tier, a plan split by layer, composition, the display's render operations |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3"]
+how = "display.lisp"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4945,11 +4945,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/model/plan.lisp` | a plan less some windows; `show-zoom` hides its subject's layer only, and shows no zoom for a subject its cell's tiers do not own |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-03/EX-6"]
+how = "show-zoom by layer; replan passes the windows tiers own"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4958,11 +4958,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/wm/cell.lisp` | `replan` passes `show-zoom` the windows the cell's tiers own; a drag's fresh plan stays unzoomed |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-6"]
+how = "replan passes show-zoom the windows"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4971,11 +4971,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/model/chrome.lisp` | `raise-operations` over the display: each tier's stack, then the outlines once; the outlines drawn by the tiles tier only; shadows by each tier's own zoom |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-3", "PHASE-04/EX-4"]
+how = "chrome.lisp: raise split, outline ownership, shadows by tier"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4984,11 +4984,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/wm/context.lisp` | roles, overlays, the two checks, `shown-cells`, a cell's tiers, `showing-cell`, refusing a tile |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-03/EX-4"]
+how = "context.lisp: roles, overlays, checks, a cell's tiers"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -4997,11 +4997,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/wm/wm.lisp` | `arrange`, `render`, chrome by tier; `write-float-box` reads the inputs of the cell it edits |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-03/EX-7", "PHASE-04/EX-3", "PHASE-06/EX-4"]
+how = "wm.lisp: arrange, render, chrome, write-float-box"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -5010,11 +5010,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/model/drag.lisp` | `drag-target`, and the swap outline it feeds, take the higher tiers' hit rects |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-06/EX-3"]
+how = "model/drag.lisp: higher tiers' hit rects"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -5023,11 +5023,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/commands/commands.lisp`, `src/commands/queries.lisp` | `focused-window` and `focused-cell` from `keyboard-focus`, and the showing context; `toggle-pinned-focus` |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-5"]
+how = "commands and queries: focused-window, focused-cell, toggle-pinned-focus"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -5036,11 +5036,11 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `~/.config/orrery/commands.lisp` | `pin` and `unpin`; its `plan-inputs` wrapper is unchanged |'''
-satisfied_by = []
-how = ""
+satisfied_by = ["PHASE-07/EX-10", "PHASE-03/EX-12"]
+how = "pin and unpin; the wrapper unchanged"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "proportionate"
 note = ""
 
 [[commitment]]
@@ -5050,10 +5050,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `DEC-256` | `DEC-267` amends it, and `DEC-270` amends `DEC-267` |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -5063,10 +5063,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `DEC-259` | `DEC-271` refines it |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -5076,10 +5076,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `DEC-182` | its note that `show-zoom` hides floats under a fullscreen tile now holds for fullscreen only |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -5089,10 +5089,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `IMP-128` | its maximised half is done (`DEC-271`); the fullscreen half stays |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -5102,10 +5102,10 @@ source = { section = "sec-07", heading = "Governance" }
 quote = '''
 | `PRD-002` | its glossary gains *tier*: a cell and one of its layers (`QUE-015`, `DEC-270`) |'''
 satisfied_by = []
-how = ""
+how = "governance edit at reconcile"
 needs = []
 gated_by = []
-verdict = ""
+verdict = "deferred"
 note = "reconcile"
 
 [[commitment]]
@@ -5116,11 +5116,195 @@ quote = '''
 `IMP-122` has landed (`DEC-269`). Without its account of what `move-to-context`
   did, `unpin` could not say whether it moved the window or only detached it.'''
 satisfied_by = []
-how = ""
+how = "IMP-122 landed"
 needs = []
 gated_by = []
-verdict = ""
-note = ""
+verdict = "deferred"
+note = "premise: no phase work"
+
+# ----------------------------------------------------------------------
+# proofs
+# ----------------------------------------------------------------------
+
+[[proof]]
+criterion = "PHASE-02/VA-3"
+proves = ["PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-09/VA-2"
+proves = ["PHASE-09/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-6", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-4"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-4", "PHASE-03/EX-6", "PHASE-03/EX-10"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-7", "PHASE-03/EX-9", "PHASE-03/EX-11"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-5", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-12"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-13"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-5", "PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-1"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-6", "PHASE-05/EX-8"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-9"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-3", "PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-2", "PHASE-06/EX-4", "PHASE-06/EX-5", "PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-7"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4", "PHASE-07/EX-5", "PHASE-07/EX-6", "PHASE-07/EX-7", "PHASE-07/EX-8", "PHASE-07/EX-9"]
+
+[[proof]]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VT-3"
+proves = ["PHASE-07/EX-1"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-1"]
+
+[[proof]]
+criterion = "PHASE-07/VA-2"
+proves = ["PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VH-1"
+proves = ["PHASE-07/EX-10"]
+
+[[proof]]
+criterion = "PHASE-07/VA-3"
+proves = ["PHASE-07/EX-11"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-4", "PHASE-08/EX-6"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VT-3"
+proves = ["PHASE-08/EX-5", "PHASE-08/EX-7"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-8"]
+
+[[proof]]
+criterion = "PHASE-09/VT-1"
+proves = ["PHASE-09/EX-1", "PHASE-09/EX-2"]
+
+[[proof]]
+criterion = "PHASE-09/VT-2"
+proves = ["PHASE-09/EX-3"]
+
+[[proof]]
+criterion = "PHASE-09/VA-1"
+proves = ["PHASE-09/EX-5"]
 
 # ----------------------------------------------------------------------
 # variances
