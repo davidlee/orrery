@@ -199,7 +199,8 @@ value in a new file, `src/model/display.lisp`:
 
 (defun layer-plan (plan layer)
   "PLAN restricted to LAYER: the tiled layer keeps the tiles, the containers and
-the bars; the floating layer keeps the floats.")
+the bars; the floating layer keeps the floats. PLAN's zoom is kept only when its
+window is in LAYER, so a tier shows a zoom only when it holds the zoom's subject.")
 
 (defun compose-display (tiers)
   "TIERS, bottom to top, each plan less the windows a higher tier holds.")
@@ -295,19 +296,22 @@ other windows of its subject's tier only (`DEC-271`):
 | a maximised float | the other floats | its tiles; every higher tier |
 | a fullscreen window | every other window of the cell, as today | every higher tier, which river covers |
 
-So `show-zoom` hides by layer: today it hides every other entry of the plan, and
-after this slice it hides the other entries of its subject's layer, and for a tile
-the containers and bars as well. A maximised base tile leaves the base's own
-floats and the pin drawn above it. A maximised pin covers everything beneath it by
-its size.
+So `show-zoom` hides by layer. Today it hides every other entry of the plan,
+every container entry, and every bar but the maximised title. After this slice a
+maximised tile does the same to the tiled layer and leaves the floats' entries
+alone; a maximised float hides the other floats and keeps every tile entry,
+container entry and bar as the rule plan had them. Fullscreen hides the whole
+cell as today. A maximised base tile leaves the base's own floats and the pin
+drawn above it. A maximised pin covers everything beneath it by its size.
 
 A tier shows a zoom only for a window it owns. Suppose a window is pinned, still
 held by the current context, and maximised there. Zooming the base for it would
 hide every other tile while the window itself is drawn by the pinned tier, so the
 workspace would be blank behind a small pin. `show-zoom` is therefore told which
-windows a higher tier owns, and answers the ordinary layout when its subject is
-one of them. The mark stays on the base occurrence, and applies again once the
-window is unpinned.
+windows its cell's tiers own, and answers the ordinary layout when its subject is
+not one of them: a window a higher tier owns, or one no tier of its cell holds,
+such as a tile that reached the pinned cell by a fault. The mark stays on the
+base occurrence, and applies again once the window is unpinned.
 
 The client is told the zoom it is drawn in, as today. The base sends nothing for
 a window it does not own, so the pinned occurrence decides: a window maximised in
@@ -326,12 +330,12 @@ shows a fullscreen window draws no chrome.
 |---|---|---|
 | `arrange` | replans one cell | replans each shown cell, then sends sizes and zoom requests for each tier of the display |
 | `render` | hides every window its plan omits | sends what the display's render operations answer |
-| `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus, the selection and the swap drag only when they are its own |
+| `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus only when it holds the focused window, and the selection and the swap drag only when it is the tiles tier of the cell they belong to |
 | the raise order | one plan's stack, then outlines | each tier's stack, bottom to top, then the outlines once |
 | `drag-start-site` | hit-tests one plan | hit-tests the tiers top down, and takes the cell and plan of the tier it hit |
 | `press-strip` | drops a press from any cell but the current one | accepts a press from any shown cell (see *Focus* for a strip standing for a pinned window) |
 | `drag-live-in-p` | needs the current cell | needs the drag's cell to be a shown one, and reads that cell's plan inputs |
-| `drag-target`, where a swap lands | hit-tests the drag's plan | none when the point is over a window of a higher tier |
+| `drag-target`, where a swap lands | hit-tests the drag's plan | is given the rects the higher tiers' windows are hit in, frame and rings included: none when the point is in one, else hit-tests the drag's plan less the windows a higher tier holds |
 | `write-float-box` | reads the current cell's plan inputs | reads those of the cell it edits |
 | `showing-cell` | asks the current cell | asks the shown cells, top down |
 
@@ -351,13 +355,26 @@ the pinned cell holding means floating in it. One function answers the windows a
 cell's tiers hold, and composition, the zoom and `showing-cell` all read it.
 
 Today's raise order already puts a cell's floats above its tiles: the focused
-tile, the unfocused tiled rings, the bars, the focused tiled ring, then each
-float with its own rings. That is the tiles tier's stack followed by the floats
-tier's, so a cell's two tiers raise as one cell does now. `raise-operations`
-splits in two: `stack-operations` for one tier's windows and chrome, and
-`outline-operations` for the interaction outlines, which lie above every tier.
-`raise-operations` stays as the stacks of one cell's two tiers and then the
-outlines, for one plan.
+tile when it is tiled, the frames, the unfocused tiled rings, the container
+borders, the bars, the focused tiled ring, then each float with its own rings,
+then the outlines. Everything before the floats is the tiles tier's stack, and
+the floats with their rings are the floats tier's, so a cell's two tiers raise
+as one cell does now. `raise-operations` splits in three: `stack-operations` for
+one tier's windows and chrome, by layer, and `outline-operations` for the
+interaction outlines. The display's raise order is each tier's
+`stack-operations`, bottom to top, then `outline-operations` once, so no
+outline is ever raised below a higher tier. `raise-operations` becomes that
+order, taking the display; a display of one cell raises what it raises today, so
+its tests read unchanged once given one.
+
+The selection outline and the swap outlines are built from a cell's tiled
+layout, so only that cell's tiles tier draws them. A cell's floats tier draws its
+floats' rings and shadows and nothing else, so no chrome key is emitted twice.
+
+Shadows read the zoom of the tier's own plan. Today `shadow-strips` casts none
+under any zoom, since every other entry is hidden; after this slice that holds
+per tier. So the floats above a maximised tile keep their shadows, and the tiles
+beneath a maximised float keep theirs.
 
 `drag-start-site` starts a drag only when every tier it looks through is as the
 last render drew it. `wm-rendered-cell` becomes `wm-rendered-cells`, the cells
@@ -369,13 +386,17 @@ changes state only inside one.
 
 A swap dropped on a pin, or on a base float, does nothing. The tile beneath is
 hidden from the user, so it is no target, as a tile beneath a base float is none
-today. The outline that shows the target and the drop itself share
+today. Nor is a covered tile's empty place, wherever its pin now floats: the
+target is found in the drag's plan less the windows a higher tier holds, as
+composition draws it. The outline that shows the target and the drop itself share
 `drag-target`, so neither can name a tile the other would not.
 
-No drag starts in a tier that shows a zoom, and none while any tier shows a
-fullscreen window: `drag-start-site` answers NIL. That extends today's rule that
-no drag starts under a zoom (`QUE-009`). A float above a maximised tile can be
-dragged, since its own tier shows no zoom.
+No drag starts in a cell that shows a zoom, and none while any shown cell shows
+a fullscreen window: `drag-start-site` answers NIL. That is today's rule
+(`QUE-009`) applied per cell, and it keeps a drag off zoomed geometry: a drag's
+plan is a fresh evaluation, never zoomed. So a float above a maximised tile is
+drawn but cannot be dragged, and a pin above a maximised base window can.
+Dragging inside a zoomed cell is `IMP-128`'s.
 
 ### Key tests
 
@@ -391,9 +412,14 @@ Pure, over hand-built plans:
 - the raise order puts every own float above every tile and bar, every pinned
   window above every own float, and the outlines above all; a cell's two tiers
   raise in today's order
-- a maximised tile hides the other tiles and leaves the floats; a maximised float
-  hides the other floats and leaves the tiles; a fullscreen window hides the rest
-  of its cell
+- a maximised tile hides the other tiles, the containers and every bar but its
+  own title, and leaves the floats; a maximised float hides the other floats and
+  leaves every tile, container and bar; a fullscreen window hides the rest of its
+  cell
+- a zoom whose subject no tier of its cell holds, or a higher tier owns, shows the
+  ordinary layout
+- a cell's two tiers emit no chrome key twice, and only the tiles tier draws the
+  selection and swap outlines
 
 With a WM:
 
@@ -404,6 +430,8 @@ With a WM:
 - a pinned window stays drawn across a context switch
 - when the pinned cell's evaluation fails, a window pinned and still in the base is
   drawn in neither, and keeps the keyboard if it had it as a pin
+- when the base cell's evaluation fails, the pins are still drawn, and a click on
+  one focuses it
 - a maximised base tile leaves the base's floats and the pin drawn
 - a fullscreen base window leaves no pin chrome on screen, and the pin's ring
   returns when the fullscreen ends
@@ -412,8 +440,16 @@ With a WM:
   each change
 - a swap released over a pin, or over a base float, changes nothing, and outlines
   no target
-- a drag begun on a pin moves the pin, one begun beside it reaches the tile
-  beneath, and one begun on a float above a maximised tile moves the float
+- a swap released over the empty place of a covered tile whose pin floats
+  elsewhere changes nothing, and outlines no target
+- a drag begun on a pin moves the pin, and one begun beside it reaches the tile
+  beneath
+- no drag starts in a cell showing a zoom, nor anywhere while a cell shows a
+  fullscreen window; one begun on a pin above a maximised base window moves the
+  pin
+- a tier's plan shows a zoom only when it holds the zoom's subject, and the floats
+  above a maximised tile keep their shadows
+- a maximised tile in the pinned cell leaves every pin drawn
 
 <!-- doctrine:section sec-04 -->
 ## Focus
@@ -461,7 +497,10 @@ seat whose active cell is an overlay.
 The current context may remember a window that is now pinned as well. The pinned
 tier draws it, so in the base it is **covered**: held by a higher tier than its
 cell. `seat-focus-history`, which answers the windows a seat has focused in a
-cell, leaves covered windows out.
+cell, leaves covered windows out, and with them any window the cell holds but no
+tier of the cell draws, such as a tile that reached the pinned cell by a fault.
+Neither can then become a cell's focus, its fallback after a departure, or the
+subject of its zoom.
 
 That one change reaches both readers that must agree. The focus in a cell is the
 first window of this list. The layout opens each tab group and fold on the first
@@ -549,6 +588,8 @@ tiles in a tree, keeps reading one cell.
 - a focused pin keeps the keyboard across a context switch; an unfocused pin does
   not take it
 - pinning the focused window leaves the keyboard in the base
+- a tile restored into the pinned cell never becomes the pinned cell's focus, its
+  fallback, or its zoom's subject, with or without a remembered history
 - a pin taking the keyboard while a span is being selected leaves that mode: the
   root keymap is active, and the next key does what it does there
 - closing a focused pin focuses the next pin the seat remembers, then the base
@@ -589,9 +630,12 @@ Most of the first group already do nothing while a float has the focus, and a pi
 is a float. `close-window` is the one that matters most: without the change it
 would close a base window while the keyboard is in a pin.
 
-The second group already reaches a pin. `grow-left` and its family, given a
-focused pin, resolve the pinned cell with `showing-cell` and write the pin's box
-there, through `write-float-box` with that cell's inputs (see *The display*).
+`focused-window`, which every group starts from, answers the first value of
+`keyboard-focus`; today it reads the presented cell's focus, so a command sees no
+focus while a pin has the keyboard. With that change the second group reaches a
+pin: `grow-left` and its family resolve the pinned cell with `showing-cell` and
+write the pin's box there, through `write-float-box`, which reads the inputs of
+the cell it edits rather than the presented cell's (see *The display*).
 
 A selection belongs to the focus it was made under. Any focus change ends it, so
 a run of base tiles ends when a pin takes the keyboard, and `close-window` then
@@ -768,6 +812,9 @@ With a WM:
   that is also pinned
 - a file with only a pinned context restores to a blank current context
 - a format 2 file is reported and starts fresh
+- a format 3 file whose pinned context holds a tile restores with a report naming
+  it; the tile stays in the pinned cell, is hidden, and `move-window` given it and
+  both contexts brings it back drawn
 
 <!-- doctrine:section sec-07 -->
 ## Verification and impact
@@ -788,11 +835,13 @@ float. New invariants:
 
 - each window is proposed a size at most once per pass
 - each live window is either shown by one tier or hidden
-- a maximised tile never hides a window of a higher tier
+- a maximised tile never hides a window of a higher tier, and a maximised float
+  never hides a tile
 - the primary seat's keyboard is on a window its tier's plan shows, unless
   evaluating that tier failed
 - the pinned context is never in the sequence
-- the pinned cell's tree holds no window
+- no step writes a window into the pinned cell's tree: it holds none unless
+  restore put one there, which only a restore test does
 
 **One headless run.** Against a real river: pin a window, focus it, and switch
 context. The test then checks that the pin is on screen and that typed text
@@ -800,24 +849,27 @@ reaches its client. Neither check asks orrery, whose own account is what is bein
 tested. It is the one test that proves river accepts what two cells' tiers send it.
 
 The existing 50 ms bound on a context switch (`REQ-023`) is checked as it is today.
-The second evaluation covers only a handful of floats.
+The pinned cell is evaluated whole, but its tree holds no window unless a fault put
+one there, so the second evaluation lays out a handful of floats.
 
 ### Code
 
 | path | change |
 |---|---|
 | `src/model/display.lisp`, new | the tier, a plan split by layer, composition, the display's render operations |
-| `src/model/plan.lisp` | a plan less some windows; `show-zoom` hides its subject's layer only, and leaves alone a window a higher tier owns |
-| `src/model/chrome.lisp` | `raise-operations` split into one tier's stack and the outlines |
+| `src/model/plan.lisp` | a plan less some windows; `show-zoom` hides its subject's layer only, and shows no zoom for a subject its cell's tiers do not own |
+| `src/wm/cell.lisp` | `replan` passes `show-zoom` the windows the cell's tiers own; a drag's fresh plan stays unzoomed |
+| `src/model/chrome.lisp` | `raise-operations` over the display: each tier's stack, then the outlines once; the outlines drawn by the tiles tier only; shadows by each tier's own zoom |
 | `src/model/tree.lisp` | `other-layer-window` replaced by the choice among groups |
 | `src/model/switch.lisp` | the candidate raised is the one its caller resolves |
 | `src/model/restart-state.lisp` | the role, format 3, the repair |
 | `src/wm/context.lisp` | roles, overlays, the two checks, `shown-cells`, a cell's tiers, `showing-cell`, refusing a tile |
 | `src/wm/seat.lisp`, `src/wm/mode.lisp` | `active-cell`, `keyboard-focus`, resolving in `take-focus`, committing a switch across cells |
-| `src/wm/wm.lisp` | `arrange`, `render`, chrome by tier |
+| `src/wm/wm.lisp` | `arrange`, `render`, chrome by tier; `write-float-box` reads the inputs of the cell it edits |
 | `src/wm/drag.lisp` | a drag's site is found among the tiers |
+| `src/model/drag.lisp` | `drag-target`, and the swap outline it feeds, take the higher tiers' hit rects |
 | `src/wm/restore.lisp` | building and saving overlays |
-| `src/commands/commands.lisp`, `src/commands/queries.lisp` | `focused-cell` and the showing context; `toggle-pinned-focus` |
+| `src/commands/commands.lisp`, `src/commands/queries.lisp` | `focused-window` and `focused-cell` from `keyboard-focus`, and the showing context; `toggle-pinned-focus` |
 | `src/packages.lisp`, `orrery.asd` | exports, and the new file |
 | `~/.config/orrery/commands.lisp` | `pin` and `unpin`; its `plan-inputs` wrapper is unchanged |
 

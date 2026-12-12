@@ -8,9 +8,425 @@ title = "design review of SL-029"
 facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "raiser"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-029"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A tile in the pinned cell can still win focus or zoom"
+detail = "Restore preserves and warns about a tile in the pinned cell (design.md:234–242, 743–754). The cell is evaluated whole and its history removes covered windows only (460–476). A tile held by no pinned tier is not covered by a higher tier. With a restored history containing that tile and a remembered float, focusing then closing another pin can make the hidden tile the next pinned focus. Independently, show-zoom takes the first history occurrence or falls back to the tree's active leaf (src/model/plan.lisp:280–295, 1205–1234). A fullscreen request on that tile can hide the pin floats before the tile entry itself is dropped. Use eligible layer membership when choosing focus and zoom subjects, while keeping the ordinary stored plan complete. Exercise history and empty-history fallback separately."
+disposition = "fix-now"
+response = "sec-04: seat-focus-history leaves out a window the cell holds but no tier draws, as it does a covered one, so a stray tile in the pinned cell is never its focus, fallback or zoom subject. sec-03: show-zoom answers the ordinary layout when its subject is not a window its cell's tiers own, which covers the active-leaf fallback and a fullscreen request. Key test added to sec-04."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-04: seat-focus-history leaves out a window the cell holds but no tier draws, as it does a covered one, so a stray tile in the pinned cell is never its focus, fallback or zoom subject. sec-03: show-zoom answers the ordinary layout when its subject is not a window its cell's tiers own, which covers the active-leaf fallback and a fullscreen request. Key test added to sec-04."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed both design cases. The history filter excludes a remembered restored tile from focus and departure fallback. The ownership check handles active-leaf fallback without history, including a fullscreen request, while keeping the stored entry. The WM criterion names both history cases."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A swap can target an omitted base occurrence where the pin does not overlap"
+detail = "design.md:249–270 leaves the covered tile's former box empty. The drag target contract at 331–335 and 370–373 rejects higher-tier geometry, but still hit-tests the drag's plan. The current grab stores a fresh whole-cell rule plan (src/wm/drag.lisp:108–120); drag-target looks at its tile geometry (src/model/drag.lisp:74–84). With another visible tile as source, put the pin's float elsewhere and release over the covered tile's former box. No upper float is hit, so a raw drag plan can still target and swap the covered occurrence. Define the target and liveness checks against composed eligible tile geometry, and use the same target for outline and release. Add a test with a covered tile whose pinned float is disjoint from its old tile box."
+disposition = "fix-now"
+response = "sec-03: drag-target hit-tests the drag's plan less the windows a higher tier holds, so a covered tile's empty place is no target; outline and drop share it. Key test added: a swap released over the empty place of a covered tile whose pin floats elsewhere changes nothing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03: drag-target hit-tests the drag's plan less the windows a higher tier holds, so a covered tile's empty place is no target; outline and drop share it. Key test added: a swap released over the empty place of a covered tile whose pin floats elsewhere changes nothing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed the disjoint pin case. Ownership removes the covered tile from the drag candidate plan before the hit test, regardless of the upper float rectangle. Preview and release share the filtered calculation, and the WM criterion checks both results."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "blocker"
+title = "A split tier cannot answer 'shows a zoom', so the drag rule is unimplementable as written"
+detail = "Raised by pi (deepseek) pass 1. sec-03 says no drag starts in a tier that shows a zoom and a float above a maximised tile can be dragged. show-zoom writes plan-zoom on the whole cell plan (src/model/plan.lisp:1234), so both tiers split from it carry it; drag-start-site tests (null (plan-zoom plan)) (src/wm/drag.lisp:48-70); start-drag stores an unzoomed fresh-plan (drag.lisp:119) that drag-live-in-p compares with the stored plan."
+disposition = "design-wrong"
+response = "Taken the conservative path. sec-03 now says no drag starts in a cell that shows a zoom (QUE-009 per cell), and none while any shown cell shows fullscreen. A float above a maximised tile is drawn but not draggable; a pin above a maximised base window is. Dragging inside a zoomed cell goes to IMP-128. A drag's plan stays a fresh, unzoomed evaluation, so it never meets zoomed geometry."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Taken the conservative path. sec-03 now says no drag starts in a cell that shows a zoom (QUE-009 per cell), and none while any shown cell shows fullscreen. A float above a maximised tile is drawn but not draggable; a pin above a maximised base window is. Dragging inside a zoomed cell goes to IMP-128. A drag's plan stays a fresh, unzoomed evaluation, so it never meets zoomed geometry."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The revised drag rule uses the whole cell's zoom to gate a grab, so the sibling split plan cannot accidentally allow it. Layer projection independently carries the zoom only on its subject's tier. A pin in a different unzoomed cell remains draggable above maximised base content. This verifies the revised design; its per-cell drag policy is part of the pending user acceptance."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "blocker"
+title = "Drags in an unzoomed tier beneath a zoomed one act on unzoomed geometry"
+detail = "Raised by pi pass 1. With a maximised float the tiles tier is not zoomed, so drag-start-site may start a resize on a tile beneath the float, computing edges from unzoomed rects (src/model/drag.lisp:58-74). Today (null (plan-zoom plan)) forbids it."
+disposition = "fix-now"
+response = "Resolved by the same rule as F-3: a cell showing a zoom starts no drag in either of its tiers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Resolved by the same rule as F-3: a cell showing a zoom starts no drag in either of its tiers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "A maximised float marks the whole cell as zoomed for drag start, so an exposed spot in the tile tier is refused before an unzoomed drag snapshot is taken. The no-drag-in-a-zoomed-cell test covers the rule."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "show-zoom drops the bars and containers a maximised float should leave drawn"
+detail = "Raised by pi pass 1. sec-03's zoom table says a maximised float leaves its tiles drawn, but show-zoom hides every container entry and keeps only the maximised title (src/model/plan.lisp:1232-1233). layer-plan cannot recover what show-zoom discarded; the design must say show-zoom keeps the bars and containers of a layer it does not hide."
+disposition = "fix-now"
+response = "sec-03 Zoom: a maximised float hides the other floats and keeps every tile entry, container entry and bar as the rule plan had them; a maximised tile does to the tiled layer what show-zoom does today. Pure test added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03 Zoom: a maximised float hides the other floats and keeps every tile entry, container entry and bar as the rule plan had them; a maximised tile does to the tiled layer what show-zoom does today. Pure test added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The display section now preserves the rule plan's tile entries, container entries and bars under a maximised float. Its pure verification checks the three independently."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "major"
+title = "Selection and swap outlines belong to a cell, so joining tier chrome duplicates them; raise-operations text contradicts the consumers table"
+detail = "Raised by pi pass 1. desired-chrome builds the selection outline and swap outlines from a whole cell plan (src/model/chrome.lisp:997-1011) and raise-operations appends (:selection :swap) per plan (:1045). Both tiers of a cell would emit the same keys. sec-03 says raise-operations 'stays as the stacks of one cell's two tiers and then the outlines' while the table raises the outlines once above every tier."
+disposition = "fix-now"
+response = "sec-03: the selection and swap outlines are drawn only by the tiles tier of the cell they belong to; a floats tier draws its floats' rings and shadows only, so no key is emitted twice. The display's raise order is each tier's stack-operations bottom to top, then outline-operations once; raise-operations becomes that order, taking the display, so no outline is raised below a higher tier. A one-cell display raises what it raises today."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03: the selection and swap outlines are drawn only by the tiles tier of the cell they belong to; a floats tier draws its floats' rings and shadows only, so no key is emitted twice. raise-operations splits into stack-operations (one tier) and outline-operations (raised once above every tier); raise-operations stays their append for a display of one cell. Test added."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "pi verification: raise-operations still appended the outlines per cell"
+disposition = "fix-now"
+response = "sec-03: the selection and swap outlines are drawn only by the tiles tier of the cell they belong to; a floats tier draws its floats' rings and shadows only, so no key is emitted twice. The display's raise order is each tier's stack-operations bottom to top, then outline-operations once; raise-operations becomes that order, taking the display, so no outline is raised below a higher tier. A one-cell display raises what it raises today."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Only the tiles tier supplies its cell's selection and swap outlines. The display raise function walks all tier stacks first and raises outlines once. Both derivation and raise order are checked by the display tests."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "'Evaluated whole' contradicts 'the second evaluation covers only a handful of floats'"
+detail = "Raised by pi pass 1. sec-03 now evaluates the pinned cell whole (src/wm/cell.lisp:246-261 runs evaluate over the tree); sec-07's REQ-023 argument still rests on a floats-only evaluation."
+disposition = "fix-now"
+response = "sec-07: the pinned cell is evaluated whole, but its tree holds no window unless a fault put one there, so the second evaluation lays out a handful of floats; REQ-023 is checked as today."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-07: the pinned cell is evaluated whole, but its tree holds no window unless a fault put one there, so the second evaluation lays out a handful of floats; REQ-023 is checked as today."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "major"
+title = "The pinned cell's zoom subject can be a stray tile it does not draw"
+detail = "Raised by pi pass 1. active-occurrence takes the first history window with an entry, whichever layer (src/model/plan.lisp:280-292). With the tree evaluated, a stray tile in the pinned cell can be the zoom subject; show-zoom then hides the pins and zoom-operations tells each it is unmaximised."
+disposition = "fix-now"
+response = "Same fix as F-1: show-zoom answers the ordinary layout for a subject no tier of its cell holds. Key test: a maximised tile in the pinned cell leaves every pin drawn."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Same fix as F-1: show-zoom answers the ordinary layout for a subject no tier of its cell holds. Key test: a maximised tile in the pinned cell leaves every pin drawn."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "major"
+title = "'The second group already reaches a pin' is false"
+detail = "Raised by pi pass 1. focused-window reads (seat-focus (current-seat) (presented-cell)) (src/commands/commands.lisp:27-30), so grow-left sees no focus with a pin focused; write-float-box reads the presented cell's inputs (src/wm/wm.lisp:518). sec-07's code table omits both changes."
+disposition = "fix-now"
+response = "sec-05: focused-window answers the first value of keyboard-focus, and write-float-box reads the inputs of the cell it edits; sec-07's code table lists both."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-05: focused-window answers the first value of keyboard-focus, and write-float-box reads the inputs of the cell it edits; sec-07's code table lists both."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "The quoted raise order is not today's"
+detail = "Raised by pi pass 1. Actual order (src/model/chrome.lisp:1029-1045): focused tile if tiled, frames, unfocused tiled rings, containers, bars, focused tiled ring, floats with their rings, outlines."
+disposition = "fix-now"
+response = "sec-03 now quotes the actual order from chrome.lisp:1029-1045 and says where the tiles tier's stack ends."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03 now quotes the actual order from chrome.lisp:1029-1045 and says where the tiles tier's stack ends."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "No test for the chrome half of DEC-271, and no invariant for a maximised float"
+detail = "Raised by pi pass 1. Pure tests assert which windows hide, not that a maximised tile keeps only its title and a maximised float keeps the tiled bars and containers; sec-07's invariant covers a maximised tile only."
+disposition = "fix-now"
+response = "Pure tests added in sec-03 for the bars and containers under each zoom; sec-07's invariant adds that a maximised float never hides a tile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Pure tests added in sec-03 for the bars and containers under each zoom; sec-07's invariant adds that a maximised float never hides a tile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "major"
+title = "The layer projection can carry a sibling tier's zoom flag"
+detail = "design.md:187–205 and 287–302 split placement entries by layer but do not say what happens to the copied plan's zoom slot. plan-with preserves it (src/model/plan.lisp:62–76), while drag-start-site and shadow-strips test the slot as a boolean (src/wm/drag.lisp:58–63, src/model/chrome.lisp:620–639). Above a maximised tile the base float can therefore lose its shadow and reject a drag. Restrict the slot to the tier that contains its subject, and cover both dependent behaviors."
+disposition = "fix-now"
+response = "sec-03: layer-plan keeps the plan's zoom only when its window is in that layer, so a tier shows a zoom only when it holds the subject. Shadows read each tier's own zoom (see F-15). The drag rule stays per cell (F-3), read from the cell's stored plan. Tests added for both dependent behaviours."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03: layer-plan keeps the plan's zoom only when its window is in that layer, so a tier shows a zoom only when it holds the subject. Shadows read each tier's own zoom (see F-15). The drag rule stays per cell (F-3), read from the cell's stored plan. Tests added for both dependent behaviours."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The layer projection now clears the sibling zoom slot, so a marked tile cannot suppress the floats' shadows, and a marked float cannot suppress tiled shadows. Drag eligibility reads the cell's original zoom separately under the revised per-cell policy. The design lists checks for the projection, chrome and drag behavior."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "Restore can build a state the generated invariant calls invalid"
+detail = "design.md:743–747 preserves and reports unexpected pinned tiles. The test at 795 calls any pinned tile invalid and the restore tests at 764–770 never check the repair contract. Express the invariant for ordinary writes and drawing, and cover warning, retention, invisibility and recovery in a format-3 WM fixture."
+disposition = "fix-now"
+response = "sec-07's invariant now reads: no step writes a window into the pinned cell's tree; it holds none unless restore put one there, which only a restore test does. sec-06 adds a format-3 WM test: the tile is reported by name, stays in the pinned cell, is hidden, and move-window given it and both contexts brings it back drawn."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-07's invariant now reads: no step writes a window into the pinned cell's tree; it holds none unless restore put one there, which only a restore test does. sec-06 adds a format-3 WM test: the tile is reported by name, stays in the pinned cell, is hidden, and move-window given it and both contexts brings it back drawn."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The generated check now applies to ordinary writes, and the independent format-3 restore case checks the warning, retained hidden tile, and recovery through move-window. These conditions agree with the recovery design."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "minor"
+title = "Failure isolation is only tested in one direction"
+detail = "design.md:405–406 exercises an evaluation failure in the pinned cell. A failing base rule must leave the successfully evaluated pin visible and focusable. evaluate-cell already contains ordinary evaluator errors and yields an empty plan (src/wm/cell.lisp:246–261). Preserve that per-cell boundary in the two-cell arrange loop and add the inverse fixture."
+disposition = "fix-now"
+response = "sec-03 adds the inverse fixture: when the base cell's evaluation fails, the pins are still drawn and a click on one focuses it. evaluate-cell's per-cell error boundary stands, and arrange replans each cell through it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03 adds the inverse fixture: when the base cell's evaluation fails, the pins are still drawn and a click on one focuses it. evaluate-cell's per-cell error boundary stands, and arrange replans each cell through it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "evaluate-cell already catches evaluation errors and returns an empty plan for that cell. The revised arrange contract calls it per shown cell, and the inverse fixture requires a base failure to leave successfully evaluated pins visible and focusable."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "major"
+title = "Shadows vanish for windows a zoom leaves drawn"
+detail = "Raised by pi verification round. shadow-strips returns nil whenever plan-zoom is set (src/model/chrome.lisp:624-626); under DEC-271 the floats above a maximised tile, and the tiles beneath a maximised float, stay drawn."
+disposition = "fix-now"
+response = "sec-03: shadows read the zoom of the tier's own plan, so the floats above a maximised tile and the tiles beneath a maximised float keep theirs. sec-07's chrome row says so; test added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03: shadows read the zoom of the tier's own plan, so the floats above a maximised tile and the tiles beneath a maximised float keep theirs. sec-07's chrome row says so; test added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "major"
+title = "drag-target cannot see a higher tier from the drag's plan"
+detail = "Raised by pi verification round. drag-target reads only (drag-plan drag) (src/model/drag.lisp:74-84), the cell's plan; dropping the pinned window's base entry leaves the tile beneath as the hit, so 'none when over a window of a higher tier' needs the higher tiers' rects."
+disposition = "fix-now"
+response = "sec-03 consumers table: drag-target is given the rects the higher tiers' windows are hit in, frame and rings included (as hit-tile, plan.lisp:1105-1121); none when the point is in one, else it hit-tests the drag's plan less the windows a higher tier holds. sec-07 gains src/model/drag.lisp: drag-target and the swap outline it feeds take those rects."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03 consumers table: drag-target is given the rects the higher tiers draw; none when the point is in one, else it hit-tests the drag's plan less the windows a higher tier holds."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "pi round 2: hit region is frame plus rings"
+disposition = "fix-now"
+response = "sec-03 consumers table: drag-target is given the rects the higher tiers' windows are hit in, frame and rings included (as hit-tile, plan.lisp:1105-1121); none when the point is in one, else it hit-tests the drag's plan less the windows a higher tier holds. sec-07 gains src/model/drag.lisp: drag-target and the swap outline it feeds take those rects."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-17"
+status = "verified"
+severity = "minor"
+title = "Fullscreen drag refusal has no test; show-zoom's new argument is not in the code table"
+detail = "Raised by pi verification round. 'none while any shown cell shows a fullscreen window' is untested; replan (src/wm/cell.lisp:271-290) must pass show-zoom the owned windows, but cell.lisp's row was dropped from sec-07."
+disposition = "fix-now"
+response = "sec-03 test: no drag starts while a cell shows a fullscreen window. sec-07 code table gains src/wm/cell.lisp: replan passes show-zoom the windows the cell's tiers own; a drag's fresh plan stays unzoomed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "sec-03 test: no drag starts while a cell shows a fullscreen window. sec-07 code table gains src/wm/cell.lisp: replan passes show-zoom the windows the cell's tiers own; a drag's fresh plan stays unzoomed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
