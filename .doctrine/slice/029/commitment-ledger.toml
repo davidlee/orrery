@@ -1,0 +1,3646 @@
+schema = "commitment-ledger/1"
+
+# Extracted from the locked design on 2026-12-13, section by section.
+# Quotes are verbatim; change is recorded as a variance, never as an edit.
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "29111d148d5c"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "ebb5812868d2"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "84b98cfe686e"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "4d4e74ea208b"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "de6efc199c12"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "b0b854979968"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "ce0991f79179"
+
+# ----------------------------------------------------------------------
+# sec-01
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+A window can be **pinned**. It floats above whatever context is current, and it
+stays there when the user switches context.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+It takes focus, clicks and keys like
+any other window, and it comes back after a restart.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Unpinning gives it to the
+current context.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+A pinned window is a floating window that belongs to one special context, the
+**pinned context**.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+not one of the workspaces: the user never steps to it, tidying never removes
+it, and bars are not told of it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Instead its floats are drawn over the current
+context at all times.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+From now on
+two are drawn, one above the other.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+the **base tier** is the current context, and the **pinned tier** lies over it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+seq["WM-CONTEXTS<br/>the sequence the user steps along"] -->|its first| base'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+ov["WM-OVERLAYS<br/>contexts outside the sequence"] -->|the one with role :pinned| pinned'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-11"
+kind = "implicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+Switching context changes what
+the upper arrow picks and leaves the lower one alone, which is why a pin
+survives a switch without any rule saying so.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+`IMP-122` comes first. It makes `move-to-context` say which of its outcomes it
+took: `:moved`, `:detached` or `:unchanged`, and NIL when a refusal changed
+nothing.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| `ADR-003` | which tier draws a window is decided in pure code in `src/model/`; `src/wm/` only sends |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-02
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-02", heading = "Storage" }
+quote = '''
+A context gains one read-only slot, its **role**: `:sequence`, the default, or
+`:pinned`.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-02", heading = "Storage" }
+quote = '''
+The WM gains one list, `wm-overlays`, holding the contexts whose role
+is not `:sequence`.'''
+satisfied_by = []
+how = ""
+needs = ["C-14"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "implicit"
+source = { section = "sec-02", heading = "Storage" }
+quote = '''
+`wm-contexts` keeps its meaning: the sequence, most recently
+used first.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-02", heading = "Storage" }
+quote = '''
+(defun all-contexts (wm)
+  "Every context of WM: the sequence, most recently used first, then the overlays."
+  (append (wm-contexts wm) (wm-overlays wm)))'''
+satisfied_by = []
+how = ""
+needs = ["C-15"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-02", heading = "Storage" }
+quote = '''
+(defun pinned-context (&optional (wm *wm*))
+  "WM's context of role :PINNED. Always there."
+  (find :pinned (wm-overlays wm) :key #'context-role))'''
+satisfied_by = []
+how = ""
+needs = ["C-15", "C-14"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-02", heading = "Storage" }
+quote = '''
+The pinned context is made with the WM, by `initialize-contexts` after the first
+context is set up, and by restore when the saved file has none.'''
+satisfied_by = []
+how = ""
+needs = ["C-18"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-02", heading = "Storage" }
+quote = '''
+It therefore
+always exists, and no reader handles its absence.'''
+satisfied_by = []
+how = ""
+needs = ["C-19"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-02", heading = "Storage" }
+quote = '''
+It has no ordinal (its place
+in a sequence it is not in) and no name'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-02", heading = "Storage" }
+quote = '''
+the config reaches it through
+`pinned-context`, which is exported.'''
+satisfied_by = []
+how = ""
+needs = ["C-18"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which list each reader takes" }
+quote = '''
+| `current-context`, `context-sequence`, `last-visited-context` | `window-contexts`, and so `orphans` |'''
+satisfied_by = []
+how = ""
+needs = ["C-17"]
+gated_by = []
+verdict = ""
+note = "left: sequence readers unchanged; right: membership readers"
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which list each reader takes" }
+quote = '''
+| `find-context` by position | `find-context` by identity or name, `context-by-id` |'''
+satisfied_by = []
+how = ""
+needs = ["C-17"]
+gated_by = []
+verdict = ""
+note = "left unchanged"
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which list each reader takes" }
+quote = '''
+| `tidy-contexts`, `add-context`'s next ordinal | `cell-context` |'''
+satisfied_by = []
+how = ""
+needs = ["C-17"]
+gated_by = []
+verdict = ""
+note = "left unchanged"
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which list each reader takes" }
+quote = '''
+| `reconcile-workspaces` | `check-context-member` |'''
+satisfied_by = []
+how = ""
+needs = ["C-17"]
+gated_by = []
+verdict = ""
+note = "left unchanged"
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which list each reader takes" }
+quote = '''
+| the `contexts` query | `context-cells`, and so `window-cells` and `reap-closed-windows` |'''
+satisfied_by = []
+how = ""
+needs = ["C-17"]
+gated_by = []
+verdict = ""
+note = "left unchanged"
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which list each reader takes" }
+quote = '''
+| | `state-snapshot`, the saved state |'''
+satisfied_by = []
+how = ""
+needs = ["C-17"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which list each reader takes" }
+quote = '''
+`reap-closed-windows` uses it to take a
+closed window out of every cell'''
+satisfied_by = []
+how = ""
+needs = ["C-17"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-02", heading = "Which list each reader takes" }
+quote = '''
+The `windows` query reports the contexts holding each window. An empty list
+there means an orphan, so a pinned window must list the pinned context's id.'''
+satisfied_by = []
+how = ""
+needs = ["C-17"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-02", heading = "Operations that only the sequence takes" }
+quote = '''
+| `enter-context`, `switch-to-context`, `swap-contexts`, `remove-context` | `check-sequence-member`, new: the context is in `wm-contexts` |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-32"
+kind = "explicit"
+source = { section = "sec-02", heading = "Operations that only the sequence takes" }
+quote = '''
+| every other operation taking a context | `check-context-member`: it is in `all-contexts` |'''
+satisfied_by = []
+how = ""
+needs = ["C-26"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-02", heading = "Operations that only the sequence takes" }
+quote = '''
+The commands in front of these refuse the pinned context with a message and
+change nothing, so a user who names it sees a refusal and not an error.'''
+satisfied_by = []
+how = ""
+needs = ["C-31"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-34"
+kind = "implicit"
+source = { section = "sec-02", heading = "Operations that place a tile" }
+quote = '''
+`DEC-257` keeps such a tree
+possible but lets nothing write one by accident.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-02", heading = "Operations that place a tile" }
+quote = '''
+| `attach-to-context` | every window, since an attached window arrives as a tile |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-02", heading = "Operations that place a tile" }
+quote = '''
+| `toggle-floating-in-context` | tiling a float again; floating a tile is allowed |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-02", heading = "Operations that place a tile" }
+quote = '''
+| `move-items-to-context` | every item, since a container cannot float |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-02", heading = "Operations that place a tile" }
+quote = '''
+| `move-to-context` | a tiled window that would arrive there |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-02", heading = "Operations that place a tile" }
+quote = '''
+each refuses a context outside the sequence, changing nothing'''
+satisfied_by = []
+how = ""
+needs = ["C-35"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-02", heading = "Operations that place a tile" }
+quote = '''
+They share one predicate, so a later overlay that does draw its tree changes it
+in one place.'''
+satisfied_by = []
+how = ""
+needs = ["C-15"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-02", heading = "Key tests" }
+quote = '''
+a context switch, a tidy and a swap leave the pinned context where it is'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-02", heading = "Key tests" }
+quote = '''
+a workspace list published with a pin in place has no entry for it'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-02", heading = "Key tests" }
+quote = '''
+a pinned window that closes leaves the pinned cell and every seat's history'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-02", heading = "Key tests" }
+quote = '''
+a pinned window is not an orphan, and the `windows` query names its context'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-02", heading = "Key tests" }
+quote = '''
+attaching a window to the pinned context, or tiling one there, is refused, and
+  changes nothing'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-02", heading = "Key tests" }
+quote = '''
+switching to, swapping or closing the pinned context is refused, and changes
+  nothing'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-03
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+(defstruct tier
+  cell      ; opaque here, as in a drag: compared with EQ only
+  plan      ; what this tier draws
+  windows)  ; what it holds, drawn or not'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+The **display** is a list of tiers, bottom to top. It is a pure value
+in a new file, `src/model/display.lisp`'''
+satisfied_by = []
+how = ""
+needs = ["C-47"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+(defun compose-display (tiers)
+  "TIERS, bottom to top, each plan less the windows a higher tier holds.")'''
+satisfied_by = []
+how = ""
+needs = ["C-47", "C-48"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+Each cell is evaluated and
+zoomed alone, as today, and stores its own plan. Composition then reads those
+plans, and everything to its right reads the composition.'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+The display is **not stored**. `wm-display` composes it from the cells' stored
+plans whenever it is read.'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "implicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+Closing a window or moving it empties its cell's
+stored plan'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+It is drawn in
+the higher one, and the lower tier's plan **omits** it.'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+| size proposal, zoom request | `arrange-operations` and `zoom-operations` walk the entries |'''
+satisfied_by = []
+how = ""
+needs = ["C-53"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+| show or hide | `render-operations` walks them too |'''
+satisfied_by = []
+how = ""
+needs = ["C-53"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+| ring, shadow | chrome is built from the entries |'''
+satisfied_by = []
+how = ""
+needs = ["C-53"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+| title bar, folded strip | composition drops the bars whose subject is that window |'''
+satisfied_by = []
+how = ""
+needs = ["C-53"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+The window's place in the lower layout stays empty while it is pinned: the cell
+still holds it, and its neighbours do not move.'''
+satisfied_by = []
+how = ""
+needs = ["C-53"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "implicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+The cell's own stored plan also
+keeps its entry, so `REQ-038` (a cell's plan has one entry per window it holds)
+still holds for it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+The higher tier wins by **holding** the window, not by how the window looks
+there or whether its plan has it (`DEC-267`).'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+So if an error leaves the pinned
+cell's plan empty, a pinned window is drawn nowhere until the next pass, rather
+than in the base.'''
+satisfied_by = []
+how = ""
+needs = ["C-60"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+If one pin is maximised, the others are hidden under it, and a base
+occurrence of one of them stays hidden too.'''
+satisfied_by = []
+how = ""
+needs = ["C-60"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+This is the rule focus uses, so the
+two cannot disagree.'''
+satisfied_by = []
+how = ""
+needs = ["C-60"]
+gated_by = []
+verdict = ""
+note = "ties to sec-04 covered-window rule"
+
+[[commitment]]
+id = "C-64"
+kind = "implicit"
+source = { section = "sec-03", heading = "Why a stack and not one joined plan" }
+quote = '''
+Joining the tiers' entries into one plan would draw the same picture, but the
+result could not be read as a plan'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "tiers stay separate; plan-placement and plans keep one-tree meaning"
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-03", heading = "Floats only" }
+quote = '''
+The pinned context draws its floats and never its tiles.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-03", heading = "Floats only" }
+quote = '''
+`plan-inputs` is
+already the one place that chooses what a plan is evaluated from, so it chooses
+the tree too, as its first value: the cell's own tree for a context in the
+sequence, and one constant empty tree for any other.'''
+satisfied_by = []
+how = ""
+needs = ["C-65", "C-14"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-03", heading = "Floats only" }
+quote = '''
+`evaluate-cell`, `replan`
+and the test of whether a plan is current take the tree from there.'''
+satisfied_by = []
+how = ""
+needs = ["C-66"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-03", heading = "Floats only" }
+quote = '''
+A tile that reached the pinned cell anyway is then in no
+plan, and is hidden as any window without an entry is (`DEC-094`). That is the
+one exception to `REQ-038`.'''
+satisfied_by = []
+how = ""
+needs = ["C-66"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-03", heading = "Floats only" }
+quote = '''
+The empty tree has to be a single constant object.'''
+satisfied_by = []
+how = ""
+needs = ["C-66"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-03", heading = "Floats only" }
+quote = '''
+A drag starts only when the
+stored plan is current for its tree, which is tested with `EQ`.'''
+satisfied_by = []
+how = ""
+needs = ["C-69"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "implicit"
+source = { section = "sec-03", heading = "Floats only" }
+quote = '''
+The user's config redefines `plan-inputs` (`~/.config/orrery/commands.lisp`) to
+narrow the style to each context.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-03", heading = "Floats only" }
+quote = '''
+That wrapper passes the new value through, and
+changes in the same phase.'''
+satisfied_by = []
+how = ""
+needs = ["C-66"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+Each tier's zoom is resolved before composition, so a maximised base window
+hides the rest of the base tier and the pin stays above it.'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A maximised pin
+covers both.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A tier shows a zoom only for a window it owns.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+`show-zoom` is therefore told which
+windows a higher tier owns, and answers the ordinary layout when its subject is
+one of them.'''
+satisfied_by = []
+how = ""
+needs = ["C-75"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+The mark stays on the base occurrence, and applies again once the
+window is unpinned.'''
+satisfied_by = []
+how = ""
+needs = ["C-76"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+The client is told the zoom it is drawn in, as today. The base sends nothing for
+a window it does not own, so the pinned occurrence decides: a window maximised in
+the base and pinned as an ordinary float is told it is no longer maximised, and
+told again when it is unpinned.'''
+satisfied_by = []
+how = ""
+needs = ["C-76"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A zoom the client itself requested counts in
+both tiers, so it stays while that window is the most recent pin.'''
+satisfied_by = []
+how = ""
+needs = ["C-76"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+So a tier above one whose plan
+shows a fullscreen window draws no chrome.'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `arrange` | replans one cell | replans each shown cell, then sends sizes and zoom requests for each tier of the display |'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `render` | hides every window its plan omits | shows each tier's windows, then hides every window no tier has |'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus, the selection and the swap drag only when they are its own |'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| the raise order | one plan's stack, then outlines | each tier's stack, bottom to top, then the outlines once |'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `drag-start-site` | hit-tests one plan | hit-tests the tiers top down, and takes the cell and plan of the tier it hit |'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `press-strip` | drops a press from any cell but the current one | accepts a press from any shown cell (see *Focus* for a strip standing for a pinned window) |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `drag-live-in-p` | needs the current cell | needs the drag's cell to be a shown one, and reads that cell's plan inputs |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `drag-target`, where a swap lands | hit-tests the drag's plan | none when the point is over a window of a higher tier |'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `write-float-box` | reads the current cell's plan inputs | reads those of the cell it edits |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `showing-cell` | asks the current cell | asks the shown cells, top down |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+`shown-cells` answers the cells on display, bottom to top: the current
+context's, then the pinned context's.'''
+satisfied_by = []
+how = ""
+needs = ["C-18"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "implicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+`presented-cell` keeps its meaning, the
+current context's cell.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+`showing-cell` asks which cell *holds* a window and never reads a plan, as
+today.'''
+satisfied_by = []
+how = ""
+needs = ["C-90", "C-91"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+For the pinned cell, holding means floating in it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+One function answers the windows a cell holds in this sense, and composition, the
+zoom and `showing-cell` all read it.'''
+satisfied_by = []
+how = ""
+needs = ["C-94"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+`raise-operations` splits in two: `stack-operations` for one plan's windows and
+chrome, and `outline-operations` for the interaction outlines, which lie above
+every tier.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+`raise-operations` stays as the two appended, for one plan.'''
+satisfied_by = []
+how = ""
+needs = ["C-96"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+`drag-start-site` starts a drag only when every tier it looks through is as the
+last render drew it.'''
+satisfied_by = []
+how = ""
+needs = ["C-85"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+`wm-rendered-cell` becomes `wm-rendered-cells`, the cells
+that render drew, and must equal `shown-cells`'''
+satisfied_by = []
+how = ""
+needs = ["C-91"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+each tier's stored plan, from
+the top down to the one hit, must be current.'''
+satisfied_by = []
+how = ""
+needs = ["C-85"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+A swap dropped on a pin does nothing.'''
+satisfied_by = []
+how = ""
+needs = ["C-88"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+The
+outline that shows the target and the drop itself share `drag-target`, so neither
+can name a tile the other would not.'''
+satisfied_by = []
+how = ""
+needs = ["C-88"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+No drag starts from beneath a fullscreen window: while any tier shows one,
+`drag-start-site` answers NIL'''
+satisfied_by = []
+how = ""
+needs = ["C-85"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a window in both tiers is kept in the higher and omitted from the lower, with
+  its own title bar; a tab bar it shares stays'''
+satisfied_by = []
+how = ""
+needs = ["C-53"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a window the higher tier holds is omitted from the lower even when the higher
+  tier's plan is empty'''
+satisfied_by = []
+how = ""
+needs = ["C-60"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+tiers that share no window are left as they are'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+the raise order puts every pinned window above every base bar, ring and float,
+  and the outlines above all'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a window pinned and still in the base gets one size proposal per pass'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a window in neither tier is hidden; a window in either is not'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a pinned window stays drawn across a context switch'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+when the pinned cell's evaluation fails, a window pinned and still in the base is
+  drawn in neither, and keeps the keyboard if it had it as a pin'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a maximised base window leaves the pin drawn'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a fullscreen base window leaves no pin chrome on screen, and the pin's ring
+  returns when the fullscreen ends'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a window maximised in the base and also pinned leaves the base's ordinary layout
+  drawn, and is maximised there again once unpinned; its client is told once of
+  each change'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a swap released over a pin changes nothing, and outlines no target'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a drag begun on a pin moves the pin, and one begun beside it reaches the tile
+  beneath'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-04
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-04", heading = "The active cell" }
+quote = '''
+The seat gains one slot, `active-cell`: the cell it last took the focus in.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-04", heading = "The active cell" }
+quote = '''
+`(setf seat-focus)` writes it, so no caller has to.'''
+satisfied_by = []
+how = ""
+needs = ["C-117"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-04", heading = "The active cell" }
+quote = '''
+The shown cell that has SEAT's keyboard: the one it last took the focus in, or
+the presented cell when that one is not shown.'''
+satisfied_by = []
+how = ""
+needs = ["C-117", "C-91"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-04", heading = "The active cell" }
+quote = '''
+SEAT's focus and the cell it is in: (values window cell). The focus in the
+active cell, else, when that is an overlay with none, the focus in the presented
+cell.'''
+satisfied_by = []
+how = ""
+needs = ["C-119"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-04", heading = "The active cell" }
+quote = '''
+After a
+context switch the slot may name the context just left; that cell is not shown,
+so the answer is the new current one. If it names the pinned cell, that is still
+shown, so a pin keeps the keyboard across the switch.'''
+satisfied_by = []
+how = ""
+needs = ["C-119"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-04", heading = "The active cell" }
+quote = '''
+`enter-context` needs one guard. It raises the incoming context's remembered
+window, which would take the keyboard from a focused pin, so it skips that for a
+seat whose active cell is an overlay.'''
+satisfied_by = []
+how = ""
+needs = ["C-119"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+`seat-focus-history`, which answers the windows a seat has focused in a
+cell, leaves covered windows out.'''
+satisfied_by = []
+how = ""
+needs = ["C-49"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+The focus in a cell is the
+first window of this list.'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+The layout opens each tab group and fold on the first
+window of this list that it holds. So the focused window is always one its layout
+is showing.'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "implicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+That holds for the primary seat, whose history the layout follows (`DEC-008`). A
+second seat's keyboard may be on a window the layout hides, as it may today.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+And a
+pin behind a fullscreen window keeps the keyboard (`DEC-259`).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "implicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+A cell whose
+evaluation fails draws nothing for that pass, and the keyboard stays on its
+window, as today'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+a tab group whose open window gets pinned opens its
+next most recent tab. A group remembering no other window opens its first, and if
+that one is covered the group shows an empty space.'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+A window entering the
+context is placed by the same list, so its place is reckoned from the most recent tile
+that is not covered.'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+The saved history is not filtered, so unpinning brings the old order back.'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-04", heading = "Taking the focus" }
+quote = '''
+`take-focus` and `user-focus` lose their cell argument. They take the window and
+resolve the cell themselves with `showing-cell`, so a focus action always lands
+where the window is drawn.'''
+satisfied_by = []
+how = ""
+needs = ["C-90"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-04", heading = "Taking the focus" }
+quote = '''
+A window no shown cell holds changes nothing.'''
+satisfied_by = []
+how = ""
+needs = ["C-132"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-04", heading = "Taking the focus" }
+quote = '''
+When that moves the keyboard to another cell, `take-focus` ends the seat's
+gesture, a pending switch or a span being selected, as switching context does.'''
+satisfied_by = []
+how = ""
+needs = ["C-132"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-04", heading = "Taking the focus" }
+quote = '''
+`showing-cell` asks which cell *holds* a window, so it also finds one its layout is
+hiding: a folded window, or one behind a zoom.'''
+satisfied_by = []
+how = ""
+needs = ["C-90"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-04", heading = "Taking the focus" }
+quote = '''
+A press on a folded strip focuses the window the strip stands for.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-04", heading = "Taking the focus" }
+quote = '''
+If that window
+is covered, the press takes the first window under the strip that is not, so the
+fold opens on something; if all are covered, it focuses the pin.'''
+satisfied_by = []
+how = ""
+needs = ["C-136", "C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "implicit"
+source = { section = "sec-04", heading = "Losing the focus" }
+quote = '''
+When the focused window closes, moves or is unpinned, its occurrence leaves the
+history and the next one in that cell answers.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-04", heading = "Losing the focus" }
+quote = '''
+When a
+seat remembers nothing more in its active cell, `forget-occurrences` clears the
+slot, and the keyboard returns to the base.'''
+satisfied_by = []
+how = ""
+needs = ["C-117"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-04", heading = "Losing the focus" }
+quote = '''
+the next window to be pinned would take the
+keyboard, and pinning must not do that.'''
+satisfied_by = []
+how = ""
+needs = ["C-139"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-04", heading = "Losing the focus" }
+quote = '''
+Base --> Pinned: focus a pinned window'''
+satisfied_by = []
+how = ""
+needs = ["C-119"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-04", heading = "Losing the focus" }
+quote = '''
+Pinned --> Base: focus a base window, or a new window opens'''
+satisfied_by = []
+how = ""
+needs = ["C-119"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-04", heading = "Losing the focus" }
+quote = '''
+Pinned --> Base: the last pin the seat remembers goes'''
+satisfied_by = []
+how = ""
+needs = ["C-139"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-04", heading = "Losing the focus" }
+quote = '''
+Pinned --> Pinned: switch context, or one pin of several goes'''
+satisfied_by = []
+how = ""
+needs = ["C-119"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-04", heading = "Losing the focus" }
+quote = '''
+Base --> Base: switch context, or pin the focused window'''
+satisfied_by = []
+how = ""
+needs = ["C-119"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-04", heading = "Losing the focus" }
+quote = '''
+Pinning the focused window
+leaves the keyboard in the base, on the next window remembered there.'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-04", heading = "The switcher" }
+quote = '''
+`switch-window` starts from the occurrences whose cell is the one showing their
+window. The pinned and current cells both contribute, and a window in both appears
+once.'''
+satisfied_by = []
+how = ""
+needs = ["C-91"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "implicit"
+source = { section = "sec-04", heading = "The switcher" }
+quote = '''
+A window its layout is hiding is offered, as today: choosing it reveals it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-149"
+kind = "implicit"
+source = { section = "sec-04", heading = "The switcher" }
+quote = '''
+A
+window the seat does not remember is not offered, also as today'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-04", heading = "The switcher" }
+quote = '''
+The seat's present focus is put first, since after a fallback
+it may not be the most recent.'''
+satisfied_by = []
+how = ""
+needs = ["C-147", "C-120"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-04", heading = "The switcher" }
+quote = '''
+While a switch is pending, the keyboard belongs to its candidate's window, in
+whichever cell `showing-cell` answers for it.'''
+satisfied_by = []
+how = ""
+needs = ["C-90", "C-119"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-04", heading = "The switcher" }
+quote = '''
+`seat-history` raises the window in that cell, `active-cell` answers that cell,
+and committing writes both. A candidate no shown cell holds raises nothing.'''
+satisfied_by = []
+how = ""
+needs = ["C-151"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-04", heading = "The switcher" }
+quote = '''
+`focus-last` takes the second of the same list.'''
+satisfied_by = []
+how = ""
+needs = ["C-147"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "implicit"
+source = { section = "sec-04", heading = "The switcher" }
+quote = '''
+`swap-last`, which exchanges two
+tiles in a tree, keeps reading one cell.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+a click on a pin gives it the keyboard; a click on a tile takes it back, and the
+  pin's history is kept'''
+satisfied_by = []
+how = ""
+needs = ["C-132"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+a focused pin keeps the keyboard across a context switch; an unfocused pin does
+  not take it'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+a pin taking the keyboard while a span is being selected leaves that mode: the
+  root keymap is active, and the next key does what it does there'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+closing a focused pin focuses the next pin the seat remembers, then the base'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+after the last remembered pin goes, pinning another window does not move the
+  keyboard'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+pinning the open window of a tab group opens its next most recent tab, and the
+  keyboard goes there'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+with the most recent tile pinned, a new window is placed beside the most recent
+  tile that is not'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+after any step, the primary seat's keyboard is on a window its tier's plan shows,
+  unless evaluating that tier failed'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+a press on a strip standing for a covered window opens the fold on another, and
+  focuses the pin when there is none'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+the switcher offers a window behind a tab or a zoom'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+a window pinned while it is the switcher's candidate has the keyboard as a pin,
+  while previewed and once chosen; cancelling restores the earlier focus'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+the switcher offers base and pinned windows once each, starting from the one
+  before the focus'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-05
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-05", heading = "The rule" }
+quote = '''
+| the focus or the selection | `focused-cell`, new: the second value of `keyboard-focus` | `close-window`, `move`, `group`, `select-parent`, `start-span` and its family |'''
+satisfied_by = []
+how = ""
+needs = ["C-120"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "implicit"
+source = { section = "sec-05", heading = "The rule" }
+quote = '''
+| a window | `showing-cell`, as today | `toggle-maximized`, `grow-left`, `focus-right` |'''
+satisfied_by = []
+how = ""
+needs = ["C-90"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "implicit"
+source = { section = "sec-05", heading = "The rule" }
+quote = '''
+| the current context's layout | `presented-cell`, as today | `set-rule :root`, `cycle-root-rule` |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-05", heading = "The rule" }
+quote = '''
+`close-window` is the one that matters most: without the change it
+would close a base window while the keyboard is in a pin.'''
+satisfied_by = []
+how = ""
+needs = ["C-167"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-05", heading = "The rule" }
+quote = '''
+A selection belongs to the focus it was made under. Any focus change ends it'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-172"
+kind = "implicit"
+source = { section = "sec-05", heading = "The rule" }
+quote = '''
+Every command that edits the selection's tree does nothing
+while a float has the focus, so none of them can write the pinned cell's tree.'''
+satisfied_by = []
+how = ""
+needs = ["C-167"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+| `switch-window`, `focus-last` | range over the windows of both tiers (see *Focus*) |'''
+satisfied_by = []
+how = ""
+needs = ["C-147"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+| `focus-other-layer` | goes round the base's tiles, the base's floats, the pins, and back to the tiles, skipping an empty group and a covered window; picks the group's most recent window, else its first |'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+| `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the first; nothing when there is nothing to go to |'''
+satisfied_by = []
+how = ""
+needs = ["C-120"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+| `focus-left` and its family, `focus-next`, `focus-previous` | stay in the focused window's layer, as today, and pass over a covered window |'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+| `focus-window`, `raise-or-run` | focus a shown window where it is; otherwise enter the context of the sequence that holds it, as today; refused when only the pinned context does |'''
+satisfied_by = []
+how = ""
+needs = ["C-90", "C-31"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+A group's first window is the first in its layer's order, as today: the tree's
+order for tiles, and the cell's floating list for the base's floats and for the
+pins.'''
+satisfied_by = []
+how = ""
+needs = ["C-174"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+Both commands reach a pin the seat does not remember, as `DEC-264` asks;
+only the switcher and `focus-last` keep to its history.'''
+satisfied_by = []
+how = ""
+needs = ["C-174", "C-175"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+Passing over covered windows matters for the commands that step: `focus-next`,
+`focus-next-sibling`, `focus-left` and their families.'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+`group` passes over them too, since it looks for a neighbour in the same way.'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+The new command ships unbound.'''
+satisfied_by = []
+how = ""
+needs = ["C-175"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+The choice of group in `focus-other-layer` is a
+pure function in `src/model/`, over the groups, the history and the focused
+window; it replaces `other-layer-window`.'''
+satisfied_by = []
+how = ""
+needs = ["C-174"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+The commands that move a window between contexts take as their source the context
+that shows it, where today they take the current one:'''
+satisfied_by = []
+how = ""
+needs = ["C-90"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+| `move-to-next-context`, `move-to-previous-context` | unpins it into that context, still floating |'''
+satisfied_by = []
+how = ""
+needs = ["C-184"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+| `carry-to-next-context`, `carry-to-previous-context` | the same, and the user follows |'''
+satisfied_by = []
+how = ""
+needs = ["C-184"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+| `attach-to-next-context`, `attach-to-previous-context` | adds it there too, as a tile; it stays pinned |'''
+satisfied_by = []
+how = ""
+needs = ["C-184"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+| `move-window`, no arguments | unpins it into the current context |'''
+satisfied_by = []
+how = ""
+needs = ["C-184"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+| `detach-window`, no arguments | unpins it, with today's warning if no context holds it then |'''
+satisfied_by = []
+how = ""
+needs = ["C-184"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+| `toggle-floating` | unpins it into the current context as a tile, and it keeps the focus |'''
+satisfied_by = []
+how = ""
+needs = ["C-184", "C-12"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+Next and previous are counted from the current context.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+`toggle-floating` does three things in order: `move-to-context`; tile the window
+if it floats in the current context once there; then focus it.'''
+satisfied_by = []
+how = ""
+needs = ["C-190"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+If the move is refused, nothing else happens.'''
+satisfied_by = []
+how = ""
+needs = ["C-190"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+Pressing the key again floats it there, and does not pin it again.'''
+satisfied_by = []
+how = ""
+needs = ["C-190"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-05", heading = "`pin` and `unpin`" }
+quote = '''
+Both start in the user's config (`~/.config/orrery/commands.lisp`)'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-05", heading = "`pin` and `unpin`" }
+quote = '''
+`pin` floats the focused window if it is a tile, then moves it to the pinned
+  context.'''
+satisfied_by = []
+how = ""
+needs = ["C-22"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-05", heading = "`pin` and `unpin`" }
+quote = '''
+A tile whose box cannot be made is left alone.'''
+satisfied_by = []
+how = ""
+needs = ["C-196"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-05", heading = "`pin` and `unpin`" }
+quote = '''
+`unpin` moves it from the pinned context to the current one, and says which
+  outcome `move-to-context` took (`IMP-122`): moved, or only detached because the
+  current context already held it.'''
+satisfied_by = []
+how = ""
+needs = ["C-12", "C-22"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-05", heading = "`pin` and `unpin`" }
+quote = '''
+This slice exports `pinned-context`'''
+satisfied_by = []
+how = ""
+needs = ["C-18"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+each command in the first table, run with a pin focused, acts on the pin or does
+  nothing, and leaves the base alone'''
+satisfied_by = []
+how = ""
+needs = ["C-167"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+`focus-other-layer` goes round three groups and back to the tiles, and skips an
+  empty one'''
+satisfied_by = []
+how = ""
+needs = ["C-174"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+with two pins and neither remembered, `focus-other-layer` and
+  `toggle-pinned-focus` each go to the first in the floating list'''
+satisfied_by = []
+how = ""
+needs = ["C-174", "C-175"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+`toggle-pinned-focus` goes to a pin never focused, and comes back'''
+satisfied_by = []
+how = ""
+needs = ["C-175"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+with a run of base tiles selected and then a pin focused, `close-window` closes
+  the pin alone, and `span-forward`, `group-span` and `set-rule` change neither
+  cell's tree nor the run'''
+satisfied_by = []
+how = ""
+needs = ["C-167"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+`focus-window` on a pinned window leaves the current context current'''
+satisfied_by = []
+how = ""
+needs = ["C-31"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+each command in the third table has its stated effect; `toggle-floating` has it
+  whether the current context held the window as a tile, as a float or not at all,
+  and the window has the focus even when the base remembers another first'''
+satisfied_by = []
+how = ""
+needs = ["C-190"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+from the base, `focus-next`, `focus-left` and `focus-next-sibling` never move the
+  keyboard to a pin'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+resizing a pinned window by key writes its box, the positive path `CHR-032`
+  found untested'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-06
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-06", heading = "The file" }
+quote = '''
+Each context in the saved state gains one field, its role. The file keeps a single
+list of contexts, the sequence first and then the overlays:'''
+satisfied_by = []
+how = ""
+needs = ["C-14"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-06", heading = "The file" }
+quote = '''
+The format number goes from 2 to 3.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-06", heading = "The file" }
+quote = '''
+A file in format 2 is reported and discarded,
+so the first start after this slice begins fresh (`DEC-194`).'''
+satisfied_by = []
+how = ""
+needs = ["C-210"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-06", heading = "The file" }
+quote = '''
+No migration is
+written.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-06", heading = "The file" }
+quote = '''
+The role is written for every context, and a context without one is read as
+`:sequence`.'''
+satisfied_by = []
+how = ""
+needs = ["C-209"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-06", heading = "The file" }
+quote = '''
+It is the only field a saved context may leave out.'''
+satisfied_by = []
+how = ""
+needs = ["C-209"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+| the file is malformed | a role that is not a keyword; two sequence contexts with one ordinal | the file is refused, as today |'''
+satisfied_by = []
+how = ""
+needs = ["C-209"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+| the file is sound but cannot be honoured as written | a second pinned context; a role this version does not know | repaired and reported; no window is lost |'''
+satisfied_by = []
+how = ""
+needs = ["C-209"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+Ordinals are checked among sequence contexts only, since an overlay has no place in
+the sequence.'''
+satisfied_by = []
+how = ""
+needs = ["C-209"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+Ids and names stay unique across the whole file.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+The repair is a pure function in `src/model/restart-state.lisp`'''
+satisfied_by = []
+how = ""
+needs = ["C-216"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+CONTEXTS, saved-contexts in file order, split by role: (values sequence
+overlays notes).'''
+satisfied_by = []
+how = ""
+needs = ["C-219"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+The first of role :PINNED is the one overlay kept. A later one,
+or one of a role not known here, joins the end of the sequence with a fresh
+ordinal.'''
+satisfied_by = []
+how = ""
+needs = ["C-219"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+NOTES says so for each, naming its id.'''
+satisfied_by = []
+how = ""
+needs = ["C-219"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+The current context is the first of the sequence.'''
+satisfied_by = []
+how = ""
+needs = ["C-219"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+The file lists genuine sequence
+contexts in most-recently-used order and demoted ones join the end'''
+satisfied_by = []
+how = ""
+needs = ["C-219"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+a
+file with no sequence context gets a blank one, and a file with no pinned context
+gets an empty one.'''
+satisfied_by = []
+how = ""
+needs = ["C-19"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+Two gaps are filled while the contexts are built, before anything is installed'''
+satisfied_by = []
+how = ""
+needs = ["C-225"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+If the pinned context holds tiles, restore reports it and names
+the windows. They stay there, hidden'''
+satisfied_by = []
+how = ""
+needs = ["C-225"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-228"
+kind = "implicit"
+source = { section = "sec-06", heading = "Reading it back" }
+quote = '''
+`move-window`, given the window and both contexts, takes one out.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-06", heading = "Focus after a restart" }
+quote = '''
+The seat's `active-cell` is not saved, so the keyboard starts in the base tier.'''
+satisfied_by = []
+how = ""
+needs = ["C-117"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-230"
+kind = "explicit"
+source = { section = "sec-06", heading = "Focus after a restart" }
+quote = '''
+The
+saved history is restored whole, pins included'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-231"
+kind = "explicit"
+source = { section = "sec-06", heading = "Focus after a restart" }
+quote = '''
+So the keyboard goes to the first remembered window
+that the base really draws, or to none. Restore needs no rule of its own.'''
+satisfied_by = []
+how = ""
+needs = ["C-123"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-232"
+kind = "explicit"
+source = { section = "sec-06", heading = "Key tests" }
+quote = '''
+a role survives being written and read, and one left out reads as `:sequence`'''
+satisfied_by = []
+how = ""
+needs = ["C-209"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-233"
+kind = "explicit"
+source = { section = "sec-06", heading = "Key tests" }
+quote = '''
+two pinned contexts, and an unknown role, are repaired as above, with a note each'''
+satisfied_by = []
+how = ""
+needs = ["C-219"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-06", heading = "Key tests" }
+quote = '''
+an overlay's ordinal may repeat a sequence ordinal; two sequence contexts' may not'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-06", heading = "Key tests" }
+quote = '''
+a pinned window is pinned after a restore, in its box'''
+satisfied_by = []
+how = ""
+needs = ["C-209"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-236"
+kind = "explicit"
+source = { section = "sec-06", heading = "Key tests" }
+quote = '''
+the keyboard starts in the base, even when the saved focus was a pin or a window
+  that is also pinned'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-06", heading = "Key tests" }
+quote = '''
+a file with only a pinned context restores to a blank current context'''
+satisfied_by = []
+how = ""
+needs = ["C-225"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-06", heading = "Key tests" }
+quote = '''
+a format 2 file is reported and starts fresh'''
+satisfied_by = []
+how = ""
+needs = ["C-210"]
+gated_by = []
+verdict = ""
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-07
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-239"
+kind = "implicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+Focus and
+commands need a WM but no compositor, and use the existing test WM.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+It gains steps that float, pin and
+unpin a window, which also closes `CHR-032`'s gap that no generated run ever has a
+float.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+each window is proposed a size at most once per pass'''
+satisfied_by = []
+how = ""
+needs = ["C-240"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+each live window is either shown by one tier or hidden'''
+satisfied_by = []
+how = ""
+needs = ["C-240"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+the primary seat's keyboard is on a window its tier's plan shows, unless
+  evaluating that tier failed'''
+satisfied_by = []
+how = ""
+needs = ["C-240"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+the pinned context is never in the sequence'''
+satisfied_by = []
+how = ""
+needs = ["C-240"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+the pinned cell's tree holds no window'''
+satisfied_by = []
+how = ""
+needs = ["C-240"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+**One headless run.** Against a real river: pin a window, focus it, and switch
+context. The test then checks that the pin is on screen and that typed text
+reaches its client.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+Neither check asks orrery, whose own account is what is being
+tested.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-248"
+kind = "implicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+The existing 50 ms bound on a context switch (`REQ-023`) is checked as it is today.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/model/plan.lisp` | a plan less some windows; `show-zoom` leaves alone a window a higher tier owns |'''
+satisfied_by = []
+how = ""
+needs = ["C-76"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/model/switch.lisp` | the candidate raised is the one its caller resolves |'''
+satisfied_by = []
+how = ""
+needs = ["C-151"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/packages.lisp`, `orrery.asd` | exports, and the new file |'''
+satisfied_by = []
+how = ""
+needs = ["C-48"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/wm/restore.lisp` | building and saving overlays |'''
+satisfied_by = []
+how = ""
+needs = ["C-209"]
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+The
+note in `src/packages.lisp` that lists such changes gains a line.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `DEC-115` | "a click focuses its window in the current cell" becomes "in the cell that shows it" |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `DEC-252` | `DEC-265` narrows which operations accept an overlay |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `DEC-256` | `DEC-267` amends it |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `PRD-001` | pinned windows join its list of how a window stays reachable |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `PRD-002` | its glossary gains *tier* (`QUE-015`) |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `SPEC-001` | its account of cells and focus assumes one shown cell |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `REQ-038` | a context that draws only floats has plan entries for its floats only |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `CHR-032` | closed by the audit in *Commands* |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-07", heading = "Assumptions" }
+quote = '''
+`IMP-122` has landed first, and is an entry criterion for the implementation.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "entry criterion"
