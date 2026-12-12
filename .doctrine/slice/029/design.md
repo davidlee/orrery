@@ -18,30 +18,36 @@ context at all times.
 
 Today one context is drawn at a time, so orrery evaluates one plan (the value
 that says where each window goes) and everything reads that plan. From now on
-two are drawn, one above the other. This design calls each level a **tier**:
-the **base tier** is the current context, and the **pinned tier** lies over it.
-The word is settled by `QUE-015`.
+two contexts are drawn, one above the other. Each level of what is drawn is a
+**tier**: one cell (one context's windows and layout) and one of its layers,
+its tiles or its floats (`QUE-015`, `DEC-270`). The current context gives two
+tiers, its **tiles** and its **own floats**; the pinned context gives one, the
+**pinned tier**, its floats. The current context's two tiers together are the
+**base**.
 
 ```mermaid
 flowchart TB
   subgraph display["the display, bottom to top"]
     direction TB
-    base["base tier<br/>current context: its tiles and its floats"]
-    pinned["pinned tier<br/>pinned context: its floats only"]
-    base --- pinned
+    tiles["tiles<br/>current context: its tree"]
+    own["own floats<br/>current context: its floating list"]
+    pinned["pinned<br/>pinned context: its floating list"]
+    tiles --- own --- pinned
   end
-  seq["WM-CONTEXTS<br/>the sequence the user steps along"] -->|its first| base
+  seq["WM-CONTEXTS<br/>the sequence the user steps along"] -->|its first| tiles
+  seq -->|its first| own
   ov["WM-OVERLAYS<br/>contexts outside the sequence"] -->|the one with role :pinned| pinned
 ```
 
 The diagram shows which list feeds which tier. Switching context changes what
-the upper arrow picks and leaves the lower one alone, which is why a pin
-survives a switch without any rule saying so.
+the arrows from the sequence pick and leaves the pinned tier alone, which is
+why a pin survives a switch without any rule saying so. The pad of `SL-030`
+will lie above the pinned tier.
 
 ### In scope
 
 - contexts stored outside the sequence, and the pinned context among them
-- the display: evaluating, drawing, stacking and hit-testing two tiers
+- the display: evaluating two cells, and drawing, stacking and hit-testing three tiers
 - focus across the tiers, and the commands that act on a pinned window
 - saving and restoring the pinned context
 - `pin` and `unpin` as commands in the user's config, over exported functions
@@ -49,14 +55,16 @@ survives a switch without any rule saying so.
 ### Out of scope
 
 - The pad slot, a second overlay that can be summoned and dismissed: `SL-030`.
-- Hiding a tier: `IMP-127`. Both tiers are always drawn here.
+- Hiding a tier: `IMP-127`. Every tier is always drawn here.
 - A pin that stays above a fullscreen window: `IMP-128`. River draws a
-  fullscreen window over everything, so it covers the pin.
+  fullscreen window over everything, so it covers the pin. `IMP-128`'s
+  maximised half lands here (`DEC-271`): a maximised window leaves every tier
+  above its own drawn.
 - More than one output: `IMP-004`.
 
-`IMP-122` comes first. It makes `move-to-context` say which of its outcomes it
-took: `:moved`, `:detached` or `:unchanged`, and NIL when a refusal changed
-nothing.
+`IMP-122` came first and has landed (`DEC-269`). `move-to-context` says which of
+its outcomes it took: `:moved`, `:detached` or `:unchanged`, and NIL when a
+refusal changed nothing.
 
 ### What governs this
 
@@ -70,7 +78,8 @@ nothing.
 | `STD-001` to `STD-003` | tests supply their own config, state behaviour, and share fixtures |
 
 The decisions made for this slice are `DEC-252`, `DEC-253`, `DEC-255` and
-`DEC-256` to `DEC-268`. Each section cites the ones it carries out.
+`DEC-256` to `DEC-268`; `DEC-270` amends `DEC-267` and `DEC-271` refines `DEC-259`.
+Each section cites the ones it carries out.
 
 <!-- doctrine:section sec-02 -->
 ## Contexts outside the sequence
@@ -170,20 +179,27 @@ in one place.
 <!-- doctrine:section sec-03 -->
 ## The display
 
-This section carries out `DEC-256` as `DEC-267` amends it, `DEC-257`, `DEC-259`
-and `DEC-260`.
+This section carries out `DEC-256` as `DEC-267` and `DEC-270` amend it, `DEC-257`,
+`DEC-259` as `DEC-271` refines it, and `DEC-260`.
 
 ### From one plan to a stack of tiers
 
-A **tier** pairs a cell (one context's windows and layout) with the plan drawn
-from it and the windows it holds. The **display** is a list of tiers, bottom to top. It is a pure value
-in a new file, `src/model/display.lisp`:
+A **tier** pairs a cell with one of its layers, `:tiled` or `:floating` (the
+second sense of layer, `DEC-180`), and carries the plan it draws and the windows
+it holds. The **display** is a list of tiers, bottom to top: the current
+context's tiles, its own floats, then the pinned context's floats. It is a pure
+value in a new file, `src/model/display.lisp`:
 
 ```lisp
 (defstruct tier
   cell      ; opaque here, as in a drag: compared with EQ only
-  plan      ; what this tier draws
+  layer     ; :tiled or :floating
+  plan      ; what this tier draws: its cell's plan, this layer only
   windows)  ; what it holds, drawn or not
+
+(defun layer-plan (plan layer)
+  "PLAN restricted to LAYER: the tiled layer keeps the tiles, the containers and
+the bars; the floating layer keeps the floats.")
 
 (defun compose-display (tiers)
   "TIERS, bottom to top, each plan less the windows a higher tier holds.")
@@ -193,10 +209,10 @@ in a new file, `src/model/display.lisp`:
 flowchart LR
   subgraph arrange["ARRANGE, once per manage sequence"]
     b["REPLAN the base cell<br/>rule plan, then its zoom"]
-    p["REPLAN the pinned cell<br/>floats only, then its zoom"]
+    p["REPLAN the pinned cell<br/>rule plan, then its zoom"]
   end
-  b -->|stored plan| c["COMPOSE-DISPLAY<br/>drop a window a higher tier holds"]
-  p -->|stored plan| c
+  b -->|stored plan, by layer| c["COMPOSE-DISPLAY<br/>drop a window a higher tier holds"]
+  p -->|stored plan, floating layer| c
   c --> ops["sizes and zoom requests"]
   c --> ren["RENDER: show, hide, stack"]
   c --> chr["chrome"]
@@ -204,19 +220,37 @@ flowchart LR
 ```
 
 The diagram shows the one point where tiers meet. Each cell is evaluated and
-zoomed alone, as today, and stores its own plan. Composition then reads those
-plans, and everything to its right reads the composition.
+zoomed alone, as today, and stores its own plan. Composition then splits each
+plan into its tiers and reads them, and everything to its right reads the
+composition.
 
 The display is **not stored**. `wm-display` composes it from the cells' stored
 plans whenever it is read. Closing a window or moving it empties its cell's
 stored plan, which is what stops a pass that fails half-way from drawing a
 window river has destroyed. A stored display would need that protection again.
 
+### Which tiers a cell gives
+
+A cell in the sequence gives two tiers, its tiles and its floats. A context
+outside the sequence gives its floats only (`DEC-257`): the pinned context draws
+no tiles because it has no tiles tier, and nothing else is needed. Its cell is
+still evaluated whole, so its stored plan keeps an entry for every window it
+holds and `REQ-038` (a cell's plan has one entry per window it holds) holds for it
+unchanged. A tile that reached the pinned cell anyway is in that plan but in no
+tier, and is hidden as any window that no tier draws is (`DEC-094`). An overlay
+that later wants its tree drawn is given a tiles tier, in the one function that
+answers a cell's tiers.
+
+`plan-inputs` and evaluation do not change, so the user's config wrapper of
+`plan-inputs` (`~/.config/orrery/commands.lisp`) needs no change either.
+
 ### A window in two tiers
 
-One window may be in the base tier and the pinned tier at once. It is drawn in
-the higher one, and the lower tier's plan **omits** it. Omission does the whole
-job, because every consumer walks a plan's entries:
+Within one cell a window is tiled or floating, never both, so a cell's two tiers
+never hold the same window. One window may still be held by the base and by the
+pinned tier at once. It is drawn in the higher tier, and the lower tier's plan
+**omits** it. Omission does the whole job, because every consumer walks a plan's
+entries:
 
 | the lower occurrence sends no | because |
 |---|---|
@@ -227,15 +261,14 @@ job, because every consumer walks a plan's entries:
 
 The window's place in the lower layout stays empty while it is pinned: the cell
 still holds it, and its neighbours do not move. The cell's own stored plan also
-keeps its entry, so `REQ-038` (a cell's plan has one entry per window it holds)
-still holds for it.
+keeps its entry, so `REQ-038` still holds for it.
 
 The higher tier wins by **holding** the window, not by how the window looks
 there or whether its plan has it (`DEC-267`). So if an error leaves the pinned
 cell's plan empty, a pinned window is drawn nowhere until the next pass, rather
-than in the base. If one pin is maximised, the others are hidden under it, and a base
-occurrence of one of them stays hidden too. This is the rule focus uses, so the
-two cannot disagree.
+than in the base. If one pin is maximised, the others are hidden under it, and a
+base occurrence of one of them stays hidden too. This is the rule focus uses, so
+the two cannot disagree.
 
 ### Why a stack and not one joined plan
 
@@ -246,33 +279,27 @@ result could not be read as a plan:
   be the covered one.
 - A plan names one tree, one focus history, one floating list and one zoom.
   Bars, active children and layers are looked up through them, so a joined plan
-  could answer for one tier only.
+  could answer for one cell only. A tier's plan is its cell's plan with entries
+  taken away, so it still names its cell's tree, history and zoom.
 - Chrome, strips and drags each need to know which cell an entry came from. A
   tier says so; a joined plan would need that recorded per entry.
 
-### Floats only
-
-The pinned context draws its floats and never its tiles. `plan-inputs` is
-already the one place that chooses what a plan is evaluated from, so it chooses
-the tree too, as its first value: the cell's own tree for a context in the
-sequence, and one constant empty tree for any other. `evaluate-cell`, `replan`
-and the test of whether a plan is current take the tree from there. A tile that reached the pinned cell anyway is then in no
-plan, and is hidden as any window without an entry is (`DEC-094`). That is the
-one exception to `REQ-038`.
-
-The empty tree has to be a single constant object. A drag starts only when the
-stored plan is current for its tree, which is tested with `EQ`. A fresh empty tree on every pass would make a pinned window
-impossible to drag.
-
-The user's config redefines `plan-inputs` (`~/.config/orrery/commands.lisp`) to
-narrow the style to each context. That wrapper passes the new value through, and
-changes in the same phase.
-
 ### Zoom
 
-Each tier's zoom is resolved before composition, so a maximised base window
-hides the rest of the base tier and the pin stays above it. A maximised pin
-covers both.
+A cell's zoom is resolved before composition, from its own plan, and hides the
+other windows of its subject's tier only (`DEC-271`):
+
+| the cell shows | hidden in that cell | still drawn |
+|---|---|---|
+| a maximised tile | the other tiles, the containers and the bars, but its own title | its floats; every higher tier |
+| a maximised float | the other floats | its tiles; every higher tier |
+| a fullscreen window | every other window of the cell, as today | every higher tier, which river covers |
+
+So `show-zoom` hides by layer: today it hides every other entry of the plan, and
+after this slice it hides the other entries of its subject's layer, and for a tile
+the containers and bars as well. A maximised base tile leaves the base's own
+floats and the pin drawn above it. A maximised pin covers everything beneath it by
+its size.
 
 A tier shows a zoom only for a window it owns. Suppose a window is pinned, still
 held by the current context, and maximised there. Zooming the base for it would
@@ -298,7 +325,7 @@ shows a fullscreen window draws no chrome.
 | consumer | today | target |
 |---|---|---|
 | `arrange` | replans one cell | replans each shown cell, then sends sizes and zoom requests for each tier of the display |
-| `render` | hides every window its plan omits | shows each tier's windows, then hides every window no tier has |
+| `render` | hides every window its plan omits | sends what the display's render operations answer |
 | `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus, the selection and the swap drag only when they are its own |
 | the raise order | one plan's stack, then outlines | each tier's stack, bottom to top, then the outlines once |
 | `drag-start-site` | hit-tests one plan | hit-tests the tiers top down, and takes the cell and plan of the tier it hit |
@@ -308,64 +335,85 @@ shows a fullscreen window draws no chrome.
 | `write-float-box` | reads the current cell's plan inputs | reads those of the cell it edits |
 | `showing-cell` | asks the current cell | asks the shown cells, top down |
 
+The display's render operations are pure, in `src/model/display.lisp`: show each
+tier's windows, then hide every window of the given windows that no tier has.
+`render` in `src/wm/wm.lisp` passes the WM's windows and sends the answer, as it
+sends a plan's today.
+
 `shown-cells` answers the cells on display, bottom to top: the current
 context's, then the pinned context's. `presented-cell` keeps its meaning, the
 current context's cell.
 
 `showing-cell` asks which cell *holds* a window and never reads a plan, as
 today. A command runs before the next `arrange`, when the stored plans still
-describe the last pass. For the pinned cell, holding means floating in it.
-One function answers the windows a cell holds in this sense, and composition, the
-zoom and `showing-cell` all read it.
+describe the last pass. A cell holds a window when one of its tiers does, so for
+the pinned cell holding means floating in it. One function answers the windows a
+cell's tiers hold, and composition, the zoom and `showing-cell` all read it.
 
-`raise-operations` splits in two: `stack-operations` for one plan's windows and
-chrome, and `outline-operations` for the interaction outlines, which lie above
-every tier. `raise-operations` stays as the two appended, for one plan.
+Today's raise order already puts a cell's floats above its tiles: the focused
+tile, the unfocused tiled rings, the bars, the focused tiled ring, then each
+float with its own rings. That is the tiles tier's stack followed by the floats
+tier's, so a cell's two tiers raise as one cell does now. `raise-operations`
+splits in two: `stack-operations` for one tier's windows and chrome, and
+`outline-operations` for the interaction outlines, which lie above every tier.
+`raise-operations` stays as the stacks of one cell's two tiers and then the
+outlines, for one plan.
 
 `drag-start-site` starts a drag only when every tier it looks through is as the
 last render drew it. `wm-rendered-cell` becomes `wm-rendered-cells`, the cells
-that render drew, and must equal `shown-cells`; and each tier's stored plan, from
-the top down to the one hit, must be current. Between two passes nothing else can
-change what is on screen, because river renders after every manage sequence and
-before the next, and orrery changes state only inside one.
+that render drew, and must equal `shown-cells`; and the stored plan of each cell
+whose tiers it looks through, from the top down to the tier hit, must be
+current. Between two passes nothing else can change what is on screen, because
+river renders after every manage sequence and before the next, and orrery
+changes state only inside one.
 
-A swap dropped on a pin does nothing. The base tile beneath is hidden from the
-user, so it is no target, just as a tile beneath a base float is none today. The
-outline that shows the target and the drop itself share `drag-target`, so neither
-can name a tile the other would not.
+A swap dropped on a pin, or on a base float, does nothing. The tile beneath is
+hidden from the user, so it is no target, as a tile beneath a base float is none
+today. The outline that shows the target and the drop itself share
+`drag-target`, so neither can name a tile the other would not.
 
-No drag starts from beneath a fullscreen window: while any tier shows one,
-`drag-start-site` answers NIL, which extends today's rule that no drag starts
-under a zoom (`QUE-009`).
+No drag starts in a tier that shows a zoom, and none while any tier shows a
+fullscreen window: `drag-start-site` answers NIL. That extends today's rule that
+no drag starts under a zoom (`QUE-009`). A float above a maximised tile can be
+dragged, since its own tier shows no zoom.
 
 ### Key tests
 
 Pure, over hand-built plans:
 
-- a window in both tiers is kept in the higher and omitted from the lower, with
-  its own title bar; a tab bar it shares stays
+- a plan split by layer gives the tiles with the containers and bars, and the
+  floats alone
+- a window in both cells is kept in the higher tier and omitted from the lower,
+  with its own title bar; a tab bar it shares stays
 - a window the higher tier holds is omitted from the lower even when the higher
   tier's plan is empty
 - tiers that share no window are left as they are
-- the raise order puts every pinned window above every base bar, ring and float,
-  and the outlines above all
+- the raise order puts every own float above every tile and bar, every pinned
+  window above every own float, and the outlines above all; a cell's two tiers
+  raise in today's order
+- a maximised tile hides the other tiles and leaves the floats; a maximised float
+  hides the other floats and leaves the tiles; a fullscreen window hides the rest
+  of its cell
 
 With a WM:
 
 - a window pinned and still in the base gets one size proposal per pass
-- a window in neither tier is hidden; a window in either is not
+- a window in no tier is hidden; a window in any is not
+- a tile in the pinned cell is hidden, and the pinned cell's stored plan has an
+  entry for it
 - a pinned window stays drawn across a context switch
 - when the pinned cell's evaluation fails, a window pinned and still in the base is
   drawn in neither, and keeps the keyboard if it had it as a pin
-- a maximised base window leaves the pin drawn
+- a maximised base tile leaves the base's floats and the pin drawn
 - a fullscreen base window leaves no pin chrome on screen, and the pin's ring
   returns when the fullscreen ends
 - a window maximised in the base and also pinned leaves the base's ordinary layout
   drawn, and is maximised there again once unpinned; its client is told once of
   each change
-- a swap released over a pin changes nothing, and outlines no target
-- a drag begun on a pin moves the pin, and one begun beside it reaches the tile
-  beneath
+- a swap released over a pin, or over a base float, changes nothing, and outlines
+  no target
+- a drag begun on a pin moves the pin, one begun beside it reaches the tile
+  beneath, and one begun on a float above a maximised tile moves the float
 
 <!-- doctrine:section sec-04 -->
 ## Focus
@@ -464,7 +512,7 @@ keyboard, and pinning must not do that.
 
 ```mermaid
 stateDiagram-v2
-  Base: keyboard in the base tier
+  Base: keyboard in the base
   Pinned: keyboard in the pinned tier
   Base --> Pinned: focus a pinned window
   Pinned --> Base: focus a base window, or a new window opens
@@ -541,6 +589,10 @@ Most of the first group already do nothing while a float has the focus, and a pi
 is a float. `close-window` is the one that matters most: without the change it
 would close a base window while the keyboard is in a pin.
 
+The second group already reaches a pin. `grow-left` and its family, given a
+focused pin, resolve the pinned cell with `showing-cell` and write the pin's box
+there, through `write-float-box` with that cell's inputs (see *The display*).
+
 A selection belongs to the focus it was made under. Any focus change ends it, so
 a run of base tiles ends when a pin takes the keyboard, and `close-window` then
 closes the pin alone. Every command that edits the selection's tree does nothing
@@ -550,14 +602,14 @@ while a float has the focus, so none of them can write the pinned cell's tree.
 
 | command | behaviour |
 |---|---|
-| `switch-window`, `focus-last` | range over the windows of both tiers (see *Focus*) |
-| `focus-other-layer` | goes round the base's tiles, the base's floats, the pins, and back to the tiles, skipping an empty group and a covered window; picks the group's most recent window, else its first |
+| `switch-window`, `focus-last` | range over the windows of the base and the pinned tier (see *Focus*) |
+| `focus-other-layer` | goes round the display's tiers bottom to top, the tiles, the own floats, the pins, and back to the tiles, skipping a tier that draws no window and a covered window; picks the tier's most recent window, else its first |
 | `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the first; nothing when there is nothing to go to |
 | `focus-left` and its family, `focus-next`, `focus-previous` | stay in the focused window's layer, as today, and pass over a covered window |
 | `focus-window`, `raise-or-run` | focus a shown window where it is; otherwise enter the context of the sequence that holds it, as today; refused when only the pinned context does |
 
-A group's first window is the first in its layer's order, as today: the tree's
-order for tiles, and the cell's floating list for the base's floats and for the
+A tier's first window is the first in its layer's order, as today: the tree's
+order for tiles, and the cell's floating list for the own floats and for the
 pins. Both commands reach a pin the seat does not remember, as `DEC-264` asks;
 only the switcher and `focus-last` keep to its history.
 
@@ -566,9 +618,9 @@ Passing over covered windows matters for the commands that step: `focus-next`,
 would put the keyboard on its pin, and the next press would step among the pins.
 `group` passes over them too, since it looks for a neighbour in the same way.
 
-The new command ships unbound. The choice of group in `focus-other-layer` is a
-pure function in `src/model/`, over the groups, the history and the focused
-window; it replaces `other-layer-window`.
+The new command ships unbound. The choice of tier in `focus-other-layer` is a
+pure function in `src/model/`, over the tiers' windows, the history and the
+focused window; it replaces `other-layer-window`.
 
 ### Moving a pinned window
 
@@ -585,6 +637,14 @@ that shows it, where today they take the current one:
 | `toggle-floating` | unpins it into the current context as a tile, and it keeps the focus |
 
 Next and previous are counted from the current context.
+
+Given arguments, `move-window`, `attach-window` and `detach-window` act on the
+contexts they name, as today, and the pinned context may be one of them. It has
+no name and no position, so it is named by the context itself, which
+`pinned-context` answers; `find-context` finds it by identity. Moving a float into it pins that float; moving a window out of it
+unpins it; detaching from it unpins with today's warning if no context then
+holds the window. The refusals of *Contexts outside the sequence* stand: a tile
+moved or attached there is refused and nothing changes.
 
 `toggle-floating` does three things in order: `move-to-context`; tile the window
 if it floats in the current context once there; then focus it. The last is needed
@@ -613,7 +673,7 @@ They need `pinned-context`, `move-to-context`, `toggle-floating-in-context` and
 
 - each command in the first table, run with a pin focused, acts on the pin or does
   nothing, and leaves the base alone
-- `focus-other-layer` goes round three groups and back to the tiles, and skips an
+- `focus-other-layer` goes round the three tiers and back to the tiles, and skips an
   empty one
 - with two pins and neither remembered, `focus-other-layer` and
   `toggle-pinned-focus` each go to the first in the floating list
@@ -629,6 +689,8 @@ They need `pinned-context`, `move-to-context`, `toggle-floating-in-context` and
   keyboard to a pin
 - resizing a pinned window by key writes its box, the positive path `CHR-032`
   found untested
+- `move-window` given a float and the pinned context pins it, and given a tile is
+  refused and changes nothing; given the pinned context as source it unpins
 
 <!-- doctrine:section sec-06 -->
 ## Save and restore
@@ -686,7 +748,7 @@ them. `move-window`, given the window and both contexts, takes one out.
 
 ### Focus after a restart
 
-The seat's `active-cell` is not saved, so the keyboard starts in the base tier. The
+The seat's `active-cell` is not saved, so the keyboard starts in the base. The
 saved history is restored whole, pins included, and the base's focus history already
 leaves out a window that is pinned (see *Focus*). So the keyboard goes to the first remembered window
 that the base really draws, or to none. Restore needs no rule of its own.
@@ -726,6 +788,7 @@ float. New invariants:
 
 - each window is proposed a size at most once per pass
 - each live window is either shown by one tier or hidden
+- a maximised tile never hides a window of a higher tier
 - the primary seat's keyboard is on a window its tier's plan shows, unless
   evaluating that tier failed
 - the pinned context is never in the sequence
@@ -734,7 +797,7 @@ float. New invariants:
 **One headless run.** Against a real river: pin a window, focus it, and switch
 context. The test then checks that the pin is on screen and that typed text
 reaches its client. Neither check asks orrery, whose own account is what is being
-tested. It is the one test that proves river accepts what two tiers send it.
+tested. It is the one test that proves river accepts what two cells' tiers send it.
 
 The existing 50 ms bound on a context switch (`REQ-023`) is checked as it is today.
 The second evaluation covers only a handful of floats.
@@ -743,21 +806,20 @@ The second evaluation covers only a handful of floats.
 
 | path | change |
 |---|---|
-| `src/model/display.lisp`, new | the tier, composition, the display's render operations |
-| `src/model/plan.lisp` | a plan less some windows; `show-zoom` leaves alone a window a higher tier owns |
-| `src/model/chrome.lisp` | `raise-operations` split into the stack and the outlines |
+| `src/model/display.lisp`, new | the tier, a plan split by layer, composition, the display's render operations |
+| `src/model/plan.lisp` | a plan less some windows; `show-zoom` hides its subject's layer only, and leaves alone a window a higher tier owns |
+| `src/model/chrome.lisp` | `raise-operations` split into one tier's stack and the outlines |
 | `src/model/tree.lisp` | `other-layer-window` replaced by the choice among groups |
 | `src/model/switch.lisp` | the candidate raised is the one its caller resolves |
 | `src/model/restart-state.lisp` | the role, format 3, the repair |
-| `src/wm/context.lisp` | roles, overlays, the two checks, `shown-cells`, `showing-cell`, refusing a tile |
+| `src/wm/context.lisp` | roles, overlays, the two checks, `shown-cells`, a cell's tiers, `showing-cell`, refusing a tile |
 | `src/wm/seat.lisp`, `src/wm/mode.lisp` | `active-cell`, `keyboard-focus`, resolving in `take-focus`, committing a switch across cells |
-| `src/wm/cell.lisp` | the tree becomes an argument of evaluation |
-| `src/wm/wm.lisp` | `plan-inputs`, `arrange`, `render`, chrome by tier |
+| `src/wm/wm.lisp` | `arrange`, `render`, chrome by tier |
 | `src/wm/drag.lisp` | a drag's site is found among the tiers |
 | `src/wm/restore.lisp` | building and saving overlays |
 | `src/commands/commands.lisp`, `src/commands/queries.lisp` | `focused-cell` and the showing context; `toggle-pinned-focus` |
 | `src/packages.lisp`, `orrery.asd` | exports, and the new file |
-| `~/.config/orrery/commands.lisp` | the `plan-inputs` wrapper; `pin` and `unpin` |
+| `~/.config/orrery/commands.lisp` | `pin` and `unpin`; its `plan-inputs` wrapper is unchanged |
 
 Structs change layout, so a running image cannot be reloaded across this slice. The
 note in `src/packages.lisp` that lists such changes gains a line.
@@ -768,17 +830,18 @@ note in `src/packages.lisp` that lists such changes gains a line.
 |---|---|
 | `DEC-115` | "a click focuses its window in the current cell" becomes "in the cell that shows it" |
 | `DEC-252` | `DEC-265` narrows which operations accept an overlay |
-| `DEC-256` | `DEC-267` amends it |
+| `DEC-256` | `DEC-267` amends it, and `DEC-270` amends `DEC-267` |
+| `DEC-259` | `DEC-271` refines it |
+| `DEC-182` | its note that `show-zoom` hides floats under a fullscreen tile now holds for fullscreen only |
+| `IMP-128` | its maximised half is done (`DEC-271`); the fullscreen half stays |
 | `PRD-001` | pinned windows join its list of how a window stays reachable |
-| `PRD-002` | its glossary gains *tier* (`QUE-015`) |
+| `PRD-002` | its glossary gains *tier*: a cell and one of its layers (`QUE-015`, `DEC-270`) |
 | `SPEC-001` | its account of cells and focus assumes one shown cell |
-| `REQ-038` | a context that draws only floats has plan entries for its floats only |
 | `CHR-032` | closed by the audit in *Commands* |
 
 ### Assumptions
 
-- `IMP-122` has landed first, and is an entry criterion for the implementation.
-  Without its account of what `move-to-context` did, `unpin` cannot say whether it
-  moved the window or only detached it.
+- `IMP-122` has landed (`DEC-269`). Without its account of what `move-to-context`
+  did, `unpin` could not say whether it moved the window or only detached it.
 - One output, as everywhere in orrery until `IMP-004`.
 

@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 270
+slug = "a-tier-is-one-layer-of-one-cell-its-tiles-or-its-floats"
+title = "A tier is one layer of one cell: its tiles or its floats"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-12"
+updated = "2026-12-12"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "QUE-015 answers that a level of the display stack is a tier and counts tiles, own floats, pinned and pad; IMP-127 gives each such level a visibility flag. DEC-267 made a tier a whole cell, so the current context's tiles and own floats were one tier and IMP-127's own-floats flag would have had no tier to switch."
+choice = "A tier is a cell and one of its layers, tiled or floating. The display is the tiers bottom to top: the current context's tiles, its own floats, the pinned context's floats. A tier's plan is its cell's plan restricted to its layer; composition, chrome, the raise order and hit-testing walk these tiers. Ownership, focus and the active cell stay per cell."
+alternatives = ["a tier is a whole cell, its tiles and floats together (DEC-267 as locked)"]
+rationale = "The visual stack and the composition unit are one thing, so IMP-127's per-tier flags each have a tier to hide without splitting one later under every consumer. focus-other-layer's three groups become the three tiers. Today's raise order already puts a cell's floats above its tiles, so the picture does not change."
+consequences = ["DEC-267 is amended: a tier is a cell's layer, not a cell", "DEC-259's 'its own tier' now means a cell's layer; inq-zoom-own-floats settles what that does to a maximised tile", "DEC-260's chrome per tier now splits a cell's tile chrome from its float chrome", "focus and the active cell stay per cell: a seat's focus is in a cell, not a tier"]
+decided_by = "user"
+decided_on = "2026-12-13"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "amends DEC-267: a tier is one layer of one cell, not a whole cell"
+target = "DEC-267"
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

@@ -1,0 +1,39 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 271
+slug = "a-maximised-window-hides-only-its-own-tier-so-own-floats-stay-drawn-above-a-maximised-tile"
+title = "A maximised window hides only its own tier, so own floats stay drawn above a maximised tile"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-12"
+updated = "2026-12-12"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-259 resolves zoom inside a tier. DEC-270 makes a cell's tiles and its floats two tiers, so 'hides its own tier only' now leaves own floats drawn above a maximised tile, where today a maximised tile hides them."
+choice = "A maximised window hides the other windows of its own tier only. A maximised tile leaves its context's own floats drawn above it; a maximised float hides its cell's other floats. Fullscreen still covers every tier."
+alternatives = ["zoom is resolved per cell, so a maximised window hides every other window of its context, as today"]
+rationale = "The stack draws every tier (DEC-254 rejected one tier hiding another), and a maximised base window already leaves the pin drawn. IMP-127's own-floats toggle is the way to clear floats from view."
+consequences = ["visible change: maximising a tile no longer hides the context's floats", "show-zoom applies to one tier's plan, the one its subject belongs to", "IMP-127's own-floats toggle is how a user clears floats over a maximised tile"]
+decided_by = "user"
+decided_on = "2026-12-13"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "refines DEC-259 under DEC-270: a maximised window hides only its own tier, so own floats stay drawn above a maximised tile"
+target = "DEC-259"
+
+[[relation]]
+label = "shapes"
+target = "SL-029"
