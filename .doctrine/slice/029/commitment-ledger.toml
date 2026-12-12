@@ -5,7 +5,7 @@ schema = "commitment-ledger/1"
 
 [[extracted]]
 section = "sec-01"
-fingerprint = "29111d148d5c"
+fingerprint = "c8453057598a"
 
 [[extracted]]
 section = "sec-02"
@@ -13,23 +13,23 @@ fingerprint = "ebb5812868d2"
 
 [[extracted]]
 section = "sec-03"
-fingerprint = "84b98cfe686e"
+fingerprint = "31266cc8d8cd"
 
 [[extracted]]
 section = "sec-04"
-fingerprint = "4d4e74ea208b"
+fingerprint = "1765c79385ff"
 
 [[extracted]]
 section = "sec-05"
-fingerprint = "de6efc199c12"
+fingerprint = "5282a7e685f9"
 
 [[extracted]]
 section = "sec-06"
-fingerprint = "b0b854979968"
+fingerprint = "0742ee8cea5e"
 
 [[extracted]]
 section = "sec-07"
-fingerprint = "ce0991f79179"
+fingerprint = "ffe6dfb0498d"
 
 # ----------------------------------------------------------------------
 # sec-01
@@ -214,6 +214,124 @@ needs = []
 gated_by = []
 verdict = ""
 note = ""
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+From now on
+two contexts are drawn, one above the other.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+Each level of what is drawn is a
+**tier**: one cell (one context's windows and layout) and one of its layers,
+its tiles or its floats (`QUE-015`, `DEC-270`).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+The current context gives two
+tiers, its **tiles** and its **own floats**; the pinned context gives one, the
+**pinned tier**, its floats.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+The current context's two tiers together are the
+**base**.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+seq["WM-CONTEXTS<br/>the sequence the user steps along"] -->|its first| tiles
+  seq -->|its first| own'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-268"
+kind = "implicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+Switching context changes what
+the arrows from the sequence pick and leaves the pinned tier alone, which is
+why a pin survives a switch without any rule saying so.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+`IMP-128`'s
+  maximised half lands here (`DEC-271`): a maximised window leaves every tier
+  above its own drawn.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+`IMP-122` came first and has landed (`DEC-269`). `move-to-context` says which of
+its outcomes it took: `:moved`, `:detached` or `:unchanged`, and NIL when a
+refusal changed nothing.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
 
 # ----------------------------------------------------------------------
 # sec-02
@@ -1638,6 +1756,894 @@ gated_by = []
 verdict = ""
 note = ""
 
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+A **tier** pairs a cell with one of its layers, `:tiled` or `:floating` (the
+second sense of layer, `DEC-180`), and carries the plan it draws and the windows
+it holds.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+The **display** is a list of tiers, bottom to top: the current
+context's tiles, its own floats, then the pinned context's floats. It is a pure
+value in a new file, `src/model/display.lisp`'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+(defstruct tier
+  cell      ; opaque here, as in a drag: compared with EQ only
+  layer     ; :tiled or :floating
+  plan      ; what this tier draws: its cell's plan, this layer only
+  windows)  ; what it holds, drawn or not'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+(defun layer-plan (plan layer)
+  "PLAN restricted to LAYER: the tiled layer keeps the tiles, the containers and
+the bars; the floating layer keeps the floats. PLAN's zoom is kept only when its
+window is in LAYER, so a tier shows a zoom only when it holds the zoom's subject.")'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+Each cell is evaluated and
+zoomed alone, as today, and stores its own plan. Composition then splits each
+plan into its tiers and reads them, and everything to its right reads the
+composition.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-03", heading = "Which tiers a cell gives" }
+quote = '''
+A cell in the sequence gives two tiers, its tiles and its floats.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-03", heading = "Which tiers a cell gives" }
+quote = '''
+A context
+outside the sequence gives its floats only (`DEC-257`): the pinned context draws
+no tiles because it has no tiles tier, and nothing else is needed.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-03", heading = "Which tiers a cell gives" }
+quote = '''
+Its cell is
+still evaluated whole, so its stored plan keeps an entry for every window it
+holds and `REQ-038` (a cell's plan has one entry per window it holds) holds for it
+unchanged.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-03", heading = "Which tiers a cell gives" }
+quote = '''
+A tile that reached the pinned cell anyway is in that plan but in no
+tier, and is hidden as any window that no tier draws is (`DEC-094`).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-280"
+kind = "implicit"
+source = { section = "sec-03", heading = "Which tiers a cell gives" }
+quote = '''
+An overlay
+that later wants its tree drawn is given a tiles tier, in the one function that
+answers a cell's tiers.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-03", heading = "Which tiers a cell gives" }
+quote = '''
+`plan-inputs` and evaluation do not change, so the user's config wrapper of
+`plan-inputs` (`~/.config/orrery/commands.lisp`) needs no change either.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+Within one cell a window is tiled or floating, never both, so a cell's two tiers
+never hold the same window.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+It is drawn in the higher tier, and the lower tier's plan
+**omits** it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-284"
+kind = "implicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+The cell's own stored plan also
+keeps its entry, so `REQ-038` still holds for it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+If one pin is maximised, the others are hidden under it, and a
+base occurrence of one of them stays hidden too.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two tiers" }
+quote = '''
+This is the rule focus uses, so
+the two cannot disagree.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-287"
+kind = "implicit"
+source = { section = "sec-03", heading = "Why a stack and not one joined plan" }
+quote = '''
+A tier's plan is its cell's plan with entries
+  taken away, so it still names its cell's tree, history and zoom.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A cell's zoom is resolved before composition, from its own plan, and hides the
+other windows of its subject's tier only (`DEC-271`):'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+| a maximised tile | the other tiles, the containers and the bars, but its own title | its floats; every higher tier |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+| a maximised float | the other floats | its tiles; every higher tier |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+| a fullscreen window | every other window of the cell, as today | every higher tier, which river covers |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+After this slice a
+maximised tile does the same to the tiled layer and leaves the floats' entries
+alone; a maximised float hides the other floats and keeps every tile entry,
+container entry and bar as the rule plan had them. Fullscreen hides the whole
+cell as today.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A maximised base tile leaves the base's own floats and the pin
+drawn above it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A maximised pin covers everything beneath it by its size.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+`show-zoom` is therefore told which
+windows its cell's tiers own, and answers the ordinary layout when its subject is
+not one of them: a window a higher tier owns, or one no tier of its cell holds,
+such as a tile that reached the pinned cell by a fault.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+The mark stays on the
+base occurrence, and applies again once the window is unpinned.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `render` | hides every window its plan omits | sends what the display's render operations answer |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-298"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus only when it holds the focused window, and the selection and the swap drag only when it is the tiles tier of the cell they belong to |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+| `drag-target`, where a swap lands | hit-tests the drag's plan | is given the rects the higher tiers' windows are hit in, frame and rings included: none when the point is in one, else hit-tests the drag's plan less the windows a higher tier holds |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+The display's render operations are pure, in `src/model/display.lisp`: show each
+tier's windows, then hide every window of the given windows that no tier has.
+`render` in `src/wm/wm.lisp` passes the WM's windows and sends the answer, as it
+sends a plan's today.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+A cell holds a window when one of its tiers does, so for
+the pinned cell holding means floating in it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+One function answers the windows a
+cell's tiers hold, and composition, the zoom and `showing-cell` all read it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+Everything before the floats is the tiles tier's stack, and
+the floats with their rings are the floats tier's, so a cell's two tiers raise
+as one cell does now.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+`raise-operations` splits in three: `stack-operations` for
+one tier's windows and chrome, by layer, and `outline-operations` for the
+interaction outlines.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-305"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+The display's raise order is each tier's
+`stack-operations`, bottom to top, then `outline-operations` once, so no
+outline is ever raised below a higher tier.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+`raise-operations` becomes that
+order, taking the display; a display of one cell raises what it raises today, so
+its tests read unchanged once given one.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-307"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+The selection outline and the swap outlines are built from a cell's tiled
+layout, so only that cell's tiles tier draws them.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+A cell's floats tier draws its
+floats' rings and shadows and nothing else, so no chrome key is emitted twice.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+Shadows read the zoom of the tier's own plan. Today `shadow-strips` casts none
+under any zoom, since every other entry is hidden; after this slice that holds
+per tier. So the floats above a maximised tile keep their shadows, and the tiles
+beneath a maximised float keep theirs.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-310"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+the stored plan of each cell
+whose tiers it looks through, from the top down to the tier hit, must be
+current.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-311"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+A swap dropped on a pin, or on a base float, does nothing.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+Nor is a covered tile's empty place, wherever its pin now floats: the
+target is found in the drag's plan less the windows a higher tier holds, as
+composition draws it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+The outline that shows the target and the drop itself share
+`drag-target`, so neither can name a tile the other would not.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+No drag starts in a cell that shows a zoom, and none while any shown cell shows
+a fullscreen window: `drag-start-site` answers NIL.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-315"
+kind = "implicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+a drag's
+plan is a fresh evaluation, never zoomed.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+So a float above a maximised tile is
+drawn but cannot be dragged, and a pin above a maximised base window can.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+Dragging inside a zoomed cell is `IMP-128`'s.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a plan split by layer gives the tiles with the containers and bars, and the
+  floats alone'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a window in both cells is kept in the higher tier and omitted from the lower,
+  with its own title bar; a tab bar it shares stays'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+the raise order puts every own float above every tile and bar, every pinned
+  window above every own float, and the outlines above all; a cell's two tiers
+  raise in today's order'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a maximised tile hides the other tiles, the containers and every bar but its
+  own title, and leaves the floats; a maximised float hides the other floats and
+  leaves every tile, container and bar; a fullscreen window hides the rest of its
+  cell'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a zoom whose subject no tier of its cell holds, or a higher tier owns, shows the
+  ordinary layout'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a cell's two tiers emit no chrome key twice, and only the tiles tier draws the
+  selection and swap outlines'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a window in no tier is hidden; a window in any is not'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a tile in the pinned cell is hidden, and the pinned cell's stored plan has an
+  entry for it'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+when the base cell's evaluation fails, the pins are still drawn, and a click on
+  one focuses it'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-327"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a maximised base tile leaves the base's floats and the pin drawn'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-328"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a swap released over a pin, or over a base float, changes nothing, and outlines
+  no target'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-329"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a swap released over the empty place of a covered tile whose pin floats
+  elsewhere changes nothing, and outlines no target'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-330"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+no drag starts in a cell showing a zoom, nor anywhere while a cell shows a
+  fullscreen window; one begun on a pin above a maximised base window moves the
+  pin'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-331"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a tier's plan shows a zoom only when it holds the zoom's subject, and the floats
+  above a maximised tile keep their shadows'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-332"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a maximised tile in the pinned cell leaves every pin drawn'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+
 # ----------------------------------------------------------------------
 # sec-04
 # ----------------------------------------------------------------------
@@ -2340,6 +3346,50 @@ gated_by = []
 verdict = ""
 note = ""
 
+[[commitment]]
+id = "C-333"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+`seat-focus-history`, which answers the windows a seat has focused in a
+cell, leaves covered windows out, and with them any window the cell holds but no
+tier of the cell draws, such as a tile that reached the pinned cell by a fault.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-334"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+Neither can then become a cell's focus, its fallback after a departure, or the
+subject of its zoom.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-335"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+a tile restored into the pinned cell never becomes the pinned cell's focus, its
+  fallback, or its zoom's subject, with or without a remembered history'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+
 # ----------------------------------------------------------------------
 # sec-05
 # ----------------------------------------------------------------------
@@ -2912,6 +3962,180 @@ gated_by = []
 verdict = ""
 note = ""
 
+[[commitment]]
+id = "C-336"
+kind = "explicit"
+source = { section = "sec-05", heading = "The rule" }
+quote = '''
+`focused-window`, which every group starts from, answers the first value of
+`keyboard-focus`; today it reads the presented cell's focus, so a command sees no
+focus while a pin has the keyboard.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-337"
+kind = "explicit"
+source = { section = "sec-05", heading = "The rule" }
+quote = '''
+With that change the second group reaches a
+pin: `grow-left` and its family resolve the pinned cell with `showing-cell` and
+write the pin's box there, through `write-float-box`, which reads the inputs of
+the cell it edits rather than the presented cell's (see *The display*).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-338"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+| `switch-window`, `focus-last` | range over the windows of the base and the pinned tier (see *Focus*) |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-339"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+| `focus-other-layer` | goes round the display's tiers bottom to top, the tiles, the own floats, the pins, and back to the tiles, skipping a tier that draws no window and a covered window; picks the tier's most recent window, else its first |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-340"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+A tier's first window is the first in its layer's order, as today: the tree's
+order for tiles, and the cell's floating list for the own floats and for the
+pins.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-341"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+The choice of tier in `focus-other-layer` is a
+pure function in `src/model/`, over the tiers' windows, the history and the
+focused window; it replaces `other-layer-window`.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-342"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+Given arguments, `move-window`, `attach-window` and `detach-window` act on the
+contexts they name, as today, and the pinned context may be one of them.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-343"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+It has
+no name and no position, so it is named by the context itself, which
+`pinned-context` answers; `find-context` finds it by identity.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-344"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+Moving a float into it pins that float; moving a window out of it
+unpins it; detaching from it unpins with today's warning if no context then
+holds the window.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-345"
+kind = "explicit"
+source = { section = "sec-05", heading = "Moving a pinned window" }
+quote = '''
+The refusals of *Contexts outside the sequence* stand: a tile
+moved or attached there is refused and nothing changes.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-346"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+`focus-other-layer` goes round the three tiers and back to the tiles, and skips an
+  empty one'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-347"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+`move-window` given a float and the pinned context pins it, and given a tile is
+  refused and changes nothing; given the pinned context as source it unpins'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+
 # ----------------------------------------------------------------------
 # sec-06
 # ----------------------------------------------------------------------
@@ -3321,6 +4545,35 @@ gated_by = []
 verdict = ""
 note = ""
 
+[[commitment]]
+id = "C-348"
+kind = "explicit"
+source = { section = "sec-06", heading = "Focus after a restart" }
+quote = '''
+The seat's `active-cell` is not saved, so the keyboard starts in the base.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-349"
+kind = "explicit"
+source = { section = "sec-06", heading = "Key tests" }
+quote = '''
+a format 3 file whose pinned context holds a tile restores with a report naming
+  it; the tile stays in the pinned cell, is hidden, and `move-window` given it and
+  both contexts brings it back drawn'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+
 # ----------------------------------------------------------------------
 # sec-07
 # ----------------------------------------------------------------------
@@ -3644,3 +4897,708 @@ needs = []
 gated_by = []
 verdict = ""
 note = "entry criterion"
+
+[[commitment]]
+id = "C-350"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+a maximised tile never hides a window of a higher tier, and a maximised float
+  never hides a tile'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-351"
+kind = "explicit"
+source = { section = "sec-07", heading = "How this is tested" }
+quote = '''
+no step writes a window into the pinned cell's tree: it holds none unless
+  restore put one there, which only a restore test does'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-352"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/model/display.lisp`, new | the tier, a plan split by layer, composition, the display's render operations |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-353"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/model/plan.lisp` | a plan less some windows; `show-zoom` hides its subject's layer only, and shows no zoom for a subject its cell's tiers do not own |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-354"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/wm/cell.lisp` | `replan` passes `show-zoom` the windows the cell's tiers own; a drag's fresh plan stays unzoomed |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-355"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/model/chrome.lisp` | `raise-operations` over the display: each tier's stack, then the outlines once; the outlines drawn by the tiles tier only; shadows by each tier's own zoom |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-356"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/wm/context.lisp` | roles, overlays, the two checks, `shown-cells`, a cell's tiers, `showing-cell`, refusing a tile |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-357"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/wm/wm.lisp` | `arrange`, `render`, chrome by tier; `write-float-box` reads the inputs of the cell it edits |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-358"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/model/drag.lisp` | `drag-target`, and the swap outline it feeds, take the higher tiers' hit rects |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-359"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/commands/commands.lisp`, `src/commands/queries.lisp` | `focused-window` and `focused-cell` from `keyboard-focus`, and the showing context; `toggle-pinned-focus` |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-360"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `~/.config/orrery/commands.lisp` | `pin` and `unpin`; its `plan-inputs` wrapper is unchanged |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+[[commitment]]
+id = "C-361"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `DEC-256` | `DEC-267` amends it, and `DEC-270` amends `DEC-267` |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-362"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `DEC-259` | `DEC-271` refines it |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-363"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `DEC-182` | its note that `show-zoom` hides floats under a fullscreen tile now holds for fullscreen only |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-364"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `IMP-128` | its maximised half is done (`DEC-271`); the fullscreen half stays |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-365"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `PRD-002` | its glossary gains *tier*: a cell and one of its layers (`QUE-015`, `DEC-270`) |'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = "reconcile"
+
+[[commitment]]
+id = "C-366"
+kind = "explicit"
+source = { section = "sec-07", heading = "Assumptions" }
+quote = '''
+`IMP-122` has landed (`DEC-269`). Without its account of what `move-to-context`
+  did, `unpin` could not say whether it moved the window or only detached it.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = ""
+note = ""
+
+# ----------------------------------------------------------------------
+# variances
+# ----------------------------------------------------------------------
+
+[[variance]]
+commitment = "C-07"
+class = "intent"
+change = "reworded: two contexts are drawn, one above the other"
+basis = "design revision 112 (RV-123)"
+phase = "plan"
+retires = true
+successor = "C-263"
+
+[[variance]]
+commitment = "C-08"
+class = "intent"
+change = "a tier is a cell and one of its layers; the current context gives tiles and own floats, the pinned context its floats"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-265"
+
+[[variance]]
+commitment = "C-09"
+class = "intent"
+change = "the sequence feeds two tiers, tiles and own floats, not one"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-267"
+
+[[variance]]
+commitment = "C-11"
+class = "intent"
+change = "reworded: the arrows from the sequence pick, the pinned tier is left alone"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-268"
+
+[[variance]]
+commitment = "C-12"
+class = "intent"
+change = "IMP-122 has landed; move-to-context says which outcome it took"
+basis = "DEC-269"
+phase = "plan"
+retires = true
+successor = "C-270"
+
+[[variance]]
+commitment = "C-47"
+class = "intent"
+change = "a tier carries its cell's layer (:tiled or :floating) and the plan of that layer only"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-273"
+
+[[variance]]
+commitment = "C-48"
+class = "intent"
+change = "the display is the current context's tiles, its own floats, then the pinned context's floats"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-272"
+
+[[variance]]
+commitment = "C-50"
+class = "intent"
+change = "composition splits each cell's plan into its tiers"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-275"
+
+[[variance]]
+commitment = "C-53"
+class = "intent"
+change = "reworded: higher tier, bold omits"
+basis = "design revision 112 (RV-123)"
+phase = "plan"
+retires = true
+successor = "C-283"
+
+[[variance]]
+commitment = "C-59"
+class = "intent"
+change = "reworded: REQ-038 parenthesis dropped"
+basis = "design revision 112 (RV-123)"
+phase = "plan"
+retires = true
+successor = "C-284"
+
+[[variance]]
+commitment = "C-62"
+class = "intent"
+change = "reflowed only"
+basis = "design revision 112 (RV-123)"
+phase = "plan"
+retires = true
+successor = "C-285"
+
+[[variance]]
+commitment = "C-63"
+class = "intent"
+change = "reflowed only"
+basis = "design revision 112 (RV-123)"
+phase = "plan"
+retires = true
+successor = "C-286"
+
+[[variance]]
+commitment = "C-65"
+class = "intent"
+change = "the pinned context gives its floats tier only, having no tiles tier; no special floats-only plan"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-277"
+
+[[variance]]
+commitment = "C-66"
+class = "intent"
+change = "plan-inputs and evaluation do not change; the tree is no longer chosen by plan-inputs"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-281"
+
+[[variance]]
+commitment = "C-67"
+class = "intent"
+change = "evaluate-cell, replan and the currency test are unchanged; the pinned cell is evaluated whole"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-281"
+
+[[variance]]
+commitment = "C-68"
+class = "intent"
+change = "a tile in the pinned cell stays in its stored plan and is in no tier, so is hidden; no REQ-038 exception"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-279"
+
+[[variance]]
+commitment = "C-69"
+class = "intent"
+change = "dropped: the pinned cell is evaluated from its own tree, so no constant empty tree"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-70"
+class = "intent"
+change = "dropped: the EQ currency test needs no constant empty tree"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-71"
+class = "intent"
+change = "the config wrapper of plan-inputs needs no change"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-281"
+
+[[variance]]
+commitment = "C-72"
+class = "intent"
+change = "the config wrapper of plan-inputs needs no change"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-281"
+
+[[variance]]
+commitment = "C-73"
+class = "intent"
+change = "a cell's zoom hides only its subject's tier; floats stay above a maximised tile"
+basis = "DEC-271"
+phase = "plan"
+retires = true
+successor = "C-288"
+
+[[variance]]
+commitment = "C-74"
+class = "intent"
+change = "a maximised pin covers everything beneath it by its size"
+basis = "DEC-271"
+phase = "plan"
+retires = true
+successor = "C-294"
+
+[[variance]]
+commitment = "C-76"
+class = "intent"
+change = "show-zoom shows the ordinary layout also for a subject no tier of its cell holds"
+basis = "DEC-271, RV-123"
+phase = "plan"
+retires = true
+successor = "C-295"
+
+[[variance]]
+commitment = "C-77"
+class = "intent"
+change = "reflowed only"
+basis = "design revision 112 (RV-123)"
+phase = "plan"
+retires = true
+successor = "C-296"
+
+[[variance]]
+commitment = "C-82"
+class = "intent"
+change = "render sends what the display's pure render operations answer"
+basis = "RV-123"
+phase = "plan"
+retires = true
+successor = "C-297"
+
+[[variance]]
+commitment = "C-83"
+class = "intent"
+change = "focus given to a tier only if it holds the focused window; selection and swap drag only to the tiles tier of their cell"
+basis = "DEC-270, RV-123"
+phase = "plan"
+retires = true
+successor = "C-298"
+
+[[variance]]
+commitment = "C-88"
+class = "intent"
+change = "drag-target takes the higher tiers' hit rects and hit-tests the plan less windows a higher tier holds"
+basis = "RV-123"
+phase = "plan"
+retires = true
+successor = "C-299"
+
+[[variance]]
+commitment = "C-94"
+class = "intent"
+change = "a cell holds a window when one of its tiers does"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-301"
+
+[[variance]]
+commitment = "C-95"
+class = "intent"
+change = "one function answers the windows a cell's tiers hold"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-302"
+
+[[variance]]
+commitment = "C-96"
+class = "intent"
+change = "raise-operations splits in three: stack by layer, outlines"
+basis = "DEC-270, RV-123"
+phase = "plan"
+retires = true
+successor = "C-304"
+
+[[variance]]
+commitment = "C-97"
+class = "intent"
+change = "raise-operations takes the display and raises each tier's stack then the outlines once"
+basis = "DEC-270, RV-123"
+phase = "plan"
+retires = true
+successor = "C-306"
+
+[[variance]]
+commitment = "C-100"
+class = "intent"
+change = "currency of the stored plan of each cell looked through, not each tier"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-310"
+
+[[variance]]
+commitment = "C-101"
+class = "intent"
+change = "a swap dropped on a base float also does nothing"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-311"
+
+[[variance]]
+commitment = "C-102"
+class = "intent"
+change = "reflowed only"
+basis = "design revision 112 (RV-123)"
+phase = "plan"
+retires = true
+successor = "C-313"
+
+[[variance]]
+commitment = "C-103"
+class = "intent"
+change = "no drag starts in a cell showing a zoom, nor while a shown cell shows fullscreen"
+basis = "RV-123"
+phase = "plan"
+retires = true
+successor = "C-314"
+
+[[variance]]
+commitment = "C-104"
+class = "intent"
+change = "a window in both cells, not both tiers"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-319"
+
+[[variance]]
+commitment = "C-107"
+class = "intent"
+change = "raise order: own floats above tiles and bars, pins above own floats; a cell's two tiers raise in today's order"
+basis = "DEC-270, DEC-271"
+phase = "plan"
+retires = true
+successor = "C-320"
+
+[[variance]]
+commitment = "C-109"
+class = "intent"
+change = "a window in no tier is hidden"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-324"
+
+[[variance]]
+commitment = "C-112"
+class = "intent"
+change = "maximised base tile leaves the base's floats and the pin drawn"
+basis = "DEC-271"
+phase = "plan"
+retires = true
+successor = "C-327"
+
+[[variance]]
+commitment = "C-115"
+class = "intent"
+change = "a swap over a base float also changes nothing"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-328"
+
+[[variance]]
+commitment = "C-123"
+class = "intent"
+change = "the history also leaves out a window the cell holds but no tier draws"
+basis = "RV-123"
+phase = "plan"
+retires = true
+successor = "C-333"
+
+[[variance]]
+commitment = "C-173"
+class = "intent"
+change = "the base and the pinned tier"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-338"
+
+[[variance]]
+commitment = "C-174"
+class = "intent"
+change = "focus-other-layer goes round the display's three tiers"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-339"
+
+[[variance]]
+commitment = "C-178"
+class = "intent"
+change = "a tier's first window; own floats"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-340"
+
+[[variance]]
+commitment = "C-183"
+class = "intent"
+change = "the choice is among tiers, not groups"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-341"
+
+[[variance]]
+commitment = "C-201"
+class = "intent"
+change = "three tiers, not groups"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-346"
+
+[[variance]]
+commitment = "C-229"
+class = "intent"
+change = "reworded: the base, not the base tier"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-348"
+
+[[variance]]
+commitment = "C-245"
+class = "intent"
+change = "the pinned cell's tree holds no window unless restore put one there"
+basis = "RV-123"
+phase = "plan"
+retires = true
+successor = "C-351"
+
+[[variance]]
+commitment = "C-249"
+class = "intent"
+change = "show-zoom hides its subject's layer only and shows no zoom for a subject its cell's tiers do not own"
+basis = "DEC-271, RV-123"
+phase = "plan"
+retires = true
+successor = "C-353"
+
+[[variance]]
+commitment = "C-256"
+class = "intent"
+change = "DEC-270 also amends DEC-267"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-361"
+
+[[variance]]
+commitment = "C-258"
+class = "intent"
+change = "tier is a cell and one of its layers"
+basis = "DEC-270"
+phase = "plan"
+retires = true
+successor = "C-365"
+
+[[variance]]
+commitment = "C-260"
+class = "intent"
+change = "dropped: the pinned cell's plan keeps an entry for every window it holds, so REQ-038 needs no change"
+basis = "RV-123"
+phase = "plan"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-262"
+class = "intent"
+change = "IMP-122 has landed; no longer an entry criterion"
+basis = "DEC-269"
+phase = "plan"
+retires = true
+successor = "C-366"
