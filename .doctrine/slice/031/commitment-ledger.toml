@@ -1,0 +1,2354 @@
+schema = "commitment-ledger/1"
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "7215c26cdf54"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "564b3c55efa7"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "a4d798ed6b71"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "117178e3ef80"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "0cdabe3369f8"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "dd5de1ea8534"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "4362eaa39ef3"
+
+[[commitment]]
+id = "C-01"
+kind = "implicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Nothing new, by design, apart from two fixes. Selecting, raising, lowering,
+extending, and acting through a selection behave as they do today, and a
+selection becomes void after the same events: a focus change, or an edit not
+made through it (DEC-069, DEC-083).'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+- **A no-op edit no longer revives a void selection** (ISS-037). Today an
+  unrelated edit voids the selection, and then a command that changes nothing,
+  such as `unwrap` on a window, brings it back.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "ISS-037 regression test: no-op unwrap leaves a void selection void"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+- **An ancestor that collapses above the selection no longer moves it down a
+  level** (DEC-277). Today the selection is re-found by counting levels, so
+  losing a level anywhere on the focus's lineage moves it.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "regression: ancestor collapse above the selection leaves it on the item"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+count of steps up the focused window's **lineage** (the window, then each
+container holding it, up to the root). From now on it stores the item itself,
+its **anchor**, as an object in the tree the selection was made in (DEC-275).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "slot item stores the anchor; every construction stores an item on the lineage"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+Within one tree value an object is unambiguous. Across an edit, the tree is a
+new value: containers are rebuilt as new objects, but a rebuild keeps the
+container's **id**, a value minted once by the WM and never reused (DEC-085,
+DEC-087). So a selection that survives an edit is re-found by identity: the
+same window, or the container with the same id (DEC-274). When its item has
+gone, one of two rules applies, matching the promise the command makes
+(DEC-277).'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-03/EX-1", "PHASE-04/EX-2"]
+how = "item-in-tree and item-after-edit re-find by identity; edit-run by item-in-tree"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-01", heading = "Where the boundary sits" }
+quote = '''
+All of the change is in the pure model layer (L1, ADR-003): the selection
+module `src/model/selection.lisp` and two new functions in
+`src/model/tree.lisp`. Outside L1, one call changes:
+`edit-through-seat-selection` (`src/commands/commands.lisp`) passes both the
+edited and the stored tree to `selection-in-tree` (DEC-276).'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-01", heading = "Where the boundary sits" }
+quote = '''
+The representation
+stays private to the selection module (DEC-064): every other reader goes
+through the resolver.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "make-seat-selection only inside selection.lisp (DEC-064)"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- The stored anchor, and a resolver that reads it (DEC-275).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "stored anchor and resolver that reads it"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- Comparisons that name their question, with `same-item-p` and `item-in-tree`
+  (DEC-274).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "same-item-p and item-in-tree"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- Two re-find rules in place of four mechanisms (DEC-277).'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-2"]
+how = "item-after-edit and item-in-tree movement rule replace four mechanisms"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- Carrying a kept selection across the id stamp, which fixes ISS-037 (DEC-276).'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+how = "selection-in-tree pair signature; ISS-037 regression"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- Tests, including a selection-contract property and unwrap in the random
+  edit generator.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2"]
+how = "unwrap in random-edit and the selection-contract property"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-13"
+kind = "implicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- The lifetime. The `eq` tree and history guards (DEC-069, DEC-083) stay.
+  Relaxing them is IDE-028.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-14"
+kind = "implicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- The selection's cell. It is the seat's resolved focus (DEC-261); SL-029
+  carries that out.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-15"
+kind = "implicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- `arrived-selection` (DEC-214) keeps finding its item by the windows it holds.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-02", heading = "The struct" }
+quote = '''
+The slot `levels` becomes `item`. The other slots and the guard are unchanged.'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "slot item replaces levels; docstring describes the anchor"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-02", heading = "The struct" }
+quote = '''
+```lisp
+(defstruct (seat-selection (:constructor make-seat-selection
+                                (window item tree history &optional (extent 0)))
+                           (:copier nil) (:predicate nil))
+  "A seat selection: WINDOW, the selection's window; ITEM, its anchor, WINDOW
+or a container holding it, an object in TREE; TREE, the cell tree and HISTORY,
+the seat's stored focus history, it was made or last acted under; EXTENT, the
+signed count of siblings from ITEM to the run's far end, 0 being a run of one.
+Immutable. Read only in this file (DEC-064)."
+  (window nil :read-only t)
+  (item nil :read-only t)
+  (tree nil :read-only t)
+  (history nil :read-only t)
+  (extent 0 :type integer :read-only t))
+```'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "slot item replaces levels; docstring describes the anchor"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-02", heading = "The struct" }
+quote = '''
+**Invariant.** ITEM is on WINDOW's lineage in TREE, compared by `eq`. Every
+constructor call keeps it: `selection-of` returns nil when its item is not on
+the lineage, and every other caller takes ITEM from that lineage. The guard
+`selection-applies-p` (window, tree and history all `eq`) is unchanged, so
+while a selection applies, its ITEM is an object of the tree in front of it.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "every construction stores an item on the lineage in TREE"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-02", heading = "The struct" }
+quote = '''
+| selected | today: `levels` | after: `item` |
+|---|---|---|
+| the window `w` | 0 | `w` |
+| `inner` | 1 | the `inner` object |
+| `middle` | 2 | the `middle` object |
+| the root, `outer` | 3 | the `outer` object |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "every construction stores an item on the lineage in TREE"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-20"
+kind = "explicit"
+source = { section = "sec-02", heading = "The resolver" }
+quote = '''
+`selected-lineage` stays the one resolver. It walks the focus's lineage once
+and takes the tail that starts at the anchor. A void selection resolves to
+the focus, as today.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "selected-lineage is the lineage from the item via member :test eq"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-02", heading = "The resolver" }
+quote = '''
+```lisp
+(defun selected-lineage (selection tree focus history)
+  "The lineage in TREE of what SELECTION stands for, given FOCUS and HISTORY:
+FOCUS's lineage from SELECTION's item up when it applies (see
+SELECTION-APPLIES-P), else from FOCUS. TREE's lineage, (TREE), without a
+FOCUS; nil when FOCUS is not in TREE."
+  (if focus
+      (let ((lineage (lineage tree focus)))
+        (if (selection-applies-p selection tree focus history)
+            (member (seat-selection-item selection) lineage :test #'eq)
+            lineage))
+      (list tree)))
+```'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "selected-lineage is the lineage from the item via member :test eq"
+needs = ["C-17"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-02", heading = "The resolver" }
+quote = '''
+`member … :test #'eq` locates an object within one tree value: the third of
+DEC-274's questions.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "selected-lineage is the lineage from the item via member :test eq"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-02", heading = "What reads the level now" }
+quote = '''
+The level is no longer stored, but it is still a useful number: raise and
+lower move by it, and tests state it. `selection-level` stays exported, with
+its contract unchanged: the anchor's position on the focus's lineage when the
+selection applies, else 0 (no focus, a focus not in the tree, or a void
+selection). A private `anchor-level` computes it from a lineage the caller
+already holds, so `moved-selection` walks the lineage once.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "selection-level derived through private anchor-level, 0 when not applying"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-02", heading = "What reads the level now" }
+quote = '''
+```lisp
+(defun anchor-level (selection lineage tree focus history)
+  "The position of SELECTION's item on LINEAGE, FOCUS's lineage in TREE, when
+SELECTION applies there; else 0."
+  (if (selection-applies-p selection tree focus history)
+      (position (seat-selection-item selection) lineage :test #'eq)
+      0))'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "selection-level derived through private anchor-level, 0 when not applying"
+needs = ["C-17"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-02", heading = "What reads the level now" }
+quote = '''
+(defun selection-level (selection tree focus history)
+  "How many levels above FOCUS SELECTION's item stands in TREE: 0 for FOCUS
+itself, and when SELECTION does not apply."
+  (anchor-level selection (lineage tree focus) tree focus history))
+```'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "selection-level derived through private anchor-level, 0 when not applying"
+needs = ["C-24"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-26"
+kind = "implicit"
+source = { section = "sec-02", heading = "What reads the level now" }
+quote = '''
+The guard makes the `position` safe: a selection that applies has its window
+equal to FOCUS, and by the invariant its item is on that lineage.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "selection-level derived through private anchor-level, 0 when not applying"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-02", heading = "What reads the level now" }
+quote = '''
+The test helper `level-of` (`t/selection.lisp:25`) computes the same number
+through the resolver and goes: tests that assert a level use
+`selection-level`. The test that a raised or lowered selection stores its tree
+and history (`t/selection.lisp:202`) rebuilds the resolver's result from the
+level; it asserts the expected anchor directly instead.'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "level-of removed; tests use selection-level"
+needs = ["C-25"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-02", heading = "Constructors that take the item" }
+quote = '''
+| `moved-selection` (raise, lower, shrink) | clamps `level + delta` | clamps the same sum, then stores `(nth level lineage)` |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "constructors store the item; selection-of nil off-lineage"
+needs = ["C-17"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-02", heading = "Constructors that take the item" }
+quote = '''
+| `extended-selection` | stores the level | stores `selected-item` |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "constructors store the item; selection-of nil off-lineage"
+needs = ["C-17"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-02", heading = "Constructors that take the item" }
+quote = '''
+| `selection-of` | `position` of the item gives a level | checks the item is on the lineage and stores it |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "constructors store the item; selection-of nil off-lineage"
+needs = ["C-17"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-02", heading = "Constructors that take the item" }
+quote = '''
+| `outlined-container` | "level is above 0 and the item is a container" | with a FOCUS, the head of `selected-lineage` when it is a container: the same answer, since a window is never a container. It reads the resolver directly, because `selected-item` calls it |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "outlined-container reads the resolver head"
+needs = ["C-21"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-32"
+kind = "implicit"
+source = { section = "sec-02", heading = "Constructors that take the item" }
+quote = '''
+`selected-item`, `selected-items`, `selected-unit` and `sibling-step` read
+through the resolver and do not change. Nor do its other callers: in the
+model layer `src/model/resize.lisp` and `src/model/direction.lisp`, and
+outside it `src/wm/wm.lisp` (`outlined-items`) and
+`src/commands/commands.lisp`.'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-03", heading = "Four questions, one operator" }
+quote = '''
+| Is this the same tree **version**? | `selection-applies-p`'s tree check | `eq`, unchanged, documented as "the same version" |'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "final read confirms every remaining eq is a version check or within-tree lookup"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-03", heading = "Four questions, one operator" }
+quote = '''
+| Where is this object **within one tree**? | `(position item items :test #'eq)` | `eq`, unchanged: the object came from this tree |'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "final read confirms every remaining eq is a version check or within-tree lookup"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-03", heading = "Four questions, one operator" }
+quote = '''
+| Is this the same **item across versions**? | `kept-run`'s `set-exclusive-or` | `same-item-p` |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-03/EX-3"]
+how = "same-item-p defined; kept-run compares with it"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-03", heading = "Four questions, one operator" }
+quote = '''
+| Which item of this **newer tree** is that one? | `selection-of anchor new-tree …` in `kept-run`, `edit-run` | `item-in-tree`, once, at the boundary |'''
+satisfied_by = ["PHASE-01/EX-2", "PHASE-04/EX-2"]
+how = "item-in-tree defined; edit-run translates once"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-37"
+kind = "explicit"
+source = { section = "sec-03", heading = "Four questions, one operator" }
+quote = '''
+The rule (DEC-274): a caller holding an item from another version
+**translates it once** with `item-in-tree`, then uses the ordinary
+within-one-tree code. There is no second, identity-based family of locators.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "final read confirms every remaining eq is a version check or within-tree lookup"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-38"
+kind = "explicit"
+source = { section = "sec-03", heading = "The two new functions" }
+quote = '''
+Both live in `src/model/tree.lisp`, beside `find-container`, which they use.
+Both are exported from `orrery.model`.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "exports from orrery.model; placement stated in the phase objective"
+needs = []
+verdict = "proportionate"
+note = "Placement in tree.lisp beside find-container is in the objective, not an EX."
+
+[[commitment]]
+id = "C-39"
+kind = "explicit"
+source = { section = "sec-03", heading = "The two new functions" }
+quote = '''
+(defun same-item-p (a b)
+  "True when A and B are the same item across tree versions: the same object,
+or containers with the same id. Two different containers with nil ids are
+never the same."
+  (or (eq a b)
+      (and (container-p a)
+           (container-p b)
+           (container-id a)
+           (equal (container-id a) (container-id b)))))'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "same object, equal ids, nil ids never match"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-40"
+kind = "explicit"
+source = { section = "sec-03", heading = "The two new functions" }
+quote = '''
+(defun item-in-tree (tree item)
+  "The item of TREE that is ITEM, an item of TREE or of another version of it:
+ITEM itself when TREE holds it; else, for a container with an id, TREE's
+container with that id; nil otherwise."
+  (cond ((lineage tree item) item)
+        ((and (container-p item) (container-id item))
+         (find-container tree (container-id item)))))'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "exact object, else id, else nil"
+needs = ["C-39"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-03", heading = "The two new functions" }
+quote = '''
+- **Exact object first.** Pure-layer trees are unstamped: their containers
+  have nil ids (DEC-084). Checking for the object itself first keeps every
+  pure test that never rebuilds the item working without ids
+  (`t/selection.lisp:1049-1078`).'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "same object, equal ids, nil ids never match"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-42"
+kind = "explicit"
+source = { section = "sec-03", heading = "The two new functions" }
+quote = '''
+- **The same object is the same item; otherwise nil ids never match.** An
+  edit shares every subtree it does not change, so an unstamped container can
+  survive an edit as the very same object, and must count as itself (a run
+  kept across a rule change on its holder). Two *different* unstamped
+  containers are never the same. `release-run`'s hand-written compare
+  (`selection.lisp:269`) treats any two nil ids as equal; it becomes
+  `same-item-p`. This refines DEC-274's "a nil id never equal" to
+  distinct objects; DEC-274 takes a note.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-04/EX-3"]
+how = "same-item-p; release-run uses it for homes"
+needs = ["C-39"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-03", heading = "The two new functions" }
+quote = '''
+- **Ids are compared with `equal`** (DEC-090) and are unique across cells,
+  because every cell gets the WM's one minter (`src/wm/context.lisp:165`,
+  DEC-085). `item-in-tree` is handed its tree and never searches other
+  cells (DEC-245).'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "same object, equal ids, nil ids never match"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-44"
+kind = "explicit"
+source = { section = "sec-03", heading = "The two new functions" }
+quote = '''
+- **`lineage` accepts any item**, not only windows: it walks by `eq`
+  (`tree.lisp:194`). Its docstring gains: "ITEM must be an object of TREE."
+  The same is said of `selection-of`.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-2"]
+how = "lineage and selection-of docstrings state ITEM must be an object of TREE"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-45"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sequence calls on objects get an explicit test" }
+quote = '''
+`:test #'eq`, so a reader sees that it locates within one tree:
+
+- `src/model/tree.lisp`: `substitute` at `:157` and `:223`, `member` at `:469`
+  and `:472`, `position … :key #'child-item` at `:611`.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "listed tree.lisp sites state :test #'eq"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sequence calls on objects get an explicit test" }
+quote = '''
+- `src/model/selection.lisp`: `subsetp` over windows at `:368` and `:384`.
+  `set-exclusive-or` at `:231` takes `same-item-p` instead (§ Re-finding).'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-03/EX-3"]
+how = "subsetp sites state :test eq; set-exclusive-or takes same-item-p"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-03", heading = "Sequence calls on objects get an explicit test" }
+quote = '''
+`(remove nil …)` (`tree.lisp:966`) compares with nil, not an object, and stays.
+No `sibling-index` helper is added for the four
+`(position item items :test #'eq)` sites (DEC-274): it would add a name, not
+clarity.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "final read confirms every remaining eq is a version check or within-tree lookup"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-48"
+kind = "explicit"
+source = { section = "sec-04", heading = "Two promises, two rules" }
+quote = '''
+- **Container edits keep its replacement.** The commands that edit the
+  selected container through `edit-selected-container` (setting or cycling a
+  rule, mirror, equalise, rotate, `adjust-left-max`), and a resize of a run
+  that is not one tile (`resize-selection`'s run-edge branch, through
+  `kept-run`): if normalisation collapses the selected container, the
+  selection lands on what took its place (DEC-073).'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-6", "PHASE-03/EX-9"]
+how = "container edits keep the replacement via item-after-edit and kept-run"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-04", heading = "Two promises, two rules" }
+quote = '''
+- **Movement keeps the item or nothing.** Move, swap, promote, demote, and a
+  resize of one tile (`resize-selection`'s other branch, through `edit-run`):
+  the selection is the same item in the new tree; if it is gone, the outline
+  drops and the selection falls back to the focus (DEC-176;
+  `t/commands.lisp:1092`). This is today's behaviour for resize, kept.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-04/EX-5", "PHASE-04/EX-8"]
+how = "movement keeps item or drops outline"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-04", heading = "Two promises, two rules" }
+quote = '''
+Today four mechanisms carry those promises: level arithmetic
+(`selection-after-edit`, `selection-shortening`), `selection-of` on the old
+object, container ids in `selection-after-unwrap`, and `arrived-selection`'s
+window search. After, two rules carry them; grouping takes the container
+`tree-group` made, and arrival keeps its window search.'''
+satisfied_by = ["PHASE-03/EX-5", "PHASE-04/EX-4"]
+how = "old mechanisms removed; two rules; grouping direct"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-04", heading = "Two promises, two rules" }
+quote = '''
+The two branches differ only in the miss: the container-edit rule looks for
+a replacement; the movement rule gives up.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-04/EX-2"]
+how = "item-after-edit looks for replacement; edit-run drops on miss"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-04", heading = "The keep-or-replacement rule" }
+quote = '''
+(defun item-after-edit (item tree new-tree focus)
+  "ITEM, an item on FOCUS's lineage in TREE, in NEW-TREE, which an edit made
+from TREE, looked for on FOCUS's lineage in NEW-TREE: the same item
+(SAME-ITEM-P); else the occupant of its place, the item just below the
+nearest of ITEM's old ancestors on that lineage; else NEW-TREE's root. Nil
+when FOCUS is not in NEW-TREE."
+  (let ((from-root (reverse (lineage new-tree focus))))
+    (and from-root
+         (or (find item from-root :test #'same-item-p)
+             (loop for ancestor in (rest (member item (lineage tree focus)
+                                                 :test #'eq))
+                   for tail = (member ancestor from-root :test #'same-item-p)
+                   when tail return (second tail))
+             (first from-root)))))'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "item-after-edit contract; internal; focus lineage only"
+needs = ["C-39"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-04", heading = "The keep-or-replacement rule" }
+quote = '''
+Everything is looked for on the focus's new lineage only, not anywhere in
+the tree. A selection can name only an item on that lineage, and an ancestor
+that survived elsewhere (moved off the lineage) has no place to give.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "item-after-edit contract; internal; focus lineage only"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-04", heading = "The keep-or-replacement rule" }
+quote = '''
+A worked example. A collapse needs a container left with one child and a
+transparent rule (`collapsible-p`, `tree.lisp:942`). Take `(root (a (b w y)))`, where `a`
+has an opaque rule (tabbed, say) and holds only `b`; `w` is focused and `b`
+selected. An edit through the selection with a predicate
+(`edit-selected-container`) reaches `a` and gives it a transparent rule.
+Normalisation collapses `a` and puts `b` in its place.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "regression tests for ancestor collapse and replacement"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-04", heading = "The keep-or-replacement rule" }
+quote = '''
+| | focus's lineage | selected |
+|---|---|---|
+| before | `w b a root` | `b` |
+| after | `w b root` | `b`, found by `item-in-tree` |
+| today | `w b root` | level 1, less the 1 level lost: level 0, `w` |'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "regression tests for ancestor collapse and replacement"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-56"
+kind = "explicit"
+source = { section = "sec-04", heading = "The keep-or-replacement rule" }
+quote = '''
+The table shows the second fix. Today the level arithmetic counts `a`'s
+collapse against the selection although `a` was above it; identity is
+unaffected. Where the selected container itself collapses, the nearest
+surviving ancestor is `root`, and the occupant of `b`'s place is what now sits
+just below it: DEC-073's replacement.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "regression tests for ancestor collapse and replacement"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-04", heading = "The keep-or-replacement rule" }
+quote = '''
+- A matched ancestor is a container, and the new lineage ends (root-first) at
+  FOCUS, a window, so `(second tail)` is never nil.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "rule construction guarantees non-nil second"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-04", heading = "The keep-or-replacement rule" }
+quote = '''
+- The root fallback is reached when no old ancestor is on the new lineage:
+  in unstamped trees, where every rebuilt container misses (the pure-test
+  case), and when an edit replaces the root itself (`replant` returns its new
+  item as the root, `tree.lisp:206`). It returns the new root, as
+  `selection-after-unwrap` does today when the parent was the root.'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-6"]
+how = "root fallback; edit replacing the root selects the new root"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-59"
+kind = "explicit"
+source = { section = "sec-04", heading = "Who uses which rule" }
+quote = '''
+| `edit-through-selection`, one item | `selection-after-edit` | `selection-of (item-after-edit anchor …)` |'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "edit-through-selection uses selection-of (item-after-edit ...)"
+needs = ["C-52", "C-30"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-04", heading = "Who uses which rule" }
+quote = '''
+| `kept-run` (a run of several) | `selection-of anchor`, run compared by `eql`; else `selection-after-edit` | see below |'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "kept-run keeps run only when same members, else item-after-edit"
+needs = []
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-04", heading = "Who uses which rule" }
+quote = '''
+| `unwrap-selection` | `selection-after-unwrap`: ids, then level arithmetic | `selection-of (item-after-edit parent …)`, PARENT being the anchor's old parent |'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "unwrap-selection selects item-after-edit of old parent"
+needs = ["C-52", "C-30"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-04", heading = "Who uses which rule" }
+quote = '''
+| `edit-run` (movement, one-tile resize) | `selection-of anchor new-tree …` | `selection-of (item-in-tree new-tree anchor) …`, the run's far end translated the same way; a miss gives nil |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "edit-run keeps selection-of (item-in-tree ...)"
+needs = ["C-40", "C-30"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-04", heading = "Who uses which rule" }
+quote = '''
+| `resize-selection`, run-edge branch | `kept-run` | `kept-run`, as below |'''
+satisfied_by = ["PHASE-03/EX-3", "PHASE-03/EX-9", "PHASE-04/EX-5"]
+how = "run-edge branch via kept-run; one-tile via edit-run"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-04", heading = "Who uses which rule" }
+quote = '''
+| `group-selection` | the new group, found through the old first member | the new group, as `tree-group` returns it (below) |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "group-selection takes tree-group second value, item-in-tree on dissolve"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-65"
+kind = "implicit"
+source = { section = "sec-04", heading = "Who uses which rule" }
+quote = '''
+| `arrived-selection` | names its item by the windows it holds | unchanged |'''
+satisfied_by = ["PHASE-06/EX-7"]
+how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+needs = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-04", heading = "Who uses which rule" }
+quote = '''
+**`kept-run`** keeps the whole run only when the same members lie between its
+ends, compared with `same-item-p`. Otherwise it keeps a single item, found by
+`item-after-edit` (DEC-277: the rule recovers a single anchor, never a run).'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "kept-run keeps run only when same members, else item-after-edit"
+needs = ["C-39", "C-52"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-04", heading = "Who uses which rule" }
+quote = '''
+(defun kept-run (selection tree new-tree focus history)
+  "The selection to keep when an edit of the container holding SELECTION's run
+took TREE to NEW-TREE: the run, when the same items lie between its ends
+there; else its anchor, or what took the anchor's place (ITEM-AFTER-EDIT)."
+  (let* ((run (selected-items selection tree focus history))
+         (anchor (selected-item selection tree focus history))
+         (new-anchor (item-in-tree new-tree anchor))
+         (new-end (item-in-tree new-tree (run-end anchor run)))
+         (kept (and new-anchor new-end
+                    (selection-of new-anchor new-tree focus history new-end))))
+    (if (and kept
+             (null (set-exclusive-or run (selected-items kept new-tree focus history)
+                                     :test #'same-item-p)))
+        kept
+        (selection-of (item-after-edit anchor tree new-tree focus)
+                      new-tree focus history))))'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "kept-run keeps run only when same members, else item-after-edit"
+needs = ["C-40", "C-52", "C-39"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+Grouping makes a container, and so does moving a run of several, which
+gathers the run into a temporary container (`tree-gather`), moves that as
+one item, and releases it (`release-run`). Today four places find the fresh
+container through an old member object: `tree-gather`
+(`(cddr (lineage grouped anchor))`, `tree.lisp:643`), `edit-run`
+(`(second (lineage start anchor))`), `release-run` (its anchor lookups) and
+`group-selection` (`(second (lineage grouped member))`). But `tree-group`
+normalises the whole tree, and a cell's tree need not be normal
+(`src/wm/restore.lisp:99` normalises only a tree its rebuild changed).
+Normalisation can rebuild a member (a container inside it collapses),
+dissolve it (a member that is itself collapsible), or remove it (an empty
+member). The old object is then in no lineage: a type error at the gather,
+or a group made with its outline lost. Nor do windows identify the fresh
+container: once an empty member is removed, the new container and the one
+member left can hold exactly the same windows.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "no fresh container found through a member object"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+So the container is named by the function that makes it. `tree-group` gives
+the new container a fresh token as its id, an uninterned symbol equal to
+nothing else (ids are opaque, compared with `equal`: DEC-090), normalises,
+and gives the container the token names its final id. Giving a container
+named by a token another id is one new function, `tree-rename`, which
+`release-run` uses too:'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-04/EX-1"]
+how = "tree-group names group by token; tree-gather passes its own"
+needs = ["C-70"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+(defun tree-rename (tree id new-id)
+  "TREE with the container whose id is ID given NEW-ID: (values tree container),
+CONTAINER as it stands in the returned tree; TREE and nil when no container
+has ID."
+  (let ((found (find-container tree id)))
+    (if found
+        (let ((renamed (rebuild-container found :id new-id)))
+          (values (replant (lineage tree found) renamed) renamed))
+        (values tree nil))))'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "tree-rename contract"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+(defun tree-group (tree anchor members rule &key id)
+  "… as today … Returns (values tree group): GROUP, the new container as it
+stands in the returned tree, its id ID (nil by default, for the cell to mint,
+DEC-087); nil when TREE is returned unchanged or normalisation dissolved the
+new container."
+  …
+  (let ((token (make-symbol "GROUP")))
+    (tree-rename (normalise …the new container made with :id token…)
+                 token id)))
+```'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "tree-group id key and second value"
+needs = ["C-70"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-72"
+kind = "implicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+`replant` puts the exact object it is given in the found container's place
+(`tree.lisp:206`), so the container `tree-rename` returns is an object of the
+returned tree.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "renamed container is an object of the returned tree"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+| `group-selection` | `tree-group`'s second value. When normalisation dissolved the group (a transparent rule left with one member), it keeps the anchor by `item-in-tree`, else nothing. |'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "group-selection takes tree-group second value, item-in-tree on dissolve"
+needs = ["C-71", "C-40"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+| `tree-gather` | calls `tree-group` with `:id` a token of its own, refits the group's parent, and returns `(values tree token)` |'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "tree-gather uses tree-group with a token and returns it"
+needs = ["C-71"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+| `edit-run` | passes FN `(find-container start token)`, the gathered container |'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "edit-run passes FN (find-container start token); unchanged returns input"
+needs = ["C-74"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+| `release-run` | finds the gathered container by the token in the edited tree and again in the refitted one; its home is that container's parent. After UNGROUP it renames the token to nil (`tree-rename`). |'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "release-run finds by token, same-item-p, renames token to nil"
+needs = ["C-70", "C-39", "C-74"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+The token never reaches a cell. `tree-group` replaces its own before
+returning. `tree-gather`'s lives only between the gather and `release-run`.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-04/EX-3", "PHASE-05/EX-7"]
+how = "token replaced/cleared; property checks no token leaves an edit"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+which keeps its id. So `release-run`
+ends the token's life: after UNGROUP it gives any container still holding the
+token id nil, and the cell mints a new one, as for a new group (DEC-087). The
+clearing sits in `release-run`, not in `settle-run`, because the token
+belongs to the gather and any UNGROUP may keep the container.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "release-run finds by token, same-item-p, renames token to nil"
+needs = ["C-70"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-79"
+kind = "implicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+When FN changes
+nothing, `edit-run` returns the tree it was given, which never held the'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "edit-run passes FN (find-container start token); unchanged returns input"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+token. `release-run` still
+compares the run's old home, found in TREE, with the new one by
+`same-item-p`. Nothing is found through a member object, so there is no miss
+to handle.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "release-run finds by token, same-item-p, renames token to nil"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+After a run moves, `edit-run` keeps the selection by the movement rule:
+`item-in-tree` of the anchor. When normalisation dissolved or removed the
+anchor, there is no such item and the outline drops, as when a move collapses
+a single outlined container (DEC-176).'''
+satisfied_by = ["PHASE-04/EX-2"]
+how = "edit-run keeps selection-of (item-in-tree ...)"
+needs = ["C-40"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+**Unwrap.** `unwrap-containers` unwraps the run's containers one after
+another, and each unwrap gives a new tree. It translates each container into
+the current tree before unwrapping it; a miss is `:absent`, which stops and
+rolls back as an absent container does today (DEC-274).'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "unwrap-containers translates with item-in-tree; :absent rollback"
+needs = ["C-40"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+(defun unwrap-containers (tree containers)
+  "TREE with each of CONTAINERS, items of TREE, unwrapped in turn, each found
+in the tree the previous unwrap left (ITEM-IN-TREE): (values tree stop), STOP
+being TREE-UNWRAP's reason, or :ABSENT for one not found, when one stops it."
+  (loop for container in containers
+        do (let ((current (item-in-tree tree container)))
+             (multiple-value-bind (new-tree stop)
+                 (if current (tree-unwrap tree current) (values tree :absent))
+               (if stop
+                   (return (values tree stop))
+                   (setf tree new-tree))))
+        finally (return (values tree nil))))'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "unwrap-containers translates with item-in-tree; :absent rollback"
+needs = ["C-40"]
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-04", heading = "Naming the fresh container" }
+quote = '''
+`selection-after-unwrap` goes. Its docstring's workaround ("use container ids
+so a collapse above the parent cannot move the selection further down") is
+what `item-after-edit` does for every container edit.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "old arithmetic functions gone"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-04", heading = "What is removed" }
+quote = '''
+- `selection-after-edit` (`selection.lisp:207`) and `selection-shortening`
+  (`:201`): the level arithmetic.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "old arithmetic functions gone"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-04", heading = "What is removed" }
+quote = '''
+- `selection-after-unwrap` (`:318`): its id code and its arithmetic fallback.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "old arithmetic functions gone"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-04", heading = "What is removed" }
+quote = '''
+- `release-run`'s hand-written id compare (`:269`) becomes `same-item-p`, and
+  its anchor lookups become a lookup by the gather's token.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "release-run finds by token, same-item-p, renames token to nil"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-04", heading = "What is removed" }
+quote = '''
+- The member-object lookups of the fresh container in `tree-gather`,
+  `edit-run` and `group-selection`.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-4"]
+how = "member-object lookups removed from tree-gather, edit-run, group-selection"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-04", heading = "Behaviour that changes" }
+quote = '''
+Only where the arithmetic was wrong: when a container above the selected item
+collapses, the selection stays on the item (DEC-277). In unstamped pure trees,
+a container rebuilt by an edit has no id, so the selection falls to the
+occupant of its place or the root; tests that keep a container selection
+across such an edit build their tree with the `stamped` fixture
+(`t/tree-literal.lisp:56`).'''
+satisfied_by = ["PHASE-03/EX-6", "PHASE-03/EX-10"]
+how = "regression plus stamped-fixture rule for tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-90"
+kind = "implicit"
+source = { section = "sec-05", heading = "The problem" }
+quote = '''
+An edit through the selection is pure: it returns an unstamped tree, in which
+a container the edit made (a group, a wrap) has a nil id. The cell then
+stamps it (`edited-tree`, `src/wm/cell.lisp:122`): `stamp-ids` mints an id for
+each container that lacks one, and rebuilds the containers on the path to
+it. The tree the cell stores is therefore a copy of the edited tree, and a
+selection anchored on the new container points at an object the stored tree
+does not hold, with no id to find it by (RSK-011).'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "real stamp of a fresh group keeps the selection"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-91"
+kind = "implicit"
+source = { section = "sec-05", heading = "The problem" }
+quote = '''
+Today `selection-in-tree` copes by keeping the level and swapping in the
+stored tree, for **any** selection whose tree is not the stored one. That is
+also its bug (ISS-037): a selection voided by an unrelated edit passes
+through a command that changes nothing, such as `unwrap` on a window, and is
+handed the stored tree, which makes it apply again.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "ISS-037 regression"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-05", heading = "The stamping pair" }
+quote = '''
+`selection-in-tree` takes the exact pair it is crossing (DEC-276):
+
+```lisp
+(defun selection-in-tree (selection edited stored)
+  "SELECTION carried from EDITED, a tree an edit through it returned, to
+STORED, the cell's stamping of that exact tree (STAMP-IDS). Nil for nil.
+SELECTION itself when its tree is STORED already, or is not EDITED: another
+version, under which it stays void. Otherwise SELECTION against STORED, its
+item the one at the same place on its window's lineage, its extent kept."
+  (let ((tree (and selection (seat-selection-tree selection))))
+    (if (and tree (not (eq tree stored)) (eq tree edited))
+        (let ((window (seat-selection-window selection)))
+          (make-seat-selection
+           window
+           (nth (position (seat-selection-item selection)
+                          (lineage edited window) :test #'eq)
+                (lineage stored window))
+           stored
+           (seat-selection-history selection)
+           (seat-selection-extent selection)))
+        selection)))
+```'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "selection-in-tree pair semantics and tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-05", heading = "The stamping pair" }
+quote = '''
+Why the position is exact: `stamp-ids` adds ids and nothing else
+(`tree.lisp:353`). The window's lineage, and every sibling order, are the same
+in both trees, so the item at position *n* in one is the item at position *n*
+in the other. That holds only for this pair; for any other two trees a
+position means nothing, which is why the function refuses every selection
+not made against EDITED. The `position` is never nil: the representation's
+invariant puts the item on its window's lineage in its own tree, here EDITED,
+whether or not the selection applies.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "selection-in-tree pair semantics and tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-94"
+kind = "explicit"
+source = { section = "sec-05", heading = "The stamping pair" }
+quote = '''
+Both `eq` tests here are version checks (DEC-274's first question). The
+`position` and `nth` locate within one tree each.'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "final read confirms eq uses"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-05", heading = "The one caller" }
+quote = '''
+`edit-through-seat-selection` (`src/commands/commands.lisp:312`) holds both
+trees, and is the only production caller:
+
+```lisp
+(multiple-value-bind (new-tree kept result)
+    (call-with-selection edit seat cell)
+  (let ((tree (edit-tree cell (constantly new-tree))))
+    (when seat
+      (setf (seat-selection seat) (selection-in-tree kept new-tree tree)))
+    result))
+```'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "edit-through-seat-selection passes both trees"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-96"
+kind = "implicit"
+source = { section = "sec-05", heading = "The one caller" }
+quote = '''
+The sequence shows where each tree comes from. The model never sees the
+stamp; the command layer pairs the two trees it already holds.'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "edit-through-seat-selection passes both trees"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-05", heading = "The three cases" }
+quote = '''
+| STORED | nothing needed stamping, so STORED is NEW-TREE itself; or the selection was already carried | KEPT itself, the same object (DEC-276) |'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "selection-in-tree pair semantics and tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-05", heading = "The three cases" }
+quote = '''
+| NEW-TREE, not STORED | the edit kept the selection, and stamping copied the tree | carried to STORED, the item at the same place |'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "selection-in-tree pair semantics and tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-05", heading = "The three cases" }
+quote = '''
+| anything else | the edit changed nothing and returned the selection it was given, which was void | KEPT itself, still void: ISS-037 fixed |'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+how = "foreign-tree selections returned as is; ISS-037 regression"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-05", heading = "The three cases" }
+quote = '''
+When an edit changes nothing, the model returns the old tree and the old
+selection (`edit-run`, `unwrap-selection`, `group-selection` all do). A
+selection voided by an edit (DEC-069) holds an older tree, never NEW-TREE, so
+it is returned as is and stays void. A selection voided by a focus change
+(DEC-083) may hold NEW-TREE; it is returned or carried, but either way keeps
+its window and history, so the guard still voids it. Either way nothing revives it.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+how = "foreign-tree selections returned as is; ISS-037 regression"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-06", heading = "Verification" }
+quote = '''
+Pure tests carry the slice (ADR-003): every rule here is a function of trees
+and a selection. Command tests cover only what crosses into the WM: the stamp
+and ISS-037. Tests state behaviour (STD-002); shared helpers live in
+`t/fixtures/` (STD-003); no test reads the user's config (STD-001).'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4"]
+how = "model tests for the stamp, command test for ISS-037"
+needs = []
+verdict = "weak"
+note = "Pure-tests-carry-the-slice and STD-001/002/003 conformance have no criterion; audit check."
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-06", heading = "Identity: `same-item-p` and `item-in-tree`" }
+quote = '''
+- **`same-item-p` table.** The same object is the same item, an unstamped
+  container included; windows otherwise never; containers by id; two
+  different containers with nil ids are never the same, so an unstamped
+  container is not itself across a rebuild; a window never equals a
+  container.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "tests cover same-item-p and item-in-tree cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-06", heading = "Identity: `same-item-p` and `item-in-tree`" }
+quote = '''
+- **`item-in-tree` finds the exact object** an unstamped tree holds.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "tests cover same-item-p and item-in-tree cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-06", heading = "Identity: `same-item-p` and `item-in-tree`" }
+quote = '''
+- **`item-in-tree` finds a rebuilt container by id**, built with the `stamped`
+  fixture (`t/tree-literal.lisp:56`).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "tests cover same-item-p and item-in-tree cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-06", heading = "Identity: `same-item-p` and `item-in-tree`" }
+quote = '''
+- **`item-in-tree` misses an unstamped rebuilt container.**'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "tests cover same-item-p and item-in-tree cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-106"
+kind = "explicit"
+source = { section = "sec-06", heading = "Identity: `same-item-p` and `item-in-tree`" }
+quote = '''
+- **`item-in-tree` misses in a tree that does not hold the item.** Both trees
+  are stamped by one shared counting minter: two fresh minters both start at
+  1 (`t/fixtures/ids.lisp:5`) and would make the ids collide.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "tests cover same-item-p and item-in-tree cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-107"
+kind = "explicit"
+source = { section = "sec-06", heading = "The representation" }
+quote = '''
+- The existing raise, lower, extend and resolver tests stay, asserting levels
+  through `selection-level`. `level-of` goes (§ The representation and the'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "test changes named in EX-8"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-108"
+kind = "explicit"
+source = { section = "sec-06", heading = "The representation" }
+quote = '''
+- `raised-and-lowered-selections-store-the-given-tree-and-history`
+  (`t/selection.lisp:202`) asserts the expected anchor directly.'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "test changes named in EX-8"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-06", heading = "The representation" }
+quote = '''
+- **`selection-level` is 0 without a focus**, with a focus not in the tree,
+  and for a void selection.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "selection-level 0 cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-06", heading = "The representation" }
+quote = '''
+- The fixture `selection-at` (`t/selection.lisp:20`) builds through
+  `selection-of` from a level, so no test calls `make-seat-selection`.
+  `t/span.lisp:102` already asks the resolver.'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "test changes named in EX-8"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **Ancestor collapse (regression for DEC-277's fix).** The worked example of
+  § Re-finding: a predicate edit collapses the opaque `a` above the selected
+  `b`; the selection stays on `b`, asserted by its id, not by the outline
+  alone.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "item-after-edit regression tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **A collapsed selected container lands on its replacement** (DEC-073): the
+  existing test stays, now through `item-after-edit`.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "item-after-edit regression tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **`kept-run` with a rebuilt middle.** A three-item run whose middle
+  container is rebuilt with the same id stays a run.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "kept-run cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **`kept-run` across a rule change on its holder**, unstamped: the members
+  are the same objects, and the run stays a run of three.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "kept-run cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **`item-after-edit` when the edit replaces the root**: no old ancestor is
+  on the new lineage, and the new root is selected.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "item-after-edit regression tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **`item-after-edit` skips an ancestor that survived off the focus's
+  lineage**, and takes the next one that is on it.'''
+satisfied_by = ["PHASE-03/EX-6"]
+how = "item-after-edit regression tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **`kept-run` that loses a member** keeps the anchor only.'''
+satisfied_by = ["PHASE-03/EX-7"]
+how = "kept-run cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **`unwrap-containers` with a rebuilt later member.** The later sibling
+  holds a collapsible descendant, so unwrapping the first container, which
+  normalises the tree, rebuilds the second (rebuilding the common parent
+  alone would leave it `eq`). It is still found by id and unwrapped.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "unwrap cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **`unwrap-selection` rolls back on `:absent`**: TREE and SELECTION come
+  back unchanged.'''
+satisfied_by = ["PHASE-03/EX-8"]
+how = "unwrap cases"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **`tree-group` returns the group it made**, an object of the returned tree
+  with the requested id (nil by default); nil as the second value when
+  nothing changed or the group dissolved. No token is left in the tree.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "tree-group second-value tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **A run kept under another rule carries no token**: the command fixture
+  `move-up-on-a-run-keeps-it-side-by-side-and-selected`
+  (`t/span-commands.lisp:602`) also asserts that the kept `share-h` in the
+  stored `(share-v () (share-h () a b) c)` has an id the WM's minter gave,
+  one no other container has (DEC-087), not the gather's
+  token.'''
+satisfied_by = ["PHASE-03/EX-10", "PHASE-04/EX-8"]
+how = "command fixture asserts minted id; contract tests unchanged"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **Moving a run whose anchor normalisation dissolves**: on
+  `(share-h () (share-v () b) c a)`, outline `share-v`, extend over `c`, and
+  `move-right`. The run moves, no error is signalled, and the outline drops
+  (the anchor is gone: movement rule).'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "run-move tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-123"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **Moving a run whose anchor is rebuilt** (same id) dissolves the temporary
+  container and restores the old home's params.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "run-move tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **Grouping keeps its outline when a member is rebuilt**: on
+  `(share-h () (tabbed () (share-v () b) x) c a)`, span from `tabbed` over
+  `c` and group under `overlay`; the outline is on the new group.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "grouping tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **An empty run member**: on `(share-h () (tabbed () b x) (overlay ()) a)`,
+  focus `b`, outline `tabbed`, extend over the empty `overlay`. `move-right`
+  moves `tabbed` and keeps its id; `group-span overlay` outlines the new
+  group, not `tabbed`. (The new group and `tabbed` hold the same windows.)'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "grouping tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- **Resize, both branches.** A run-edge resize that collapses the selected
+  container lands on its replacement (`kept-run`); a one-tile resize that
+  collapses it drops the outline, as on
+  `(share-h () (share-v () (tabbed () b x)) a)` with `grow-right` (the
+  movement rule, today's behaviour).'''
+satisfied_by = ["PHASE-03/EX-9", "PHASE-04/EX-5"]
+how = "both resize branches tested"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-06", heading = "Re-finding" }
+quote = '''
+- Fixtures: an identity-preserving rule change uses `container-with-rule`
+  (`src/model/tree.lisp:799`), which keeps the id; `with-rule-of`
+  (`t/selection.lisp:43`) builds a fresh container and drops it. Tests that
+  keep a container selection across an edit that rebuilds it move to the
+  `stamped` fixture.'''
+satisfied_by = ["PHASE-03/EX-10"]
+how = "stamped / container-with-rule fixtures"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-06", heading = "The stamp" }
+quote = '''
+- **A real stamp of a fresh group** keeps the selection on the new container:
+  group a run in an unstamped tree, stamp it, carry the selection with
+  `selection-in-tree`, and find the stamped container selected.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "stamping-pair model tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-06", heading = "The stamp" }
+quote = '''
+- **A stale selection comes back unchanged** and stays void.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "stamping-pair model tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-06", heading = "The stamp" }
+quote = '''
+- **A selection against STORED comes back as the same object** (`eq`), when
+  EDITED and STORED are the same tree.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "stamping-pair model tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-06", heading = "The stamp" }
+quote = '''
+- The existing `selection-in-tree` tests (`t/selection.lisp:350-382`) move to
+  the pair signature, each with a real pair: STORED made by `stamp-ids` from
+  EDITED, not a hand-made copy.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "stamping-pair model tests"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+- **ISS-037 regression.** An unrelated edit voids the selection; a no-op
+  `unwrap` on a window leaves it void.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "ISS-037 regression"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-06", heading = "Commands" }
+quote = '''
+- Unchanged contract tests, which must still pass: DEC-073 collapse; the
+  outline drops when a move collapses the outlined container (DEC-176,
+  `t/commands.lisp:1092`); unwrap selects the surviving parent
+  (`t/commands.lisp:875`).'''
+satisfied_by = ["PHASE-03/EX-10", "PHASE-04/EX-8"]
+how = "command fixture asserts minted id; contract tests unchanged"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+- **Unwrap joins `random-edit`** (`:200`). The existing id properties then
+  cover it. `:split` stays filtered out by `tree-edit-p` (`:2000`).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "unwrap in random-edit"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+- **A selection-contract property, by edit kind.** After a container edit the
+  kept item is the old anchor, or, only when that has left the tree, the
+  occupant of its place. After an unwrap it is the old parent, or its
+  replacement, even when the run started at a surviving window. After a move
+  that loses the item, `outlined-container` is nil and `selected-item` falls
+  back to the focus.'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "selection-contract property"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+- **The oracle decides survival from structure, never from ids.** An id that
+  is missing cannot tell a collapse from a survivor that was wrongly given a
+  new id. So the expected result is computed from the edit's inputs.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "structural oracle"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+The
+  property's trees are normalised before the edit, as the existing edit
+  properties do (`t/properties.lisp:549`), so normalisation can only touch
+  what the edit reached. A container that is still the root survives
+  (`normalise` never collapses or removes the root). Any other container the
+  edit reaches survives unless its edited form is empty or collapsible
+  (`collapsible-p`). That includes a former root that a root wrap made a
+  child: on `(share-h () a b)`, `tree-move a :top` leaves the old root
+  holding `b` alone, and it collapses. For an unwrap, the parent survives
+  unless it is left collapsible. A container the edit does not reach
+  survives. When the anchor survives, the kept item must carry the anchor's
+  original id and windows; when it does not, the kept item is the occupant
+  of its place, found by the same structural reasoning.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "structural oracle"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+Expected results
+  never call the re-finder under test. Witnesses: a scratch rule change that
+  keeps `(w x)` but gives its holder a new id (2 to 3) fails the property; on
+  `(share-h () w)`, changing the root's rule to `share-v` leaves a
+  collapsible root that the oracle still counts as surviving, so a re-keyed
+  root fails too.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
+how = "oracle never calls re-finder; rekey witnesses"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-139"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+- **Branch counts, for the branches a normal tree can reach.** The property
+  counts each branch as it is taken, not each edit tried: anchor kept,
+  anchor replaced, unwrap parent kept, a root wrap through `:move`
+  (`src/model/direction.lisp:294`) that collapses the former root, a group.
+  A run that never reaches one fails. Two branches cannot happen from a
+  normal tree, so named tests with non-normal inputs carry them.'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "branch counts"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+An unwrap
+  splices at least one child in place of one and keeps the parent's rule, so
+  it cannot leave a normal parent collapsible. A move never rebuilds the item
+  it moves, and in a normal tree that item is already normal, so a move
+  cannot lose the outlined container.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "named tests for the unreachable branches"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+  - **Unwrap parent replaced by a window**: unwrapping `tabbed` in
+    `(share-h () a (share-v () (tabbed () w)))` collapses the `share-v`; its
+    id leaves the tree and the selection resolves to `w`.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "named tests for the unreachable branches"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+  - **Unwrap parent replaced by a container**: unwrapping `tabbed` in
+    `(share-h () a (share-v () (tabbed () (overlay () w x))))` collapses the
+    `share-v` into the `overlay`; the outline is on the `overlay`, with its
+    original id.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "named tests for the unreachable branches"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+  - **Outline lost on a move**: the existing DEC-176 test
+    (`t/commands.lisp:1092`), and the dissolved-anchor run move above.'''
+satisfied_by = ["PHASE-04/EX-6", "PHASE-04/EX-8"]
+how = "dissolved-anchor run move and DEC-176 test"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+- **No token leaves an edit.** The selection-contract property's edits
+  include run moves (`move-selection`), so some land under another rule and
+  keep the gathered container. In each result, every container id is nil or
+  one the input held.'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "no-token property"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-06", heading = "Properties (`t/properties.lisp`)" }
+quote = '''
+- The exact-id witnesses (`t/tree.lisp:1535`) stay. A successful unwrap
+  asserts the surviving parent's id.'''
+satisfied_by = ["PHASE-05/EX-8"]
+how = "witnesses stay; unwrap asserts parent id"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-06", heading = "Gates" }
+quote = '''
+Zero warnings (POL-001) and the default-perturbation run green (POL-002).'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-02/EX-9", "PHASE-03/EX-11", "PHASE-04/EX-9", "PHASE-05/EX-9", "PHASE-06/EX-6"]
+how = "every phase ends gate-green; PHASE-06 EX-6 closes POL-001 and POL-002"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+`subsetp` calls get `:test #'eq`. File and struct docstrings describe the anchor.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-7"]
+how = "docstrings describe the anchor; subsetp states :test eq"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+`tree-gather` names its container with a token and returns it.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "tree-gather uses tree-group with a token and returns it"
+needs = ["C-71"]
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp` | Export `same-item-p` and `item-in-tree` (the tests use them). `item-after-edit` stays internal: only the selection module calls it. |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-1"]
+how = "exports; item-after-edit stays internal"
+needs = ["C-39", "C-40"]
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+| `t/span.lisp` | Level assertions through `selection-level` (unchanged API). `:154` reads the private `seat-selection-window` slot (DEC-064); it asserts through the resolver instead. |'''
+satisfied_by = ["PHASE-02/EX-8"]
+how = "t/span.lisp:154 asserts through the resolver"
+needs = []
+verdict = "proportionate"
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code impact" }
+quote = '''
+SL-029 is in flight in the same working copy and changes `src/wm/seat.lisp`
+and `src/commands/commands.lisp`. This design touches one function in the
+latter. Before `/plan`, re-check it against SL-029's landed code and its
+PHASE-04 hand-back (IMP-058's note).'''
+satisfied_by = []
+how = "entry criterion carries it"
+needs = []
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
+note = "An entry criterion carries it."
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance this design relies on" }
+quote = '''
+DEC-274 takes a note now (with this design): `same-item-p` counts the same
+object as the same item, so "a nil id never equal" applies to distinct
+containers. An unstamped container that an edit leaves untouched is itself.'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "proportionate"
+note = "Done at design: DEC-274 note of 2026-12-13 (user reply agree). No plan criterion needed."
+
+[[commitment]]
+id = "C-153"
+kind = "implicit"
+source = { section = "sec-07", heading = "Governance owed at reconcile" }
+quote = '''
+- **DEC-064**: a note. DEC-275 replaces the representation; "private, one
+  resolver" stands.
+- **DEC-073**: a note. DEC-277 replaces the mechanism; landing on the
+  replacement stands.
+- **DEC-176**: a note. Its "level policy for container edits" consequence is
+  replaced by DEC-277; movement's same-item rule stands.
+- **RSK-011** note and a **SPEC-002** revision (§ container edits through a
+  selection): keep apart re-finding an item after an edit (DEC-277) and
+  carrying a kept item across the exact stamping pair (DEC-276).
+- **CPT-005** and **PRD-002**'s glossary (`selection`, `seat selection`,
+  `selection's window`): define the selection by its kind; distinguish the
+  seat selection's anchor item (DEC-275) from the focused window its guard
+  checks. DEC-079 gets a pointer to the revised definition.
+- **DEC-164** (pre-existing drift): it cites "DEC-159's level rule", and
+  DEC-159 is superseded by DEC-176. A note pointing to DEC-176; the wrap
+  behaviour stands.
+- **ISS-037**: closed by DEC-276.
+- Not revised: DEC-214 (arrival still found by its windows), DEC-069's
+  A→B→A note.'''
+satisfied_by = []
+how = ""
+needs = []
+verdict = "deferred"
+note = "reconcile"
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-07", heading = "Open" }
+quote = '''
+None blocking. The SL-029 re-check is a `/plan` entry condition.'''
+satisfied_by = []
+how = "entry criterion carries it"
+needs = []
+gated_by = ["PHASE-06/EN-2"]
+verdict = "proportionate"
+note = "An entry criterion carries it."
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-5"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-8", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-6", "PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-02/VA-3"
+proves = ["PHASE-02/EX-5", "PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-6", "PHASE-03/EX-10"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-3", "PHASE-03/EX-7", "PHASE-03/EX-10"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-4"
+proves = ["PHASE-03/EX-1", "PHASE-03/EX-2", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VT-5"
+proves = ["PHASE-03/EX-9"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-6", "PHASE-03/EX-7", "PHASE-03/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VA-3"
+proves = ["PHASE-03/EX-10", "PHASE-03/EX-11"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-4", "PHASE-04/EX-6", "PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-04/VT-4"
+proves = ["PHASE-04/EX-5"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-3", "PHASE-04/EX-4"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-6", "PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VA-3"
+proves = ["PHASE-04/EX-9"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-5", "PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VA-3"
+proves = ["PHASE-05/EX-8", "PHASE-05/EX-9"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-2"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VA-2"
+proves = ["PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VA-3"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-06/VA-4"
+proves = ["PHASE-06/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VA-4"
+proves = ["PHASE-05/EX-8"]
