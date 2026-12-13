@@ -1,0 +1,139 @@
+id    = 152
+slug  = "sl-031-phase-04-code-review-movement-keeps-the-item-or-nothing-fresh-containers-named-by-their-maker"
+title = "SL-031 PHASE-04 code review: movement keeps the item or nothing; fresh containers named by their maker"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-review"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of the PHASE-04 diff against design.md 385-400 and 420-505 (with a ~650-edit token-leak sweep and a revert probe of the new tests), plus the pi oracle's wrong-reason notes; repairs verified by the sub-orchestrator (gate 14698/14698, lint 0; mutants)."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-031"
+phase = "PHASE-04"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "One-tile grow-right collapse test passes on a nil or stale kept alike"
+detail = "Source: pi review and pi oracle. t/span.lisp a-one-tile-grow-right-…: (null outlined-container) and (not applies-p) hold for a nil kept and for a stale one; the fixture takes the selected-unit path, so it is green with PHASE-04 reverted (EX-5 is today's behaviour). Same shape in moving-a-run-whose-anchor-normalisation-dissolves-drops-the-outline (oracle #1)."
+disposition = "fix-now"
+response = "Confirmed by reading. Both tests now assert (null kept) — the movement rule's answer when the anchor is gone (EX-2, DEC-176) — so a stale or kept selection fails them. The grow-right test stays a guard of today's behaviour (EX-5 says so); the dissolved-anchor test was red before the change (TYPE-ERROR in tree-gather's refit). Gate 14698/14698."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed by reading. Both tests now assert (null kept) — the movement rule's answer when the anchor is gone (EX-2, DEC-176) — so a stale or kept selection fails them. The grow-right test stays a guard of today's behaviour (EX-5 says so); the dissolved-anchor test was red before the change (TYPE-ERROR in tree-gather's refit). Gate 14698/14698."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Empty-member move and group tests pass with PHASE-04 reverted"
+detail = "Source: pi review. The tabbed member survives as the same object, so the old member-object lookup still worked; both tests pass with the diff's minus side reloaded."
+disposition = "aligned"
+response = "By design: PHASE-04/EX-7 names the empty-member cases guard tests that pass before this phase too (RV-141 F-2), and VA-2 asks them recorded as green guards; the phase notes record what each guards (the move keeps tabbed's id; the group outline is the new group, not tabbed, which holds the same windows). The rebuilt-member grouping and both rebuilt/dissolved anchor moves are the regressions, and were red."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "By design: PHASE-04/EX-7 names the empty-member cases guard tests that pass before this phase too (RV-141 F-2), and VA-2 asks them recorded as green guards; the phase notes record what each guards (the move keeps tabbed's id; the group outline is the new group, not tabbed, which holds the same windows). The rebuilt-member grouping and both rebuilt/dissolved anchor moves are the regressions, and were red."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "release-run has no path for a gathered container FN removed"
+detail = "Source: pi review, probe. (funcall ungroup restored (find-container restored token)) gives UNGROUP nil when FN dissolved the gathered container; tree-unwrap-spread's check-type signals. Unreachable today (tree-move keeps the container; a ~650-edit sweep raised nothing)."
+disposition = "tolerated"
+response = "Confirmed by probe, unreachable: design.md § Naming the fresh container ('Nothing is found through a member object, so there is no miss to handle'); the gathered container is opaque (overlay) and FN moves it as one item. A nil path would be code for a case the design rules out. Tolerated; noted for PHASE-05's property (a run move is among its edits) to surface it if it ever becomes reachable."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Confirmed by probe, unreachable: design.md § Naming the fresh container ('Nothing is found through a member object, so there is no miss to handle'); the gathered container is opaque (overlay) and FN moves it as one item. A nil path would be code for a case the design rules out. Tolerated; noted for PHASE-05's property (a run move is among its edits) to surface it if it ever becomes reachable."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "tree-gather's no-group branch returns a token that names nothing"
+detail = "Source: pi review. tree.lisp: (values grouped token) when tree-group returns no group contradicts the docstring; dead code, since overlay is not transparent so already-grouped-p never holds and the anchor is present."
+disposition = "fix-now"
+response = "Fixed: the dead branch removed; tree-gather uses tree-group's group directly (overlay is not transparent, so the gather always makes its container, as the docstring says)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed: the dead branch removed; tree-gather uses tree-group's group directly (overlay is not transparent, so the gather always makes its container, as the docstring says)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Rebuilt-anchor move test's params assertion is vacuous"
+detail = "Source: pi oracle. (equal (container-params tree) (container-params new)): both nil, and share-h has no refit trait; EX-6's 'restores the old home's params' is covered only by the master-stack span-commands test."
+disposition = "fix-now"
+response = "Confirmed: removed the vacuous assertion. The restore is evidenced elsewhere: mutant release-run without the params restore fails a-run-leaving-a-master-stack-leaves-its-left-count-as-it-was and a-run-leaving-a-master-stack-in-a-cell-restores-its-left-count."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed: removed the vacuous assertion. The restore is evidenced elsewhere: mutant release-run without the params restore fails a-run-leaving-a-master-stack-leaves-its-left-count-as-it-was and a-run-leaving-a-master-stack-in-a-cell-restores-its-left-count."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

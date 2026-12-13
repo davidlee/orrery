@@ -297,6 +297,9 @@ One line per phase: commit, gate, oracle, review, repairs.
 - PHASE-02: `fa6583fa`; gate 14587/14587, lint 0; oracle 26/26 PASS; RV-149 F-5 fix-now, F-1/F-4 tolerated, F-2/F-3 escalated; NC stale-rebind → 5 red; VA-4 red recorded in notes.
 - PHASE-03: `8473414a`; gate 14647/14647, lint 0; oracle 22/22 PASS; RV-150 F-1..F-8 fix-now (test integrity, docstring, `selected-lineage`), F-9 tolerated, concluded; NC identity step removed → 5 red; EN-2 six tests by probe; D1 (DEC-073 test to `stamped`).
 
+- Checkpoint (charter C): `683cbb6f`; gate 14659/14659, lint 0; RV-148 F-3, RV-149 F-2/F-3 fixed per rulings; RV-151 F-2..F-6, F-9 fixed, F-1 deferred to audit (plan wording), F-7 forward note (done in PHASE-04), F-8 tolerated; RV-151 open for Codex verify.
+- PHASE-04: `7b2b62eb`; gate 14698/14698, lint 0; oracle all PASS; RV-152 F-1, F-4, F-5 fixed, F-2 aligned, F-3 tolerated, concluded; NC `release-run` without `tree-rename` → 2 red; VA-2 red recorded in notes.
+
 ## Open (for the user)
 
 - None. Codex checkpoint: the run waits for the user's Codex review after
