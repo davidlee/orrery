@@ -94,3 +94,29 @@ once the user evaluates the config in SLY.
 - Next, as scoped: the tree picker, then the context picker.
 
 2026-12-13: the user tried the attach picker preview live: "looks good!"
+
+### Tree picker preview (2026-12-13)
+
+At the user's direction. The tree kind's `lookup` now reads
+`windows-with-identifier`, and its `preview` returns a window row's identifier
+(none for a container). `pick-tree-panel` passes `:preview t`.
+
+Two fixes, found by trying:
+
+- **The preview follows the identifier, not the row.** The tree source can
+  arrive before its lookup, so the first render found no identifier and the
+  focused window never previewed. `previewOf` now holds the identifier last
+  asked for, so the lookup arriving re-requests the same row. The pane shows
+  "…" only while a capture is due, and is blank for a container.
+- **noctalia caches images by path** (*checked*: it showed an old
+  `preview-2.jpg`, fastmail, for a ghostty row). Editing `pick.luau` reloads
+  the plugin and resets the capture counter, so names came back. They now
+  carry the time the script loaded: `preview-<loaded>-<n>.jpg`. A reload
+  still strands the last image of the old script; delete it by hand if one
+  is left.
+
+**Verified** against the live session (`orrery --json tree` and the live
+`windows-with-identifier`, 42 windows, all with an identifier), with `true` as
+the action and no `delete`: the focused window previewed on open, Up
+previewed the window above it, and Up onto a container cleared the pane and
+removed the file.
