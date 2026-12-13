@@ -11,9 +11,9 @@
 ;;;;
 ;;;; Two kinds of edit keep a selection, each in the way its edit allows
 ;;;; (design § The selected item and the kept selection). A container edit acts
-;;;; on the container the selection stands for and lowers its level by the
-;;;; levels the edit removed from the focus's lineage; for a run of several it
-;;;; acts on the container holding the run, and keeps the run where it can
+;;;; on the container the selection stands for and keeps the item, or what took
+;;;; its place (ITEM-AFTER-EDIT, DEC-277); for a run of several it acts on the
+;;;; container holding the run, and keeps the run where it can
 ;;;; (EDIT-THROUGH-SELECTION, KEPT-RUN). An item edit acts on the item, or on the run
 ;;;; as one item, and finds it again in the new tree (EDIT-RUN, SELECTION-OF,
 ;;;; DEC-176).
@@ -202,51 +202,50 @@ Nil when ITEM is not on WINDOW's lineage."
 
 ;;; Acting through the selection
 
-(defun selection-shortening (old-tree new-tree focus)
-  "How many levels the edit from OLD-TREE to NEW-TREE removed from FOCUS's
-lineage: the difference in their lengths."
-  (- (length (lineage old-tree focus))
-     (length (lineage new-tree focus))))
-
-(defun selection-after-edit (selection tree new-tree focus history &optional (levels 0))
-  "The selection to keep when an edit took TREE to NEW-TREE: FOCUS's selection,
-LEVELS above SELECTION's before the edit, lowered by the levels the edit
-removed from FOCUS's lineage, floored at 0, in NEW-TREE under HISTORY. Nil
-without FOCUS, or when FOCUS is not in NEW-TREE."
-  (let ((new-lineage (and focus (lineage new-tree focus))))
-    (when new-lineage
-      (make-seat-selection
-       focus
-       (nth (max 0 (- (+ (selection-level selection tree focus history) levels)
-                      (selection-shortening tree new-tree focus)))
-            new-lineage)
-       new-tree history))))
+(defun item-after-edit (item tree new-tree focus)
+  "ITEM, an item on FOCUS's lineage in TREE, in NEW-TREE, which an edit made
+from TREE, looked for on FOCUS's lineage in NEW-TREE: the same item
+(SAME-ITEM-P); else the occupant of its place, the item just below the
+nearest of ITEM's old ancestors on that lineage; else NEW-TREE's root. Nil
+when FOCUS is not in NEW-TREE."
+  (let ((from-root (reverse (lineage new-tree focus))))
+    (and from-root
+         (or (find item from-root :test #'same-item-p)
+             (loop for ancestor in (rest (member item (lineage tree focus)
+                                                 :test #'eq))
+                   for tail = (member ancestor from-root :test #'same-item-p)
+                   when tail return (second tail))
+             (first from-root)))))
 
 ;;; Keeping a run through a container edit
 
 (defun kept-run (selection tree new-tree focus history)
   "The selection to keep when an edit of the container holding SELECTION's run
-took TREE to NEW-TREE: the run, when its ends still bound the same items there,
-else its anchor."
+took TREE to NEW-TREE: the run, when the same items lie between its ends
+there; else its anchor, or what took the anchor's place (ITEM-AFTER-EDIT)."
   (let* ((run (selected-items selection tree focus history))
          (anchor (selected-item selection tree focus history))
-         (end (run-end anchor run))
-         (kept (selection-of anchor new-tree focus history end)))
-    (cond ((null kept)
-           (selection-after-edit selection tree new-tree focus history))
-          ((null (set-exclusive-or run (selected-items kept new-tree focus history)))
-           kept)
-          (t (selection-of anchor new-tree focus history)))))
+         (new-anchor (item-in-tree new-tree anchor))
+         (new-end (item-in-tree new-tree (run-end anchor run)))
+         (kept (and new-anchor new-end
+                    (selection-of new-anchor new-tree focus history new-end))))
+    (if (and kept
+             (null (set-exclusive-or run (selected-items kept new-tree focus history)
+                                     :test #'same-item-p)))
+        kept
+        (selection-of (item-after-edit anchor tree new-tree focus)
+                      new-tree focus history))))
 
 (defun edit-through-selection (selection tree focus history fn &optional predicate)
   "Apply FN, a container-to-container function, to the container SELECTION
 stands for in TREE: a selected container itself, or the container holding a
 selected window or a run of several. With PREDICATE, a container predicate,
-apply it to the first container from that one up that satisfies it. Returns (values new-tree new-selection). NEW-TREE is normalised.
-NEW-SELECTION is KEPT-RUN's for a run of several; otherwise it names FOCUS, stores NEW-TREE and HISTORY, and
-lowers its level by the number of levels the edit removed from FOCUS's lineage,
-floored at 0. TREE and SELECTION unchanged when the resolver gives nil or
-PREDICATE matches nothing; NEW-SELECTION is nil without a FOCUS."
+apply it to the first container from that one up that satisfies it. Returns
+(values new-tree new-selection). NEW-TREE is normalised. NEW-SELECTION keeps
+the item, or what took its place (ITEM-AFTER-EDIT), in NEW-TREE under
+HISTORY, naming FOCUS; a run of several keeps KEPT-RUN's. TREE and SELECTION
+unchanged when the resolver gives nil or PREDICATE matches nothing;
+NEW-SELECTION is nil without a FOCUS."
   (let* ((run-p (rest (selected-items selection tree focus history)))
          (lineage (selected-lineage selection tree focus history))
          (lineage (if run-p (rest lineage) lineage))
@@ -262,8 +261,12 @@ PREDICATE matches nothing; NEW-SELECTION is nil without a FOCUS."
     (if target
         (let ((new-tree (edit-lineage target fn)))
           (values new-tree
-                  (funcall (if run-p #'kept-run #'selection-after-edit)
-                           selection tree new-tree focus history)))
+                  (if run-p
+                      (kept-run selection tree new-tree focus history)
+                      (selection-of (item-after-edit
+                                     (selected-item selection tree focus history)
+                                     tree new-tree focus)
+                                    new-tree focus history))))
         (values tree selection))))
 
 (defun release-run (edited tree anchor ungroup)
@@ -324,41 +327,27 @@ item the one at the same place on its window's lineage, its extent kept."
 
 ;;; Unwrapping the selected container
 
-(defun selection-after-unwrap (selection tree new-tree focus history)
-  "Select the unwrapped container's parent or its replacement after
-normalisation. It sits just below the nearest surviving ancestor above the
-old parent. Use container ids so a collapse above the parent cannot move the
-selection further down."
-  (let* ((above-parent (cddr (selected-lineage selection tree focus history)))
-         (ids (remove nil (mapcar #'container-id above-parent)))
-         (path (lineage new-tree focus))
-         (level (position-if (lambda (container)
-                               (member (container-id container) ids :test #'equal))
-                             (rest path))))
-    (when path
-      (cond (level (make-seat-selection focus (nth level path) new-tree history))
-            ((null above-parent)
-             (make-seat-selection focus (nth (1- (length path)) path)
-                                  new-tree history))
-            (t (selection-after-edit selection tree new-tree focus history 1))))))
-
 (defun unwrap-containers (tree containers)
-  "TREE with each of CONTAINERS unwrapped in turn: (values tree stop), STOP
-being TREE-UNWRAP's reason when one of them stops it."
+  "TREE with each of CONTAINERS, items of TREE, unwrapped in turn, each found
+in the tree the previous unwrap left (ITEM-IN-TREE): (values tree stop), STOP
+being TREE-UNWRAP's reason, or :ABSENT for one not found, when one stops it."
   (loop for container in containers
-        do (multiple-value-bind (new-tree stop) (tree-unwrap tree container)
-             (if stop
-                 (return (values tree stop))
-                 (setf tree new-tree)))
+        do (let ((current (item-in-tree tree container)))
+             (multiple-value-bind (new-tree stop)
+                 (if current (tree-unwrap tree current) (values tree :absent))
+               (if stop
+                   (return (values tree stop))
+                   (setf tree new-tree))))
         finally (return (values tree nil))))
 
 (defun unwrap-selection (selection tree focus history)
-  "Unwrap every container the selection covers, in order, and select the parent
-of the anchor's container or the parent's replacement. Windows in the run are
-left where they are, and a run of no container changes nothing. Returns
-(values new-tree new-selection stop), STOP being TREE-UNWRAP's reason when an
-unwrap stops. TREE and SELECTION are unchanged on a stop and when no container
-is covered."
+  "Unwrap every container the selection covers, in order, and select the
+anchor's parent, the container holding it, or what took its place
+\(ITEM-AFTER-EDIT). Windows in the run are left where they are, and a run of no
+container changes nothing. Returns (values new-tree new-selection stop), STOP
+being TREE-UNWRAP's reason, or :ABSENT for a container no longer in the tree,
+when an unwrap stops. TREE and SELECTION are unchanged on a stop and when no
+container is covered."
   (let ((containers (remove-if-not #'container-p
                                    (selected-items selection tree focus history))))
     (if containers
@@ -366,7 +355,11 @@ is covered."
           (if stop
               (values tree selection stop)
               (values unwrapped
-                      (selection-after-unwrap selection tree unwrapped focus history)
+                      (selection-of (item-after-edit
+                                     (second (selected-lineage
+                                              selection tree focus history))
+                                     tree unwrapped focus)
+                                    unwrapped focus history)
                       nil)))
         (values tree selection nil))))
 

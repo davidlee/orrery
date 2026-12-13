@@ -9,12 +9,14 @@
 
 ;;; Fixtures
 
-(defmacro with-deep-tree ((tree) &body body)
+(defmacro with-deep-tree ((tree &key stamped) &body body)
   "Bind TREE to (outer () x (middle () (inner () w y) z)) over fresh opaque
-rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
+rules, and OUTER, MIDDLE, INNER to those rules; with STAMPED, each container
+has an id (STAMPED), as a cell's tree has. W's lineage is
 \(w inner middle outer): levels 0 and 1 reach INNER, 2 MIDDLE, 3 the root."
   `(with-rules ((outer) (middle) (inner))
-     (let ((,tree (tree-of `(,outer () x (,middle () (,inner () w y) z)))))
+     (let ((,tree (,(if stamped 'stamped 'tree-of)
+                   `(,outer () x (,middle () (,inner () w y) z)))))
        ,@body)))
 
 (defun selection-at (window levels tree history &optional (extent 0))
@@ -98,7 +100,7 @@ reached."
   ;; transparent collapses it, and the new selection stands for tabbed, which
   ;; replaced it
   (with-rules ((outer) (middle) (tabbed) (clear :transparent-p t))
-    (let* ((tree (tree-of `(,outer () x (,middle () (,tabbed () w)))))
+    (let* ((tree (stamped `(,outer () x (,middle () (,tabbed () w)))))
            (history (mru-raise nil 'w))
            (selection (selection-at 'w 2 tree history)))
       (multiple-value-bind (new-tree new-selection)
@@ -237,7 +239,7 @@ reached."
                (edit-through-selection nil tree 'w history #'marked)))))
 
 (test acting-keeps-the-selection-at-its-level-for-the-new-tree-and-history
-  (with-deep-tree (tree)
+  (with-deep-tree (tree :stamped t)
     (let ((history (mru-raise nil 'w)))
       (dolist (level '(0 1 2 3))
         (multiple-value-bind (new-tree new-selection)
@@ -295,7 +297,7 @@ reached."
   ;; into w, which replaces it
   (with-rules ((outer) (tabbed) (clear))
     (with-rule-traits ((clear :transparent-p t))
-      (let* ((tree (tree-of `(,outer () x (,tabbed () w))))
+      (let* ((tree (stamped `(,outer () x (,tabbed () w))))
              (history (mru-raise nil 'w)))
         (multiple-value-bind (new-tree new-selection)
             (edit-through-selection (selection-at 'w 1 tree history)
@@ -309,7 +311,7 @@ reached."
   ;; collapses into inner, which replaces it
   (with-rules ((outer) (tabbed) (inner) (clear))
     (with-rule-traits ((clear :transparent-p t))
-      (let* ((tree (tree-of `(,outer () x (,tabbed () (,inner () w y)))))
+      (let* ((tree (stamped `(,outer () x (,tabbed () (,inner () w y)))))
              (history (mru-raise nil 'w))
              (inner-container (second (lineage tree 'w))))
         (multiple-value-bind (new-tree new-selection)
@@ -323,16 +325,169 @@ reached."
 
 (test an-edit-without-collapse-keeps-the-level
   (with-rules ((outer) (inner) (other))
-    (let* ((tree (tree-of `(,outer () x (,inner () w y))))
+    (let* ((tree (stamped `(,outer () x (,inner () w y))))
            (history (mru-raise nil 'w)))
       (multiple-value-bind (new-tree new-selection)
           (edit-through-selection (selection-at 'w 1 tree history)
-                                  tree 'w history (with-rule-of other))
+                                  tree 'w history
+                                  (lambda (container)
+                                    (container-with-rule container other)))
         (is-tree `(,outer () x (,other () w y)) new-tree)
         (is (= 1 (selection-level new-selection new-tree 'w history)))
         (is (eq other (container-rule
                        (first (selected-lineage new-selection new-tree 'w
                                                 history)))))))))
+
+;;; Keeping the item or its replacement (DEC-277)
+
+(test stamped-ancestor-collapse-keeps-the-selection-on-the-selected-container
+  ;; (outer () x (a () (b () w y))), focus w, b selected at level 1; a's opaque
+  ;; rule is replaced by a transparent clear, so a collapses into b above the
+  ;; selection
+  (with-rules ((outer) (a) (b) (clear :transparent-p t))
+    (let* ((tree (stamped `(,outer () x (,a () (,b () w y)))))
+           (history (mru-raise nil 'w))
+           (selected (selection-at 'w 1 tree history))
+           (b-container (second (lineage tree 'w))))
+      (multiple-value-bind (new-tree new-selection)
+          (edit-through-selection selected tree 'w history
+                                  (with-rule-of clear)
+                                  (lambda (container)
+                                    (eq a (container-rule container))))
+        (is-tree `(,outer () x (,b () w y)) new-tree)
+        (is (= 1 (selection-level new-selection new-tree 'w history)))
+        (is (equal (container-id b-container)
+                   (container-id (selected-item new-selection new-tree 'w
+                                                history))))))))
+
+(test item-after-edit-answers-the-new-root-when-the-edit-replaced-the-root
+  ;; (h () (v () (tier () w y)) x), focus w, tier selected at level 1; the
+  ;; new tree is a fresh unstamped root holding w, so no old ancestor is on
+  ;; its lineage
+  (with-rules ((h) (v) (tier) (other))
+    (let* ((tree (stamped `(,h () (,v () (,tier () w y)) x)))
+           (new-tree (tree-of `(,other () (,tier () w y))))
+           (item (second (lineage tree 'w))))
+      (is-ids '(1 (2 (3 w y)) x) tree)
+      (is (null (container-id new-tree)) "fixture: the new root is unstamped")
+      (is (eq new-tree (orrery.model::item-after-edit item tree new-tree 'w)))
+      (is (null (orrery.model::item-after-edit item tree new-tree 'z))))))
+
+(test item-after-edit-skips-an-ancestor-that-survived-off-the-focus-lineage
+  ;; (h () (v () (tier () w y)) x), focus w, tier selected; v and h keep their
+  ;; ids but v moves off w's lineage and tier is replaced by tier2 under h
+  (with-rules ((h) (v) (tier) (tier2))
+    (let* ((tree (stamped `(,h () (,v () (,tier () w y)) x)))
+           (new-tree (orrery.model::tree-rename
+                      (stamped `(,h () (,v () x) (,tier2 () w y)))
+                      3 4))
+           (item (second (lineage tree 'w))))
+      (is-ids '(1 (2 (3 w y)) x) tree)
+      (is-ids '(1 (2 x) (4 w y)) new-tree)
+      (is (eq (second (lineage new-tree 'w))
+              (orrery.model::item-after-edit item tree new-tree 'w)))
+      (is (null (orrery.model::item-after-edit item tree new-tree 'z))))))
+
+(test item-after-edit-finds-the-item-rebuilt-under-its-id-below-a-new-parent
+  ;; (h () (p () (a () w y))), focus w, a selected; the new tree holds a's
+  ;; replacement under a new container q: h keeps its id, the replacement
+  ;; carries a's old id, and q has the id neither p nor a had
+  (with-rules ((h) (p) (a) (q) (a2))
+    (let* ((tree (stamped `(,h () (,p () (,a () w y)))))
+           (new-tree (nth-value 0 (orrery.model::tree-rename
+                                   (stamped `(,h () (,q () (,a2 () w y))))
+                                   2 4)))
+           (item (second (lineage tree 'w))))
+      (is-ids '(1 (2 (3 w y))) tree)
+      (is-ids '(1 (4 (3 w y))) new-tree)
+      (is (not (eq item (second (lineage new-tree 'w))))
+          "fixture: w's holder is a new object under a new parent")
+      (is (eq (second (lineage new-tree 'w))
+              (orrery.model::item-after-edit item tree new-tree 'w)))
+      (is (null (orrery.model::item-after-edit item tree new-tree 'z))))))
+
+(test item-after-edit-ignores-the-item-kept-off-the-focus-lineage
+  ;; (h () (a () w x) y), focus w, a selected; the new tree keeps h and a with
+  ;; their old ids but a no longer holds w, which a new container b holds
+  (with-rules ((h) (a) (b))
+    (let* ((tree (stamped `(,h () (,a () w x) y)))
+           (new-tree (stamped `(,h () (,a () x) (,b () w) y)))
+           (item (second (lineage tree 'w)))
+           (holder (second (lineage new-tree 'w))))
+      (is-ids '(1 (2 w x) y) tree)
+      (is-ids '(1 (2 x) (3 w) y) new-tree)
+      (is (not (eq item holder)) "fixture: w's holder is a new container")
+      (is (eq holder (orrery.model::item-after-edit item tree new-tree 'w)))
+      (is (null (orrery.model::item-after-edit item tree new-tree 'z))))))
+
+(test kept-run-stays-a-run-when-its-stamped-middle-is-rebuilt
+  ;; (k () a (m () b c) d e), stamped; the run a..d covers a, m and d; m's
+  ;; rule changes, rebuilding it with the same id
+  (with-rules ((k) (m) (other))
+    (let* ((tree (stamped `(,k () a (,m () b c) d e)))
+           (history (mru-raise nil 'a))
+           (selection (selection-of 'a tree 'a history 'd))
+           (middle (second (lineage tree 'b)))
+           (old-run (list 'a middle 'd)))
+      (multiple-value-bind (new-tree new-selection)
+          (edit-through-selection
+           selection tree 'a history
+           (lambda (container)
+             (orrery.model::replace-children
+              container
+              (mapcar (lambda (child)
+                        (if (eq middle (child-item child))
+                            (orrery.model::reitem
+                             child (container-with-rule middle other))
+                            child))
+                      (container-children container)))))
+        (is-tree `(,k () a (,other () b c) d e) new-tree)
+        (let ((new-run (selected-items new-selection new-tree 'a history)))
+          (is (= 3 (length new-run)))
+          (is (= 2 (selection-extent new-selection new-tree 'a history)))
+          (is (every #'same-item-p old-run new-run))
+          (is (not (eq middle (second new-run))))
+          (is (equal (container-id middle)
+                     (container-id (second new-run)))))))))
+
+(test kept-run-across-a-container-with-rule-change-on-its-holder
+  ;; (k () a (m () b c) d e), unstamped; the same run a..d, the holder k's
+  ;; rule changed so every member is the same object in the new tree
+  (with-rules ((k) (m) (other))
+    (let* ((tree (tree-of `(,k () a (,m () b c) d e)))
+           (history (mru-raise nil 'a))
+           (selection (selection-of 'a tree 'a history 'd))
+           (middle (second (lineage tree 'b)))
+           (old-run (list 'a middle 'd)))
+      (multiple-value-bind (new-tree new-selection)
+          (edit-through-selection selection tree 'a history
+                                  (lambda (container)
+                                    (container-with-rule container other)))
+        (is-tree `(,other () a (,m () b c) d e) new-tree)
+        (let ((new-run (selected-items new-selection new-tree 'a history)))
+          (is (= 3 (length new-run)))
+          (is (= 2 (selection-extent new-selection new-tree 'a history)))
+          (is (every #'eq old-run new-run)))))))
+
+(test kept-run-that-loses-a-member-keeps-the-anchor-only
+  ;; (k () a (m () b c) d e), focus b; the run m..e covers m, d and e, and
+  ;; removing d leaves m and e both in place, so only the membership check
+  ;; rejects the run and the anchor alone is kept
+  (with-rules ((k) (m))
+    (let* ((tree (tree-of `(,k () a (,m () b c) d e)))
+           (history (mru-raise nil 'b))
+           (anchor (second (lineage tree 'b)))
+           (selection (selection-of anchor tree 'b history 'e)))
+      (multiple-value-bind (new-tree kept)
+          (edit-through-selection selection tree 'b history
+                                  (lambda (container)
+                                    (orrery.model::remove-item container 'd)))
+        (is-tree `(,k () a (,m () b c) e) new-tree)
+        (is (eq anchor (selected-item kept new-tree 'b history))
+            "the anchor alone is kept")
+        (is (= 0 (selection-extent kept new-tree 'b history))
+            "not the shorter run m..e")
+        (is (orrery.model::selection-applies-p kept new-tree 'b history))))))
 
 ;;; Carrying a kept selection across the stamp: the pair (EDITED, STORED)
 
@@ -758,7 +913,7 @@ EXPECTED, a container of TREE, under a history of WINDOW."
   (lambda (container) (eq rule (container-rule container))))
 
 (test a-predicate-sends-the-edit-to-the-first-container-of-the-lineage-that-satisfies-it
-  (with-deep-tree (tree)
+  (with-deep-tree (tree :stamped t)
     (let ((history (mru-raise nil 'w)))
       ;; from the inner container (level 0) and from the middle one (level 2)
       ;; the first middle container is the middle one; inner is skipped
@@ -1157,3 +1312,67 @@ HISTORY, its focus WINDOW."
       (is (eq tree new-tree))
       (is (eq run kept))
       (is (null stop)))))
+
+(test unwrap-containers-unwraps-a-stamped-later-member-rebuilt-by-normalisation
+  ;; (share-h () (share-v () a b) (overlay () (clear () c)) d); the run of the
+  ;; two containers; unwrapping the first collapses the clear in the second,
+  ;; rebuilding the overlay with the same id, which must still be found
+  (with-rules ((clear :transparent-p t))
+    (let* ((tree (stamped `(share-h () (share-v () a b)
+                                     (overlay () (,clear () c)) d)))
+           (history (mru-raise nil 'a))
+           (first (second (lineage tree 'a)))
+           (second (child-item (second (container-children tree))))
+           (selection (selection-of first tree 'a history second)))
+      (multiple-value-bind (after after-stop) (tree-unwrap tree first)
+        (is (null after-stop))
+        (is (not (eq second (item-in-tree after second)))
+            "fixture: normalisation rebuilt the later member")
+        (is (equal (container-id second)
+                   (container-id (item-in-tree after second)))))
+      (multiple-value-bind (new-tree kept stop)
+          (unwrap-selection selection tree 'a history)
+        (is-tree '(share-h () a b c d) new-tree)
+        (is (null stop))
+        (is (equal (container-id tree)
+                   (container-id (selected-item kept new-tree 'a history)))
+            "the kept selection lands on the root")
+        (is (orrery.model::selection-applies-p kept new-tree 'a history)))
+      (multiple-value-bind (unwrapped stop)
+          (orrery.model::unwrap-containers tree (list first second))
+        (is (null stop))
+        (is-tree '(share-h () a b c d) unwrapped)))))
+
+(test unwrap-selection-rolls-back-when-a-later-target-is-absent
+  ;; (share-h () (share-v () a b) (clear () c) d), the run of the share-v and
+  ;; the transparent clear; unwrapping the first collapses the clear itself,
+  ;; so the second target is gone and the unwrap stops
+  (with-rules ((clear :transparent-p t))
+    (let* ((tree (stamped `(share-h () (share-v () a b) (,clear () c) d)))
+           (history (mru-raise nil 'a))
+           (first (second (lineage tree 'a)))
+           (second (child-item (second (container-children tree))))
+           (selection (selection-of first tree 'a history second)))
+      (multiple-value-bind (new-tree kept stop)
+          (unwrap-selection selection tree 'a history)
+        (is (eq tree new-tree))
+        (is (eq selection kept))
+        (is (eq :absent stop))))))
+
+(test unwrap-selection-from-a-window-anchor-selects-the-parents-replacement
+  ;; (share-h () z (tabbed () b (share-v () c d) e)), stamped; focus b and
+  ;; the run from b over the share-v, whose unwrap rebuilds the tabbed parent
+  (let* ((tree (stamped '(share-h () z (tabbed () b (share-v () c d) e))))
+         (history (mru-raise nil 'b))
+         (parent (second (lineage tree 'b)))
+         (container (second (lineage tree 'c)))
+         (selection (selection-of 'b tree 'b history container)))
+    (is-ids '(1 z (2 b (3 c d) e)) tree)
+    (multiple-value-bind (new-tree new-selection stop)
+        (unwrap-selection selection tree 'b history)
+      (is-tree '(share-h () z (tabbed () b c d e)) new-tree)
+      (is (null stop))
+      (is (= 1 (selection-level new-selection new-tree 'b history)))
+      (is (equal (container-id parent)
+                 (container-id (selected-item new-selection new-tree 'b
+                                              history)))))))

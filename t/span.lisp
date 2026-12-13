@@ -160,3 +160,29 @@ anchor, covers in TREE under HISTORY."
       (multiple-value-bind (new kept) (grouped 'c -2 tree group)
         (is (equal `(,band () ((,group () a b c) 3) d) (tree-form new)))
         (is (eq (second (lineage new 'c)) (selected-item kept new 'c '())))))))
+
+;;; A run-edge resize that collapses the anchor
+
+(test resize-selection-at-a-run-edge-lands-on-the-collapsed-anchors-replacement
+  ;; (master-stack (:left-max 1) m (share-v () b) d e), stamped: focus b, the
+  ;; run grown back from the one-child share-v to the master spans the left
+  ;; column and the master, so the run's :right edge is the master's; moving
+  ;; it rebuilds the stack and normalisation collapses the share-v into b
+  (let* ((tree (stamped '(master-stack (:left-max 1) m (share-v () b) d e)))
+         (history (mru-raise nil 'b))
+         (selection (selection-at 'b 1 tree history -1))
+         (anchor (second (lineage tree 'b)))
+         (run (selected-items selection tree 'b history)))
+    (is-ids '(1 m (2 b) d e) tree)
+    (is (not (null (orrery.model::run-edge-item tree run :right)))
+        "fixture: the run's :right edge belongs to one item")
+    (multiple-value-bind (new-tree kept stop)
+        (resize-selection selection tree 'b history :right 1/10)
+      (is (null stop))
+      (is (not (eq tree new-tree)) "fixture: the resize normalised the tree")
+      (is (null (item-in-tree new-tree anchor))
+          "fixture: the anchor collapsed")
+      (is (eq 'b (selected-item kept new-tree 'b history))
+          "the selection lands on the window the anchor held")
+      (is (orrery.model::selection-applies-p kept new-tree 'b history))
+      (is (= 0 (selection-level kept new-tree 'b history))))))
