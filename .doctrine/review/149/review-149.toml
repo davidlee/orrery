@@ -40,8 +40,8 @@ status = "answered"
 severity = "major"
 title = "selection-at silently coerces invalid input; shrinking-a-run test now vacuous"
 detail = "t/selection.lisp:20 selection-at: LEVELS past the lineage gives nil; an EXTENT with no sibling drops to 0. t/span.lisp:97 shrinking-a-run-keeps-its-anchor-and-level builds (selection-at 'a 1 tree '() 1) where inner has no sibling, so its run is of one and the test no longer tests shrinking."
-disposition = "follow-up"
-response = "Verified by probe: a strict selection-at (asserting the item and the extent's far end) fails exactly two tests, shrinking-a-run-keeps-its-anchor-and-level (span.lisp:100, extent 1 with no sibling) and resolver-for-a-focus-not-in-the-tree-is-nil. Repair needs fixture-data edits to two existing tests outside EX-8's list, which the autonomy envelope makes an interrupt. Not edited; escalated: proposed repair is to make selection-at assert its inputs, give the shrink test's anchor a sibling ((outer () (inner () a b c) d)), and handle F-3 below."
+disposition = "fix-now"
+response = "Fixed in 683cbb6f: selection-at asserts the item is LEVELS deep and the run's far end exists (probe: the old shrink fixture signals 'A at level 1 has no sibling 1 along'; a window not in the tree signals 'not 1 levels deep'). The shrink test's tree is (outer () (inner () a b c) d), so inner has a sibling and the run is of two; under the mutant shrunk-selection = identity the test fails (extent 1, items 2), where before it passed. Gate 14659/14659."
 
 [[finding.turn]]
 act = "raise"
@@ -52,6 +52,13 @@ act = "dispose"
 role = "responder"
 disposition = "follow-up"
 response = "Verified by probe: a strict selection-at (asserting the item and the extent's far end) fails exactly two tests, shrinking-a-run-keeps-its-anchor-and-level (span.lisp:100, extent 1 with no sibling) and resolver-for-a-focus-not-in-the-tree-is-nil. Repair needs fixture-data edits to two existing tests outside EX-8's list, which the autonomy envelope makes an interrupt. Not edited; escalated: proposed repair is to make selection-at assert its inputs, give the shrink test's anchor a sibling ((outer () (inner () a b c) d)), and handle F-3 below."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "User ruling 2026-12-13: repairs authorised any time during the slice."
+disposition = "fix-now"
+response = "Fixed in 683cbb6f: selection-at asserts the item is LEVELS deep and the run's far end exists (probe: the old shrink fixture signals 'A at level 1 has no sibling 1 along'; a window not in the tree signals 'not 1 levels deep'). The shrink test's tree is (outer () (inner () a b c) d), so inner has a sibling and the run is of two; under the mutant shrunk-selection = identity the test fails (extent 1, items 2), where before it passed. Gate 14659/14659."
 
 [[finding]]
 id = "F-3"
@@ -59,8 +66,8 @@ status = "answered"
 severity = "minor"
 title = "resolver-for-a-focus-not-in-the-tree-is-nil's second clause duplicates its first"
 detail = "t/selection.lisp:58 (selection-at 'absent 1 tree history) is now nil, so the clause asserts the nil-selection case twice; a real selection whose window is not in TREE is no longer built."
-disposition = "follow-up"
-response = "Same class as F-2 (an existing test outside EX-8's list); escalated with F-2. Proposed: drop the duplicate clause, or build the selection in a tree that holds the window and resolve it in one that does not."
+disposition = "fix-now"
+response = "Fixed in 683cbb6f: the duplicate clause is dropped. A selection whose window is not in TREE cannot be built (selection-of requires the item on the window's lineage), and one made for another window takes the same non-applying branch as nil, so a rebuilt clause would add no case. The remaining clause covers the nil-for-absent-focus rule."
 
 [[finding.turn]]
 act = "raise"
@@ -71,6 +78,13 @@ act = "dispose"
 role = "responder"
 disposition = "follow-up"
 response = "Same class as F-2 (an existing test outside EX-8's list); escalated with F-2. Proposed: drop the duplicate clause, or build the selection in a tree that holds the window and resolve it in one that does not."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "User ruling 2026-12-13: repairs authorised any time during the slice."
+disposition = "fix-now"
+response = "Fixed in 683cbb6f: the duplicate clause is dropped. A selection whose window is not in TREE cannot be built (selection-of requires the item on the window's lineage), and one made for another window takes the same non-applying branch as nil, so a rebuilt clause would add no case. The remaining clause covers the nil-for-absent-focus rule."
 
 [[finding]]
 id = "F-4"

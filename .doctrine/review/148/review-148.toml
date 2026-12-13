@@ -59,8 +59,8 @@ status = "answered"
 severity = "major"
 title = "tree-group's second value leaks into edit-run's STOP at the group command"
 detail = "src/commands/commands.lisp:679 passes (tree-group …) straight as edit-selected-item's FUNCTION; edit-run binds (edited stop) and returns stop, so the group-<side> commands now return the group container instead of nil. Command values are discarded by the control surface (control.lisp done-reply gives null), so this is latent, but PHASE-01's objective says no caller changes behaviour. Fix would be (values (tree-group …)) at the call site."
-disposition = "follow-up"
-response = "Verified: commands.lisp:679 passes tree-group as edit-selected-item's FUNCTION; edit-run returns FN's STOP, so group-<side> now returns the group container. Not observable on the control surface (done-reply answers null for commands); visible only to a REPL/config caller. The one-token fix, (values (tree-group …)), is an edit in src/commands/commands.lisp beyond PHASE-02/EX-11's argument, which the autonomy envelope makes an interrupt. Not edited; escalated to the seat for a user ruling (authorise the extra edit in PHASE-02, or accept the latent return value until PHASE-04 reworks grouping)."
+disposition = "fix-now"
+response = "Fixed in 683cbb6f (charter C): the group-<side> site in src/commands/commands.lisp wraps tree-group in (values …), so edit-run's STOP is nil and the command returns nil again. The one extra commands.lisp edit the ruling allows; nothing else there changed. Gate 14659/14659, lint 0."
 
 [[finding.turn]]
 act = "raise"
@@ -71,6 +71,13 @@ act = "dispose"
 role = "responder"
 disposition = "follow-up"
 response = "Verified: commands.lisp:679 passes tree-group as edit-selected-item's FUNCTION; edit-run returns FN's STOP, so group-<side> now returns the group container. Not observable on the control surface (done-reply answers null for commands); visible only to a REPL/config caller. The one-token fix, (values (tree-group …)), is an edit in src/commands/commands.lisp beyond PHASE-02/EX-11's argument, which the autonomy envelope makes an interrupt. Not edited; escalated to the seat for a user ruling (authorise the extra edit in PHASE-02, or accept the latent return value until PHASE-04 reworks grouping)."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "User ruling 2026-12-13: 'allow the one line fix'."
+disposition = "fix-now"
+response = "Fixed in 683cbb6f (charter C): the group-<side> site in src/commands/commands.lisp wraps tree-group in (values …), so edit-run's STOP is nil and the command returns nil again. The one extra commands.lisp edit the ruling allows; nothing else there changed. Gate 14659/14659, lint 0."
 
 [[finding]]
 id = "F-4"

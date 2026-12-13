@@ -16,102 +16,174 @@ ref   = "SL-031"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "DEC-073 collapse pure test moved to the stamped fixture although PHASE-03/EX-10 says it passes unchanged"
 detail = "Source: Codex checkpoint pass (user-run, 2026-12-14), recorded by the seat. t/selection.lisp:295. With its original unstamped fixture the edit rebuilds the unstamped root; item-after-edit cannot match the old root by identity, so it selects the new root instead of the window replacement. The stamped fixture makes it pass, but the test is no longer the unchanged pure-layer test EX-10 promises. design.md § Behaviour that changes supports the move ('an unstamped root is rebuilt and missed'); PHASE-03/EX-10 contradicts it. Plan-vs-design drift: needs a disposition (charter B logged it as D1, design outranks plan). Codex found no second lineage walk and no surviving level arithmetic in selection.lisp."
+disposition = "follow-up"
+response = "Agreed on the facts; adjudicated as plan-wording drift, not a code defect. design.md § Behaviour that changes states an unstamped root is rebuilt and missed, so under DEC-274's rule the test's original unstamped fixture cannot keep the replacement; the design outranks the plan, and the move to stamped (D1, PHASE-03) keeps every assertion. PHASE-03/EX-10's 'passes unchanged' wording is wrong for this test. Not edited in the plan (no append-only plan note verb); logged in SL-031 notes § Autonomy log as deferred, for /audit and /reconcile to correct EX-10's text. F-2 strengthened the same test."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Agreed on the facts; adjudicated as plan-wording drift, not a code defect. design.md § Behaviour that changes states an unstamped root is rebuilt and missed, so under DEC-274's rule the test's original unstamped fixture cannot keep the replacement; the design outranks the plan, and the move to stamped (D1, PHASE-03) keeps every assertion. PHASE-03/EX-10's 'passes unchanged' wording is wrong for this test. Not edited in the plan (no append-only plan note verb); logged in SL-031 notes § Autonomy log as deferred, for /audit and /reconcile to correct EX-10's text. F-2 strengthened the same test."
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "answered"
 severity = "major"
 title = "DEC-073 collapse test (t/selection.lisp:295) passes on the void fallback"
 detail = "Source: seat pi thread 3 (test quality), unverified. Its assertions (level 0; lineage starts at the window) are exactly what a void selection resolves to, so edit-through-selection returning (values new-tree nil), or item-after-edit replaced by (selection-of focus new-tree focus history), stays green. Fix: assert selection-applies-p and the stored item. Related to F-1 (the fixture move)."
+disposition = "fix-now"
+response = "Confirmed by reading: level 0 and a lineage starting at w are exactly the void fallback. Fixed in 683cbb6f: the test also asserts (selection-applies-p new-selection new-tree 'w history) and that the stored item is w. Mutant: edit-through-selection returning (values new-tree nil) now fails the test (5 checks, 1 red). Limit: in this fixture the replacement is the focus window itself, so a mutant item-after-edit answering the focus is indistinguishable here; the container-replacement and identity paths are covered by stamped-ancestor-collapse-keeps-… (now same-item-p) and the direct item-after-edit tests."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed by reading: level 0 and a lineage starting at w are exactly the void fallback. Fixed in 683cbb6f: the test also asserts (selection-applies-p new-selection new-tree 'w history) and that the stored item is w. Mutant: edit-through-selection returning (values new-tree nil) now fails the test (5 checks, 1 red). Limit: in this fixture the replacement is the focus window itself, so a mutant item-after-edit answering the focus is indistinguishable here; the container-replacement and identity paths are covered by stamped-ancestor-collapse-keeps-… (now same-item-p) and the direct item-after-edit tests."
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "answered"
 severity = "major"
 title = "a-selection-that-no-longer-applies-stays-void-through-a-move (t/selection.lisp:764) cannot see a nil or identity result"
 detail = "Source: seat pi thread 3, unverified. edit-keeping-selection (t/fixtures/selections.lisp:5) resolves selected-item (void -> the window) and re-selects it, so KEPT is a fresh level-0 applying selection, not a void one. Both assertions (outlined-container nil; selected-item eq the window) pass when edit-through-selection returns (values new-tree nil); nothing asserts the move changed the tree. The message at :769 ('fixture: applies') states the opposite of the fact. Fix: assert (not (selection-applies-p ...)) on the right object and that the tree changed."
+disposition = "fix-now"
+response = "Partly confirmed. The test never calls edit-through-selection (it uses the edit-keeping-selection fixture, which re-selects the resolved item), so that mutant is beside the point; the real weakness holds: nothing showed the move happened or that the selection was void, and the message 'fixture: applies' was false. Fixed in 683cbb6f: asserts (not (selection-applies-p selection edited …)) with a corrected message, and that the window moved inside its container ((y w)), not the container it was once selected in. Mutant tree-move = identity fails it ('the window moved, not the container…')."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Partly confirmed. The test never calls edit-through-selection (it uses the edit-keeping-selection fixture, which re-selects the resolved item), so that mutant is beside the point; the real weakness holds: nothing showed the move happened or that the selection was void, and the message 'fixture: applies' was false. Fixed in 683cbb6f: asserts (not (selection-applies-p selection edited …)) with a corrected message, and that the window moved inside its container ((y w)), not the container it was once selected in. Mutant tree-move = identity fails it ('the window moved, not the container…')."
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "selection-of-a-run-reads-from-item-to-end (t/selection.lisp:685): the backwards case asserts the same items as the forward case"
 detail = "Source: seat pi thread 3, unverified. selected-items is direction-blind, so the extent's sign is untested here; mutant: selection-of storing (position end ...) without subtracting the item's own position stays green (caught only at :1288)."
+disposition = "fix-now"
+response = "Confirmed by reading (selected-items is direction-blind). Fixed in 683cbb6f: asserts extent +1 forward and -1 backward. Mutant selection-of storing the end's position without subtracting the item's fails it ('an end before the item gives a run grown backwards')."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed by reading (selected-items is direction-blind). Fixed in 683cbb6f: asserts extent +1 forward and -1 backward. Mutant selection-of storing the end's position without subtracting the item's fails it ('an end before the item gives a run grown backwards')."
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "Tests compare containers across versions by hand-written container-id equal, bypassing same-item-p"
 detail = "Source: seat pi threads 2 and 3, unverified. t/selection.lisp:357-361, 450-451, 1331-1332, 1336-1339, 1376-1378; :448 already uses same-item-p. Two nil-id containers compare equal, so an unstamped variant passes while proving nothing. Fix: (same-item-p old new), keeping the 'not eq' fixture check at :1329."
+disposition = "fix-now"
+response = "Confirmed: five hand-written (equal (container-id …)) compares across versions in t/selection.lisp. Fixed in 683cbb6f: each is (same-item-p old new); the fixture's 'not eq' checks kept."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Confirmed: five hand-written (equal (container-id …)) compares across versions in t/selection.lisp. Fixed in 683cbb6f: each is (same-item-p old new); the fixture's 'not eq' checks kept."
 
 [[finding]]
 id = "F-6"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "t/selection.lisp:733 rebuilds the stamped fixture inline"
 detail = "Source: seat pi thread 3. (stamp-ids (tree-of form) (counting-minter)) is (stamped form) (t/tree-literal.lisp:56); STD-003."
+disposition = "fix-now"
+response = "Fixed in 683cbb6f: is-outline-kept-through-moves uses (stamped form)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 683cbb6f: is-outline-kept-through-moves uses (stamped form)."
 
 [[finding]]
 id = "F-7"
-status = "open"
+status = "answered"
 severity = "minor"
 title = "with-params-of (src/model/tree.lisp:735) is a second cross-version lookup"
 detail = "Source: seat pi thread 2, unverified. (find-container tree (container-id container)) translates a container from another tree, which item-in-tree now names. Only caller release-run (selection.lisp:280), which PHASE-04 rewrites: a forward note for PHASE-04, not a PHASE-03 defect."
+disposition = "follow-up"
+response = "Confirmed by reading: with-params-of (src/model/tree.lisp) translates a container by (find-container tree (container-id …)), a second cross-version lookup beside item-in-tree; its only caller is release-run, which PHASE-04/EX-3 rewrites. Forward note in the PHASE-04 sheet: release-run finds the old home by item-in-tree / same-item-p, and with-params-of is retired or rebuilt on item-in-tree there."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Confirmed by reading: with-params-of (src/model/tree.lisp) translates a container by (find-container tree (container-id …)), a second cross-version lookup beside item-in-tree; its only caller is release-run, which PHASE-04/EX-3 rewrites. Forward note in the PHASE-04 sheet: release-run finds the old home by item-in-tree / same-item-p, and with-params-of is retired or rebuilt on item-in-tree there."
 
 [[finding]]
 id = "F-8"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "move-selection (src/model/direction.lisp:351) walks lineage again instead of selected-lineage"
 detail = "Source: seat pi thread 2. (second (lineage tree (selected-item selection ...))) equals (second (selected-lineage selection ...)); cohesion only, no behaviour change."
+disposition = "tolerated"
+response = "Confirmed: (second (lineage tree (selected-item …))) equals (second (selected-lineage …)) when the selection resolves. Cohesion only, no behaviour change, and src/model/direction.lisp is outside the slice's changed files (orchestration § Checkpoint review: changes outside the slice's files defer to the audit's review). Tolerated; listed for the audit's slice-wide review in SL-031 notes § Autonomy log."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Confirmed: (second (lineage tree (selected-item …))) equals (second (selected-lineage …)) when the selection resolves. Cohesion only, no behaviour change, and src/model/direction.lisp is outside the slice's changed files (orchestration § Checkpoint review: changes outside the slice's files defer to the audit's review). Tolerated; listed for the audit's slice-wide review in SL-031 notes § Autonomy log."
 
 [[finding]]
 id = "F-9"
-status = "open"
+status = "answered"
 severity = "nit"
 title = "selection-applies-p docstring does not label its eq tree compare as a version check (DEC-274 rule 4)"
 detail = "Source: seat pi thread 1 (conformance). src/model/selection.lisp:40-46. Design line ~205: whole-version checks keep bare eq, documented as 'the same version'. selection-in-tree says so; this one does not. Function untouched by the diff. Thread 1 found everything else in phases 01-03 conformant (tree.lisp primitives, selection.lisp representation, item-after-edit/kept-run/unwrap byte-identical to the design, commands.lisp one argument, verification cases present)."
+disposition = "fix-now"
+response = "Fixed in 683cbb6f: the docstring names the eq tree compare 'the same version, by EQ', as selection-in-tree's does (DEC-274 rule 4)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in 683cbb6f: the docstring names the eq tree compare 'the same version, by EQ', as selection-in-tree's does (DEC-274 rule 4)."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
