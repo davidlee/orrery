@@ -92,3 +92,5 @@ once the user evaluates the config in SLY.
 - noctalia has `ui.pixelStream`, which shows live frames from a companion
   socket. It is a possible route to a live preview later.
 - Next, as scoped: the tree picker, then the context picker.
+
+2026-12-13: the user tried the attach picker preview live: "looks good!"
