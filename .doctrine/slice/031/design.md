@@ -421,7 +421,7 @@ there; else its anchor, or what took the anchor's place (ITEM-AFTER-EDIT)."
 
 Grouping makes a container, and so does moving a run of several, which
 gathers the run into a temporary container (`tree-gather`), moves that as
-one item, and dissolves it (`release-run`). Today four places find the fresh
+one item, and releases it (`release-run`). Today four places find the fresh
 container through an old member object: `tree-gather`
 (`(cddr (lineage grouped anchor))`, `tree.lisp:643`), `edit-run`
 (`(second (lineage start anchor))`), `release-run` (its anchor lookups) and
@@ -438,38 +438,56 @@ member left can hold exactly the same windows.
 So the container is named by the function that makes it. `tree-group` gives
 the new container a fresh token as its id, an uninterned symbol equal to
 nothing else (ids are opaque, compared with `equal`: DEC-090), normalises,
-finds the container by that token, and gives it its final id:
+and gives the container the token names its final id. Giving a container
+named by a token another id is one new function, `tree-rename`, which
+`release-run` uses too:
 
 ```lisp
+(defun tree-rename (tree id new-id)
+  "TREE with the container whose id is ID given NEW-ID: (values tree container),
+CONTAINER as it stands in the returned tree; TREE and nil when no container
+has ID."
+  (let ((found (find-container tree id)))
+    (if found
+        (let ((renamed (rebuild-container found :id new-id)))
+          (values (replant (lineage tree found) renamed) renamed))
+        (values tree nil))))
+
 (defun tree-group (tree anchor members rule &key id)
   "… as today … Returns (values tree group): GROUP, the new container as it
 stands in the returned tree, its id ID (nil by default, for the cell to mint,
 DEC-087); nil when TREE is returned unchanged or normalisation dissolved the
 new container."
   …
-  (let* ((token (make-symbol "GROUP"))
-         (grouped (normalise …the new container made with :id token…))
-         (found (find-container grouped token)))
-    (if found
-        (let ((group (rebuild-container found :id id)))
-          (values (replant (lineage grouped found) group) group))
-        (values grouped nil))))
+  (let ((token (make-symbol "GROUP")))
+    (tree-rename (normalise …the new container made with :id token…)
+                 token id)))
 ```
 
 `replant` puts the exact object it is given in the found container's place
-(`tree.lisp:206`), so GROUP is an object of the returned tree.
+(`tree.lisp:206`), so the container `tree-rename` returns is an object of the
+returned tree.
 
 | caller | finds the fresh container by |
 |---|---|
 | `group-selection` | `tree-group`'s second value. When normalisation dissolved the group (a transparent rule left with one member), it keeps the anchor by `item-in-tree`, else nothing. |
 | `tree-gather` | calls `tree-group` with `:id` a token of its own, refits the group's parent, and returns `(values tree token)` |
 | `edit-run` | passes FN `(find-container start token)`, the gathered container |
-| `release-run` | finds the gathered container by the token in the edited tree and again in the refitted one; its home is that container's parent |
+| `release-run` | finds the gathered container by the token in the edited tree and again in the refitted one; its home is that container's parent. After UNGROUP it renames the token to nil (`tree-rename`). |
 
 The token never reaches a cell. `tree-group` replaces its own before
-returning. `tree-gather`'s lives only between the gather and `release-run`,
-which dissolves its container; when FN changes nothing, `edit-run` returns
-the tree it was given, which never held the token. `release-run` still
+returning. `tree-gather`'s lives only between the gather and `release-run`.
+UNGROUP either dissolves the gathered container or keeps it. `settle-run`
+(`direction.lisp:331`), the UNGROUP a run move passes, keeps it when the run
+lands under a rule other than the one it left and that rule may sit below the
+root: the container becomes one of the left rule (`container-with-rule`),
+which keeps its id. So `release-run`
+ends the token's life: after UNGROUP it gives any container still holding the
+token id nil, and the cell mints a new one, as for a new group (DEC-087). The
+clearing sits in `release-run`, not in `settle-run`, because the token
+belongs to the gather and any UNGROUP may keep the container. When FN changes
+nothing, `edit-run` returns the tree it was given, which never held the
+token. `release-run` still
 compares the run's old home, found in TREE, with the new one by
 `same-item-p`. Nothing is found through a member object, so there is no miss
 to handle.
@@ -685,6 +703,12 @@ and ISS-037. Tests state behaviour (STD-002); shared helpers live in
 - **`tree-group` returns the group it made**, an object of the returned tree
   with the requested id (nil by default); nil as the second value when
   nothing changed or the group dissolved. No token is left in the tree.
+- **A run kept under another rule carries no token**: the command fixture
+  `move-up-on-a-run-keeps-it-side-by-side-and-selected`
+  (`t/span-commands.lisp:602`) also asserts that the kept `share-h` in the
+  stored `(share-v () (share-h () a b) c)` has an id the WM's minter gave,
+  one no other container has (DEC-087), not the gather's
+  token.
 - **Moving a run whose anchor normalisation dissolves**: on
   `(share-h () (share-v () b) c a)`, outline `share-v`, extend over `c`, and
   `move-right`. The run moves, no error is signalled, and the outline drops
@@ -745,25 +769,44 @@ and ISS-037. Tests state behaviour (STD-002); shared helpers live in
   new id. So the expected result is computed from the edit's inputs. The
   property's trees are normalised before the edit, as the existing edit
   properties do (`t/properties.lisp:549`), so normalisation can only touch
-  what the edit reached; un-normalised inputs are covered by the named tests
-  above. The root always survives (`normalise` never collapses or removes
-  it). Any other container the edit reaches survives unless its edited form
-  is empty or collapsible (`collapsible-p`); for an unwrap, the parent
-  survives unless it is left collapsible; a container the edit does not
-  reach survives. When the
-  anchor survives, the kept item must carry the anchor's original id and
-  windows; when it does not, the kept item is the occupant of its place,
-  found by the same structural reasoning. Expected results never call the
-  re-finder under test. Witnesses: a scratch rule change that keeps `(w x)`
-  but gives its holder a new id (2 to 3) fails the property; on
+  what the edit reached. A container that is still the root survives
+  (`normalise` never collapses or removes the root). Any other container the
+  edit reaches survives unless its edited form is empty or collapsible
+  (`collapsible-p`). That includes a former root that a root wrap made a
+  child: on `(share-h () a b)`, `tree-move a :top` leaves the old root
+  holding `b` alone, and it collapses. For an unwrap, the parent survives
+  unless it is left collapsible. A container the edit does not reach
+  survives. When the anchor survives, the kept item must carry the anchor's
+  original id and windows; when it does not, the kept item is the occupant
+  of its place, found by the same structural reasoning. Expected results
+  never call the re-finder under test. Witnesses: a scratch rule change that
+  keeps `(w x)` but gives its holder a new id (2 to 3) fails the property; on
   `(share-h () w)`, changing the root's rule to `share-v` leaves a
   collapsible root that the oracle still counts as surviving, so a re-keyed
   root fails too.
-- **Branch counts.** The property counts each branch as it is taken, not each
-  edit tried: anchor kept, anchor replaced, outline lost on a move, unwrap
-  parent kept, unwrap parent replaced, a root wrap through `:move`
-  (`src/model/direction.lisp:294`), a group. A run that never reaches one
-  fails.
+- **Branch counts, for the branches a normal tree can reach.** The property
+  counts each branch as it is taken, not each edit tried: anchor kept,
+  anchor replaced, unwrap parent kept, a root wrap through `:move`
+  (`src/model/direction.lisp:294`) that collapses the former root, a group.
+  A run that never reaches one fails. Two branches cannot happen from a
+  normal tree, so named tests with non-normal inputs carry them. An unwrap
+  splices at least one child in place of one and keeps the parent's rule, so
+  it cannot leave a normal parent collapsible. A move never rebuilds the item
+  it moves, and in a normal tree that item is already normal, so a move
+  cannot lose the outlined container.
+  - **Unwrap parent replaced by a window**: unwrapping `tabbed` in
+    `(share-h () a (share-v () (tabbed () w)))` collapses the `share-v`; its
+    id leaves the tree and the selection resolves to `w`.
+  - **Unwrap parent replaced by a container**: unwrapping `tabbed` in
+    `(share-h () a (share-v () (tabbed () (overlay () w x))))` collapses the
+    `share-v` into the `overlay`; the outline is on the `overlay`, with its
+    original id.
+  - **Outline lost on a move**: the existing DEC-176 test
+    (`t/commands.lisp:1092`), and the dissolved-anchor run move above.
+- **No token leaves an edit.** The selection-contract property's edits
+  include run moves (`move-selection`), so some land under another rule and
+  keep the gathered container. In each result, every container id is nil or
+  one the input held.
 - The exact-id witnesses (`t/tree.lisp:1535`) stay. A successful unwrap
   asserts the surviving parent's id.
 
@@ -778,15 +821,16 @@ Zero warnings (POL-001) and the default-perturbation run green (POL-002).
 
 | path | change |
 |---|---|
-| `src/model/selection.lisp` | Slot `levels` becomes `item`. `selected-lineage` reads the anchor; `selection-level` derived through private `anchor-level`; `moved-selection`, `extended-selection`, `selection-of`, `outlined-container` take or read the item. `item-after-edit` added. `kept-run`, `edit-run`, `release-run`, `unwrap-containers`, `unwrap-selection`, `edit-through-selection` re-find by DEC-277. `edit-run` and `release-run` find the gathered container by `tree-gather`'s token; `group-selection` takes `tree-group`'s second value. `selection-in-tree` takes the stamping pair. `selection-after-edit`, `selection-shortening`, `selection-after-unwrap` removed. `subsetp` calls get `:test #'eq`. File and struct docstrings describe the anchor. |
-| `src/model/tree.lisp` | `same-item-p` and `item-in-tree` added beside `find-container`; `tree-group` gains `&key id` and returns the group it made as a second value, found by a fresh token id; `tree-gather` names its container with a token and returns it. `lineage`'s docstring: ITEM must be an object of TREE. Default-`eql` sequence calls on objects get `:test #'eq`. |
+| `src/model/selection.lisp` | Slot `levels` becomes `item`. `selected-lineage` reads the anchor; `selection-level` derived through private `anchor-level`; `moved-selection`, `extended-selection`, `selection-of`, `outlined-container` take or read the item. `item-after-edit` added. `kept-run`, `edit-run`, `release-run`, `unwrap-containers`, `unwrap-selection`, `edit-through-selection` re-find by DEC-277. `edit-run` and `release-run` find the gathered container by `tree-gather`'s token, and `release-run` renames the token to nil after UNGROUP; `group-selection` takes `tree-group`'s second value. `selection-in-tree` takes the stamping pair. `selection-after-edit`, `selection-shortening`, `selection-after-unwrap` removed. `subsetp` calls get `:test #'eq`. File and struct docstrings describe the anchor. |
+| `src/model/tree.lisp` | `same-item-p`, `item-in-tree` and `tree-rename` added beside `find-container`; `tree-group` gains `&key id` and returns the group it made as a second value, found by a fresh token id; `tree-gather` names its container with a token and returns it. `lineage`'s docstring: ITEM must be an object of TREE. Default-`eql` sequence calls on objects get `:test #'eq`. |
 | `src/packages.lisp` | Export `same-item-p` and `item-in-tree` (the tests use them). `item-after-edit` stays internal: only the selection module calls it. |
 | `src/commands/commands.lisp` | `edit-through-seat-selection` passes the edited and stored trees to `selection-in-tree`. |
 | `t/selection.lisp` | `selection-at` builds through `selection-of`; `level-of` goes; the tests of § Verification. |
 | `t/span.lisp` | Level assertions through `selection-level` (unchanged API). `:154` reads the private `seat-selection-window` slot (DEC-064); it asserts through the resolver instead. |
-| `t/tree.lisp` | `same-item-p`, `item-in-tree` and `tree-group`'s second value tests; unwrap id witness. |
+| `t/tree.lisp` | `same-item-p`, `item-in-tree`, `tree-rename` and `tree-group`'s second value tests; unwrap id witness. |
 | `t/commands.lisp` | ISS-037 regression. |
-| `t/properties.lisp` | Unwrap in `random-edit`; the selection-contract property. |
+| `t/span-commands.lisp` | The run-move fixture at `:602` asserts a minted id on the kept container. |
+| `t/properties.lisp` | Unwrap in `random-edit`; the selection-contract property; no token leaves an edit. |
 
 SL-029 is in flight in the same working copy and changes `src/wm/seat.lisp`
 and `src/commands/commands.lisp`. This design touches one function in the

@@ -97,11 +97,17 @@ container is kept by `settle-run` (`src/model/direction.lisp:331`) as
 stamps only nil ids, so the token reaches the stored tree; and pre-normalised
 property inputs make the "unwrap parent replaced" branch unreachable, while a
 root wrap can reparent and collapse the former root, so the root exception
-holds only while that container is still the root. The SL-029 re-check is a `/plan` entry condition.
+holds only while that container is still the root. Answered at rev 46:
+`release-run` renames the token to nil after UNGROUP (`tree-rename`, shared
+with `tree-group`), so the cell mints the kept container's id; the user chose
+to keep pre-normalised property inputs, with the unreachable branches (unwrap
+parent replaced, outline lost on a move) in named non-normal tests and the
+root exception limited to the current root. The SL-029 re-check is a `/plan`
+entry condition.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-13 · design: reviewing (rev 43) · 62ec070a
+fresh-as-of: 2026-12-13 · design: reviewing (rev 47)
 
 ### Produced
 
@@ -207,7 +213,7 @@ and the user's own assent was recorded for each act, never Codex's.
 
 ### Open
 
-- RV-136 F-4 and F-7 contested at rev 43 (see § Review passes). F-1–F-3,
+- RV-136 F-4 and F-7 answered at rev 46, awaiting the reviewer (see § Review passes). F-1–F-3,
   F-5, F-6, F-8 verified. Then the user's section review, disposition and
   acceptance (design lock).
 - Re-check the design against SL-029's landed `src/wm/seat.lisp` and
