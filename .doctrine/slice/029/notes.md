@@ -957,3 +957,14 @@ orrery:
 - Source delta recorded as the range `d7531964..bba3a91d`; verify-vt: every VT
   of every phase PASS bar PHASE-13 VT-2 (waived by the plan).
 
+
+## Implementation run — seat summary (2026-12-13)
+
+All 14 phases completed in the workspace line `b1e47324..08e46b68`; halted
+before `/audit` (user ruling). Final tree: gate 14494/14494, lint 0;
+integration 1112/1112; perturb all pass; REQ-023 p95 with a pin 1.4–2.1 ms.
+Reviews: per-phase RV-127..130, 132, 133, 135, 137..139, 143..146;
+checkpoints RV-131 (Codex), RV-134 (Codex), RV-142 (pi); RV-137 F-1
+reopened and corrected on a seat ruling. No Sonnet/Opus spawns below the
+seat. Open: PHASE-11 VH-1 (user); deferred items in the Autonomy log for
+`/audit` → `/reconcile`. Landing is the user's.
