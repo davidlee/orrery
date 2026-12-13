@@ -64,3 +64,17 @@ fresh-as-of: 2026-12-14 · research · SL-030
 - Hiding a pad while one of its windows holds focus is a departure case DEC-263
   does not cover; either DEC-263 gains it or the fallback test stops being
   `overlay-cell-p`. Ask the user in design.
+- **Deferring the persistence detail** (raised 2026-12-14; becomes a design OQ).
+  Persistence splits three ways, and only the third is deferrable:
+  1. the `:pad` role in a saved context — already a field `context-facts`
+     carries; nothing to defer;
+  2. `partitioned-contexts` learning `:pad` — **not deferrable**: it demotes
+     every role it does not know, so a saved pad would come back as a sequence
+     context with its windows moved. That corrupts pads rather than forgetting
+     a slot;
+  3. the slot's context and its `visible` flag as new saved state (format 3 →
+     4) — separable. Deferred, pads return with windows intact but nothing
+     shown, which is a smaller promise, not a wrong one. Cost: narrow SL-030's
+     User Impact and Summary ("across restarts") and mint a follow-up item.
+  Cheap hedge before cutting: plan persistence as the slice's **last phase**, so
+  a cut is a phase-to-slice promotion made on evidence rather than a guess now.
