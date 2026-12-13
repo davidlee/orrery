@@ -1,0 +1,240 @@
+id    = 145
+slug  = "phase-08-save-and-restore-the-pinned-context"
+title = "PHASE-08 save and restore the pinned context"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of phase-08.diff against EX-1..EX-7, D1-D12 and design.md 793-870; repairs checked in the diff, host gate green"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-08"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "report-pinned-tiles assumes every pinned tile is matched"
+detail = "src/wm/restore.lisp report-pinned-tiles: (window-facts-id (cdr (assoc window matched))) signals a type-error on NIL, which escapes build-restore as a non-fault and leaves the restore :APPLYING. Unreachable today but a silent invariant. Fix: fall back, or report after install with window-id."
+disposition = "tolerated"
+response = "Unreachable by construction: a tree identifier must name a saved window (membership-problem) and resolve-window answers only windows in the restore index, so every window the pinned tree holds is in MATCHED. A fallback would be code for a state that cannot occur; EX-5 asks for the report while building, so it stays there."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Unreachable by construction: a tree identifier must name a saved window (membership-problem) and resolve-window answers only windows in the restore index, so every window the pinned tree holds is in MATCHED. A fallback would be code for a state that cannot occur; EX-5 asks for the report while building, so it stays there."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the diff and gate-p08b (14456/14456, lint 0)"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "demotion copies every saved-context slot by hand"
+detail = "src/model/restart-state.lisp partitioned-contexts spells all eight slots of make-saved-context; a later slot would be dropped for demoted contexts only."
+disposition = "tolerated"
+response = "Any new saved-context slot must also change the decoder, the encoder, saved-context-form and context-facts-equal-p, all of which spell the slots; the demotion copy is one more constructor call of the same shape. A copier for a read-only struct would add a second construction idiom for one site."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Any new saved-context slot must also change the decoder, the encoder, saved-context-form and context-facts-equal-p, all of which spell the slots; the demotion copy is one more constructor call of the same shape. A copier for a read-only struct would add a second construction idiom for one site."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the diff and gate-p08b (14456/14456, lint 0)"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "blank-sequence-context is a third spelling of minting a context"
+detail = "src/wm/restore.lisp blank-sequence-context duplicates make-overlay-context and add-context (src/wm/context.lisp): id then cell from the minter. One minting function should serve all three."
+disposition = "fix-now"
+response = "minted-context (src/wm/context.lisp) mints id then cell for add-context, make-overlay-context and blank-sequence-context; DEC-085's minting order kept."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "minted-context (src/wm/context.lisp) mints id then cell for add-context, make-overlay-context and blank-sequence-context; DEC-085's minting order kept."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the diff and gate-p08b (14456/14456, lint 0)"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "docstring grammar and line length"
+detail = "src/wm/restore.lisp blank-sequence-context: 'its cell's root's from WM's minter'; build-saved-context's first sentence runs past the file's line width."
+disposition = "fix-now"
+response = "Both docstrings rewritten and reflowed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both docstrings rewritten and reflowed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the diff and gate-p08b (14456/14456, lint 0)"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "build-restore reads (first overlays) twice"
+detail = "src/wm/restore.lisp build-restore: bind the built saved pinned context once."
+disposition = "fix-now"
+response = "build-restore builds through one local build function; the saved pinned context is built once, and a comment states the minting order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "build-restore builds through one local build function; the saved pinned context is built once, and a comment states the minting order."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the diff and gate-p08b (14456/14456, lint 0)"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "written-roles scrapes printed text and sits in fixtures for one user"
+detail = "t/fixtures/restart-state.lisp written-roles searches for an uppercase ':ROLE :' in text; fragile under other print settings, and its one user is t/restart-state.lisp (STD-003)."
+disposition = "fix-now"
+response = "written-roles moved into t/restart-state.lisp beside its one user and reads the body form back with the reader instead of searching text."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "written-roles moved into t/restart-state.lisp beside its one user and reads the body form back with the reader instead of searching text."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the diff and gate-p08b (14456/14456, lint 0)"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "new restore tests repeat with-restore plus settled"
+detail = "t/restore.lisp new PHASE-08 tests each repeat the restore prologue; restored-pinned-tile-wm is the same idea. One restored-wm fixture would serve them."
+disposition = "fix-now"
+response = "restored-wm (t/fixtures/restore.lisp) answers (values wm windows report); restored-pinned-tile-wm and the new tests use it; tests that run commands afterwards bind with-manage-config (STD-001)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "restored-wm (t/fixtures/restore.lisp) answers (values wm windows report); restored-pinned-tile-wm and the new tests use it; tests that run commands afterwards bind with-manage-config (STD-001)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the diff and gate-p08b (14456/14456, lint 0)"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "no test reaches the non-negative ordinal refusal"
+detail = "src/model/restart-state.lisp role-ordinal-problem's 'not a non-negative integer' branch has no test."
+disposition = "fix-now"
+response = "New test a-pinned-contexts-ordinal-may-be-zero-but-not-negative."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New test a-pinned-contexts-ordinal-may-be-zero-but-not-negative."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the diff and gate-p08b (14456/14456, lint 0)"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "weak or message-less role assertions"
+detail = "t/restore.lisp only-pinned-file test asserts (not (eq :pinned role)), which passes for any wrong role; t/restart-state.lisp's demoted-role assertions carry no message."
+disposition = "fix-now"
+response = "The current context's role is asserted to be :sequence; the demoted-role assertions carry messages."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The current context's role is asserted to be :sequence; the demoted-role assertions carry messages."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the diff and gate-p08b (14456/14456, lint 0)"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

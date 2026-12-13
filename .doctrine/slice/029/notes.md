@@ -139,6 +139,7 @@ window changes tiers, and chrome under fullscreen against a real river.
   predicate after RV-139). `judgement` review (RV-139, 12 findings; $0.06) and
   `read` oracle ($0.02). Phase total about $0.42.
 - 2026-12-13 · CKPT-3 (RV-142) · Quotient `review` ×3 (cohesion $0.066, layering $0.048, tests $0.081; all final, ~2 min each), `implement` test refactor (60-request ceiling, continued; $0.08 + $0.009). Two of the 21 raised-by-pi claims were dropped as settled or deliberate (the write-float-box test, RV-138; the visited-pinned guard), one as a contract test (ABOVE NIL). pi's R3 correctly reported a site its fixture could not serve instead of bending it. Total about $0.29.
+- 2026-12-13 · PHASE-08 · Quotient `implement`: red tests (60-request ceiling while balancing parens by python rewrite, continued; $0.18; moved the restore helpers into a new t/fixtures/restore.lisp; wrote one partition assertion contradicting D6, which green corrected), green ($0.09; no claimed-but-missing change; restored a pinned context at the saved ordinal 0 instead of none: fixed by the orchestrator), test repairs after RV-145 ($0.04; ran commands outside `with-manage-config`: rewrapped by the orchestrator). `judgement` oracle + review in one run (RV-145, 9 findings, $0.04, final within 18 requests). Phase total about $0.36.
 
 ## Implementation run
 
@@ -261,6 +262,12 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-11 · `pin`/`unpin` written to the user's config (append only, 40 lines), each wrapped in `call-in-wm` like the file's other commands; `unpin` reports by `warn`, the channel `refuse` and today's "now in no context" use · EX-3; DEC-223 · decided
 - PHASE-11 · RV-144 F-3, F-4, F-5 tolerated · see RV-144 responses · decided
 - PHASE-11 · VH-1 left open for the user; the CLI allowed `completed` with it open · run ruling · decided
+- PHASE-08 · an overlay's saved ordinal is 0 and a non-sequence context's ordinal need only be a non-negative integer; a restored overlay takes no ordinal (NIL), as `make-overlay-context` makes it · design.md's example writes `:ordinal 0`; an overlay has no place in the sequence · decided
+- PHASE-08 · `fields-problem` gains `&key optional`; `:role` is the one optional context key · EX-1 · decided
+- PHASE-08 · the pinned-tile report names each window as `label (id)` at build time · EX-5 "reported by name"; a just-matched window's label may be empty, its id never is · decided
+- PHASE-08 · `minted-context` (src/wm/context.lisp) is the one context minter: `add-context`, `make-overlay-context` and restore's `blank-sequence-context` use it · RV-145 F-3; DEC-085's id-then-cell order kept; design-named symbols kept · decided
+- PHASE-08 · restore helpers of t/restore.lisp moved to t/fixtures/restore.lisp, with `restored-wm` and the pinned-tile fixture `restored-pinned-tile-wm` (checkpoint 3 / RV-142 F-18) · STD-003 · decided
+- PHASE-08 · RV-145 F-1 (report assumes every pinned tile matched), F-2 (demotion spells the slots) tolerated · see RV-145 responses · decided
 
 ## Phase notes
 
@@ -851,3 +858,48 @@ orrery:
 5. Read `unpin`'s report (the warning in the log / `recent-errors`): "moved
    window N into the current context", or, for a pin the current context
    already held, "already held window N; only unpinned it".
+
+### PHASE-08 (source `ec219181`)
+
+- Format 3, no migration: `+restart-state-format+` is 3; the session's
+  existing header check reports a format 2 file and starts fresh
+  (`a-format-2-file-is-reported-and-starts-fresh`, t/saver.lisp). **The user's
+  own saved state resets once on the first start after this lands** (DEC-194,
+  design § The file); nothing reads format 2.
+- `src/model/restart-state.lisp`: `context-facts` gains `role` (so do
+  live- and saved-context; `context-facts-equal-p` compares it); the encoder
+  writes `:role` after `:id`; the decoder takes `:role` as the one optional
+  key (absent → `:sequence`; not a keyword → refused); `role-ordinal-problem`
+  (sequence: positive; other roles: non-negative); duplicate ordinals checked
+  among `:sequence` contexts only; ids and names file-wide. Pure
+  `partitioned-contexts` (exported).
+- `src/wm/restore.lisp`: `build-restore` partitions, reports each note, builds
+  the sequence and the saved pinned context with `build-saved-context` (an
+  overlay takes no ordinal), else `blank-sequence-context` / `make-overlay-context`;
+  `report-pinned-tiles` names the pinned cell's tiles; `built-focus` looks in
+  every built context, so the saved history is restored whole, pins included
+  (RV-129 F-3 closed), and keeps `cell-holds-window-p` (checkpoint 2 F-12).
+  `state-snapshot` walks `all-contexts`, overlays at ordinal 0, history from
+  `seat-stored-history`.
+- `src/wm/context.lisp`: `minted-context` (RV-145 F-3).
+- Tests: t/restart-state.lisp (role round trip, missing role, non-keyword role,
+  overlay ordinal may repeat / sequence may not, negative overlay ordinal,
+  names/ids file-wide, four `partitioned-contexts` tests, format 3);
+  t/restore.lisp (pin restored in its box with no ordinal; keyboard in the base
+  with a pin or a pinned base tile first in the saved focus; only-pinned file →
+  blank current context; repaired file with a note each and demoted windows
+  kept; F-12 history after detaching the pin; snapshot round trip; pinned tile
+  reported, hidden, brought back drawn by `move-window`); t/saver.lisp (format 2).
+- Existing tests edited: `a-snapshot-holds-the-contexts-in-order-by-reference`
+  (t/restore.lisp; the snapshot now holds the overlay, EX-1);
+  `floating-a-tile-in-the-pinned-context-is-allowed` (t/context.lisp; rebuilt
+  on `restored-pinned-tile-wm`, RV-142 F-18). Fixture literals carry `:role`.
+- Negative controls, each restored byte-identical: `partitioned-contexts`
+  dropping demoted contexts → 5 checks fail (the repair test); ordinals
+  checked across overlays (`sequence-p` always true) → the overlay-ordinal test
+  fails.
+- Gate 14456/14456, lint 0; integration 1104/1104. VT-1..VT-3 PASS. pi oracle:
+  EX-1..EX-7, VT-1..VT-3 PASS. RV-145 `done`: F-3..F-9 fixed, F-1, F-2
+  tolerated.
+- Seen in passing: `verify-vt` reports PHASE-03 VT-1 FAIL (`make-tier` absent
+  from t/display.lisp), from an earlier phase's refactor; not touched here.
