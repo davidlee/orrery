@@ -109,7 +109,7 @@ design accepted and locked at rev 49; slice moved to `plan`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-13 · slice: plan · design: locked (rev 49)
+fresh-as-of: 2026-12-13 · slice: ready (0/6 phases) · design: locked (rev 49) · plan reviewed (RV-140, RV-141 done) · workspace base on SL-029 ed372442
 
 ### Produced
 
@@ -121,6 +121,10 @@ fresh-as-of: 2026-12-13 · slice: plan · design: locked (rev 49)
   (same object is the same item).
 - DEC-248 note pointing at DEC-261; DEC-159 superseded by DEC-176.
 - IMP-058 notes: the selection's cell (DEC-261), the representation (DEC-275).
+- Plan: `plan.toml` (6 phases), `plan.md`, `commitment-ledger.toml` (154 rows,
+  44 proofs, 2 variances); RV-140 and RV-141 (plan reviews, 9 findings, all
+  verified); `orchestration.md` (super-orchestrator sketch); `t/span-commands.lisp`
+  design-target selector.
 
 ### Learned
 
@@ -227,4 +231,8 @@ and the user's own assent was recorded for each act, never Codex's.
   SL-029 is still changing that file. Resolve any conflict at the rebase.
 - Count the pure tests that keep a container selection across an edit (they
   move to the `stamped` fixture).
+- Codex checkpoint after charter B (PHASE-03): the run waits for the user's
+  Codex review and sends an urgent notification when it is due (user,
+  2026-12-13: "yeah wait on my codex review"; "send an urgent notification
+  when it's time"). `orchestration.md` § Checkpoint.
 - IMP-058 status `started`; IDE-028 (lifetime) and IMP-093 (forest) follow.

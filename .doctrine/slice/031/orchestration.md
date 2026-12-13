@@ -149,7 +149,10 @@ After PHASE-03, both container-edit primitives exist (`item-after-edit`,
 point to fix their API, and to tell later briefs what to reuse.
 
 - **Codex review, and the run waits for it (user ruling 2026-12-13).** After
-  charter B hands back, the seat sends a push notification and prints a
+  charter B hands back, the seat sends an **urgent** push notification
+  (user, 2026-12-13: "send an urgent notification when it's time"; the tool
+  has no urgency flag, so lead the message with `URGENT SL-031: Codex
+  checkpoint review needed`) and prints a
   ready-to-paste Codex brief: the three threads below, Codex driving its own pi
   threads (`quotient help leash`), synthesising, and recording on an RV ledger
   it opens (raiser `checkpoint`; mint the id per § Machinery). Charter C does
