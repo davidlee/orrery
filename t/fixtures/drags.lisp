@@ -137,6 +137,11 @@ in order."
         when (eq :swap (chrome-key-kind key))
           collect (second key)))
 
+(defun swap-outline-roles (wm)
+  "The role, :grabbed or :target, of each swap outline WM's desired chrome
+holds, in order."
+  (swap-roles (desired-chrome-of wm)))
+
 (defun posted-by-river (wm thunk)
   "The messages a river event handler posts: call THUNK, which calls it, with *WM*
 bound as on the WM thread, and take what it posted off WM's mailbox, oldest first."

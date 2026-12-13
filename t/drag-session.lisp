@@ -1080,11 +1080,6 @@ third, the tile being (250 150 500 300)."
 ;;; the one answer. In PINNED-GRAB-WM's 1000 by 600 base, three tiles are 333
 ;;; wide and the pin is drawn at (250 150 500 300).
 
-(defun swap-outline-roles (wm)
-  "The role, :grabbed or :target, of each swap outline WM's desired chrome
-holds, in order."
-  (swap-roles (desired-chrome-of wm)))
-
 (test a-swap-between-base-tiles-survives-an-arrange-that-draws-a-tile-a-pin-holds
   ;; EX-4, RV-134 F-5: a swap drag of two ordinary tiles is live while a third,
   ;; covered tile changes what its plan's tiles are, and it lands.

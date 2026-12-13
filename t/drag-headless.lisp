@@ -128,10 +128,6 @@ measured from its own start."
                 (check-release-delta 2 (- x3 x0*))
                 (await-divider-near left (+ second-divider (- x3 x0*)))))))))))
 
-(defun swap-outline-roles ()
-  "The roles of the swap outlines the WM asks for now, read on the WM thread."
-  (in-wm (swap-roles (orrery.wm::wm-desired-chrome *wm*))))
-
 (defun drag-target-window ()
   "The window the primary seat's drag is over, read on the WM thread, or NIL."
   (in-wm (let ((drag (seat-drag (current-seat))))
@@ -166,15 +162,15 @@ sequence, and no swap outline outlives the drag."
                                                "the drag is over ~S, not b" (drag-target-window))
                                 (is (equal '(:grabbed :grabbed :grabbed :grabbed
                                              :target :target :target :target)
-                                           (swap-outline-roles)))))
+                                           (in-wm (swap-outline-roles *wm*))))))
                 (check-release-delta 1 (- (car over-c) (car start)))
                 (is-eventually (null (drag-slot)) "the seat's drag slot is still ~S" (drag-slot))
                 (is-eventually (equalp rect-c (current-tile-rect a))
                                "a is at ~S, not in c's place" (current-tile-rect a))
                 (is (equalp rect-a (current-tile-rect c)) "c is at ~S" (current-tile-rect c))
                 (is (equalp rect-b (current-tile-rect b)) "b moved to ~S" (current-tile-rect b))
-                (is-eventually (null (swap-outline-roles))
-                               "swap outlines remain: ~S" (swap-outline-roles))))))))))
+                (is-eventually (null (in-wm (swap-outline-roles *wm*)))
+                               "swap outlines remain: ~S" (in-wm (swap-outline-roles *wm*)))))))))))
 
 ;;; Moving and growing a float with the pointer (IMP-109, IMP-111): the gestures
 ;;; a real river runs over a float move its box, and resize the sides of it, and
