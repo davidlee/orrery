@@ -325,3 +325,5 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-05 · a third root generator (lone opaque containers) widens the property's inputs so the occupant branch is reached 32 times, not once · RV-153 F-2; inputs widened, none narrowed · decided
 - PHASE-05 · RV-153 F-5 (unit 6.1 s over its 5 s budget, 5.8 s before the phase) tolerated · for the audit's slice-wide review · deferred
 - PHASE-05 · RV-153 F-8 tolerated: on EX-6's fixed trees anchor- and parent-anchored re-finds agree; the property and EX-8 catch parent-anchoring · decided
+- user · bookmarks: "I just want all the work on the main line ultimately" (2026-12-14) — main/stable stay at `875c885a`; no restore. Landing remains the user's · ruling
+- seat · between D and E: rebased the SL-031 stack only (`09c8cbbb` and descendants) onto `875c885a` (main) + SL-029 close `7d8c62af`; the base merge and main untouched · SL-029 closed, ruling above · decided
