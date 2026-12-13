@@ -33,9 +33,10 @@ re-attached to each new one.
 
 The user, asked whether a *pinned context* and a *sticky window* were the same
 thing: "they're the same thing". The idea is delivered by `SL-029` (the pinned
-tier), and the `pin` / `unpin` commands its config surface needs are not yet in
-`src/commands/commands.lisp` — `~/.config/orrery/init.lisp:370-371` binds them,
-so the binding is ahead of the implementation rather than behind it.
+tier), and the `pin` / `unpin` commands its config surface needs are shipped
+config, not `src/`: `config/commands.lisp:252-282`, bound from
+`~/.config/orrery/init.lisp:370-371` (PRD-003, DEC-223). Corrected 2026-12-14 —
+an earlier version of this note said they were nowhere but the user's config.
 
 Consequence for chrome: IMP-150 wants a third ring role for a window shown from
 this tier. Since the mechanism is a context, the role belongs to the tier, not

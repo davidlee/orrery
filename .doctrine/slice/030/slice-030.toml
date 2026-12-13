@@ -21,6 +21,11 @@ intent = "scope-relevant"
 note = "pad slot: slot state, visibility flag input, second floats-only tier, focus on summon, save/restore"
 
 [[selector]]
+selector = "src/model/display.lisp"
+intent = "scope-relevant"
+note = "pad slot: the tier record carries no visible-p; compose-display subtracts every higher tier regardless of visibility, so a hidden tier's coverage is decided here"
+
+[[selector]]
 selector = "src/model/restart-state.lisp"
 intent = "scope-relevant"
 note = "pad slot: slot state, visibility flag input, second floats-only tier, focus on summon, save/restore"

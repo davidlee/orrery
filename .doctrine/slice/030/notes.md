@@ -25,7 +25,7 @@ a queue, not a ranking (`RFC-003` §3.1 rules the same way).
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-11 · scoping · none
+fresh-as-of: 2026-12-14 · research · SL-030
 
 ### Produced
 
@@ -34,13 +34,33 @@ fresh-as-of: 2026-12-11 · scoping · none
   implement.
 - `research/` under SL-029: the pre-design round, with the code census the
   composition leans on.
+- `research/` under SL-030: the pre-design round (resolution 2026-12-14) — two
+  read-only threads plus cross-thread findings, and a `src/model/display.lisp`
+  selector added as its one scope delta.
 
 ### Learned
 
-- Nothing yet; the slice is scoped, not designed.
+- The seam is the assumptions of two, not new machinery: `shown-cells`,
+  `owned-windows`' fallback, `partitioned-contexts`, `t/tiers.lisp`'s
+  exact-two assertion.
+- "Hidden rather than dropped" is not what `plan-without` does, and REQ-038
+  does not ask for it — reword the scope at reconcile.
+- Omit the tier at `shown-cells` rather than thread a flag into the plan;
+  pay the stale-pad-plan price once, explicitly.
+- No display state is saved today, and restore demotes any role it does not
+  know — the save half includes a partition-rule change, not just a field.
+- DEC-253's switch half may already hold via `enter-context`'s overlay skip;
+  test it before adding a mechanism.
+- "Slot" collides with struct-slot vocabulary — the code needs another name.
+- `pin`/`unpin` shipped in `config/commands.lisp`, not `src/` — the pattern to
+  copy for `send-to-pad`/`show-pad`.
+- Full findings: `research/research.md` (runtime tier, gitignored).
 
 ### Open
 
 - Whether the spawn half of REQ-017 (a pad whose window is absent spawns its
   command) needs a primitive in `src/` or is config composition over spawn.
   Decide in design.
+- Hiding a pad while one of its windows holds focus is a departure case DEC-263
+  does not cover; either DEC-263 gains it or the fallback test stops being
+  `overlay-cell-p`. Ask the user in design.
