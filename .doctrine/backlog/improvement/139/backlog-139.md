@@ -247,3 +247,38 @@ collapse-all.
 
 **Verified** on the tree snapshot: no caret on the root. On it, Left and
 Enter left all 22 rows and kept the panel open.
+
+### Panel height fits the list when it opens (2026-12-13)
+
+The user asked for more height when the rows don't fit. The panel now takes
+the height of its list, up to a cap, and keeps that height while it is open.
+It stays centred.
+
+- `plugin.toml`: `height = "content"` and `max_height = 1400` (noctalia's
+  `panel-content-height`, plugin API 42). It was a fixed 540.
+- **Tried first: top-anchored.** `position = "top_center"` lets the panel
+  follow its content, growing and shrinking downward only. Centred, a
+  content-fitted panel resizes at both ends, so the search box jumped
+  (about 450 px) as a query filtered rows out. The user chose centred, with
+  a height that doesn't change while the panel is open.
+- **How the height is fixed.** Rows have fixed heights: 46 px with a
+  subtitle, 30 px without (tree containers now have no subtitle). When the
+  source arrives, `listHeight` sums the rows' heights, gaps and 16 px of
+  slack, capped at 1240 px. A column of that height holds the list.
+  Filtering, collapsing and expanding leave it unchanged.
+- **noctalia finding.** A `ui.scroll` ignores `height` and `minHeight` when a
+  content-fitted panel is measured: it measures as its rows. A `ui.column`
+  honours them. Hence the wrapping column.
+- **Slack found by trying.** At 8 px a scrollbar still showed when every row
+  fit. At 40 px about 30 px stayed empty. 16 px shows neither, for both the
+  tree and the context kind. It is likely the scroll view's own inset.
+  noctalia's `ScrollView` has viewport padding, not read in full.
+- Before the source arrives the list is empty, so the panel opens short and
+  then grows once, when the rows come in.
+- **Verified** with screenshots: the tree (22 rows) fits with no scrollbar,
+  and a query leaves the panel and the search box where they were. The
+  window kind (45 rows) stops at the cap and scrolls. The context kind
+  (8 rows) opens short and fits.
+- **Dev-loop gotcha.** A `panel-open` within about a second of
+  `config-reload` gets closed by the reload itself (opened, then closed
+  65 ms later, with nothing in the log).
