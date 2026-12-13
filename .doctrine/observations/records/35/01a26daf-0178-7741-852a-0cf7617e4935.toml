@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a26daf-0178-7741-852a-0cf7617e4935"
+recorded_at = "2026-12-13T04:35:15.448108565Z"
+kind = "friction"
+summary = "pi workers lose requests to jj and just perturb in their sandbox"
+detail = "SL-029 charter D: pi's jj is a JSON stream editor and the workspace .git points outside its root, so jj/git diff fail; a run spent ~10 requests discovering this. pi also ran 'just perturb', which hangs in the sandbox and burned a 900 s wall clock. Briefs should hand pi a saved diff and forbid jj/git and perturb."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

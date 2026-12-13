@@ -192,6 +192,9 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-05 · `forget-occurrences` clears the active cell when the FILTERED history there is empty (design says "remembers nothing more") · RV-133 F-3: a non-owned remainder would let the next pin take the keyboard, which the clearing exists to prevent · decided
 - PHASE-05 · two red tests corrected before green: the focused-pin test read the presented cell before the switch; the covered-tab test asserted a hidden tab had no entry (it has an invisible one) · both contradicted design.md:514-519 / the plan model · decided
 - PHASE-05 · RV-133 F-4 → PHASE-13 (commit writes the active cell), F-7 → PHASE-04 (chrome reads keyboard-focus); written into those sheets · decided
+- PHASE-04 · suggested: selection outline's cell = `focused-cell` (from `keyboard-focus`), not matched by the selection's stored tree; an alternative is open if it doesn't depend on the stored tree (IMP-058), and must be reported to the user · decided (seat; user 2026-12-13: a suggestion, not a ruling)
+- PHASE-04 · container ids are unique across cells · user, 2026-12-13
+- reconcile · design.md:363 chrome row: define "the cell they belong to" for the selection as PHASE-04 implemented it · deferred
 
 ## Phase notes
 
