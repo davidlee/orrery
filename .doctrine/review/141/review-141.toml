@@ -19,6 +19,13 @@ note = """
 Reviewed the phase order and needs mapping, entry and exit gates, the VT paths and keyword floors, design-target selectors, and the current SL-029 command/outline hand-back in the SL-031 fork. The fork's just gate passed 14,045 checks with zero warnings. Independent scratch SBCL replays checked the stale-level no-op, valid root-parent unwrap, token-then-rename tree-group compatibility (12 legacy rows and a dissolved group), Phase 04 failing regressions and passing controls, and both rekey mutants. The Phase 05 model property can run before the stamp pair; the generated driver needs deliberate branch witnesses. The gather/refit, edit-run, and release-run migration is cohesive; group-selection can move independently. Later SL-029 changes and the unimplemented phases were assessed from their gates. Two Pi judgement reconnaissance passes completed after a narrow continuation (migration $0.037668, property/hand-back $0.040468). Primary checks rejected the suggestion that all existing group callers need alteration and corrected the claim that the interim stamp path only receives shape-preserving pairs.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Verified F-3 through F-6 against 8a0a9211 and the current SL-031 checkout. Contested F-1 and F-2 after scratch SBCL replays: the stamp-pair repair handles the original rebinding counterexample but the remaining level interim can create an invalid anchor, and a move with a same-ID rebuilt anchor can still fail on the old movement path. Both rekey mutants were replayed, and the landed SL-029 base-run-to-pin regression passed all four checks. The exact-pair implementation and remaining phase gates are still planned work.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-031"
 
@@ -29,7 +36,7 @@ severity = "major"
 title = "PHASE-02 cannot preserve legacy rebinding and the anchor invariant on every no-op"
 detail = "PHASE-02/EX-2 at plan.toml:60 requires every stored anchor to belong to its focus lineage. EX-6 at :64 also requires the current selection-in-tree behaviour through PHASE-05. In src/model/selection.lisp:300-314 the old two-argument rebind copies levels and extent into any new tree, irrespective of the old tree. Select a focus with lineage (w inner root) at level 2, then let an unrelated edit collapse inner while leaving w focused and history eq. With the selection now void, unwrap on w returns the current tree and the old selection (selection.lisp:344-358). The command rebinds it (commands.lisp:341-355). The legacy result stores level 2 against (w root); selection-level returns 2 and selected-lineage returns nil. The prescribed nth returns nil, which is not on that lineage, while clamping or dropping changes legacy output. A stale nonzero extent can likewise be invalid against the new sibling list. Existing same-shape ISS-037 and stamp fixtures do not prove this checkpoint. Specify an intermediate policy for incompatible stale rebinds and test it, or couple the representation change to a gate that can land the exact stamp pair."
 disposition = "fix-now"
-response = "Integrated, option A (user, 2026-12-13): the exact stamping pair moves into PHASE-02 with the representation (new EX-10..EX-13; EN-2), so no level is ever copied into an unrelated tree; the stale and unfitting rebinds come back unchanged and void (EX-12, red first per VA-4). EX-6's interim now covers only selection-after-edit and selection-after-unwrap, whose computed levels fit the new lineage; the phase notes record why. PHASE-06/EX-1..EX-4 become post-rebase re-checks."
+response = "Integrated. PHASE-02/EX-6: when FOCUS is not in the new tree the interim result is nil, PHASE-03's rule (item-after-edit is nil there), so no anchor can be nil. New EX-14 with VT-6: the reviewer's case (stamped (share-h () (share-v () w x) a), focus w, select share-v, callback returning (overlay () x)) keeps no selection; VA-4 shows it red first. VA-2 now admits the tests EX-12, EX-13 and EX-14 add."
 
 [[finding.turn]]
 act = "raise"
@@ -40,6 +47,17 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Integrated, option A (user, 2026-12-13): the exact stamping pair moves into PHASE-02 with the representation (new EX-10..EX-13; EN-2), so no level is ever copied into an unrelated tree; the stale and unfitting rebinds come back unchanged and void (EX-12, red first per VA-4). EX-6's interim now covers only selection-after-edit and selection-after-unwrap, whose computed levels fit the new lineage; the phase notes record why. PHASE-06/EX-1..EX-4 become post-rebase re-checks."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Moving the stamping pair into PHASE-02 fixes the original stale-level rebind. Replaying the locked pair in scratch returned the identical stale object for a collapsed lineage and carried a fresh group through a real stamp. The remaining EX-6 interim still contradicts EX-2 on a public model path: on stamped (share-h () (share-v () w x) a), select share-v and call edit-through-selection with a valid container-to-container callback returning (overlay () x). SBCL shows the resulting tree has no w lineage, but legacy selection-after-edit creates a kept selection at level 0, so the prescribed nth returns NIL and violates the invariant. The exact-pair stamp cannot repair a malformed anchor made against EDITED. Specify the no-focus-in-new-tree policy (PHASE-03 already specifies NIL), or an explicit contract ruling that excludes this input, with a targeted check. Also PHASE-02/VA-2 still permits only EX-8's test diff, while EX-12 and EX-13 now require stamping and command regression edits; update that check with the move."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated. PHASE-02/EX-6: when FOCUS is not in the new tree the interim result is nil, PHASE-03's rule (item-after-edit is nil there), so no anchor can be nil. New EX-14 with VT-6: the reviewer's case (stamped (share-h () (share-v () w x) a), focus w, select share-v, callback returning (overlay () x)) keeps no selection; VA-4 shows it red first. VA-2 now admits the tests EX-12, EX-13 and EX-14 add."
 
 [[finding]]
 id = "F-2"
@@ -48,7 +66,7 @@ severity = "major"
 title = "PHASE-04 demands a red result from two passing controls"
 detail = "PHASE-04/VA-2 requires the EX-6 and EX-7 tests to fail against PHASE-03 with a type error or lost outline. On the exact stamped empty-member input in EX-7, (share-h () (tabbed () b x) (overlay ()) a), I ran move-selection :right and group-selection overlay with focus b, selected tabbed and extent +1. The existing mover returns (share-h () a (tabbed () b x)), keeps tabbed ID 2 and signals no error. The existing grouper outlines the new overlay. PHASE-01 through PHASE-03 do not change those paths in a way that makes either case fail. The collapsed-anchor move and the rebuilt-member grouping do fail on their own fixtures. Give each true regression its expected red and explicitly mark the empty-member cases as green controls, or change the fixtures and state their preconditions."
 disposition = "fix-now"
-response = "Integrated. PHASE-04/EX-7 marks the empty-member cases as green guards; VA-2 requires red only for the collapsed-anchor move (EX-6) and the rebuilt-member grouping (EX-7), and records the rebuilt-anchor move and the empty-member cases as guards with what each guards."
+response = "Integrated; the replay is accepted. PHASE-04/EX-6 gives the rebuilt-anchor move a concrete fixture: stamped (share-h () (tabbed () (share-v () b) x) c a), focus b, tabbed selected, run extended over c; it moves without error, dissolves the temporary container and restores the old home's params. VA-2 lists it red against PHASE-03 (TYPE-ERROR in the old tree-gather) with the collapsed-anchor move and the rebuilt-member grouping; the empty-member cases stay green guards."
 
 [[finding.turn]]
 act = "raise"
@@ -60,9 +78,20 @@ role = "responder"
 disposition = "fix-now"
 response = "Integrated. PHASE-04/EX-7 marks the empty-member cases as green guards; VA-2 requires red only for the collapsed-anchor move (EX-6) and the rebuilt-member grouping (EX-7), and records the rebuilt-anchor move and the empty-member cases as guards with what each guards."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The exact empty-member controls now have the right green expectation. VA-2 creates the same bad baseline assumption for the rebuilt-anchor move in EX-6. On stamped (share-h () (tabbed () (share-v () b) x) c a), select tabbed from focus b and extend over c. SBCL shows tree-group/normalise rebuilds tabbed under the same ID 2, and move-selection :right signals TYPE-ERROR on NIL in the old tree-gather. PHASE-01 through PHASE-03 leave that old-anchor lineage lookup in place. RV-136 F-4 records the corresponding red release-side case when the anchor is rebuilt after gathering. Give the rebuilt-anchor witness a concrete fixture and the red or green expectation its pre-phase replay supports. Keep the empty-member cases as green controls."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated; the replay is accepted. PHASE-04/EX-6 gives the rebuilt-anchor move a concrete fixture: stamped (share-h () (tabbed () (share-v () b) x) c a), focus b, tabbed selected, run extended over c; it moves without error, dissolves the temporary container and restores the old home's params. VA-2 lists it red against PHASE-03 (TYPE-ERROR in the old tree-gather) with the collapsed-anchor move and the rebuilt-member grouping; the empty-member cases stay green guards."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-05 rekey controls can pass with a circular selection oracle"
 detail = "PHASE-05/VA-1 only requires each rekey mutant to fail the property. Both introduce an ID outside the input set, so EX-7's no-token assertion fails independently of the anchor-survival oracle. On the RV-136 F-7 non-root case and its unary root companion, a faulty oracle that calls neither the re-finder nor the resolver can look for the old ID directly and accept the rekeyed holder as the replacement. VA-2 as written only lists forbidden calls, so it also misses that defect. Require each mutant to reach the expected structural survivor branch and fail that branch's identity assertion specifically, and inspect that the survival and replacement decisions derive from the operation and input structure rather than output IDs."
@@ -79,9 +108,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Integrated. PHASE-05/VA-1: each rekey control must reach the structural-survivor branch and fail its identity assertion, with the no-token assertion disabled for the control. VA-2: survival and replacement are derived from the operation and input structure, never from output ids, and never call the code under test."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed the wrong old-ID/fallback oracle on stamped non-root and unary-root edits with IDs changed to 99. It accepted both candidates as replacements; an input-structure check identified both as survivors and comparing the ID failed in each case. VA-1 now requires that exact failure with the token assertion disabled, while VA-2 checks both code independence and data provenance. Verified at plan level."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-06 can enter with the command and outline resolving different cells"
 detail = "PHASE-06/EN-2 checks sole caller, tree availability, stored history and absence of a private-slot read. It would pass at this fork even though edit-through-seat-selection uses presented-cell (commands.lisp:347-354), while the design assigns the selection to resolved focus (design.md:83-84) and tier-chrome currently resolves the outline with the presented tier plan and its remembered seat-focus (wm.lisp:657-688). The latter still contains the hand-back rationale that a committed run outlives a focus move; that rationale conflicts with the history guard. PHASE-07 landing alone does not attest that its post-audit correction landed. Record dispositions for the command's resolved cell, the exact stamp pair and the outline's tree/focus/history at EN-2, including a base-run to pin focus case that goes void under DEC-083."
@@ -98,9 +132,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Integrated. PHASE-06/EN-1 requires PHASE-07 and the RV-137 F-1 correction landed; EN-2 records four dispositions: (a) the resolved cell, (b) the exact pair, (c) the outline's tree/focus/history and its corrected docstring, (d) a base-run-to-pin void test. All four were recorded at plan time against caa2fae8 (plan.md § Notes): focused-cell; both trees held, sole caller; tiles tier of the keyboard cell reading the plan tree, keyboard window and stored history; a-run-selected-in-the-base-is-void-and-unoutlined-once-a-pin-has-the-keyboard."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified caa2fae8 and c55057fa in this workspace's ancestry. Current edit-through-seat-selection resolves focused-cell, gives it to call-with-selection, and has the edited and stored values at the sole production call. tier-chrome supplies the keyboard cell's plan tree and keyboard window; outlined-items uses stored history. The named t/tiers.lisp regression checks a live base run before focus moves and a void unoutlined run after; ran it directly in SBCL, all four checks passed. EN-1 and EN-2 capture the final recheck; the added stamp argument is planned for PHASE-02."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Some recorded cross-phase needs have no matching entry gate"
 detail = "The dependency order is acyclic and the producing phases are earlier, but the ledger omits gated_by for C-52 needing C-39 across PHASE-01 to PHASE-03 even though PHASE-03/EN-1 explicitly checks EX-1. C-42 and C-149 combine same-phase satisfaction sites with downstream sites and omit their cross-phase gates. Also C-62 needs C-30 (PHASE-02/EX-2, selection-of accepting the item) but its PHASE-04/EN-1 names the PHASE-03 green gate and PHASE-01 primitives only. Record the applicable gates explicitly or split composite rows so the ledger shows which downstream site consumes which prerequisite."
@@ -117,9 +156,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Integrated. Every cross-phase needs edge now carries gated_by (C-42, C-52, C-62, C-149 included). PHASE-04/EN-1 names PHASE-02/EX-2 for selection-of storing the item."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Parsed needs and gated_by against the revised plan. All 22 cross-phase dependency instances map to existing entry criteria of their dependent phase, with no future prerequisite. C-42, C-52, C-62 and C-149 now have their required gates, and PHASE-04/EN-1 explicitly names PHASE-02/EX-2."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The PHASE-04 command witness is outside the declared write selectors"
 detail = "PHASE-04/EX-8 and VT-3 require editing t/span-commands.lisp to prove that a retained run wrapper gets a WM-minted ID. The design lists this path (design.md:832), but slice-031.toml:41-63 only covers it with t/** at scope-relevant intent. The listed design-target paths omit it. The documented worker import refuses a path without a design-target match (lib:reference/dispatch-mechanics.md, import scope), and slice conformance uses the same intent to report undeclared source deltas. The planned test can run and still fail to land through the governed path. Declare the file as a design-target before PHASE-04."
@@ -135,6 +179,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Integrated. t/span-commands.lisp declared a design-target selector of SL-031; PHASE-04/EN-2 checks it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The live selector list declares t/span-commands.lisp as design-target, and PHASE-04/EN-2 verifies that mapping before requiring the EX-8/VT-3 witness. The missing declaration in the original import path is repaired."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
