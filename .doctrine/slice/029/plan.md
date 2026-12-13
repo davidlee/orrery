@@ -13,10 +13,12 @@ floats. The plan lands it bottom up: storage, then the pure display and its
 drawing, then the zoom across tiers, then what reads the display (focus,
 chrome, pointer, commands), then the saved file, then the tests that reach
 across all of it. `plan.toml`'s array order is the execution order; ids are
-not, since PHASE-10 to PHASE-13 were split out after the plan review.
+not, since PHASE-10 to PHASE-14 were split out after the plan review.
 
 ```text
 PHASE-01 zoom by layer (DEC-271, today's cell)     PHASE-02 storage, checks, refusals
+   |                                                   |
+PHASE-14 a maximised tile persists; zooms per layer    |
                                      \              /
                               PHASE-03 the display: tiers composed and drawn
                                               |
@@ -39,11 +41,13 @@ PHASE-01 zoom by layer (DEC-271, today's cell)     PHASE-02 storage, checks, ref
 
 ## Sequencing & Rationale
 
-- **PHASE-01 first.** `DEC-271` to `DEC-273` change today's behaviour: a
-  maximised tile now leaves its context's floats drawn, and stays maximised while
-  one of them has the keyboard. It needs no pin, and it is the one phase
-  built to rewrite existing assertions, so it lands where the diff is easy to
-  read.
+- **PHASE-01 and PHASE-14 first.** Both change today's behaviour and need no
+  pin, so they land where the diff is easy to read. PHASE-01 carries `DEC-271`
+  alone: a maximised tile leaves its context's floats drawn, with today's one
+  zoom subject and one zoom per plan. PHASE-14 carries `DEC-272` and `DEC-273`: a
+  maximised tile stays maximised while a float has the keyboard, which needs a
+  plan to hold a zoom per layer and every reader of a plan's zoom to read them.
+  Each phase names the classes of existing test it may rewrite.
 - **PHASE-02 before anything reads a second cell.** The pinned context must
   always exist and every membership reader must see it before the display can
   name it. It also builds `make-pinned-wm`, the shared fixture every later
@@ -75,7 +79,7 @@ PHASE-01 zoom by layer (DEC-271, today's cell)     PHASE-02 storage, checks, ref
 - **PHASE-09 last.** Its generated runs need pin steps, and its invariants span
   every phase.
 
-Parallel candidates, run serially by default: PHASE-01 with PHASE-02; PHASE-08
+Parallel candidates, run serially by default: PHASE-01 and PHASE-14 with PHASE-02; PHASE-08
 with any of PHASE-13, PHASE-04, PHASE-06, PHASE-07, PHASE-10, PHASE-11.
 
 ### Interim states

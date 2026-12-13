@@ -16,7 +16,7 @@ ref   = "SL-029"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The design's `wm-display` already names the Wayland display; PHASE-03/EX-5 and VT-4 bind to the taken name"
 detail = """
@@ -43,9 +43,14 @@ disposition = "fix-now"
 route = "review"
 response = "Composed display renamed wm-tiers in PHASE-03/EX-5, VT-4; realisation variance on C-51; PHASE-03/VA-3 checks it is never stored."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-03/EX-5 and VT-4 name wm-tiers (absent from src/wm/wm.lisp today); VA-3 checks it is never stored; C-51 retired to C-373 with a realisation variance."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Four VT keyword floors are met before their phase starts (P01/VT-2, P04/VT-3, P06/VT-1, P03/VT-4), so their rows' proofs are empty"
 detail = """
@@ -74,9 +79,14 @@ disposition = "fix-now"
 route = "review"
 response = "VT keywords replaced by names absent from today's files; rows on files an earlier phase fills got phase-specific keywords (checked by script)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by grep on the tree: P01/VT-1,VT-2 (maximised-float-keeps, stays-maximised, leaves-its-floats), P06/VT-1 (higher-tier), P04/VT-3 (t/tiers.lisp, pin-chrome), P03/VT-4 (wm-tiers) all name tokens absent today."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-07/EX-2 narrows C-200 to the first row of sec-05's rule table: `toggle-maximized` on a focused pin is unclaimed, and row 3 contradicts the key test"
 detail = """
@@ -105,9 +115,14 @@ disposition = "fix-now"
 route = "review"
 response = "PHASE-07/EX-2 now claims rows 1-2 of sec-05's table; row 3 (set-rule :root, cycle-root-rule) acts on the current context's layout per the design's table, which governs over the key test's looser wording (reported to the user)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-07/EX-2 claims rows 1-2 with a pin focused and row 3 on the current layout; design key test now reads so (C-404, retiring C-200)."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Implicit: the zoom follows the cell's focus, so after DEC-271 a click on a float over a maximised tile ends the zoom; neither the design nor the plan says so"
 detail = """
@@ -134,9 +149,14 @@ disposition = "design-wrong"
 route = "review"
 response = "User chose zoom per layer (each layer takes its own subject), 2026-12-13. Design to be reopened to amend DEC-271 and show-zoom before PHASE-01; ledger refresh and PHASE-01 criteria follow the relock."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: design relocked at rev 145 with DEC-272/273; C-374..C-384 capture the active-occurrence rule and the persisting tile zoom; PHASE-01/EX-5, EX-7, EX-9 claim them."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-56 (lower occurrence draws no ring or shadow) cites PHASE-03/EX-2, where chrome stays on the base; no PHASE-04 criterion claims it"
 detail = """
@@ -163,9 +183,14 @@ disposition = "fix-now"
 route = "review"
 response = "PHASE-04/EX-3 now states a window drawn by a higher tier gets no ring or shadow from the lower; C-56 re-pointed."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-04/EX-3 states a window drawn by a higher tier gets no ring or shadow from the lower; C-56 re-pointed."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "C-129, C-142 and C-79 are proportionate, but no test claims their edges (empty tab group, a new window takes the keyboard back, client zoom of a pin)"
 detail = """
@@ -193,9 +218,14 @@ disposition = "fix-now"
 route = "review"
 response = "Tests added: tab group first/empty and new-window-returns-keyboard (PHASE-05/EX-7); client-requested zoom on a pin (PHASE-12/EX-4)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-05/EX-7 adds the tab-group first/empty and new-window tests; PHASE-12/EX-2 and EX-4 claim the client-requested zoom of a pin (C-79)."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = """C-216's "repaired and reported; no window is lost" is claimed only as a pure note; no criterion reports it or keeps a demoted context's windows"""
 detail = """
@@ -222,9 +252,14 @@ disposition = "fix-now"
 route = "review"
 response = "PHASE-08/EX-7 now requires notes reported on restore and demoted contexts keeping their windows."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-08/EX-7 requires each note reported on restore and each demoted context keeping its windows."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-07/EX-10 words `pin` for a focused tile only; the design pins a focused float directly"
 detail = """
@@ -251,9 +286,14 @@ disposition = "fix-now"
 route = "review"
 response = "PHASE-11/EX-3: pin moves a focused float directly and floats a tile first; VH-1 pins both."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-11/EX-3 states pin moves a focused float directly and floats a tile first; VH-1 pins both."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "sec-07 code-table rows (tree, restart-state, seat/mode, wm/drag) are uncaptured; tree.lisp row contradicts P07/VT-2's waiver premise and keeps stale 'group' wording"
 detail = """
@@ -279,6 +319,79 @@ role = "responder"
 disposition = "fix-now"
 route = "review"
 response = "C-367..C-370 added for the four Code-table rows; next-tier-window in src/model/tree.lisp fixed at plan level (realisation variance), PHASE-10/VT-2 unwaived on t/neighbour.lisp; the stale 'choice of group' wording noted for reconcile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: C-368..C-370 and C-409 added; next-tier-window in src/model/tree.lisp, PHASE-10/VT-2 unwaived on t/neighbour.lisp; group wording fixed in the tree.lisp row (C-409)."
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "major"
+title = "PHASE-01/EX-4 forbids test changes that EX-5/EX-7/EX-8 now require (t/zoom.lisp:688; the plan-zoom assertions)"
+detail = """
+Evidence. PHASE-01/EX-4: "Every existing test asserting that a maximised tile hides its context's floats is rewritten to the new rule, and each rewrite is named in the phase notes; no other assertion changes." The revision added two changes to today's behaviour that existing tests assert against, neither of them a test of a maximised tile hiding floats:
+1. C-383 (sec-03 § Zoom): "Focusing a float above a maximised tile leaves the tile maximised." This is claimed by PHASE-01/EX-5, EX-7 and EX-9. t/zoom.lisp:688 `a-float-with-the-focus-and-no-zoom-over-a-maximised-tile-shows-no-zoom` asserts the opposite: `(is (eq plan shown))`, `(is (null (plan-zoom shown)))`, and "a keeps its tile".
+2. C-380 and C-387: "A plan therefore carries at most two zooms ... held per layer and read by window, through `plan-zoom-of`." PHASE-01/EX-8 says: "Every reader of `plan-zoom` reads them." There are 16 `(plan-zoom ...)` assertions in t/plan.lisp, t/zoom.lisp, t/drag-session.lisp and t/tree-literal.lisp, e.g. t/zoom.lisp `(is (equal '(f . :fullscreen) (plan-zoom shown)))`. Any change to the zoom's representation changes them.
+
+PHASE-01/VA-1 admits changes that "concern a float under a maximised tile", which covers item 1 but not item 2. EX-4 admits neither.
+
+Why it matters. As written, PHASE-01 cannot meet EX-4 and EX-5/EX-7/EX-8 together. Either the executor breaks EX-4 or it keeps test 688 and fails C-383. VA-1 and EX-4 also disagree about which changes are allowed.
+
+Proposed fix. Widen EX-4 to name the three allowed classes: tests asserting that a maximised tile hides its floats; tests asserting that a float focused over a maximised tile ends the tile's zoom (t/zoom.lisp:688); and assertions on `plan-zoom` rewritten to read the per-layer zooms (`plan-zoom-of`) with the same meaning. Each rewrite is named in the phase notes. Align VA-1 with it.
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-01 was split (RV-125 F-12): PHASE-01/EX-4 keeps only the DEC-271 class; the new PHASE-14/EX-5 names the two further classes (focusing a float ending the tile's zoom, e.g. t/zoom.lisp:688; plan-zoom pair assertions rewritten to read zooms per layer through plan-zoom-of, same expectation), each listed in the notes; PHASE-14/VA-1 checks it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-01/EX-4 now names three change classes (maximised tile hiding floats; focusing a float ending the tile's zoom, e.g. t/zoom.lisp:688; plan-zoom assertions rewritten to read zooms per layer through plan-zoom-of, same expectation), each listed in the notes with its class; VA-1 aligned."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "PHASE-01 split into PHASE-01 and PHASE-14 (RV-125 F-12); the repair moved with it"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-01 was split (RV-125 F-12): PHASE-01/EX-4 keeps only the DEC-271 class; the new PHASE-14/EX-5 names the two further classes (focusing a float ending the tile's zoom, e.g. t/zoom.lisp:688; plan-zoom pair assertions rewritten to read zooms per layer through plan-zoom-of, same expectation), each listed in the notes; PHASE-14/VA-1 checks it."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "nit"
+title = "PHASE-10/EX-1 names only the float half of the fallback change; PHASE-03/EX-1 keeps single-zoom layer-plan wording"
+detail = """
+Evidence. Two wording residues where a criterion is narrower than its refreshed quote:
+1. C-400 (sec-05 § Reaching the pinned tier): "Today `other-layer-window` takes the first in the layer's order, the oldest float; that changes". The fallback changes for both layers. Tiles go from the first tile in tree order to the active leaf read from the plan (C-399, C-402), and floats go to the topmost. PHASE-10/EX-1 records only half of this: "today's first-in-order fallback for floats changes to the topmost, and the phase notes say so". The tiles' change from first-in-tree-order to active leaf is not named as a behaviour change.
+2. C-372 (layer-plan's docstring): "PLAN carries at most one zoom per layer, and only LAYER's is kept". PHASE-03/EX-1 still says "the zoom kept only when its window is in the layer", which is the singular wording from before DEC-272/273.
+
+Why it matters. Both are low risk. But item 1 leaves a behaviour change that existing focus-other-layer tests (t/commands.lisp has 15 mentions) may assert against, with no note asked for. Item 2 could lead an executor to keep a single-zoom `layer-plan`.
+
+Proposed fix. PHASE-10/EX-1: "today's first-in-order fallback changes, for tiles to the active leaf and for floats to the topmost, and the phase notes name each test it changes". PHASE-03/EX-1: "`layer-plan` keeps only its layer's zoom (a plan carries at most one per layer)".
+"""
+disposition = "fix-now"
+route = "review"
+response = "PHASE-10/EX-1 now records both halves of the fallback change (tiles to the active leaf, floats to the topmost) in the notes; PHASE-03/EX-1 says layer-plan keeps only the layer's own zoom, a plan carrying at most one per layer."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "PHASE-10/EX-1 now records both halves of the fallback change (tiles to the active leaf, floats to the topmost) in the notes; PHASE-03/EX-1 says layer-plan keeps only the layer's own zoom, a plan carrying at most one per layer."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

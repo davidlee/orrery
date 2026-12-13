@@ -16,7 +16,7 @@ ref   = "SL-029"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-03's wm-display collides with the existing exported Wayland display reader"
 detail = """
@@ -44,9 +44,14 @@ disposition = "fix-now"
 route = "review"
 response = "As RV-124 F-1: wm-tiers."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-5 and VT-4 now name wm-tiers; design sec-03 line 230 renamed; VA-3 checks it is never stored."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04 needs PHASE-05's keyboard focus: the parallel claim is false and C-298 lacks its need"
 detail = """
@@ -75,9 +80,14 @@ disposition = "fix-now"
 route = "review"
 response = "PHASE-05 now precedes PHASE-04; PHASE-04/EN-2 gates on PHASE-05/EX-1, EX-10; C-298, C-307 need C-120."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05 precedes PHASE-04; PHASE-04/EN-2 gates on PHASE-05/EX-1, EX-10; C-298 and C-307 need C-120; plan.md drops the parallel claim. Ledger order check: no needs violation in the new order."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "No phase makes send-focus send the keyboard focus: river keeps focusing the base after PHASE-05"
 detail = """
@@ -106,9 +116,14 @@ disposition = "fix-now"
 route = "review"
 response = "PHASE-05/EX-10: send-focus and render's focused window read keyboard-focus, with a focus_window request test (VT-4); implicit row C-371."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-05/EX-10 and VT-4: send-focus and render's focused window read keyboard-focus, with a focus_window request test; C-371."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Existing assertions PHASE-02, PHASE-03 and PHASE-05 must rewrite are not bounded by any criterion"
 detail = """
@@ -142,9 +157,14 @@ disposition = "fix-now"
 route = "review"
 response = "PHASE-02/EX-12, PHASE-03/EX-14, PHASE-05/EX-11 bound and list each phase's rewrites of existing tests."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-02/EX-12, PHASE-03/EX-14 (with one-cell render parity) and PHASE-05/EX-11 bound and list the rewrites. PHASE-01's own bound is now too narrow; raised separately."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Entry criteria gaps: PHASE-06 needs PHASE-04; PHASE-08 needs PHASE-05/EX-1; PHASE-09 omits PHASE-01"
 detail = """
@@ -172,9 +192,14 @@ disposition = "fix-now"
 route = "review"
 response = "PHASE-06/EN-3 on PHASE-04/EX-1; PHASE-08/EN-2 cites PHASE-05/EX-1 and EX-3; PHASE-09/EN-1 covers every phase."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06/EN-3, PHASE-08/EN-2 and PHASE-09/EN-1 fixed; all gated_by entries resolve to existing entrance criteria."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-07 (and PHASE-03) too large for one TDD unit: proposed splits"
 detail = """
@@ -205,6 +230,11 @@ disposition = "fix-now"
 route = "review"
 response = "Split: zoom across tiers to PHASE-12; switcher to PHASE-13; PHASE-07 into PHASE-07 (audit), PHASE-10 (reach), PHASE-11 (moves, pin/unpin)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-12, PHASE-13, PHASE-10, PHASE-11 split out as proposed. PHASE-01 grew since; its sizing is raised separately."
+
 [[finding]]
 id = "F-7"
 status = "answered"
@@ -224,7 +254,7 @@ Proposed fix: PHASE-03/EX-1 add "and t/display.lisp is in orrery.asd's orrery/te
 """
 disposition = "fix-now"
 route = "review"
-response = "t/display.lisp registration in PHASE-03/EX-1; t/tiers.lisp for WM tier tests; make-pinned-wm fixture (PHASE-02/EX-11); PHASE-10/VT-2 on t/neighbour.lisp; keywords checked absent."
+response = "Contest accepted: PHASE-03/EX-1 now registers both t/display.lisp and t/tiers.lisp in orrery.asd's test system."
 
 [[finding.turn]]
 act = "raise"
@@ -237,9 +267,27 @@ disposition = "fix-now"
 route = "review"
 response = "t/display.lisp registration in PHASE-03/EX-1; t/tiers.lisp for WM tier tests; make-pinned-wm fixture (PHASE-02/EX-11); PHASE-10/VT-2 on t/neighbour.lisp; keywords checked absent."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = '''
+Most of F-7 is fixed: t/display.lisp registration (PHASE-03/EX-1), make-pinned-wm (PHASE-02/EX-11, VT-4), PHASE-10/VT-2 on t/neighbour.lisp, and no VT's keywords are all present in today's tree (rechecked).
+
+One gap remains. The response moved the WM tier tests to a second new file, t/tiers.lisp (PHASE-03/VT-3, PHASE-12/VT-2, PHASE-04/VT-3), but no criterion registers it in orrery.asd's orrery/tests system (orrery.asd:91-178 lists files explicitly; `grep tiers orrery.asd` finds nothing). PHASE-03/EX-1 registers t/display.lisp only. An unregistered t/tiers.lisp passes those three keyword VTs while its tests never run, which is the failure F-7 raised.
+
+Fix: PHASE-03/EX-1 (or a new EX/VA there) registers both t/display.lisp and t/tiers.lisp in the test system, e.g. a VA reading `grep -n '"display"\|"tiers"' orrery.asd` and the suite run listing both suites.
+'''
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Contest accepted: PHASE-03/EX-1 now registers both t/display.lisp and t/tiers.lisp in orrery.asd's test system."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Integration suite first runs in PHASE-09 though PHASE-01/03/04/05/08 change what river receives"
 detail = """
@@ -267,9 +315,14 @@ disposition = "fix-now"
 route = "review"
 response = "just integration VA added to PHASE-01, 03, 12, 05, 04, 08."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "just integration VA present on PHASE-01, 03, 12, 05, 04, 08."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Interim states after PHASE-02 and PHASE-03 are unstated; focus-window errors on a pinned-only window until PHASE-07"
 detail = """
@@ -301,9 +354,14 @@ disposition = "fix-now"
 route = "review"
 response = "plan.md gains an Interim states section; focus-window/raise-or-run refusal of a pinned-only window moved into PHASE-02/EX-10."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "plan.md § Interim states lists each interim with its ending phase; PHASE-02/EX-10 refuses focus-window/raise-or-run on a pinned-only window."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "Missed parallel candidates: PHASE-01 with PHASE-02; PHASE-06 with PHASE-07 once write-float-box moves"
 detail = """
@@ -329,6 +387,72 @@ role = "responder"
 disposition = "fix-now"
 route = "review"
 response = "plan.md names PHASE-01 with PHASE-02, and PHASE-08 beside PHASE-13..PHASE-11, as parallel candidates; write-float-box stays in PHASE-06."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01 with PHASE-02 and PHASE-08 beside PHASE-13..PHASE-11 are named. Keeping write-float-box in PHASE-06 (and PHASE-07/EN-2) is a reasonable choice; the PHASE-06/PHASE-07 serialisation is accepted."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "minor"
+title = "PHASE-01/EX-4 and VA-1 forbid the rewrites DEC-272/273 force (focused-float test, the single zoom slot)"
+detail = """
+Evidence:
+- PHASE-01/EX-4: "Every existing test asserting that a maximised tile hides its context's floats is rewritten ... no other assertion changes"; VA-1: "every changed assertion concerns a float under a maximised tile".
+- PHASE-01 now also carries DEC-272/DEC-273 (EX-7, EX-8), which contradict other existing assertions:
+  - t/zoom.lisp:688-696 `a-float-with-the-focus-and-no-zoom-over-a-maximised-tile-shows-no-zoom` asserts `(eq plan shown)`, `(null (plan-zoom shown))` and that a keeps its ordinary tile. EX-7 says the tile stays maximised under a focused float.
+  - EX-8 holds "at most two zooms, per layer". Today the plan's `zoom` slot is one `(window . zoom)` cons (src/model/plan.lisp:59, 106, 1234). Unless `plan-zoom` keeps that shape, these assertions change: t/plan.lisp:2360, 2407, 2551 and t/zoom.lisp:673, 682 (`(equal '(a . :maximized) (plan-zoom shown))` and similar); t/plan.lisp:805, 1901 and t/chrome.lisp:1902 (`plan-with ... :zoom (cons ...)`); t/tree-literal.lisp:202 (the plan-literal fixture writes `:zoom (plan-zoom plan)`); t/plan.lisp:2453 (`show-zoom-keeps-every-plan-slot` names `:zoom` among the differing slots).
+- EX-8 names three readers (the maximised title, `drag-start-site` at src/wm/drag.lisp:62, the informed zoom at src/wm/wm.lisp:582-583). Three more read the slot directly in src/model/chrome.lisp: `bar-shown-p` (:267), `shadow-strips` (:629) and `bar-subject-active-p` (:748). "Every reader" covers them, but they are the ones a worker would miss.
+
+Why it matters: PHASE-01 cannot end green and also meet EX-4/VA-1 as worded. A worker either breaks VA-1 or leaves tests asserting the pre-DEC-272 rule.
+
+Proposed fix: widen EX-4/VA-1 to "every existing assertion that a maximised tile hides its floats, that a focused float ends a tile's zoom (e.g. t/zoom.lisp:688), or that reads the plan's single zoom slot is rewritten, each named in the phase notes". Either fix in EX-8 whether `plan-zoom` keeps its cons shape (an accessor over the per-layer zooms) or list the slot-shape rewrites. Name the three chrome.lisp readers in EX-8.
+"""
+disposition = "fix-now"
+route = "review"
+response = "As RV-124 F-10: PHASE-01 split; PHASE-14/EX-5 bounds the rewrites (t/zoom.lisp:688 and the plan-zoom pair assertions incl. t/chrome.lisp and t/tree-literal.lisp); PHASE-14/EX-2 names chrome.lisp's readers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "As RV-124 F-10: PHASE-01 split; PHASE-14/EX-5 bounds the rewrites (t/zoom.lisp:688 and the plan-zoom pair assertions incl. t/chrome.lisp and t/tree-literal.lisp); PHASE-14/EX-2 names chrome.lisp's readers."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "minor"
+title = "PHASE-01 grew to three decisions and a representation change: split DEC-272/273 into its own phase"
+detail = """
+Evidence:
+- PHASE-01 now has nine exit criteria over three decisions (DEC-271 hide by layer, DEC-272 the tile's zoom persists under a focused float, DEC-273 a plan holds two zooms per layer). It also changes the zoom slot's representation, read in src/model/plan.lisp (59, 106, 1234), src/model/chrome.lisp (267, 629, 748), src/wm/wm.lisp (arrange's informed zoom, 582-583) and src/wm/drag.lisp:62. The test rewrites span t/plan.lisp, t/zoom.lisp, t/chrome.lisp and t/tree-literal.lisp (see the companion finding on EX-4).
+- EX-1..EX-6 (hide by layer, one zoom) stand alone: they need neither the second zoom nor the persistence rule, and they end green on their own.
+
+Why it matters: PHASE-01 was kept small so its behaviour-change diff could be read alone (plan.md § Sequencing). Grown, it is a representation change plus two behaviour changes in one commit, and that review argument no longer holds.
+
+Proposed fix (optional, the user's call): keep PHASE-01 as EX-1..EX-6 and append PHASE-14 "Two zooms per plan; a maximised tile persists under a focused float" with EX-7..EX-9 and their tests, ordered right after PHASE-01 (still parallel with PHASE-02). Re-point PHASE-03/EN-1 and PHASE-12/EN-1 (which cite PHASE-01/EX-7, EX-8) to PHASE-14. If it stays one phase, the EX-4 fix in the companion finding is the minimum.
+"""
+disposition = "fix-now"
+route = "review"
+response = "Split accepted: PHASE-01 carries DEC-271 only (one subject, one zoom per plan); the new PHASE-14, second in order, carries DEC-272/273 and the per-layer representation (old EX-7..EX-9 as PHASE-14/EX-1..EX-3, plus a WM test EX-4 and the rewrite bound EX-5); PHASE-03/EN-1 and PHASE-12/EN-1 cite PHASE-14/EX-1, EX-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Split accepted: PHASE-01 carries DEC-271 only (one subject, one zoom per plan); the new PHASE-14, second in order, carries DEC-272/273 and the per-layer representation (old EX-7..EX-9 as PHASE-14/EX-1..EX-3, plus a WM test EX-4 and the rewrite bound EX-5); PHASE-03/EN-1 and PHASE-12/EN-1 cite PHASE-14/EX-1, EX-2."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

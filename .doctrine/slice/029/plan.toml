@@ -23,8 +23,8 @@ dependencies = []
 
 [[phase]]
 id        = "PHASE-01"
-name      = "Zoom by layer, and a maximised tile that persists under a focused float"
-objective = "Carry out DEC-271, DEC-272 and DEC-273 on today's single cell before any pin exists: `show-zoom` hides by layer, so a maximised tile leaves its context's floats drawn and a maximised float leaves its tiles drawn; a maximised tile keeps its zoom while a float has the keyboard; a plan holds its zooms per layer. This changes today's behaviour; the tests asserting the opposite are rewritten to the new rule. Nothing in this phase depends on the pinned context."
+name      = "A zoom hides its subject's layer only"
+objective = "Carry out DEC-271 on today's single cell before any pin exists: `show-zoom` hides by layer, so a maximised tile leaves its context's floats drawn and a maximised float leaves its tiles drawn. The zoom keeps today's one subject, the active occurrence, and a plan keeps its one zoom; DEC-272 and DEC-273 follow in PHASE-14. This changes today's behaviour; the tests asserting the opposite are rewritten to the new rule. Nothing in this phase depends on the pinned context."
 entrance_criteria = [
   { id = "EN-1", text = "SL-029's design is locked (run revision 145) and its `### Zoom` subsection of sec-03 is what this phase writes." },
   { id = "EN-2", text = "`just gate` is green on the phase's start revision, with the zero warnings POL-001 requires." },
@@ -34,16 +34,38 @@ exit_criteria = [
   { id = "EX-2", text = "With a maximised float, `show-zoom` hides the other floats and keeps every tile entry, container entry and bar as the rule plan had them." },
   { id = "EX-3", text = "With a fullscreen window, `show-zoom` hides every other window of the cell, its containers and its bars, as today." },
   { id = "EX-4", text = "Every existing test asserting that a maximised tile hides its context's floats is rewritten to the new rule, and each rewrite is named in the phase notes; no other assertion changes." },
-  { id = "EX-5", text = "With a WM, a maximised tile leaves its context's floats shown: render sends no hide for them, and the client of each float is told no zoom; focusing one of those floats leaves the tile maximised and sends its client nothing." },
+  { id = "EX-5", text = "With a WM, a maximised tile leaves its context's floats shown: render sends no hide for them, and the client of each float is told no zoom." },
   { id = "EX-6", text = "`just gate` is green with zero warnings." },
-  { id = "EX-7", text = "The zoom starts from the cell's active occurrence, as today (the most recent window of the history with an entry, else the tree's active leaf, else the topmost float), which shows the zoom it resolves to by its marks, else by its client's requests. While the active occurrence is a float that is not fullscreen, the tiles' subject (the most recent tile of the history with an entry, else the active leaf) shows the maximised zoom it resolves to, and never its fullscreen. A maximised float and a fullscreen window show their zoom only while they are the active occurrence." },
-  { id = "EX-8", text = "A plan carries at most two zooms, held per layer and read by window through `plan-zoom-of`. Every reader of `plan-zoom` reads them: the maximised title is the tile's alone; `drag-start-site` refuses when the cell's stored plan shows any zoom; the WM records each window's informed zoom by window." },
-  { id = "EX-9", text = "Pure tests: with a float focused above a maximised tile, the tile stays maximised; with a tile focused beneath a maximised float, the float shows no zoom; a fullscreen tile shows fullscreen only while it is the active occurrence, and with a float focused above it shows the maximised zoom it resolves to (by mark, and by its client's request with no mark) or its ordinary place; a cell that remembers no window shows its active leaf's zoom, fullscreen included." },
 ]
 verification = [
-  { id = "VT-1", expects = "pure show-zoom tests cover the three zoom kinds by layer", test_file = "t/plan.lisp", keywords = ["show-zoom", "maximised-float-keeps", "stays-maximised"], waived = false },
+  { id = "VT-1", expects = "pure show-zoom tests cover the three zoom kinds by layer", test_file = "t/plan.lisp", keywords = ["show-zoom", "maximised-float-keeps"], waived = false },
   { id = "VT-2", expects = "a WM test shows a maximised tile leaving its floats drawn", test_file = "t/zoom.lisp", keywords = ["leaves-its-floats"], waived = false },
   { id = "VA-1", expects = "`jj diff t/` read against EX-4: every changed assertion concerns a float under a maximised tile, and the phase notes list each." },
+  { id = "VA-2", expects = "`just gate` is green with zero warnings." },
+  { id = "VA-3", expects = "`just integration` is run in a fresh `nix develop` and ends green." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-14"
+name      = "A maximised tile persists under a focused float; zooms per layer"
+objective = "Carry out DEC-272 and DEC-273 on today's single cell: while a float has the keyboard, a maximised tile keeps its zoom; a float's zoom and fullscreen follow the active occurrence as today; a plan holds at most two zooms, per layer, read by window, and every reader of a plan's zoom reads them."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-1..EX-3 hold: `show-zoom` hides by layer." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "The zoom starts from the cell's active occurrence, as today (the most recent window of the history with an entry, else the tree's active leaf, else the topmost float), which shows the zoom it resolves to by its marks, else by its client's requests. While the active occurrence is a float that is not fullscreen, the tiles' subject (the most recent tile of the history with an entry, else the active leaf) shows the maximised zoom it resolves to, and never its fullscreen. A maximised float and a fullscreen window show their zoom only while they are the active occurrence." },
+  { id = "EX-2", text = "A plan carries at most two zooms, held per layer and read by window through `plan-zoom-of`. Every reader of `plan-zoom` reads them, the three in `src/model/chrome.lisp` (the maximised title's bar tests and the shadows' zoom test) among them: the maximised title is the tile's alone; `drag-start-site` refuses when the cell's stored plan shows any zoom; the WM records each window's informed zoom by window." },
+  { id = "EX-3", text = "Pure tests: with a float focused above a maximised tile, the tile stays maximised; with a tile focused beneath a maximised float, the float shows no zoom; a fullscreen tile shows fullscreen only while it is the active occurrence, and with a float focused above it shows the maximised zoom it resolves to (by mark, and by its client's request with no mark) or its ordinary place; a cell that remembers no window shows its active leaf's zoom, fullscreen included." },
+  { id = "EX-4", text = "With a WM, focusing a float above a maximised tile leaves the tile maximised and sends its client nothing; focusing a tile beneath a maximised float ends the float's zoom, and its client is told so." },
+  { id = "EX-5", text = "Existing tests change only in two classes, each change named in the phase notes with its class: a test asserting that focusing a float above a maximised tile ends the tile's zoom (e.g. `t/zoom.lisp:688`); and an assertion reading a plan's zoom as one pair (in `t/plan.lisp`, `t/zoom.lisp`, `t/chrome.lisp`, `t/drag-session.lisp`, and the `t/tree-literal.lisp` fixture), rewritten to read the zooms per layer through `plan-zoom-of` with the same expectation. No other assertion changes." },
+  { id = "EX-6", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "pure tests of the persisting tile zoom and the fullscreen fallback", test_file = "t/plan.lisp", keywords = ["stays-maximised", "fullscreen-falls-back"], waived = false },
+  { id = "VT-2", expects = "a WM test: focusing a float leaves the tile maximised", test_file = "t/zoom.lisp", keywords = ["stays-maximised"], waived = false },
+  { id = "VA-1", expects = "`jj diff t/` read against EX-5: every changed assertion falls in one of its two classes, and the phase notes list each with its class." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings." },
   { id = "VA-3", expects = "`just integration` is run in a fresh `nix develop` and ends green." },
 ]
@@ -89,11 +111,11 @@ id        = "PHASE-03"
 name      = "The display: tiers composed and drawn"
 objective = "Add the pure display (`src/model/display.lisp`: the tier, `layer-plan`, `compose-display`, the display's render operations, a plan less some windows) and draw it: `shown-cells`, the one function answering a cell's tiers and the windows they hold, `show-zoom` told the windows its cell's tiers own, `arrange` replanning each shown cell and sending each tier's sizes and zoom requests, `render` sending the display's render operations and recording the cells it drew, and `showing-cell` asking the shown cells top down. Chrome and raising stay on the base until PHASE-04."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-01/EX-1..EX-3, EX-7 and EX-8 hold: `show-zoom` hides by layer and a plan holds its zooms per layer, so a tier's plan can keep its layer's zoom." },
+  { id = "EN-1", text = "PHASE-01/EX-1..EX-3 and PHASE-14/EX-1, EX-2 hold: `show-zoom` hides by layer and a plan holds its zooms per layer, so a tier's plan can keep its layer's zoom." },
   { id = "EN-2", text = "PHASE-02/EX-1..EX-5 hold: the pinned context always exists, `all-contexts` and `cell-context` see it, and nothing can write a tile into it by accident." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`src/model/display.lisp` defines the tier (cell compared with EQ only, layer `:tiled` or `:floating`, plan, windows), `layer-plan` (tiled keeps tiles, containers and bars; floating keeps floats; the zoom kept only when its window is in the layer) and `compose-display` (tiers bottom to top, each plan less the windows a higher tier holds), and is in `orrery.asd`, with `t/display.lisp` registered in its test system; a tier's plan is its cell's plan with entries taken away, so it still names its cell's tree, focus history and zoom." },
+  { id = "EX-1", text = "`src/model/display.lisp` defines the tier (cell compared with EQ only, layer `:tiled` or `:floating`, plan, windows), `layer-plan` (tiled keeps tiles, containers and bars; floating keeps floats; only the layer's own zoom kept, a plan carrying at most one per layer) and `compose-display` (tiers bottom to top, each plan less the windows a higher tier holds), and is in `orrery.asd`, with `t/display.lisp` and `t/tiers.lisp` registered in its test system; a tier's plan is its cell's plan with entries taken away, so it still names its cell's tree, focus history and zoom." },
   { id = "EX-2", text = "Composition omits a window from a lower tier when a higher tier holds it, even when the higher tier's plan is empty; drops the bars whose subject is that window, so its own title bar goes and a tab bar it shares stays; and leaves tiers that share no window as they are. The omitted window's place in the lower layout stays empty and its neighbours do not move. The higher tier wins by holding the window, not by its plan: if one pin is maximised the others are hidden under it, and a base occurrence of one of them stays hidden too." },
   { id = "EX-3", text = "The display's render operations are pure: show each tier's windows, then hide every window of the given windows that no tier has; `render` passes the WM's windows and sends the answer." },
   { id = "EX-4", text = "A cell in the sequence gives two tiers, its tiles and its floats; a context outside the sequence gives its floats only; a single function answers a cell's tiers, and a single function answers the windows those tiers hold, which composition, the zoom and `showing-cell` all read." },
@@ -126,7 +148,7 @@ id        = "PHASE-12"
 name      = "Zoom across tiers"
 objective = "Resolve each cell's zoom for the windows its tiers own (DEC-271): `replan` passes `show-zoom` the windows its cell's tiers own; `show-zoom` answers the ordinary layout for a subject a higher tier owns or no tier of its cell holds; `layer-plan` keeps a zoom only in the layer holding its subject; the client is told the zoom it is drawn in."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-01/EX-1..EX-3, EX-7 and EX-8, and PHASE-03/EX-1, EX-4 and EX-7 hold: `show-zoom` hides by layer, and tiers, the windows they hold, and per-tier arrange exist." },
+  { id = "EN-1", text = "PHASE-01/EX-1..EX-3, PHASE-14/EX-1 and EX-2, and PHASE-03/EX-1, EX-4 and EX-7 hold: `show-zoom` hides by layer, and tiers, the windows they hold, and per-tier arrange exist." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`replan` passes `show-zoom` the windows its cell's tiers own, and `show-zoom` shows no zoom for a subject, the active occurrence or the tiles' subject, that is a window a higher tier owns or one no tier of its cell holds, while the cell's other zoom stands; a drag's fresh plan stays unzoomed." },
@@ -282,7 +304,7 @@ entrance_criteria = [
   { id = "EN-1", text = "PHASE-07/EX-1 and PHASE-05/EX-3 hold: commands read `focused-window` and `focused-cell` from `keyboard-focus`, and covered windows are filtered." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`focus-other-layer` goes round the display's tiers bottom to top (tiles, own floats, pins, back to tiles), skipping a tier that draws no window and a covered window, picking the tier's most recent window, else the one its layout shows: the active leaf read from the tiles tier's plan, or the first tile in the tree's order when that plan has no entry for the tree; the last uncovered float of the floating list for the own floats and the pins. The choice is the pure function `next-tier-window` in `src/model/tree.lisp`, over the display's tiers with their plans and windows, the history and the focused window, and replaces `other-layer-window`; today's first-in-order fallback for floats changes to the topmost, and the phase notes say so." },
+  { id = "EX-1", text = "`focus-other-layer` goes round the display's tiers bottom to top (tiles, own floats, pins, back to tiles), skipping a tier that draws no window and a covered window, picking the tier's most recent window, else the one its layout shows: the active leaf read from the tiles tier's plan, or the first tile in the tree's order when that plan has no entry for the tree; the last uncovered float of the floating list for the own floats and the pins. The choice is the pure function `next-tier-window` in `src/model/tree.lisp`, over the display's tiers with their plans and windows, the history and the focused window, and replaces `other-layer-window`; today's first-in-order fallback changes, for the tiles to the active leaf and for the floats to the topmost, and the phase notes say so." },
   { id = "EX-2", text = "`toggle-pinned-focus` is new and ships unbound: from a pin to the base's focus, from the base to the most recent pin, else the topmost; nothing when there is nothing to go to; it reaches a pin the seat does not remember." },
   { id = "EX-3", text = "`focus-window` and `raise-or-run` focus a shown window where it is, otherwise enter the context of the sequence that holds it as today, and are refused when only the pinned context holds it; `focus-window` on a pinned window leaves the current context current." },
   { id = "EX-4", text = "`just gate` is green with zero warnings." },

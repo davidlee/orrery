@@ -2668,7 +2668,7 @@ quote = '''
 the bars; the floating layer keeps the floats. PLAN carries at most one zoom per
 layer, and only LAYER's is kept, so a tier shows a zoom only when it holds the
 zoom's subject.")'''
-satisfied_by = ["PHASE-03/EX-1", "PHASE-01/EX-8"]
+satisfied_by = ["PHASE-03/EX-1", "PHASE-14/EX-2"]
 how = "layer-plan keeps its layer's zoom; the plan holds zooms per layer"
 needs = []
 gated_by = []
@@ -2696,7 +2696,7 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 A cell's zoom is resolved before composition, from its own plan (`DEC-271`,
 `DEC-272`, `DEC-273`).'''
-satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-7", "PHASE-12/EX-1"]
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-14/EX-1", "PHASE-12/EX-1"]
 how = "zoom resolved per cell from its own plan, by layer"
 needs = []
 gated_by = []
@@ -2711,8 +2711,8 @@ quote = '''
 It starts, as today, from the cell's **active
 occurrence**: the most recent window of the history with an entry in the plan,
 else the tree's active leaf, else the topmost float.'''
-satisfied_by = ["PHASE-01/EX-7"]
-how = "PHASE-01/EX-7 resolves the active occurrence"
+satisfied_by = ["PHASE-14/EX-1"]
+how = "PHASE-14/EX-1 resolves the active occurrence"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2726,7 +2726,7 @@ quote = '''
 The active occurrence shows
 the zoom it resolves to, by its marks, else by its client's requests, and hides
 the other windows of its layer, or the whole cell when that zoom is fullscreen.'''
-satisfied_by = ["PHASE-01/EX-7", "PHASE-01/EX-3"]
+satisfied_by = ["PHASE-14/EX-1", "PHASE-01/EX-3"]
 how = "the active occurrence shows its zoom and hides its layer, or the cell when fullscreen"
 needs = []
 gated_by = []
@@ -2741,7 +2741,7 @@ quote = '''
 While the active occurrence is a float that is not
 fullscreen, the tiles keep theirs: the most recent tile of the history with an
 entry, else the tree's active leaf, shows the maximised zoom it resolves to.'''
-satisfied_by = ["PHASE-01/EX-7"]
+satisfied_by = ["PHASE-14/EX-1"]
 how = "the tiles' zoom persists under a focused float"
 needs = []
 gated_by = []
@@ -2756,7 +2756,7 @@ quote = '''
 Its
 fullscreen is not shown, since river would draw it over the float that has the
 keyboard.'''
-satisfied_by = ["PHASE-01/EX-7"]
+satisfied_by = ["PHASE-14/EX-1"]
 how = "a persisting tile's fullscreen is not shown"
 needs = []
 gated_by = []
@@ -2770,7 +2770,7 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 No other zoom persists: a maximised float, and a fullscreen window,
 show their zoom only while they are the active occurrence.'''
-satisfied_by = ["PHASE-01/EX-7"]
+satisfied_by = ["PHASE-14/EX-1"]
 how = "a float's zoom and fullscreen follow the active occurrence"
 needs = []
 gated_by = []
@@ -2785,7 +2785,7 @@ quote = '''
 A plan therefore
 carries at most two zooms, a maximised tile's and its active occurrence's when
 that is a float.'''
-satisfied_by = ["PHASE-01/EX-8"]
+satisfied_by = ["PHASE-14/EX-2"]
 how = "a plan holds at most two zooms"
 needs = []
 gated_by = []
@@ -2798,7 +2798,7 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 The maximised title is the tile's alone: floats draw no bar.'''
-satisfied_by = ["PHASE-01/EX-1"]
+satisfied_by = ["PHASE-01/EX-1", "PHASE-14/EX-2"]
 how = "only the maximised tile's title is kept"
 needs = []
 gated_by = []
@@ -2828,7 +2828,7 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 Focusing a float above a maximised tile leaves the tile
 maximised.'''
-satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-7"]
+satisfied_by = ["PHASE-14/EX-4", "PHASE-14/EX-1"]
 how = "focusing a float leaves the tile maximised"
 needs = []
 gated_by = []
@@ -2842,7 +2842,7 @@ source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 Focusing a tile beneath a maximised float ends the float's zoom until
 it is focused again, as today.'''
-satisfied_by = ["PHASE-01/EX-7"]
+satisfied_by = ["PHASE-14/EX-1", "PHASE-14/EX-4"]
 how = "the float's zoom follows the active occurrence"
 needs = []
 gated_by = []
@@ -2883,7 +2883,7 @@ kind = "explicit"
 source = { section = "sec-03", heading = "Zoom" }
 quote = '''
 A plan's zooms are held per layer and read by window, through `plan-zoom-of`.'''
-satisfied_by = ["PHASE-01/EX-8"]
+satisfied_by = ["PHASE-14/EX-2"]
 how = "zooms held per layer and read by window"
 needs = []
 gated_by = []
@@ -2898,7 +2898,7 @@ quote = '''
 A
 reader that asks whether a cell shows any zoom asks the cell's stored plan: a
 tier's plan keeps its own layer's zoom only, so it never stands in for its cell.'''
-satisfied_by = ["PHASE-01/EX-8", "PHASE-06/EX-2"]
+satisfied_by = ["PHASE-14/EX-2", "PHASE-06/EX-2"]
 how = "readers ask the cell's stored plan, not a tier's"
 needs = []
 gated_by = []
@@ -2942,7 +2942,7 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 with a float focused above a maximised tile, the tile stays maximised; with a
   tile focused beneath a maximised float, the float shows no zoom'''
-satisfied_by = ["PHASE-01/EX-9", "PHASE-01/EX-5"]
+satisfied_by = ["PHASE-14/EX-3", "PHASE-14/EX-4"]
 how = "pure and WM tests of the persisting tile zoom"
 needs = []
 gated_by = []
@@ -2957,7 +2957,7 @@ quote = '''
 a fullscreen tile shows fullscreen only while it is the active occurrence; with a
   float focused above it, it shows the maximised zoom it resolves to, by mark or by
   its client's request, and its ordinary place when it resolves to none'''
-satisfied_by = ["PHASE-01/EX-9"]
+satisfied_by = ["PHASE-14/EX-3"]
 how = "pure tests of fullscreen under a focused float"
 needs = []
 gated_by = []
@@ -2971,7 +2971,7 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a cell that remembers no window shows its active leaf's zoom, fullscreen
   included, when its tiers own it'''
-satisfied_by = ["PHASE-01/EX-9"]
+satisfied_by = ["PHASE-14/EX-3"]
 how = "pure test of the no-history fallback"
 needs = []
 gated_by = []
@@ -5718,7 +5718,7 @@ kind = "explicit"
 source = { section = "sec-07", heading = "Code" }
 quote = '''
 | `src/model/plan.lisp` | a plan less some windows; a plan's zooms held per layer; `show-zoom` keeps a maximised tile's zoom under a focused float, hides each subject's layer only, and shows no zoom for a subject its cell's tiers do not own |'''
-satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-7", "PHASE-01/EX-8", "PHASE-12/EX-1"]
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-14/EX-1", "PHASE-14/EX-2", "PHASE-12/EX-1"]
 how = "plan.lisp: zooms per layer, show-zoom by layer"
 needs = []
 gated_by = []
@@ -5757,7 +5757,7 @@ note = "reconcile"
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
-proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-7", "PHASE-01/EX-8", "PHASE-01/EX-9"]
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
 
 [[proof]]
 criterion = "PHASE-01/VT-2"
@@ -6018,6 +6018,26 @@ proves = ["PHASE-09/EX-5"]
 [[proof]]
 criterion = "PHASE-09/VA-2"
 proves = ["PHASE-09/EX-4"]
+
+[[proof]]
+criterion = "PHASE-14/VT-1"
+proves = ["PHASE-14/EX-1", "PHASE-14/EX-2", "PHASE-14/EX-3"]
+
+[[proof]]
+criterion = "PHASE-14/VT-2"
+proves = ["PHASE-14/EX-4"]
+
+[[proof]]
+criterion = "PHASE-14/VA-1"
+proves = ["PHASE-14/EX-5"]
+
+[[proof]]
+criterion = "PHASE-14/VA-2"
+proves = ["PHASE-14/EX-6"]
+
+[[proof]]
+criterion = "PHASE-14/VA-3"
+proves = ["PHASE-14/EX-6"]
 
 # ----------------------------------------------------------------------
 # variances
