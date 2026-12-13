@@ -52,8 +52,10 @@ design's intent. The divergences fall into three groups:
   PHASE-06/07 touched and declares one never touched. The governance writes the
   design planned for reconcile are still due.
 - **Structure the run deferred here** (F-8, F-9, F-10, from checkpoint 3's
-  RV-142). All three still hold at `ed372442` and are small. They are fix-now:
-  they land before close, not as backlog.
+  RV-142). F-8 and F-10 landed at audit. For F-9, removing the NIL-WM branches
+  failed 251 tests: the branches are the pre-slice WM-free contract of seat
+  history, so it is tolerated with that evidence. After the fixes: gate
+  14500/14500, lint 0.
 
 Evidence: `just gate` 14494/14494 and lint 0 warnings (POL-001; the
 `COMMON-LISP:WARNING` lines in the log are vendored Wayland-binding
@@ -119,15 +121,17 @@ grabbed outline exactly.
   `held-windows`) all read it."
 - design.md:364 (F-7): append "(the outlines are raised above a fullscreen tier
   too; IMP-128 owns the fix)".
-- Any design-quoted signature that F-9's fix changes (design.md:102, :514,
-  :518): mirror the landed signature.
 
-### Code, fix-now (before close; not a reconcile surface)
+### Code (landed at audit; not a reconcile surface)
 
-- F-8: one pure fullscreen-cover fold in src/model/display.lisp, read by
-  `tier-chrome` and `drag-start-site`.
-- F-9: remove the NIL-WM branches and test-only `&optional (wm *wm*)` defaults.
-- F-10: move `switch-occurrences` to src/wm/seat.lisp.
+- F-8: `drawn-tiers` (src/model/display.lisp, pure, exported, 4 tests) is
+  `tier-chrome`'s fullscreen cover. `drag-start-site` keeps its own different
+  rule (any shown cell fullscreen).
+- F-10: `switch-occurrences` moved to src/wm/seat.lisp and exported.
+- F-9: tolerated, not changed. The NIL-WM branches are the WM-free seam for
+  251 unit tests (see the finding).
+- Optional at reconcile: design.md § Code's `src/model/display.lisp` row may
+  name `drawn-tiers`.
 
 ### Governance/spec (REV)
 

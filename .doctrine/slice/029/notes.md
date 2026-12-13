@@ -56,7 +56,7 @@ resolves zoom inside a tier, so the pin stays above a maximised base window.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-13 · audit (RV-147) · ed372442
+fresh-as-of: 2026-12-13 · audit done (RV-147), to reconcile · audit fixes F-8, F-10
 
 ### Produced
 
@@ -78,8 +78,8 @@ fresh-as-of: 2026-12-13 · audit (RV-147) · ed372442
 
 ### Open
 
-- RV-147 F-8, F-9, F-10: fix-now refactors, due before close.
-- RV-147 F-13: PHASE-11 VH-1, the user's own pin/unpin run.
+- RV-147's Reconciliation Brief: the reconcile input (design rewording,
+  selector registry, REV items, backlog status).
 - IDE-028: revisit the selection outline's cell (RV-147 F-4).
 - Format 3 resets the user's saved state once on first start (DEC-194).
 

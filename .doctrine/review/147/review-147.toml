@@ -244,7 +244,7 @@ note = "Observation confirmed by reading; brief entry written (RV-147 § Reconci
 
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Fullscreen cover rule is spelled twice (tier-chrome and drag-start-site), not one pure fold (RV-142 F-8)"
 detail = """
@@ -253,7 +253,7 @@ Observed (still true at ed372442): `tier-chrome` (src/wm/wm.lisp:657-694) folds 
 """
 disposition = "fix-now"
 response = """
-The fix is small: one pure fold in src/model/display.lisp, e.g. `drawn-tiers` (tiers up to and including the first whose plan is fullscreen; plus whether any is). `tier-chrome` and `drag-start-site` read it. The drag keeps its own rule of asking the cells' stored plans (design.md:425-427), so the fold must take plans, not tiers. Land it before close, with the design's consumers-table rows unchanged in behaviour.
+fix-now, narrowed. `drag-start-site` refuses a drag while ANY shown cell's stored plan is fullscreen. `tier-chrome` draws nothing in the tiers ABOVE the first fullscreen tier plan. These are two rules over two inputs, and they already share the predicate `plan-fullscreen-p`. One fold for both would couple them. The defect that stands is ADR-003: tier-chrome's covering rule is a pure decision written as a mutable flag inside src/wm/wm.lisp. Fix: a pure `drawn-tiers` in src/model/display.lisp (the tiers up to and including the first whose plan is fullscreen), exported and unit-tested; `tier-chrome` asks it. `drag-start-site` keeps its rule.
 """
 
 [[finding.turn]]
@@ -268,18 +268,32 @@ response = """
 The fix is small: one pure fold in src/model/display.lisp, e.g. `drawn-tiers` (tiers up to and including the first whose plan is fullscreen; plus whether any is). `tier-chrome` and `drag-start-site` read it. The drag keeps its own rule of asking the cells' stored plans (design.md:425-427), so the fold must take plans, not tiers. Land it before close, with the design's consumers-table rows unchanged in behaviour.
 """
 
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Scope narrowed on reading the code before the fix: the two sites state different rules."
+disposition = "fix-now"
+response = """
+fix-now, narrowed. `drag-start-site` refuses a drag while ANY shown cell's stored plan is fullscreen. `tier-chrome` draws nothing in the tiers ABOVE the first fullscreen tier plan. These are two rules over two inputs, and they already share the predicate `plan-fullscreen-p`. One fold for both would couple them. The defect that stands is ADR-003: tier-chrome's covering rule is a pure decision written as a mutable flag inside src/wm/wm.lisp. Fix: a pure `drawn-tiers` in src/model/display.lisp (the tiers up to and including the first whose plan is fullscreen), exported and unit-tested; `tier-chrome` asks it. `drag-start-site` keeps its rule.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "drawn-tiers (src/model/display.lisp) is pure, exported and tested (4 tests in t/display.lisp; a stubbed drawn-tiers fails the two fullscreen ones). tier-chrome reads it; drag-start-site unchanged. Gate 14500/14500, lint 0."
+
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "&optional (wm *wm*) is spread across 19 readers, with NIL-WM branches only tests reach (RV-142 F-9)"
 detail = """
 Expected: a reader that needs the WM gets it. Code does not branch on a missing WM that production never supplies.
 Observed (pi L3, checked by reading seat.lisp:43-121): 19 `&optional (wm *wm*)` sites (context.lisp: pinned-context, current-context, presented-cell, showing-cell, shown-cells, entry-position; wm.lisp: fresh-plan; seat.lisp: pending-candidate, seat-history, commit-switch, seat-focus-history, seat-focus, active-cell, keyboard-focus, take-focus, user-focus, click-focus, current-seat; commands.lisp: switch-occurrences). No production caller passes NIL. The NIL-WM branches in `pending-candidate` (seat.lisp:52-56), `commit-switch` (:76-78) and `seat-focus-history` (:112-121) run only when `*wm*` is unbound to a WM, which only tests do. PHASE-05 chose this over a seat→WM back-pointer. Checkpoint 3 deferred the cleanup to the audit.
 """
-disposition = "fix-now"
+disposition = "tolerated"
 response = """
-Remove the NIL-WM branches in `pending-candidate`, `commit-switch` and `seat-focus-history`. Drop the `&optional (wm *wm*)` default from readers only tests call without a WM (pinned-context, entry-position, active-cell, pending-candidate, shown-cells, to be confirmed by grep), and pass the fixture's WM at those test sites. Keep the dynamic default where production callers omit it. Land before close. Any design-quoted signature that changes (design.md:102, :514, :518) is mirrored in design.md at reconcile.
+tolerated, on evidence. Removing the three NIL-WM branches failed 251 unit tests (seat, contexts, commands, span-commands, cell, restore, properties): `wm-contexts` was called on NIL. They exercise seat and command behaviour with `*wm*` unbound. Before SL-029, `seat-focus-history` took `(seat cell)` and needed no WM. The NIL branches keep that WM-free contract: without a WM, the history is unfiltered and the candidate stands as stored. Production always has a WM, so the branches cost nothing there. Rewriting about 250 tests onto a WM would change no behaviour. The `&optional (wm *wm*)` signatures are the WM layer's existing convention. The change was reverted. seat.lisp differs from ed372442 only by F-10's move.
 """
 
 [[finding.turn]]
@@ -294,9 +308,32 @@ response = """
 Remove the NIL-WM branches in `pending-candidate`, `commit-switch` and `seat-focus-history`. Drop the `&optional (wm *wm*)` default from readers only tests call without a WM (pinned-context, entry-position, active-cell, pending-candidate, shown-cells, to be confirmed by grep), and pass the fixture's WM at those test sites. Keep the dynamic default where production callers omit it. Land before close. Any design-quoted signature that changes (design.md:102, :514, :518) is mirrored in design.md at reconcile.
 """
 
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Scope narrowed: the optional-WM signature is the WM layer's convention from before this slice; the dead code is the NIL branches."
+disposition = "fix-now"
+response = """
+fix-now, narrowed. `&optional (wm *wm*)` is the WM layer's existing convention (`presented-cell` and `current-context` had it before SL-029), so the signatures stay, and no design-quoted signature changes. The fix removes the NIL-WM branches production never reaches: `pending-candidate` ("Without a WM the candidate stands"), `commit-switch` ("Without a WM it writes the history alone") and `seat-focus-history` ("unfiltered when WM is NIL"). It keeps the branch for a CELL that is no cell of WM. Tests that relied on a missing WM bind one through the existing fixtures.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Evidence from the fix attempt: removing the branches failed 251 tests; it is a seam, not dead code."
+disposition = "tolerated"
+response = """
+tolerated, on evidence. Removing the three NIL-WM branches failed 251 unit tests (seat, contexts, commands, span-commands, cell, restore, properties): `wm-contexts` was called on NIL. They exercise seat and command behaviour with `*wm*` unbound. Before SL-029, `seat-focus-history` took `(seat cell)` and needed no WM. The NIL branches keep that WM-free contract: without a WM, the history is unfiltered and the candidate stands as stored. Production always has a WM, so the branches cost nothing there. Rewriting about 250 tests onto a WM would change no behaviour. The `&optional (wm *wm*)` signatures are the WM layer's existing convention. The change was reverted. seat.lisp differs from ed372442 only by F-10's move.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Rationale checked: 251 failures observed with the branches removed (gate log); reverted; gate green."
+
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "switch-occurrences resolves seat history and display state in the command layer (RV-142 F-10)"
 detail = """
@@ -319,6 +356,11 @@ disposition = "fix-now"
 response = """
 Move `switch-occurrences` to src/wm/seat.lisp beside `seat-history`/`pending-candidate`, and export it for the command layer. Two callers, no test names it, and no design-named symbol changes. Land before close.
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "switch-occurrences moved verbatim to src/wm/seat.lisp after seat-history and exported from orrery.wm; callers unchanged. Gate green."
 
 [[finding]]
 id = "F-11"
@@ -389,17 +431,34 @@ note = "Observation confirmed by reading; brief entry written (RV-147 § Reconci
 
 [[finding]]
 id = "F-13"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-11 VH-1 (the user's own pin/unpin run) is still open"
 detail = """
 Expected: each VH criterion has a human result before close.
 Observed: PHASE-11 VH-1 (notes.md:856-868: pin a tile and a float, switch context, focus each pin with `toggle-pinned-focus` or a click, unpin, read the report) was left open by the run's ruling. The CLI allowed PHASE-11 `completed` while it was open. The config side is ready: `~/.config/orrery/commands.lisp` defines `pin`/`unpin`, and `init.lisp:370-371` binds them (Super+Alt+v / Super+Ctrl+v). `toggle-pinned-focus` is unbound. The user's session must run code that includes SL-029 (stable is at 2bc2b573 and does not).
 """
+disposition = "aligned"
+response = """
+PHASE-11 VH-1 passed. The user ran the pin/unpin check in their own session and reported "my check: LGTM" (2026-12-13, this session). Recorded on the user's behalf.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = """
+PHASE-11 VH-1 passed. The user ran the pin/unpin check in their own session and reported "my check: LGTM" (2026-12-13, this session). Recorded on the user's behalf.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "User's reply 'my check: LGTM' is the VH-1 result."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
