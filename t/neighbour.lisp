@@ -161,28 +161,134 @@ FLOATS, (WINDOW BOX) each, floating over it."
                                    (mapcar #'car (plan-windows plan)))))
         "fixture: the plan stacks the floats in another order")))
 
-(defun other-layer-after (history window &key (tiles '(a b c)) (floats '(f g)))
-  "OTHER-LAYER-WINDOW for WINDOW and HISTORY, most recent first, over a tree
-with the windows TILES and a floating list of FLOATS."
-  (other-layer-window (tree-of (list* 'share-h nil tiles)) (floating-list-of (mapcar #'list floats))
-                      history window))
+;;; Reaching another tier (SL-029 PHASE-10): NEXT-TIER-WINDOW goes round a
+;;; display's tiers, CELL-WINDOW stays in one cell's. A tier answers with the
+;;; window its layout shows only when the history remembers none of its own.
 
-(test other-layer-window-is-the-most-recent-window-of-the-other-layer
-  (is (eq 'g (other-layer-after '(a b g f) 'a)))
-  (is (eq 'c (other-layer-after '(g c b a f) 'g)))
-  (is (eq 'f (other-layer-after '(a f g) 'a))))
+(defun a-display (&key (tiles '(a b c)) (tile-history '(a)) (floats '(f g))
+                       (pins '(p q)) (tile-windows tiles) (float-windows floats)
+                       (pin-windows pins) (tile-plan :own))
+  "The tiers, bottom to top, of a display of two cells: the base's tiles, the
+base's floats, then the pinned cell's floats. The tiles tier draws TILE-PLAN,
+:OWN for the plan of TILES under TILE-HISTORY, and holds TILE-WINDOWS; each
+floating tier draws the floats it holds and holds FLOAT-WINDOWS or PIN-WINDOWS.
+A window a tier holds and a tier above it holds too is covered."
+  (flet ((floating-plan (windows)
+           (evaluated-plan '(share-h ()) :floating
+                           (mapcar (lambda (window) (list window *float-box* nil))
+                                   windows))))
+    (list (a-tier (if (eq :own tile-plan)
+                      (evaluated-plan (list* 'share-h nil tiles)
+                                      :history tile-history)
+                      tile-plan)
+                  :cell :base :layer :tiled :windows tile-windows)
+          (a-tier (floating-plan float-windows) :cell :base :layer :floating
+                  :windows float-windows)
+          (a-tier (floating-plan pin-windows) :cell :pinned :layer :floating
+                  :windows pin-windows))))
 
-(test other-layer-window-with-none-in-the-history-is-the-first-of-the-layers-order
-  (is (eq 'f (other-layer-after '(a b) 'a)))
-  (is (eq 'a (other-layer-after '(f g) 'f)))
-  (is (eq 'c (other-layer-after '(g) 'g :tiles '(c b a))) "the tree's order, not the name's"))
+(test next-tier-window-goes-round-the-tiles-the-floats-the-pins-and-back
+  (let ((tiers (a-display)))
+    (is (eq 'g (next-tier-window tiers (window-occurrences '(a) :base) 'a))
+        "a tile reaches the topmost own float")
+    (is (eq 'q (next-tier-window tiers (window-occurrences '(a g) :base) 'g))
+        "a float reaches the topmost pin")
+    (is (eq 'a (next-tier-window tiers (list (occurrence :pinned 'q)
+                                             (occurrence :base 'g)
+                                             (occurrence :base 'a))
+                                 'q))
+        "a pin wraps round to the tiles")))
 
-(test other-layer-window-is-nil-for-an-empty-other-layer-and-for-no-window
-  (is (null (other-layer-after '(a b) 'a :floats '())))
-  (is (null (other-layer-after '(f g) 'f :tiles '())))
-  (is (null (other-layer-after '(a g) nil)))
-  (is (null (other-layer-after '() nil)))
-  (is (null (other-layer-after '() nil :floats '()))))
+(test next-tier-window-skips-a-tier-that-owns-nothing
+  ;; f still floats in the base and is pinned too, so that floating tier of the
+  ;; base owns nothing: the keyboard passes it by
+  (let ((tiers (a-display :floats '(f) :float-windows '(f) :pins '(f p)
+                          :pin-windows '(f p))))
+    (is (eq 'p (next-tier-window tiers '() 'a))
+        "the keyboard did not pass the covered float's tier")
+    (is (eq 'f (next-tier-window tiers (window-occurrences '(f) :pinned) 'a))
+        "the float the pins own is not the one the pins answer")))
+
+(test next-tier-window-takes-the-most-recent-window-a-tier-owns
+  (let ((tiers (a-display)))
+    (is (eq 'f (next-tier-window tiers (window-occurrences '(f g) :base) 'a))
+        "the most recent float, not the topmost")
+    (is (eq 'g (next-tier-window tiers (window-occurrences '(g f) :base) 'a)))
+    (is (eq 'p (next-tier-window tiers (window-occurrences '(p q) :pinned) 'g))
+        "the most recent pin, not the topmost")))
+
+(test next-tier-window-without-a-remembered-window-takes-what-the-layout-shows
+  (let ((tiers (a-display :tile-history '(b))))
+    (is (eq 'g (next-tier-window tiers '() 'a)) "the floats: the topmost uncovered")
+    (is (eq 'q (next-tier-window tiers '() 'g)) "the pins: the topmost uncovered")
+    (is (eq 'b (next-tier-window tiers '() 'q)) "the tiles: the plan's active leaf")))
+
+(test next-tier-window-answers-the-first-tile-when-the-active-leaf-is-covered
+  ;; F-6: b is the leaf the tiles' plan opens on, and its pin covers it, so the
+  ;; tiles own it no longer
+  (let ((tiers (a-display :tile-history '(b) :floats '() :float-windows '()
+                          :pins '(b) :pin-windows '(b))))
+    (is (eq 'b (next-tier-window tiers '() 'a)) "fixture: a tile reaches the pin")
+    (is (eq 'a (next-tier-window tiers '() 'b))
+        "the first tile the tiles own, not the covered active leaf")))
+
+(test next-tier-window-answers-the-second-tile-when-the-first-is-covered
+  ;; the tiles' plan opens on a and its pin covers it, so the tiles own neither
+  ;; the active leaf nor the first window of their order: b, the first they own
+  (let ((tiers (a-display :tile-history '(a) :floats '() :float-windows '()
+                          :pins '(a) :pin-windows '(a))))
+    (is (equal '(a) (first (covering-windows tiers))) "fixture: the pins cover a")
+    (is (eq 'b (next-tier-window tiers '() 'a))
+        "the covered active leaf a, not b, the first tile the tiles own")))
+
+(test next-tier-window-answers-the-first-tile-without-a-plan-for-its-tree
+  (dolist (plan (list (make-plan) nil))
+    (let ((tiers (a-display :tile-plan plan)))
+      (is (eq 'a (next-tier-window tiers '() 'q))
+          "~S: no active leaf, so the first tile in the tree's order" plan))))
+
+(test next-tier-window-passes-over-a-remembered-window-a-higher-tier-holds
+  (let ((tiers (a-display :pins '(f q) :pin-windows '(f q))))
+    (is (eq 'g (next-tier-window tiers (window-occurrences '(f) :base) 'a))
+        "f is remembered, and the pins hold it: the base's own float g")
+    (is (eq 'f (next-tier-window tiers (window-occurrences '(f) :pinned) 'g))
+        "and f, once it is the pins' own"))
+  ;; the topmost float covered leaves the float below it as the tier's choice
+  (let ((tiers (a-display :pins '(g) :pin-windows '(g))))
+    (is (eq 'f (next-tier-window tiers '() 'a)) "the covered topmost float answered")))
+
+(test next-tier-window-is-nil-without-a-window-or-a-tier-that-owns-one
+  (let ((tiers (a-display)))
+    (is (null (next-tier-window tiers (window-occurrences '(a f) :base) nil)) "no window")
+    (is (null (next-tier-window tiers (window-occurrences '(a f) :base) 'absent))
+        "a window no tier owns")
+    (is (null (next-tier-window (list (first tiers)) '() 'a))
+        "no other tier draws a window")))
+
+(test cell-window-takes-the-most-recent-window-of-the-cells-own-tiers
+  (let ((tiers (a-display :tile-history '(c))))
+    (is (eq 'g (cell-window tiers :base (window-occurrences '(g f c) :base)))
+        "the most recent of the base's windows")
+    (is (eq 'c (cell-window tiers :base (window-occurrences '(c g) :base)))
+        "a tile can be the most recent")
+    (is (eq 'q (cell-window tiers :pinned (window-occurrences '(g c) :base)))
+        "the base's windows are no pin's")
+    (is (eq 'c (cell-window tiers :base '())) "the tiles' layout, bottom to top")
+    (is (eq 'q (cell-window tiers :pinned '())) "the pinned cell's topmost float")))
+
+(test cell-window-passes-over-a-window-of-the-cell-a-higher-tier-holds
+  (let ((tiers (a-display :tile-history '(b) :pins '(b) :pin-windows '(b))))
+    (is (eq 'a (cell-window tiers :base (window-occurrences '(b) :base)))
+        "the covered active leaf, not the first window the cell owns")
+    (is (eq 'a (cell-window tiers :base '()))
+        "the plan's covered active leaf, not the first window the cell owns")))
+
+(test cell-window-is-nil-for-a-cell-that-shows-nothing
+  (let ((tiers (a-display :floats '() :float-windows '() :pins '() :pin-windows '())))
+    (is (null (cell-window tiers :pinned (window-occurrences '(a f) :base)))
+        "a cell whose tiers hold nothing")
+    (is (null (cell-window tiers :elsewhere (window-occurrences '(a f) :base)))
+        "a cell no tier names")))
 
 ;;; Off-screen neighbours of a strip (SL-020)
 

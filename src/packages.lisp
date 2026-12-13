@@ -84,7 +84,7 @@ caller-owned memory, shared memory, and statx."))
    #:tree-to-end #:tree-sibling
    #:floated #:unfloated #:floating-windows #:floating-entry
    #:floating-input-entry
-   #:window-layer #:layer-windows #:other-layer-window
+   #:window-layer #:layer-windows
    #:occurrence-marks #:with-occurrence-marks #:without-windows
    #:container-rotated #:container-mirrored #:rule-mirrored #:container-equalised
    #:tree-group
@@ -133,6 +133,7 @@ caller-owned memory, shared memory, and statx."))
    #:tier #:make-tier #:tier-cell #:tier-layer #:tier-plan #:tier-windows
    #:plan-without #:owned-only #:owned-plan #:layer-plan #:compose-display #:covering-windows #:tiers-above
    #:tier-focus #:display-render-operations
+   #:owned-tiers #:next-tier-window #:cell-window
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-content
    #:container-entry-visible-p
@@ -460,7 +461,7 @@ mailbox and gate locks."))
    #:focus #:focus-left #:focus-right #:focus-up #:focus-down
    ;; the toggles, and focus across the layers
    #:toggle-fullscreen #:toggle-maximized #:toggle-floating
-   #:focus-other-layer
+   #:focus-other-layer #:toggle-pinned-focus
    ;; tree edits
    #:swap-next #:swap-previous #:promote #:demote #:unwrap #:cycle-rule #:set-rule
    #:cycle-root-rule #:select-parent #:select-child

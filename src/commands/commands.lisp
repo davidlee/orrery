@@ -252,16 +252,30 @@ The windows go from the most recently used to the least: the next is older."
   (focus-in-layer-order direction))
 
 (defcommand focus-other-layer ()
-  "Focus the most recent window of the other layer of the cell that shows the
-focus: of the floats when a tile has the focus, else of the tiles; the first in
-that layer's order when the focus history holds none. Nothing without a focus,
-or when that layer is empty. Leaves a pending switch alone."
+  "Focus the window the next tier of the display answers, going round the tiers
+of the shown cells, bottom to top: each its most recent window of the focus
+history, else the window its layout shows, the tiles' active leaf or the topmost
+uncovered float. Nothing without a focus, or when no other tier has a window.
+Leaves a pending switch alone within the focus's cell; crossing to another cell
+ends it, as TAKE-FOCUS does."
   (when-let* ((seat (current-seat))
-              (window (focused-window))
-              (cell (showing-cell window))
-              (target (other-layer-window (cell-tree cell) (cell-floating cell)
-                                          (seat-focus-history seat cell)
-                                          window)))
+              (target (next-tier-window (wm-tiers *wm*) (seat-history seat)
+                                        (focused-window))))
+    (take-focus seat target)))
+
+(defcommand toggle-pinned-focus ()
+  "Take the keyboard across to the pins or back (CELL-WINDOW): from a pin to the
+base's focus, its most recent window, else the window its layout shows; from the
+base to the most recent pin, else the topmost. Reaches a pin the seat does not
+remember. Nothing without a seat, or when the cell it goes to owns no window.
+Unbound by default."
+  (when-let* ((seat (current-seat))
+              (pinned (context-cell (pinned-context *wm*)))
+              (target (cell-window (wm-tiers *wm*)
+                                   (if (eq pinned (nth-value 1 (keyboard-focus seat)))
+                                       (presented-cell *wm*)
+                                       pinned)
+                                   (seat-history seat))))
     (take-focus seat target)))
 
 (defcommand close-window ()
@@ -845,20 +859,25 @@ MOVE-TO-CONTEXT did."
       (move-to-context *wm* (current-seat) window to from))))
 
 (defcommand focus-window ((window window))
-  "Focus WINDOW: in the current context when it holds WINDOW, else in the most
-recently used context of the sequence that does, which becomes current
-(DEC-179). A window in no context is refused, and so is one only a context
-outside the sequence holds: entering the pinned context would put it in the
-sequence (interim until PHASE-10). Discards a pending switch, as a click does."
-  (let* ((holding (window-contexts *wm* window))
-         (context (find-if (lambda (context) (sequence-context-p *wm* context))
-                           holding)))
-    (cond (context (focus-in-context window context))
-          (holding
-           (refuse "orrery: window ~A is only in the pinned context; nothing changed."
-                   (window-id window)))
-          (t
-           (refuse "orrery: window ~A is in no context." (window-id window))))))
+  "Focus WINDOW where a shown cell shows it, the pinned cell as readily as the
+base, so the current context stays current: the focus a pin takes without
+entering its context. Otherwise in the current context when it holds WINDOW,
+else in the most recently used context of the sequence that does, which becomes
+current (DEC-179). A window in no context is refused, and so is one only a
+context outside the sequence holds: entering the pinned context would put it in
+the sequence. Discards a pending switch, as a click does."
+  (if (showing-cell window)
+      (when-let ((seat (current-seat)))
+        (user-focus seat window))
+      (let* ((holding (window-contexts *wm* window))
+             (context (find-if (lambda (context) (sequence-context-p *wm* context))
+                               holding)))
+        (cond (context (focus-in-context window context))
+              (holding
+               (refuse "orrery: window ~A is only in the pinned context; nothing changed."
+                       (window-id window)))
+              (t
+               (refuse "orrery: window ~A is in no context." (window-id window)))))))
 
 (defun focus-in-context (window context)
   "Make CONTEXT current and focus WINDOW, which it holds, there. Without a seat

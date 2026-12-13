@@ -222,8 +222,8 @@ as CELL-TIERS takes it."
 
 (defun owned-windows (wm cell)
   "The windows CELL owns on WM's display: those its tiers hold less those the
-tiers of every cell above it hold, the calculation composition makes
-\(COVERING-WINDOWS). A cell the display does not show is reckoned as if
+tiers of every cell above it hold (OWNED-TIERS), the calculation composition
+makes (COVERING-WINDOWS). A cell the display does not show is reckoned as if
 presented, below the pinned cell. Builds membership-only tiers and reads no
 plan, so a higher tier whose plan is empty still wins the windows it holds: the
 one rule ARRANGE gives REPLAN as :OWNED, so SHOW-ZOOM shows no zoom for a window
@@ -233,12 +233,10 @@ does not own."
          (cells (if (member cell shown :test #'eq)
                     shown
                     (cons cell (rest shown))))
-         (tiers (display-tiers wm cells nil))
-         (above (covering-windows tiers)))
-    (loop for tier in tiers
-          for covered in above
+         (tiers (display-tiers wm cells nil)))
+    (loop for (tier . owned) in (owned-tiers tiers)
           when (eq cell (tier-cell tier))
-            append (set-difference (tier-windows tier) covered :test #'eq))))
+            append owned)))
 
 (defun overlay-cell-p (wm cell)
   "True when CELL is the cell of a context outside the sequence, an overlay:

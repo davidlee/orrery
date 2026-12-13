@@ -2728,20 +2728,10 @@ order: a window as its proxy, a container built of its windows' proxies."
       (signals error (funcall call))
       (is (equal before (context-state wm))))))
 
-(test focusing-a-window-only-the-pinned-context-holds-is-refused
-  (let* ((wm (make-pinned-wm))
-         (home (current-context wm))
-         (before (context-state wm))
-         (histories (seat-histories wm)))
-    (let ((warnings (warnings-from
-                     (lambda () (run-command wm #'focus-window (pinned-window wm))))))
-      (is (= 1 (length warnings)) "focusing a pinned-only window was not refused")
-      (is (search "pinned" (or (first warnings) "")) "~S" warnings))
-    (is (eq home (current-context wm)) "the pinned context became current")
-    (is (equal before (context-state wm)))
-    (is (equal histories (seat-histories wm)))))
-
-(test a-window-the-pinned-and-a-sequence-context-hold-is-focused-in-the-sequence-one
+(test a-window-the-pinned-and-a-sequence-context-hold-is-focused-where-it-is-shown
+  ;; SL-029 PHASE-10 (design § Reaching the pinned tier): a window a shown cell
+  ;; shows is focused where it is, so this one takes the keyboard in the pinned
+  ;; cell and the current context stays current
   (let* ((a (boxed-window :a))
          (wm (make-pinned-wm :tree '(share-h ())
                              :contexts (list (list :tree (list 'share-h nil a)
@@ -2756,23 +2746,12 @@ order: a window as its proxy, a container built of its windows' proxies."
         "fixture: the window is not in the pinned context and one of the sequence")
     (let ((warnings (warnings-from (lambda () (run-command wm #'focus-window a)))))
       (is (null warnings) "~S" warnings))
-    (is (eq web (current-context wm)) "the focus did not enter the window's sequence context")
+    (is (eq home (current-context wm)) "the focus changed the current context")
     (is (eq a (primary-focus wm)))
-    (is (not (member pinned (context-sequence wm)))
-        "entering the window's context put the pinned one in the sequence")))
-
-(test raise-or-run-with-only-a-pinned-window-refuses-and-spawns-nothing
-  (destructuring-bind (k) (windows-of-app "kitty" :k)
-    (let* ((wm (make-pinned-wm :pinned (floats-in-box k)))
-           (home (current-context wm))
-           (before (context-state wm)))
-      (multiple-value-bind (warnings spawned)
-          (warnings-from (lambda () (raise-or-run-spawns wm "kitty")))
-        (is (= 1 (length warnings)) "raise-or-run did not refuse the pinned-only window")
-        (is (search "pinned" (or (first warnings) "")) "~S" warnings)
-        (is (null spawned) "raise-or-run started the application anyway"))
-      (is (eq home (current-context wm)) "the pinned context became current")
-      (is (equal before (context-state wm))))))
+    (multiple-value-bind (window cell) (keyboard-focus (current-seat wm) wm)
+      (is (eq a window))
+      (is (eq (context-cell pinned) cell)
+          "the keyboard is not in the cell that shows the window"))))
 
 (test no-command-errors-on-the-pinned-context-or-a-pinned-window
   (destructuring-bind (a b) (adopted-windows :a :b)

@@ -2037,11 +2037,13 @@ first."
     (run-command wm #'focus-other-layer)
     (is (eq :g (focused-name wm)))))
 
-(test focus-other-layer-takes-the-first-of-the-layer-when-the-history-has-none
+(test focus-other-layer-takes-the-topmost-of-the-layer-when-the-history-has-none
+  ;; the floats are stored f g h, h topmost and uncovered: the window the
+  ;; keyboard goes to is the one h's zoom would take, never the oldest
   (let ((wm (layered-wm '(:a) :tiles '(:a :b))))
     (is (equal '(:a) (history-names wm)) "fixture: no float in the history")
     (run-command wm #'focus-other-layer)
-    (is (eq :f (focused-name wm)))))
+    (is (eq :h (focused-name wm)))))
 
 (test focus-other-layer-with-the-other-layer-empty-does-nothing
   (dolist (wm (list (layered-wm '(:b :a) :floats '())
@@ -2074,6 +2076,185 @@ first."
     (is (eq :a (focused-name wm)))
     (run-command wm #'focus-last)
     (is (eq :f (focused-name wm)))))
+
+;;; Reaching the pinned tier (SL-029 PHASE-10, DEC-264): FOCUS-OTHER-LAYER goes
+;;; round the display's tiers, TILES, own FLOATS, PINS and back, and
+;;; TOGGLE-PINNED-FOCUS crosses between the base and the pins. A tier answers
+;;; with the window its layout shows when the history remembers none of its own.
+
+(defun tiers-wm (&key (tiles '(a b c)) (floats '(f g)) (pins '(p q))
+                      (base-focus (first tiles)) pinned-focus
+                      (area '(0 0 1000 600)))
+  "A WM whose base cell tiles TILES and floats FLOATS, in that stored order,
+and whose pinned cell floats PINS: the three tiers FOCUS-OTHER-LAYER goes round.
+The seat focuses BASE-FOCUS, a name, then PINNED-FOCUS, names, so NIL there
+leaves the keyboard in the base. Every window is registered."
+  (let* ((by-name (apply #'windows-by-name
+                         (remove-duplicates (append tiles floats pins pinned-focus)
+                                            :from-end t)))
+         (named (lambda (names) (windows-named names by-name))))
+    (register-windows
+     (make-pinned-wm :tree (list* 'share-h nil (funcall named tiles))
+                     :focus (funcall named (and base-focus (list base-focus)))
+                     :floating (apply #'floats-in-box (funcall named floats))
+                     :pinned (apply #'floats-in-box (funcall named pins))
+                     :pinned-focus (funcall named pinned-focus)
+                     :area area)
+     (mapcar #'cdr by-name))))
+
+(test focus-other-layer-goes-round-the-tiles-the-own-floats-the-pins-and-back
+  ;; the base's floats are stored f g and the pins p q: g and q are topmost
+  (let ((wm (tiers-wm)))
+    (is (eq (window-in wm 'a) (primary-focus wm)) "fixture: the tile a has the keyboard")
+    (run-command wm #'focus-other-layer)
+    (is (eq (window-in wm 'g) (primary-focus wm))
+        "the tile did not reach the topmost of the base's own floats")
+    (run-command wm #'focus-other-layer)
+    (is (eq (pinned-window-in wm 'q) (primary-focus wm))
+        "the float did not reach the topmost pin")
+    (run-command wm #'focus-other-layer)
+    (is (eq (window-in wm 'a) (primary-focus wm))
+        "the pin did not wrap round to the tiles' active leaf")))
+
+(test focus-other-layer-skips-a-tier-that-owns-nothing
+  (let ((wm (tiers-wm :floats '())))
+    (is (eq (window-in wm 'a) (primary-focus wm)) "fixture: the tile a has the keyboard")
+    (run-command wm #'focus-other-layer)
+    (is (eq (pinned-window-in wm 'q) (primary-focus wm))
+        "with no own float the tile did not reach the topmost pin")))
+
+(test both-reaches-of-the-pins-take-the-topmost-when-none-is-remembered
+  (let ((wm (tiers-wm :floats '() :pins '(p q))))
+    (is (eq (window-in wm 'a) (primary-focus wm)) "fixture: the tile a has the keyboard")
+    (run-command wm #'focus-other-layer)
+    (is (eq (pinned-window-in wm 'q) (primary-focus wm))
+        "focus-other-layer from the base's tiles did not take the topmost pin"))
+  (let ((wm (tiers-wm :floats '(f) :base-focus 'f :pins '(p q))))
+    (is (eq (window-in wm 'f) (primary-focus wm)) "fixture: the float f has the keyboard")
+    (run-command wm #'focus-other-layer)
+    (is (eq (pinned-window-in wm 'q) (primary-focus wm))
+        "focus-other-layer from the base's floats did not take the topmost pin"))
+  (let ((wm (tiers-wm :pins '(p q))))
+    (run-command wm #'toggle-pinned-focus)
+    (is (eq (pinned-window-in wm 'q) (primary-focus wm))
+        "toggle-pinned-focus did not take the topmost pin")))
+
+(test a-maximised-top-pin-stays-maximised-when-either-reach-takes-it
+  (dolist (command (list #'focus-other-layer #'toggle-pinned-focus))
+    (let* ((wm (tiers-wm :floats '() :pins '(p q)))
+           (pinned (pinned-cell wm))
+           (q (pinned-window-in wm 'q)))
+      (mark-in-cell pinned q :maximized :on)
+      (arranged wm)
+      (is (eq :maximized (plan-zoom-of (cell-plan pinned) q)) "fixture: q is maximised")
+      (run-command wm command)
+      (is (eq q (primary-focus wm)) "~S did not take the maximised pin" command)
+      (arranged wm)
+      (is (eq :maximized (plan-zoom-of (cell-plan pinned) q))
+          "~S ended the pin's zoom" command))))
+
+(test focus-other-layer-into-the-tiles-takes-the-plans-active-leaf
+  ;; only floats are remembered in the base, so the tiles' plan opens on its
+  ;; tree's first window
+  (let* ((wm (tiers-wm :floats '(f) :base-focus 'f :pins '()))
+         (base (presented-cell wm)))
+    (is (equal '(f) (seat-history-names (wm-seat wm) base))
+        "fixture: no tile is remembered in the base")
+    (arranged wm)
+    (run-command wm #'focus-other-layer)
+    (is (eq (window-in wm 'a) (primary-focus wm))
+        "the tiles did not take the window their plan's layout shows")))
+
+(test a-maximised-active-leaf-stays-maximised-when-focus-other-layer-takes-it
+  (let* ((wm (tiers-wm :floats '(f) :base-focus 'f :pins '()))
+         (base (presented-cell wm))
+         (a (window-in wm 'a)))
+    (mark-in-cell base a :maximized :on)
+    (arranged wm)
+    (is (eq :maximized (plan-zoom-of (cell-plan base) a)) "fixture: the active leaf is maximised")
+    (run-command wm #'focus-other-layer)
+    (is (eq a (primary-focus wm)) "the maximised active leaf did not take the keyboard")
+    (arranged wm)
+    (is (eq :maximized (plan-zoom-of (cell-plan base) a))
+        "the keyboard ended the tile's zoom")))
+
+(test focus-other-layer-into-the-tiles-after-a-tile-closes-takes-the-first-tile
+  ;; the close drops the cell's stored plan, and no pass has remade one, so the
+  ;; tiles' tier has no plan with an entry for the tree it now holds (EX-5): the
+  ;; first tile it owns, never a leaf
+  (let* ((wm (tiers-wm :floats '(f) :base-focus 'b :pins '()))
+         (base (presented-cell wm))
+         (b (window-in wm 'b)))
+    (is (eq b (primary-focus wm)) "fixture: the tile b has the keyboard")
+    (arranged wm)
+    (is-true (plan-placement (cell-plan base) b) "fixture: the plan places b")
+    (cell-remove-windows base (list b))
+    (forget-windows wm (list b))
+    (take-focus (wm-seat wm) (window-in wm 'f) wm)
+    (run-command wm #'focus-other-layer)
+    (is (eq (window-in wm 'a) (primary-focus wm))
+        "the stale plan's leaf, or another tile, took the keyboard")))
+
+(test toggle-pinned-focus-from-the-base-takes-the-most-recent-pin-not-the-topmost
+  ;; q is the topmost pin, the last of the pinned floats, and p the one the seat
+  ;; remembers: from the base the command goes back to p
+  (let* ((wm (tiers-wm :floats '(f) :base-focus 'f :pins '(p q)))
+         (p (pinned-window-in wm 'p))
+         (q (pinned-window-in wm 'q)))
+    (is (eq q (cell-window (wm-tiers wm) (pinned-cell wm) '()))
+        "fixture: without a remembered pin the pinned cell shows q")
+    (take-focus (wm-seat wm) p wm)
+    (run-command wm #'toggle-pinned-focus)
+    (is (eq (window-in wm 'f) (primary-focus wm)) "fixture: the base's float f has the keyboard")
+    (run-command wm #'toggle-pinned-focus)
+    (is (eq p (primary-focus wm))
+        "the keyboard took the topmost pin, not the one the seat remembers")))
+
+(test toggle-pinned-focus-goes-to-a-pin-never-focused-and-comes-back
+  (let* ((wm (tiers-wm :floats '(f) :base-focus 'f :pins '(p q)))
+         (pinned (pinned-cell wm)))
+    (is (null (seat-focus-history (wm-seat wm) pinned wm))
+        "fixture: a pin is remembered")
+    (run-command wm #'toggle-pinned-focus)
+    (is (eq (pinned-window-in wm 'q) (primary-focus wm)) "the topmost pin")
+    (run-command wm #'toggle-pinned-focus)
+    (is (eq (window-in wm 'f) (primary-focus wm)) "back to the base's focus")))
+
+(test toggle-pinned-focus-without-a-pin-does-nothing
+  (let* ((wm (tiers-wm :pins '()))
+         (before (seat-histories wm)))
+    (is (null (command-warnings wm #'toggle-pinned-focus)))
+    (is (eq (window-in wm 'a) (primary-focus wm)) "the keyboard moved without a pin")
+    (is (equal before (seat-histories wm)) "the command wrote a history")))
+
+;;; A pinned window is shown where it is: focusing it enters no context.
+
+(test focus-window-on-a-pinned-window-focuses-it-where-it-is
+  (let* ((wm (tiers-wm :pins '(p)))
+         (pinned (pinned-window-in wm 'p))
+         (home (current-context wm)))
+    (is (eq (window-in wm 'a) (primary-focus wm)) "fixture: the tile a has the keyboard")
+    (let ((warnings (command-warnings wm #'focus-window pinned)))
+      (is (null warnings) "focusing a pinned window was refused: ~S" warnings))
+    (multiple-value-bind (window cell) (keyboard-focus (wm-seat wm) wm)
+      (is (eq pinned window) "the pin did not take the keyboard")
+      (is (eq (pinned-cell wm) cell) "the keyboard did not stay in the pinned cell"))
+    (is (eq home (current-context wm)) "the focus changed the current context")))
+
+(test raise-or-run-on-a-pinned-windows-app-focuses-it-and-spawns-nothing
+  (destructuring-bind (k) (windows-of-app "kitty" :k)
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((wm (register-also
+                 (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)
+                                 :pinned (floats-in-box k) :pinned-focus nil
+                                 :area '(0 0 1000 600))
+                 a)))
+        (is (eq a (primary-focus wm)) "fixture: the tile a has the keyboard")
+        (multiple-value-bind (warnings spawned)
+            (warnings-from (lambda () (raise-or-run-spawns wm "kitty")))
+          (is (null warnings) "raise-or-run refused the pinned window: ~S" warnings)
+          (is (null spawned) "raise-or-run started the application anyway"))
+        (is (eq k (primary-focus wm)) "the pinned window did not take the keyboard")))))
 
 ;;; The tree-edit commands do nothing while a float has the focus. One test per
 ;;; helper, each through a command of its family; the selection made while a

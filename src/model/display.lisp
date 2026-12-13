@@ -106,6 +106,72 @@ such tier being left out; NIL when TIERS holds no tier of CELL and LAYER."
                           (eq layer (tier-layer tier))))
                    tiers)))
 
+(defun owned-tiers (tiers)
+  "Each of TIERS, bottom to top, paired with the windows it owns, in its order:
+its windows less those COVERING-WINDOWS gives, (TIER . OWNED) each."
+  (loop for tier in tiers
+        for covered in (covering-windows tiers)
+        collect (cons tier (remove-if (lambda (window)
+                                        (member window covered :test #'eq))
+                                      (tier-windows tier)))))
+
+(defun recent-owned-window (owned history)
+  "The first window of HISTORY, most recent first, that OWNED, pairs of (TIER .
+OWNED), has in a tier's cell and owns; NIL when none does."
+  (loop for occurrence in history
+        for window = (occurrence-window occurrence)
+        for cell = (occurrence-cell occurrence)
+        when (loop for (tier . owned) in owned
+                   thereis (and (eq cell (tier-cell tier))
+                                (member window owned :test #'eq)))
+          return window))
+
+(defun layout-window (tier owned)
+  "The window TIER's layout shows of OWNED, the windows it owns in its order:
+for :TILED the active leaf of its plan when TIER owns that window, else the
+first of OWNED, as when the plan has no entry for its tree; for :FLOATING the
+last, the topmost uncovered float. NIL when OWNED is empty."
+  (ecase (tier-layer tier)
+    (:tiled
+     (let* ((plan (tier-plan tier))
+            (leaf (and plan (active-leaf (plan-tree plan) plan)))
+            (window (and leaf (child-item leaf))))
+       (if (member window owned :test #'eq)
+           window
+           (first owned))))
+    (:floating (car (last owned)))))
+
+(defun tier-window (pair history)
+  "The window PAIR, a tier and the windows it owns, answers for HISTORY, most
+recent first: its most recent owned window, else the one its layout shows."
+  (or (recent-owned-window (list pair) history)
+      (layout-window (car pair) (cdr pair))))
+
+(defun next-tier-window (tiers history window)
+  "The window of the tier after WINDOW's, going round TIERS, bottom to top, and
+back to the first, the first such tier with a window answering: each
+TIER-WINDOW of HISTORY, most recent first. WINDOW's own tier is left out. NIL
+without WINDOW, when no tier owns it, or when no other tier has a window."
+  (let* ((owned (owned-tiers tiers))
+         (start (and window
+                     (position-if (lambda (pair)
+                                    (member window (cdr pair) :test #'eq))
+                                  owned))))
+    (when start
+      (loop for step from 1 below (length owned)
+            for pair = (nth (mod (+ start step) (length owned)) owned)
+            thereis (tier-window pair history)))))
+
+(defun cell-window (tiers cell history)
+  "The window of CELL among TIERS: the most recent owned window over all of
+CELL's tiers, else the first window their layouts show, bottom to top. NIL when
+no tier of CELL owns a window."
+  (let ((owned (remove-if-not (lambda (pair) (eq cell (tier-cell (car pair))))
+                              (owned-tiers tiers))))
+    (or (recent-owned-window owned history)
+        (loop for (tier . windows) in owned
+              thereis (layout-window tier windows)))))
+
 (defun display-render-operations (tiers live size-of)
   "Operations that put TIERS, bottom to top, on screen: each tier's plan in
 order, then a :hide for each window of LIVE no tier's plan places. SIZE-OF maps
