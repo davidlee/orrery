@@ -86,6 +86,23 @@ Leaves the last context current."
   `(with-request-observer (rwm:river-window-v1 rwm:river-window-manager-v1)
      ,@body))
 
+;;; Floats and pins in a box centred on the output.
+
+(defun centre-box (window)
+  "On the WM thread: give WINDOW *FLOAT-BOX*, a box centred on the output, to
+float in."
+  (setf (floating-box (presented-cell) window) (apply #'rect *float-box*)))
+
+(defun float-centred (window)
+  "On the WM thread: float WINDOW in the current context, centred."
+  (centre-box window)
+  (toggle-floating-in-context *wm* (current-seat) (list window) (current-context)))
+
+(defun pin-centred (window)
+  "On the WM thread: pin WINDOW (PIN-WINDOW), in a centred box."
+  (centre-box window)
+  (pin-window *wm* (current-seat) window))
+
 ;;; A switch.
 
 (defun hops (next-key next-binding return-key return-binding proxies)
@@ -155,22 +172,29 @@ between. The text after proves keys were delivered at all."
   "REQ-023's bound on a switch, at the 95th percentile, in milliseconds.")
 
 (defun time-switches (next-command rounds)
-  "Run ROUNDS passes over the contexts of a session with chrome on and
-*TIMING-COUNTS* windows, F5 bound to NEXT-COMMAND: (samples failure windows
-contexts), as MEASURE-SWITCHES gives the first two."
+  "Run ROUNDS passes over the contexts of a session with chrome on,
+*TIMING-COUNTS* windows and one more pinned over them (SL-029 PHASE-09/EX-4),
+F5 bound to NEXT-COMMAND: (samples failure windows contexts), as
+MEASURE-SWITCHES gives the first two."
   (call-with-bound-session
    (list "F5" next-command "F6" 'to-first-context) (chrome-test-style)
    (lambda (display)
-     (let ((proxies (mapcar #'window-proxies (populate-contexts *timing-counts*))))
+     (let ((contexts (populate-contexts *timing-counts*)))
        (in-wm (switch-context 1))
-       (await-plan-sizes)
-       (observing-windows
-         (multiple-value-bind (samples failure)
-             (measure-switches display
-                               (loop repeat rounds
-                                     append (hops "F5" (seat-binding "F5")
-                                                  "F6" (seat-binding "F6") proxies)))
-           (list samples failure (reduce #'+ *timing-counts*) (length proxies))))))
+       (let* ((pin (nth-value 1 (spawn-recording-window)))
+              ;; the pin is drawn in every context, so each render shows it
+              (proxies (mapcar (lambda (windows) (window-proxies (cons pin windows)))
+                               contexts)))
+         (in-wm (pin-centred pin))
+         (await-plan-sizes)
+         (observing-windows
+           (multiple-value-bind (samples failure)
+               (measure-switches display
+                                 (loop repeat rounds
+                                       append (hops "F5" (seat-binding "F5")
+                                                    "F6" (seat-binding "F6") proxies)))
+             (list samples failure (1+ (reduce #'+ *timing-counts*))
+                   (length proxies)))))))
    :session #'call-with-saving-session))
 
 (defun timing-line (samples windows contexts)
@@ -364,3 +388,55 @@ third filling the output; there they are shown, the one above the other."
            (destructuring-bind (cx cy cw ch) (shown-rect c)
              (is (and (= bx cx) (= bw cw) (= bh ch) (= cy (+ by bh)))
                  "b and c are not stacked: ~S ~S" (shown-rect b) (shown-rect c)))))))))
+
+;;; A pin on a real compositor (SL-029 PHASE-09, EX-3): the one run that proves
+;;; river accepts what two cells' tiers send. Neither check asks orrery, whose
+;;; account is what is under test: typed text is the client's record of the
+;;; keyboard, and the window a click lands on is river's own hit test over what
+;;; it draws. The click point is the centre of the box the test gave the
+;;; window, over a tile of the other context that fills the output.
+
+(defun output-centre ()
+  "The centre (X . Y) of the layout the virtual pointer moves over."
+  (cons (floor (car *pointer-extent*) 2) (floor (cdr *pointer-extent*) 2)))
+
+(defun press-and-settle (display key-string)
+  "Press KEY-STRING and wait until the manage sequences it set off are over and
+river has drawn their result: a wait on river's own events, not a check."
+  (let ((count (observed-manage-count)))
+    (press display key-string)
+    (await-manage-quiet count)))
+
+(defun click-lands-on (window)
+  "Click the centre of the output and wait until river reports an interaction
+with WINDOW, the client its hit test found there."
+  (let ((centre (output-centre)))
+    (click-at (car centre) (cdr centre)))
+  (await-interaction-with window))
+
+(test a-focused-window-in-the-pinned-context-stays-on-screen-and-takes-typed-text-across-a-switch
+  "A window floated in context 1 is not on screen in context 2: a click there
+lands on context 2's tile (the control). Pinned and focused, it is: after the
+switch the same click lands on it, and text typed reaches it and not the tile."
+  (call-with-bound-session
+   '("F5" next-context "F6" previous-context) (make-style)
+   (lambda (display)
+     (with-observer
+       (with-virtual-pointer (display)
+         (multiple-value-bind (pin-file pin) (spawn-recording-window)
+           (in-wm (switch-context 2))
+           (multiple-value-bind (tile-file tile) (spawn-recording-window)
+             (in-wm (switch-context 1))
+             (await-plan-sizes)
+             (in-wm-settled (float-centred pin))
+             (press-and-settle display "F5")
+             (click-lands-on tile)
+             (press-and-settle display "F6")
+             (in-wm-settled (pin-window *wm* (current-seat) pin)
+                            (focus-window pin))
+             (press-and-settle display "F5")
+             (type-line display "p")
+             (await-text pin-file "p")
+             (is (null (search "p" (typed-text tile-file)))
+                 "the tile got the text typed to the pin: ~S" (typed-text tile-file))
+             (click-lands-on pin))))))))

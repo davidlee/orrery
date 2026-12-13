@@ -2141,13 +2141,30 @@ tree. Second value: how many ids left the tree."
 ;;; from the WM as it is when the step is taken (modulo), then goes through the
 ;;; entry point river or a key reaches: the two window events through their
 ;;; river handlers, every other step through its command in the mailbox batch
-;;; of one manage sequence, which a render follows. After each step the eight
-;;; invariants are checked on an observation, a value, by pure functions.
+;;; of one manage sequence, which a render follows. After each step the fourteen
+;;; invariants are checked on an observation, a value, by pure functions. The
+;;; steps float, pin and unpin windows, so a run reaches the pinned context and
+;;; the floats it has, not the sequence alone (SL-029 PHASE-09).
 ;;; Which windows are live and which river reported closed is the run's own
 ;;; record, never the WM's.
 
 (defparameter *context-name-pool* '("a" "b" "c")
   "The names rename and switch steps draw from: few, so a name recurs.")
+
+(defun focused (wm)
+  "Two values: the window WM's primary seat's keyboard is on, and the cell it is
+in (KEYBOARD-FOCUS). Read, never stored: no step sets a seat's focus directly."
+  (keyboard-focus (first (wm-seats wm)) wm))
+
+(defun pin-step ()
+  "The pin step: PIN-WINDOW on the focused window, as the user's `pin' does."
+  (pin-window *wm* (current-seat) (focused *wm*)))
+
+(defun unpin-step ()
+  "The unpin step: UNPIN-WINDOW on the focused window, as the user's `unpin'
+does."
+  (multiple-value-bind (window) (focused *wm*)
+    (unpin-window *wm* (current-seat) window)))
 
 (defparameter *context-steps*
   '((:open nil)
@@ -2160,15 +2177,22 @@ tree. Second value: how many ids left the tree."
     (:next next-context)
     (:previous previous-context)
     (:last last-context)
-    (:rename rename-context :name-or-nil :context)
-    (:close-context close-context :context)
+    (:rename rename-context :name-or-nil :any-context)
+    (:close-context close-context :any-context)
     (:attach-orphans attach-orphans)
     (:move-to-next move-to-next-context)
     (:move-to-previous move-to-previous-context)
     (:carry-to-next carry-to-next-context)
     (:carry-to-previous carry-to-previous-context)
     (:attach-to-next attach-to-next-context)
-    (:attach-to-previous attach-to-previous-context))
+    (:attach-to-previous attach-to-previous-context)
+    (:focus focus-window :window)
+    (:float toggle-floating)
+    (:maximise toggle-maximized)
+    (:pin pin-step)
+    (:unpin unpin-step)
+    (:pin-attach attach-window :window :pinned)
+    (:toggle-pinned-focus toggle-pinned-focus))
   "Each step kind: its command (NIL for river's two window events) and the kind
 of each raw integer it carries.")
 
@@ -2177,7 +2201,9 @@ of each raw integer it carries.")
     (:switch-position . 2) (:switch-name . 2) (:next . 2) (:previous . 2)
     (:last . 2) (:rename . 3) (:close-context . 2) (:attach-orphans . 2)
     (:move-to-next . 1) (:move-to-previous . 1) (:attach-to-next . 1)
-    (:attach-to-previous . 1) (:carry-to-next . 1) (:carry-to-previous . 1))
+    (:attach-to-previous . 1) (:carry-to-next . 1) (:carry-to-previous . 1)
+    (:focus . 4) (:float . 3) (:maximise . 3) (:pin . 4) (:unpin . 3)
+    (:pin-attach . 3) (:toggle-pinned-focus . 3))
   "How often each step kind is drawn, relative to the others.")
 
 (defun random-context-step ()
@@ -2234,6 +2260,12 @@ whether it stands for anything (no window, no context)."
       (:window (nth-modulo (world-window-pool world) raw))
       (:live-window (nth-modulo (world-live world) raw))
       (:context (nth-modulo (context-sequence wm) raw))
+      ;; the sequence, then the pinned context, which commands naming a context
+      ;; must refuse rather than fail on
+      (:any-context (nth-modulo (append (context-sequence wm)
+                                        (list (pinned-context wm)))
+                                raw))
+      (:pinned (values (pinned-context wm) t))
       ;; one past the last position names no context: a command's warning
       (:position (values (1+ (mod raw (1+ (length (context-sequence wm))))) t))
       (:name (nth-modulo *context-name-pool* raw))
@@ -2287,49 +2319,96 @@ Two values: the requests the manage sequence sent and those the render sent."
 
 ;;; Observation: what the invariants and the event counts read of the WM
 
+(defstruct (tier-view (:constructor make-tier-view))
+  "One tier of the display after a step, as a value: its CELL and LAYER (:TILED
+or :FLOATING), the windows it HELD, the ones a higher tier holds and so COVERS in
+its plan, the ones its composed plan drew (VISIBLE), its ZOOMS as ((window .
+kind) ...), and FULLSCREEN: the window its own cell's stored plan shows
+fullscreen, if any."
+  cell layer held covered visible zooms fullscreen)
+
 (defstruct (observation (:constructor make-observation))
   "The WM after a step, as a value. SEQUENCE: its contexts in order; CURRENT; the
 BLANK flag, the NAME and the ID of each, in that order; OCCUPIED: the contexts
-holding a window; CELLS: the cell of each context of the sequence, and LEAVES:
-\(cell . windows) for every cell, the pinned one among them; the
-stored HISTORIES of its seats; its ORPHANS; the PRESENTED-CELL and the windows its
-plan MENTIONS and the VISIBLE ones among them."
-  sequence current blank names ids occupied cells leaves histories orphans
-  presented-cell mentioned visible)
+holding a window; CELLS: the cell of each context of the sequence; LEAVES: the
+TREE's windows of every cell, the pinned one among them, and MEMBERSHIPS: every
+window each holds, floats included (CELL-WINDOWS); the
+stored HISTORIES of its seats; its ORPHANS; the PRESENTED-CELL and the windows the
+tiers' plans MENTION and the VISIBLE ones among them; the TIERS of the display bottom
+to top, as TIER-VIEWs, the union of their windows in VISIBLE; the KEYBOARD-WINDOW
+and KEYBOARD-CELL of the primary seat; the PINNED-CONTEXT, its PINNED-CELL, the
+windows that cell holds (PINNED-WINDOWS) and the windows of its TREE
+\(PINNED-TREE)."
+  sequence current blank names ids occupied cells leaves memberships histories
+  orphans presented-cell mentioned visible tiers keyboard-window keyboard-cell
+  pinned-context pinned-cell pinned-windows pinned-tree)
+
+(defun tier-observation (tier covered cell-plan)
+  "TIER as a value, COVERED the windows its higher tiers hold and CELL-PLAN the
+stored plan of its cell."
+  (make-tier-view
+   :cell (tier-cell tier)
+   :layer (tier-layer tier)
+   :held (tier-windows tier)
+   :covered covered
+   :visible (loop for (window . placement) in (plan-windows (tier-plan tier))
+                  when (placement-visible-p placement)
+                    collect window)
+   :zooms (plan-zooms (tier-plan tier))
+   :fullscreen (car (find :fullscreen (plan-zooms cell-plan) :key #'cdr))))
 
 (defun observe-contexts (wm)
   "The observation of WM now, after a manage sequence and a render."
   (let* ((sequence (context-sequence wm))
          (cells (context-cells wm))
-         (plan (cell-plan (presented-cell wm))))
-    (make-observation
-     :sequence sequence
-     :current (current-context wm)
-     :blank (mapcar #'context-blank-p sequence)
-     :names (context-names wm)
-     :ids (context-ids wm)
-     :occupied (remove-duplicates
-                (loop for window in (wm-windows wm)
-                      append (window-contexts wm window)))
-     ;; the sequence and its cells must agree on how many contexts there are;
-     ;; the leaves take every cell, so the pinned one is checked too
-     :cells (mapcar #'context-cell sequence)
-     :leaves (mapcar (lambda (cell) (cons cell (tree-windows (cell-tree cell))))
-                     cells)
-     :histories (mapcar #'seat-stored-history (wm-seats wm))
-     :orphans (orphans wm)
-     :presented-cell (presented-cell wm)
-     :mentioned (mapcar #'car (plan-windows plan))
-     :visible (loop for (window . placement) in (plan-windows plan)
-                    when (placement-visible-p placement)
-                      collect window))))
+         (tiers (wm-tiers wm))
+         (views (loop for tier in tiers
+                      for above in (covering-windows tiers)
+                      collect (tier-observation
+                               tier above (cell-plan (tier-cell tier)))))
+         (pinned (pinned-context wm))
+         (pinned-cell (context-cell pinned)))
+    (multiple-value-bind (window cell) (focused wm)
+      (make-observation
+       :sequence sequence
+       :current (current-context wm)
+       :blank (mapcar #'context-blank-p sequence)
+       :names (context-names wm)
+       :ids (context-ids wm)
+       :occupied (remove-duplicates
+                  (loop for window in (wm-windows wm)
+                        append (window-contexts wm window)))
+       ;; the sequence and its cells must agree on how many contexts there are;
+       ;; the leaves take every cell, so the pinned one is checked too
+       :cells (mapcar #'context-cell sequence)
+       :leaves (mapcar (lambda (cell) (cons cell (tree-windows (cell-tree cell))))
+                       cells)
+       :memberships (mapcar (lambda (cell) (cons cell (cell-windows cell))) cells)
+       :histories (mapcar #'seat-stored-history (wm-seats wm))
+       :orphans (orphans wm)
+       :presented-cell (presented-cell wm)
+       :mentioned (remove-duplicates
+                   (loop for tier in tiers
+                         append (mapcar #'car (plan-windows (tier-plan tier)))))
+       :visible (remove-duplicates
+                 (mapcan (lambda (view) (copy-list (tier-view-visible view)))
+                         views))
+       :tiers views
+       :keyboard-window window
+       :keyboard-cell cell
+       :pinned-context pinned
+       :pinned-cell pinned-cell
+       :pinned-windows (cell-windows pinned-cell)
+       :pinned-tree (tree-windows (cell-tree pinned-cell))))))
 
 ;;; The invariants: each a pure function returning NIL, or a detail naming what
 ;;; is wrong
 
 (defun placed-p (observation window)
-  "True when WINDOW is a leaf of some cell of OBSERVATION."
-  (some (lambda (entry) (member window (rest entry))) (observation-leaves observation)))
+  "True when WINDOW is one a cell of OBSERVATION holds, floating there or a leaf
+of its tree: membership, never the tree alone, so a pin reads as placed."
+  (some (lambda (entry) (member window (rest entry)))
+        (observation-memberships observation)))
 
 (defun harness-defect (requests)
   "0. NIL, or the first recorded error, or warning of a command that signalled
@@ -2378,13 +2457,13 @@ the cells disagree on how many contexts there are."
                        (observation-blank observation))))
 
 (defun history-defect (observation)
-  "5. A history entry naming a cell no context has, or a window that is not a
-leaf of that cell's tree."
+  "5. A history entry naming a cell no context has, or a window that cell does
+not hold (as a leaf or a float)."
   (loop for history in (observation-histories observation)
         do (loop for entry in history
-                 for leaves = (assoc (occurrence-cell entry)
-                                     (observation-leaves observation) :test #'eq)
-                 unless (and leaves (member (occurrence-window entry) (rest leaves)))
+                 for held = (assoc (occurrence-cell entry)
+                                   (observation-memberships observation) :test #'eq)
+                 unless (and held (member (occurrence-window entry) (rest held)))
                    do (return-from history-defect
                         (list :entry-names-no-leaf (occurrence-window entry))))))
 
@@ -2414,9 +2493,9 @@ windows river reported closed."
           return (list kind argument)))
 
 (defun render-defect (observation live requests)
-  "8. A window sent show that the plan does not make visible, a visible one not
-sent show, a window sent both, or a live window the plan does not make
-visible and not sent hide."
+  "8. A window sent show that no tier of the display makes visible, a visible one
+not sent show, a window sent both, or a live window no tier makes visible and not
+sent hide."
   (let ((shown (mapcar #'second (calls-named :show requests)))
         (hidden (mapcar #'second (calls-named :hide requests)))
         (visible (mapcar #'window-proxy (observation-visible observation))))
@@ -2430,20 +2509,144 @@ visible and not sent hide."
                         live)
            (list :not-hidden hidden :visible visible)))))
 
-(defun first-defect (observation world step manage render)
+(defun proposal-defect (requests)
+  "9. A window proxy the manage sequence proposed dimensions for twice: 'each
+window is proposed a size at most once per pass'."
+  (let ((twice (duplicates (mapcar #'second
+                                   (calls-named :propose-dimensions requests)))))
+    (when twice
+      (list :proposed-twice (first twice)))))
+
+(defun tiers-showing (observation window)
+  "How many tiers of OBSERVATION draw WINDOW."
+  (count-if (lambda (view) (member window (tier-view-visible view)))
+            (observation-tiers observation)))
+
+(defun show-defect (observation live render)
+  "10. A live window two tiers draw, or one that no tier draws and the render
+does not hide: 'each live window is either shown by one tier or hidden'. With 8,
+the hides and shows are pinned down."
+  (let ((hidden (mapcar #'second (calls-named :hide render))))
+    (let ((twice (find-if (lambda (window) (< 1 (tiers-showing observation window)))
+                          live))
+          (unshown (find-if-not (lambda (window)
+                                  (or (plusp (tiers-showing observation window))
+                                      (member (window-proxy window) hidden)))
+                                live)))
+      (cond (twice (list :drawn-by-two-tiers twice))
+            (unshown (list :neither-drawn-nor-hidden unshown))))))
+
+(defun tier-hiding-p (view window)
+  "True when VIEW, a tier, may leave WINDOW of its own undrawn: another window of
+its plan is zoomed (its layer's zoom hides the rest of the layer), or its cell's
+plan shows another window fullscreen (which hides the whole cell)."
+  (let ((fullscreen (tier-view-fullscreen view)))
+    (or (find-if (lambda (zoom) (not (eq window (car zoom)))) (tier-view-zooms view))
+        (and fullscreen (not (eq window fullscreen))))))
+
+(defun undrawn-defect (observation)
+  "11, state. A window a tier holds, and no higher tier covers, that the tier
+does not draw while nothing of its layer or its cell is zoomed over it: 'a
+maximised tile never hides a window of a higher tier, and a maximised float
+never hides a tile'. The design's table (design.md:310-314): fullscreen hides
+the rest of ITS cell only, and maximised hides the other windows of its layer
+only, so a zoom in another layer or another cell never justifies a hide."
+  (loop for view in (observation-tiers observation)
+        do (loop for window in (tier-view-held view)
+                 unless (or (member window (tier-view-covered view))
+                            (member window (tier-view-visible view))
+                            (tier-hiding-p view window))
+                   do (return-from undrawn-defect
+                        (list :undrawn-without-a-zoom
+                              (tier-view-cell view)
+                              (tier-view-layer view)
+                              window)))))
+
+(defun maximised-a-float-p (before after)
+  "True when AFTER shows maximised a window a floats tier holds that BEFORE did
+not, so STEP was a maximise that reached a float."
+  (let ((maximised-before
+          (loop for view in (observation-tiers before)
+                when (eq :floating (tier-view-layer view))
+                  append (loop for (window . kind) in (tier-view-zooms view)
+                               when (eq :maximized kind) collect window))))
+    (some (lambda (view)
+            (and (eq :floating (tier-view-layer view))
+                 (some (lambda (zoom)
+                         (and (eq :maximized (cdr zoom))
+                              (not (member (car zoom) maximised-before))))
+                       (tier-view-zooms view))))
+          (observation-tiers after))))
+
+(defun tile-lost-defect (before after step)
+  "11, transition. A :maximise STEP that maximised a float turned a tile the
+display drew before into one it does not draw after."
+  (when (and (eq :maximise (first step)) (maximised-a-float-p before after))
+    (labels ((tiles (observation)
+               (loop for view in (observation-tiers observation)
+                     when (eq :tiled (tier-view-layer view))
+                       append (tier-view-visible view))))
+      (let ((lost (set-difference (tiles before) (tiles after))))
+        (when lost
+          (list :tile-hidden-by-a-maximised-float (first lost)))))))
+
+(defun zoom-defect (before after step)
+  "11. 'A maximised tile never hides a window of a higher tier, and a maximised
+float never hides a tile': UNDRAWN-DEFECT after STEP, then TILE-LOST-DEFECT,
+which needs what BEFORE drew."
+  (or (undrawn-defect after) (tile-lost-defect before after step)))
+
+(defun keyboard-defect (observation)
+  "12. 'The primary seat's keyboard is on a window its tier's plan shows, unless
+evaluating that tier failed': a keyboard window W in cell C is drawn by a tier
+whose cell is C. A failed evaluation warns 'evaluating the layout failed', which
+invariant 0 reports, and is not this check's to name."
+  (let ((window (observation-keyboard-window observation))
+        (cell (observation-keyboard-cell observation)))
+    (when (and window
+               (notany (lambda (view)
+                         (and (eq cell (tier-view-cell view))
+                              (member window (tier-view-visible view))))
+                       (observation-tiers observation)))
+      (list :keyboard-on-an-undrawn-window window cell))))
+
+(defun pinned-sequence-defect (observation)
+  "13. 'The pinned context is never in the sequence': neither the context nor
+its cell is one the sequence has."
+  (let ((pinned (observation-pinned-context observation))
+        (cell (observation-pinned-cell observation)))
+    (cond ((member pinned (observation-sequence observation) :test #'eq)
+           (list :pinned-in-sequence pinned))
+          ((member cell (observation-cells observation) :test #'eq)
+           (list :pinned-cell-in-sequence cell)))))
+
+(defun pinned-tree-defect (observation)
+  "14. 'No step writes a window into the pinned cell's tree': it holds none
+unless restore put one there, which only a restore test does."
+  (when (observation-pinned-tree observation)
+    (list :pinned-tree (observation-pinned-tree observation))))
+
+(defun first-defect (before after world step manage render)
   "NIL, or (NUMBER DETAIL) of the first invariant broken after STEP: 0 is the
-harness check, 1 to 8 the design's."
+harness check, 1 to 14 the design's. BEFORE is the observation the step started
+from, which the zoom invariant needs."
   (let ((live (world-live world)))
     (loop for (number defect)
             in (list (list 0 (harness-defect (append manage render)))
-                     (list 1 (orphan-defect observation live step))
-                     (list 2 (duplicate-leaf-defect observation))
-                     (list 3 (current-defect observation))
-                     (list 4 (sequence-defect observation))
-                     (list 5 (history-defect observation))
-                     (list 6 (identity-defect observation))
+                     (list 1 (orphan-defect after live step))
+                     (list 2 (duplicate-leaf-defect after))
+                     (list 3 (current-defect after))
+                     (list 4 (sequence-defect after))
+                     (list 5 (history-defect after))
+                     (list 6 (identity-defect after))
                      (list 7 (closure-defect (append manage render) (world-closed world)))
-                     (list 8 (render-defect observation live render)))
+                     (list 8 (render-defect after live render))
+                     (list 9 (proposal-defect manage))
+                     (list 10 (show-defect after live render))
+                     (list 11 (zoom-defect before after step))
+                     (list 12 (keyboard-defect after))
+                     (list 13 (pinned-sequence-defect after))
+                     (list 14 (pinned-tree-defect after)))
           when defect return (list number defect))))
 
 ;;; Events: what a step reached, so that a pass is not a vacuous one
@@ -2456,7 +2659,9 @@ harness check, 1 to 8 the design's."
 AFTER, the requests MANAGE and RENDER sent and the LIVE windows."
   (let* ((kind (first step))
          (hidden (mapcar #'second (calls-named :hide render)))
-         (windows-held (mapcar #'rest (observation-leaves after))))
+         (windows-held (mapcar #'rest (observation-leaves after)))
+         (proposed (mapcar #'second (calls-named :propose-dimensions manage)))
+         (pinned-cell (observation-pinned-cell after)))
     (loop for (event happened)
             in `((:orphan-steps ,(observation-orphans after))
                  (:orphans-attached ,(and (eq :attach-orphans kind)
@@ -2507,14 +2712,74 @@ AFTER, the requests MANAGE and RENDER sent and the LIVE windows."
                   ,(some (lambda (window)
                            (and (not (member window (observation-mentioned after)))
                                 (member (window-proxy window) hidden)))
-                         live)))
+                         live))
+                 ;; the pinned context, and what a step did with it (SL-029)
+                 (:pins ,(set-difference (observation-pinned-windows after)
+                                         (observation-pinned-windows before)))
+                 (:unpins ,(set-difference (observation-pinned-windows before)
+                                           (observation-pinned-windows after)))
+                 ;; a cell floating a window it tiled before
+                 (:floats
+                  ,(loop for (cell . held) in (observation-memberships after)
+                         for tiled-before = (rest (assoc cell (observation-leaves before)))
+                         for tiled-after = (rest (assoc cell (observation-leaves after)))
+                         thereis (find-if (lambda (window)
+                                            (and (member window tiled-before)
+                                                 (not (member window tiled-after))))
+                                          held)))
+                 ;; a pin that tiles in the presented cell too, and was sized once
+                 (:both-placements
+                  ,(loop for window in (observation-pinned-windows after)
+                         when (and (member window
+                                           (rest (assoc (observation-presented-cell after)
+                                                        (observation-leaves after))))
+                                   (= 1 (count (window-proxy window) proposed)))
+                           return window))
+                 (:pin-keyboard ,(and (observation-keyboard-window after)
+                                      (eq (observation-keyboard-cell after) pinned-cell)))
+                 ;; the keyboard lost while a live window exists (the switch to
+                 ;; an empty context)
+                 (:no-owned-focus
+                  ,(and live
+                        (observation-keyboard-window before)
+                        (null (observation-keyboard-window after))))
+                 (:maximised-tile-with-pin
+                  ,(loop for tail on (observation-tiers after)
+                         for view = (first tail)
+                         thereis (and (eq :tiled (tier-view-layer view))
+                                      (some (lambda (zoom)
+                                              (eq :maximized (cdr zoom)))
+                                            (tier-view-zooms view))
+                                      (some (lambda (higher)
+                                              (and (eq (tier-view-cell higher)
+                                                       pinned-cell)
+                                                   (eq :floating
+                                                       (tier-view-layer higher))
+                                                   (tier-view-visible higher)))
+                                            (rest tail)))))
+                 (:maximised-float
+                  ,(some (lambda (view)
+                           (and (eq :floating (tier-view-layer view))
+                                (some (lambda (zoom) (eq :maximized (cdr zoom)))
+                                      (tier-view-zooms view))))
+                         (observation-tiers after)))
+                 ;; a command that named the pinned context and refused
+                 (:pinned-refused
+                  ,(some (lambda (request)
+                           (and (eq :warning (first request))
+                                (let ((text (second request)))
+                                  (or (search "only in the pinned context" text)
+                                      (search "outside the sequence" text)))))
+                         manage)))
           when happened collect event)))
 
 (defparameter *required-context-events*
   '(:orphan-steps :orphans-attached :removals-orphaning :shared-window :switches
     :blank-current :collections :named-empty-kept :hidden-history
     :detaches-with-history :two-names :refused-names :destroys :shows
-    :hides-outside-plan)
+    :hides-outside-plan
+    :pins :unpins :floats :both-placements :pin-keyboard :no-owned-focus
+    :maximised-tile-with-pin :maximised-float :pinned-refused)
   "The events every invariant's property run must reach, at least once.")
 
 ;;; The run
@@ -2536,7 +2801,7 @@ and the events the steps reached."
           (multiple-value-bind (manage render) (take-world-step world step)
             (push step taken)
             (let* ((after (observe-contexts wm))
-                   (defect (first-defect after world step manage render)))
+                   (defect (first-defect before after world step manage render)))
               (when defect
                 (return (values (list defect (reverse taken)) events)))
               (setf events (append (step-events before after step manage render
@@ -2547,19 +2812,21 @@ and the events the steps reached."
   "Run *PROPERTY-TRIALS* random runs. Two values: NIL, or (TRIAL DEFECT) for the
 first run that broke an invariant, and a hash table of how many steps reached
 each event."
-  (let ((totals (make-hash-table)))
-    (with-zero-style
-      (with-test-root ((test-keymap))
-        (with-fixed-random-state
-          (let ((generate (gen-context-run)))
-            (loop repeat *property-trials*
-                  for trial = (funcall generate)
-                  do (multiple-value-bind (defect events) (run-world trial)
-                       (when defect
-                         (return-from run-context-trials
-                           (values (list trial defect) totals)))
-                       (dolist (event events)
-                         (incf (gethash event totals 0)))))))))
+  (let ((totals (make-hash-table))
+        ;; a style that casts no float shadow: a float's shadow would need a
+        ;; buffer the in-memory WM has no compositor to make
+        (*style* (test-style)))
+    (with-test-root ((test-keymap))
+      (with-fixed-random-state
+        (let ((generate (gen-context-run)))
+          (loop repeat *property-trials*
+                for trial = (funcall generate)
+                do (multiple-value-bind (defect events) (run-world trial)
+                     (when defect
+                       (return-from run-context-trials
+                         (values (list trial defect) totals)))
+                     (dolist (event events)
+                       (incf (gethash event totals 0))))))))
     (values nil totals)))
 
 (test the-context-invariants-hold-after-every-step
@@ -2570,6 +2837,15 @@ each event."
 
 ;;; The checkers on hand-built observations: each rejects a bad one
 
+(defun a-tier-observation (&key (cell :cell1) (layer :tiled)
+                               (held '(:a)) (covered '()) (visible '(:a))
+                               (zooms '()) fullscreen)
+  "A TIER-VIEW built by hand, for the tests of the invariants that read the
+display: its CELL and LAYER, the windows it HELD and a higher tier's COVERED,
+the ones its plan drew (VISIBLE), its ZOOMS and its FULLSCREEN subject."
+  (make-tier-view :cell cell :layer layer :held held :covered covered
+                  :visible visible :zooms zooms :fullscreen fullscreen))
+
 (defun context-observation (&rest overrides)
   "An observation of two contexts, the first current and holding a, the last
 blank, that satisfies every invariant, with OVERRIDES in place of its slots."
@@ -2579,17 +2855,32 @@ blank, that satisfies every invariant, with OVERRIDES in place of its slots."
                        :names '(nil nil) :ids '(1 2) :occupied '(:c1)
                        :cells '(:cell1 :cell2)
                        :leaves '((:cell1 :a) (:cell2))
+                       :memberships '((:cell1 :a) (:cell2))
                        :histories (list (list (occurrence :cell1 :a)))
-                       :orphans '() :mentioned '(:a) :visible '(:a)))))
+                       :orphans '() :mentioned '(:a) :visible '(:a)
+                       :tiers (list (a-tier-observation))
+                       :keyboard-window :a :keyboard-cell :cell1
+                       :pinned-context :pinned :pinned-cell :pinned-cell
+                       :pinned-windows '() :pinned-tree '()))))
 
 (test the-checkers-accept-a-good-observation
-  (let ((good (context-observation)))
+  (let ((good (context-observation))
+        (a (make-window :pa :na)))
     (is (null (orphan-defect good '(:a) '(:open))))
     (is (null (duplicate-leaf-defect good)))
     (is (null (current-defect good)))
     (is (null (sequence-defect good)))
     (is (null (history-defect good)))
-    (is (null (identity-defect good)))))
+    (is (null (identity-defect good)))
+    (is (null (proposal-defect '((:propose-dimensions :pa 10 10)))))
+    (is (null (show-defect (context-observation
+                            :tiers (list (a-tier-observation :held (list a)
+                                                             :visible (list a))))
+                           (list a) '((:show :pa)))))
+    (is (null (zoom-defect good good '(:open))))
+    (is (null (keyboard-defect good)))
+    (is (null (pinned-sequence-defect good)))
+    (is (null (pinned-tree-defect good)))))
 
 (test invariant-1-sees-a-window-in-no-cell-and-an-orphan-left-by-attach-orphans
   (is (orphan-defect (context-observation) '(:a :b) '(:open)))
@@ -2643,6 +2934,85 @@ blank, that satisfies every invariant, with OVERRIDES in place of its slots."
   (is (harness-defect '((:error "boom"))))
   (is (harness-defect '((:warning "orrery: #<FUNCTION> failed: nope"))))
   (is (null (harness-defect '((:warning "orrery: a refusal") (:show :p))))))
+
+(test invariant-9-sees-a-window-proposed-dimensions-twice
+  (is (null (proposal-defect '((:propose-dimensions :pa 10 10)
+                               (:propose-dimensions :pb 10 10)))))
+  (is (proposal-defect '((:propose-dimensions :pa 10 10)
+                         (:propose-dimensions :pa 20 20)))))
+
+(defun window-observation (window &rest overrides)
+  "CONTEXT-OBSERVATION drawing WINDOW in the tiles tier of :CELL1, which the
+keyboard is on, for the invariants that compare a request's proxy."
+  (apply #'context-observation
+         (append overrides
+                 (list :tiers (list (a-tier-observation :held (list window)
+                                                        :visible (list window)))
+                       :keyboard-window window))))
+
+(test invariant-10-sees-a-window-two-tiers-draw-and-one-neither-drawn-nor-hidden
+  (let* ((a (make-window :pa :na))
+         (good (window-observation a))
+         (twice (window-observation a :tiers (list (a-tier-observation :held (list a) :visible (list a))
+                                                   (a-tier-observation :cell :cell2
+                                                                       :layer :floating
+                                                                       :held (list a)
+                                                                       :visible (list a))))))
+    (is (null (show-defect good (list a) '((:show :pa)))))
+    (is (null (show-defect good (list a) '((:hide :pa)))))
+    (is (show-defect twice (list a) '((:show :pa))))
+    (is (show-defect (context-observation :tiers '()) (list a) '()))
+    (is (null (show-defect (context-observation :tiers '()) (list a)
+                           '((:hide :pa)))))))
+
+(test invariant-11-sees-a-window-no-zoom-hides-and-a-maximise-that-hides-a-tile
+  (flet ((floats (&key held visible zooms fullscreen)
+           (a-tier-observation :layer :floating :held held :visible visible
+                               :zooms zooms :fullscreen fullscreen)))
+    ;; a float no tier's zoom hides
+    (is (undrawn-defect (context-observation
+                         :tiers (list (floats :held '(:a :b))))))
+    ;; a maximised float hides the rest of its layer
+    (is (null (undrawn-defect (context-observation
+                               :tiers (list (floats :held '(:a :b) :visible '(:a)
+                                                    :zooms '((:a . :maximized))))))))
+    ;; fullscreen hides the rest of its cell, floats included
+    (is (null (undrawn-defect (context-observation
+                               :tiers (list (a-tier-observation :held '(:a)
+                                                                :visible '(:a))
+                                            (floats :held '(:b) :visible '()
+                                                    :fullscreen :a))))))
+    ;; a maximised tile hides no float
+    (is (undrawn-defect (context-observation
+                         :tiers (list (a-tier-observation :held '(:a) :visible '(:a)
+                                                          :zooms '((:a . :maximized)))
+                                      (floats :held '(:b) :visible '())))))
+    ;; the transition: a maximise that maximised a float left a tile undrawn
+    (let ((before (context-observation
+                   :tiers (list (a-tier-observation :held '(:a) :visible '(:a))
+                                (floats :held '(:b) :visible '(:b)))))
+          (after (context-observation
+                  :tiers (list (a-tier-observation :held '(:a) :visible '())
+                               (floats :held '(:b) :visible '(:b)
+                                       :zooms '((:b . :maximized)))))))
+      (is (tile-lost-defect before after '(:maximise)))
+      (is (null (tile-lost-defect before after '(:open))))
+      (is (zoom-defect before after '(:maximise))))))
+
+(test invariant-12-sees-the-keyboard-on-a-window-its-tiers-do-not-draw
+  (is (null (keyboard-defect (context-observation))))
+  (is (keyboard-defect (context-observation :keyboard-window :b)))
+  (is (keyboard-defect (context-observation :keyboard-cell :cell2)))
+  (is (null (keyboard-defect (context-observation :keyboard-window nil)))))
+
+(test invariant-13-sees-the-pinned-context-in-the-sequence
+  (is (null (pinned-sequence-defect (context-observation))))
+  (is (pinned-sequence-defect (context-observation :pinned-context :c1)))
+  (is (pinned-sequence-defect (context-observation :pinned-cell :cell1))))
+
+(test invariant-14-sees-a-window-in-the-pinned-cells-tree
+  (is (null (pinned-tree-defect (context-observation))))
+  (is (pinned-tree-defect (context-observation :pinned-tree '(:a)))))
 
 ;;; The camera follows the recent tile (SL-020)
 

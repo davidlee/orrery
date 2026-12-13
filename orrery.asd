@@ -192,7 +192,7 @@
                (:file "cold-cache" :depends-on ("headless"))
                (:file "workspaces-headless" :depends-on ("headless"))
                (:file "chrome-headless" :depends-on ("headless" "fixtures/pointer"))
-               (:file "context-headless" :depends-on ("headless"))
+               (:file "context-headless" :depends-on ("headless" "fixtures/pointer"))
                (:file "modes-headless" :depends-on ("headless"))
                (:file "session-script" :depends-on ("headless" "fixtures/restart"))
                (:file "control-headless" :depends-on ("headless"))

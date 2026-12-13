@@ -296,6 +296,26 @@ way the base remembers a, not the pin, before the pin takes the keyboard."
     (:floating (pin-next-wm :floating (list (list 'p *float-box*))))
     (:absent (pin-next-wm))))
 
+(defun pin-window (wm seat window)
+  "Pin WINDOW as the user's prototype `pin' does, which no test may read
+(STD-001): float it first in the context that shows it when it is a tile there,
+then move it into WM's pinned context. Answers what MOVE-TO-CONTEXT did; NIL
+when no shown cell holds WINDOW."
+  (let ((cell (and window (showing-cell window wm))))
+    (when cell
+      (let ((source (cell-context wm cell)))
+        (when (tree-child (cell-tree cell) window)
+          (toggle-floating-in-context wm seat (list window) source))
+        (move-to-context wm seat window (pinned-context wm) source)))))
+
+(defun unpin-window (wm seat window)
+  "Unpin WINDOW as the user's prototype `unpin' does, which no test may read
+(STD-001): move it out of WM's pinned context into the current one, carrying its
+occurrence, its marks and its layer. Answers what MOVE-TO-CONTEXT did; NIL when
+WINDOW is NIL or a refusal changed nothing."
+  (when window
+    (move-to-context wm seat window (current-context wm) (pinned-context wm))))
+
 ;;; A window a higher tier holds is passed over: the base never takes the
 ;;; keyboard to it, for that would hand it to the pin (EX-3).
 
