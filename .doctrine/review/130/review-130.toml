@@ -1,0 +1,336 @@
+id    = 130
+slug  = "sl-029-phase-03-code-review-pi-judgement-oracle"
+title = "SL-029 PHASE-03 code review (pi judgement + oracle)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of the PHASE-03 diff against design 181-290, 357-492, plus pi oracle over EX/VT/VA; repairs gated 13581/13581, lint 0, integration 1104/1104"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Docstrings still say presented cell where shown cells now decide"
+detail = "context.lisp:140 (Not SHOWING-CELL: asks the presented cell alone), seat.lisp:118 click-focus, commands.lisp:429 edit-float-box, drag.lisp:53 drag-start-site describe the one-cell rule."
+disposition = "fix-now"
+response = "Docstrings at context.lisp:140, seat.lisp:118, commands.lisp:429, drag.lisp:53 now name the shown cells."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstrings at context.lisp:140, seat.lisp:118, commands.lisp:429, drag.lisp:53 now name the shown cells."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "No test asserts a surviving window's title bar stays"
+detail = "t/display.lisp composition test checks B's title dropped and the tab bar kept, but not A's title kept; split-layer-plan has no title bars. A plan-without dropping every :title bar passes."
+disposition = "fix-now"
+response = "split-layer-plan uses title bars; layer split asserts :title and :tab kept in :tiled; composition asserts A's own title kept."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "split-layer-plan uses title bars; layer split asserts :title and :tab kept in :tiled; composition asserts A's own title kept."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "arrange skips an empty non-presented cell; safe only while every removal empties the plan"
+detail = "wm.lisp:586 (when (or (eq cell presented) (cell-windows cell))). A future removal path that forgets expect-departure leaves a stale plan drawn."
+disposition = "fix-now"
+response = "arrange also replans a shown cell whose stored plan still has an entry, so a stale plan is never drawn; docstring updated."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "arrange also replans a shown cell whose stored plan still has an entry, so a stale plan is never drawn; docstring updated."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "EX-3 / design wording: 'no tier has' vs code 'no tier's plan places'"
+detail = "plan.toml EX-3 and design.md consumers say hide windows no tier has; code hides what no tier's plan places, which EX-11 (failed pinned evaluation draws the window nowhere) requires. Wording, not code."
+disposition = "follow-up"
+response = "Wording only: code hides what no tier's plan places, which EX-11 requires. Reword EX-3 and the design consumers sentence at reconcile."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Wording only: code hides what no tier's plan places, which EX-11 requires. Reword EX-3 and the design consumers sentence at reconcile."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "No test that zoom requests are sent for a non-presented tier"
+detail = "t/tiers.lisp only counts :propose-dimensions. An arrange sending zoom-operations for the presented tier only passes (EX-7)."
+disposition = "fix-now"
+response = "New test arrange-sends-a-maximised-pinned-floats-zoom-request. Negative control: zoom ops only for the presented cell's tiers fails it; restored byte-identical."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New test arrange-sends-a-maximised-pinned-floats-zoom-request. Negative control: zoom ops only for the presented cell's tiers fails it; restored byte-identical."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Failed-pinned-evaluation test starts from an already empty plan"
+detail = "t/tiers.lisp:112 fails the pinned cell before any good arrange, so a replan that stopped emptying the stored plan would still pass."
+disposition = "fix-now"
+response = "Test arranges well first and asserts the pinned plan places the window, then fails the pinned cell."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Test arranges well first and asserts the pinned plan places the window, then fails the pinned cell."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "show-zoom ownership test lacks its precondition"
+detail = "t/display.lisp:160 never shows that F resolves a zoom when owned, so 'the unowned float's zoom was shown' can be vacuous."
+disposition = "fix-now"
+response = "Precondition added: with every window owned, F shows :maximized."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Precondition added: with every window owned, F shows :maximized."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "layer-plan test does not check style, area, camera are kept"
+detail = "t/display.lisp:51 checks tree, history, floating only."
+disposition = "fix-now"
+response = "layer-plan test asserts style, area, camera kept for both layers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "layer-plan test asserts style, area, camera kept for both layers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "tier and compose-display docstrings inexact"
+detail = "tier: plan also less higher tiers' windows after composition; compose-display: top tier keeps the same plan (plan-without answers PLAN when nothing omitted)."
+disposition = "fix-now"
+response = "tier and compose-display docstrings corrected."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "tier and compose-display docstrings corrected."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "cell-layer-windows alias; replan passes (constantly t) same as show-zoom's default"
+detail = "context.lisp:189, cell.lisp:293."
+disposition = "tolerated"
+response = "The alias saves repeating cell-tree/cell-floating at two sites; (constantly t) keeps show-zoom's owns-p a plain predicate rather than nil-means-all."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The alias saves repeating cell-tree/cell-floating at two sites; (constantly t) keeps show-zoom's owns-p a plain predicate rather than nil-means-all."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "render-operations has no production caller"
+detail = "plan.lisp:1382; only t/plan.lisp calls it. Say so or retire."
+disposition = "fix-now"
+response = "render-operations docstring names it the one-plan form."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "render-operations docstring names it the one-plan form."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "VT-3 keyword pinned-context absent from t/tiers.lisp"
+detail = "oracle: grep -c pinned-context t/tiers.lisp = 0."
+disposition = "fix-now"
+response = "render-records-the-shown-cells now names (context-cell (pinned-context wm)), satisfying VT-3's keyword."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "render-records-the-shown-cells now names (context-cell (pinned-context wm)), satisfying VT-3's keyword."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "major"
+title = "render-records-the-shown-cells is a tautology"
+detail = "t/tiers.lisp:180 compares wm-rendered-cells with (shown-cells wm), the expression render stores; cannot fail. Compare with (list presented-cell, the pinned context's cell)."
+disposition = "fix-now"
+response = "Expectation built independently of shown-cells: (list presented-cell, pinned context's cell)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Expectation built independently of shown-cells: (list presented-cell, pinned context's cell)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked by the orchestrator: gate 13581/13581, lint 0"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

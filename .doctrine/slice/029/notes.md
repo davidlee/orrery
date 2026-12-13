@@ -170,6 +170,12 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-02 · `rename-context` refuses a context outside the sequence; `name-context` keeps `check-context-member` · design says the pinned context has no name, and its table keeps every op but four on `check-context-member` · decided
 - PHASE-02 · restore builds a fresh pinned context (`build-restore`), not the constructed one · design: "by restore when the saved file has none"; ids from the advanced minter · decided
 - PHASE-02 · RV-129 F-2, F-6, F-7, F-9 tolerated; F-3 → PHASE-08, F-12 → PHASE-09 · see RV-129 responses · decided
+- PHASE-03 · `show-zoom` takes OWNS-P and `replan :owned` passes its cell's held windows (the "no tier of its cell holds" half of PHASE-12/EX-1) · the objective says "`show-zoom` told the windows its cell's tiers own"; the higher-tier half and client informing stay PHASE-12's · decided
+- PHASE-03 · `arrange` replans a shown non-presented cell only when it holds a window or its stored plan has an entry · an existing test expects one evaluation warning per pass; replanning the empty pinned cell would warn twice (rewriting it is outside EX-14's class) · decided
+- PHASE-03 · render hides a live window no tier's plan PLACES (EX-3/design say "has") · EX-11's failed-pinned-evaluation case requires it; RV-130 F-4 → reword at reconcile · deferred
+- PHASE-03 · `two-zoom-plan` fixture gained `:shown-p` so the ownership test feeds a rule plan · fixture only · decided
+- PHASE-03 · RV-130 F-10 tolerated · see RV-130 response · decided
+- PHASE-03 · float shadows above a maximised tile not restored here · plan.toml puts per-tier shadows in PHASE-04 (EX-4, EN-3 needs PHASE-12/EX-1); PHASE-14's note naming PHASE-03 was a slip · decided
 
 ## Phase notes
 
@@ -292,3 +298,43 @@ One line per envelope decision: phase · what · why · tier
   all EX/VT/VA pass (EX-12/VA-1/VA-4 needed these notes). RV-129: F-1, F-4,
   F-5, F-8, F-10, F-11 fixed; F-2, F-6, F-7, F-9 tolerated; F-3, F-12
   follow-up.
+
+### PHASE-03 (source `ba2ebd86`)
+
+- `src/model/display.lisp`: `tier` (cell EQ-only, layer, plan, windows),
+  `plan-without` (entries and bars by subject; PLAN itself when nothing
+  omitted), `layer-plan` (tiled: tiles, containers, every bar; floating:
+  floats only; zooms per layer), `compose-display` (each tier less the
+  higher tiers' WINDOWS), `display-render-operations` (shares
+  `plans-render-operations` with `render-operations`, now the one-plan form).
+- WM (`src/wm/context.lisp`): `cell-layers` (the one place a cell's tiers are
+  decided), `cell-layer-windows` (over model `layer-windows`), `cell-tiers`,
+  `held-windows` (reads no plan; read by composition, `arrange`'s `:owned`,
+  `showing-cell`), `shown-cells` (current cell, then pinned), `wm-tiers`
+  (composed when read; VA-3: no slot, no setf). `arrange` replans the shown
+  cells then sends sizes and zoom operations per tier; `render` sends the
+  display's render operations and records `wm-rendered-cells`; chrome and
+  the raise list still read the presented cell's plan (PHASE-04).
+  `drag-start-site`: current cell `member` of `wm-rendered-cells`.
+- For PHASE-04: every bar sits in the tiles tier, safe because a float
+  publishes no bar; a tiled tier's plan still names its cell's floating
+  input, so per-tier chrome must not read `plan-floating` /
+  `active-occurrence` on it. Shadows per tier are PHASE-04/EX-4.
+- Changed existing tests (EX-14, VA-5), each only to read
+  `wm-rendered-cells`: `t/cell.lisp`
+  `render-records-the-cell-it-drew-even-with-an-empty-plan`; `t/context.lisp`
+  `a-context-switch-leaves-the-rendered-cell-until-render-draws-the-new-one`
+  (`eq` on the old accessor → `first`/`member` of the list). No other existing
+  test changed. Fixtures: `split-layer-plan`, `two-zoom-plan` in
+  `t/fixtures/plans.lisp`; `make-pinned-wm` and friends reused.
+- EX-12/VA-1: `~/.config/orrery/extend.lisp` and `commands.lisp` load into a
+  fresh image built from this tree (`CL_SOURCE_REGISTRY` = the workspace;
+  `bare-plan-inputs` bound), checksum unchanged. Note: without that variable,
+  `nix develop -c sbcl` resolves the main copy's `orrery`.
+- Negative controls, restored byte-identical: `compose-display` omitting
+  nothing fails 5 tests (9 checks); zoom operations sent only for the
+  presented cell's tiers fails `arrange-sends-a-maximised-pinned-floats-zoom-request`.
+- Gate 13581/13581, lint 0; integration 1104/1104. VT-1..VT-4 PASS (PHASE-12
+  VT-1 also reads PASS now: its keywords exist; its behaviour is still
+  PHASE-12's). pi oracle: all pass after repair. RV-130: F-1..F-3, F-5..F-9,
+  F-11..F-13 fixed; F-4 follow-up (reconcile wording); F-10 tolerated.
