@@ -236,3 +236,35 @@ and the user's own assent was recorded for each act, never Codex's.
   2026-12-13: "yeah wait on my codex review"; "send an urgent notification
   when it's time"). `orchestration.md` § Checkpoint.
 - IMP-058 status `started`; IDE-028 (lifetime) and IMP-093 (forest) follow.
+
+## Implementation run
+
+Seat: `/super-orchestrator`, started 2026-12-13. Operating sketch:
+`orchestration.md`. Workspace `.worktrees/sl-031` (jj workspace `sl-031`);
+every doctrine verb `-p .`.
+
+- **Host gate** (authoritative): `nix develop -c just gate` from the workspace
+  root. Baseline on base merge (SL-029 `ed372442` + main `2bc2b573`): unit
+  14494/14494, lint 0. `nix develop -c just integration` 1112/1112;
+  `nix develop -c just perturb` all pass.
+- **pi forms** (probed with cwd = workspace): `read` and `implement` both have
+  just, sbcl, shellcheck, jj, git (guarded), rg, orrery-run, foot, river; no
+  nix; network on. `read` is read-only, `implement` writes the tree. In the
+  `implement` form `just test` gives 14494/14494 and `just lint` 0 warnings:
+  no sandbox-only failures. The jail keeps its own `~/.cache/common-lisp`;
+  still, do not overlap a host gate and a pi compile.
+- **Env**: `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset (spawns run in the
+  background; the parent is woken by a notification);
+  `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset (capsule-workers allowed).
+  Session in auto mode.
+- **Other writers**: SL-029 audit/reconcile in `.worktrees/sl-029` (no new
+  commits past `ed372442` at start). Main checkout may be edited by the user.
+  Commit by explicit path only.
+- **Operator inputs**: none needed.
+- **Standing rulings**: `handover.md` § Standing user rulings (stamping pair
+  in PHASE-02; Codex checkpoint after charter B, urgent notification, wait).
+
+## Autonomy log
+
+One line per envelope decision: phase · what · why · tier
+(decided / deferred / escalated).
