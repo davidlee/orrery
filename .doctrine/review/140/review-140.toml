@@ -8,9 +8,76 @@ title = "SL-031 plan review: commitments"
 facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
 raiser    = "commitments"
 responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Reviewed the six-phase plan at 1f55c0ad against the locked design and the 154 commitment rows, 38 proof rows, and RV-136. Mechanically checked all quotes in their named sections, all seven section fingerprints, and criterion/proof references. Inspected implicit behavioural obligations, timing, deferrals, proof reach, and verdicts. The PHASE-02 interim is the sole exit without a commitment mapping and has a separate sequencing finding. C-153 is explicitly deferred to reconcile. Pi's commitment reconnaissance stopped at its context ceiling (judgement, $0.029604), then timed out on continuation; the primary reviewer completed the checks directly.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-031"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "The recorded pre-plan recheck was moved behind five implementation phases"
+detail = "C-151 and C-154 quote design.md:835-838 and :875-877 requiring a recheck against landed SL-029 code and its PHASE-04 hand-back before /plan. Both claim PHASE-06/EN-2 satisfies the timing and mark it proportionate, but plan.md:60-82 expressly starts PHASE-01 through PHASE-05 while SL-029 is in flight. The slice scope and the user sequencing recorded in IMP-058 also place implementation after SL-029. Distinguish the review of the fork and hand-back already possible from the pending landed-code check. Resolve the changed placement against the locked design and recorded sequence before treating PHASE-06/EN-2 as satisfaction."
+disposition = "fix-now"
+response = "Integrated. The user ruled on 2026-12-13 (replies 'yes, go ahead' and 'and yes') to plan against SL-029's committed tip and build PHASE-01..05 before SL-029 lands; recorded in notes § Open, IMP-058 § Sequencing, and as realisation variances on C-151/C-154. The re-check is split: fork and PHASE-04 hand-back at plan time; landed code at PHASE-06/EN-1, EN-2. SL-029 has since landed PHASE-07 and the outline correction (c55057fa); the four dispositions were recorded against caa2fae8 in plan.md § Notes, and the workspace was rebased onto it. PHASE-06/EN-2 re-confirms them on the final rebase."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated. The user ruled on 2026-12-13 (replies 'yes, go ahead' and 'and yes') to plan against SL-029's committed tip and build PHASE-01..05 before SL-029 lands; recorded in notes § Open, IMP-058 § Sequencing, and as realisation variances on C-151/C-154. The re-check is split: fork and PHASE-04 hand-back at plan time; landed code at PHASE-06/EN-1, EN-2. SL-029 has since landed PHASE-07 and the outline correction (c55057fa); the four dispositions were recorded against caa2fae8 in plan.md § Notes, and the workspace was rebased onto it. PHASE-06/EN-2 re-confirms them on the final rebase."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "The proof table gives symbol mentions credit for API and behaviour checks"
+detail = "PHASE-01/VT-1 is credited for all of EX-5 in commitment-ledger.toml:2204-2206, but its t/tree.lisp keywords do not prove the two exports or the lineage docstring. PHASE-03/VT-4 is the sole proof of EX-2 (ledger :2256-2258) and only looks for (defun item-after-edit, same-item-p and item-in-tree anywhere in selection.lisp; it passes if edit-through-selection bypasses kept-run or item-after-edit. PHASE-02/VA-3 is the sole proof of EX-5, but it records a generic just gate run without identifying a test that distinguishes the new outlined-container resolver path. Align the proof rows with targeted behavioural tests or an explicit source inspection for the structural parts, and mark the unsupported verdicts weak until then."
+disposition = "fix-now"
+response = "Integrated. PHASE-01/VA-3 inspects the exports and lineage's docstring (EX-5). PHASE-03/VA-4 reads the routing of edit-through-selection, kept-run and unwrap-selection, and VT-1's ancestor-collapse test exercises the single-item path (EX-2). PHASE-02/VT-1 now names outlined-container for a selected window vs container (EX-5) and the resolver anchor-vs-focus case (EX-3). Proof rows updated; no exit criterion is proved by a source keyword floor alone; C-101 remains weak (standards conformance, audit-checked)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated. PHASE-01/VA-3 inspects the exports and lineage's docstring (EX-5). PHASE-03/VA-4 reads the routing of edit-through-selection, kept-run and unwrap-selection, and VT-1's ancestor-collapse test exercises the single-item path (EX-2). PHASE-02/VT-1 now names outlined-container for a selected window vs container (EX-5) and the resolver anchor-vs-focus case (EX-3). Proof rows updated; no exit criterion is proved by a source keyword floor alone; C-101 remains weak (standards conformance, audit-checked)."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "The no-token property does not require a move that retains the wrapper"
+detail = "C-144 quotes design.md:806-809: some generated run moves must land under another rule and keep the gathered container. PHASE-05/EX-7 requires run moves to be included and checks result IDs, but EX-5 has no retained-wrapper count. A run can exercise successful moves that all dissolve their wrapper via settle-run (direction.lisp:331-341), so this property may stay green when its retained-token path is never executed. PHASE-04/EX-8 supplies a separate fixed counterexample, but cannot prove the generated coverage claimed for C-144. Require a witnessed retained-wrapper run move in the property and check its unstamped result."
+disposition = "fix-now"
+response = "Integrated. PHASE-05/EX-5 counts a run move that lands under another rule and keeps its gathered container; EX-7 checks those results in unstamped form. C-144 satisfied by PHASE-05/EX-5 and EX-7."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated. PHASE-05/EX-5 counts a run move that lands under another rule and keeps its gathered container; EX-7 checks those results in unstamped form. C-144 satisfied by PHASE-05/EX-5 and EX-7."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
