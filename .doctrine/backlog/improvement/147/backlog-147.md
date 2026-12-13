@@ -213,3 +213,26 @@ scale the crop size and the rects would need scaling.
 
 Promotion candidates, beside those above: `width`/`height` on `windows`;
 boxes on `tree` and `contexts`.
+
+### Wallpaper behind composed previews (2026-12-13)
+
+The user tried the composed previews: no bars (likely not worth the cost),
+and no wallpaper, which matters: a context of a couple of floats looks very
+different without it.
+
+- `preview-boxes` serves the output's rect on every item (two reaches,
+  `laid-out-output` and `output-rect`); `rect-fields` builds the four rect
+  fields for the box, the window and the output.
+- `preview box` starts from noctalia's wallpaper (`noctalia msg
+  wallpaper-get`, about 20 ms), scaled to fill the output and cropped to the
+  box's place on it; plain dark without one. *Assumed:* noctalia's fill mode
+  is cover (scale to fill, centred).
+- Found by trying: `-gravity center` from the fill also moved the crop. A
+  context box spanning the width hid it (only 17 px off in y); a container on
+  the right failed. Gravity is now reset before the crop.
+
+**Verified** with the live boxes plus an output rect (the new query isn't
+evaluated yet): the demo context in 0.29 s, its right-hand accordion in
+0.15 s, wallpaper in the gaps, forms compile with no warnings, `shellcheck`
+clean. The new `rect-fields`, `box-items` and `preview-boxes` need evaluating
+in SLY.
