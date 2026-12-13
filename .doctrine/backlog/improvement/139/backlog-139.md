@@ -119,3 +119,5 @@ orrery (they need the config loaded in the live session).
 - Only two kinds exist. IDE-022's command palette would add a `command` kind;
   its stage two (arguments) would chain a second request.
 - No previews yet; see CHR-035.
+
+2026-12-13: at the user's direction, `Super+Shift+j` in the config now runs `pick-window-panel` instead of `pick-window` (the noctalia dmenu one).
