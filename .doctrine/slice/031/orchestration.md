@@ -299,6 +299,7 @@ One line per phase: commit, gate, oracle, review, repairs.
 
 - Checkpoint (charter C): `683cbb6f`; gate 14659/14659, lint 0; RV-148 F-3, RV-149 F-2/F-3 fixed per rulings; RV-151 F-2..F-6, F-9 fixed, F-1 deferred to audit (plan wording), F-7 forward note (done in PHASE-04), F-8 tolerated; RV-151 open for Codex verify.
 - PHASE-04: `7b2b62eb`; gate 14698/14698, lint 0; oracle all PASS; RV-152 F-1, F-4, F-5 fixed, F-2 aligned, F-3 tolerated, concluded; NC `release-run` without `tree-rename` → 2 red; VA-2 red recorded in notes.
+- PHASE-05: `ab9be712`; gate 14730/14730, lint 0; oracle all PASS; Opus review of the oracle (VA-1/VA-2 hold; F-1, F-2 major, fixed); RV-153 F-1..F-4, F-6, F-7, F-9..F-11 fixed, F-5/F-8 tolerated, concluded; NC rekey mutants (token check off) → `:survivor-lost` red; RV-148/RV-149 verified and concluded.
 
 ## Open (for the user)
 

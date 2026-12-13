@@ -1,0 +1,288 @@
+id    = 153
+slug  = "sl-031-phase-05-code-review-the-selection-contract-property"
+title = "SL-031 PHASE-05 code review: the selection-contract property"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "reviewer"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Opus oracle review (VA-1, VA-2) and pi review of the PHASE-05 diff; repairs verified by a fresh pi criteria oracle and reruns of the negative controls."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-031"
+phase = "PHASE-05"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Move oracle abstains on every non-root strict ancestor"
+detail = "Opus review. expected-move-outcome abstains on all strict ancestors of the anchor but the root. Mutant wrap-old-root-rekeyed-nil (the run's non-root parent renamed nil after a move) passes the property; params-drop-id caught only in 2 draws, via the root. A move only removes the run from an ancestor or adds to it, so an ancestor whose children-left without the run is >= 2, or >= 1 under an opaque rule, must survive whatever the move does (EX-3). Fix: abstain only on ancestors failing that bound."
+disposition = "fix-now"
+response = "survives-the-run-leaving-p: a strict non-root ancestor left with >= 2 children, or 1 under an opaque rule, once the run leaves, is expected to survive; the oracle abstains only on the rest. Probe: 3319 non-root ancestor survivals asserted over 1796 move draws, 234 abstentions. Gate green."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "survives-the-run-leaving-p: a strict non-root ancestor left with >= 2 children, or 1 under an opaque rule, once the run leaves, is expected to survive; the oracle abstains only on the rest. Probe: 3319 non-root ancestor survivals asserted over 1796 move draws, 234 abstentions. Gate green."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712; holds."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Occupant-of-place branch rests on one generated draw"
+detail = "Opus review. :anchor-replaced occurs once in 4800 draws on the fixed seed (1-5 times on seeds 1-5); the item-after-edit root-fallback and occupant off-by-one mutants are caught only through that draw. Fix: bias draws towards a one-child opaque container given a transparent rule, and require a minimum count."
+disposition = "fix-now"
+response = "Third root generator gen-lone-opaque-edit-root wraps one window in a lone tabbed/overlay; branches counted (plist) and each required >= 10. Counts on the fixed seed: anchor-kept 900, anchor-replaced 32, unwrap-parent-kept 354, root-wrap-collapse 57, group 261, retained-run-move 52."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Third root generator gen-lone-opaque-edit-root wraps one window in a lone tabbed/overlay; branches counted (plist) and each required >= 10. Counts on the fixed seed: anchor-kept 900, anchor-replaced 32, unwrap-parent-kept 354, root-wrap-collapse 57, group 261, retained-run-move 52."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712; holds."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A run kept through a move is not checked"
+detail = "Opus review. Move expectation is (:item anchor); mutant edit-run-drops-run (kept extent 0) passes. move-selection promises the run from anchor to far end. Fix: expect (:run run) for run moves."
+disposition = "fix-now"
+response = "A run move now expects (:run run); the real code passes it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A run move now expects (:run run); the real code passes it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712; holds."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "A failing property hides its defects"
+detail = "Opus review. FiveAM for-all reports only 'Falsifiable with ...'; the inner is message with the defect list is lost, so VA-1 needed a separate probe. Fix: record the first defect list outside for-all and report it in a closing is."
+disposition = "fix-now"
+response = "The first failing draw (edit, id-form, anchor and end described, defects) is recorded outside for-all and reported by a closing is. Under the rekey mutants it shows (:kept-item ...) (:survivor-lost 1) and no :token."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The first failing draw (edit, id-form, anchor and end described, defects) is recorded outside for-all and reported by a closing is. Under the rekey mutants it shows (:kept-item ...) (:survivor-lost 1) and no :token."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712; holds."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Unit suite over its time budget"
+detail = "Opus review. Unit run 6.2 s against a 5 s budget (5.8 s before the phase). Fix: trim draws or trials once the rare branch is biased."
+disposition = "tolerated"
+response = "Unit 5.8-6.1 s against the 5 s budget, the same range as before the phase (5.8 s at PHASE-04); draws per tree kept at 8 so the rare branch keeps its floor of 10. For the audit's slice-wide review."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Unit 5.8-6.1 s against the 5 s budget, the same range as before the phase (5.8 s at PHASE-04); draws per tree kept at 8 so the rare branch keeps its floor of 10. For the audit's slice-wide review."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Tolerance accepted: Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712. Reason in the response."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Oracle helpers mirror model code without saying why"
+detail = "Opus review. parent-items mirrors sibling-items, run-between mirrors selected-items' slicing, the group :unchanged test copies already-grouped-p. Independence from the code under test is the reason; say so in docstrings so no one DRYs the oracle into the code under test."
+disposition = "fix-now"
+response = "Docstrings of parent-items, run-between and the group no-op predicate (renamed grouping-changes-nothing-p, to avoid reading as the model's already-grouped-p) say they restate the model on purpose (VA-2)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstrings of parent-items, run-between and the group no-op predicate (renamed grouping-changes-nothing-p, to avoid reading as the model's already-grouped-p) say they restate the model on purpose (VA-2)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712; holds."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "Dead branches undocumented"
+detail = "Opus review. The move oracle's (:lost) cannot occur on normal input (design: named tests carry it); root-wrap-collapse-p's (zerop left) arm is dead (wrap-root refuses an old root without windows). Document or drop."
+disposition = "fix-now"
+response = "root-wrap-collapse-p's dead zerop arm dropped, docstring cites wrap-root's refusal; expected-move-outcome's docstring says (:lost) cannot occur on a normal input."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "root-wrap-collapse-p's dead zerop arm dropped, docstring cites wrap-root's refusal; expected-move-outcome's docstring says (:lost) cannot occur on a normal input."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712; holds."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "EX-6 tests cannot tell parent-anchored from anchor-anchored re-find"
+detail = "pi review. Mutants re-finding from the anchor instead of the parent pass both EX-6 tests: on these trees item-after-edit from tabbed also lands on w / overlay. The property catches the mutant elsewhere."
+disposition = "tolerated"
+response = "EX-6 fixes the two trees exactly (plan EX-6, design 797-804); on them the anchor-anchored and parent-anchored re-finds agree. The parent-anchoring is caught by the property (unwrap-selects-root mutant: :kept-item x20) and the EX-8 command test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "EX-6 fixes the two trees exactly (plan EX-6, design 797-804); on them the anchor-anchored and parent-anchored re-finds agree. The parent-anchoring is caught by the property (unwrap-selects-root mutant: :kept-item x20) and the EX-8 command test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Tolerance accepted: Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712. Reason in the response."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "EX-6 id assertions vacuous if the fixture were unstamped"
+detail = "pi review. t/selection.lisp ~1386, 1403, 1419: holder-id and the overlay id are not asserted non-nil, so nil = nil would pass. Fix: is-true on both before the edit."
+disposition = "fix-now"
+response = "is-true on the share-v id and the overlay id before the edit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "is-true on the share-v id and the overlay id before the edit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712; holds."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "EX-6 test 2 errors rather than fails on a nil outline"
+detail = "pi review. container-id on a nil outlined container signals TYPE-ERROR under a focus-keeping mutant. Fix: guard with (when (container-p outlined) ...)."
+disposition = "fix-now"
+response = "(is (container-p outlined)) then the id and windows assertions under (when (container-p outlined) ...)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "(is (container-p outlined)) then the id and windows assertions under (when (container-p outlined) ...)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712; holds."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "Most generated unwraps are root refusals"
+detail = "pi review. 198 of 253 generated unwrap steps in the id properties hit the root (refused); 55 succeed. Fix: draw the container among the non-root ones when there are any."
+disposition = "fix-now"
+response = "apply-edit's :unwrap draws among the non-root containers when there are any ((or (butlast containers) containers)); a window held by the root still reaches the refusal."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "apply-edit's :unwrap draws among the non-root containers when there are any ((or (butlast containers) containers)); a window held by the root still reaches the refusal."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement criteria oracle (run 833cbea3) over the repaired tree, and by the sub-orchestrator's reruns (gate 14730/14730, lint 0; rekey and root-fallback controls red, unmutated green) at ab9be712; holds."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

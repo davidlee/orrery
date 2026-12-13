@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a26fc4-a671-7040-a969-d0db7e2e40f3"
+recorded_at = "2026-12-13T14:18:08.369258062Z"
+kind = "friction"
+summary = "FiveAM for-all hides inner is messages; rt.sh truncates at 300 chars"
+detail = "SL-031 PHASE-05: a failing property reported only 'Falsifiable with <inputs>', so VA-1 controls needed a separate probe to see which defect fired. Fixed in the property by recording the first failure outside for-all; rt.sh's cut -c1-300 still truncates multi-line reasons."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
