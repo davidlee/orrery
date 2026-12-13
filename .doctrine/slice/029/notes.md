@@ -132,6 +132,12 @@ window changes tiers, and chrome under fullscreen against a real river.
   change without making it: fixed by the orchestrator). `judgement` review
   (RV-138, 8 findings; $0.06) and `read` oracle ($0.015) in parallel. Phase
   total about $0.35.
+- 2026-12-13 · PHASE-07 · Quotient: `implement` recon drafted the site table
+  ($0.05); red tests (ceiling, continued; $0.14; one wrong mark form), green
+  (ceiling, continued; $0.15; a nil-means-unfiltered `sibling-step` fallback and
+  out-of-spec bar changes: the first replaced, the second kept behind one
+  predicate after RV-139). `judgement` review (RV-139, 12 findings; $0.06) and
+  `read` oracle ($0.02). Phase total about $0.42.
 
 ## Implementation run
 
@@ -231,6 +237,12 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-06 · swap liveness unchanged (no ownership filter): checkpoint 2 F-5 is a non-issue · the drag's plan is a fresh whole-cell plan and the stored plan is unfiltered (`replan`'s `:owned` filters zooms only), so `same-tiles-p` holds with a covered tile; T9 stays as a guard (RV-138 F-5) · decided
 - PHASE-06 · `strip-focus-window` picks the first owned window under the strip in TREE order (`item-windows`) · EX-5 says "the first window under the strip"; history order was the alternative · decided
 - PHASE-06 · RV-138 F-2, F-5..F-7 tolerated; `write-float-box` reading its cell's inputs is unobservable (area and style are WM-wide), EX-4 met by inspection · see RV-138 responses · decided
+- PHASE-07 · `focused-cell` answers `presented-cell` when there is no seat · `keyboard-focus` answers NIL NIL without a seat; existing seatless `set-rule`/`cycle-rule`/`close-window` tests edit the presented cell · decided
+- PHASE-07 · `edit-target-container` chooses its cell by TARGET (`:selection` focused, `:root` presented, a window `showing-cell`) · the design's table puts `set-rule :root` in row 3 and a window in row 2; one function served both · decided
+- PHASE-07 · `split` and `carry-items`' source read `focused-cell` (the focus's cell), not `showing-cell` · both act on the focus, row 1; identical for a base focus · decided
+- PHASE-07 · `folded-container-rects`/`folded-answer` changed (outside the spec's list): a container's bar stands for its active window when that window has no entry, so a tab group whose active tab is covered stays a directional candidate · RV-134 F-8 asks the resolver to carry window and container for "a strip/bar whose active child may be covered"; design § A covered window: a group may open on a covered first tab · decided
+- PHASE-07 · `sibling-step` passes over any sibling holding no owned window (an empty container too) and wraps, as `tree-sibling` does · EX-3 "pass over"; pi's version kept a nil-means-unfiltered fallback, replaced by a default OWNED of every tree window · decided
+- PHASE-07 · RV-139 F-7, F-9 tolerated (sibling-step passes over an empty container sibling, reachable only before `normalise`; it reuses `strip-focus-window` and then skips a covered answer) · see RV-139 responses · decided
 
 ## Phase notes
 
@@ -639,3 +651,70 @@ owned, else the first owned window under SUBJECT in tree order, else WINDOW
   t/fixtures/drags.lisp; strip helpers moved from t/seat.lisp to
   t/fixtures/chrome.lisp and t/fixtures/requests.lisp.
 - RV-138 done: F-1, F-3, F-8 fixed; F-4 aligned; F-2, F-5..F-7 tolerated.
+
+### PHASE-07 (source `8d92f61f`)
+
+The command audit (CHR-032, DEC-264). `focused-window` answers the first value
+of the current seat's `keyboard-focus`; `focused-cell` (new) its second, or
+`presented-cell` without a seat. Stepping passes over covered windows through
+`owned-windows`: `owned-plan (plan owned)` (display.lisp, new) is PLAN less the
+entries of windows not owned and the bars of containers holding no owned
+window; `neighbour-on` hit-tests it and resolves a folded answer by PHASE-06's
+`strip-focus-window`; `focus-in-layer-order` steps over `cell-layer-windows`
+(replacing its open-coded `layer-windows`, RV-131 F-21) less unowned windows
+(`owned-only`, display.lisp);
+`sibling-step` takes OWNED (default every window of the tree), resolves each
+sibling's window by `strip-focus-window`, and passes over a sibling holding no
+owned window. `bar-destination (plan bar)` (chrome.lisp, new), read by both
+`folded-container-rects` and `folded-answer`: a strip's `bar-window`, or another
+container bar's active window when that window has no entry of its own (a
+covered active tab), so directional focus can still enter the group. No pin-resize code change: `edit-float-box` already resolves
+`showing-cell`, and PHASE-06's `write-float-box` reads that cell's inputs.
+
+**Classification (CHR-032), as landed in src/commands/commands.lisp**, keyed by
+function (lines drift). Every
+`presented-cell`, `focused-cell` and `showing-cell` read; src/commands/queries.lisp
+reads only `focused-window`.
+
+| function (commands) | reads | acts on | why |
+|---|---|---|---|
+| `focused-window` (all) | `keyboard-focus`, first value | the focus | DEC-264: a pin with the keyboard is the focus |
+| `focused-cell` (all) | `keyboard-focus`, second value; `presented-cell` without a seat | the focus | the cell the keyboard is in |
+| `float-focused-p` (guards) | `showing-cell` of the focus | a window | its floating entry; a pin is a float, so selection commands do nothing on a pin |
+| `selected-run` (`group-span`, `move-to-*`/`carry-to-*`) | `focused-cell` | the selection | the selection belongs to the focus |
+| `selected-run-windows` (`close-window`, `group`, `detach-window`, `attach-to-*`, `toggle-floating`) | `focused-cell` | the selection | as above |
+| `edit-focused-window` (`swap-last`) | `showing-cell` | a window | unchanged |
+| `focus-in-layer-order` (`focus-next`, `focus-previous`) | `showing-cell` of the focus; steps over owned windows | a window | stays in the focus's layer; passes over covered windows (EX-3) |
+| `call-with-previous-window` (`swap-last`) | `showing-cell` | a window | unchanged |
+| `switch-occurrences` (switcher, `focus-last`) | `showing-cell` | a window | unchanged; PHASE-10's |
+| `focus-other-layer` | `showing-cell` | a window | unchanged; PHASE-10's |
+| `close-window` | `focused-cell` (root test and run) | the selection | with a pin focused it closes the pin alone (EX-2) |
+| `toggle-zoom` (`toggle-maximized`, `toggle-fullscreen`) | `showing-cell` | a window | reaches the pin through the new `focused-window` |
+| `change-selection` (`select-parent`/`-child`, `span-*`, `cancel-span`) | `focused-cell` | the selection | |
+| `focus-sibling` (`focus-next-sibling`, `focus-previous-sibling`) | `focused-cell`; history and siblings filtered by `owned-windows` | the selection | passes over covered windows (EX-3) |
+| `edit-through-seat-selection` (`unwrap`, `rotate-*`, `mirror`, `equalise`, tiled `grow-*`/`move-*`, `swap-*`, `promote`/`demote`, `group-span`) | `focused-cell` | the selection | its float guard makes each a no-op on a pin |
+| `edit-target-container` (`set-rule`, `cycle-rule`, `cycle-root-rule`) | by TARGET: `:selection` `focused-cell`; `:root` `presented-cell`; a window `showing-cell` | selection / layout / a window | design table rows 1-3; NIL cell does nothing |
+| `edit-float-box` (float `grow-*`/`shrink-*`/`move-*`) | `showing-cell` | a window | writes a pin's box in the pinned cell (EX-9) |
+| `focus` (`focus-left` …) | `showing-cell` of the focus; `neighbour-on` over `owned-plan` | a window | passes over covered windows and all-covered folds (EX-3, RV-134 F-8) |
+| `move` (`:history`) | `focused-cell` | the selection | |
+| `split` (hint) | `focused-cell` | the focus | float guard: nothing on a pin |
+| `group` (`group-left` …) | `focused-cell` (neighbour and tree) | the selection | its neighbour comes from `neighbour-on`, so never a covered window |
+| `group-span` (root test) | `focused-cell` | the selection | |
+| `run-to-adjacent` (`move-to-*`, `carry-to-*`) | `focused-cell` | the selection | |
+| `carry-items` (`carry-to-*`) | `focused-window` (the focus) and `focused-cell` (source) | the focus and its cell | source context's full treatment is PHASE-11 |
+| `attach-window`, `move-window`, `raise-or-run`, `focus-window` | `focused-window` only | a window | sources and refusals are PHASE-10/11 (`detach-window` is in the `selected-run-windows` row) |
+
+- Gate 14163/14163, lint 0 (after the RV-139 repairs); integration 1104/1104
+  (before them: they touch commands' stepping helpers and tests only).
+- Negative controls, each restored byte-identical (sha1 checked):
+  `focus-in-layer-order` unfiltered fails the covered-tile stepping test;
+  `neighbour-on` without `owned-plan` fails it, the folded-group test and the
+  covered-neighbour `group` test; `sibling-step` without OWNED fails the
+  stepping test; `focused-window` reading the presented cell fails C1-C4 (six
+  tests); `focused-cell` answering the presented cell fails both close tests and C1.
+- Oracle (pi `read`): EX-1, EX-9, EX-11, VT-1, VT-3, VA-1, VA-3 met; EX-2's
+  `span-backward`/`cancel-span` and EX-3's `focus-left` had no test: added.
+- A float box is the window's (`floating-box` ignores its cell), so which cell a
+  key resize writes through is not observable; EX-9's test checks the pin's box
+  and that the base is untouched (RV-139 F-4).
+- RV-139 done: F-1..F-6, F-8, F-10..F-12 fixed; F-7, F-9 tolerated.

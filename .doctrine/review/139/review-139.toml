@@ -1,0 +1,300 @@
+id    = 139
+slug  = "phase-07-the-command-audit"
+title = "PHASE-07 the command audit"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of phase-07.diff against plan.toml PHASE-07, design 653-716 and 763-792, and the notes' classification table; pi read oracle; orchestrator negative controls (owned filters, owned-plan, sibling-step OWNED, focused-window, focused-cell)"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-07"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Notes table lists detach-window as focused-window only"
+detail = "notes.md PHASE-07 table last row; detach-window reads selected-run-windows -> focused-cell."
+disposition = "fix-now"
+response = "Table corrected: detach-window moved to the selected-run-windows row's commands only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Table corrected: detach-window moved to the selected-run-windows row's commands only."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "carry-items row omits its focused-window read"
+detail = "commands.lisp carry-items reads focused-window and focused-cell; the table is keyed by function, not line."
+disposition = "fix-now"
+response = "carry-items row now names both reads; the table states it is keyed by function."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "carry-items row now names both reads; the table states it is keyed by function."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "The pin no-op test includes move-left, which acts on the pin"
+detail = "t/commands.lisp no-edit-or-selection-command-changes-either-cell...: move-left nudges the pin's box; shown-state checks trees, selection, keymap only, so the name overclaims and base floats are unchecked."
+disposition = "fix-now"
+response = "shown-state also holds the base cell's floating input; the test renamed no-edit-or-selection-command-touches-a-tree-or-the-base-while-a-pin-has-the-focus (move-left acting on the pin is allowed by EX-2: 'act on the pin or do nothing')."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "shown-state also holds the base cell's floating input; the test renamed no-edit-or-selection-command-touches-a-tree-or-the-base-while-a-pin-has-the-focus (move-left acting on the pin is allowed by EX-2: 'act on the pin or do nothing')."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Resize-key test's base check compares trees, which a float resize never writes"
+detail = "t/commands.lisp a-resize-key-with-a-pin-focused...: (eq tree (cell-tree (presented-cell wm))) cannot fail."
+disposition = "fix-now"
+response = "The test also compares the base cell's floating input. Note: a float box is the window's (floating-box ignores the cell), so a resize written through the wrong cell is not observable either; recorded in the phase notes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The test also compares the base cell's floating input. Note: a float box is the window's (floating-box ignores the cell), so a resize written through the wrong cell is not observable either; recorded in the phase notes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "folded-container-rects docstring and code disagree"
+detail = "chrome.lisp: docstring says an entry only when the active window has no entry; code adds one for every :strip too."
+disposition = "fix-now"
+response = "One predicate, bar-destination (chrome.lisp): a strip's bar-window, or another container bar's active window when it has no entry; docstrings state it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "One predicate, bar-destination (chrome.lisp): a strip's bar-window, or another container bar's active window when it has no entry; docstrings state it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "folded-container-rects and folded-answer use different bar predicates"
+detail = "folded-answer matches any container bar by active window, including a :title bar that published no rect; give both one predicate."
+disposition = "fix-now"
+response = "folded-answer and folded-container-rects both read bar-destination."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "folded-answer and folded-container-rects both read bar-destination."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "sibling-step now passes over an empty container sibling"
+detail = "selection.lisp sibling-step: (outer () a (inner ()) c) from a used to give nil, now c; reachable only before normalise; record it."
+disposition = "tolerated"
+response = "Passing over an empty container is EX-3's 'pass over' applied to a sibling holding no owned window; reachable only between an edit and normalise. Recorded in the autonomy log."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Passing over an empty container is EX-3's 'pass over' applied to a sibling holding no owned window; reachable only between an edit and normalise. Recorded in the autonomy log."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Three spellings of restrict-to-owned"
+detail = "commands.lisp focus-in-layer-order and focus-sibling, display.lisp owned-plan each open-code a member-owned filter."
+disposition = "fix-now"
+response = "owned-only (windows owned) in display.lisp, used by focus-in-layer-order and focus-sibling; owned-plan's complement stays a remove-if over plan entries."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "owned-only (windows owned) in display.lisp, used by focus-in-layer-order and focus-sibling; owned-plan's complement stays a remove-if over plan entries."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "sibling-step re-checks ownership after strip-focus-window"
+detail = "selection.lisp: strip-focus-window falls back to the covered window, sibling-step then rejects it; two callers want opposite fallbacks."
+disposition = "tolerated"
+response = "The two callers do want different fallbacks; reusing strip-focus-window keeps one resolution rule and sibling-step's member check is the skip. Splitting adds a function for one line."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The two callers do want different fallbacks; reusing strip-focus-window keeps one resolution rule and sibling-step's member check is the skip. Splitting adds a function for one line."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Unnamed fallbacks: edit-target-container nil cell, sibling-step default OWNED, focused-cell seatless"
+detail = "Name them in docstrings/design; edit-target-container's docstring sentence is ungrammatical."
+disposition = "fix-now"
+response = "edit-target-container's docstring sentence rewritten; the three fallbacks are in the autonomy log and docstrings (focused-cell, sibling-step's OWNED default)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "edit-target-container's docstring sentence rewritten; the three fallbacks are in the autonomy log and docstrings (focused-cell, sibling-step's OWNED default)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "Stale 'current cell' headers in commands.lisp"
+detail = "commands.lisp:4 and the directional-functions header still say the current cell."
+disposition = "fix-now"
+response = "Both headers now say the focused cell / the cell of the focus."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both headers now say the focused cell / the cell of the focus."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "Tests use orrery.wm::owned-windows for an exported symbol"
+detail = "t/commands.lisp and t/fixtures use :: for owned-windows, exported from orrery.wm."
+disposition = "fix-now"
+response = "Tests use orrery.wm:owned-windows."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Tests use orrery.wm:owned-windows."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
