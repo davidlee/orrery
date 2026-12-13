@@ -1,0 +1,120 @@
+id    = 154
+slug  = "sl-031-phase-06-code-review-the-slice-against-sl-029s-landed-code"
+title = "SL-031 PHASE-06 code review: the slice against SL-029's landed code"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-review"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of the whole slice source delta (875c885a..@, src and t) against SL-029's landed code: selection builders and slot readers outside selection.lisp, edit-through-seat-selection callers, tier-chrome/outlined-items/drawn-tiers plan-tree identity, slice tests green for the wrong reason, name collisions. Four minors; F-2 fixed (a36b7022), F-1 tolerated, F-3/F-4 aligned (user-ruled repairs); all verified by a fresh pi verifier."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-031"
+phase = "PHASE-06"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "selection-in-tree: (nth (position …)) yields the lineage's first item if the anchor is not on the edited lineage"
+detail = "src/model/selection.lisp:332-334. If the kept selection's item were ever absent from (lineage edited window), POSITION is nil and (nth nil …) answers the window, rebinding the selection to it instead of leaving it void. Unreachable today: every non-nil kept is built by selection-of in the edited tree (selection.lisp:232, 267, 316, 370, 420), which puts ITEM on the window's lineage, and stamping copies ids, not structure."
+disposition = "tolerated"
+response = "Invariant-backed and unreachable: every non-nil kept selection is built by selection-of in the edited tree, which places ITEM on the window's lineage, and stamp-ids copies ids, not structure (design § The one caller). A guard would add code for a path no producer reaches; the audit's slice-wide review may revisit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Invariant-backed and unreachable: every non-nil kept selection is built by selection-of in the edited tree, which places ITEM on the window's lineage, and stamp-ids copies ids, not structure (design § The one caller). A guard would add code for a path no producer reaches; the audit's slice-wide review may revisit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "fresh pi judgement verifier accepted the response with evidence (run 20261213T142849)"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "t/span.lisp: two assertions after (is (null kept)) cannot fail"
+detail = "t/span.lisp:210-211 and :299-300: after (is (null kept)), (outlined-container kept …) and (applies-p kept …) are nil for a nil selection unconditionally; they restate the preceding line and add no evidence that the outline drops."
+disposition = "fix-now"
+response = "Fixed in PHASE-06: the two tautological assertions after (is (null kept)) removed in both tests; the DEC-176 message moved onto the null-kept assertion. Gate re-run."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in PHASE-06: the two tautological assertions after (is (null kept)) removed in both tests; the DEC-176 message moved onto the null-kept assertion. Gate re-run."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "fresh pi judgement verifier accepted the response with evidence (run 20261213T142849)"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "t/span.lisp:99 shrink fixture gained an unexplained sibling d"
+detail = "(outer () (inner () a b c)) became (… c) d). shrunk-selection does not touch the tree and a's level is 1 either way, so d changes nothing the test observes."
+disposition = "aligned"
+response = "Deliberate: RV-149 F-2/F-3 repair under the user's ruling (2026-12-13; notes § Autonomy log). selection-at now asserts its inputs, and a level-1 selection of a needs its anchor, the inner container, to have a sibling list holding the run's far end; d gives inner that sibling. Without it the fixture would not construct."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Deliberate: RV-149 F-2/F-3 repair under the user's ruling (2026-12-13; notes § Autonomy log). selection-at now asserts its inputs, and a level-1 selection of a needs its anchor, the inner container, to have a sibling list holding the run's far end; d gives inner that sibling. Without it the fixture would not construct."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "fresh pi judgement verifier accepted the response with evidence (run 20261213T142849)"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "t/selection.lisp:63-66: the 'selection naming a window not in the tree' case lost its assertion"
+detail = "The removed assertion (selected-lineage (selection-at 'absent 1 tree history) tree 'absent history) is no longer constructible since selection-at asserts ITEM is on the lineage; the case has no replacement."
+disposition = "aligned"
+response = "Deliberate: RV-149 F-2/F-3 repair under the user's ruling ('the duplicate clause dropped or rebuilt'). The item representation cannot hold a selection whose window is not in its tree, so the clause tested an unreachable state; the nil-selection clause remains and selection-at's input assertion makes the old construction an error."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Deliberate: RV-149 F-2/F-3 repair under the user's ruling ('the duplicate clause dropped or rebuilt'). The item representation cannot hold a selection whose window is not in its tree, so the clause tested an unreachable state; the nil-selection clause remains and selection-at's input assertion makes the old construction an error."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "fresh pi judgement verifier accepted the response with evidence (run 20261213T142849)"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

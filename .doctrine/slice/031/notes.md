@@ -127,9 +127,59 @@ design accepted and locked at rev 49; slice moved to `plan`.
 - Verify: one pi `judgement` verifier ($0.03) over all eleven RV-148/RV-149 findings against the current tree (named tests run, RV-149 F-2 under its shrink mutant): all hold; verified as raiser and both ledgers concluded.
 - PHASE-05: pi `implement` T1-T3 from `runs/p05-spec.md` (ceiling at 60 with every edit landed; one-turn continuation answered; $0.12): unwrap in `random-edit`, EX-8, the property and its oracle; green on first run (one draw-destructuring slip). Sonnet capsule-worker: EX-4 witnesses, EX-6 named tests, VA-1 mutants (`mutants/p05-*`, record `runs/p05-controls.txt`). Opus capsule-worker review of the oracle with nine mutants: VA-2 holds; F-1 (move oracle abstained on every non-root ancestor; a non-root rekey-to-nil mutant passed) and F-2 (`:anchor-replaced` once in 4800 draws) major. pi `judgement` review ($0.01): F-8..F-11 on the EX-6 tests and unwrap draws. RV-153: pi `implement` repair (ceiling at 60, all edits landed, continuation answered; $0.08): survival bound for move ancestors (3319 asserted, 234 abstained over 1796 move draws), a third root generator with lone opaque containers, counts ≥ 10 each, run moves expect the run, first failure reported outside `for-all`. By hand: a test helper named `already-grouped-p` (the model's own name) renamed `grouping-changes-nothing-p`; branch counts as a plist; failure messages describe items. Branch counts on the fixed seed: anchor-kept 900, anchor-replaced 32, unwrap-parent-kept 354, root-wrap-collapse 57, group 261, retained-run-move 52 (run-kept 280). Red: the property is green on PHASE-04's code by construction; its red evidence is the negative controls. VA-1: with the token check off, `p05-va1-rekey-holder` and `p05-va1-rekey-root` (`container-with-rule` rekeys a rule change) turn the property red with `(:kept-item …) (:survivor-lost 1)` and no `:token`; the EX-4 witnesses give exactly `((:survivor-lost 2))` and `((:survivor-lost 1))`; unmutated green. EX-6: both named tests red under `p05-ex6-root-fallback` (`item-after-edit` falls to the root). pi `judgement` oracle ($0.04) all PASS (VA-3 by host gate). Gate 14730/14730, lint 0; unit 6.1 s over its 5 s budget (5.8 s before; RV-153 F-5 tolerated).
 
+### Implementation passes (charter E)
+
+- PHASE-06: no planned source change. EN-1: SL-029's close `7d8c62af` and
+  the base `875c885a` are ancestors of the stack. pi `judgement` oracle
+  ($0.03, 26 requests): EN-2, EX-2, EX-5, EX-7 all PASS; one note (below).
+  My spot-check of EX-5: every sequence call in `selection.lisp`/`tree.lisp`
+  over objects carries `:test`/`:key` (multi-line forms read by hand); the
+  bare ones are type specifiers, keyword `member`s and `(remove nil …)`. pi
+  `judgement` review → RV-154 F-1..F-4 (all minor): F-2 fixed (a36b7022),
+  F-1 tolerated, F-3/F-4 aligned (user-ruled RV-149 repairs); a fresh pi
+  verifier accepted all four; concluded. Host gates, fresh `nix develop`:
+  before the repair gate 14730/14730, integration 1112/1112 (86.8 s, over its
+  75 s budget; exit 0), perturb all pass; after it gate 14726/14726 (four
+  tautological checks removed), lint 0, perturb all pass. `verify-vt` all
+  PASS (PHASE-01..06).
+- **EN-2 dispositions, re-recorded 2026-12-14 on the stack over SL-029
+  `7d8c62af`** (first record: `plan.md` § Notes, against `caa2fae8`):
+  - (a) unchanged. `edit-through-seat-selection`
+    (`src/commands/commands.lisp`) resolves `focused-cell`, the keyboard's
+    cell (`keyboard-focus`, else the presented cell): DEC-261's resolved
+    focus. `call-with-selection` (`src/wm/seat.lisp`) is given that cell and
+    reads its tree, the seat's focus in it and the stored history.
+  - (b) unchanged. The call site passes `new-tree` (the edit's tree) and the
+    tree `edit-tree` stored (`stamp-ids` of it) to `selection-in-tree`; that
+    is its only production caller (`src/commands/commands.lisp:388`).
+  - (c) unchanged in substance. `tier-chrome` (`src/wm/wm.lisp`) gives the
+    outline only to the tiles tier of the keyboard's cell, through
+    `outlined-items`: that tier's plan tree (`eq` to the cell tree; plan
+    derivations copy `:tree`), the keyboard window, the seat's stored
+    history. The selection's stored tree is read only as version checks
+    (`selection-applies-p`, `selection-in-tree`). New since plan time
+    (SL-029 `6616bd11`): `drawn-tiers` (`src/model/display.lisp`) withholds
+    all chrome from tiers above a fullscreen one; it reads no tree and does
+    not touch the selection. The docstring says a selection applies only
+    under the focus it was made in (DEC-083). `switch-occurrences`' move to
+    `src/wm/seat.lisp` compares occurrences, not selections.
+  - (d) unchanged.
+    `a-run-selected-in-the-base-is-void-and-unoutlined-once-a-pin-has-the-keyboard`
+    (`t/tiers.lisp`).
+- EX-7 boundary: source files changed are exactly design § Code impact's
+  (`commands.lisp`, `selection.lisp`, `tree.lisp`, `packages.lisp`). Outside
+  L1 two hunks change, not one: `edit-through-seat-selection` and the
+  user-allowed `(values (tree-group …))` at `group-<side>` (RV-148 F-3,
+  ruling 2026-12-13). The guards and resolver readers are unchanged but for
+  explicit `:test`s; no reader of the struct's slots outside
+  `selection.lisp`; the six other callers of `edit-through-seat-selection`
+  are untouched and gain ISS-037's fix (a stale kept selection stays void).
+- Audit hand-off: `orchestration.md` § Run log § Audit hand-off lists every
+  existing test rewritten, by phase, and the refactors deferred to the audit.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-13 · slice: ready (0/6 phases) · design: locked (rev 49) · plan reviewed (RV-140, RV-141 done) · workspace base on SL-029 ed372442
+fresh-as-of: 2026-12-14 · slice: phases 6/6 completed, audit not begun · design: locked (rev 49) · stack over SL-029 close `7d8c62af` and main `875c885a` · RV-148..RV-154 concluded, RV-151 awaits Codex verify
 
 ### Produced
 
@@ -327,3 +377,7 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-05 · RV-153 F-8 tolerated: on EX-6's fixed trees anchor- and parent-anchored re-finds agree; the property and EX-8 catch parent-anchoring · decided
 - user · bookmarks: "I just want all the work on the main line ultimately" (2026-12-14) — main/stable stay at `875c885a`; no restore. Landing remains the user's · ruling
 - seat · between D and E: rebased the SL-031 stack only (`09c8cbbb` and descendants) onto `875c885a` (main) + SL-029 close `7d8c62af`; the base merge and main untouched · SL-029 closed, ruling above · decided
+- PHASE-06 · EN-2 re-recorded on the current stack: all four unchanged; (c) notes SL-029's `drawn-tiers` gating · no difference, so no `/consult` · decided
+- PHASE-06 · EX-7 reads two `commands.lisp` hunks outside L1 (the second is the user-allowed RV-148 F-3 line), against the criterion's "only `edit-through-seat-selection`" · ruling covers it; criterion text for `/audit` to reconcile · deferred
+- PHASE-06 · RV-154 F-2 fixed (four tautological checks removed; unit 14730 → 14726); F-1 tolerated (unreachable `nth nil` in `selection-in-tree`, invariant-backed) · decided
+- PHASE-06 · integration 86.8 s over its 75 s budget (exit 0) · for the audit's slice-wide review, with RV-153 F-5 (unit 6.1 s over 5 s) · deferred
