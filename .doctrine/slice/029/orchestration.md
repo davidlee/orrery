@@ -369,6 +369,7 @@ review, the workspace line's tip sha for the user to land.
 One line per phase: commit, gate, oracle, review, repairs.
 
 - Baseline `22d591dd` (2026-12-13): `just gate` green (13279 unit checks, lint 0 warnings); `just integration` 1104/1104.
+- PHASE-01 `e6623399`: gate 13312/13312 lint 0; integration 1104/1104; oracle (pi judgement) all pass bar EX-4's notes listing, since written; review RV-127 7 findings (6 fixed, 1 tolerated). pi: red, green, review, repair runs, ~$0.12 total; pi's WM test first passed against a hide-nothing show-zoom (F-1).
 
 ## Rulings (user, 2026-12-13)
 

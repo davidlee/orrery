@@ -131,6 +131,14 @@ Seat: `/super-orchestrator` (Opus), 2026-12-13, unattended. Working plan:
   --commit <sha> --force` after the `completed` flip. Mint review/backlog
   ids only after comparing with the main copy's highest id (memory
   `mem.pattern.jj.slice-in-own-workspace`).
+- **Where `-p .` writes** (checked at PHASE-01's first flip): phase status
+  goes to the workspace's own `.doctrine/state/slice/029/phases/` (gitignored);
+  the main copy's state is untouched. Run every phase verb from the workspace.
+  `record-delta … -p .` is the exception: it resolves the source-delta registry
+  to the main copy (`/home/david/dev/orrery/.doctrine/state/slice/029/boundaries.toml`,
+  gitignored) and `verify-vt` reads it from there, so VTs show UNATTRIBUTABLE
+  until the delta is recorded. Review ids reserve through shared git refs
+  (`refs/doctrine/reservation-local/RV/*`), so minting from the workspace is safe.
 - **VCS**: jj. Path-scoped commits (`jj commit -m … <paths>`), source then
   `.doctrine` separately. Never `git stash`/`checkout`, never `-A`.
 - **Environment**: background tasks enabled (spawns wake their parent);
@@ -146,3 +154,24 @@ Seat: `/super-orchestrator` (Opus), 2026-12-13, unattended. Working plan:
 
 One line per envelope decision: phase · what · why · tier
 (decided / deferred / escalated).
+- PHASE-01 · rewrote t/zoom.lisp `a-maximised-tile-with-the-focus-hides-the-floats` → `…-leaves-the-floats-drawn` · EX-4's class (a float under a maximised tile) · decided
+- PHASE-01 · RV-127 F-7 (plan-layer per entry, O(windows × floats)) tolerated · a handful of floats; one named layer reader · decided
+
+## Phase notes
+
+### PHASE-01 (source `e6623399`)
+
+- `show-zoom` hides by layer through `zoom-hides-p`; containers and bars are
+  the tiled layer's, so they follow `(zoom-hides-p zoom layer :tiled)`. A
+  maximised float publishes no title.
+- Rewritten existing tests (EX-4, class "a float under a maximised tile"):
+  `t/zoom.lisp` `a-maximised-tile-with-the-focus-hides-the-floats`, renamed
+  `a-maximised-tile-with-the-focus-leaves-the-floats-drawn`; its float
+  assertion inverted. No other existing assertion changed. Fixture-only edits:
+  `maximized-b-plans` generalised and renamed `rule-and-shown-plans` (three
+  callers renamed, same arguments); `floating-zoom-wm` gained `&key
+  extra-tiles focus` with defaults preserving its callers.
+- No other existing test failed under the new rule (pi's red run: exactly the
+  11 new assertions failed).
+- Gate 13312/13312, lint 0; integration 1104/1104. VT-1, VT-2 PASS. RV-127:
+  F-1..F-6 fixed, F-7 tolerated.

@@ -1,0 +1,192 @@
+id    = 127
+slug  = "sl-029-phase-01-code-review-pi-judgement"
+title = "SL-029 PHASE-01 code review (pi judgement)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-judgement"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-01 diff (src/model/plan.lisp show-zoom, t/plan.lisp, t/zoom.lisp) against design.md:291-356 and plan PHASE-01 EX/VT/VA"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "WM leaves-its-floats test passes against a show-zoom that hides nothing"
+detail = "t/zoom.lisp:801-815: one tile in floating-zoom-wm, so no assertion detects lost tile hiding; plan-zoom names one window so the f-has-no-zoom assertion is true for any implementation. Add a second tile and assert it hidden."
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "floated-shown-plans duplicates maximized-b-plans"
+detail = "t/plan.lisp:2477-2483 clones maximized-b-plans (t/plan.lisp:2424) and *floating-shown-form* clones *shown-form* with b moved; STD-003 one helper per idea."
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "WM test reaches past its fixture to set focus"
+detail = "t/zoom.lisp:807 setf seat-focus; floating-zoom-wm hardcodes :focus (list a f). Add a focus key to the fixture."
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "fullscreen test's no-bars assertion has no fixture guard"
+detail = "t/plan.lisp:2534 (null (plan-bars shown)) is non-vacuous only because the tabbed container reserves a tab bar; assert (plan-bars plan) first."
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "fullscreen test does not assert the tiles hidden"
+detail = "t/plan.lisp:2524-2534 asserts float, containers, bars only; add the tile-hidden loop."
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "zoom-hides-p docstring overstates"
+detail = "src/model/plan.lisp:1206: says fullscreen hides every entry but its subject's; the subject's exemption lives in the caller."
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in PHASE-01 before commit (pi repair run); host gate 13312/13312, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "plan-layer re-walks floating input per entry"
+detail = "src/model/plan.lisp:1247: O(windows x floats) where it was O(windows)."
+disposition = "tolerated"
+response = "A cell holds a handful of floats; plan-layer is the one named reader of a window's layer, and caching it would add a second. Kept for clarity."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A cell holds a handful of floats; plan-layer is the one named reader of a window's layer, and caching it would add a second. Kept for clarity."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
