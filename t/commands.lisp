@@ -2346,3 +2346,178 @@ context's otherwise."
       (is (null items) "a refused request still listed ~S" items)
       (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
       (is (search "names no context" (first warnings)) "~S" warnings))))
+
+;;; The switcher across tiers: both cells (SL-029, DEC-264). The pinned cell and
+;;; the current one are both on display, so the switcher offers both; the
+;;; candidate is resolved to the cell that shows it now, at every read.
+
+(test switch-window-offers-a-window-behind-a-tab-or-a-zoom
+  (with-test-switcher ()
+    (with-zero-style
+      (destructuring-bind (a b c d) (adopted-windows :a :b :c :d)
+        (let* ((wm (make-test-wm
+                    :tree (list 'share-h nil (list 'tabbed nil a b)
+                                (list 'share-v nil c d))
+                    :focus (list a b d c)
+                    :area '(0 0 100 100)))
+               (seat (wm-seat wm)))
+          (mark-in-every-cell wm c :maximized :on)
+          (run-command-as wm seat #'switch-window)
+          (let ((offered (mapcar #'window-proxy (switch-offerings seat))))
+            (is (member :b offered)
+                "the window behind a tab is not offered: ~S" offered)
+            (is (member :d offered)
+                "the window a zoom hides is not offered: ~S" offered)))))))
+
+(test a-window-pinned-while-it-is-the-candidate-has-the-keyboard-as-a-pin-both-cells
+  (with-test-switcher ()
+    (with-zero-style
+      (multiple-value-bind (wm a f) (float-candidate-switcher-wm)
+        (declare (ignore a))
+        (let ((seat (wm-seat wm))
+              (pinned (pinned-cell wm)))
+          (is (eq f (candidate-window seat))
+              "fixture: the pending candidate is not the base float")
+          (is (eq :moved (move-to-context wm seat f (pinned-context wm)
+                                          (current-context wm)))
+              "fixture: the candidate did not move into the pinned context")
+          (is-true (seat-switch seat)
+                   "moving the candidate into the pinned cell ended the switch")
+          (multiple-value-bind (window cell) (keyboard-focus seat wm)
+            (is (eq f window)
+                "the pinned candidate did not take the keyboard")
+            (is (eq pinned cell)
+                "the keyboard is not in the pinned cell the candidate is shown in"))
+          (is (eq pinned (active-cell seat wm))
+              "active-cell is not the pinned cell while the candidate is shown there")
+          (let ((*wm* wm)) (leave-mode seat :commit t))
+          (multiple-value-bind (window cell) (keyboard-focus seat wm)
+            (is (eq f window)
+                "committing the pinned candidate took the keyboard off it")
+            (is (eq pinned cell)
+                "committing the pinned candidate did not leave the keyboard in the pin"))
+          (is (eq pinned (active-cell seat wm))
+              "committing the pinned candidate did not write the active cell")
+          (let ((first (first (seat-stored-history seat))))
+            (is (eq pinned (occurrence-cell first))
+                "the stored history's first occurrence is not the pinned one")
+            (is (eq f (occurrence-window first))
+                "the stored history's first occurrence is not the candidate")))))))
+
+(test cancelling-a-switch-restores-the-earlier-focus-both-cells
+  (with-test-switcher ()
+    (with-zero-style
+      (multiple-value-bind (wm a f) (float-candidate-switcher-wm)
+        (let ((seat (wm-seat wm))
+              (base (presented-cell wm))
+              (pinned (pinned-cell wm)))
+          (is (eq f (candidate-window seat))
+              "fixture: the pending candidate is not the base float")
+          (is (eq :moved (move-to-context wm seat f (pinned-context wm)
+                                          (current-context wm)))
+              "fixture: the candidate did not move into the pinned context")
+          (multiple-value-bind (window cell) (keyboard-focus seat wm)
+            (is (eq f window)
+                "the preview did not hold the pinned candidate")
+            (is (eq pinned cell)
+                "the preview is not in the pinned cell"))
+          (run-command-as wm seat #'leave-keymap)
+          (is (null (seat-switch seat)) "cancelling left the switch pending")
+          (multiple-value-bind (window cell) (keyboard-focus seat wm)
+            (is (eq a window)
+                "the keyboard did not return to the focus before the switch")
+            (is (eq base cell)
+                "the keyboard did not return to the base"))
+          (is (eq base (active-cell seat wm))
+              "cancelling left the active cell in the pin"))))))
+
+(test committing-a-pinned-candidate-from-the-base-writes-the-active-cell-both-cells
+  (with-test-switcher ()
+    (with-zero-style
+      (destructuring-bind (a p q) (adopted-windows :a :p :q)
+        (let* ((wm (register-also
+                    (make-pinned-wm :tree (list 'share-h nil a)
+                                    :focus (list a)
+                                    :pinned (floats-in-box p q)
+                                    :pinned-focus (list p q)
+                                    :area '(0 0 100 100))
+                    a p q))
+               (seat (wm-seat wm))
+               (base (presented-cell wm))
+               (pinned (pinned-cell wm)))
+          (take-focus seat a wm)
+          (is (eq base (active-cell seat wm))
+              "fixture: the keyboard is not in the base")
+          (run-command-as wm seat #'switch-window)
+          (step-switch seat :next)
+          (is (eq pinned (showing-cell (candidate-window seat) wm))
+              "fixture: the candidate is not the pin")
+          (let ((*wm* wm)) (leave-mode seat :commit t))
+          (is (eq pinned (active-cell seat wm))
+              "committing a pinned candidate from the base did not write the active cell")
+          (multiple-value-bind (window cell) (keyboard-focus seat wm)
+            (is (eq p window)
+                "the keyboard is not on the pin that was the candidate")
+            (is (eq pinned cell)
+                "the keyboard is not in the pinned cell")))))))
+
+(test a-move-between-contexts-keeps-a-pending-candidate-still-shown-both-cells
+  (with-test-switcher ()
+    (with-zero-style
+      (destructuring-bind (a c f) (adopted-windows :a :c :f)
+        (let* ((wm (register-also
+                    (make-pinned-wm :tree (list 'share-h nil a c)
+                                    :focus (list c f a)
+                                    :floating (floats-in-box f)
+                                    :pinned nil
+                                    :area '(0 0 100 100))
+                    a c f))
+               (seat (wm-seat wm))
+               (base (presented-cell wm)))
+          (run-command-as wm seat #'switch-window)
+          (is (eq f (candidate-window seat))
+              "fixture: the pending candidate is not the base float")
+          (let ((before (switch-offerings seat)))
+            (is (eq :moved (move-to-context wm seat f (pinned-context wm)
+                                            (current-context wm)))
+                "fixture: the candidate did not move into the pinned context")
+            (is-true (seat-switch seat)
+                     "moving a still shown candidate ended the switch")
+            (is (eq f (candidate-window seat))
+                "the move changed the switch's candidate")
+            (let ((after (switch-offerings seat)))
+              (is (member f after)
+                  "the switcher dropped the moved candidate: ~S"
+                  (mapcar #'window-proxy after))
+              (is (equal (remove f before) (remove f after))
+                  "the move reordered the other windows: ~S"
+                  (mapcar #'window-proxy after))))
+          ;; a window no cell holds any more still leaves the offerings
+          (cell-remove-windows base (list c))
+          (forget-windows wm (list c))
+          (is (not (member c (switch-offerings seat)))
+              "a window no cell holds stayed in the offerings"))))))
+
+(test a-candidate-no-shown-cell-holds-raises-nothing-both-cells
+  (with-test-switcher ()
+    (with-zero-style
+      (multiple-value-bind (wm a f) (float-candidate-switcher-wm)
+        (let ((seat (wm-seat wm))
+              (base (presented-cell wm)))
+          (is (eq f (candidate-window seat))
+              "fixture: the pending candidate is not the base float")
+          ;; the state is built directly: the window is a stale occurrence no
+          ;; cell holds, the kind the switcher's fallback offers
+          ;; (SWITCH-OCCURRENCES), and this test states the resolver's rule
+          ;; that such a candidate raises nothing
+          (cell-remove-windows base (list f))
+          (is (null (showing-cell f wm))
+              "fixture: a shown cell still holds the candidate")
+          (multiple-value-bind (window cell) (keyboard-focus seat wm)
+            (is (eq a window)
+                "the keyboard is not on the focus before the switch: ~S"
+                (and window (window-proxy window)))
+            (is (eq base cell)
+                "the keyboard is not in the base"))
+          (is (eq base (active-cell seat wm))
+              "active-cell is not the base"))))))

@@ -54,28 +54,26 @@ the start position 1."
       (is (eq :b (switch-candidate one)) "one window left is still a switch")
       (is (null (switch-forget one :b)) "an empty snapshot is NIL"))))
 
-(test effective-history-nil-switch
+(test effective-history-nil-candidate
   (let ((history (list :a :b :c)))
     (is (eq history (effective-history history nil))
-        "with no switch the history was copied or changed")))
+        "with no candidate the history was copied or changed")))
 
 (test effective-history-raises-candidate
-  (let* ((history '(:a :b :c))
-         (switch (start-switch history)))
-    (is (equal '(:b :a :c) (effective-history history switch)))
-    (is (equal '(:c :a :b) (effective-history history (switch-step switch :next))))))
+  (let ((history '(:a :b :c)))
+    (is (equal '(:b :a :c) (effective-history history :b)))
+    (is (equal '(:c :a :b) (effective-history history :c))
+        "a candidate later in the history was not raised")))
 
 (test effective-history-keeps-adopted-window-second
-  (let ((switch (start-switch '(:a :b :c)))
-        (live '(:n :a :b :c)))          ; :n was adopted during the switch
-    (is (equal '(:b :n :a :c) (effective-history live switch))
+  (let ((live '(:n :a :b :c)))          ; :n was adopted during the switch
+    (is (equal '(:b :n :a :c) (effective-history live :b))
         "the adopted window should stand second, after the candidate")))
 
-(test effective-history-candidate-missing-from-history
-  (let ((switch (start-switch '(:a :b :c)))
-        (live (list :a :c)))            ; :b closed, not yet forgotten
-    (is (eq live (effective-history live switch))
-        "a candidate absent from the history was injected")))
+(test effective-history-raises-a-candidate-absent-from-history
+  (let ((live (list :a :c)))            ; :b pinned while it is the candidate
+    (is (equal '(:b :a :c) (effective-history live :b))
+        "a candidate absent from the history was not raised")))
 
 (test switch-drop-keeps-the-candidate-and-empties-to-nil
   (let* ((history (list (occurrence 'x :a) (occurrence 'x :b) (occurrence 'y :c)))

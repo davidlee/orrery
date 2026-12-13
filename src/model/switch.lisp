@@ -2,9 +2,11 @@
 ;;;;
 ;;;; The entry at the position is the candidate. The snapshot fixes only the
 ;;;; order of candidates and is never written back; the effective history is
-;;;; built from the live history. Entries are occurrences in a seat's switch
-;;;; and may be windows alone, so comparisons use `equal`. See design § Focus
-;;;; history (Model layer) and § The switcher; DEC-058, DEC-106.
+;;;; built from the live history and the candidate its caller resolves, an
+;;;; occurrence in the cell that shows the window now. Entries are occurrences
+;;;; in a seat's switch and may be windows alone, so comparisons use `equal`.
+;;;; See design § Focus history (Model layer) and § The switcher; DEC-058,
+;;;; DEC-106, DEC-264.
 
 (in-package #:orrery.model)
 
@@ -59,9 +61,11 @@ snapshot is empty."
           (pending-switch-snapshot switch)
           :initial-value switch))
 
-(defun effective-history (history switch)
-  "HISTORY with SWITCH's candidate raised; HISTORY itself when SWITCH is NIL or
-its candidate is no longer in HISTORY."
-  (if (and switch (member (switch-candidate switch) history :test #'equal))
-      (mru-raise history (switch-candidate switch))
+(defun effective-history (history candidate)
+  "HISTORY with CANDIDATE, an occurrence in a cell or NIL, raised first; HISTORY
+itself when CANDIDATE is NIL. CANDIDATE is raised whether or not HISTORY holds
+it: a window pinned while it is the switch's candidate has no occurrence in the
+pinned cell yet."
+  (if candidate
+      (mru-raise history candidate)
       history))

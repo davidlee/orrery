@@ -40,19 +40,43 @@
 (defvar *seat* nil
   "The seat the running binding is for, or NIL outside a press.")
 
-(defun seat-history (seat)
-  "SEAT's occurrences, most recent first; NIL when SEAT is NIL. While a switch
-is pending, the stored history with its candidate raised (DEC-058); writers
-keep writing the stored history."
-  (and seat (effective-history (seat-%focus-history seat) (seat-switch seat))))
+(defun pending-candidate (seat &optional (wm *wm*))
+  "The occurrence SEAT's pending switch previews, resolved at every read: the
+window of the switch's candidate in the cell of WM that shows it
+\(SHOWING-CELL). NIL when SEAT is NIL, nothing is pending, or no shown cell of
+WM holds the window: a window no cell holds any more raises nothing. Without a
+WM the candidate stands as the snapshot stores it, as SEAT-FOCUS-HISTORY is
+unfiltered without one."
+  (let* ((switch (and seat (seat-switch seat)))
+         (candidate (and switch (switch-candidate switch))))
+    (when candidate
+      (let ((window (occurrence-window candidate)))
+        (if wm
+            (let ((cell (showing-cell window wm)))
+              (and cell (occurrence cell window)))
+            candidate)))))
 
-(defun commit-switch (seat)
-  "Store SEAT's pending switch as its focus history, the candidate raised, so
-no other cell's occurrences are lost (DEC-104). NIL when SEAT is NIL or nothing
-is pending, else the history it stored. Leaves the switch in place: the caller
-ends it (LEAVE-MODE)."
+(defun seat-history (seat &optional (wm *wm*))
+  "SEAT's occurrences, most recent first; NIL when SEAT is NIL. While a switch
+is pending, the stored history with the occurrence its candidate is shown in now
+raised (DEC-058, DEC-264); writers keep writing the stored history."
+  (and seat (effective-history (seat-%focus-history seat)
+                               (pending-candidate seat wm))))
+
+(defun commit-switch (seat &optional (wm *wm*))
+  "Store SEAT's pending switch as its focus history, the candidate raised, so no
+other cell's occurrences are lost (DEC-104), and, when WM is given and the
+candidate resolves in it, take the cell the candidate is shown in as the one
+SEAT last took the focus in, so the keyboard stays there: committing writes both
+\(RV-133). Without a WM it writes the history alone, as it does for a candidate
+no shown cell holds. NIL when SEAT is NIL or nothing is pending, else the
+history it stored. Leaves the switch in place: the caller ends it (LEAVE-MODE)."
   (when (and seat (seat-switch seat))
-    (setf (seat-%focus-history seat) (seat-history seat))))
+    (let ((candidate (pending-candidate seat wm)))
+      (setf (seat-%focus-history seat) (seat-history seat wm))
+      (when (and wm candidate)
+        (setf (seat-%active-cell seat) (occurrence-cell candidate)))
+      (seat-%focus-history seat))))
 
 (defun seat-selection (seat)
   "The selection SEAT has made, or NIL, as when SEAT is NIL; opaque here
@@ -86,7 +110,7 @@ focus, its fallback after a departure, or what its layout opens. A window no
 cell holds any more is a stale occurrence and stays, as it does today. The
 stored history keeps everything, so unpinning brings the old order back
 \(design § Focus)."
-  (let ((windows (history-windows (seat-history seat) cell)))
+  (let ((windows (history-windows (seat-history seat wm) cell)))
     (if (and wm (member cell (context-cells wm) :test #'eq))
         (let ((owned (owned-windows wm cell)))
           (remove-if (lambda (window)
@@ -101,10 +125,14 @@ seat's by default, is what SEAT-FOCUS-HISTORY filters CELL's windows by."
   (first (seat-focus-history seat cell wm)))
 
 (defun active-cell (seat &optional (wm *wm*))
-  "The shown cell that has SEAT's keyboard: the one it last took the focus in, or
-the presented cell when that one is not shown; NIL when SEAT is NIL."
+  "The shown cell that has SEAT's keyboard: the one a pending switch's candidate
+is shown in, else the one it last took the focus in, else the presented cell
+when that one is not shown; NIL when SEAT is NIL (DEC-264)."
   (when seat
-    (let ((cell (seat-%active-cell seat)))
+    (let* ((candidate (pending-candidate seat wm))
+           (cell (if candidate
+                     (occurrence-cell candidate)
+                     (seat-%active-cell seat))))
       (if (member cell (shown-cells wm) :test #'eq)
           cell
           (presented-cell wm)))))
@@ -231,15 +259,23 @@ Returns OCCURRENCES."
 
 (defun forget-occurrences (wm predicate)
   "Drop the occurrences PREDICATE accepts from every seat in WM, removed seats
-included, and from each pending switch. A seat whose focus went falls back to
-the next window of its own history in that cell; one that remembers nothing
-more in its ACTIVE-CELL forgets that cell, so the keyboard returns to the base
-and the next window to be pinned does not take it (design § Focus)."
+included, and from each pending switch, which keeps an entry whose window a
+shown cell still shows: a window moved to another cell keeps its place in the
+switch, while one no cell holds any more goes, as a closed window does. A seat
+whose focus went falls back to the next window of its own history in that cell;
+one that remembers nothing more in its ACTIVE-CELL forgets that cell, so the
+keyboard returns to the base and the next window to be pinned does not take it
+\(design § Focus; RV-134)."
   (dolist (seat (wm-seats wm))
     (setf (seat-%focus-history seat)
           (history-drop (seat-%focus-history seat) predicate))
     (when (seat-switch seat)
-      (setf (seat-gesture seat) (switch-drop (seat-switch seat) predicate)))
+      (setf (seat-gesture seat)
+            (switch-drop (seat-switch seat)
+                         (lambda (occurrence)
+                           (and (funcall predicate occurrence)
+                                (null (showing-cell
+                                       (occurrence-window occurrence) wm)))))))
     (let ((cell (seat-%active-cell seat)))
       (when (and cell (null (seat-focus-history seat cell wm)))
         (setf (seat-%active-cell seat) nil)))))

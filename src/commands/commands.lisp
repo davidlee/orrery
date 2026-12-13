@@ -181,7 +181,7 @@ it may not be the most recent."
                                   (and (member (occurrence-cell occurrence)
                                                (shown-cells wm) :test #'eq)
                                        (null (window-cells wm window))))))
-                          (seat-history seat)))
+                          (seat-history seat wm)))
          (focus (keyboard-focus seat wm))
          (first (find focus occurrences :key #'occurrence-window :test #'eq)))
     (if first

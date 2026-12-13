@@ -247,6 +247,24 @@ FOCUS-LAST takes B in the pin."
       (focus-in-order seat web (list d))
       wm)))
 
+(defun float-candidate-switcher-wm ()
+  "A WM for the switcher whose candidate is a float: base A, and F floating in
+it. A is the most recent focus (MAKE-TEST-WM's :FOCUS lists most recent last);
+F was focused just before A, which is why F is the candidate. The primary seat's
+switch is already started, so its candidate is F, which the base shows, and A
+held the keyboard before it. Return the WM and, as multiple values, A and F."
+  (destructuring-bind (a f) (adopted-windows :a :f)
+    (let* ((wm (register-also
+                (make-pinned-wm :tree (list 'share-h nil a)
+                                :focus (list f a)
+                                :floating (floats-in-box f)
+                                :pinned nil
+                                :area '(0 0 100 100))
+                a f))
+           (seat (wm-seat wm)))
+      (run-command-as wm seat #'switch-window)
+      (values wm a f))))
+
 (defun proxied-window (node)
   "An adopted window whose proxy is a river_window_v1 object connected to
 nothing, NODE its node: river's event handlers dispatch on the proxy's class."

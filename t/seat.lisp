@@ -703,7 +703,8 @@ work, NIL when the key had none."
 seat is back at root with the previous window stored first."
   (with-test-switcher ()
     (let* ((seat (make-seat :seat-proxy))
-           (wm (make-test-wm :seats (list seat) :focus '(c b a)))
+           (wm (make-test-wm :seats (list seat) :tree '(share-h nil a b c)
+                             :focus '(c b a)))
            (cell (presented-cell wm)))
       (setf (seat-known seat) *super*
             (seat-modifiers seat) 0)
@@ -2207,6 +2208,35 @@ press on ROLE, after the focus already sent is read."
         (multiple-value-bind (window cell) (keyboard-focus seat wm)
           (is (eq p window) "take-focus did not give the pin the keyboard")
           (is (eq pinned cell) "the keyboard is not in the pinned cell"))))))
+
+(test take-focus-in-the-base-while-the-candidate-is-a-pin-ends-the-switch
+  (with-zero-style
+    (destructuring-bind (a b p) (adopted-windows :a :b :p)
+      (let* ((wm (make-pinned-wm
+                  :tree (list 'share-h nil a b) :focus (list a b)
+                  :pinned (floats-in-box p) :pinned-focus (list p)
+                  :area '(0 0 100 100)))
+             (seat (first (wm-seats wm)))
+             (base (presented-cell wm))
+             (pinned (pinned-cell wm)))
+        (take-focus seat a wm)
+        (setf (seat-keymap seat) '*test-release-keymap*
+              (seat-gesture seat) (start-switch (seat-history seat wm)))
+        (is-true (seat-switch seat) "fixture: no switch is pending")
+        (loop repeat 4
+              until (eq pinned (showing-cell (candidate-window seat) wm))
+              do (step-switch seat :next))
+        (is (eq pinned (showing-cell (candidate-window seat) wm))
+            "fixture: the candidate is not the pin")
+        (is (eq pinned (active-cell seat wm))
+            "fixture: active-cell is not the pinned cell the candidate is in")
+        (take-focus seat a wm)
+        (is (null (seat-switch seat))
+            "take-focus in the base left the pending switch in place")
+        (multiple-value-bind (window cell) (keyboard-focus seat wm)
+          (is (eq a window)
+              "take-focus did not give the base window the keyboard")
+          (is (eq base cell) "the keyboard is not in the base"))))))
 
 (test take-focus-in-the-active-cell-keeps-a-pending-switch-or-a-span
   (with-zero-style
