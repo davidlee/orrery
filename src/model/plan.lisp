@@ -1202,21 +1202,37 @@ the bar, flush with it and inset on its other sides."
                                    height border border border)))
           (leaf-placement padded-rect t style))))
 
+(defun zoom-hides-p (zoom subject-layer layer)
+  "True for every entry of LAYER under a :fullscreen ZOOM, and for LAYER EQUAL
+to SUBJECT-LAYER, the layer of the zoom's own window, under a :maximized one.
+The zoom's subject is placed by the caller before this is asked. Container
+entries and bars are of the :tiled layer."
+  (or (eq zoom :fullscreen) (eq layer subject-layer)))
+
 (defun show-zoom (plan requested-p output-rect)
   "PLAN, a rule plan, with the zoom of its active occurrence applied, a tile or
 a float. REQUESTED-P answers whether a window's client requests a zoom.
 OUTPUT-RECT is the whole output. PLAN itself when its active occurrence shows
-no zoom, or when it has no window. A zoomed plan publishes no other bar: a
-maximised window shows one title carved from the padded maximised tile, for the
-window and passive, and a fullscreen window shows none."
+no zoom, or when it has no window.
+
+A zoom hides by layer. A maximised tile hides the other tiles, every container
+entry, and every bar but the one title carved from the padded maximised tile,
+for the window and passive; every float keeps the placement the rule plan gave
+it. A maximised float hides the other floats and keeps every tile entry,
+container entry and bar, publishing none of its own: a float draws no bar. A
+fullscreen window, of either layer, hides every other entry, every container
+entry and every bar."
   (let* ((child (active-occurrence plan))
          (window (and child (child-item child)))
          (zoom (and window (occurrence-zoom window (child-marks child)
                                             requested-p)))
          (style (plan-style plan))
+         (layer (and window (plan-layer plan window)))
+         (tiled (eq layer :tiled))
          (maximised (eq zoom :maximized))
+         (tiles-hidden (and zoom (zoom-hides-p zoom layer :tiled)))
          (padded (and maximised (padded-area (plan-area plan) style)))
-         (title (and maximised (maximised-title plan window)))
+         (title (and maximised tiled (maximised-title plan window)))
          (bar (and title (maximised-title-bar window title padded style))))
     (if (null zoom)
         plan
@@ -1224,13 +1240,21 @@ window and passive, and a fullscreen window shows none."
                    :windows (loop for (entry-window . placed)
                                      in (plan-windows plan)
                                    collect (cons entry-window
-                                                 (if (eq entry-window window)
-                                                     (zoom-placement
-                                                      zoom padded output-rect
-                                                      style bar)
-                                                     (hidden-placement placed))))
-                   :containers (mapcar #'hidden-entry (plan-containers plan))
-                   :bars (and bar (list bar))
+                                                 (cond ((eq entry-window window)
+                                                        (zoom-placement
+                                                         zoom padded output-rect
+                                                         style bar))
+                                                       ((zoom-hides-p
+                                                         zoom layer
+                                                         (plan-layer plan entry-window))
+                                                        (hidden-placement placed))
+                                                       (t placed))))
+                   :containers (if tiles-hidden
+                                   (mapcar #'hidden-entry (plan-containers plan))
+                                   (plan-containers plan))
+                   :bars (if tiles-hidden
+                             (and bar (list bar))
+                             (plan-bars plan))
                    :zoom (cons window zoom)))))
 
 ;;; Operations

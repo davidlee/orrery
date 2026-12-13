@@ -695,12 +695,16 @@ returns to a maximise still marked.")
     (is (equal (window-form alone 'a) (window-form shown 'a)) "a keeps its tile")
     (is (placement-visible-p (plan-placement shown 'f)))))
 
-(test a-maximised-tile-with-the-focus-hides-the-floats
-  (let ((shown (show-in-output
-                (layered-plan :history '(a f) :tile-marks '(:maximized :on)))))
+(test a-maximised-tile-with-the-focus-leaves-the-floats-drawn
+  ;; SL-029: the zoom hides the tile's own layer only, so the float keeps the
+  ;; placement the rule plan gave it and stays drawn.
+  (let* ((plan (layered-plan :history '(a f) :tile-marks '(:maximized :on)))
+         (shown (show-in-output plan)))
     (is (eq :maximized (plan-zoom-of shown 'a)))
     (is-true (placement-visible-p (plan-placement shown 'a)))
-    (is-false (placement-visible-p (plan-placement shown 'f)))))
+    (is (null (differing-slots (plan-placement plan 'f)
+                               (plan-placement shown 'f))))
+    (is-true (placement-visible-p (plan-placement shown 'f)))))
 
 (test the-active-occurrence-of-a-plan-of-an-empty-tree-and-no-floats-shows-no-zoom
   (let ((plan (evaluated-plan '(share-h ()) :history '(f))))
@@ -762,17 +766,22 @@ on *WIDE-AREA* under STYLE."
 
 (def-suite* zoom-of-floats :in :unit)
 
-(defun floating-zoom-wm ()
-  "(values wm a f): a WM whose current cell tiles A and floats F, F focused, with
-one laid-out output whose proxy is :OUT."
-  (destructuring-bind (a f) (adopted-windows :a :f)
-    (values (wm-with-output
-             (register-windows
-              (make-test-wm :tree (list 'share-h nil a) :floating (floats-in-box f)
-                            :focus (list a f))
-              a f)
-             :out)
-            a f)))
+(defun floating-zoom-wm (&key (extra-tiles '()) (focus '(:a :f)))
+  "(values wm a f b): a WM whose current cell tiles A and each window named in
+EXTRA-TILES, and floats F, the primary seat focusing the names FOCUS, the most
+recent last; one laid-out output whose proxy is :OUT. The windows are the
+adopted :A, :B and :F; B is NIL unless EXTRA-TILES tiles :b."
+  (destructuring-bind (a b f) (adopted-windows :a :b :f)
+    (flet ((named (name) (ecase name (:a a) (:b b) (:f f))))
+      (let ((tiles (cons a (mapcar #'named extra-tiles))))
+        (values (apply #'register-windows
+                       (wm-with-output
+                        (make-test-wm :tree (list* 'share-h nil tiles)
+                                      :floating (floats-in-box f)
+                                      :focus (mapcar #'named focus))
+                        :out)
+                       (append tiles (list f)))
+                a f (and (member :b extra-tiles) b))))))
 
 (test toggling-fullscreen-on-a-float-marks-it-tells-its-client-and-the-second-toggle-ends-it
   (with-zero-style
@@ -793,6 +802,21 @@ one laid-out output whose proxy is :OUT."
       (is (equal '(:on) (marks-in-cells wm f :maximized)))
       (is (equal '(nil) (marks-in-cells wm a :maximized)))
       (is (equal '((:inform-maximized :f)) (zoom-calls (arranged wm)))))))
+
+(test maximising-a-tile-leaves-its-floats-shown-and-their-clients-told-no-zoom
+  ;; SL-029: a maximised tile hides only the tiles: b goes, f stays drawn, and
+  ;; f's client hears nothing of its neighbour's zoom.
+  (with-zero-style
+    (multiple-value-bind (wm a f b) (floating-zoom-wm :extra-tiles '(:b)
+                                                      :focus '(:a))
+      (run-command wm #'toggle-maximized)
+      (is (equal `((:inform-maximized ,(window-proxy a)))
+                 (zoom-calls (arranged wm))))
+      (let ((hidden (mapcar #'second (calls-named :hide (rendered wm)))))
+        (is (member (window-proxy b) hidden) "b, the other tile, is hidden")
+        (is (not (member (window-proxy f) hidden)) "f, the float, is not"))
+      (is (eq :maximized (plan-zoom-of (shown-plan wm) a)))
+      (is (null (plan-zoom-of (shown-plan wm) f))))))
 
 (test a-clients-fullscreen-request-clears-the-mark-on-a-tiled-occurrence-and-on-a-floating-one
   ;; A floats in the current context and is tiled in the second

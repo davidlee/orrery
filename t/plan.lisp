@@ -2421,14 +2421,19 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
 (defparameter *shown-form* '(share-h () c (tabbed () a b))
   "A split whose second child is a tabbed container, b active in it.")
 
-(defun maximized-b-plans ()
-  "(values rule-plan shown-plan): *SHOWN-FORM* with b maximised and active."
-  (let ((plan (marked-plan *shown-form* '((b :maximized :on)) :history '(b)
-                           :area *wide-area* :style (barred-style))))
+(defun rule-and-shown-plans (&key (form *shown-form*)
+                                  (marks '((b :maximized :on)))
+                                  (history '(b)) (style (barred-style)) floating)
+  "(values rule-plan shown-plan): the rule plan of FORM, a tree literal, MARKed,
+focused on HISTORY and floating FLOATING, in *WIDE-AREA* under STYLE, and SHOWN
+in *OUTPUT-RECT*. By default: *SHOWN-FORM* with b, its active window,
+maximised."
+  (let ((plan (marked-plan form marks :history history :area *wide-area*
+                           :style style :floating floating)))
     (values plan (show-in-output plan))))
 
 (test every-hidden-entry-and-placement-of-a-shown-plan-is-the-rule-plans-hidden-copy
-  (multiple-value-bind (plan shown) (maximized-b-plans)
+  (multiple-value-bind (plan shown) (rule-and-shown-plans)
     (is (/= 0 (length (plan-containers plan))))
     (is (equal (mapcar #'car (plan-windows plan))
                (mapcar #'car (plan-windows shown))))
@@ -2444,7 +2449,7 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
     (is-false (some #'container-entry-visible-p (plan-containers shown)))))
 
 (test show-zoom-never-changes-which-window-is-active
-  (multiple-value-bind (plan shown) (maximized-b-plans)
+  (multiple-value-bind (plan shown) (rule-and-shown-plans)
     (loop for entry in (plan-containers plan)
           for shown-entry in (plan-containers shown)
           do (is (eq (container-entry-active entry)
@@ -2453,7 +2458,7 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
 (test show-zoom-keeps-every-plan-slot-it-does-not-change
   ;; whatever slot another slice adds is kept: only these four may differ, the
   ;; bars with the maximal title a maximised plan publishes (SL-024)
-  (multiple-value-bind (plan shown) (maximized-b-plans)
+  (multiple-value-bind (plan shown) (rule-and-shown-plans)
     (is (null (set-difference (differing-slots plan shown)
                               '(:windows :containers :zoom :bars))))
     (is (eq (plan-style plan) (plan-style shown)))))
@@ -2465,6 +2470,66 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
     (show-in-output plan)
     (is (equal before (plan-literal plan)))
     (is (null (plan-zoom plan)))))
+
+;;; show-zoom: by layer (SL-029). A zoom hides its subject's layer only: a
+;;; maximised tile keeps every float, a maximised float keeps every tile,
+;;; container and bar, and a fullscreen window, of either layer, hides all.
+
+(test show-zoom-of-a-maximised-tile-leaves-every-float-as-the-rule-plan-had-it
+  ;; The titled style makes the maximised tile publish one bar, its own title,
+  ;; which a leaf gets and a tabbed child does not: hence the leaf b.
+  (multiple-value-bind (plan shown)
+      (rule-and-shown-plans :form '(share-h () c (tabbed () a) b)
+                            :style (barred-style :title-bars t)
+                            :floating (floats-in-box 'f 'g))
+    (dolist (float '(f g))
+      (is (null (differing-slots (plan-placement plan float)
+                                 (plan-placement shown float)))
+          "~S keeps the placement the rule plan gave it" float))
+    (dolist (tile '(a c))
+      (is (null (differing-slots (hidden-placement (plan-placement plan tile))
+                                 (plan-placement shown tile)))
+          "~S is hidden" tile))
+    (loop for entry in (plan-containers plan)
+          for shown-entry in (plan-containers shown)
+          do (is (null (differing-slots (hidden-entry entry) shown-entry))))
+    (is (= 1 (length (bar-forms shown))) "one bar: the maximised title")
+    (is (eq 'b (second (first (bar-forms shown)))))
+    (is (eq :title (first (first (bar-forms shown)))))))
+
+(test show-zoom-a-maximised-float-keeps-every-tile-container-and-bar
+  (multiple-value-bind (plan shown)
+      (rule-and-shown-plans :marks '() :history '(f)
+                            :floating (floats-in-box '(f :maximized :on) 'g))
+    (dolist (tile '(a b c))
+      (is (null (differing-slots (plan-placement plan tile)
+                                 (plan-placement shown tile)))
+          "~S keeps its tile" tile))
+    (is (= (length (plan-containers plan)) (length (plan-containers shown))))
+    (loop for entry in (plan-containers plan)
+          for shown-entry in (plan-containers shown)
+          do (is (null (differing-slots entry shown-entry))))
+    (is (equal (plan-bars plan) (plan-bars shown)))
+    (is (eq :maximized (plan-zoom-of shown 'f)))
+    (is-true (placement-visible-p (plan-placement shown 'f)))
+    (is (null (differing-slots (hidden-placement (plan-placement plan 'g))
+                               (plan-placement shown 'g)))
+        "the other float is hidden")))
+
+(test show-zoom-of-a-fullscreen-tile-still-hides-the-floats
+  ;; DEC-182: fullscreen hides the whole plan, whatever its layer.
+  (multiple-value-bind (plan shown)
+      (rule-and-shown-plans :marks '((b :fullscreen :on))
+                            :floating (floats-in-box 'f))
+    (is (equal '(b . :fullscreen) (plan-zoom shown)))
+    (dolist (hidden '(a c f))
+      (is (null (differing-slots (hidden-placement (plan-placement plan hidden))
+                                 (plan-placement shown hidden)))
+          "~S is hidden" hidden))
+    (is-true (plan-containers plan) "fixture: the plan has container entries")
+    (is-false (some #'container-entry-visible-p (plan-containers shown)))
+    (is-true (plan-bars plan) "fixture: the rule plan publishes a bar")
+    (is (null (plan-bars shown)))))
 
 ;;; The shown plan under the pointer and the stale-plan check
 
