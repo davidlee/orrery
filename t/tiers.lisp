@@ -19,6 +19,15 @@
                (shown-cells wm))
         "shown-cells did not follow the context switch")))
 
+(test a-sequence-cell-gives-tiles-and-floats-any-other-floats-only
+  (let ((wm (make-pinned-wm)))
+    (is (equal '(:tiled :floating) (cell-layers wm (presented-cell wm)))
+        "a cell of the sequence does not give both layers")
+    (is (equal '(:floating) (cell-layers wm (pinned-cell wm)))
+        "the pinned cell gives more than its floats")
+    (is (equal '(:floating) (cell-layers wm (make-cell :minter (wm-minter wm))))
+        "a cell no context holds gives more than its floats")))
+
 ;;; A window in two tiers
 
 (test a-window-pinned-and-still-in-the-base-gets-one-size-proposal-per-arrange
@@ -56,13 +65,13 @@
           ;; the fixture's windows report no size, so a client sits centred in
           ;; its tile
           (multiple-value-bind (x y) (align tile 0 0)
-            (is (equal (list :set-position (orrery.wm::window-node a) x y)
-                       (first (calls-named :set-position draws)))
+            (is (equal (list (list :set-position (orrery.wm::window-node a) x y))
+                       (calls-named :set-position draws))
                 "the duplicate was not drawn at the pinned tier's position")
-            (is (equal (list :set-content-clip-box (window-proxy a)
-                             (- (rect-x tile) x) (- (rect-y tile) y)
-                             (rect-width tile) (rect-height tile))
-                       (first (calls-named :set-content-clip-box draws)))
+            (is (equal (list (list :set-content-clip-box (window-proxy a)
+                                   (- (rect-x tile) x) (- (rect-y tile) y)
+                                   (rect-width tile) (rect-height tile)))
+                       (calls-named :set-content-clip-box draws))
                 "the duplicate was not clipped to the pinned tier's tile"))
           (is (equal (list (window-proxy b))
                      (mapcar #'second

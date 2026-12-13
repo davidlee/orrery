@@ -187,8 +187,10 @@ which tiers a cell gives and where a tile may be placed."
       '(:floating)))
 
 (defun cell-layers (wm cell)
-  "The layers CELL gives in WM, bottom to top: its context's (CONTEXT-LAYERS)."
-  (context-layers (cell-context wm cell)))
+  "The layers CELL gives in WM, bottom to top: its context's (CONTEXT-LAYERS),
+or :FLOATING alone for a cell no context of WM holds."
+  (let ((context (cell-context wm cell)))
+    (if context (context-layers context) '(:floating))))
 
 (defun cell-layer-windows (cell layer)
   "The windows CELL holds in LAYER, as LAYER-WINDOWS answers them."
