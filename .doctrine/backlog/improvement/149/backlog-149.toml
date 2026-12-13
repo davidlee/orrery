@@ -3,7 +3,7 @@ version = 1
 
 id = 149
 slug = "move-selection-resolves-the-selected-item-twice-its-settle-callback-re-walks-the-lineage-edit-run"
-title = "move-selection resolves the selected item twice: its settle callback re-walks the lineage edit-run already resolved"
+title = "edit-run resolves the selection three times per call, and move-selection's callback a fourth: resolve once and hand the result on"
 kind = "improvement"
 status = "open"
 resolution = ""                 # seeded empty so `backlog edit` sets it in place

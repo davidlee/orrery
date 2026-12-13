@@ -4,17 +4,51 @@
      live in the sister `backlog-NNN.toml`; this prose is free-form and is never
      structurally parsed (the storage rule). -->
 
-`move-selection` (`src/model/direction.lisp:343`) passes `edit-run` a settle
-callback. To find the rule of the run's old holder, that callback calls
-`(selected-item selection tree focus history)` and `lineage` a second time,
-although `edit-run` has already resolved the selected item for the same tree
-and history. The behaviour is correct, because both resolutions read the same
-inputs. The cost is cohesion: two resolutions of one selection per edit, where
-DEC-064 asks for one resolver.
+`edit-run` (`src/model/selection.lisp:289`) resolves one selection three
+times on every call. Each `selected-item` call goes through
+`outlined-container` → `selected-lineage`, the resolver:
 
-A candidate shape: `edit-run` hands its settle function the resolved item, or
-the old holder, so callers do not resolve again.
+- `selected-items` calls `selected-item` (resolution 1);
+- the `anchor` binding calls `selected-item` (resolution 2);
+- `selected-unit` calls `selected-items` again, which calls `selected-item`
+  (resolution 3).
 
-Origin: RV-151 F-8 (SL-031 checkpoint, tolerated) and RV-155 F-5 (SL-031
-audit, follow-up). SL-031's boundary held `direction.lisp` unchanged (design
-§ Where the boundary sits), so the fix was out of scope there.
+`move-selection` (`src/model/direction.lisp:343`) adds a fourth. Its `ungroup`
+callback needs the rule of the run's old holder for `settle-run`, so it calls
+`(selected-item selection tree focus history)` and walks `lineage` again,
+because `edit-run` does not hand it the anchor.
+
+```
+move-selection ──► edit-run
+                     ├─ selected-items ─► selected-item      (1)
+                     ├─ selected-item  ─► anchor             (2)
+                     ├─ selected-unit  ─► selected-items ─►  (3)
+                     ├─ gather, FN
+                     └─ ungroup callback (settle-run)
+                          └─ selected-item → lineage → holder's rule   (4)
+```
+
+**Behaviour is correct.** Every call is a pure function of the same
+(selection tree focus history), so all four agree.
+
+**The cost is hidden coupling, not speed.** `move-selection` restates how
+`edit-run` chooses its anchor. If `edit-run` changes that choice (anchor on the
+unit, or on a re-found item), the callback would still read the old holder's
+rule, and nothing would report it. DEC-064 asks for one resolver whose result
+is handed on.
+
+**Candidate shape.**
+- `edit-run` resolves once: the anchor, then items and unit from it. This
+  needs `selected-items` and `selected-unit` forms that take a resolved item,
+  or a small internal resolution record.
+- `edit-run` passes the resolved anchor, or its old holder, to UNGROUP, so
+  `move-selection` stops resolving.
+- Check the other callers of `selected-items`, `selected-unit` and
+  `selected-item` (`resize.lisp`, `wm.lisp`, `commands.lisp`) for the same
+  pattern before choosing the shape.
+
+**Origin.** RV-151 F-8 (SL-031 checkpoint, tolerated) and RV-155 F-5 (SL-031
+audit, follow-up). SL-031's boundary kept `direction.lisp` unchanged (design
+§ Where the boundary sits), so the fix was outside its scope. The scope was
+widened from `move-selection` alone to all of `edit-run` on 2026-12-14, after
+`edit-run` was reread.
