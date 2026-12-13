@@ -1,7 +1,7 @@
 id = 31
 slug = "selection-names-its-item-by-id"
 title = "A seat selection stores its anchor item and re-finds it by stable identity; lifetime unchanged"
-status = "plan"
+status = "ready"
 created = "2026-12-13"
 updated = "2026-12-13"
 tags = []

@@ -26,12 +26,17 @@ note = """
 Verified F-3 through F-6 against 8a0a9211 and the current SL-031 checkout. Contested F-1 and F-2 after scratch SBCL replays: the stamp-pair repair handles the original rebinding counterexample but the remaining level interim can create an invalid anchor, and a move with a same-ID rebuilt anchor can still fail on the old movement path. Both rekey mutants were replayed, and the landed SL-029 base-run-to-pin regression passed all four checks. The exact-pair implementation and remaining phase gates are still planned work.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Re-verified F-1 and F-2 against c57e95a3 and independent SBCL replays of the focus-removal edit, rebuilt-anchor move, and the master-stack restoration check. Both phase-boundary defects are resolved by the revised plan."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-031"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-02 cannot preserve legacy rebinding and the anchor invariant on every no-op"
 detail = "PHASE-02/EX-2 at plan.toml:60 requires every stored anchor to belong to its focus lineage. EX-6 at :64 also requires the current selection-in-tree behaviour through PHASE-05. In src/model/selection.lisp:300-314 the old two-argument rebind copies levels and extent into any new tree, irrespective of the old tree. Select a focus with lineage (w inner root) at level 2, then let an unrelated edit collapse inner while leaving w focused and history eq. With the selection now void, unwrap on w returns the current tree and the old selection (selection.lisp:344-358). The command rebinds it (commands.lisp:341-355). The legacy result stores level 2 against (w root); selection-level returns 2 and selected-lineage returns nil. The prescribed nth returns nil, which is not on that lineage, while clamping or dropping changes legacy output. A stale nonzero extent can likewise be invalid against the new sibling list. Existing same-shape ISS-037 and stamp fixtures do not prove this checkpoint. Specify an intermediate policy for incompatible stale rebinds and test it, or couple the representation change to a gate that can land the exact stamp pair."
@@ -59,9 +64,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Integrated. PHASE-02/EX-6: when FOCUS is not in the new tree the interim result is nil, PHASE-03's rule (item-after-edit is nil there), so no anchor can be nil. New EX-14 with VT-6: the reviewer's case (stamped (share-h () (share-v () w x) a), focus w, select share-v, callback returning (overlay () x)) keeps no selection; VA-4 shows it red first. VA-2 now admits the tests EX-12, EX-13 and EX-14 add."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed EX-14 on the committed model. The old helper produces a kept selection after the callback removes w. A scratch guard on the new focus lineage preserves the edited tree and returns NIL selection. PHASE-02/EX-6 and EX-14 now require that outcome, VA-4 requires the baseline failure, and VA-2 admits the added stamping and focus tests. This closes the phase-boundary defect. Follow-through in the commitment ledger is still missing: PHASE-02/VT-6 should point to EX-14."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-04 demands a red result from two passing controls"
 detail = "PHASE-04/VA-2 requires the EX-6 and EX-7 tests to fail against PHASE-03 with a type error or lost outline. On the exact stamped empty-member input in EX-7, (share-h () (tabbed () b x) (overlay ()) a), I ran move-selection :right and group-selection overlay with focus b, selected tabbed and extent +1. The existing mover returns (share-h () a (tabbed () b x)), keeps tabbed ID 2 and signals no error. The existing grouper outlines the new overlay. PHASE-01 through PHASE-03 do not change those paths in a way that makes either case fail. The collapsed-anchor move and the rebuilt-member grouping do fail on their own fixtures. Give each true regression its expected red and explicitly mark the empty-member cases as green controls, or change the fixtures and state their preconditions."
@@ -88,6 +98,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Integrated; the replay is accepted. PHASE-04/EX-6 gives the rebuilt-anchor move a concrete fixture: stamped (share-h () (tabbed () (share-v () b) x) c a), focus b, tabbed selected, run extended over c; it moves without error, dissolves the temporary container and restores the old home's params. VA-2 lists it red against PHASE-03 (TYPE-ERROR in the old tree-gather) with the collapsed-anchor move and the rebuilt-member grouping; the empty-member cases stay green guards."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed the exact stamped EX-6 fixture with focus b and a run extended from tabbed over c. The old tree-gather signals TYPE-ERROR on NIL. A scratch token-based gather and the real tree-move/settle-run preserve tabbed ID 2 and dissolve the wrapper. VA-2 now gives the rebuilt-anchor fixture its correct red baseline and keeps the empty-member cases as green controls. This fixture stays within its original home. The existing master-stack command regression in the same phase gate covers actual param restoration: it passes normally and fails when with-params-of is bypassed in scratch."
 
 [[finding]]
 id = "F-3"
