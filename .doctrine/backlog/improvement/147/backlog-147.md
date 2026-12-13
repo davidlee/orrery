@@ -43,3 +43,52 @@ At the user's direction:
   will probably want a cache, used by other features where caching matters,
   filled optimistically in the background while interactive requests go
   first.
+
+## Prototype: the attach picker's preview (2026-12-13)
+
+In the user's config, outside the repo:
+
+| file | change |
+|---|---|
+| `noctalia/picker/plugin.toml` | a second picker entry, `pick-preview`: the same `pick.luau`, 1600 px wide. noctalia fixes a panel's width in the manifest and has no runtime resize |
+| `noctalia/picker/pick.luau` | a kind may have `preview(item)`, returning a foreign-toplevel identifier; the window kind returns `identifier`. With `"preview": true` in the request, the list (736 px) sits beside a preview pane |
+| `init.lisp` | `panel-picker` takes `&key delete preview` (was `&optional delete`; the tree call now passes `:delete`). `:preview t` opens `pick-preview` and adds `"preview": true`. A `windows-with-identifier` query, the source of `pick-window-panel` |
+
+A panel script can't read its own entry id, so the request carries the
+preview flag. `panel-picker` sets the panel and the flag together.
+
+**Capture.** When the selected row changes, the plugin waits 0.12 s (`sleep`
+via `runAsync`: panels have no timer API). If the selection is still there, it
+runs `grim -T <identifier> -t jpeg <plugin data dir>/preview-<n>.jpg`. A
+counter (`captures`, plus the open counter) drops a sleep or capture that a
+later one supersedes, and removes its file. Each capture gets a new name, in
+case noctalia caches images by path (not checked), and the previous file is
+removed by its literal path. The image shows with `fit = "contain"`. At most
+one file stays in the data directory after the panel closes; the next open
+removes it.
+
+**Verified**, with a fake source (`orrery --json windows` joined to `lswt -j`
+identifiers by title and app id, served by `cat`) and `true` as the action:
+
+- the first row's window (ghostty) previewed on open;
+- Down: fastmail, held by another context, previewed;
+- eight quick presses of Down left one capture on disk, `preview-10.jpg`, for
+  the row the selection stopped on, a ghostty window in another context;
+- `panel-picker` output is valid JSON for all three pickers, and the
+  config forms compile clean (SBCL, `jq`);
+- `luau-analyze` is clean apart from noctalia's globals.
+
+In the fake source, ghostty windows that share a title got the first match's
+identifier, so some previews there may show another window. The real query
+serves each window's own identifier.
+
+Not yet run live: `windows-with-identifier` and `pick-window-panel` go live
+once the user evaluates the config in SLY.
+
+**Gaps and notes.**
+
+- Promotion candidate: an `identifier` field on `windows` (the query reaches
+  `orrery.commands::window-item`).
+- noctalia has `ui.pixelStream`, which shows live frames from a companion
+  socket. It is a possible route to a live preview later.
+- Next, as scoped: the tree picker, then the context picker.
