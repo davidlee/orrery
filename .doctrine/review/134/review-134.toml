@@ -1,0 +1,396 @@
+id    = 134
+slug  = "sl-029-checkpoint-2-after-phase-05-correctness-and-structure-codex-sol-pi-threads"
+title = "SL-029 checkpoint 2 (after PHASE-05): correctness and structure, Codex Sol + pi threads"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-029 checkpoint 2. Verified the b2aba733 repairs and nine follow-ups in their named phase sheets. Replayed the F-1 background occurrence and F-9 retained maximised rectangle by source inspection against eef18431. All 14 findings are verified. No suites rerun during verification."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "The switcher offers remembered tiles the pinned tier cannot show"
+detail = "design.md:533-539,608-611 and PHASE-05 EX-6 require candidates to be the occurrences in the cells showing their window. src/commands/commands.lisp:173-181 instead accepts any remembered occurrence in a shown cell when SHOWING-CELL returns NIL. Source inference: add a remembered restored pinned tile (the state exercised by t/seat.lisp:1783-1800) alongside a focused base window. With no base copy, SHOWING-CELL returns NIL by the overlay layer policy (src/wm/context.lisp:77-89,181-214), but SWITCH-WINDOW enters with the tile as its previous window and FOCUS-LAST silently does nothing (commands.lisp:188-193,219-225; seat.lisp:145-156). The guard also accepts a stale shown occurrence when the window actually belongs to a background context. Filter candidates by an EQ match against the live showing cell. If compatibility for globally unheld stale occurrences is retained by explicit decision, keep that much narrower exception and reject live undrawn or background-only windows. Extend the switcher and focus-last tests with a remembered undrawn pinned tile before a valid previous window."
+disposition = "fix-now"
+response = "Contest accepted; test tightened in eef18431: X is now remembered in the shown base, more recently than A, while only the background context holds it. Negative control: dropping the stale clause (window-cells) from switch-occurrences fails the test ('focus-last did not take the base window before the focused one'); restored. Gate 13818/13818, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b2aba733: switch-occurrences' fallback keeps an occurrence only when its window is stale (window-cells finds no cell) and its cell is shown — the same stale rule seat-focus-history uses. New test focus-last-skips-a-pinned-tile-and-a-background-window-no-shown-cell-can-show (t/seat.lisp), red before the fix. Gate 13816/13816, lint 0."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The code fix at src/commands/commands.lisp:175-184 rejects both live unshowable cases. The new regression at t/seat.lisp:2316-2335 catches the restored pinned tile, but the background case is vacuous: X is remembered only in web, so the old shown-cell membership guard already excludes it. A partial fix that rejects held-but-undrawn pinned tiles while allowing a stale shown occurrence of X still passes. Seed a remembered occurrence of X in the shown base or pin while only web holds it, and assert its exclusion from the switcher snapshot and that focus-last still takes the valid previous window. PHASE-13 EX-1 (plan.toml:206) is the applicable criterion; the raise misstated the criterion id. Source verification only."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted; test tightened in COMMIT: X is now remembered in the shown base, more recently than A, while only the background context holds it. Negative control: dropping the stale clause (window-cells) from switch-occurrences fails the test ('focus-last did not take the base window before the focused one'); restored. Gate 13818/13818, lint 0."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "commit id filled in"
+disposition = "fix-now"
+response = "Contest accepted; test tightened in eef18431: X is now remembered in the shown base, more recently than A, while only the background context holds it. Negative control: dropping the stale clause (window-cells) from switch-occurrences fails the test ('focus-last did not take the base window before the focused one'); restored. Gate 13818/13818, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by source trace at eef18431. t/seat.lisp:2316-2338 now puts X in base history ahead of B and A while only web holds it. Keyboard focus falls back to B after filtering the undrawn pinned tile and X. If the shared SWITCH-OCCURRENCES reader admits X while still correctly rejecting the tile, FOCUS-LAST chooses X, TAKE-FOCUS refuses it, and the assertion for A fails. The same assertion still catches admitting the undrawn pin tile. No suite run."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "USER-FOCUS cancels a gesture for a window that cannot take focus"
+detail = "PHASE-05 EX-4 (plan.toml:180) and design.md:565-571 say that a window no shown cell holds changes nothing. USER-FOCUS at src/wm/seat.lisp:158-162 calls END-GESTURE before TAKE-FOCUS resolves the target. Inference: call the exported WM function on a window held only in a background context while the seat is selecting a span or previewing a switch. The focus request is refused but the keymap/gesture changes (src/wm/mode.lisp:26-49). The no-op test t/seat.lisp:2121-2138 covers only TAKE-FOCUS. Resolve the target once before ending a gesture, preserving unconditional cancellation for a valid direct focus and conditional cancellation for TAKE-FOCUS. Keep both public signatures and test invalid USER-FOCUS with an active gesture."
+disposition = "fix-now"
+response = "Fixed in b2aba733: user-focus does nothing (gesture, history, keyboard, sent focus) unless showing-cell finds the window; click-focus keeps only its removed-seat guard. Signatures kept. New test user-focus-on-a-window-no-shown-cell-holds-keeps-the-gesture, red before the fix."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b2aba733: user-focus does nothing (gesture, history, keyboard, sent focus) unless showing-cell finds the window; click-focus keeps only its removed-seat guard. Signatures kept. New test user-focus-on-a-window-no-shown-cell-holds-keeps-the-gesture, red before the fix."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "src/wm/seat.lisp:158-170 now checks SHOWING-CELL before END-GESTURE and retains CLICK-FOCUS's removed-seat guard. The test at t/seat.lisp:2159-2187 presents a background-only X during an active switch, then checks switch and keymap identity, stored history, keyboard focus, and no focus send. The old unconditional END-GESTURE fails this test. Valid direct focus still cancels the gesture and TAKE-FOCUS still retains same-cell gestures. A valid direct target is resolved twice, but the no-op contract is repaired."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The focused-pin close test bypasses window reaping and focus dispatch"
+detail = "PHASE-05 EX-7 requires the next remembered pin, then the base, when the active pin closes (design.md:635). t/seat.lisp:1825-1849 calls FORGET-WINDOWS, which only deletes history entries (t/fixtures/wm.lisp:339-342), and ARRANGED, which does not send focus. Both closed-as-modeled pins remain in the tier and WM. A regression that skips pinned membership at reap, or does not update the keyboard on close, passes this test. Use the existing REPORT-CLOSED-THROUGH-RIVER fixture with proxied pins and drive the real manage sequence (src/wm/wm.lisp:337-351,412-431), checking removed membership and the emitted focus requests for the next pin and the base. The existing test's per-cell fallback assertions can be retained."
+disposition = "fix-now"
+response = "Fixed in b2aba733: closing-a-focused-pin-focuses-the-next-remembered-pin-then-the-base now closes through report-closed-through-river and manage-sent, asserting pinned membership removed and the :focus request river receives (next pin, then base); keyboard-focus assertions kept. Negative control: skipping pinned membership at reap fails it (7 checks)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b2aba733: closing-a-focused-pin-focuses-the-next-remembered-pin-then-the-base now closes through report-closed-through-river and manage-sent, asserting pinned membership removed and the :focus request river receives (next pin, then base); keyboard-focus assertions kept. Negative control: skipping pinned membership at reap fails it (7 checks)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The test at t/seat.lisp:1825-1865 reports each close through the River handler and runs the real MANAGE through MANAGE-SENT. It separately asserts pinned membership removal, singleton focus requests for P then A, and the keyboard-focus pair and placement. Skipping pinned membership removal or SEND-FOCUS now breaks the corresponding assertions. Source verification only."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "PHASE-05 rebuilds display plans to answer live ownership"
+detail = "OWNED-WINDOWS says it reads no plan (src/wm/context.lisp:221-228), but calls DISPLAY-TIERS, which calls CELL-TIERS and LAYER-PLAN for every cell (context.lisp:199-206,216-238; src/model/display.lisp:33-49). ARRANGE invokes it directly and via PLAN-INPUTS/SEAT-FOCUS-HISTORY for each cell with a primary seat, then WM-TIERS splits the finished plans again (src/wm/wm.lisp:512-519,575-586; src/wm/seat.lisp:80-96). This is recurrence of the allocation RV-132 F-2 removed, through the later PHASE-05 replacement recorded in notes.md:190. The one COVERING-WINDOWS rule remains correct. Extract membership-only tier construction shared with CELL-TIERS, then reuse the same ownership answers for the history and :OWNED inputs of one arrange. Keep OWNED-WINDOWS, CELL-TIERS and COVERING-WINDOWS signatures and REF-131 F-5/F-6's plan-independent ownership; no stable plan or display cache is needed."
+disposition = "fix-now"
+response = "Fixed in b2aba733: cell-tiers takes :plans (default t); owned-windows builds membership-only tiers via display-tiers' new optional PLANS; held-windows reuses cell-tiers :plans nil, removing its duplicate layer loop. Signatures and behaviour of owned-windows, cell-tiers, covering-windows kept. Not done: sharing one ownership answer across a whole arrange (history and :owned) — with no plans built the recomputation is a tree walk per call, and a per-arrange cache would add state; tolerated."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b2aba733: cell-tiers takes :plans (default t); owned-windows builds membership-only tiers via display-tiers' new optional PLANS; held-windows reuses cell-tiers :plans nil, removing its duplicate layer loop. Signatures and behaviour of owned-windows, cell-tiers, covering-windows kept. Not done: sharing one ownership answer across a whole arrange (history and :owned) — with no plans built the recomputation is a tree walk per call, and a per-arrange cache would add state; tolerated."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "src/wm/context.lisp:199-241 short-circuits CELL-PLAN and LAYER-PLAN when PLANS is NIL and computes ownership with the same tier membership and COVERING-WINDOWS as composition. WM-TIERS at :256-259 still takes the plan-bearing path. Existing failed-pin and covering-windows tests protect ownership semantics. Accept the documented tradeoff at notes.md:199: ARRANGE still computes membership for each consumer, but no longer splits stored plans for those reads. No performance measurement was made."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-06: Compare the drag against the same filtered tiles it uses"
+detail = "RV-131 F-9 already asks for a fresh swap plan filtered through PLAN-WITHOUT. The subsequent liveness check compares DRAG-PLAN directly with the raw CELL-PLAN (src/wm/drag.lisp:20-33). SAME-TILES-P compares both complete tile lists (src/model/plan.lisp:1150-1163). Inference: with a converged base containing one covered tile and two ordinary tiles, an otherwise valid swap between the ordinary tiles starts with a filtered plan, then fails liveness immediately after ARRANGE because the covered entry is still in the stored plan. Compare with the same ownership-filtered tiles via the composed tier or shared filter. Test that the drag survives its first arrange and can land on the other ordinary tile. Keep DRAG-TARGET and SAME-TILES-P contracts."
+disposition = "follow-up"
+response = "Forward note into PHASE-06's sheet (.doctrine/slice/029/phases/phase-06.md § Checkpoint 2 forward notes) and notes.md § Checkpoint 2 forward notes: compare liveness on the same ownership-filtered tiles; test the drag survives its first arrange."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note into PHASE-06's sheet (.doctrine/slice/029/phases/phase-06.md § Checkpoint 2 forward notes) and notes.md § Checkpoint 2 forward notes: compare liveness on the same ownership-filtered tiles; test the drag survives its first arrange."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06 sheet:40 records the raw-versus-filtered comparison, the same ownership-filtered tiles on both sides, the survive-first-arrange-and-land test, and the unchanged DRAG-TARGET and SAME-TILES-P contracts. notes.md:504 carries the same handoff."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-10: Validate the active leaf against live tier ownership"
+detail = "PHASE-10's fallback uses the active leaf from the tiles plan (design.md:695-714). COMPOSE-DISPLAY keeps TIER-WINDOWS and PLAN-WITHOUT retains the tree and container entries (src/model/display.lisp:18-31,61-70). Inference: an active first tile can be a covered duplicate with no placement, even in a fresh composed plan. Returning it from NEXT-TIER-WINDOW steers TAKE-FOCUS into the pin instead of stepping into an otherwise eligible base tier. Check the active leaf against the same live tier ownership used for the remembered candidate; when it is ineligible, use the first eligible tile in tree order, skipping the tier if none exists. Keep the design-named NEXT-TIER-WINDOW contract, and test a covered active leaf with another owned tile and no remembered tile."
+disposition = "follow-up"
+response = "Forward note into PHASE-10's sheet and notes.md: validate the active leaf against owned-windows; first eligible tile else skip the tier; keep next-tier-window's contract."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note into PHASE-10's sheet and notes.md: validate the active leaf against owned-windows; first eligible tile else skip the tier; keep next-tier-window's contract."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-10 sheet:38 and notes.md:506 require the active-leaf ownership check, first eligible tile fallback, and skipping an empty tier. The sheet keeps NEXT-TIER-WINDOW's contract and specifies a covered active leaf, an owned alternative, and no remembered tile."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-13: Keep moved switch candidates at their snapshot positions"
+detail = "The existing candidate-resolution note RV-131 F-7 covers preview and commit, but MOVE-TO-CONTEXT adds the arriving occurrence, then DETACH-FROM-CONTEXT calls FORGET-CELL-WINDOWS (src/wm/context.lisp:486-508,543-565). FORGET-OCCURRENCES drops matching switch snapshot entries by the old cell (src/wm/seat.lisp:231-244; src/model/switch.lisp:37-60). Inference: if that entry is the current candidate, the normal pin command advances the cursor before any live resolver can see the pin. Preserve the candidate's snapshot position when the departing occurrence's window still has a shown owner, while still forgetting genuinely closed windows. Reuse SHOWING-CELL, pass the explicit WM through the reader/commit path where needed, and test the actual move primitive rather than adding a duplicate pin by fixture. Keep FORGET-OCCURRENCES and the design-named focus contracts."
+disposition = "follow-up"
+response = "Forward note into PHASE-13's sheet and notes.md: keep a moved candidate's snapshot position when its window still has a shown owner; test the real move primitive."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note into PHASE-13's sheet and notes.md: keep a moved candidate's snapshot position when its window still has a shown owner; test the real move primitive."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-13 sheet:40 and notes.md:502 explicitly preserve the moved candidate's snapshot position if SHOWING-CELL still finds an owner. The sheet also retains closed-window removal, names the real move primitive as the test path, and keeps the focus and forgetting contracts."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-07: Share covered folded-strip targeting with PHASE-06"
+detail = "The filtered fresh plan requested by RV-131 F-10 can still produce a covered directional target. PLAN-WITHOUT keeps container-owned bars and active entries (src/model/display.lisp:18-31), and PLAN-NEIGHBOUR adds folded candidates via FOLDED-CONTAINER-RECTS/BAR-WINDOW and finds the associated container by the same raw BAR-WINDOW (src/model/neighbour.lisp:50-60,107-124; src/model/chrome.lisp:389-397,417-427). Inference: a shared strip representing an active, covered tile still sends directional focus through SHOWING-CELL to the pin. Share PHASE-06's live ownership-aware strip resolver when making candidates and recovering their container, or carry the resolved window and container together. Preserve press-strip's all-covered pin fallback and have directional stepping skip an all-covered candidate (design.md:577-579,692-705). Test a strip with a covered active child and another child that its cell owns."
+disposition = "follow-up"
+response = "Forward note into PHASE-06 and PHASE-07 sheets and notes.md: one ownership-aware strip resolver built in PHASE-06, reused by plan-neighbour in PHASE-07; keep press-strip's all-covered fallback."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note into PHASE-06 and PHASE-07 sheets and notes.md: one ownership-aware strip resolver built in PHASE-06, reused by plan-neighbour in PHASE-07; keep press-strip's all-covered fallback."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-06 sheet:41 assigns construction of the live ownership-aware window-and-container strip resolver. PHASE-07 sheet:39 assigns its reuse, a mixed-ownership regression case, and the two all-covered outcomes: a strip press focuses the pin, directional stepping skips the strip. Both handoffs appear in notes.md:504-505."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "The client-requested pin zoom test never changes the most recent pin"
+detail = "PHASE-12 EX-2 and EX-4 (plan.toml:155-157) condition the client's requested zoom on that window being the most recent pin. The test at t/tiers.lisp:102-126 gives A as both the only pin and the only pin the seat remembers. An implementation that always maximises any requesting pin regardless of pinned-cell focus passes this sequence. Add a second pin, keep A's client request set, then focus the other pin and arrange. Assert one :INFORM-UNMAXIMIZED for A and ordinary float geometry, then focus A and assert one :INFORM-MAXIMIZED. Reuse the existing zoom-calls and request fixtures."
+disposition = "fix-now"
+response = "Contest accepted; test tightened in eef18431: it captures A's ordinary float rect before the client's request, checks the maximised rect differs (fixture guard), and after defocus asserts A is drawn, visible, at that ordinary rect. Gate 13818/13818, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b2aba733: new test a-client-requested-pin-zoom-stays-only-while-that-window-is-the-most-recent-pin (t/tiers.lisp): two pins, the zoom stays while A is most recent, is told unmaximised once when C is, maximised again when A is refocused. Negative control: honouring the request regardless of recency fails it (3 checks)."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The two-pin test at t/tiers.lisp:128-165 discriminates recency and checks the exact unmaximise/remaximise notifications. Its ordinary-float assertion at :150-151 checks visibility only. The maximise path installs a visible placement with different geometry (src/model/plan.lisp:1207-1220,1260-1272), so a defocus pass that clears zoom metadata but leaves the old maximised rect still passes. Capture the ordinary float rect before the request (or from the unzoomed plan), confirm it differs from the maximised rect, and compare the post-defocus placement to that ordinary rect."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted; test tightened in COMMIT: it captures A's ordinary float rect before the client's request, checks the maximised rect differs (fixture guard), and after defocus asserts A is drawn, visible, at that ordinary rect. Gate 13818/13818, lint 0."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "commit id filled in"
+disposition = "fix-now"
+response = "Contest accepted; test tightened in eef18431: it captures A's ordinary float rect before the client's request, checks the maximised rect differs (fixture guard), and after defocus asserts A is drawn, visible, at that ordinary rect. Gate 13818/13818, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by source trace at eef18431. t/tiers.lisp:138-146 records the ordinary rectangle before maximisation and asserts the maximised rectangle differs. Lines 151-161 require the ordinary rectangle and visibility after C takes focus, independently of cleared zoom metadata and the unmaximise request. A retained maximised rectangle now fails the test. The refocus check still requires A to maximise again. No suite run."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Attaching the focused pin to the current context steals its keyboard focus"
+detail = "Explicit ATTACH-WINDOW accepts the pin as its window and the current sequence context as its target (src/commands/commands.lisp:793-799). PLACE-IN-CONTEXT calls WINDOW-ARRIVED, which writes SEAT-FOCUS directly in the current context (src/wm/context.lisp:391-399,412-432), writing the active cell too (src/wm/seat.lisp:136-143). Inference: with P focused as a pin and A remembered in the base, attach P to the base. P is still displayed by the pin, but its covered base occurrence is filtered from keyboard focus and A takes the keyboard. DEC-261 resolves the requested window before moving keyboard ownership. Preserve the new base occurrence in stored history and resolve the focus after membership changes settle. Reuse SHOWING-CELL/TAKE-FOCUS for the final owner, and preserve DEC-263's distinct new-arrival and detach-only unpin outcomes; an unconditional focus during the intermediate add would point an unpin at its departing occurrence. Test explicit attach and ensuing unpin separately."
+disposition = "follow-up"
+response = "Forward note to PHASE-11 (sheet + notes.md), not a repair now: explicit attach-window/move of a pin is PHASE-11's scope (DEC-266/268, EX-1: the design's table for moving a pinned window), and its focus outcome must be settled together with DEC-263's unpin outcomes. Repairing window-arrived now would pre-empt that phase's design table. Logged in the autonomy log."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note to PHASE-11 (sheet + notes.md), not a repair now: explicit attach-window/move of a pin is PHASE-11's scope (DEC-266/268, EX-1: the design's table for moving a pinned window), and its focus outcome must be settled together with DEC-263's unpin outcomes. Repairing window-arrived now would pre-empt that phase's design table. Logged in the autonomy log."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as a PHASE-11 handoff. The current writer at src/wm/context.lisp:394-402 still changes the active cell, and that remaining behaviour is accurately recorded in PHASE-11 sheet:38 and notes.md:198,507. This is within PHASE-11 EX-1 (plan.toml:325-330). The sheet requires resolution after membership settles, preserves DEC-263's new-arrival and detach-only distinction, and asks for separate attach and unpin checks."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-04: Test a shared base bar when its covered child has keyboard focus"
+detail = "RV-131 F-8 already asks to pass focus and outlines from one composed tier list. Add a discriminator for the PHASE-05 focus reader's second value: PLAN-WITHOUT retains a shared tab bar and its tree, and BAR-ITEM and CONTAINER-FRAMES call BAR-HOLDS-P on that tree (src/model/display.lisp:18-31; src/model/chrome.lisp:541-554,808-822). Inference: passing the keyboard's window to every tier, or using the raw TIER-WINDOWS membership to decide where it belongs, can focus-colour the base tab pane for the same window now focused as a pin. Pass the resolved KEYBOARD-FOCUS pair through the render pass and grant focus only to its owning tier; use the composed placement, not the window's mere membership in the original tree. Test the surviving shared tab frame as well as absence of a second window ring. Keep KEYBOARD-FOCUS and the planned stack/outline interfaces."
+disposition = "follow-up"
+response = "Forward note into PHASE-04's sheet and notes.md: pass the resolved keyboard-focus pair through the render pass; focus colour only on the owning tier from the composed placement; test the shared tab frame."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note into PHASE-04's sheet and notes.md: pass the resolved keyboard-focus pair through the render pass; focus colour only on the owning tier from the composed placement; test the shared tab frame."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-04 sheet:56 and notes.md:503 route the full KEYBOARD-FOCUS pair to render and limit focus colour to the composed owning placement. The sheet names both discriminators: the surviving shared tab frame and no duplicate window ring."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-08: Check the covered base occurrence survives restore and unpin"
+detail = "STATE-SNAPSHOT already reads SEAT-STORED-HISTORY and maps each occurrence to its context id (src/wm/restore.lisp:259-267,295-299). BUILT-FOCUS validates membership with CELL-HOLDS-WINDOW-P rather than drawn ownership (src/wm/restore.lisp:115-125). Preserve and reuse both paths when adding overlays, and let KEYBOARD-FOCUS filter only at read time. Inference: an implementation that drops a duplicate from saved or rebuilt history still passes a test that merely checks base focus after restore. Save a pin whose base copy is the base's previous MRU, restore with another base window focused, then detach the pin directly and verify the older base occurrence regains its original MRU position. Keep STATE-SNAPSHOT and KEYBOARD-FOCUS contracts."
+disposition = "follow-up"
+response = "Forward note into PHASE-08's sheet and notes.md: keep seat-stored-history in state-snapshot and built-focus's membership check; test MRU restoration of a covered base occurrence after restore and detach."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note into PHASE-08's sheet and notes.md: keep seat-stored-history in state-snapshot and built-focus's membership check; test MRU restoration of a covered base occurrence after restore and detach."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-08 sheet:38 and notes.md:508 preserve SEAT-STORED-HISTORY in STATE-SNAPSHOT and BUILT-FOCUS's membership check, with ownership filtering at read time. The sheet requires restoring the saved overlap and checking the base copy's MRU position after detaching the pin."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-09: Drive generated focus through the WM entry point"
+detail = "The shared property runner currently seeds focus by writing (SETF SEAT-FOCUS) in the presented cell despite describing FOCUS-WINDOW, observes local SEAT-FOCUS with no WM argument, and never arranges (t/properties.lisp:353-366,396-429). Inference: extending this runner with pin steps alone can move the slot straight to a covered occurrence and still report the base's local value, missing delivery and composition failures. For the across-tier properties, drive focus through TAKE-FOCUS or the real command and capture KEYBOARD-FOCUS's window and cell plus the recorded manage/render results. Preserve the existing pure tree observer where its properties need local state. Include a transition with no remembered owned window, checking for clear or absent protocol focus instead of calling the fixture that requires a non-NIL focus."
+disposition = "follow-up"
+response = "Forward note into PHASE-09's sheet and notes.md: drive generated focus through take-focus/commands, observe keyboard-focus and recorded manage/render results; include a no-owned-window transition."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note into PHASE-09's sheet and notes.md: drive generated focus through take-focus/commands, observe keyboard-focus and recorded manage/render results; include a no-owned-window transition."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-09 sheet:38 and notes.md:509 require the across-tier properties to drive TAKE-FOCUS or a real command and read the KEYBOARD-FOCUS pair plus recorded manage/render requests. The sheet includes the no-remembered-owned-window transition and its clear/absent protocol focus oracle."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-11: Inspect the moved window in the destination before refocusing"
+detail = "Design.md:740-744 requires TOGGLE-FLOATING on a pin to move, inspect the destination's layer, then focus the original pin. FLOAT-FOCUSED-P reads FOCUSED-WINDOW even when given a cell (src/commands/commands.lisp:27-36); MOVE-TO-CONTEXT may detach only and FORGET-OCCURRENCES may give the keyboard to a different remembered pin or base window (src/wm/context.lisp:543-565; src/wm/seat.lisp:231-244). Inference: using FLOAT-FOCUSED-P on the destination after the move can leave the transferred window floating, or make a decision based on another window. Hold the original window through the sequence and check its FLOATING-ENTRY in the destination cell before calling TOGGLE-FLOATING-IN-CONTEXT, then use TAKE-FOCUS for that same window. Keep existing contracts and exercise detach-only with another pin still remembered."
+disposition = "follow-up"
+response = "Forward note into PHASE-11's sheet and notes.md: hold the original window, check floating-entry in the destination before toggle-floating-in-context, then take-focus it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note into PHASE-11's sheet and notes.md: hold the original window, check floating-entry in the destination before toggle-floating-in-context, then take-focus it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-11 sheet:39 holds the original window through the move, tests its own FLOATING-ENTRY at the destination, then focuses the same window after tiling. It requires the detach-only case with a different remembered pin, and notes.md:507 carries the handoff."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

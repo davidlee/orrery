@@ -195,6 +195,9 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-04 · suggested: selection outline's cell = `focused-cell` (from `keyboard-focus`), not matched by the selection's stored tree; an alternative is open if it doesn't depend on the stored tree (IMP-058), and must be reported to the user · decided (seat; user 2026-12-13: a suggestion, not a ruling)
 - PHASE-04 · container ids are unique across cells · user, 2026-12-13
 - reconcile · design.md:363 chrome row: define "the cell they belong to" for the selection as PHASE-04 implemented it · deferred
+- CKPT-2 · RV-134 F-10 (attaching the focused pin to the current context gives the keyboard to another base window) → PHASE-11 forward note, not repaired now · explicit attach/move of a pin is PHASE-11's scope (DEC-266/268, its EX-1 table), and the focus outcome must be settled with DEC-263's unpin outcomes · decided
+- CKPT-2 · RV-134 F-4 fixed as membership-only tiers (`cell-tiers :plans nil`); one ownership answer shared across a whole arrange not done · no plans are built now, so a recomputation is a tree walk; a per-arrange cache adds state · decided
+- CKPT-2 · RV-134 F-1: the switcher's fallback narrowed to stale windows (no cell holds them), the stale rule `seat-focus-history` already uses · design.md:533-539 offers only occurrences in the cells showing their window · decided
 
 ## Phase notes
 
@@ -477,3 +480,35 @@ cell showing its window, present focus first); `focus-last` takes its second.
   ceiling spent on reading; a brief told it to run `jj`, which is a JSON tool in
   its sandbox), review ~$0.12, repair ~$0.05. Phase total about $0.50.
 - Second Codex checkpoint is due now (user ruling); not run in charter D.
+
+### Checkpoint 2 (RV-134, after PHASE-05)
+
+Codex `gpt-6.2-sol` (new thread `01a26db0-5e13-77b1-bdf3-ac2a8e53ba17`, no
+resumes: verification, then the contests) with three pi threads of its own
+(conformance, structure, test quality); 14 findings: 5 minor, 9 nit. Five
+fixed in `b2aba733` (F-1 switcher fallback, F-2 `user-focus` refusal, F-4
+membership-only ownership tiers; F-3 and F-9 tests strengthened, each with a
+negative control); nine forward notes (F-10 among them, see the autonomy log).
+Codex contested F-1 (the background window was never in a shown cell, so the
+test could not catch the fallback) and F-9 (visibility only, not the ordinary
+rect); both tests tightened in `eef18431` (F-1's negative control: dropping the
+stale clause fails it), then verified; RV-134 concluded `done`. pi `implement`
+repair ~$0.12 (hit 60 requests, continued). Gate 13818/13818, lint 0;
+integration 1104/1104 on `b2aba733` (`eef18431` changes two unit tests only).
+
+### Checkpoint 2 forward notes
+
+Also in each phase's sheet. All phases: focus only through `take-focus` /
+`user-focus` (they resolve the cell by `showing-cell` and refuse a window no
+shown cell holds, gesture included); ownership is `owned-windows` /
+`covering-windows` over membership-only tiers; a stale occurrence is one whose
+window `window-cells` finds in no cell.
+
+- PHASE-13 (F-7): a move between contexts must not drop a pending switch's candidate whose window still has a shown owner; test the real move primitive.
+- PHASE-04 (F-11): pass the resolved `keyboard-focus` pair through render; focus colour only on the owning tier, from the composed placement; test a shared tab bar whose covered child is the focused pin.
+- PHASE-06 (F-5, F-8): drag liveness compares the same ownership-filtered tiles as the drag plan; build one ownership-aware strip resolver (window + container) for PHASE-07.
+- PHASE-07 (F-8): `plan-neighbour` reuses PHASE-06's strip resolver; skip an all-covered candidate; keep `press-strip`'s all-covered fallback.
+- PHASE-10 (F-6): `next-tier-window`'s active-leaf fallback checks `owned-windows`; else first eligible tile, else skip the tier.
+- PHASE-11 (F-10, F-14): attach/move of the focused pin resolves focus after membership settles (`showing-cell`/`take-focus`), keeping DEC-263's outcomes; `toggle-floating` on a pin holds the original window and checks its `floating-entry` in the destination.
+- PHASE-08 (F-12): keep `seat-stored-history` in `state-snapshot` and `built-focus`'s membership check; test a covered base occurrence's MRU place after restore and detach.
+- PHASE-09 (F-13): drive generated focus through `take-focus`/commands; observe `keyboard-focus` and recorded manage/render results; include a no-owned-window transition.
