@@ -10,6 +10,12 @@ raiser    = "pi-review"
 responder = "sub-orchestrator"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Charter D verify pass: every finding's fix or tolerance re-read against the current tree by a fresh pi judgement verifier (named tests run, RV-149 F-2 under its shrink-noop mutant); all hold, all verified."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-031"
@@ -17,7 +23,7 @@ phase = "PHASE-02"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "selection-after-edit can store a nil item past the lineage's end; anchor-level returns nil off-lineage"
 detail = "selection.lisp selection-after-edit clamps only from below before nth; anchor-level returns position (nil when off the lineage). Safe by the invariant and the phase sheet's range argument (levels 1 only from selection-after-unwrap's fallback), but not asserted locally."
@@ -34,9 +40,14 @@ role = "responder"
 disposition = "tolerated"
 response = "The design gives anchor-level and the guard's safety as resting on the invariant (design § What reads the level now). selection-after-edit's range is argued in the phase sheet (EX-6 asks for that record, not a runtime clamp); a clamp would hide a violation rather than surface it, and PHASE-03 deletes the function."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "selection-at silently coerces invalid input; shrinking-a-run test now vacuous"
 detail = "t/selection.lisp:20 selection-at: LEVELS past the lineage gives nil; an EXTENT with no sibling drops to 0. t/span.lisp:97 shrinking-a-run-keeps-its-anchor-and-level builds (selection-at 'a 1 tree '() 1) where inner has no sibling, so its run is of one and the test no longer tests shrinking."
@@ -60,9 +71,14 @@ note = "User ruling 2026-12-13: repairs authorised any time during the slice."
 disposition = "fix-now"
 response = "Fixed in 683cbb6f: selection-at asserts the item is LEVELS deep and the run's far end exists (probe: the old shrink fixture signals 'A at level 1 has no sibling 1 along'; a window not in the tree signals 'not 1 levels deep'). The shrink test's tree is (outer () (inner () a b c) d), so inner has a sibling and the run is of two; under the mutant shrunk-selection = identity the test fails (extent 1, items 2), where before it passed. Gate 14659/14659."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "resolver-for-a-focus-not-in-the-tree-is-nil's second clause duplicates its first"
 detail = "t/selection.lisp:58 (selection-at 'absent 1 tree history) is now nil, so the clause asserts the nil-selection case twice; a real selection whose window is not in TREE is no longer built."
@@ -86,9 +102,14 @@ note = "User ruling 2026-12-13: repairs authorised any time during the slice."
 disposition = "fix-now"
 response = "Fixed in 683cbb6f: the duplicate clause is dropped. A selection whose window is not in TREE cannot be built (selection-of requires the item on the window's lineage), and one made for another window takes the same non-applying branch as nil, so a rebuilt clause would add no case. The remaining clause covers the nil-for-absent-focus rule."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "unfitting stale-rebind test takes the same branch as the stale test"
 detail = "t/selection.lisp:400 and :390 both hit selection-in-tree's 'not EDITED' branch; the unfitting property is unobservable without a stored level. Suggest folding."
@@ -105,9 +126,14 @@ role = "responder"
 disposition = "tolerated"
 response = "Kept separate: VA-4 names the unfitting stale-rebind test, and it guards RV-141 F-1's re-introduction. The negative control (rebinding stale selections) fails it distinctly from the plain stale test."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "already-carried clause is a tautology"
 detail = "t/selection.lisp:414-424 calls selection-in-tree with EDITED = STORED both times; 'carried again' is not exercised."
@@ -123,5 +149,10 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Repaired: the clause now carries to a real stamp (EDITED not eq STORED, asserted), then carries the carried selection again and asserts it comes back eq. Gate 14587/14587, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

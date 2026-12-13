@@ -10,6 +10,12 @@ raiser    = "pi-review"
 responder = "sub-orchestrator"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Charter D verify pass: every finding's fix or tolerance re-read against the current tree by a fresh pi judgement verifier (named tests run, RV-149 F-2 under its shrink-noop mutant); all hold, all verified."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-031"
@@ -17,7 +23,7 @@ phase = "PHASE-01"
 
 [[finding]]
 id = "F-1"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "item-in-tree stamped-rebuild test is vacuous"
 detail = "t/tree.lisp item-in-tree-finds-a-stamped-rebuilt-container-by-its-id: removing c from (share-v () b c) collapses the transparent share-v under normalise, so rebuilt is nil and the key assertion is (eq nil nil). item-in-tree's id branch (EX-2, VT-1) is never exercised positively. Oracle independently found the same."
@@ -34,9 +40,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Repaired: three-child share-v, rebuilt asserted container-p, found by id. Gate 14569/14569, lint 0."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
+
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "item-in-tree unstamped-rebuild miss test does not rebuild the container"
 detail = "t/tree.lisp item-in-tree-misses-an-unstamped-rebuilt-container: the same collapse makes 'rebuilt' the root share-h; the miss holds because no share-v exists at all, not because an unstamped rebuilt container is missed."
@@ -53,9 +64,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Repaired: three-child share-v; rebuilt asserted a share-v container; miss now real. Gate 14569/14569, lint 0."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "tree-group's second value leaks into edit-run's STOP at the group command"
 detail = "src/commands/commands.lisp:679 passes (tree-group …) straight as edit-selected-item's FUNCTION; edit-run binds (edited stop) and returns stop, so the group-<side> commands now return the group container instead of nil. Command values are discarded by the control surface (control.lisp done-reply gives null), so this is latent, but PHASE-01's objective says no caller changes behaviour. Fix would be (values (tree-group …)) at the call site."
@@ -79,9 +95,14 @@ note = "User ruling 2026-12-13: 'allow the one line fix'."
 disposition = "fix-now"
 response = "Fixed in 683cbb6f (charter C): the group-<side> site in src/commands/commands.lisp wraps tree-group in (values …), so edit-run's STOP is nil and the command returns nil again. The one extra commands.lisp edit the ruling allows; nothing else there changed. Gate 14659/14659, lint 0."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
+
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "tree-rename unknown-id test lists nil as an unknown id"
 detail = "find-container matches nil on unstamped containers; nil is absent only because the fixture is fully stamped. Misstates the contract."
@@ -98,9 +119,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Repaired: nil dropped from the unknown ids. Gate 14569/14569, lint 0."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
+
 [[finding]]
 id = "F-5"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "tree-group second-value tests miss the token's motivating case"
 detail = "Both cases group shallow siblings an anchor lookup would find. The tree-group table row grouping b,c of (share-h () a (share-v () b c) d) under overlay collapses the group's parent; add a second-value/:id check there."
@@ -117,9 +143,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Repaired: tree-group-names-its-group-when-normalisation-collapses-its-parent added (overlay over b c, share-v parent collapses; group id g is the returned tree's object). Gate 14569/14569, lint 0."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
+
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "repeated in-tree assertion"
 detail = "(eq result (car (last (lineage result x)))) appears three times in the new tests; a small helper would remove it."
@@ -135,5 +166,10 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Repaired: in-tree-p helper beside uninterned-token-ids, used at every site. Gate 14569/14569, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by a fresh pi judgement verifier (charter D, run 6c93573e) against the current tree, spot-checked by the sub-orchestrator; holds."
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
