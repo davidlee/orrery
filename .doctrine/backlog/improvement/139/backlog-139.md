@@ -282,3 +282,51 @@ It stays centred.
 - **Dev-loop gotcha.** A `panel-open` within about a second of
   `config-reload` gets closed by the reload itself (opened, then closed
   65 ms later, with nothing in the log).
+
+### Attach or focus (2026-12-13)
+
+The user reports using the panel pickers: "much better than previously".
+
+The card's first small idea is done, in config. Picking a window the current
+context already holds used to do nothing: `place-in-context` skips a window
+the cell holds (`src/wm/context.lisp:281`). The window picker's action is now
+`*attach-and-focus*`, i.e. `sh -c 'orrery attach-window "$1" && orrery
+focus-window "$1"' sh`. The picker appends the `@id`, which becomes `$1`. A
+window it attaches is focused already, and a window already held is now
+focused too, ready to swap.
+
+- A refused attach (a window that can't be attached) only warns, so it exits
+  0. `focus-window` then refuses the same window too, so `&&` is enough.
+- **Verified:** the generated `panel-open` line is valid JSON (`panel-picker`
+  run in SBCL, the output read by `jq`). Through the panel, an action of the
+  same shape received the first row's `@id` as `$1`. Not yet run against
+  orrery: it goes live once the config is evaluated.
+- **Promotion candidate:** `attach-window` itself focusing a window the context
+  already holds, in place of the two-command line.
+
+## Scope (2026-12-13)
+
+At the user's direction, the card is narrowed to the picker panel itself.
+Two big ideas moved to their own items:
+
+| idea | now |
+|---|---|
+| window previews in the picker | IMP-147 (needs CHR-035, the capture research) |
+| noctalia bar widget: orphan tracker | IDE-032 |
+
+Captured while reviewing: IDE-031 (the tree picker selects containers),
+IMP-146 (structured fields on `tree` items), and MRU order for the command
+palette (IDE-022).
+
+**What remains here:**
+
+- "Detach selection: an indirect helper": its meaning is unclear.
+  `detach-window` already detaches the selected run by default. Ask the user.
+- Gaps from the prototype: the badge column doesn't line up; the request JSON
+  is built with `format`/`~S` (promote to orrery's JSON writer); context
+  `recency` is a config query (promote to a field on `contexts`);
+  `attach-window` should focus a held window (above).
+- **Done when** the user decides on promotion: keep the plugin in config, or
+  promote it (the plugin, `panel-picker`, the queries it needs) with tests
+  and governance. Either way, the gaps above become items of their own or
+  are dropped.
