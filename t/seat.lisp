@@ -2325,7 +2325,10 @@ press on ROLE, after the focus already sent is read."
              (pinned (pinned-cell wm)))
         (register-also wm tile)
         (edit-tree pinned (lambda (tree) (tree-insert tree tile :last)))
-        (setf (seat-focus seat pinned) tile)
+        ;; X is remembered in the shown base, more recently than A, while only
+        ;; the background context holds it: not stale, so not offered.
+        (setf (seat-focus seat (presented-cell wm)) x
+              (seat-focus seat pinned) tile)
         (arranged wm)
         (run-command wm #'focus-last)
         (multiple-value-bind (window cell) (keyboard-focus seat wm)
