@@ -185,6 +185,13 @@ One line per envelope decision: phase · what · why · tier
 - CHARTER-D · RV-129 brought to `done`: F-2, F-6, F-7, F-9 (tolerated) and F-3, F-12 (follow-up, recorded under PHASE-02 notes) verified as raiser; the raiser verify had been missed at PHASE-02 · bookkeeping only, no unverified finding · decided
 - PHASE-12 · one ownership calculation: pure `covering-windows` (display.lisp, exported) feeds `compose-display` and `owned-windows-by-cell` (context.lisp; one list per shown cell, built once per arrange); `display-tiers` extracted for `wm-tiers` · RV-131 F-5, RV-132 F-2; contracts of `replan`, `show-zoom`, `compose-display` kept · decided
 - PHASE-12 · EX-2's client informing needed no code: the composed base tier omits the window, so `zoom-operations` over `wm-tiers` tells it once · design: "the base sends nothing for a window it does not own" · decided
+- PHASE-05 · no seat→WM back-pointer: pi's first green added a `wm` slot to the seat (a struct change the design does not name; it gives the seat one slot, the active cell); replaced by `&optional (wm *wm*)` on `seat-focus-history`, `seat-focus`, `take-focus`, `user-focus`, `click-focus`, `entry-position` · design's readers take `(wm *wm*)` (`active-cell`, `showing-cell`) · decided
+- PHASE-05 · EX-11: the seven existing t/ call sites outside a `*wm*` binding pass the WM in place of the dropped cell argument (listed in PHASE-05 notes), not only drop it · `take-focus` resolves the cell from the WM; without one it changes nothing by design · decided
+- PHASE-05 · `owned-windows (wm cell)` replaces `owned-windows-by-cell`: one rule (`covering-windows`) for composition, arrange's `:owned` and `seat-focus-history`; a cell not shown is reckoned as if presented · RV-131 F-6 forward note; EX-3 "by the same function composition reads" · decided
+- PHASE-05 · `seat-focus-history` keeps an occurrence of a window no cell holds (stale; today's behaviour) · the design filters windows the cell holds; RV-133 F-8 → state it at reconcile · deferred
+- PHASE-05 · `forget-occurrences` clears the active cell when the FILTERED history there is empty (design says "remembers nothing more") · RV-133 F-3: a non-owned remainder would let the next pin take the keyboard, which the clearing exists to prevent · decided
+- PHASE-05 · two red tests corrected before green: the focused-pin test read the presented cell before the switch; the covered-tab test asserted a hidden tab had no entry (it has an invisible one) · both contradicted design.md:514-519 / the plan model · decided
+- PHASE-05 · RV-133 F-4 → PHASE-13 (commit writes the active cell), F-7 → PHASE-04 (chrome reads keyboard-focus); written into those sheets · decided
 
 ## Phase notes
 
@@ -420,3 +427,50 @@ over the composed tiers.
 - pi: red ~$0.08, green ~$0.03 (hit its 900 s wall clock running `just perturb`,
   which hangs in pi's sandbox; finished by the host), review ~$0.08, repair ~$0.04.
   Phase total about $0.23.
+
+### PHASE-05 (source `c4be252b`)
+
+Focus across tiers (DEC-253, DEC-261, DEC-263). The seat gains `%active-cell`,
+written by `(setf seat-focus)`; `active-cell` falls back to the presented cell
+when the slot's cell is not shown; `keyboard-focus` answers (values window
+cell), falling back from an overlay with no focus to the presented cell; both
+answer NIL for a NIL seat. `seat-focus-history (seat cell &optional wm)` leaves
+out a window CELL does not own (`owned-windows`, src/wm/context.lisp, built on
+`covering-windows`); the stored history is untouched. `take-focus`/`user-focus`
+take `(seat window &optional wm)` and resolve the cell with `showing-cell`;
+`take-focus` ends the gesture only when the cell changes. `forget-occurrences`
+clears the slot when the seat's filtered history in it is empty.
+`enter-context` skips the raise for a seat whose active cell is an overlay.
+`send-focus` and `render` read `keyboard-focus`. `switch-occurrences`
+(src/commands/commands.lisp) builds the switcher's list (each occurrence in the
+cell showing its window, present focus first); `focus-last` takes its second.
+
+- Call sites (EX-11, VA-1). src: commands.lisp focus-in-layer-order, focus-other-layer,
+  focus-sibling, focus, focus-in-context (same meaning; focus-in-context now
+  focuses a window the pinned cell also holds as the pin), focus-last (meaning
+  changed: second of the switcher's list over both shown cells); seat.lisp
+  click-focus; drag.lisp press passes its wm. t/ (cell argument replaced by the
+  WM): span-commands.lisp:76, :246 (dead `cell` binding dropped);
+  context.lisp:2076, :2086, :2087; seat.lisp:1423; commands.lisp:2095.
+- Tests: t/seat.lisp § "Focus across tiers (SL-029 PHASE-05)" — EX-7's 13
+  cases one test each, EX-1, EX-2, EX-3, EX-4 (no shown cell; cross-cell ends a
+  pending switch; same cell keeps a switch or span), EX-5, EX-10 (reads the
+  focus_window request), switcher and focus-last; `a-wm-with-no-seats-renders-with-no-keyboard-focus`.
+  Fixtures in t/fixtures/wm.lisp: `switch-offered-occurrences`, `switch-offerings`,
+  `keyboard-focus-tier`, `is-keyboard-focus-drawn`, `shown-tier-plan`,
+  `cross-tier-switcher-wm`; `primary-focus` now answers `keyboard-focus`.
+- Negative controls (restored byte-identical): no ownership filter in
+  `seat-focus-history` fails 8 tests (covered fallback, both tab-group cases,
+  restored tile, focus-last, pinning the focused window, switcher, new-window
+  placement); `take-focus` always ending the gesture fails the same-cell test and
+  `focus-other-layer-while-the-switcher-previews-a-float-leaves-the-preview-in-place`.
+- Gate 13796/13796, lint 0; integration 1104/1104. The first integration run
+  failed (`STOP-WHILE-EATING`: `render` → `keyboard-focus` of a NIL primary
+  seat), which the unit gate missed; fixed as RV-133 F-1 with a unit test.
+- Oracle (pi): every EX/VT passes; `verify-vt` VT-1, VT-2, VT-4 PASS.
+- RV-133 (pi judgement): 1 major, 4 minor, 3 nit; 6 fix-now, F-4 → PHASE-13,
+  F-7 → PHASE-04.
+- pi: recon ~$0.02, red ~$0.14, green ~$0.17 (two continuations: 60-request
+  ceiling spent on reading; a brief told it to run `jj`, which is a JSON tool in
+  its sandbox), review ~$0.12, repair ~$0.05. Phase total about $0.50.
+- Second Codex checkpoint is due now (user ruling); not run in charter D.
