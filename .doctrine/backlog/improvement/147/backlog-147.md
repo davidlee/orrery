@@ -144,3 +144,72 @@ context is on screen and can be cropped, but river doesn't draw the other
 contexts. At the user's direction, container and context previews are deferred
 together, to be decided as one: crop or compose, and where the boxes come
 from.
+
+### Decided: compose from plan rects (2026-12-13)
+
+The user chose **compose**, for container and context previews both.
+
+The boxes are reachable in config now: each cell stores the plan it was last
+laid out with (`cell-plan`, `src/wm/cell.lisp`), for contexts off screen
+too, and a plan holds a rect for every window (with its visible flag) and for
+every container with children. So compose draws the layout orrery gave, not
+an invented one: each visible window's `grim -T` capture, resized into its
+rect, on a canvas the size of the box, built by `magick` into one JPEG that
+the existing image pane shows. noctalia panels lay out only in rows and
+columns, so composing in the panel itself is out. IMP-146 and IMP-073 are
+where the boxes would go on promotion; they don't block the prototype.
+
+### Firefox captures carry a top-left margin (2026-12-13)
+
+The user saw a Firefox preview drawn offset in a black frame ("demo" context,
+in an accordion), and wondered if nesting or a stale image caused it.
+Neither: a fresh `grim -T` of each of four Firefox windows, in different
+contexts and containers, has a black margin of about 218 px on the top and
+left only (`magick -trim`: content at +216..224,+217..220). The content
+sizes are plausible window sizes (3802×2089 on a 3840×2160 output). Ghostty
+captures have no margin.
+
+*Inferred:* the toplevel capture covers Firefox's whole surface tree, and
+something in it (a hidden popup or subsurface, or a shadow) sits up and left
+of the window. Not checked which. Fix for the prototype: crop each capture
+to the window's own size (`window-size`, the size the client took), anchored
+bottom right.
+
+### Prototype: composed previews (2026-12-13)
+
+Built as sketched and agreed, in the user's config:
+
+| file | change |
+|---|---|
+| `init.lisp` | `windows-with-identifier` also serves `width` and `height` (`window-size`). New `box-items` and query `preview-boxes`: one item per (box, window shown in it), where a box is a context's area or a container's rect, with the box, the window's rect, its identifier and size. `pick-context-panel` passes `:preview t` |
+| `noctalia/picker/preview` | new script. `preview window IDENTIFIER W H OUT`: `grim -T`, cropped to W×H keeping the bottom right (the Firefox margin). `preview box ID OUT`: captures the box's windows in parallel and composites each into its rect on a canvas the box's size (`magick`). `$PREVIEW_BOXES` names a file to use in place of the query, for a fake source |
+| `noctalia/picker/pick.luau` | a kind's `preview` returns a target, the script's arguments as one string (`windowTarget`, `boxTarget`); the capture runs the script. The tree previews container rows; the context kind previews its context |
+
+**Fresh plans, not stored ones.** Only the cell on screen keeps a stored plan:
+a live `preview-boxes` read from `cell-plan` gave boxes for the current
+context only. It now evaluates each cell with `fresh-plan` (`src/wm/wm.lisp`,
+evaluated now, not stored), so contexts off screen have boxes too. That form
+needs evaluating again in SLY.
+
+**Verified:**
+
+- the forms compile with no warnings (SBCL, the orrery system loaded);
+  `luau-analyze` is clean apart from noctalia's globals and entry points;
+  `shellcheck` is clean;
+- `preview window` on the Firefox window from the user's screenshot: 967×858,
+  no margin;
+- `preview box` over the live `preview-boxes` (stored-plan version): the demo
+  context (3840×2126, 7 windows) in 0.24 s, its nested `share-v` in 0.07 s;
+  both images show the layout as on screen. A window that fails to capture is
+  left blank; an unknown box exits 1 (the pane clears);
+- the attach picker in the panel (`true` as the action) made its preview
+  through the script.
+
+Not yet tried: container and context rows in the panel, and contexts off
+screen (needs the `fresh-plan` form evaluated).
+
+*Assumed:* captures are in logical pixels (output scale 1 here). At another
+scale the crop size and the rects would need scaling.
+
+Promotion candidates, beside those above: `width`/`height` on `windows`;
+boxes on `tree` and `contexts`.
