@@ -1372,6 +1372,52 @@ HISTORY, its focus WINDOW."
         (is (eq selection kept))
         (is (eq :absent stop))))))
 
+;;; The branches of ITEM-AFTER-EDIT a normal tree cannot reach (SL-031
+;;; PHASE-05/EX-6): the trees are stamped, never normalised, so the container
+;;; holding the unwrapped one is left collapsible and goes with it.
+
+(test unwrapping-a-lone-tabbed-selects-its-window
+  ;; (share-h () a (share-v () (tabbed () w))): the share-v is left holding w
+  ;; alone and collapses, so the occupant of its place is the window, not the
+  ;; root
+  (let* ((tree (stamped '(share-h () a (share-v () (tabbed () w)))))
+         (history (mru-raise nil 'w))
+         (holder-id (container-id (third (lineage tree 'w))))
+         (selection (selection-at 'w 1 tree history)))
+    (is-true holder-id "fixture: the share-v has an id")
+    (multiple-value-bind (new-tree kept stop)
+        (unwrap-selection selection tree 'w history)
+      (is (null stop))
+      (is-tree '(share-h () a w) new-tree)
+      (is (null (find-container new-tree holder-id)) "the share-v collapsed")
+      (is (orrery.model::selection-applies-p kept new-tree 'w history)
+          "the kept selection is not void")
+      (is (eq 'w (selected-item kept new-tree 'w history))
+          "the window took the collapsed share-v's place"))))
+
+(test unwrapping-a-lone-tabbed-holding-an-overlay-outlines-the-overlay
+  ;; (share-h () a (share-v () (tabbed () (overlay () w x)))): the share-v
+  ;; collapses, and the occupant of its place is the overlay, with its id
+  (let* ((tree (stamped '(share-h () a (share-v () (tabbed () (overlay () w x))))))
+         (history (mru-raise nil 'w))
+         (overlay (second (lineage tree 'w)))
+         (holder-id (container-id (fourth (lineage tree 'w))))
+         (selection (selection-at 'w 2 tree history)))
+    (is-true holder-id "fixture: the share-v has an id")
+    (is-true (container-id overlay) "fixture: the overlay has an id")
+    (multiple-value-bind (new-tree kept stop)
+        (unwrap-selection selection tree 'w history)
+      (is (null stop))
+      (is (null (find-container new-tree holder-id)) "the share-v collapsed")
+      (is (orrery.model::selection-applies-p kept new-tree 'w history)
+          "the kept selection is not void")
+      (let ((outlined (outlined-container kept new-tree 'w history)))
+        (is (container-p outlined))
+        (when (container-p outlined)
+          (is (equal (container-id overlay) (container-id outlined))
+              "the overlay keeps its id")
+          (is (equal '(w x) (tree-windows outlined))))))))
+
 (test unwrap-selection-from-a-window-anchor-selects-the-parents-replacement
   ;; (share-h () z (tabbed () b (share-v () c d) e)), stamped; focus b and
   ;; the run from b over the share-v, whose unwrap rebuilds the tabbed parent

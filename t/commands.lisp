@@ -874,7 +874,11 @@ once; return the tree's literal. The seat's focus history is HISTORY."
 
 (test unwrap-keeps-the-focus-and-selects-the-surviving-parent
   (let* ((*rules* *cycle-rules*)
-         (wm (select-up (history-wm *three-level-form* 'c) 1)))
+         (wm (select-up (history-wm *three-level-form* 'c) 1))
+         (parent-id (container-id
+                     (second (lineage (cell-tree (presented-cell wm))
+                                      (selected-container wm))))))
+    (is-true parent-id "fixture: the container the unwrap keeps has an id")
     (run-command wm #'unwrap)
     (is (equal '(share-h () a (share-v () b c d)) (cell-form wm)))
     (is (eq 'c (primary-focus wm)) "the focus left the window")
@@ -882,6 +886,8 @@ once; return the tree's literal. The seat's focus history is HISTORY."
       (is (container-p shown) "unwrap left nothing outlined")
       (when (container-p shown)
         (is (eq 'share-v (container-rule shown)))
+        (is (equal parent-id (container-id shown))
+            "the surviving parent lost its id")
         (is (not (eq shown (cell-tree (presented-cell wm))))
             "the root was selected, not the surviving parent")))
     ;; the selection acts: cycle-rule changes the parent, not the root

@@ -200,12 +200,14 @@ MASTER-STACK-WINDOW)."
 (defun random-edit ()
   "One edit as data, naming pool windows (:root for the root where a container
 is targeted). The steps that name a window name it by its index among the
-tree's (see STEP-WM)."
+tree's (see STEP-WM), and an unwrap names the container by an index and a
+level above the window, as an unwrap edit reads them (see APPLY-EDIT)."
   (let ((window (alexandria:random-elt *window-pool*)))
     (ecase (alexandria:random-elt '(:insert :insert :insert :remove :remove
                                     :swap :to-end :set-rule :set-param
                                     :set-weight :move-edge :move :move :move
-                                    :adopt :group :group :focus :split))
+                                    :adopt :group :group :focus :split
+                                    :unwrap))
       (:insert (list :insert window (random-position)))
       (:remove (list :remove (random-windows)))
       (:swap (list :swap window (alexandria:random-elt '(:next :previous))))
@@ -225,7 +227,8 @@ tree's (see STEP-WM)."
       (:group (list :group :nth (random 1000) (random-group-others) (random 10)
                     (alexandria:random-elt (rules-without-reserve))))
       (:focus (list :focus :nth (random 1000)))
-      (:split (list :split (random-side))))))
+      (:split (list :split (random-side)))
+      (:unwrap (list :unwrap :nth (random 1000) (random 10))))))
 
 (defun random-edits ()
   "One draw of an edit sequence: one edit, or a short run that exercises the
@@ -260,6 +263,41 @@ the pool."
   "A generator of nested root literals for edit sequences: containers to depth
 2, none empty; the low windows are pool windows."
   (gen-tree-literal :max-depth 2 :allow-empty nil))
+
+(defun window-leaf-count (form)
+  "How many windows FORM, a tree literal, holds."
+  (loop for child in (cddr form)
+        for item = (if (weighted-form-p child) (first child) child)
+        sum (if (consp item) (window-leaf-count item) 1)))
+
+(defun wrap-window-leaf (form index)
+  "FORM, a tree literal, with the window at INDEX, counted from 0 in order,
+wrapped in a lone opaque container, (TABBED () W) or (OVERLAY () W); FORM itself
+when it holds no window at INDEX."
+  (let ((seen 0))
+    (labels ((leaf (window)
+               (if (= (incf seen) (1+ index))
+                   (list (alexandria:random-elt '(tabbed overlay)) '() window)
+                   window))
+             (item (form)
+               (if (consp form) (container form) (leaf form)))
+             (child (form)
+               (if (weighted-form-p form)
+                   (list (item (first form)) (second form))
+                   (item form)))
+             (container (form)
+               (list* (first form) (second form) (mapcar #'child (cddr form)))))
+      (if (< index (window-leaf-count form)) (container form) form))))
+
+(defun gen-lone-opaque-edit-root ()
+  "A generator of nested root literals as GEN-NESTED-EDIT-ROOT makes them, each
+with one of its windows, drawn at random, held by a lone opaque container (see
+WRAP-WINDOW-LEAF): an edit that reaches that container can leave it collapsible
+when it is normalised away, so that a rule edit replaces the anchor."
+  (let ((trees (gen-nested-edit-root)))
+    (lambda ()
+      (let ((form (funcall trees)))
+        (wrap-window-leaf form (random (window-leaf-count form)))))))
 
 (defun random-edge (rule)
   "An edge to move under RULE: usually one the rule can act on, sometimes any."
@@ -330,12 +368,23 @@ none."
 (defun apply-edit (tree edit)
   "TREE with EDIT, a list (KIND . ARGUMENTS), applied: the arguments are those
 of the tree function of that kind, but a move, (:MOVE :NTH INDEX SIDE . INPUTS),
-names its window by its INDEX among the windows of TREE, and a group is
-APPLY-GROUP's. The kinds that change nothing but the tree: every kind but
-:FOCUS, :SPLIT, :ADOPT and :REMOVE, which STEP-WM takes."
+names its window by its INDEX among the windows of TREE, a group is
+APPLY-GROUP's, and an unwrap, (:UNWRAP :NTH INDEX LEVEL), unwraps the
+container LEVEL above that window among the containers above it below the root,
+modulo, or that window's root when it has no other, which the unwrap refuses. The
+kinds that change nothing but the tree: every kind but :FOCUS, :SPLIT, :ADOPT and
+:REMOVE, which STEP-WM takes."
   (destructuring-bind (kind . arguments) edit
     (case kind
       (:move (apply #'apply-move tree (rest arguments)))
+      (:unwrap (apply-at-window
+                tree (third edit) #'nth-window
+                (lambda (tree window)
+                  (let* ((containers (rest (lineage tree window)))
+                         (targets (or (butlast containers) containers)))
+                    (values (tree-unwrap
+                             tree (nth (mod (fourth edit) (length targets))
+                                       targets)))))))
       (:group (apply-group tree edit))
       (:mirror (apply-column-edit tree (third edit) #'rule-mirrored))
       (:adjust-left-max (apply-column-edit tree (third edit)
@@ -2133,6 +2182,461 @@ tree. Second value: how many ids left the tree."
           (incf departed left)
           (is (null revived) "id ~S came back after it left the tree" revived)))
       (is (plusp departed) "no generated sequence removed a container"))))
+
+;;; The selection contract over random selections and edits (SL-031, DEC-277)
+;;;
+;;; Each draw names a focus, an anchor and its run, and one of the four edit
+;;; kinds, and the oracle says what DEC-277 must keep: the item, its run, or the
+;;; occupant of its place, and which containers survive. The oracle decides each
+;;; outcome from the edit and the structure of the input tree, never from the
+;;; result's ids, and never by calling a re-finder under test (ITEM-AFTER-EDIT,
+;;; ITEM-IN-TREE, KEPT-RUN, the selection resolvers) to compute an expectation.
+
+(defvar *check-no-token* t
+  "When true, SELECTION-CONTRACT-DEFECTS checks that no token leaves an edit
+(EX-7). Bound nil only by a negative control, so that a rekeying mutant is
+caught by the survivor check and nothing else (SL-031 PHASE-05/VA-1).")
+
+(defun transparent-rule-p (rule)
+  "True when RULE's traits are transparent, so NORMALISE collapses a one-child
+container of it."
+  (rule-traits-transparent-p (rule-traits rule)))
+
+(defun left-collapsible-p (tree container rule count)
+  "True when an edit that leaves CONTAINER, an item of TREE, holding COUNT child
+items under RULE leaves it a container NORMALISE collapses (COLLAPSIBLE-P): not
+the root, one child, a transparent rule."
+  (and (not (eq container tree))
+       (= count 1)
+       (transparent-rule-p rule)))
+
+(defun describe-item (item)
+  "A short printable name for ITEM: a window, or a container's id beside its
+form."
+  (if (container-p item)
+      (list (container-id item) (tree-form item))
+      item))
+
+(defun same-item-in-tree-p (expected actual)
+  "True when ACTUAL, an item of the tree an edit made, is EXPECTED, an item of
+the tree before it: the same window, or a container with its id and its windows
+in order."
+  (if (container-p expected)
+      (and (container-p actual)
+           (equal (container-id expected) (container-id actual))
+           (equal (tree-windows expected) (tree-windows actual)))
+      (eq expected actual)))
+
+;;; Draws: a focus, an anchor and its run, and one edit, as data
+
+(defun random-selection-edit ()
+  "One edit of the selection contract as data: a container edit under a rule, an
+unwrap, a move towards a side, or a group under a rule."
+  (ecase (alexandria:random-elt '(:rule :unwrap :move :group))
+    (:rule (list :rule (alexandria:random-elt (rules-without-reserve))))
+    (:unwrap '(:unwrap))
+    (:move (list :move (alexandria:random-elt *sides*)))
+    (:group (list :group (alexandria:random-elt (rules-without-reserve))))))
+
+(defun random-selection-draw ()
+  "One draw of the selection contract as data, (INDEX LEVEL OFFSET EDIT): the
+focus is the window at INDEX; the anchor is LEVEL above it, modulo its lineage;
+OFFSET is nil half the time, a run of one, else the anchor's sibling at OFFSET,
+modulo, the far end of its run."
+  (list (random 1000)
+        (random 10)
+        (and (chance-p 2) (random 10))
+        (random-selection-edit)))
+
+(defun gen-selection-draws ()
+  "A generator of lists of 8 draws (see RANDOM-SELECTION-DRAW), independent of
+each other: each is applied to the same input tree."
+  (lambda () (loop repeat 8 collect (random-selection-draw))))
+
+;;; From a draw to the selection it names
+
+(defun parent-items (tree item)
+  "The child items of the container holding ITEM in TREE, in order; nil for the
+root or an item TREE does not hold. Restates the model on purpose: the oracle may
+not call the code under test (VA-2)."
+  (let ((parent (second (lineage tree item))))
+    (and parent (mapcar #'child-item (container-children parent)))))
+
+(defun selection-from-draw (tree draw)
+  "Three values for DRAW, (INDEX LEVEL OFFSET EDIT), against TREE: the FOCUS it
+names, the ANCHOR LEVEL above it and the far END of its run, the anchor itself
+for a run of one."
+  (destructuring-bind (index level offset &rest edit) draw
+    (declare (ignore edit))
+    (let* ((focus (nth-window tree index))
+           (lineage (lineage tree focus))
+           (anchor (nth (mod level (length lineage)) lineage))
+           (items (parent-items tree anchor)))
+      (values focus anchor
+              (if (or (null offset) (null items))
+                  anchor
+                  (nth (mod offset (length items)) items))))))
+
+(defun run-between (tree anchor end)
+  "The items from ANCHOR to END among their parent's child items in TREE, in the
+parent's order: (ANCHOR) when END is ANCHOR. Restates the model on purpose: the
+oracle may not call the code under test (VA-2)."
+  (if (eq end anchor)
+      (list anchor)
+      (let* ((items (parent-items tree anchor))
+             (from (position anchor items :test #'eq))
+             (to (position end items :test #'eq)))
+        (subseq items (min from to) (1+ (max from to))))))
+
+;;; The code under test
+
+(defun apply-selection-edit (edit selection tree focus history)
+  "The tree EDIT makes of TREE through SELECTION, and the selection it keeps,
+given FOCUS and HISTORY. The selection-contract property's code under test."
+  (ecase (first edit)
+    (:rule (edit-through-selection
+            selection tree focus history
+            (lambda (container) (container-with-rule container (second edit)))))
+    (:unwrap (unwrap-selection selection tree focus history))
+    (:move (move-selection selection tree focus history (second edit)
+                           :history history))
+    (:group (group-selection selection tree focus history (second edit)))))
+
+;;; The oracle: what the edit must leave, from the edit and the input's shape
+
+(defun fates-of (tree &key gone abstain)
+  "An alist (CONTAINER . FATE) over the containers of TREE: those in GONE were
+taken by the edit, those in ABSTAIN the oracle does not decide, and every other
+one survives."
+  (loop for container in (tree-containers tree)
+        unless (member container abstain :test #'eq)
+          collect (cons container
+                        (if (member container gone :test #'eq) :gone :survives))))
+
+(defun survivors-of (container covered)
+  "The items CONTAINER, a container of the input tree, is left holding once each
+member of COVERED, its child items, is replaced by its own children: in order."
+  (loop for child in (container-children container)
+        for item = (child-item child)
+        append (if (member item covered :test #'eq)
+                   (mapcar #'child-item (container-children item))
+                   (list item))))
+
+(defun run-is-all-children-p (parent run)
+  "True when RUN is exactly PARENT's child items, in order."
+  (and (= (length run) (length (container-children parent)))
+       (every #'eq run (mapcar #'child-item (container-children parent)))))
+
+(defun grouping-changes-nothing-p (tree parent run rule)
+  "True when grouping RUN, PARENT's run in TREE, under RULE changes nothing: RUN
+is every child item of PARENT, and RULE is PARENT's own transparent one below the
+root (ALREADY-GROUPED-P's rule). Restates the model on purpose: the oracle may not
+call the code under test (VA-2)."
+  (and (transparent-rule-p rule)
+       (not (eq parent tree))
+       (eq rule (container-rule parent))
+       (run-is-all-children-p parent run)))
+
+(defun children-left (container run)
+  "How many of CONTAINER's child items still hold something once RUN's items
+leave: a child that left counts 0, a container holding RUN counts what it is left
+with, and any other child 1."
+  (loop for child in (container-children container)
+        for item = (child-item child)
+        count (cond ((member item run :test #'eq) nil)
+                    ((container-p item) (plusp (children-left item run)))
+                    (t t))))
+
+(defun survives-the-run-leaving-p (container run)
+  "True when CONTAINER, a container of the input tree, survives RUN's items
+leaving it: a move only takes the run out of an ancestor or adds to it, a step
+that loses a child signalling an error in REPLACED-PARENT, so CONTAINER is left
+neither empty nor collapsible when it keeps two children (see CHILDREN-LEFT), or
+one under an opaque rule. The root is not judged here: NORMALISE never collapses
+or removes it."
+  (let ((left (children-left container run)))
+    (or (>= left 2)
+        (and (= left 1) (not (transparent-rule-p (container-rule container)))))))
+
+(defun root-wrap-collapse-p (tree run)
+  "True when a move that wrapped the root leaves the former root, TREE, gone: it
+is left holding one child under a transparent rule. It cannot be left holding
+nothing: WRAP-ROOT refuses an old root with no window
+\(src/model/direction.lisp:289)."
+  (and (= 1 (children-left tree run))
+       (transparent-rule-p (container-rule tree))))
+
+(defun expected-rule-outcome (tree anchor run rule)
+  "The (values kept fates branch) a container edit under RULE makes of TREE, whose
+selection has ANCHOR, an item of TREE, and RUN, its run of siblings. The edited
+container is the anchor, the container holding a run, or, for a selected window,
+its parent (EDIT-THROUGH-SELECTION)."
+  (let* ((run-p (rest run))
+         (parent (second (lineage tree anchor)))
+         (target (cond (run-p parent)
+                       ((container-p anchor) anchor)
+                       (t parent)))
+         (gone (left-collapsible-p tree target rule
+                                   (length (container-children target))))
+         (fates (fates-of tree :gone (and gone (list target)))))
+    (cond (run-p (values (list :run run) fates :run-kept))
+          ((not (container-p anchor)) (values (list :item anchor) fates nil))
+          (gone (values (list :item (child-item (first (container-children target))))
+                        fates :anchor-replaced))
+          (t (values (list :item anchor) fates :anchor-kept)))))
+
+(defun expected-unwrap-outcome (tree anchor run)
+  "The (values kept fates branch) an unwrap makes of TREE, whose selection has
+ANCHOR and RUN: the containers in RUN leave the tree and the anchor's parent holds
+their children instead, collapsing, and handing the selection on, when it is left
+with one child under its transparent rule."
+  (let* ((parent (second (lineage tree anchor)))
+         (covered (remove-if-not #'container-p run)))
+    (if (or (null covered) (eq anchor tree))
+        (values '(:unchanged) (fates-of tree) nil)
+        (let* ((left (survivors-of parent covered))
+               (gone (left-collapsible-p tree parent (container-rule parent)
+                                         (length left)))
+               (fates (fates-of tree :gone (append covered
+                                                   (and gone (list parent))))))
+          (if gone
+              (values (list :item (first left)) fates :unwrap-parent-replaced)
+              (values (list :item parent) fates :unwrap-parent-kept))))))
+
+(defun expected-group-outcome (tree anchor run rule)
+  "The (values kept fates branch) grouping RUN under RULE makes of TREE, whose
+selection has ANCHOR and RUN: a new container of RULE with no id holds the run,
+and the anchor's parent, losing the run, holds one item for it, collapsing when
+left with one child under its transparent rule."
+  (let ((parent (second (lineage tree anchor))))
+    (if (or (not (rest run)) (grouping-changes-nothing-p tree parent run rule))
+        (values '(:unchanged) (fates-of tree) nil)
+        (let* ((count (- (length (container-children parent)) (length run) -1))
+               (gone (left-collapsible-p tree parent (container-rule parent) count))
+               (fates (fates-of tree :gone (and gone (list parent)))))
+          (values (list :fresh (loop for item in run append (item-windows item)))
+                  fates :group)))))
+
+(defun expected-move-outcome (tree anchor run wrapped)
+  "The (values kept fates branch) a move makes of TREE, whose selection has
+ANCHOR and RUN. The move decides where the run lands, so the oracle abstains on
+the anchor's strict ancestors that the run's leaving leaves empty or collapsible
+(SURVIVES-THE-RUN-LEAVING-P); every other ancestor is left holding something and
+survives. The root is judged apart: it always survives unchallenged, but a move
+that wrapped it, WRAPPED, which only a changed root rule shows, makes it a child,
+and it goes when it keeps one child under a transparent rule
+(ROOT-WRAP-COLLAPSE-P). A run keeps its run, as a container edit does. The (:LOST)
+form cannot occur on a normal input, which holds no collapsible container below
+the root and no move rebuilds the item it moves: the named tests, on trees
+stamped and not normalised, carry it (design 794-806)."
+  (let* ((ancestors (rest (lineage tree anchor)))
+         (gone (and wrapped (root-wrap-collapse-p tree run)))
+         (abstain (remove-if (lambda (ancestor)
+                               (or (eq ancestor tree)
+                                   (survives-the-run-leaving-p ancestor run)))
+                             ancestors))
+         (kept (cond ((and (container-p anchor)
+                           (left-collapsible-p tree anchor (container-rule anchor)
+                                               (length (container-children anchor))))
+                      '(:lost))
+                     ((rest run) (list :run run))
+                     (t (list :item anchor)))))
+    (values kept
+            (fates-of tree :gone (and gone (list tree)) :abstain abstain)
+            (and gone :root-wrap-collapse))))
+
+(defun expected-outcome (edit tree anchor run wrapped)
+  "Three values for EDIT, a selection edit, applied to TREE whose focus's lineage
+gives ANCHOR and whose run is RUN: the KEPT form the selection must resolve to,
+the FATES of TREE's containers, and the BRANCH keyword (nil where the edit
+branches nowhere). Reads only EDIT, TREE, ANCHOR, RUN and WRAPPED: never an id of
+the result, and never a re-finder under test (SL-031 EX-3)."
+  (ecase (first edit)
+    (:rule (expected-rule-outcome tree anchor run (second edit)))
+    (:unwrap (expected-unwrap-outcome tree anchor run))
+    (:group (expected-group-outcome tree anchor run (second edit)))
+    (:move (expected-move-outcome tree anchor run wrapped))))
+
+;;; The defects: what the result has that the oracle did not expect
+
+(defun kept-item-defects (expected actual kept new-tree focus history)
+  "The defects of ACTUAL, the item of the selection KEPT in NEW-TREE, or of KEPT
+itself, against EXPECTED, the oracle's KEPT form (see EXPECTED-OUTCOME)."
+  (case (first expected)
+    (:item (unless (same-item-in-tree-p (second expected) actual)
+             (list (list :kept-item (describe-item (second expected))
+                         (describe-item actual)))))
+    (:run (let ((items (selected-items kept new-tree focus history))
+                (want (second expected)))
+            (unless (and (= (length want) (length items))
+                         (every #'same-item-in-tree-p want items))
+              (list (list :kept-run (mapcar #'describe-item want)
+                          (mapcar #'describe-item items))))))
+    (:fresh (let ((windows (and (container-p actual) (tree-windows actual))))
+              (unless (and (container-p actual)
+                           (null (container-id actual))
+                           (equal windows (second expected)))
+                (list (list :kept-fresh (second expected)
+                            (and (container-p actual) (container-id actual))
+                            windows)))))))
+
+(defun kept-defects (expected kept tree selection new-tree focus history)
+  "The defects of the selection KEPT in NEW-TREE by an edit from TREE, which held
+SELECTION, against EXPECTED, the oracle's KEPT form: :UNCHANGED and :LOST read
+the edit's identity, so they are checked here. A void KEPT selection resolves to
+the focus, so the others require it to apply first (RV-151 F-2)."
+  (case (first expected)
+    (:unchanged (unless (and (eq new-tree tree) (eq kept selection))
+                  (list '(:changed))))
+    (:lost (unless (and (null (outlined-container kept new-tree focus history))
+                        (eq focus (selected-item kept new-tree focus history)))
+             (list (list :not-lost
+                         (describe-item
+                          (selected-item kept new-tree focus history))))))
+    (t (if (orrery.model::selection-applies-p kept new-tree focus history)
+           (kept-item-defects expected
+                              (selected-item kept new-tree focus history)
+                              kept new-tree focus history)
+           (list '(:void-kept))))))
+
+(defun fate-defects (fates new-tree)
+  "The defects of NEW-TREE against FATES, an alist of input container and its
+fate: a survivor keeps its id, so one re-keyed is caught too, and one the edit
+took has left the tree."
+  (loop for (container . fate) in fates
+        for id = (container-id container)
+        for found = (find-container new-tree id)
+        when (if (eq fate :gone) found (null found))
+          collect (list (if (eq fate :gone) :gone-kept :survivor-lost) id)))
+
+(defun no-token-defects (tree new-tree)
+  "The ids NEW-TREE holds that TREE did not, when *CHECK-NO-TOKEN*: a token an
+edit let into the cell's tree (EX-7)."
+  (when *check-no-token*
+    (let ((before (tree-ids tree)))
+      (loop for id in (tree-ids new-tree)
+            unless (or (null id) (member id before :test #'equal))
+              collect (list :token id)))))
+
+(defun retained-container-p (tree run)
+  "True when TREE holds a container with no id whose child items are RUN's, each
+by EQ and in any order: the arrangement a run move that left its container keeps
+(SETTLE-RUN, EX-5)."
+  (some (lambda (container)
+          (and (null (container-id container))
+               (= (length run) (length (container-children container)))
+               (subsetp run (mapcar #'child-item (container-children container))
+                        :test #'eq)))
+        (tree-containers tree)))
+
+(defun selection-contract-defects (tree focus anchor end edit
+                                   &key (apply #'apply-selection-edit))
+  "Two values for EDIT, a selection edit, applied to TREE with FOCUS in it, whose
+anchor is ANCHOR and whose run ends at END: the defects of what the edit kept and
+made, nil when it passes (EX-2, EX-3, EX-7), and the branch keywords the oracle
+took. APPLY is the edit under test."
+  (let* ((history (list focus))
+         (selection (selection-of anchor tree focus history end))
+         (run (run-between tree anchor end)))
+    (multiple-value-bind (new-tree kept)
+        (funcall apply edit selection tree focus history)
+      (let* ((wrapped (and (eq :move (first edit))
+                           (not (eq (container-rule new-tree)
+                                    (container-rule tree)))))
+             (retained (and (eq :move (first edit)) (rest run)
+                            (retained-container-p new-tree run))))
+        (multiple-value-bind (expected fates branch)
+            (expected-outcome edit tree anchor run wrapped)
+          (values (append (kept-defects expected kept tree selection
+                                        new-tree focus history)
+                          (fate-defects fates new-tree)
+                          (no-token-defects tree new-tree))
+                  (remove nil (list branch
+                                    (and retained :retained-run-move)))))))))
+
+(test selections-keep-their-item-across-edits
+  ;; DEC-277, SL-031 EX-2/EX-3/EX-5/EX-7: a container edit keeps the item, or,
+  ;; only when it has left the tree, the occupant of its place; an unwrap keeps
+  ;; the anchor's parent or its replacement; a move that loses the item falls
+  ;; back to the focus, and a run keeps its run. The oracle computes each
+  ;; outcome from the edit and the input tree's structure, and counts the
+  ;; branches each normal tree reaches; the third root holds windows in lone
+  ;; opaque containers, so a rule edit replaces the anchor.
+  (with-fixed-random-state
+    (let ((counts '())
+          (first-failure nil))
+      (dolist (roots (list (gen-edit-root) (gen-nested-edit-root)
+                           (gen-lone-opaque-edit-root)))
+        (for-all ((form roots) (draws (gen-selection-draws)))
+          (let ((tree (stamp-ids (normalise (tree-of form)) (counting-minter))))
+            (dolist (draw draws)
+              (multiple-value-bind (focus anchor end)
+                  (selection-from-draw tree draw)
+                (when focus
+                  (multiple-value-bind (defects taken)
+                      (selection-contract-defects tree focus anchor end
+                                                  (fourth draw))
+                    (dolist (branch taken)
+                      (incf (getf counts branch 0)))
+                    (when (and defects (null first-failure))
+                      (setf first-failure
+                            (list (fourth draw) (id-form tree)
+                                  (describe-item anchor) (describe-item end)
+                                  defects)))
+                    (is (null defects) "~S on ~S, anchor ~S end ~S: ~S"
+                        (fourth draw) (id-form tree) (describe-item anchor)
+                        (describe-item end) defects))))))))
+      (is (null first-failure) "first failing draw: ~S" first-failure)
+      (dolist (branch '(:anchor-kept :anchor-replaced :unwrap-parent-kept
+                        :root-wrap-collapse :group :retained-run-move))
+        (let ((count (getf counts branch 0)))
+          (is (<= 10 count) "the ~S branch was taken only ~D times"
+              branch count))))))
+
+;;; Witnesses that the oracle catches rekeying (SL-031 PHASE-05/EX-4)
+
+(defun apply-rule-edit-that-rekeys (edit selection tree focus history)
+  "Like APPLY-SELECTION-EDIT for (:RULE R), but the edited container comes back
+under a new id no input holds: the scratch change of the EX-4 witnesses."
+  (edit-through-selection
+   selection tree focus history
+   (lambda (container)
+     (orrery.model::rebuild-container container
+                        :rule (second edit)
+                        :id (list :rekeyed (container-id container))))))
+
+(defun rekeying-defects (form edit &key (apply #'apply-rule-edit-that-rekeys))
+  "The defects of EDIT on the stamped FORM, whose focus, anchor and end are the
+window W, with the token check off: only the oracle's survivor check can fail."
+  (let ((*check-no-token* nil))
+    (values (selection-contract-defects (stamped form) 'w 'w 'w edit
+                                        :apply apply))))
+
+(test a-rule-change-that-rekeys-the-holder-fails-the-selection-contract
+  ;; SL-031 PHASE-05/EX-4. The anchor is the window, so the kept-item check
+  ;; passes (the item is the window whatever its holder is called) and only
+  ;; the survivor check can fail: the holder of (w x), id 2, is not kept.
+  (let ((form '(share-h () a (share-v () w x))))
+    (is (equal '(1 a (2 w x)) (id-form (stamped form))) "fixture: the holder is 2")
+    (is (equal '((:survivor-lost 2))
+               (rekeying-defects form '(:rule tabbed)))
+        "the rekeyed holder is a survivor lost, and nothing else")
+    (is (null (rekeying-defects form '(:rule tabbed)
+                                :apply #'apply-selection-edit))
+        "control: the real edit keeps the holder's id")))
+
+(test rekeying-a-collapsible-root-fails-the-selection-contract
+  ;; SL-031 PHASE-05/EX-4. share-v is transparent, so the one-child root is
+  ;; left collapsible but survives as the root. The anchor is the window, so
+  ;; only the survivor check can fail on the root's new id.
+  (let ((form '(share-h () w)))
+    (is (equal '(1 w) (id-form (stamped form))) "fixture: the root is 1")
+    (is (equal '((:survivor-lost 1))
+               (rekeying-defects form '(:rule share-v)))
+        "the rekeyed root is a survivor lost, and nothing else")
+    (is (null (rekeying-defects form '(:rule share-v)
+                                :apply #'apply-selection-edit))
+        "control: the real edit keeps the root's id")))
 
 ;;; Contexts: a stepped WM over real windows (SL-010, design § Verification →
 ;;; Tier 3)
