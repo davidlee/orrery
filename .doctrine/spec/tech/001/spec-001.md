@@ -74,7 +74,8 @@ stop path.
    arrives. Mark each tiled and ask it to omit client decorations.
 3. Reconcile key bindings, xkb seats and layer-shell seats, then reap removed
    seats. Dependent binding objects are released before their seat proxy.
-4. Build and store a plan and propose sizes from it.
+4. Build and store a plan for each shown cell, then propose sizes from each
+   tier of the display.
 5. Send focus changes. The final step uses the focus after commands, window
    closures and adoption. It suppresses repeat requests for the same focus,
    allowing a layer surface to keep the keyboard while orrery's focus is
@@ -116,20 +117,47 @@ to see earlier edits in the same mailbox batch. That evaluation leaves the
 stored plan and river untouched (DEC-032). ADR-005 defines the future
 one-cell-per-context-and-output model (IMP-003, IMP-004).
 
+### Shown cells, tiers and the active cell
+
+More than one cell can be on display. The pinned context is stored outside
+the context sequence (DEC-252) and can never become current (DEC-265).
+`shown-cells` answers the cells on display, bottom to top: the current
+context's, then the pinned context's. Each shown cell is replanned every
+pass, an empty one too.
+
+The display is a list of **tiers**, bottom to top. A tier is a cell and one of
+its plan layers, its tiles or its floats (DEC-270): the current context's
+tiles, its floats, then the pinned context's floats. A tier's plan is its
+cell's plan restricted to its layer. The topmost tier that holds a window owns
+it, and lower tiers' plans omit it (DEC-267). A maximised window hides only its
+own tier; fullscreen covers every tier (DEC-271). Composition, chrome, the
+raise order and hit-testing walk the tiers. `showing-cell` asks which shown
+cell holds a window, top down, and reads no plan.
+
+Ownership, focus and history stay per cell. A seat's keyboard is in its
+**active cell**, the shown cell it last took the focus in (DEC-270).
+`keyboard-focus` answers the focused window and the cell it is in; a command
+that acts on the focus or the selection takes that cell (`focused-cell`), and
+one that acts on the current context's layout takes `presented-cell`.
+
 ## Render sequence
 
-On `render_start`, orrery uses the stored plan. It sends window operations in
-plan order: show and position a visible window, or hide it. It uses each
-window's last reported size to align it relative to its planned rect. It then
-raises the primary seat's focused window if that window has a visible entry.
+On `render_start`, orrery uses the display: the tiers of each shown cell's
+stored plan. It sends each tier's window operations in plan order, bottom to
+top: show and position a visible window, or hide it. Then it hides every live
+window no tier's plan places. It uses each window's last reported size to align
+it relative to its planned rect.
 
 Next it destroys chrome surfaces unmapped in the preceding render,
 reconciles live chrome with the plan and applies the stacking order. An
 unfocused tiled ring sits below the container borders, which sit below the
 bars. The focused tiled ring sits above
 bars and can cover the neighbouring bar. A visible float's ring is immediately
-below its own client in the bottom-to-top float order. Interaction outlines sit
-above the float layer. Rings are screen surfaces with empty input regions.
+below its own client in the bottom-to-top float order. Each tier's stack is
+raised in turn, bottom to top; only the tier that holds the primary seat's
+focused window raises it as focused. Interaction outlines are raised once,
+above every tier; the selection outline is drawn only by the tiles tier of the
+focused cell. Rings are screen surfaces with empty input regions.
 A folded strip with a target has an input region for the named-surface press.
 This step uses the plan's style, current window sizes, labels and primary-seat
 focus (DEC-041, DEC-234, DEC-242, DEC-249, ISS-032). orrery ends with `render_finish`.

@@ -10,6 +10,24 @@ layers above it; a **fullscreen** window hides them.
 
 ## What is true today
 
+Updated 2026-12-14 (SL-029 reconcile). The text below the line is the original
+account, from before SL-029.
+
+- **Maximised: done** (SL-029, DEC-271 to DEC-273). `show-zoom` applies to
+  one tier's plan, the one its subject belongs to. A maximised window hides the
+  other windows of its own tier only, so a maximised tile keeps its context's
+  own floats and the pinned tier drawn above it.
+- **Fullscreen: open.** Fullscreen is river's request, and it covers every
+  tier, the pinned tier too. `drawn-tiers` (`src/model/display.lisp`) stops
+  drawing chrome above the first fullscreen tier. The interaction outlines are
+  still raised above every tier (see RV-147 F-7 below).
+- The "two layers" question below is settled for SL-029's pins: the topmost
+  tier that holds a window owns it (DEC-267). The pad questions wait for
+  SL-030.
+
+---
+
+
 `show-zoom` (`src/model/plan.lisp:1020`) hides every other entry in the plan
 for **both** zooms: it places the zoomed window and hides the rest, floats
 included. It runs inside a cell's evaluation (`src/wm/cell.lisp:286`), so its

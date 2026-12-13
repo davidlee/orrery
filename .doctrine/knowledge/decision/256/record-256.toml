@@ -7,7 +7,7 @@ title = "The composed display plan is what every reader takes; PRESENTED-CELL st
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-11"
-updated = "2026-12-11"
+updated = "2026-12-13"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

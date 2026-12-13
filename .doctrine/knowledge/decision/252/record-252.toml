@@ -7,7 +7,7 @@ title = "Pads and pins reuse the context entity but are stored outside the seque
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-11"
-updated = "2026-12-11"
+updated = "2026-12-13"
 tags = ["area:contexts", "area:plan", "scope:v1"]
 
 [facet]                         # every field typed; seeded empty (captured later)

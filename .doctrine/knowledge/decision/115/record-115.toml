@@ -7,7 +7,7 @@ title = "A click focuses its window in the current cell and always sends focus"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-13"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

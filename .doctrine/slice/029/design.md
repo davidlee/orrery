@@ -360,8 +360,8 @@ shows a fullscreen window draws no chrome.
 |---|---|---|
 | `arrange` | replans one cell | replans each shown cell, then sends sizes and zoom requests for each tier of the display |
 | `render` | hides every window its plan omits | sends what the display's render operations answer |
-| `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus only when it holds the focused window, and the selection and the swap drag only when it is the tiles tier of the cell they belong to |
-| the raise order | one plan's stack, then outlines | each tier's stack, bottom to top, then the outlines once |
+| `wm-desired-chrome` | one plan's chrome | each tier's chrome, joined; a tier is given the focus only when it holds the focused window, the selection outline only when it is the tiles tier of `focused-cell` (a selection applies only under the focus it was made in, DEC-083; revisit with IDE-028), and the swap drag only when it is the tiles tier of the drag's cell |
+| the raise order | one plan's stack, then outlines | each tier's stack, bottom to top, then the outlines once (the outlines are raised above a fullscreen tier too; IMP-128 owns the fix) |
 | `drag-start-site` | hit-tests one plan | hit-tests the tiers top down, and takes the cell and plan of the tier it hit |
 | `press-strip` | drops a press from any cell but the current one | accepts a press from any shown cell (see *Focus* for a strip standing for a pinned window) |
 | `drag-live-in-p` | needs the current cell | needs the drag's cell to be a shown one, and reads that cell's plan inputs |
@@ -370,7 +370,7 @@ shows a fullscreen window draws no chrome.
 | `showing-cell` | asks the current cell | asks the shown cells, top down |
 
 The display's render operations are pure, in `src/model/display.lisp`: show each
-tier's windows, then hide every window of the given windows that no tier has.
+tier's windows, then hide every window of the given windows that no tier's plan places.
 `render` in `src/wm/wm.lisp` passes the WM's windows and sends the answer, as it
 sends a plan's today.
 
@@ -381,8 +381,9 @@ current context's cell.
 `showing-cell` asks which cell *holds* a window and never reads a plan, as
 today. A command runs before the next `arrange`, when the stored plans still
 describe the last pass. A cell holds a window when one of its tiers does, so for
-the pinned cell holding means floating in it. One function answers the windows a
-cell's tiers hold, and composition, the zoom and `showing-cell` all read it.
+the pinned cell holding means floating in it. `cell-tiers` answers the windows
+each of a cell's tiers holds, and composition, the zoom and `showing-cell`
+(through `held-windows`) all read it.
 
 Today's raise order already puts a cell's floats above its tiles: the focused
 tile when it is tiled, the frames, the unfocused tiled rings, the container
@@ -462,7 +463,7 @@ Pure, over hand-built plans:
 With a WM:
 
 - a window pinned and still in the base gets one size proposal per pass
-- a window in no tier is hidden; a window in any is not
+- a window no tier's plan places is hidden; one any tier's plan places is not
 - a tile in the pinned cell is hidden, and the pinned cell's stored plan has an
   entry for it
 - a pinned window stays drawn across a context switch
@@ -537,6 +538,7 @@ tier draws it, so in the base it is **covered**: held by a higher tier than its
 cell. `seat-focus-history`, which answers the windows a seat has focused in a
 cell, leaves covered windows out, and with them any window the cell holds but no
 tier of the cell draws, such as a tile that reached the pinned cell by a fault.
+A window no cell holds any more is a stale occurrence and stays, as it does today.
 Neither can then become a cell's focus, its fallback after a departure, or the
 subject of its zoom by the history; a zoom's fallback subject, the active leaf
 or the topmost float, is held to the same rule by ownership (see *The
@@ -662,7 +664,7 @@ things:
 
 | the command acts on | it takes | examples |
 |---|---|---|
-| the focus or the selection | `focused-cell`, new: the second value of `keyboard-focus` | `close-window`, `move`, `group`, `select-parent`, `start-span` and its family |
+| the focus or the selection | `focused-cell`, new: the second value of `keyboard-focus`, else the presented cell when there is no seat | `close-window`, `move`, `group`, `select-parent`, `start-span` and its family |
 | a window | `showing-cell`, as today | `toggle-maximized`, `grow-left`, `focus-right` |
 | the current context's layout | `presented-cell`, as today | `set-rule :root`, `cycle-root-rule` |
 
@@ -909,7 +911,7 @@ one there, so the second evaluation lays out a handful of floats.
 
 | path | change |
 |---|---|
-| `src/model/display.lisp`, new | the tier, a plan split by layer, composition, the display's render operations |
+| `src/model/display.lisp`, new | the tier, a plan split by layer, composition, the display's render operations, `drawn-tiers` (the tiers a fullscreen tier leaves drawn) |
 | `src/model/plan.lisp` | a plan less some windows; a plan's zooms held per layer; `show-zoom` keeps a maximised tile's zoom under a focused float, hides each subject's layer only, and shows no zoom for a subject its cell's tiers do not own |
 | `src/wm/cell.lisp` | `replan` passes `show-zoom` the windows the cell's tiers own; a drag's fresh plan stays unzoomed |
 | `src/model/chrome.lisp` | `raise-operations` over the display: each tier's stack, then the outlines once; the outlines drawn by the tiles tier only; shadows by each tier's own zoom |
@@ -917,10 +919,12 @@ one there, so the second evaluation lays out a handful of floats.
 | `src/model/switch.lisp` | the candidate raised is the one its caller resolves |
 | `src/model/restart-state.lisp` | the role, format 3, the repair |
 | `src/wm/context.lisp` | roles, overlays, the two checks, `shown-cells`, a cell's tiers, `showing-cell`, refusing a tile |
-| `src/wm/seat.lisp`, `src/wm/mode.lisp` | `active-cell`, `keyboard-focus`, resolving in `take-focus`, committing a switch across cells |
+| `src/wm/seat.lisp` | `active-cell`, `keyboard-focus`, resolving in `take-focus`, committing a switch across cells, `switch-occurrences` |
 | `src/wm/wm.lisp` | `arrange`, `render`, chrome by tier; `write-float-box` reads the inputs of the cell it edits |
 | `src/wm/drag.lisp` | a drag's site is found among the tiers |
 | `src/model/drag.lisp` | `drag-target`, and the swap outline it feeds, take the higher tiers' hit rects |
+| `src/model/selection.lisp` | `sibling-step` passes over a sibling holding no window the cell owns, so stepping skips covered windows |
+| `src/model/neighbour.lisp` | a directional move finds a bar's container through `bar-destination` (in `src/model/chrome.lisp`), so a bar whose active child is covered stands for its active window |
 | `src/wm/restore.lisp` | building and saving overlays |
 | `src/commands/commands.lisp`, `src/commands/queries.lisp` | `focused-window` and `focused-cell` from `keyboard-focus`, and the showing context; `toggle-pinned-focus` |
 | `src/packages.lisp`, `orrery.asd` | exports, and the new file |

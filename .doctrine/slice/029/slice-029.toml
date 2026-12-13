@@ -57,10 +57,6 @@ selector = "src/wm/seat.lisp"
 intent = "design-target"
 
 [[selector]]
-selector = "src/wm/mode.lisp"
-intent = "design-target"
-
-[[selector]]
 selector = "src/wm/cell.lisp"
 intent = "design-target"
 
@@ -94,6 +90,18 @@ intent = "design-target"
 
 [[selector]]
 selector = "src/model/switch.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/drag.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/neighbour.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/selection.lisp"
 intent = "design-target"
 
 [[relation]]

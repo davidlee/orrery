@@ -162,3 +162,46 @@ Backlog (status, not REV):
 - IMP-114 (origin): its pinned-layer half is delivered and the pad slot is
   SL-030's. Review its status.
 - REQ-017 (concerns): review whether pins advance it.
+
+## Reconciliation Outcome
+
+Reconciled 2026-12-14. The user agreed the proposal and added two items outside
+the brief (PRD-002 *current context*, PRD-001 OQ-10).
+
+### Direct edits applied
+- Selector registry (F-1): added `src/model/drag.lisp`, `src/model/neighbour.lisp`,
+  `src/model/selection.lisp` (design-target); removed `src/wm/mode.lisp`.
+  `doctrine slice conformance 29`: 0 undeclared, 0 undelivered, 49 conformant.
+- design.md § Code mirrors it: rows for `selection.lisp` (`sibling-step` passes
+  over unowned siblings) and `neighbour.lisp` (`bar-destination`); seat row is
+  `src/wm/seat.lisp` only, naming `switch-occurrences` (F-10); the display.lisp
+  row names `drawn-tiers` (F-8).
+- design.md F-2 (render-operations prose; WM tests list), F-3 (stale
+  occurrence), F-4 (selection outline under `focused-cell`, DEC-083, IDE-028),
+  F-5 (`focused-cell` fallback), F-6 (`cell-tiers`, `held-windows`), F-7
+  (outlines above fullscreen, IMP-128): the brief's text, as given.
+- Decision notes, dated 2026-12-14 (F-12, outside the REV as REV-030 did):
+  DEC-115, DEC-252, DEC-256, DEC-259, DEC-182.
+
+### REVs completed
+- REV-031 (`reconcile-sl-029`): done. SPEC-001 gains § Shown cells, tiers and
+  the active cell; manage step 4 and § Render sequence describe tiers. PRD-001's
+  reachability invariant names pinned windows; OQ-10 resolved (DEC-252). PRD-002
+  redefines *current context* and adds *pinned context*, *tier*, *active cell*.
+  Covers F-12 and the user's two additions. `doctrine spec validate` clean.
+
+### Backlog
+- CHR-032: resolved (done); note cites design § Commands and notes.md.
+- IMP-128: stays open; "What is true today" rewritten (maximised done,
+  fullscreen open, F-7's note kept).
+- IMP-114: stays `started`; note records the pinned half delivered, pad slot to
+  SL-030.
+- REQ-017: no change. Pins share the non-sequence context a scratchpad will use,
+  but none of its acceptance criteria (toggle, spawn, show in any context) is
+  met; it stays `pending` for SL-030.
+
+### Withdrawn / tolerated
+- F-9: tolerated (the NIL-WM branches are the WM-free seam for 251 tests).
+- F-8, F-10: code landed at audit; F-11 in the commitment ledger; F-13 VH-1 passed.
+
+Reconcile pass complete — handoff to /close.

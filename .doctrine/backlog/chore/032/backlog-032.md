@@ -43,3 +43,11 @@ close while one context is shown:
   `tree-windows` only, and the context world has no float step — so a floating
   window's occurrence is unexamined by any generator. Either teach the world a
   float step or record the gap where the invariant is stated.
+
+## Resolved by SL-029 (2026-12-14, RV-147 reconcile)
+
+SL-029 design.md § Commands does the classification audit against two shown
+cells; notes.md § "Classification (CHR-032)" records it as landed. The positive
+path of `edit-float-box` is tested (a pinned window resized by key writes its
+box), and the property world gains float, pin and unpin steps, so a floating
+occurrence is now generated.

@@ -116,7 +116,7 @@ Constraints:
 Invariants:
 
 - Every window river reports is reachable by the user (in some context, as a
-  scratchpad, or by an explicit "show orphaned windows" command) until the
+  scratchpad, pinned, or by an explicit "show orphaned windows" command) until the
   client closes it.
 - orrery never closes a client window except through an explicit close
   command from the user.
@@ -296,3 +296,7 @@ waited for.
   draws the bar. Stacked containers stay in Later.
 - **OQ-10: Pinned windows and scratchpads.** A pinned window shows in every
   context; so does a global scratchpad (OQ-4). One mechanism or two?
+  **Resolved 2026-12-11 (user, DEC-252; delivered by SL-029):** one. A pinned
+  window is a window of the pinned context, a context stored outside the
+  sequence and drawn above the current one. A scratchpad will be the same kind
+  of context (IMP-114). OQ-4's global-or-per-context question stays open.

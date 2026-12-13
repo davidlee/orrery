@@ -198,3 +198,10 @@ both and is a known regression until it lands.
 The `after` edges on IMP-093 and IMP-033 are removed: SL-029 and SL-030 run
 without them. Until IMP-093 lands a pad holds single floats, not groups; until
 IMP-033 lands a pad and the pin are filled by hand. RFC-003 §3 holds the order.
+
+## Status, 2026-12-14 (SL-029 reconcile, RV-147)
+
+The pinned-layer half is delivered by SL-029: the pinned context lives outside
+the sequence (DEC-252), it is never current (DEC-265), and it is drawn as the top
+tier (DEC-267, DEC-270). SPEC-001 and PRD-002 now describe it (REV-031). The pad
+slot is still open and belongs to SL-030, so this item stays `started`.

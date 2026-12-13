@@ -31,3 +31,9 @@ Vocabulary: a **context** is the thing, sequenced or not; a **tier** is a level
 of the display (QUE-015, still open); a **scratchpad** is a non-sequenced context
 the user sends windows to and summons (REQ-017, IDE-015); the **pad slot** and
 the **pinned layer** are display state naming one.
+
+
+
+## Note, 2026-12-14 (SL-029 reconcile, RV-147 F-12)
+
+DEC-265 narrows which operations accept an overlay: the pinned context can never become current, so the sequence operations (switch to, swap, close a context) refuse it, and FOCUS-WINDOW focuses a pin in place. The membership operations still read ALL-CONTEXTS as this decision says.
