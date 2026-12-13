@@ -1,0 +1,264 @@
+id    = 146
+slug  = "phase-09-code-review-generated-pin-runs-headless-pin-run-timing-with-a-pin"
+title = "PHASE-09 code review: generated pin runs, headless pin run, timing with a pin"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-09 diff (t/properties.lisp, t/context-headless.lisp, t/fixtures/wm.lisp, orrery.asd) against plan.toml PHASE-09 EX/VT/VA, design.md:873-903 and 292-320, phase-09 forward notes"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-09"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Invariant 13 cannot fail as built"
+detail = "pinned-sequence-defect tests pinned-context ∈ context-sequence; the two come from disjoint lists (wm-overlays, wm-contexts), so only a context listed in both trips it. Check also that no sequence context's cell is the pinned cell (t/properties.lisp pinned-sequence-defect)."
+disposition = "fix-now"
+response = "pinned-sequence-defect also rejects a sequence cell EQ the pinned cell; invariant-13 test gains that bad observation."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "pinned-sequence-defect also rejects a sequence cell EQ the pinned cell; invariant-13 test gains that bad observation."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Invariant 10 lacks drawn-and-hidden leg"
+detail = "show-defect rejects two-tier draws and undrawn-unhidden windows but not a window drawn by a tier and sent :hide."
+disposition = "aligned"
+response = "Invariant 8 already catches it: render-defect requires shown = visible (set-exclusive-or) and shown ∩ hidden empty, so a drawn window sent :hide is shown-and-hidden. Invariant 10 adds the two-tier and undrawn-unhidden legs only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Invariant 8 already catches it: render-defect requires shown = visible (set-exclusive-or) and shown ∩ hidden empty, so a drawn window sent :hide is shown-and-hidden. Invariant 10 adds the two-tier and undrawn-unhidden legs only."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "covered-windows duplicates covering-windows"
+detail = "t/properties.lisp covered-windows reimplements src/model/display.lisp covering-windows (exported); STD-003, drift risk."
+disposition = "fix-now"
+response = "covered-windows deleted; observe-contexts reads covering-windows."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "covered-windows deleted; observe-contexts reads covering-windows."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Headless control click races the switch render"
+detail = "t/context-headless.lisp: press F5 then click at once; river may still draw context 1 (with the centred float) and route the click to the pin, failing click-lands-on tile."
+disposition = "fix-now"
+response = "press-and-settle: press, then await-manage-quiet on river's manage events before each click and after each switch; a wait, not a check."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "press-and-settle: press, then await-manage-quiet on river's manage events before each click and after each switch; a wait, not a check."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = ":maximised-tile-with-pin reachable without a pin"
+detail = "fires for any visible floats tier above a maximised tiles tier, the base's own floats included."
+disposition = "fix-now"
+response = "the higher floats tier must be the pinned cell's; 184 hits per run."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "the higher floats tier must be the pinned cell's; 184 hits per run."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = ":no-owned-focus is reached by any blank-context step"
+detail = "needs a transition (keyboard on a window before, none after); the :focus clause is redundant."
+disposition = "fix-now"
+response = "now a transition: keyboard on a window before, none after, a live window; 437 hits."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "now a transition: keyboard on a window before, none after, a live window; 437 hits."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "unpin-step and focused not beside pin-window"
+detail = "the mirror of the pin-window fixture lives in t/properties.lisp; focused repeats t/drag-session.lisp:1297's idiom."
+disposition = "fix-now"
+response = "unpin-window beside pin-window in t/fixtures/wm.lisp; unpin-step calls it. drag-session's idiom left: outside this phase's files."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "unpin-window beside pin-window in t/fixtures/wm.lisp; unpin-step calls it. drag-session's idiom left: outside this phase's files."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "mentioned reads the presented plan only"
+detail = ":hides-outside-plan decides from the presented cell's plan; RV-131 F-14 asks for the display (tiers)."
+disposition = "fix-now"
+response = ":mentioned is the union of the tiers' plan windows."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = ":mentioned is the union of the tiers' plan windows."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = ":pinned-refused matches warning prose"
+detail = "event decided by searching warning text; a reword retires it silently."
+disposition = "tolerated"
+response = "Same convention as the existing :refused-names event (warning text); a reword makes the required event fail loudly, not pass vacuously."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Same convention as the existing :refused-names event (warning text); a reword makes the required event fail loudly, not pass vacuously."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "run-context-trials binds *style* with LET"
+detail = "fixtures set the WM's globals with SETF inside with-saved-values; LET is a second way."
+disposition = "tolerated"
+response = "Same thread, dynamically scoped LET restores itself as with-saved-values does; no second WM thread reads *style* here."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Same thread, dynamically scoped LET restores itself as with-saved-values does; no second WM thread reads *style* here."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked against the tree; gate 14494/14494 lint 0, integration 1112/1112"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -373,6 +373,7 @@ One line per phase: commit, gate, oracle, review, repairs.
 - PHASE-14 `15a600f9`: gate 13359/13359 lint 0; integration 1104/1104; oracle pass bar the notes listing, since written; review RV-128 6 findings (5 fixed incl. an untested fullscreen guard, 1 tolerated); negative control on the guard. pi: red, green, review, repair, ~$0.2.
 - PHASE-03 `ba2ebd86`: gate 13581/13581 lint 0; integration 1104/1104; EX-12 config load OK; oracle pass after repair (VT-3 keyword, notes); review RV-130 13 findings (11 fixed, F-4 reconcile wording, F-10 tolerated); negative controls on omission and per-tier zoom ops. pi: red, green, oracle, review(+continue), repair, ~$0.45. pi misses: shadowed an existing `layer-windows` (spec's fault), two tautological/vacuous tests.
 - Checkpoint 1 RV-131 (Codex Sol + 3 pi threads): 22 findings; 11 fixed `b28ea000` + refactors `eb065c24` + contest repairs `70480eeb`, 11 forward notes in sheets and notes; gate 13595/13595 lint 0; integration 1104/1104.
+- PHASE-09 `05f412c9` + `bba3a91d`: gate 14494/14494 lint 0; integration 1112/1112; perturb all: pass (first run failed: PHASE-06's `swap-outline-roles` collided with drag-headless's, fixed in `bba3a91d`); headless pin run green (typed text + river hit test, unpinned-float control); REQ-023 p95 with a pin 1.5/2.1/1.4 ms; oracle pass (VT-2 name fixed); review RV-146 10 findings (7 fixed, 1 aligned, 2 tolerated); live negative control on invariant 11. pi ~$0.35.
 
 ## Rulings (user, 2026-12-13)
 

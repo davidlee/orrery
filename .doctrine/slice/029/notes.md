@@ -269,6 +269,13 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-08 · restore helpers of t/restore.lisp moved to t/fixtures/restore.lisp, with `restored-wm` and the pinned-tile fixture `restored-pinned-tile-wm` (checkpoint 3 / RV-142 F-18) · STD-003 · decided
 - PHASE-08 · RV-145 F-1 (report assumes every pinned tile matched), F-2 (demotion spells the slots) tolerated · see RV-145 responses · decided
 - CHARTER-I · PHASE-03 VT-1 keyword `make-tier` → `a-tier` (plan.toml) · RV-142 F-15 (`f7b57a1d`) replaced the 12 `make-tier` sites with the `a-tier` fixture (t/fixtures/plans.lisp); t/display.lisp still tests layer split, composition, render operations and zoom ownership (12 tests); verify-vt PASS for every phase but PHASE-09 · decided
+- PHASE-09 · the headless "pin on screen" check is river's own pointer hit test (virtual pointer click at the centre of the pin's box, river's window_interaction event), not a screenshot · a grim screenshot needs `grim` in the flake devshell; that flake edit was refused by the auto-mode check, so no new tool was added (user may prefer grim: say so) · decided
+- PHASE-09 · the property world runs under `(test-style)` (no float shadow), not `make-style` · the in-memory WM cannot make a shadow buffer; a float's shadow warned "chrome operation … failed" (invariant 0) the first time a generated run had a float · decided
+- PHASE-09 · `:pin-attach` (attach a window to the pinned context) stays as a step though src always refuses it · it exercises the refusal; "both placements" is reached by attaching a pin into a sequence context (211 per run) · decided
+- PHASE-09 · invariant 11 is checked as state (a floats tier leaves a held, uncovered window undrawn only under its own zoom or its cell's fullscreen; same for tiles) plus a transition (a maximise of a float hides no tile drawn before) · design.md:891-892, 310-314; a live negative control (zoom-hides-p forced true) fails it · decided
+- PHASE-09 · the REQ-023 timing session pins one window; each context's expected shown set includes the pin · the matcher wants exactly the shown proxies, and the pin is drawn in every context · decided
+- PHASE-09 · RV-146 F-9, F-10 tolerated · see RV-146 responses · decided
+- PHASE-09 · fixed PHASE-06's `swap-outline-roles` name collision (unit vs integration) in t/fixtures/drags.lisp, outside the phase's files · POL-002 (EX-5) cannot end green without it; a test-support fix, STD-003, no behaviour change · decided
 
 ## Phase notes
 
@@ -904,3 +911,49 @@ orrery:
   tolerated.
 - Seen in passing: `verify-vt` reports PHASE-03 VT-1 FAIL (`make-tier` absent
   from t/display.lisp), from an earlier phase's refactor; not touched here.
+
+### PHASE-09 (charter I)
+
+- Steps added to the context world (t/properties.lisp): `:focus` (focus-window),
+  `:float` (toggle-floating), `:maximise` (toggle-maximized), `:pin` (`pin-step`
+  → fixture `pin-window`), `:unpin` (`unpin-step` → fixture `unpin-window`),
+  `:pin-attach`, `:toggle-pinned-focus`; resolver `:any-context` (sequence +
+  pinned) for rename and close-context.
+- Invariants 9-14 (`proposal-defect`, `show-defect`, `zoom-defect` =
+  `undrawn-defect` + `tile-lost-defect`, `keyboard-defect`,
+  `pinned-sequence-defect`, `pinned-tree-defect`), each with a hand-built
+  negative-control test. 1, 5 read `cell-windows` (RV-129 F-12); 8 reads the
+  union of the tiers. Red: with the old tiles-only reading the first `:pin`
+  broke 1, then 5, then 8.
+- Required events added: pins, unpins, floats, both-placements (a pin also
+  tiled in the presented cell, proposed once that step), pin-keyboard,
+  no-owned-focus (transition), maximised-tile-with-pin, maximised-float,
+  pinned-refused. Totals per 300-trial run: 245/95/152/211/413/437/184/399/412.
+- Live negative control: `zoom-hides-p` forced true (a zoom hides every layer)
+  → invariant 11 `:undrawn-without-a-zoom`. src restored.
+- Headless (t/context-headless.lisp): `a-focused-window-in-the-pinned-context-
+  stays-on-screen-and-takes-typed-text-across-a-switch`. Control: an unpinned
+  centred float of context 1 — a click at the output centre in context 2 lands
+  on context 2's tile. Then pinned and focused, switch: typed text reaches the
+  pin's client file and not the tile's; the click lands on the pin. Neither
+  check reads orrery's state. `orrery.asd`: context-headless depends on
+  fixtures/pointer.
+- REQ-023 with a pin: p95 1.5, 2.1, 1.4 ms (three runs; 1.4 again in the final
+  integration run). Bound 50 ms unchanged.
+- Gates: gate 14494/14494, lint 0; integration 1112/1112.
+- pi: implement ×3 continuations (ceilinged twice), oracle, review (+1
+  continuation), repair; ~$0.35. pi misses: passed a context to `cell-tree`
+  (self-caught); an always-refused step; events reachable vacuously (RV-146
+  F-5, F-6); a copy of `covering-windows`.
+- Perturb: the first `just perturb` failed one PHASE-06 test,
+  `a-swap-over-a-pin-a-float-or-a-covered-tiles-place-outlines-no-target`:
+  t/drag-session.lisp's `swap-outline-roles (wm)` and t/drag-headless.lisp's
+  `swap-outline-roles ()` shared a name; perturb loads both suites into one
+  image, so the integration one replaced the unit one ("invalid number of
+  arguments: 1"). One reader now, in t/fixtures/drags.lisp; drag-headless calls
+  it in `in-wm`. No other unit/integration name collision (checked by listing
+  every def in both). `bba3a91d`; then gate 14494/14494, integration
+  1112/1112, perturb `all: pass`.
+- Source delta recorded as the range `d7531964..bba3a91d`; verify-vt: every VT
+  of every phase PASS bar PHASE-13 VT-2 (waived by the plan).
+

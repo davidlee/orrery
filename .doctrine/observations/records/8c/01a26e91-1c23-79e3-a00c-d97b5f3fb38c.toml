@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a26e91-1c23-79e3-a00c-d97b5f3fb38c"
+recorded_at = "2026-12-13T08:42:13.411425524Z"
+kind = "friction"
+summary = "flake devshell edit refused by auto-mode classifier"
+detail = "PHASE-09 EX-3 wanted a screenshot check (grim, already on the host) of a pin on a headless river; adding grim to flake.nix's devShell (beside wtype) was denied by the auto-mode check as an unwanted action. Used river's pointer hit test instead. A preflight that foresees an external screen check should ask the user about grim up front."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
