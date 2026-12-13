@@ -302,6 +302,7 @@ One line per phase: commit, gate, oracle, review, repairs.
 - PHASE-05: `ab9be712`; gate 14730/14730, lint 0; oracle all PASS; Opus review of the oracle (VA-1/VA-2 hold; F-1, F-2 major, fixed); RV-153 F-1..F-4, F-6, F-7, F-9..F-11 fixed, F-5/F-8 tolerated, concluded; NC rekey mutants (token check off) → `:survivor-lost` red; RV-148/RV-149 verified and concluded.
 
 - PHASE-06: `a36b7022` (test only, RV-154 F-2); on the stack over SL-029 `7d8c62af` + main `875c885a`. Final tree: gate 14726/14726, lint 0, integration 1112/1112 (run on the tree before `a36b7022`, which touches only unit tests; 86.8 s over its 75 s budget), perturb all pass (re-run after `a36b7022`). Oracle all PASS; EN-2 four dispositions re-recorded unchanged (notes § Implementation passes (charter E)); RV-154 F-2 fixed, F-1 tolerated, F-3/F-4 aligned, concluded; `verify-vt` PHASE-01..06 PASS.
+- RV-151 F-3 (contest response, 2026-12-14): `e9b64add` (test only); gate 14726/14726, lint 0; mutants: kept discarded, kept revived on the container, `tree-move` identity → all red; F-3 disposed fix-now with evidence, await raiser.
 
 ### Audit hand-off (charter E, 2026-12-14)
 
