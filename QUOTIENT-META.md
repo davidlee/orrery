@@ -108,3 +108,12 @@ Kept per `quotient help leash`. Tune later briefs from these.
   accurate; several "untested" and "latent" ones had no reachable path. Both missed
   the worst bug (floating a hidden tab), which came from reading; one called
   master-stack runs sound that a probe broke.
+- 2026-12-13, noctalia/river source research via `research` (4 runs, about
+  $0.20 in all): two of four briefs with 6-10 questions hit a 40-request
+  ceiling without an answer. A continuation of the same session ("stop, answer
+  now, at most N more calls") answered in one or two requests, with good
+  citations. Spot checks held (keyboard focus, fuzzyScore, runAsync capture,
+  Escape not capturable). Brief "answer by request 30" for broad questions.
+  A delegate sees only its cwd: clone a third-party source into a sibling
+  directory and make it the cwd. Its claim about the installed version was
+  wrong because the checkout was stale, so check `--version` first.
