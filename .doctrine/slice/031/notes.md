@@ -75,15 +75,31 @@ movement verb, the same item), DEC-251 (extent stays), DEC-090 (ids by
 `equal`), DEC-087 (id mechanics), DEC-245 (no cross-cell search), DEC-261
 (the selection's cell), ADR-003 (pure L1), STD-002 and STD-003.
 
+## Review passes (2026-12-13, reviewing)
+
+RV-136, two passes, both relayed by the user. Pass 1 (Codex, over the
+draft): F-1 to F-5, integrated before the sections were declared. Pass 2 (a
+fresh hostile agent over the whole design, SBCL probes): verified F-1 to F-3
+and F-5; contested F-4 and raised F-6 to F-8. All four answered `fix-now` at
+design revision 39. F-4 and F-6 were one class (a fresh container found
+through an old member object), fixed by `innermost-holder`.
+
+Pending: the reviewer verifying F-4, F-6, F-7 and F-8. A further pass would
+probe `innermost-holder`'s claim (the innermost holder of a run's windows is
+the fresh container) and the structural survival oracle; those are what the
+verification covers. The SL-029 re-check is a `/plan` entry condition.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-13 · design: drafting (rev 21) · 00dcb0410ea3
+fresh-as-of: 2026-12-13 · design: reviewing (rev 35) · ca1ec577408c
 
 ### Produced
 
-- Decisions: DEC-274 (comparisons by question), DEC-275 (anchor item),
-  DEC-276 (stamping pair), DEC-277 (two re-find rules). All accepted.
-- ISS-037 (no-op edit revives a void selection), fixed by DEC-276.
+- Decisions: DEC-274 (comparisons by question, including exact shared objects),
+  DEC-275 (anchor item), DEC-276 (stamping pair), DEC-277 (two re-find rules).
+- ISS-037 (no-op edit revives a void selection), with DEC-276 as the design remedy.
+- SL-031 materialized design and selectors at `ca1ec577408c`.
+- RV-136 F-1–F-5 carry the draft review and the author's responses.
 - DEC-248 note pointing at DEC-261; DEC-159 superseded by DEC-176.
 - IMP-058 notes: the selection's cell (DEC-261), the representation (DEC-275).
 
@@ -180,6 +196,7 @@ and the user's own assent was recorded for each act, never Codex's.
 
 ### Open
 
+- RV-136 F-1–F-5: independent replay against the materialized design.
 - Re-check the design against SL-029's landed `src/wm/seat.lisp` and
   `src/commands/commands.lisp`, and SL-029 PHASE-04's hand-back (IMP-058 note),
   before `/plan`.

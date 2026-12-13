@@ -57,7 +57,8 @@ hand-back (see IMP-058's note).
    tree and history checks (user, 2026-12-13). This slice is naming only.
 4. Every object comparison in the selection code says which question it asks
    (user, 2026-12-13). Identity across tree versions goes through one
-   identity predicate: windows by `eq`, containers by id. `eq` stays where it
+   identity predicate: the same object, else containers by id (DEC-274 and
+   its 2026-12-13 note). `eq` stays where it
    checks that a whole value is the same version, and where it locates a node
    within one tree value. Default-`eql` sequence calls get an explicit test.
    Classification: `research/research.md` § Identity audit.
@@ -79,12 +80,15 @@ hand-back (see IMP-058's note).
 
 ## Summary
 
-Affected surface: `src/model/selection.lisp` (representation, resolver,
-re-finding after edits), the sites that construct or store a selection
-(`src/commands/commands.lisp`, `src/wm/seat.lisp`, `src/wm/context.lisp`,
-`src/wm/wm.lisp`), the container lookup in `src/model/tree.lisp`, and tests in
-`t/selection.lisp`, `t/span.lisp`, `t/span-commands.lisp`,
-`t/commands.lisp`, `t/context.lisp`, `t/properties.lisp`, `t/fixtures/`.
+Affected surface (design § Code impact and governance):
+`src/model/selection.lisp` (representation, resolver, re-finding after
+edits), `same-item-p` and `item-in-tree` in `src/model/tree.lisp`, their
+exports in `src/packages.lisp`, one call in `src/commands/commands.lisp`
+(`edit-through-seat-selection`), and tests in `t/selection.lisp`,
+`t/span.lisp`, `t/tree.lisp`, `t/commands.lisp`, `t/properties.lisp`. The
+other readers (`src/wm/seat.lisp`, `src/wm/context.lisp`, `src/wm/wm.lisp`,
+`src/model/resize.lisp`, `src/model/direction.lisp`) go through the resolver
+and do not change.
 
 Risks and open questions:
 
