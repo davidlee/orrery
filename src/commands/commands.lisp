@@ -649,7 +649,8 @@ selection."
         (unless (or (null partner) (root-only-refused-p rule nil))
           (edit-selected-item
            (lambda (tree item)
-             (tree-group tree item (side-ordered side partner item) rule))))))))
+             (values (tree-group tree item (side-ordered side partner item)
+                                 rule)))))))))
 
 ;;; Their commands, one per side.
 

@@ -96,7 +96,7 @@ anchor, covers in TREE under HISTORY."
 
 (test shrinking-a-run-keeps-its-anchor-and-level
   (with-rules ((outer) (inner))
-    (let* ((tree (tree-of `(,outer () (,inner () a b c))))
+    (let* ((tree (tree-of `(,outer () (,inner () a b c) d)))
            (selection (selection-at 'a 1 tree '() 1))
            (shrunk (shrunk-selection selection tree 'a '())))
       (is (= 1 (selection-level shrunk tree 'a '())))

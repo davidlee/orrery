@@ -24,9 +24,12 @@ has an id (STAMPED), as a cell's tree has. W's lineage is
 anchor, made in TREE under HISTORY."
   (let* ((item (nth levels (lineage tree window)))
          (items (orrery.model::sibling-items tree item))
-         (from (position item items :test #'eq)))
-    (selection-of item tree window history
-                  (if from (nth (+ from extent) items) item))))
+         (from (position item items :test #'eq))
+         (end (if from (nth (+ from extent) items) item)))
+    (assert item () "~S is not ~D levels deep in the tree" window levels)
+    (assert (and end (or from (zerop extent))) ()
+            "~S at level ~D has no sibling ~D along" window levels extent)
+    (selection-of item tree window history end)))
 
 (defun marked (container)
   "CONTAINER with its rule's params (:marker t): the edit that shows what it
@@ -60,9 +63,7 @@ reached."
 (test resolver-for-a-focus-not-in-the-tree-is-nil
   (with-deep-tree (tree)
     (let ((history (mru-raise nil 'w)))
-      (is (null (selected-lineage nil tree 'absent history)))
-      (is (null (selected-lineage (selection-at 'absent 1 tree history)
-                                  tree 'absent history))))))
+      (is (null (selected-lineage nil tree 'absent history))))))
 
 (test resolver-gives-the-void-lineage-when-the-selection-does-not-apply
   (with-deep-tree (tree)
@@ -303,6 +304,9 @@ reached."
             (edit-through-selection (selection-at 'w 1 tree history)
                                     tree 'w history (with-rule-of clear))
           (is-tree `(,outer () x w) new-tree)
+          (is (orrery.model::selection-applies-p new-selection new-tree 'w
+                                                 history))
+          (is (eq 'w (selected-item new-selection new-tree 'w history)))
           (is (= 0 (selection-level new-selection new-tree 'w history)))
           (is (eq 'w (first (selected-lineage new-selection new-tree 'w history)))))))))
 
@@ -356,9 +360,8 @@ reached."
                                     (eq a (container-rule container))))
         (is-tree `(,outer () x (,b () w y)) new-tree)
         (is (= 1 (selection-level new-selection new-tree 'w history)))
-        (is (equal (container-id b-container)
-                   (container-id (selected-item new-selection new-tree 'w
-                                                history))))))))
+        (is (same-item-p b-container
+                         (selected-item new-selection new-tree 'w history)))))))
 
 (test item-after-edit-answers-the-new-root-when-the-edit-replaced-the-root
   ;; (h () (v () (tier () w y)) x), focus w, tier selected at level 1; the
@@ -447,8 +450,7 @@ reached."
           (is (= 2 (selection-extent new-selection new-tree 'a history)))
           (is (every #'same-item-p old-run new-run))
           (is (not (eq middle (second new-run))))
-          (is (equal (container-id middle)
-                     (container-id (second new-run)))))))))
+          (is (same-item-p middle (second new-run))))))))
 
 (test kept-run-across-a-container-with-rule-change-on-its-holder
   ;; (k () a (m () b c) d e), unstamped; the same run a..d, the holder k's
@@ -690,8 +692,14 @@ reached."
                                  tree 'w w-history)))
       (is (equal '(w y) (selected-items (selection-of 'w tree 'w w-history 'y)
                                         tree 'w w-history)))
+      (is (equal '(w y) (selected-items (selection-of 'w tree 'w w-history 'y)
+                                        tree 'w w-history)))
+      (is (= 1 (selection-extent (selection-of 'w tree 'w w-history 'y)
+                                 tree 'w w-history)))
       (is (equal '(w y) (selected-items (selection-of 'y tree 'y y-history 'w)
-                                        tree 'y y-history))
+                                        tree 'y y-history)))
+      (is (= -1 (selection-extent (selection-of 'y tree 'y y-history 'w)
+                                  tree 'y y-history))
           "an end before the item gives a run grown backwards")
       (is (= 0 (selection-extent (selection-of 'w tree 'w w-history 'x)
                                  tree 'w w-history))
@@ -730,7 +738,7 @@ outlines; nil for a step that outlines nothing."
 (defun is-outline-kept-through-moves (form path window sides)
   "Check that the container at PATH in the stamped tree of FORM stays outlined,
 by id, across moves towards SIDES, each of which changes the tree."
-  (let* ((tree (stamp-ids (tree-of form) (counting-minter)))
+  (let* ((tree (stamped form))
          (item (apply #'nested-item tree path))
          (id (container-id item))
          (history (mru-raise nil window))
@@ -766,9 +774,16 @@ by id, across moves towards SIDES, each of which changes the tree."
     (let* ((history (mru-raise nil 'w))
            (selection (selection-of (second (lineage tree 'w)) tree 'w history))
            (edited (marked-around tree 'y)))
-      (is (eq 'w (selected-item selection edited 'w history)) "fixture: applies")
+      (is (not (orrery.model::selection-applies-p selection edited 'w history))
+          "fixture: the selection no longer applies")
+      (is (eq 'w (selected-item selection edited 'w history))
+          "fixture: it resolves to the window")
       (multiple-value-bind (moved kept)
           (edit-keeping-selection edited selection 'w history #'tree-move :right)
+        (is (equal '(y w)
+                   (mapcar #'child-item
+                           (container-children (second (lineage moved 'w)))))
+            "the window moved, not the container it was selected in")
         (is (null (outlined-container kept moved 'w history)))
         (is (eq 'w (selected-item kept moved 'w history)))))))
 
@@ -1328,14 +1343,12 @@ HISTORY, its focus WINDOW."
         (is (null after-stop))
         (is (not (eq second (item-in-tree after second)))
             "fixture: normalisation rebuilt the later member")
-        (is (equal (container-id second)
-                   (container-id (item-in-tree after second)))))
+        (is (same-item-p second (item-in-tree after second))))
       (multiple-value-bind (new-tree kept stop)
           (unwrap-selection selection tree 'a history)
         (is-tree '(share-h () a b c d) new-tree)
         (is (null stop))
-        (is (equal (container-id tree)
-                   (container-id (selected-item kept new-tree 'a history)))
+        (is (same-item-p tree (selected-item kept new-tree 'a history))
             "the kept selection lands on the root")
         (is (orrery.model::selection-applies-p kept new-tree 'a history)))
       (multiple-value-bind (unwrapped stop)
@@ -1373,6 +1386,5 @@ HISTORY, its focus WINDOW."
       (is-tree '(share-h () z (tabbed () b c d e)) new-tree)
       (is (null stop))
       (is (= 1 (selection-level new-selection new-tree 'b history)))
-      (is (equal (container-id parent)
-                 (container-id (selected-item new-selection new-tree 'b
-                                              history)))))))
+      (is (same-item-p parent
+                       (selected-item new-selection new-tree 'b history))))))

@@ -38,9 +38,10 @@ Immutable. Read only in this file (DEC-064)."
 
 (defun selection-applies-p (selection tree focus history)
   "True when SELECTION, made or last acted under some tree and history, still
-stands in TREE for FOCUS: its window is FOCUS, its tree is TREE and its history
-is HISTORY, the seat's stored one. The one identity guard: what a selection
-stands for is stale the moment any of the three moves."
+stands in TREE for FOCUS: its window is FOCUS, its tree is TREE (the same
+version, by EQ) and its history is HISTORY, the seat's stored one. The one
+identity guard: what a selection stands for is stale the moment any of the
+three moves."
   (and selection
        (eq focus (seat-selection-window selection))
        (eq tree (seat-selection-tree selection))
