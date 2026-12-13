@@ -22,10 +22,20 @@ sees axis events. orrery sees only what river's WM protocol forwards:
 The user chose to defer (2026-12-06), rather than patch river in orrery's
 flake.
 
+**"Can't you simply do a pointer_binding?" — closed, 2026-12-13.** No (raised
+in river's IRC channel; checked against source at `dba7e0e`, 0.6.0-dev). The
+protocol's binding argument is a Linux *button* code (`:1810`, "e.g.
+`BTN_RIGHT`") matched against `event.button`; a wheel rotation is
+`EV_REL`→`POINTER_AXIS`, a disjoint event class that `processAxis` never offers
+to the binding table. Bindable today: the five `BTN_*` codes orrery already
+models — wheel click and tilt — never rotation. The route to this item is a
+protocol addition, now scoped in IDE-033.
+
 **When unblocked:** SL-012's button syntax should leave room for wheel names
 (e.g. `WheelUp`), and the target is the context-step commands. A wheel binding
 needs rate limiting (umbriel's `cooldown_ms`), since a touchpad emits many axis
 events per gesture.
 
 Trigger: river gains axis bindings in the WM protocol (upstream proposal or a
-river release).
+river release). IDE-033 holds the proposal; RFC-005 decides whether orrery ever
+carries such a patch itself.
