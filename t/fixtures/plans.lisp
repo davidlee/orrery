@@ -228,6 +228,46 @@ children."
                   :history history :style style
                   :floating (floats-in-box 'f)))
 
+;;; A display of one cell (SL-029 PHASE-04): a plan as the two tiers a cell
+;;; draws and the chrome each tier asks for.
+
+(defun one-cell-display (plan items)
+  "PLAN as the display of one cell and ITEMS, that cell's desired chrome, as two
+values: the tiers bottom to top, the tiles then the floats, each of the plan its
+layer draws (LAYER-PLAN) and the windows it holds; and the chrome parallel to
+them, each strip in the tier of the window it names and every other item — a
+bar, a container's line, an outline — in the tiles tier, whose plan draws it.
+The tier's cell is PLAN itself: opaque here, compared with EQ only."
+  (let ((tiers (loop for layer in '(:tiled :floating)
+                     collect (make-tier
+                              :cell plan
+                              :layer layer
+                              :plan (layer-plan plan layer)
+                              :windows (loop for entry in (plan-windows plan)
+                                             for window = (car entry)
+                                             when (eq layer (plan-layer plan window))
+                                               collect window)))))
+    (values tiers
+            (loop for tier in tiers
+                  collect (remove-if-not
+                           (lambda (item)
+                             (let* ((key (chrome-item-key item))
+                                    (floating-p (and (member (chrome-key-kind key)
+                                                             '(:ring :shadow))
+                                                     (eq :floating (plan-layer
+                                                                    plan
+                                                                    (chrome-key-window key))))))
+                               (eq (if floating-p :floating :tiled) (tier-layer tier))))
+                           items)))))
+
+(defun one-cell-raise (plan items focused)
+  "RAISE-OPERATIONS of the one-cell display of PLAN and ITEMS, that cell's
+desired chrome, with FOCUSED, a window of PLAN, as the window the keyboard is
+on and PLAN as its cell: what one plan's raise answered before the display
+split it into tiers."
+  (multiple-value-bind (tiers chrome) (one-cell-display plan items)
+    (raise-operations tiers chrome focused plan)))
+
 (defun two-zoom-plan (&key (shown-p t))
   "A plan with one zoom per layer: tile A is maximised, and float F, the active
 occurrence, is maximised too. SHOWN-P applies them, as SHOW-IN-OUTPUT does;

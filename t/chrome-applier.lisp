@@ -997,12 +997,15 @@ and the wl_surface are destroyed at once, then the new wl_buffer and pool."
 
 (test raise-follows-the-desired-chrome-order
   ;; Unfocused tiled rings sit below the bars, and the focused ring sits
-  ;; above them. Bars keep plan order. The missing bar's node is skipped.
+  ;; above them. Bars keep plan order. The missing bar's node is skipped. The
+  ;; plan holds b, hidden, so the one cell's tiles tier takes b as its focus
+  ;; and raises no window of its own.
   (let* ((wm (chrome-test-wm))
          (desired (list (ring-item 'a) (ring-item 'b) (bar-item :n "m") (bar-item :n "lost")
                         (bar-item :n "b") (selection-item :edge :top)
                         (selection-item :edge :left)))
-         (operations (raise-operations (make-plan) desired 'b)))
+         (operations (one-cell-raise (tiled-plan '((b 0 0 10 10 :hidden)))
+                                     desired 'b)))
     (loop for (key node) in '(((:ring a :top) :unfocused-ring) ((:ring b :top) :focused-ring)
                               ((:bar "m") :bar-m)
                               ((:bar "b") :bar-b) ((:selection 0 :top) :strip-top)
@@ -1080,7 +1083,7 @@ a WM whose chrome is none. Run under a style of the test's own."
                   (requests-sent
                    *render-requests*
                    (lambda ()
-                     (dolist (operation (raise-operations (shown-plan wm) desired
+                     (dolist (operation (one-cell-raise (shown-plan wm) desired
                                                           (primary-focus wm)))
                        (orrery.wm::send-raise-operation wm operation))))))
           "the tile, the bar, then the floats"))))

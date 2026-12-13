@@ -1546,7 +1546,7 @@ has reported no size: 0 by 0."
 (test arrange-and-render-make-nothing-of-an-empty-plan
   (is (null (arrange-operations (make-plan))))
   (is (null (render-operations (make-plan) nil (sizes-of))))
-  (is (null (raise-operations (make-plan) nil 'a))))
+  (is (null (one-cell-raise (make-plan) nil 'a))))
 
 (test render-shows-positions-and-clips-a-visible-window
   ;; a client that fits its tile is clipped to it as well: the clip is a
@@ -1590,7 +1590,7 @@ has reported no size: 0 by 0."
     (is (equal '((:show a) (:position a 0 0) (:clip a 0 0 100 50)
                  (:hide b) (:hide c))
                (render-operations plan nil (sizes-of '(a 100 50)))))
-    (is (equal '((:top a)) (raise-operations plan nil 'a)))))
+    (is (equal '((:top a)) (one-cell-raise plan nil 'a)))))
 
 (defun position-of (rect-form size)
   "The (x y) of the :position that a lone visible window in RECT-FORM
@@ -1614,7 +1614,7 @@ has reported no size: 0 by 0."
     (is-operations '((:show a) (:position a 0 0) (:clip a 0 0 100 50)
                      (:show b) (:position b 100 0) (:clip b 0 0 100 50))
                    (render-operations plan nil (sizes-of '(a 100 50) '(b 100 50))))
-    (is (equal '((:top b)) (raise-operations plan nil 'b)))))
+    (is (equal '((:top b)) (one-cell-raise plan nil 'b)))))
 
 (test nothing-is-raised-that-is-not-visible-and-planned
   (let ((plan (plan-from-literal *mixed-plan*))
@@ -1623,13 +1623,13 @@ has reported no size: 0 by 0."
                      (:hide b) (:hide c))
                    (render-operations plan nil sizes))
     ;; focused but hidden, positive area
-    (is (null (raise-operations plan nil 'b)))
+    (is (null (one-cell-raise plan nil 'b)))
     ;; focused but hidden, zero area
-    (is (null (raise-operations plan nil 'c)))
+    (is (null (one-cell-raise plan nil 'c)))
     ;; nothing focused
-    (is (null (raise-operations plan nil nil)))
+    (is (null (one-cell-raise plan nil nil)))
     ;; focused, but not in the plan
-    (is (null (raise-operations plan nil 'z)))))
+    (is (null (one-cell-raise plan nil 'z)))))
 
 (test operations-refuse-a-non-integer-plan-rect
   ;; a plan is integer by construction (the leaf step rounds); one that is
@@ -2757,7 +2757,7 @@ active window, showing ZOOM."
                                (rect-height *output-rect*))
                          '(:hide b) '(:hide c))
                    (render-operations shown '(a b c) (reported-sizes shown)))
-    (is (equal '((:top a)) (raise-operations shown nil 'a)))))
+    (is (equal '((:top a)) (one-cell-raise shown nil 'a)))))
 
 ;;; zoom operations (SL-013 PHASE-03)
 ;;;

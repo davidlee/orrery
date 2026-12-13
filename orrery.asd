@@ -112,6 +112,7 @@
                              (:file "wm")
                              (:file "styles")
                              (:file "plans")
+                             (:file "chrome")
                              (:file "drags")
                              (:file "keymaps")
                              (:file "requests")

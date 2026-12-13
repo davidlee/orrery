@@ -20,12 +20,6 @@
                                   (container-id (container-entry-container entry)))
                                 (plan-containers plan))))))
 
-(defun chrome-of-kind (kind items)
-  "The ITEMS whose key is of KIND, :ring or :bar."
-  (remove-if-not (lambda (item)
-                   (eq kind (chrome-key-kind (chrome-item-key item))))
-                 items))
-
 (defun strips-of (plan &key focused reports)
   "The ring strips of PLAN with FOCUSED focused, each window of REPORTS
 \((window width height) ...) having taken that size."
@@ -1129,12 +1123,6 @@ FOCUSED holds the focus."
          (bar (placed-bar-bar placed)))
     (orrery.model::bar-personal-steps placed plan #'title-of
                                       (orrery.model::bar-holds-p bar focused))))
-
-(defun step-colours (steps)
-  "The colours of the fill and text STEPS, in order."
-  (loop for step in steps
-        when (member (first step) '(:fill :text))
-          collect (if (eq :fill (first step)) (sixth step) (seventh step))))
 
 (defun tab-palette (style)
   "Every colour of STYLE's tab pairs."
@@ -2440,17 +2428,17 @@ order: the order a render raises them in.")
   (tiled-plan tiles :history history :floating floating))
 
 (defun raised (plan keys focused)
-  "RAISE-OPERATIONS of PLAN, a SAMPLE-ITEM per key of KEYS in that order, and
-FOCUSED. A shadow's item sits below its window, as desired chrome puts it, and
-any other on the screen."
-  (raise-operations plan
-                    (mapcar (lambda (key)
-                              (sample-item key :origin
-                                           (if (eq :shadow (chrome-key-kind key))
-                                               (list :window-below (chrome-key-window key) 0 0)
-                                               (list :screen 0 0))))
-                            keys)
-                    focused))
+  "RAISE-OPERATIONS of one cell's display of PLAN, a SAMPLE-ITEM per key of KEYS
+in that order, and FOCUSED. A shadow's item sits below its window, as desired
+chrome puts it, and any other on the screen."
+  (one-cell-raise plan
+                  (mapcar (lambda (key)
+                            (sample-item key :origin
+                                         (if (eq :shadow (chrome-key-kind key))
+                                             (list :window-below (chrome-key-window key) 0 0)
+                                             (list :screen 0 0))))
+                          keys)
+                  focused))
 
 (defparameter *all-chrome-keys*
   '((:ring a :top) (:shadow c 0 :right) (:bar 7) (:selection 0 :top) (:selection 0 :left)
@@ -2660,7 +2648,7 @@ are, its 1px bar border in *SEAM-BORDER*, and KEYS."
 order over PLAN's windows: the last opaque :fill covering it, else :client where
 a window does, else :background."
   (let ((colour :background))
-    (dolist (operation (raise-operations plan items focused) colour)
+    (dolist (operation (one-cell-raise plan items focused) colour)
       (ecase (first operation)
         (:top
          (let ((rect (rect-form (placement-rect
@@ -3275,3 +3263,231 @@ chrome paints."
                                             (chrome-of-kind :shadow
                                                             (chrome-of plan)))))
         "a casts nothing on b, which it abuts")))
+
+;;; Chrome and the raise order by tier (SL-029 PHASE-04, DEC-260). A cell draws
+;;; two tiers, its tiles then its floats; a display draws the shown cells' tiers
+;;; bottom to top. Each tier asks for the chrome of its own plan and is raised
+;;; as one plan was, and the interaction outlines are raised once, above every
+;;; tier. See design § The consumers.
+
+(defun raise-operation-key (operation)
+  "The window a :top OPERATION names, or the chrome key a :raise-chrome one
+does."
+  (second operation))
+
+(defun outline-operation-p (operation)
+  "True when OPERATION raises a selection or swap outline."
+  (and (eq :raise-chrome (first operation))
+       (member (chrome-key-kind (second operation)) '(:selection :swap))))
+
+(test a-one-cell-display-raises-what-one-plan-raised
+  ;; A plan of a focused tile a, its tab group and neighbour, and two floats
+  ;; with rings and a selection outline: the display of its one cell, its tiles
+  ;; tier and its floats tier, raises exactly what the plan raised (SL-016).
+  (let* ((style (barred-style :selection-width 3 :selection-colour #x83a598ff))
+         (plan (evaluated-plan '(share-h () a (tabbed () b d) c)
+                               :history '(a b) :style style
+                               :floating (floats-in-box 'f 'g)))
+         (items (desired-chrome plan (reported-sizes plan) #'title-of 'a
+                                (list (the-container plan)))))
+    (multiple-value-bind (tiers chrome) (one-cell-display plan items)
+      (is (equal '((:top a)
+                   (:raise-chrome (:ring b :top))
+                   (:raise-chrome (:ring b :bottom))
+                   (:raise-chrome (:ring b :left))
+                   (:raise-chrome (:ring b :right))
+                   (:raise-chrome (:ring c :top))
+                   (:raise-chrome (:ring c :bottom))
+                   (:raise-chrome (:ring c :left))
+                   (:raise-chrome (:ring c :right))
+                   (:raise-chrome (:bar 2))
+                   (:raise-chrome (:ring a :top))
+                   (:raise-chrome (:ring a :bottom))
+                   (:raise-chrome (:ring a :left))
+                   (:raise-chrome (:ring a :right))
+                   (:raise-chrome (:ring f :top))
+                   (:raise-chrome (:ring f :bottom))
+                   (:raise-chrome (:ring f :left))
+                   (:raise-chrome (:ring f :right))
+                   (:top f)
+                   (:raise-chrome (:ring g :top))
+                   (:raise-chrome (:ring g :bottom))
+                   (:raise-chrome (:ring g :left))
+                   (:raise-chrome (:ring g :right))
+                   (:top g)
+                   (:raise-chrome (:selection 0 :top))
+                   (:raise-chrome (:selection 0 :bottom))
+                   (:raise-chrome (:selection 0 :left))
+                   (:raise-chrome (:selection 0 :right)))
+                 (raise-operations tiers chrome 'a plan))))))
+
+(test two-cells-raise-every-tier-bottom-to-top-and-the-outlines-once
+  ;; The base shows tile a and its tab bar, and floats e; the pin, above,
+  ;; floats e and d, and e has the keyboard. Only the pin's windows are raised:
+  ;; the base holds no focused tile and its float e is the pin's. They come after
+  ;; every bar; the base's selection outline is raised once, after them.
+  (let* ((style (barred-style :selection-width 3 :selection-colour #x83a598ff))
+         (base (evaluated-plan '(share-h () a (tabbed () b c))
+                               :history '(a b) :style style
+                               :floating (floats-in-box 'e)))
+         (pin (evaluated-plan '(share-h () q) :history '(q) :style style
+                              :floating (floats-in-box 'e 'd)))
+         (tiers (compose-display
+                 (list (make-tier :cell base :layer :tiled
+                                  :plan (layer-plan base :tiled)
+                                  :windows '(a b c))
+                       (make-tier :cell base :layer :floating
+                                  :plan (layer-plan base :floating)
+                                  :windows '(e))
+                       (make-tier :cell pin :layer :floating
+                                  :plan (layer-plan pin :floating)
+                                  :windows '(e d)))))
+         (plans (mapcar #'tier-plan tiers))
+         (chrome (list (desired-chrome (first plans) (reported-sizes (first plans))
+                                       #'title-of nil
+                                       (list (the-container (first plans))))
+                       (desired-chrome (second plans) (reported-sizes (second plans))
+                                       #'title-of nil nil)
+                       (desired-chrome (third plans) (reported-sizes (third plans))
+                                       #'title-of 'e nil)))
+         (operations (raise-operations tiers chrome 'e pin))
+         (keys (mapcar #'raise-operation-key operations))
+         (last-other (position-if-not #'outline-operation-p operations :from-end t)))
+    (is (equal '(:tiled :floating :floating) (mapcar #'tier-layer tiers))
+        "fixture: the display is not the base's two tiers then the pin's")
+    (is (equal '(e d)
+               (loop for operation in operations
+                     when (eq :top (first operation))
+                       collect (raise-operation-key operation)))
+        "a window is raised out of order, or twice")
+    (let ((first-float (position 'e keys))
+          (last-bar (position-if (lambda (key)
+                                   (and (consp key)
+                                        (eq :bar (chrome-key-kind key))))
+                                 keys :from-end t)))
+      (is-true last-bar "fixture: the base's tab bar is not raised")
+      (is (and first-float last-bar (< last-bar first-float))
+          "a bar is raised after a float"))
+    (is (position-if #'outline-operation-p operations) "fixture: no outline is raised")
+    (is (> (position-if #'outline-operation-p operations) last-other)
+        "an outline is raised below a tier above its own")
+    (is (equal keys (remove-duplicates keys :test #'equal))
+        "a chrome key is raised twice")))
+
+(test a-floats-tier-raises-its-floats-and-their-rings-and-a-tiles-tier-no-float
+  ;; STACK-OPERATIONS of one tier: the floats tier raises its floats with
+  ;; their rings and nothing else; the tiles tier raises the focused tile and
+  ;; no float.
+  (let* ((plan (tiled-plan *stacked-plan* :floating '(c d)
+                           :style (test-style :rings '((1 #xff0000ff #x00ff00ff)))))
+         (floats (layer-plan plan :floating))
+         (tiles (layer-plan plan :tiled))
+         (float-ops (stack-operations
+                     floats
+                     (desired-chrome floats (reported-sizes floats) #'title-of nil nil)
+                     nil))
+         ;; The tiles tier's chrome is P1's: here it raises the focused tile
+         ;; and nothing more, so no float of the plan reaches its stack.
+         (tile-ops (stack-operations tiles '() 'a)))
+    (is (equal '((:raise-chrome (:ring c :top)) (:raise-chrome (:ring c :bottom))
+                 (:raise-chrome (:ring c :left)) (:raise-chrome (:ring c :right))
+                 (:top c)
+                 (:raise-chrome (:ring d :top)) (:raise-chrome (:ring d :bottom))
+                 (:raise-chrome (:ring d :left)) (:raise-chrome (:ring d :right))
+                 (:top d))
+               float-ops))
+    (is (equal '((:top a)) tile-ops)
+        "the tiles tier raised something besides the focused tile")
+    (is (null (find-if (lambda (operation)
+                         (member (raise-operation-key operation) '(c d) :test #'eq))
+                       tile-ops))
+        "the tiles tier raised a float or its ring")))
+
+(test plan-fullscreen-p-answers-a-fullscreen-zoom-alone
+  (is (not (plan-fullscreen-p (tiled-plan '((a 0 0 10 10)))))
+      "a plan with no zoom is fullscreen")
+  (is (not (plan-fullscreen-p
+            (tiled-plan '((a 0 0 10 10)) :zoom (cons 'a :maximized))))
+      "a maximised plan is fullscreen")
+  (is (plan-fullscreen-p
+       (tiled-plan '((a 0 0 10 10)) :zoom (cons 'a :fullscreen)))
+      "a fullscreen plan is not fullscreen"))
+
+(test a-tier-casts-the-shadows-of-its-own-zoom
+  ;; P5 (EX-4): shadows read the tier's own plan, so the floats above a
+  ;; maximised tile keep their shadows, and the tiles beneath a maximised float
+  ;; keep theirs, while the tier that shows the zoom casts none.
+  (let* ((style (test-style :inner-gap 10 :rings '((1 #xff0000ff #x00ff00ff))
+                            :float-shadow '((4) #x00000044)))
+         (maximised-tile (show-in-output
+                          (marked-plan '(share-h () a b) '((a :maximized :on))
+                                       :history '(a) :style style
+                                       :floating (floats-in-box 'f))))
+         (maximised-float (show-in-output
+                           (evaluated-plan '(share-h () a b) :history '(f)
+                                           :style style
+                                           :floating
+                                           (list (list 'f *float-box*
+                                                       '(:maximized :on))))))
+         (tile-floats (layer-plan maximised-tile :floating))
+         (tile-tiles (layer-plan maximised-tile :tiled))
+         (float-floats (layer-plan maximised-float :floating))
+         (float-tiles (layer-plan maximised-float :tiled))
+         (float-items (desired-chrome tile-floats (reported-sizes tile-floats)
+                                      #'title-of nil nil))
+         (tile-items (desired-chrome tile-tiles (reported-sizes tile-tiles)
+                                     #'title-of 'a nil))
+         (zoomed-float-items (desired-chrome float-floats
+                                             (reported-sizes float-floats)
+                                             #'title-of 'f nil))
+         (zoomed-tile-items (desired-chrome float-tiles
+                                            (reported-sizes float-tiles)
+                                            #'title-of 'a nil)))
+    (is (eq :maximized (plan-zoom-of tile-tiles 'a))
+        "fixture: the tiles tier does not show a's maximised zoom")
+    (is (shadow-keys-of float-items 'f)
+        "the floats above a maximised tile cast no shadow")
+    (is (null (chrome-of-kind :shadow tile-items))
+        "the tiles tier of the maximised tile casts a shadow")
+    (is (eq :maximized (plan-zoom-of float-floats 'f))
+        "fixture: the floats tier does not show f's maximised zoom")
+    (is (null (chrome-of-kind :shadow zoomed-float-items))
+        "the maximised float casts a shadow")
+    (is (shadow-keys-of zoomed-tile-items 'a)
+        "the tiles beneath a maximised float cast no shadow")))
+
+(test tier-focus-answers-only-the-owning-tiers-window
+  (let ((tile-tier (make-tier :cell :cell :layer :tiled :plan (make-plan)
+                              :windows '(a b)))
+        (float-tier (make-tier :cell :cell :layer :floating :plan (make-plan)
+                               :windows '(f)))
+        (base-tier (make-tier :cell :base :layer :floating :plan (make-plan)
+                              :windows '(a))))
+    (is (eq 'a (tier-focus tile-tier 'a :cell)))
+    (is (eq 'f (tier-focus float-tier 'f :cell)))
+    (is (null (tier-focus tile-tier 'f :cell))
+        "a tier answered a window it does not hold")
+    (is (null (tier-focus tile-tier 'a :pin))
+        "a tier of another cell answered the window")
+    (is (null (tier-focus tile-tier 'a nil))
+        "a tier answered with no cell")
+    (is (null (tier-focus base-tier 'a :pin))
+        "a covered base tier answered for the window a higher cell holds")))
+
+(test outline-operations-raise-the-selection-outline-and-nothing-else
+  ;; A plan with rings, a tab bar, a container and a selected container: the
+  ;; outline raises are the selection's four strips, and no ring, bar or
+  ;; container line is among them.
+  (let* ((style (barred-style :selection-width 3 :selection-colour #x83a598ff))
+         (plan (evaluated-plan '(share-h () a (tabbed () b c))
+                               :history '(a b) :style style))
+         (desired (desired-chrome plan (reported-sizes plan) #'title-of 'a
+                                  (list (the-container plan))))
+         (operations (outline-operations desired)))
+    (is (= 4 (length operations))
+        "the selection outline's four strips are not all raised: ~S" operations)
+    (is (every (lambda (operation)
+                 (eq :selection (chrome-key-kind (second operation))))
+               operations)
+        "an outline raise names something other than the selection: ~S"
+        operations)))

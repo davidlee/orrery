@@ -15,6 +15,16 @@ holds, drawn or not. A tier's plan is its cell's plan restricted to its layer
   plan
   windows)
 
+(defun tier-focus (tier window cell)
+  "WINDOW when TIER's cell is CELL and TIER's windows include WINDOW, else NIL:
+the one tier that holds WINDOW and is the tier of CELL, and so the only one that
+paints it in the focus colour or gives it the focused raise. CELL and WINDOW are
+the pair KEYBOARD-FOCUS answers."
+  (when (and window
+             (eq cell (tier-cell tier))
+             (member window (tier-windows tier) :test #'eq))
+    window))
+
 (defun plan-without (plan windows)
   "PLAN less WINDOWS: each entry for a window of WINDOWS removed, and each bar
 whose subject is one of them. Every other slot is kept, so a plan still names

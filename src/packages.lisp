@@ -124,12 +124,13 @@ caller-owned memory, shared memory, and statx."))
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window
-   #:same-tiles-p #:hit-tile #:plan-zooms #:plan-zoom-of #:show-zoom #:zoom-operations
+   #:same-tiles-p #:hit-tile #:plan-zooms #:plan-zoom-of #:plan-fullscreen-p
+   #:show-zoom #:zoom-operations
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
    #:tier #:make-tier #:tier-cell #:tier-layer #:tier-plan #:tier-windows
    #:plan-without #:layer-plan #:compose-display #:covering-windows
-   #:display-render-operations
+   #:tier-focus #:display-render-operations
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-content
    #:container-entry-visible-p
@@ -149,6 +150,7 @@ caller-owned memory, shared memory, and statx."))
    #:strip-activation-subject #:strip-activation-cell
    #:same-strip-activation-p
    #:chrome-operations #:rect-outline #:swap-outlines #:raise-operations
+   #:stack-operations #:outline-operations
    #:+swap-outline-width+ #:+swap-grabbed-colour+ #:+swap-target-colour+
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained

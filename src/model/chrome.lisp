@@ -630,8 +630,10 @@ items: per window, per layer, the strips of its border box. A tile's strips are
 cut to its own tile, the room its gap share gives, and by the tab bars BARS, so
 that no shadow reaches a neighbour or paints over a bar; a float's are whole.
 SIZE-OF maps a window to the (values width height) its client reports. None
-when PLAN has no style, its style has no float shadow, or PLAN shows any
-zoom."
+when PLAN has no style, its style has no float shadow, or PLAN shows any zoom:
+a tier's plan carries its own layer's zoom alone, so the floats above a
+maximised tile keep their shadows and the tiles beneath a maximised float keep
+theirs."
   (let ((style (plan-style plan)))
     (when (and style (style-float-shadow style) (null (plan-zooms plan)))
       (let ((bar-boxes (mapcar #'placed-bar-box bars)))
@@ -1019,36 +1021,61 @@ here, lets a folded strip take a press; without it no bar does."
                       (eq :floating (plan-layer plan window)))
               nconc (nreconc (gethash window rings) (list (list :top window)))))))
 
-(defun raise-operations (plan desired focused)
-  "Raise the focused tile, its neighbours' unfocused tiled rings, the bars, the
-focused tiled ring, then each visible float bottom to top: its own ring strips
-in desired order, then the float itself, so a rear float's ring stays below a
-front float's client. Then the interaction outlines, above every bar, ring and
-container line they would otherwise be cut by. This lets the bars own their seams
-under unfocused rings while the focus ring can overlay neighbouring bars."
-  (flet ((raised (kinds &optional (keep #'identity))
-           (loop for item in desired
-                 for key = (chrome-item-key item)
-                 when (and (member (chrome-key-kind key) kinds) (funcall keep key))
-                   collect (list :raise-chrome key))))
-    (let ((placed (and focused (plan-placement plan focused))))
-      (append (when (and placed
-                         (placement-visible-p placed)
-                         (eq :tiled (plan-layer plan focused)))
-                (list (list :top focused)))
-              (raised '(:frame))
-              (raised '(:ring)
-                      (lambda (key)
-                        (and (not (eq focused (chrome-key-window key)))
-                             (not (floating-ring-p plan key)))))
-              (raised '(:container))
-              (raised '(:bar))
-              (raised '(:ring)
-                      (lambda (key)
-                        (and (eq focused (chrome-key-window key))
-                             (not (floating-ring-p plan key)))))
-              (floating-raise-operations plan desired)
-              (raised '(:selection :swap))))))
+(defun raises-of-kinds (desired kinds &optional (keep #'identity))
+  "The raise of each item of DESIRED whose key is of KINDS and that KEEP
+accepts, in desired order."
+  (loop for item in desired
+        for key = (chrome-item-key item)
+        when (and (member (chrome-key-kind key) kinds) (funcall keep key))
+          collect (list :raise-chrome key)))
+
+(defun stack-operations (plan desired focused)
+  "Raise one tier's windows and chrome, by layer, bottom to top: FOCUSED's tile
+when PLAN places it visible and tiled, then the frames, the unfocused tiled
+rings, the container borders, the bars and the focused tiled ring, then each
+visible float of PLAN bottom to top, its own ring strips in desired order and
+then the float itself, so a rear float's ring stays below a front float's
+client. DESIRED is the tier's own chrome, whose strips are raised by key. This
+lets the bars own their seams under unfocused rings while the focus ring can
+overlay neighbouring bars."
+  (let ((placed (and focused (plan-placement plan focused))))
+    (append (when (and placed
+                       (placement-visible-p placed)
+                       (eq :tiled (plan-layer plan focused)))
+              (list (list :top focused)))
+            (raises-of-kinds desired '(:frame))
+            (raises-of-kinds desired '(:ring)
+                             (lambda (key)
+                               (and (not (eq focused (chrome-key-window key)))
+                                    (not (floating-ring-p plan key)))))
+            (raises-of-kinds desired '(:container))
+            (raises-of-kinds desired '(:bar))
+            (raises-of-kinds desired '(:ring)
+                             (lambda (key)
+                               (and (eq focused (chrome-key-window key))
+                                    (not (floating-ring-p plan key)))))
+            (floating-raise-operations plan desired))))
+
+(defun outline-operations (desired)
+  "The raises of the interaction outlines of DESIRED, in desired order: the
+selection outline's strips, then the swap drag's. They are raised once for the
+whole display, above every tier, so no tier's bar, ring or container line cuts
+them."
+  (raises-of-kinds desired '(:selection :swap)))
+
+(defun raise-operations (tiers chrome focused-window focused-cell)
+  "Raise a display: the stack of each of TIERS, bottom to top, then the
+interaction outlines once, above them all. CHROME is each tier's desired chrome,
+a list parallel to TIERS, and FOCUSED-WINDOW and FOCUSED-CELL are the pair
+KEYBOARD-FOCUS answers; only the tier TIER-FOCUS names raises its focused tile
+and ring as focused, since only it draws them in the focus colour. A display of
+one cell raises what one plan raised."
+  (append (loop for tier in tiers
+                for items in chrome
+                append (stack-operations (tier-plan tier) items
+                                         (tier-focus tier focused-window
+                                                     focused-cell)))
+          (outline-operations (apply #'append chrome))))
 
 ;;; Reconcile
 

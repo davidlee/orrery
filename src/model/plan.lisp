@@ -106,6 +106,11 @@ kept."
   "The zoom PLAN shows WINDOW in, or nil."
   (cdr (assoc window (plan-zooms plan) :test #'eq)))
 
+(defun plan-fullscreen-p (plan)
+  "True when one of PLAN's zooms is :FULLSCREEN: a window river draws over every
+other, so no tier above that plan's draws chrome."
+  (some (lambda (zoom) (eq :fullscreen (cdr zoom))) (plan-zooms plan)))
+
 (defun zoom-ending-operations (window zoom)
   "The operations that end ZOOM, the zoom WINDOW's client was informed it is in:
 None when it was informed of no zoom."

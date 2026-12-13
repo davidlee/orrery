@@ -653,20 +653,51 @@ selection stands for, unless that is one window and the seat is not selecting."
               (container-p (first items)))
       items)))
 
+(defun tier-chrome (wm tiers window cell)
+  "The chrome each of TIERS asks for, one list per tier, parallel to TIERS and
+read bottom to top: DESIRED-CHROME of the tier's own plan, given the focus only
+by the tier whose cell is the keyboard's and holds its window (TIER-FOCUS), so
+the keyboard's ring is the focused one and no other tier's is (DEC-260); the
+selection outline only by the PRESENTED cell's tiles tier, whose tree the
+outlines are read against and whose own focus (SEAT-FOCUS) they are read with,
+a committed run outliving a focus move to a pin, since TAKE-FOCUS ends the
+gesture and not the selection, so it is drawn in the cell it was made in; the
+swap drag only by the tiles tier of the drag's cell; and strips whose press
+carries the tier's cell. No tier above one whose plan shows a fullscreen window
+asks for anything: river draws that window over every other, so its chrome
+would stay on screen without it. WINDOW and CELL are the pair the primary
+seat's KEYBOARD-FOCUS answers."
+  (let ((seat (primary-seat wm))
+        (presented (presented-cell wm))
+        (drag (running-swap-drag wm))
+        (covered nil))
+    (loop for tier in tiers
+          collect (prog1
+                      (unless covered
+                        (let ((plan (tier-plan tier))
+                              (tiles-p (eq :tiled (tier-layer tier)))
+                              (that-cell (tier-cell tier)))
+                          (desired-chrome
+                           plan #'window-size #'window-label
+                           (tier-focus tier window cell)
+                           (and tiles-p (eq presented that-cell)
+                                (outlined-items seat (plan-tree plan)
+                                                (seat-focus seat that-cell wm)))
+                           :cell that-cell
+                           :drag (and tiles-p drag
+                                      (eq (drag-cell drag) that-cell)
+                                      drag))))
+                    (when (plan-fullscreen-p (tier-plan tier))
+                      (setf covered t))))))
+
 (defun wm-desired-chrome (wm)
-  "The chrome the current cell's stored plan asks for: for the primary seat its
-focus rings and the outline of what it has selected (DEC-008, DEC-081); the
-outlines of the running swap drag, whichever seat holds it; and strips whose
-press carries the cell they were drawn from. The outline is read against the
-plan's tree, so an edit the plan has not caught up with draws none."
-  (let* ((cell (presented-cell wm))
-         (plan (cell-plan cell))
-         (seat (primary-seat wm))
-         (focused (seat-focus seat cell wm)))
-    (desired-chrome plan #'window-size #'window-label focused
-                    (outlined-items seat (plan-tree plan) focused)
-                    :cell cell
-                    :drag (running-swap-drag wm))))
+  "The chrome the display asks for: TIER-CHROME of WM's tiers, joined bottom to
+top. The focus rings go to the tier holding the window the primary seat's
+keyboard focus names, the selection outline (DEC-008, DEC-081) to the presented
+cell's tiles tier alone, the running swap drag's outlines to the tiles tier of
+the drag's cell, and a tier above one showing a fullscreen window draws none."
+  (multiple-value-bind (window cell) (keyboard-focus (primary-seat wm) wm)
+    (apply #'append (tier-chrome wm (wm-tiers wm) window cell))))
 
 (defun live-windows (wm)
   "WM's windows that river has as live: adopted and not yet closed. A window
@@ -677,20 +708,20 @@ river announced since the last manage sequence is not adopted and is left out."
 
 (defun render (wm)
   "Put the display on screen: the window operations of WM's tiers, hiding each
-live window no tier places; then the chrome of the current cell's stored plan,
-first destroying what the last render unmapped; then the raise list, which puts
-the focused tile, the bars, the floats and the outlines on top in that order.
-The chrome functions are in chrome.lisp. Records the cells drawn in
-RENDERED-CELLS."
-  (let* ((cell (presented-cell wm))
-         (plan (cell-plan cell))
-         (focused (keyboard-focus (primary-seat wm) wm)))
-    (send-operations wm (display-render-operations (wm-tiers wm)
-                                                   (live-windows wm)
-                                                   #'window-size))
-    (setf (wm-rendered-cells wm) (shown-cells wm))
-    (destroy-unmapped-chrome wm)
-    (let ((desired (wm-desired-chrome wm)))
-      (apply-chrome wm (chrome-operations (live-chrome-items wm) desired))
-      (dolist (operation (raise-operations plan desired focused))
-        (send-raise-operation wm operation)))))
+live window no tier places; then each tier's chrome, first destroying what the
+last render unmapped; then the raise list, which raises each tier's stack bottom
+to top and the interaction outlines once above them all. The tiers and the
+keyboard focus are read once a pass. The chrome functions are in chrome.lisp.
+Records the cells drawn in RENDERED-CELLS."
+  (let* ((seat (primary-seat wm))
+         (tiers (wm-tiers wm)))
+    (multiple-value-bind (window cell) (keyboard-focus seat wm)
+      (send-operations wm (display-render-operations tiers (live-windows wm)
+                                                     #'window-size))
+      (setf (wm-rendered-cells wm) (shown-cells wm))
+      (destroy-unmapped-chrome wm)
+      (let ((chrome (tier-chrome wm tiers window cell)))
+        (apply-chrome wm (chrome-operations (live-chrome-items wm)
+                                            (apply #'append chrome)))
+        (dolist (operation (raise-operations tiers chrome window cell))
+          (send-raise-operation wm operation))))))

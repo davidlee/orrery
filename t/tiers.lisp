@@ -423,3 +423,338 @@
                 "wm-tiers did not reflect the replanned cell")
             (is (equal (window-form (cell-plan cell) a) after-form)
                 "wm-tiers is not composed from the cell's stored plan")))))))
+
+;;; Chrome by tier in a WM (SL-029 PHASE-04, DEC-260): each tier is given the
+;;; focus, the selection and the drag that belong to it, and render raises each
+;;; tier's stack bottom to top, then the outlines once. The style is
+;;; BARRED-STYLE: its rings are #xa1a1a1ff and #xa2a2a2ff over a focused window
+;;; and #x111111ff and #x222222ff over any other, and its bars keep the tab and
+;;; bar palettes for a focused group.
+
+(defun ring-focus-colours (style)
+  "The colours STYLE paints over the rings of a focused window."
+  (mapcar #'ring-focused (style-rings style)))
+
+(defun ring-unfocus-colours (style)
+  "The colours STYLE paints over the rings of any other window."
+  (mapcar #'ring-unfocused (style-rings style)))
+
+(defun desired-chrome-of (wm)
+  "The chrome WM asks for, read with *WM* bound as on the WM thread."
+  (run-command wm #'orrery.wm::wm-desired-chrome wm))
+
+(defun tier-chromes-of (wm)
+  "The chrome of each tier of WM's display, bottom to top, read with *WM* bound
+as on the WM thread."
+  (run-command wm (lambda ()
+                    (multiple-value-call #'orrery.wm::tier-chrome wm (wm-tiers wm)
+                      (keyboard-focus (primary-seat wm) wm)))))
+
+(test keyboard-on-a-pin-paints-its-pin-chrome-focused-and-no-base-ring
+  ;; RV-133 F-7: a pin the seat focused keeps the keyboard, so its ring takes
+  ;; the focused colour; the base keeps the rings it had, unfocused.
+  (let ((style (barred-style)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a b) (adopted-windows :a :b)
+        (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                   :area '(0 0 100 100)))
+               (p (pinned-window wm))
+               (seat (primary-seat wm)))
+          (take-focus seat p wm)
+          (arranged wm)
+          (let ((items (desired-chrome-of wm)))
+            (is (= 4 (length (ring-keys-of items p)))
+                "the pin has ~D ring strips, not four" (length (ring-keys-of items p)))
+            (is (ring-painted-in-p items p (ring-focus-colours style))
+                "the pin's ring is not painted in the focused colour")
+            (is (ring-painted-in-p items a (ring-unfocus-colours style))
+                "the base tile a took the focused ring")
+            (is (ring-painted-in-p items b (ring-unfocus-colours style))
+                "the base tile b took the focused ring")))))))
+
+(test a-covered-pin-leaves-the-base-tab-bar-unfocused-and-its-pin-chrome-one-ring-set
+  ;; RV-134 F-11: a tab group of the base whose covered child is the pin keeps
+  ;; its shared bar, drawn for the base's focus and not the pin's, and the pin
+  ;; has one ring set, not a second from the base.
+  (let ((style (barred-style)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a) (adopted-windows :a)
+        (let* ((p (boxed-window :p))
+               (wm (make-pinned-wm :tree (list 'tabbed nil a p) :focus (list a)
+                                   :pinned (floats-in-box p)
+                                   :area '(0 0 100 100)))
+               (seat (primary-seat wm)))
+          (take-focus seat p wm)
+          (arranged wm)
+          (let* ((items (desired-chrome-of wm))
+                 (bars (chrome-of-kind :bar items))
+                 (focused-palette (append (style-bar-focused style)
+                                          (style-tab-focused style))))
+            (is (= 1 (length bars)) "the base tab bar did not survive the pin: ~S" bars)
+            (is (null (intersection (step-colours (chrome-item-picture (first bars)))
+                                    focused-palette))
+                "the base tab bar is drawn in the pin's focused colour")
+            (is (= 4 (length (ring-keys-of items p)))
+                "the pin has ~D ring strips, not one set" (length (ring-keys-of items p)))
+            (is (ring-painted-in-p items p (ring-focus-colours style))
+                "the pin's ring is not painted in the focused colour")))))))
+
+(test the-selection-outline-is-drawn-once-by-the-focused-cells-tiles-tier
+  ;; Only the tiles tier of the cell the selection belongs to draws it, so the
+  ;; joined chrome carries each of its strips once.
+  (let ((style (outline-style)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a b) (adopted-windows :a :b)
+        (let ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                  :area '(0 0 400 300))))
+          (run-command-as wm (primary-seat wm) #'select-parent)
+          (arranged wm)
+          (let* ((tiers (wm-tiers wm))
+                 (chrome (tier-chromes-of wm))
+                 (outlining (loop for tier in tiers
+                                  for items in chrome
+                                  when (find :selection items
+                                             :key (lambda (item)
+                                                    (chrome-key-kind (chrome-item-key item))))
+                                    collect tier))
+                 (all (apply #'append chrome))
+                 (keys (mapcar #'chrome-item-key all)))
+            (is (= (length tiers) (length chrome))
+                "tier-chrome answered ~D items for ~D tiers"
+                (length chrome) (length tiers))
+            (is (= 1 (length outlining))
+                "the selection outline is drawn in ~D tiers" (length outlining))
+            (is (eq :tiled (tier-layer (first outlining)))
+                "the selection outline is drawn by a floats tier")
+            (is (eq (presented-cell wm) (tier-cell (first outlining)))
+                "the selection outline is drawn by a tier of the wrong cell")
+            (is (= 4 (count-if (lambda (key) (eq :selection (chrome-key-kind key)))
+                               keys))
+                "the selection outline is not four strips")
+            (is (equal keys (remove-duplicates keys :test #'equal))
+                "a chrome key appears twice in the desired chrome")))))))
+
+(test a-run-selected-in-the-base-keeps-its-outline-while-a-pin-has-the-keyboard
+  ;; RV-137 F-1: a committed run outlives a focus move to a pin — TAKE-FOCUS
+  ;; ends the gesture, not the selection — so the base's tiles tier still draws
+  ;; it: the outline is drawn in the cell it was made in.
+  (let ((style (barred-style :selection-width 3 :selection-colour #x83a598ff)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a b) (adopted-windows :a :b)
+        (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                   :area '(0 0 400 300)))
+               (seat (primary-seat wm))
+               (base (presented-cell wm))
+               (p (pinned-window wm)))
+          (run-command-as wm seat #'start-span)
+          (run-command wm #'span-forward)
+          (is (= 2 (length (selected-items (seat-selection seat) (cell-tree base)
+                                           (seat-focus seat base wm)
+                                           (seat-stored-history seat))))
+              "fixture: the selection is not a run of two base tiles")
+          (take-focus seat p wm)
+          (arranged wm)
+          ;; The run is committed in the base: the seat's selection still stands
+          ;; for it there while the keyboard is on the pin.
+          (setf (seat-selection seat)
+                (selection-of a (cell-tree base) a (seat-stored-history seat) b))
+          (let* ((tiers (wm-tiers wm))
+                 (chrome (tier-chromes-of wm))
+                 (all (apply #'append chrome))
+                 (outlining (loop for tier in tiers
+                                  for items in chrome
+                                  when (find :selection items
+                                             :key (lambda (item)
+                                                    (chrome-key-kind
+                                                     (chrome-item-key item))))
+                                    collect tier)))
+            (is (= 8 (count-if (lambda (item)
+                                 (eq :selection
+                                     (chrome-key-kind (chrome-item-key item))))
+                               all))
+                "the run's two outlines, four strips each, are not drawn")
+            (is (= 1 (length outlining))
+                "the selection outline is drawn in ~D tiers" (length outlining))
+            (when (first outlining)
+              (is (eq :tiled (tier-layer (first outlining)))
+                  "the selection outline is drawn by a floats tier")
+              (is (eq base (tier-cell (first outlining)))
+                  "the selection outline is drawn by a tier of the pin's cell"))
+            (is (ring-painted-in-p all p (ring-focus-colours style))
+                "the pin's ring is not painted in the focused colour")))))))
+
+(test a-one-cell-display-splits-chrome-as-tier-chrome-does
+  ;; RV-137 F-3: ONE-CELL-DISPLAY's split is the display's own, so a one-cell
+  ;; display's chrome lands in the tier TIER-CHROME gives it: a plan with a tab
+  ;; group, a container, a float, a selection and shadows.
+  (let ((style (barred-style :float-shadow '((4) #x00000044)
+                             :selection-width 3 :selection-colour #x83a598ff)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a b c f) (adopted-windows :a :b :c :f)
+        (let* ((wm (make-test-wm :tree (list 'share-h nil (list 'tabbed nil a b) c)
+                                 :focus (list a)
+                                 :floating (floats-in-box f)
+                                 :area '(0 0 400 300)))
+               (seat (primary-seat wm))
+               (cell (presented-cell wm)))
+          (run-command-as wm seat #'select-parent)
+          (arranged wm)
+          (let* ((plan (cell-plan cell))
+                 (focus (seat-focus seat cell wm))
+                 (outlined (selected-items (seat-selection seat) (cell-tree cell)
+                                           focus (seat-stored-history seat)))
+                 (items (desired-chrome plan #'window-size #'window-label
+                                        focus outlined)))
+            (flet ((keys-of (chrome)
+                     (mapcar (lambda (items) (mapcar #'chrome-item-key items))
+                             chrome)))
+              ;; The pinned cell is shown, empty, and draws nothing: the
+              ;; display of this one cell is the tiers of CELL.
+              (let ((got (loop for tier in (wm-tiers wm)
+                               for items in (tier-chromes-of wm)
+                               when (eq cell (tier-cell tier))
+                                 collect items)))
+                (is-true (find :selection (mapcar (lambda (item)
+                                                    (chrome-key-kind
+                                                     (chrome-item-key item)))
+                                                  (apply #'append got))
+                               :test #'eq)
+                         "fixture: the display draws no selection outline")
+                (is-true (find :shadow (mapcar (lambda (item)
+                                                 (chrome-key-kind
+                                                  (chrome-item-key item)))
+                                               (apply #'append got))
+                               :test #'eq)
+                         "fixture: the display draws no shadow")
+                (is (equal '() (loop for tier in (wm-tiers wm)
+                                     for items in (tier-chromes-of wm)
+                                     unless (eq cell (tier-cell tier))
+                                       append items))
+                    "the empty pinned cell drew chrome")
+                (is (equal (keys-of got)
+                           (keys-of (second (multiple-value-list
+                                             (one-cell-display plan items)))))
+                    "tier-chrome splits the display's chrome otherwise than one-cell-display")))))))))
+
+(test a-fullscreen-base-window-leaves-no-pin-chrome-until-it-ends
+  ;; EX-5: river draws a fullscreen window over every window but shell
+  ;; surfaces, so a tier above one whose plan shows a fullscreen window draws
+  ;; no chrome; when the fullscreen ends, the pin's chrome returns.
+  (let ((style (barred-style :float-shadow '((4) #x00000044))))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a b) (adopted-windows :a :b)
+        (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                   :area '(0 0 100 100)))
+               (p (pinned-window wm))
+               (base (presented-cell wm)))
+          (mark-in-cell base a :fullscreen :on)
+          (arranged wm)
+          (let ((items (desired-chrome-of wm)))
+            (is (null (ring-keys-of items p))
+                "the pin's ring survived a fullscreen base window")
+            (is (null (shadow-keys-of items p))
+                "the pin's shadow survived a fullscreen base window"))
+          (mark-in-cell base a :fullscreen nil)
+          (arranged wm)
+          (let ((items (desired-chrome-of wm)))
+            (is (= 4 (length (ring-keys-of items p)))
+                "the pin's ring did not return when the fullscreen ended")
+            (is-true (shadow-keys-of items p)
+                     "the pin's shadow did not return when the fullscreen ended")))))))
+
+(test a-maximised-base-tile-leaves-the-base-floats-and-the-pin-chrome-drawn
+  ;; EX-4 and EX-6: a maximised tile hides the other tiles alone, so the base's
+  ;; float and the pin keep their rings and their shadows above it.
+  (let ((style (barred-style :float-shadow '((4) #x00000044))))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a b f) (adopted-windows :a :b :f)
+        (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                   :floating (floats-in-box f)
+                                   :area '(0 0 100 100)))
+               (p (pinned-window wm))
+               (base (presented-cell wm)))
+          (mark-in-cell base a :maximized :on)
+          (arranged wm)
+          (is (eq :maximized (plan-zoom-of (cell-plan base) a))
+              "fixture: the base does not show a's maximised zoom")
+          (let ((items (desired-chrome-of wm)))
+            (is (= 4 (length (ring-keys-of items f)))
+                "the base float above a maximised tile lost its ring")
+            (is-true (shadow-keys-of items f)
+                     "the base float above a maximised tile casts no shadow")
+            (is (= 4 (length (ring-keys-of items p)))
+                "the pin above a maximised base tile lost its ring")
+            (is-true (shadow-keys-of items p)
+                     "the pin above a maximised base tile casts no shadow")))))))
+
+(test render-raises-each-tiers-stack-bottom-to-top-then-the-outlines-once
+  ;; Design § The consumers: each tier's stack, bottom to top, then the outlines
+  ;; once. The base's tile, the base's float and the pin are raised in that
+  ;; order, and the four selection strips after them.
+  (let ((style (outline-style)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a b f) (adopted-windows :a :b :f)
+        (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                   :floating (floats-in-box f)
+                                   :area '(0 0 100 100)))
+               (p (pinned-window wm)))
+          (run-command-as wm (primary-seat wm) #'select-parent)
+          (arranged wm)
+          (let* ((outlines (remove-if-not
+                            (lambda (item)
+                              (eq :selection (chrome-key-kind (chrome-item-key item))))
+                            (desired-chrome-of wm))))
+            (is (= 4 (length outlines)) "fixture: the selection outline is not four strips")
+            (dolist (item outlines)
+              (setf (gethash (chrome-item-key item) (wm-chrome wm))
+                    (make-chrome-surface :node (list :outline (chrome-item-key item))
+                                         :item item)))
+            (is (equal (append (list (orrery.wm::window-node a)
+                                     (orrery.wm::window-node f)
+                                     (orrery.wm::window-node p))
+                               (mapcar (lambda (item)
+                                         (list :outline (chrome-item-key item)))
+                                       outlines))
+                       (placed-on-top (rendered wm)))
+                "render did not raise each tier bottom to top, then the outlines once")))))))
+
+(test a-window-pinned-above-its-cell-gets-its-ring-from-the-pin-alone
+  ;; Composition leaves the base tier without the window a higher tier holds,
+  ;; so only the pin draws its rings and casts its shadow: no key is emitted
+  ;; twice.
+  (let ((style (barred-style :float-shadow '((4) #x00000044))))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a b) (adopted-windows :a :b)
+        (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                   :pinned (floats-in-box a)
+                                   :area '(0 0 100 100))))
+          (arranged wm)
+          (let* ((tiers (wm-tiers wm))
+                 (chrome (tier-chromes-of wm))
+                 (base-tiles (find-if (lambda (tier)
+                                        (and (eq :tiled (tier-layer tier))
+                                             (eq (presented-cell wm)
+                                                 (tier-cell tier))))
+                                      tiers))
+                 (base-items (nth (position base-tiles tiers) chrome))
+                 (all (apply #'append chrome))
+                 (keys (mapcar #'chrome-item-key all)))
+            (is-true base-tiles "fixture: the base has no tiles tier")
+            (is (null (ring-keys-of base-items a))
+                "the base drew a ring for the window its pin covers")
+            (is (null (shadow-keys-of base-items a))
+                "the base cast a shadow for the window its pin covers")
+            (is (= 4 (length (ring-keys-of all a)))
+                "the pin does not have exactly one ring set")
+            (is-true (shadow-keys-of all a) "the pin casts no shadow")
+            (is (equal keys (remove-duplicates keys :test #'equal))
+                "a chrome key appears twice")))))))
