@@ -289,8 +289,7 @@ and the user's own assent was recorded for each act, never Codex's.
   `move-selection` a fourth time.
 - CHR-027, CHR-028 — unit and integration suites over budget.
 - IDE-028 (selection lifetime) and IMP-093 (forest) follow IMP-058.
-- "anchor" collides between DEC-275 and the code ("anchor item") and PRD-002
-  (a group's anchor, DEC-079). The glossary avoids it, and the drift is known.
+- ISS-038 — "anchor" for the selection's stored item against PRD-002's group anchor.
 
 ## Implementation run
 
