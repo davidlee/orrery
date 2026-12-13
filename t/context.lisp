@@ -2568,15 +2568,6 @@ order: a window as its proxy, a container built of its windows' proxies."
     (is (not (member pinned (context-sequence wm))))
     (is (equal floats (floating-form (pinned-cell wm))) "the swap wrote the pinned floats")))
 
-(test a-workspace-list-published-with-a-pin-has-no-entry-for-it
-  (let* ((wm (make-pinned-wm :workspace-manager :workspace-manager
-                             :contexts '((:name "web"))))
-         (view (bar-view (workspaces-sent wm))))
-    (is (= (length (context-sequence wm)) (length view))
-        "the published list is not one workspace per sequence context")
-    (is (equal '(("1" 1 t) ("web" 2 nil) ("3" 3 nil)) (shown view))
-        "the pinned context was published")))
-
 (test a-closed-pinned-window-leaves-the-pinned-cell-and-every-seats-history
   (let* ((window (proxied-window :pinned-node))
          (wm (make-pinned-wm :seats (list (make-seat :one) (make-seat :two))
@@ -2630,14 +2621,20 @@ order: a window as its proxy, a container built of its windows' proxies."
 (test tiling-a-float-in-the-pinned-context-is-refused-and-changes-nothing
   (let* ((wm (make-pinned-wm))
          (pinned (pinned-context wm))
+         (cell (pinned-cell wm))
+         (window (pinned-window wm))
+         (box (floating-box cell window))
          (before (context-state wm)))
+    (is-true box "fixture: the pinned window has no float box")
     (multiple-value-bind (warnings outcome)
         (warnings-from (lambda ()
                          (toggle-floating-in-context wm (current-seat wm)
-                                                     (list (pinned-window wm)) pinned)))
+                                                     (list window) pinned)))
       (is (= 1 (length warnings)) "tiling a float in the pinned context did not refuse")
       (is (search "sequence" (or (first warnings) "")) "~S" warnings)
       (is (null outcome) "a refusal answers nil"))
+    (is (equalp box (floating-box cell window))
+        "the refusal lost the pinned window's float box")
     (is (equal before (context-state wm)))))
 
 (test floating-a-tile-in-the-pinned-context-is-allowed

@@ -2,6 +2,10 @@
 
 (in-package #:orrery/tests)
 
+(defun scripted-generator (ids)
+  "A generator of no arguments that returns successive elements of IDS."
+  (lambda () (pop ids)))
+
 (defun counting-minter ()
   "A minter that returns 1, 2, 3, …; not built with MAKE-MINTER, so it says
 nothing about collision handling."

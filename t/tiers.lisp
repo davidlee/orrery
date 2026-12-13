@@ -44,7 +44,40 @@
                            (rect-width (placement-rect pinned-placement))
                            (rect-height (placement-rect pinned-placement)))
                      (first proposals))
-              "the one proposal is not the pinned occurrence's"))))))
+              "the one proposal is not the pinned occurrence's"))
+        (let* ((requests (rendered wm))
+               (draws (window-requests a requests))
+               (shows (calls-named :show draws))
+               (tile (placement-rect pinned-placement)))
+          (is (= 1 (length shows))
+              "the duplicate was drawn ~D times: ~S" (length shows) draws)
+          (is (null (calls-named :hide draws))
+              "the duplicate was hidden: ~S" draws)
+          ;; the fixture's windows report no size, so a client sits centred in
+          ;; its tile
+          (multiple-value-bind (x y) (align tile 0 0)
+            (is (equal (list :set-position (orrery.wm::window-node a) x y)
+                       (first (calls-named :set-position draws)))
+                "the duplicate was not drawn at the pinned tier's position")
+            (is (equal (list :set-content-clip-box (window-proxy a)
+                             (- (rect-x tile) x) (- (rect-y tile) y)
+                             (rect-width tile) (rect-height tile))
+                       (first (calls-named :set-content-clip-box draws)))
+                "the duplicate was not clipped to the pinned tier's tile"))
+          (is (equal (list (window-proxy b))
+                     (mapcar #'second
+                             (calls-named :show (window-requests b requests))))
+              "the other base window was not drawn"))))))
+
+(test arrange-replans-an-empty-pinned-cell-in-the-outputs-area
+  (with-zero-style
+    (let* ((wm (make-pinned-wm :pinned '() :area '(0 0 100 100)))
+           (cell (pinned-cell wm)))
+      (is (null (plan-area (cell-plan cell)))
+          "fixture: the pinned cell already has a plan in an area")
+      (arranged wm)
+      (is (equalp (wm-area wm) (plan-area (cell-plan cell)))
+          "arrange left the empty pinned cell without a plan in the output's area"))))
 
 (test arrange-sends-a-maximised-pinned-floats-zoom-request
   (with-zero-style

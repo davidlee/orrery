@@ -576,20 +576,13 @@ before PLAN-INPUTS reads any WM state; a caller passing CELL is already on it."
   "Replan each shown cell in WM's area, showing the zoom its active window's
 marks and client requests resolve to for the windows its tiers hold; then, for
 each tier of the display, propose each of its plan's windows' size and tell its
-client of the zoom it is now in, when that changed, recording it once sent. The
-presented cell is replanned even when empty, as is any other shown cell that
-holds a window or whose stored plan still has an entry, so a stale plan is
-never drawn."
-  (let* ((cells (shown-cells wm))
-         (presented (first cells))
-         (output (laid-out-output wm)))
-    (dolist (cell cells)
-      (when (or (eq cell presented)
-                (cell-windows cell)
-                (plan-windows (cell-plan cell)))
-        (multiple-value-call #'replan cell (plan-inputs wm cell)
-          :zoom (wm-zoom-inputs wm)
-          :owned (held-windows wm cell))))
+client of the zoom it is now in, when that changed, recording it once sent.
+Every shown cell is replanned, an empty one too, so no stale plan is drawn."
+  (let ((output (laid-out-output wm)))
+    (dolist (cell (shown-cells wm))
+      (multiple-value-call #'replan cell (plan-inputs wm cell)
+        :zoom (wm-zoom-inputs wm)
+        :owned (held-windows wm cell)))
     (dolist (tier (wm-tiers wm))
       (let ((plan (tier-plan tier)))
         (send-operations wm (arrange-operations plan))

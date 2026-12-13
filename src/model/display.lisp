@@ -18,16 +18,17 @@ holds, drawn or not. A tier's plan is its cell's plan restricted to its layer
 (defun plan-without (plan windows)
   "PLAN less WINDOWS: each entry for a window of WINDOWS removed, and each bar
 whose subject is one of them. Every other slot is kept, so a plan still names
-its tree, history, floating input and zooms. PLAN itself when WINDOWS is empty."
-  (if (null windows)
-      plan
-      (plan-with plan
-                 :windows (remove-if (lambda (entry)
-                                       (member (car entry) windows :test #'eq))
-                                     (plan-windows plan))
-                 :bars (remove-if (lambda (bar)
-                                    (member (bar-subject bar) windows :test #'eq))
-                                  (plan-bars plan)))))
+its tree, history, floating input and zooms. PLAN itself when nothing is
+removed: no window entry and no bar."
+  (flet ((excluded-p (subject) (member subject windows :test #'eq)))
+    (let ((entries (remove-if (lambda (entry) (excluded-p (car entry)))
+                              (plan-windows plan)))
+          (bars (remove-if (lambda (bar) (excluded-p (bar-subject bar)))
+                           (plan-bars plan))))
+      (if (and (= (length entries) (length (plan-windows plan)))
+               (= (length bars) (length (plan-bars plan))))
+          plan
+          (plan-with plan :windows entries :bars bars)))))
 
 (defun layer-plan (plan layer)
   "PLAN restricted to LAYER: :TILED keeps the tiled entries, every container and

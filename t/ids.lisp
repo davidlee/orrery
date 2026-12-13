@@ -35,10 +35,6 @@
 
 ;;; the minter
 
-(defun scripted-generator (ids)
-  "A generator of no arguments that returns successive elements of IDS."
-  (lambda () (pop ids)))
-
 (test minter-issues-distinct-ids
   (let ((minter (make-minter)))
     (is (= 5 (length (remove-duplicates

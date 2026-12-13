@@ -6,12 +6,6 @@
 
 (def-suite* display :in :unit)
 
-(defun operations-of-kind (kind operations)
-  "The window each of OPERATIONS names under KIND, in order."
-  (loop for operation in operations
-        when (eq kind (first operation))
-          collect (second operation)))
-
 ;;; The plan split by layer
 
 (test layer-plan-splits-a-plan-into-its-tiles-and-its-floats
@@ -53,7 +47,8 @@
         "the floating layer kept the tile's zoom")))
 
 (test a-layers-plan-still-names-its-cells-tree-history-and-floating-input
-  (let ((plan (split-layer-plan)))
+  (let ((plan (show-camera (split-layer-plan) (origin-camera))))
+    (is-true (plan-camera plan) "fixture: the plan has no camera")
     (dolist (layer '(:tiled :floating))
       (let ((layered (layer-plan plan layer)))
         (is (eq (plan-tree plan) (plan-tree layered))
@@ -72,35 +67,39 @@
 ;;; Composition
 
 (test compose-display-omits-a-window-a-higher-tier-holds-and-drops-its-title
-  (let* ((lower (evaluated-plan '(share-h () a b (tabbed () c d))
+  (let* ((lower (evaluated-plan '(share-h () a (tabbed () (share-v () b) c))
                                 :history '(b c)
                                 :style (barred-style :title-bars t)))
          (higher (tiled-plan '((b 0 0 10 10))))
          (tiers (list (make-tier :cell :lower :layer :tiled
-                                               :plan lower :windows '(a b c d))
+                                               :plan lower :windows '(a b c))
                       (make-tier :cell :higher :layer :floating
                                                :plan higher :windows '(b))))
          (composed (compose-display tiers))
          (low (tier-plan (first composed)))
-         (high (tier-plan (second composed))))
+         (high (tier-plan (second composed)))
+         (group-bar (find-if (lambda (bar)
+                               (and (eq :tab (bar-kind bar))
+                                    (member 'b (tree-windows (bar-subject bar)))))
+                             (plan-bars lower))))
     (is-true (find 'b (plan-bars lower) :key #'bar-subject :test #'eq)
              "fixture: B has no title bar")
-    (is-true (find :tab (plan-bars lower) :key #'bar-kind)
-             "fixture: the lower plan has no tab bar")
+    (is-true group-bar
+             "fixture: the tabbed group holding B has no tab bar")
     (is-true (plan-placement high 'b)
              "the higher tier lost the window it holds")
     (is (null (plan-placement low 'b))
         "the lower tier kept a window the higher tier holds")
     (is-false (find 'b (plan-bars low) :key #'bar-subject :test #'eq)
               "the lower tier kept B's own title bar")
-    (is-true (find :tab (plan-bars low) :key #'bar-kind)
-             "the lower tier dropped the shared tab bar")
+    (is-true (member group-bar (plan-bars low) :test #'eq)
+             "the lower tier dropped the tab bar of the group holding the covered window")
     (is-true (find-if (lambda (bar)
                         (and (eq :title (bar-kind bar))
                              (eq 'a (bar-subject bar))))
                       (plan-bars low))
              "the lower tier dropped a surviving window's own title bar")
-    (dolist (window '(a c d))
+    (dolist (window '(a c))
       (is (equal (placement-form (plan-placement lower window))
                  (placement-form (plan-placement low window)))
           "~S moved in the lower tier" window))
@@ -108,7 +107,7 @@
         "the lower tier lost its cell")
     (is (eq :higher (tier-cell (second composed)))
         "the higher tier lost its cell")
-    (is (equal '(a b c d) (tier-windows (first composed)))
+    (is (equal '(a b c) (tier-windows (first composed)))
         "the lower tier lost the windows it holds")
     (is (equal '(b) (tier-windows (second composed)))
         "the higher tier lost the windows it holds")))
@@ -151,6 +150,19 @@
     (is (equal '(z) (tier-windows (second composed)))
         "the higher tier lost the windows it holds")))
 
+(test compose-display-keeps-the-plan-of-a-tier-no-higher-tier-narrows
+  (let* ((lower (split-layer-plan))
+         (higher (tiled-plan '((z 0 0 10 10))))
+         (composed (compose-display
+                    (list (make-tier :cell :lower :layer :tiled
+                                                   :plan lower :windows '(a b c f))
+                          (make-tier :cell :higher :layer :floating
+                                                   :plan higher :windows '(z))))))
+    (is (eq lower (tier-plan (first composed)))
+        "composition copied a plan that lost no window entry and no bar")
+    (is (eq higher (tier-plan (second composed)))
+        "composition copied the plan of the topmost tier")))
+
 ;;; What the display draws
 
 (test display-render-operations-shows-each-tiers-windows-and-hides-the-rest
@@ -165,9 +177,9 @@
             (compose-display tiers)
             '(a b c d)
             (lambda (window) (declare (ignore window)) (values 10 10)))))
-    (is (equal '(a c) (operations-of-kind :show operations))
+    (is (equal '(a c) (mapcar #'second (calls-named :show operations)))
         "the display did not show each tier's windows")
-    (is (equal '(b d) (operations-of-kind :hide operations))
+    (is (equal '(b d) (mapcar #'second (calls-named :hide operations)))
         "the display did not hide the live windows no tier places")))
 
 ;;; Which zoom a tier may show

@@ -152,6 +152,17 @@ fail, as for REQUESTS-SENT. The cursor theme is THEME-MANAGE-RUNS-WITH's."
   "The calls of CALLS recorded under KEYWORD."
   (remove-if-not (lambda (call) (eq keyword (first call))) calls))
 
+(defun window-requests (window requests)
+  "The requests of REQUESTS that name WINDOW, as REQUESTS-SENT records them:
+its proxy's, the :show, :hide and :clip ones, and its node's, the :position and
+:place-top ones."
+  (let ((proxy (window-proxy window))
+        (node (orrery.wm::window-node window)))
+    (remove-if-not (lambda (request)
+                     (or (eq proxy (second request))
+                         (eq node (second request))))
+                   requests)))
+
 (defun warning-names-p (calls &rest fragments)
   "True when the one warning of CALLS contains each of FRAGMENTS: the operation
 kind and the key it failed on."

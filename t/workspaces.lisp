@@ -105,6 +105,15 @@ contexts are CONTEXTS (as MAKE-TEST-WM takes them)."
     (is (equal '(("mail" 1 t) ("2" 2 nil))
                (shown (bar-view (workspaces-sent wm) view))))))
 
+(test a-workspace-list-published-with-a-pin-has-no-entry-for-it
+  (let* ((wm (make-pinned-wm :workspace-manager :workspace-manager
+                             :contexts '((:name "web"))))
+         (view (bar-view (workspaces-sent wm))))
+    (is (= (length (context-sequence wm)) (length view))
+        "the published list is not one workspace per sequence context")
+    (is (equal '(("1" 1 t) ("web" 2 nil) ("3" 3 nil)) (shown view))
+        "the pinned context was published")))
+
 ;;; A bar's activate request: river sends activate_requested on the workspace,
 ;;; then a manage sequence, whose mailbox switches.
 
