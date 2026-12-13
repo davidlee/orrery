@@ -1,0 +1,456 @@
+id    = 142
+slug  = "checkpoint-3-after-phase-07-structure-cohesion-layering-test-quality"
+title = "Checkpoint 3 (after PHASE-07): structure — cohesion, layering, test quality"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Checkpoint 3 structure review: three pi review threads (cohesion, layering, test quality) over the slice diff b1e47324..24d92f26 and since dca8c309; each claim verified against the code before raising"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "commit-switch resolves the pending candidate twice"
+detail = "src/wm/seat.lisp commit-switch: PENDING-CANDIDATE, then SEAT-HISTORY, which calls PENDING-CANDIDATE again (showing-cell over the shown cells twice); nothing changes between them. Store EFFECTIVE-HISTORY of the stored history and the candidate in hand."
+disposition = "fix-now"
+response = "02cf2bf9: commit-switch stores (effective-history stored candidate) with the candidate it resolved once. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "02cf2bf9: commit-switch stores (effective-history stored candidate) with the candidate it resolved once. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "nit"
+title = "seat-focus-history asks 'is CELL a cell of WM' by walking context-cells"
+detail = "src/wm/seat.lisp seat-focus-history: (member cell (context-cells wm)) while CELL-CONTEXT (src/wm/context.lisp) is the named inverse used by cell-layers and overlay-cell-p. Use CELL-CONTEXT."
+disposition = "fix-now"
+response = "02cf2bf9: seat-focus-history uses (cell-context wm cell). Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "02cf2bf9: seat-focus-history uses (cell-context wm cell). Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "drag-finish evaluates the presented cell's fresh plan, not the drag's"
+detail = "src/wm/drag.lisp drag-finish: (same-tiles-p (drag-plan drag) (fresh-plan)) — FRESH-PLAN defaults to PRESENTED-CELL, while every other drag read passes the drag's cell (PHASE-06 EX-4). Unreachable today (only the presented cell draws tiles). Pass (drag-cell drag)."
+disposition = "fix-now"
+response = "02cf2bf9: drag-finish compares with (fresh-plan *wm* (drag-cell drag)), as the drag's other reads do. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "02cf2bf9: drag-finish compares with (fresh-plan *wm* (drag-cell drag)), as the drag's other reads do. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "three command prologues recompute owned-windows after focused-window composed the display"
+detail = "src/commands/commands.lisp focus-in-layer-order, focus-sibling, neighbour-on each call OWNED-WINDOWS once more after FOCUSED-WINDOW (via SEAT-FOCUS-HISTORY) composed it: one keystroke composes ownership twice."
+disposition = "tolerated"
+response = "A cost, not a second rule: ownership is one function (owned-windows). The three prologues read different cells (showing-cell of a float focus vs focused-cell) and a shared helper returning three values would couple them; CKPT-2 declined a per-arrange cache. PHASE-09's REQ-023 bound measures the cost."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A cost, not a second rule: ownership is one function (owned-windows). The three prologues read different cells (showing-cell of a float focus vs focused-cell) and a shared helper returning three values would couple them; CKPT-2 declined a per-arrange cache. PHASE-09's REQ-023 bound measures the cost."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "strip resolution around strip-focus-window written twice"
+detail = "src/wm/seat.lisp press-strip and src/commands/commands.lisp neighbour-on both wrap (strip-focus-window window subject (owned-windows wm cell))."
+disposition = "tolerated"
+response = "One rule (strip-focus-window); the two callers differ in what they already hold (neighbour-on has OWNED for its plan). A wrapper adds a name for one argument."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "One rule (strip-focus-window); the two callers differ in what they already hold (neighbour-on has OWNED for its plan). A wrapper adds a name for one argument."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "pre-existing near-duplicates: named-chrome-surface / live-chrome-surfaces; live-windows / attachable-p"
+detail = "src/wm/seat.lisp named-chrome-surface walks the live table as src/wm/chrome.lisp live-chrome-surfaces does; src/wm/wm.lisp live-windows restates attachable-p's adopted-and-open test. Both predate the slice."
+disposition = "tolerated"
+response = "Both pairs predate SL-029 and sit outside its change; left for the audit's refactoring review."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Both pairs predate SL-029 and sit outside its change; left for the audit's refactoring review."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "wm-desired-chrome is a test-only seam beside render's inline flatten"
+detail = "src/wm/wm.lisp: render flattens TIER-CHROME inline; WM-DESIRED-CHROME does the same and is read only by tests (t/fixtures/wm.lisp outline-strips and others)."
+disposition = "tolerated"
+response = "Both call tier-chrome; the only difference is the flatten. wm-desired-chrome is the tests' read of the whole display, now behind desired-chrome-of in t/fixtures (f7b57a1d)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Both call tier-chrome; the only difference is the flatten. wm-desired-chrome is the tests' read of the whole display, now behind desired-chrome-of in t/fixtures (f7b57a1d)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "the fullscreen cover is spelled twice in the WM layer"
+detail = "src/wm/wm.lisp tier-chrome folds a COVERED flag over the tiers; src/wm/drag.lisp drag-start-site checks NOTANY shown cell's stored plan fullscreen. Both are pure over tiers/plans; display.lisp owns tiers-above/covering-windows beside them. Suggested: a pure drawn-tiers fold in display.lisp."
+disposition = "follow-up"
+response = "Two different rules over one predicate: chrome stops above the first fullscreen tier; a drag refuses to start when any shown cell is fullscreen. A pure drawn-tiers fold would reshape tier-chrome (design-named); deferred to the audit's refactoring review (Autonomy log)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Two different rules over one predicate: chrome stops above the first fullscreen tier; a drag refuses to start when any shown cell is fullscreen. A pure drawn-tiers fold would reshape tier-chrome (design-named); deferred to the audit's refactoring review (Autonomy log)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "&optional (wm *wm*) spread; NIL-WM branches reached only by tests"
+detail = "19 definitions gained or carry (wm *wm*) (context.lisp, seat.lisp, wm.lisp, commands.lisp). Needed where commands/river call without a WM (showing-cell, seat-focus, take-focus, keyboard-focus...); test-only for pinned-context, entry-position, active-cell, pending-candidate, shown-cells. The documented NIL-WM branches of pending-candidate, seat-history, commit-switch, seat-focus-history have no source caller and hide the display dependency."
+disposition = "follow-up"
+response = "Removing the defaults/NIL branches reshapes design-named signatures (pending-candidate, seat-history, commit-switch, seat-focus-history; design's readers take (wm *wm*)). Deferred to the audit's refactoring review (Autonomy log)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Removing the defaults/NIL branches reshapes design-named signatures (pending-candidate, seat-history, commit-switch, seat-focus-history; design's readers take (wm *wm*)). Deferred to the audit's refactoring review (Autonomy log)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "switch-occurrences decides display offering in the command layer"
+detail = "src/commands/commands.lisp switch-occurrences reads showing-cell, shown-cells, window-cells, seat-history, keyboard-focus: the display's offering of occurrences, beside pending-candidate/seat-history in src/wm/seat.lisp. PHASE-10/11 will want the same resolution."
+disposition = "follow-up"
+response = "Moving it to src/wm/seat.lisp needs an export and touches the command layer's contract; deferred to the audit's refactoring review. Forward note: PHASE-10/11 reuse switch-occurrences/showing-cell, never a second offering resolver."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Moving it to src/wm/seat.lisp needs an export and touches the command layer's contract; deferred to the audit's refactoring review. Forward note: PHASE-10/11 reuse switch-occurrences/showing-cell, never a second offering resolver."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "model exports used only by tests; an exported reader reached with ::"
+detail = "stack-operations/outline-operations exported (src/packages.lisp) with no caller outside raise-operations but tests; t/drag.lisp reaches exported tiers-above as orrery.model::tiers-above."
+disposition = "fix-now"
+response = "f7b57a1d: t/drag.lisp reads tiers-above by its exported name. Un-exporting stack-operations/outline-operations is tolerated: their tests read them unqualified, and the exports are pre-existing contract."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "f7b57a1d: t/drag.lisp reads tiers-above by its exported name. Un-exporting stack-operations/outline-operations is tolerated: their tests read them unqualified, and the exports are pre-existing contract."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "a test that cannot fail: a-press-from-a-shown-cell-that-is-not-presented-resolves-by-that-cells-windows"
+detail = "t/drag-session.lisp: calls strip-focus-window with the window already in OWNED, its first branch, so it holds for any implementation of the rest and never drives press-strip. The guard is press-strip's shown-cell acceptance, covered by PHASE-06's a-press-drawn-from-another-cell-focuses-nothing."
+disposition = "fix-now"
+response = "f7b57a1d: the test is deleted; press-strip's shown-cell acceptance stays guarded by a-press-drawn-from-another-cell-focuses-nothing. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "f7b57a1d: the test is deleted; press-strip's shown-cell acceptance stays guarded by a-press-drawn-from-another-cell-focuses-nothing. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "redundant assertion after an exact equality"
+detail = "t/chrome.lisp ~3401: 'the tiles tier raised a float or its ring' follows (equal '((:top a)) tile-ops) and cannot fail when that passes."
+disposition = "fix-now"
+response = "f7b57a1d: assertion removed. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "f7b57a1d: assertion removed. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "minor"
+title = "STD-003: chrome-reading helpers defined in a test file; the desired-chrome read written four times"
+detail = "t/tiers.lisp defines ring-focus-colours, ring-unfocus-colours, desired-chrome-of, tier-chromes-of outside t/fixtures/; (run-command wm #'orrery.wm::wm-desired-chrome wm) is repeated in t/fixtures/wm.lisp outline-strips, t/drag-session.lisp (swap-outline-roles and two tests), t/chrome-applier.lisp. The RV-137 F-1 correction's test also counted selection strips locally instead of reusing outline-strips."
+disposition = "fix-now"
+response = "f7b57a1d: ring-focus-colours/ring-unfocus-colours in t/fixtures/chrome.lisp; desired-chrome-of/tier-chromes-of in t/fixtures/wm.lisp; outline-strips, swap-outline-roles and the chrome-applier/drag-session reads go through desired-chrome-of; the correction test counts (outline-strips wm). Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "f7b57a1d: ring-focus-colours/ring-unfocus-colours in t/fixtures/chrome.lisp; desired-chrome-of/tier-chromes-of in t/fixtures/wm.lisp; outline-strips, swap-outline-roles and the chrome-applier/drag-session reads go through desired-chrome-of; the correction test counts (outline-strips wm). Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-15"
+status = "verified"
+severity = "nit"
+title = "a-tier fixture not reused"
+detail = "t/fixtures/drags.lisp a-tier ('one tier of a hand-built display') is used only by t/drag.lisp; make-tier is open-coded in t/display.lisp and t/chrome.lisp."
+disposition = "fix-now"
+response = "f7b57a1d: a-tier lives in t/fixtures/plans.lisp and replaces 12 make-tier sites in t/display.lisp and t/chrome.lisp, keeping explicit :windows/:layer where they differ. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "f7b57a1d: a-tier lives in t/fixtures/plans.lisp and replaces 12 make-tier sites in t/display.lisp and t/chrome.lisp, keeping explicit :windows/:layer where they differ. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "nit"
+title = "the pending switch built by hand four times beside a fixture that uses enter-mode"
+detail = "t/seat.lisp sets (seat-keymap seat) and (seat-gesture seat) (start-switch ...) directly in four new tests; preview-candidate (t/fixtures/wm.lisp) starts the switch through enter-mode."
+disposition = "fix-now"
+response = "f7b57a1d: start-switching (seat cell) in t/fixtures/wm.lisp, through enter-mode; preview-candidate built on it; three t/seat.lisp sites use it. The fourth (~2203) starts the switch over the whole history (so the pin is a candidate), which start-switching's per-cell history does not: left as it is. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "f7b57a1d: start-switching (seat cell) in t/fixtures/wm.lisp, through enter-mode; preview-candidate built on it; three t/seat.lisp sites use it. The fourth (~2203) starts the switch over the whole history (so the pin is a candidate), which start-switching's per-cell history does not: left as it is. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-17"
+status = "verified"
+severity = "nit"
+title = "covered-tile-wm builder defined in a test file"
+detail = "t/commands.lisp covered-tile-wm is a one-line WM builder over pinned-base-wm, the only builder outside t/fixtures/wm.lisp."
+disposition = "fix-now"
+response = "f7b57a1d: covered-tile-wm moved beside pinned-base-wm. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "f7b57a1d: covered-tile-wm moved beside pinned-base-wm. Gate 14158/14158, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+[[finding]]
+id = "F-18"
+status = "verified"
+severity = "nit"
+title = "a pinned-context tile built by hand"
+detail = "t/context.lisp floating-a-tile-in-the-pinned-context-is-allowed tiles a window in the pinned context with place-in-context plus (setf floating-box); every command refuses that state, only restore (DEC-257, PHASE-08) produces it, and the test name does not say so."
+disposition = "follow-up"
+response = "Forward note to PHASE-08: a restore fixture that tiles a window in the pinned context (DEC-257) replaces the hand-built state and names it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note to PHASE-08: a restore fixture that tiles a window in the pinned context (DEC-257) replaces the hand-built state and names it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked against the tree at the named commit / the disposition reason holds."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

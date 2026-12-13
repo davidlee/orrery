@@ -138,6 +138,7 @@ window changes tiers, and chrome under fullscreen against a real river.
   out-of-spec bar changes: the first replaced, the second kept behind one
   predicate after RV-139). `judgement` review (RV-139, 12 findings; $0.06) and
   `read` oracle ($0.02). Phase total about $0.42.
+- 2026-12-13 · CKPT-3 (RV-142) · Quotient `review` ×3 (cohesion $0.066, layering $0.048, tests $0.081; all final, ~2 min each), `implement` test refactor (60-request ceiling, continued; $0.08 + $0.009). Two of the 21 raised-by-pi claims were dropped as settled or deliberate (the write-float-box test, RV-138; the visited-pinned guard), one as a contract test (ABOVE NIL). pi's R3 correctly reported a site its fixture could not serve instead of bending it. Total about $0.29.
 
 ## Implementation run
 
@@ -246,6 +247,10 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-04 · correction: RV-137 F-1's premise is false — `(setf seat-focus)` stores a new `mru-raise` list and `selection-applies-p` needs `eq` history and focus = the selection's window (DEC-083), so a run is void once focus moves to a pin; the host test built its selection by hand after `take-focus` (t/tiers.lisp:564). Seat ruling: selection outline's cell goes back to `focused-cell` (a selection applies only under its focus, so its cell is the focused cell; design.md:665); RV-137 F-1 reopened as not reproducible through commands; the test drives real commands (focus to a pin → run void → no outline anywhere) · decided (seat, on a pasted analysis the user forwarded 2026-12-13)
 - reconcile · design.md:363: the selection's cell is `focused-cell` because a selection applies only under the focus it was made in; revisit with IDE-028 · deferred
 - CKPT-3 · RV-137 F-1 correction landed (`c55057fa`): `tier-chrome` outlines only in the keyboard cell's tiles tier, read with the keyboard's window; F-1 reopened, answered aligned, verified, RV-137 `done`. The negative control had to void applicability too (drop the history `eq`) — the presented-cell rule alone draws nothing either, as the two rules agree on every reachable state · seat ruling, carried out · decided
+- CKPT-3 · RV-142 F-1..F-3 (commit-switch resolves once, cell-context, drag-finish's own cell) and F-11..F-17 (test fixtures to t/fixtures, a test that could not fail removed) fixed in `02cf2bf9`, `f7b57a1d` · keep every design-named symbol and contract · decided
+- CKPT-3 · RV-142 F-4..F-7 tolerated (a cost not a rule; one-argument wrapper; pre-slice code; a test seam over the same tier-chrome) · see RV-142 responses · decided
+- audit · RV-142 F-8 (fullscreen cover spelled in tier-chrome and drag-start-site; a pure drawn-tiers fold), F-9 (`&optional (wm *wm*)` spread and NIL-WM branches only tests reach), F-10 (switch-occurrences in the command layer) → the audit's refactoring review: each reshapes a design-named function or a package contract · deferred
+- CKPT-3 · RV-142 F-16: t/seat.lisp ~2203 keeps its hand-started switch: it switches over the whole history (the pin a candidate), which the per-cell `start-switching` does not offer · decided
 
 ## Phase notes
 
@@ -721,3 +726,25 @@ reads only `focused-window`.
   key resize writes through is not observable; EX-9's test checks the pin's box
   and that the base is untouched (RV-139 F-4).
 - RV-139 done: F-1..F-6, F-8, F-10..F-12 fixed; F-7, F-9 tolerated.
+
+### Checkpoint 3 (RV-142, after PHASE-07)
+
+Pi-only (user ruling): three `review` threads (cohesion, layering, test
+quality) over `ckpt3-slice.diff` (`b1e47324..24d92f26`) and
+`ckpt3-since-ckpt2.diff`; the orchestrator verified each claim before raising.
+18 findings: 6 minor, 12 nit. Fixed: F-1..F-3 (`02cf2bf9`), F-11..F-17
+(`f7b57a1d`); tolerated F-4..F-7; follow-up F-8..F-10 (deferred to audit), F-18
+(PHASE-08). Before it, the RV-137 F-1 correction (`c55057fa`): the selection
+outline's cell is the keyboard's again; its test drives `start-span`,
+`span-forward`, `take-focus`. Gate 14158/14158, lint 0; integration 1104/1104
+on `f7b57a1d`.
+
+### Checkpoint 3 forward notes
+
+Also in each remaining phase's sheet.
+All phases: tests read chrome through `desired-chrome-of`/`tier-chromes-of`/`outline-strips` (t/fixtures/wm.lisp) and ring colours through `ring-focus-colours`/`ring-colours-of`/`ring-painted-in-p` (t/fixtures/chrome.lisp); hand-built tiers through `a-tier` (t/fixtures/plans.lisp); WMs through `make-pinned-wm`/`pinned-base-wm`/`covered-tile-wm`; the switcher through `start-switching`/`preview-candidate`. Reach a state through commands (`take-focus`, `start-span`, ...), never by setf of a seat slot after the fact: RV-137 F-1's outline test built an impossible selection that way. New pure decisions go in src/model (display.lisp beside `tier-focus`/`tiers-above`); add no `&optional (wm *wm*)` unless commands call without a WM (RV-142 F-9, deferred to audit).
+
+- PHASE-10: `next-tier-window`'s per-tier choice is pure in src/model/display.lisp beside `tier-focus`, fed by `wm-tiers` and `owned-windows`; `toggle-pinned-focus` is thin over `take-focus`. Reuse `layer-windows`, `active-leaf`, `plan-placement`; offer occurrences through `showing-cell`/`switch-occurrences`, never a second resolver (F-10). Assert chrome with `tier-chromes-of`/`ring-painted-in-p`.
+- PHASE-11: resolve the source once with `showing-cell` + `cell-context`; reuse `move-to-context`'s outcomes, `toggle-floating-in-context`, `attach-to-context`/`detach-from-context`/`place-in-context`/`forget-cell-windows`, `attachable-p`/`check-attachable`, `context-layers`/`check-tiles-drawn`; settle focus after membership through `take-focus`. Tests reuse `shown-state`/`is-shown-state-kept`, `committed-run-behind-pin-wm`, `switch-offerings`, `start-switching`.
+- PHASE-08: the partition is pure (src/model, beside restart-state); the applier reuses `make-overlay-context`, `build-restore`/`install-restore`/`built-focus`. Add one restore fixture that tiles a window in the pinned context (DEC-257) and rebuild t/context.lisp `floating-a-tile-in-the-pinned-context-is-allowed` on it (F-18). Reuse `saved-state-of`/`context-literal`/`window-literal` (t/fixtures/restart-state.lisp).
+- PHASE-09: observe through `wm-tiers`, `keyboard-focus`, `wm-rendered-cells` and the request readers (`arranged`, `rendered`, `manage-sent`, `zoom-calls`); `make-observation` (t/properties.lisp) moves to t/fixtures/ once if a second file needs it. Measure REQ-023 through those readers: `owned-windows` is recomputed per command (F-4); cache only if the bound fails.
