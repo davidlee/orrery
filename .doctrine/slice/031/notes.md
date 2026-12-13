@@ -179,7 +179,7 @@ design accepted and locked at rev 49; slice moved to `plan`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-14 · audit · `main` = `2fb3e366` (linear; SL-031 tip `cf726a83`) · RV-155 done, Reconciliation Brief written · next: /reconcile
+fresh-as-of: 2026-12-14 · close · `main` = `9284a417`+ · RV-155 done, REV-032 done, slice done
 
 ### Produced
 
@@ -204,6 +204,9 @@ fresh-as-of: 2026-12-14 · audit · `main` = `2fb3e366` (linear; SL-031 tip `cf7
 - Audit: RV-155 (7 findings); three execution variances on the commitment
   ledger (C-06, C-133, C-136); minted IMP-149 (`move-selection`'s second
   resolution); SL-031 timing notes on CHR-027 and CHR-028.
+- Reconcile: design.md F-1/F-2/F-4; REV-032 (SPEC-002, PRD-002); dated notes
+  on DEC-064, DEC-073, DEC-176, DEC-164, DEC-079, CPT-005, RSK-011; ISS-037
+  and IMP-058 resolved.
 
 ### Learned
 
@@ -282,12 +285,12 @@ and the user's own assent was recorded for each act, never Codex's.
 
 ### Open
 
-- RV-155 Reconciliation Brief: four design.md edits (F-1, F-2, F-4) and the
-  governance REVs and ISS-037 closure (F-7), for /reconcile.
-- IMP-149 — `move-selection` resolves the selected item twice (outside
-  SL-031's boundary).
+- IMP-149 — `edit-run` resolves the selection three times per call, and
+  `move-selection` a fourth time.
 - CHR-027, CHR-028 — unit and integration suites over budget.
-- IMP-058; IDE-028 (lifetime) and IMP-093 (forest) follow.
+- IDE-028 (selection lifetime) and IMP-093 (forest) follow IMP-058.
+- "anchor" collides between DEC-275 and the code ("anchor item") and PRD-002
+  (a group's anchor, DEC-079). The glossary avoids it, and the drift is known.
 
 ## Implementation run
 
