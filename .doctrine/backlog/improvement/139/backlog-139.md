@@ -90,8 +90,8 @@ In the user's config, outside the repo:
 noctalia knows it as a path source (`noctalia msg plugins source add orrery
 path ~/.config/orrery/noctalia`), and the plugin is enabled.
 
-**Contract.** The panel context is a JSON request: `kind` (`window` or
-`context`), `prompt`, `source` (argv) and `action` (argv). The plugin runs
+**Contract.** The panel context is a JSON request: `kind` (`window`,
+`context` or `tree`), `prompt`, `source` (argv) and `action` (argv). The plugin runs
 `source`, decodes its JSON, and shows items as the kind says. On Enter or a
 click it runs `action` with `@id` appended and closes. This is the same
 list | pick | act pipeline as the dmenu pickers. Nothing returns to the
@@ -116,7 +116,7 @@ orrery (they need the config loaded in the live session).
 - The badge column has no fixed width, so badges don't line up.
 - The request JSON is built with `format` and `~S` in config. A shipped
   version would use orrery's JSON writer, a promotion candidate.
-- Only two kinds exist. IDE-022's command palette would add a `command` kind;
+- Three kinds exist (`tree` since 2026-12-13, below). IDE-022's command palette would add a `command` kind;
   its stage two (arguments) would chain a second request.
 - No previews yet; see CHR-035.
 
@@ -142,3 +142,65 @@ orrery (they need the config loaded in the live session).
 - **Dev-loop gotcha.** noctalia reloads `.luau` edits live, but manifest edits
   (here `capture_keys`) need `noctalia msg config-reload`. Until then Tab
   went to the host and moved focus out of the search box.
+
+### Tree picker (2026-12-13)
+
+Replaces `pick-tree`, whose dmenu pipeline showed `orrery tree`'s lines flat
+and cut the `@id` back out of the picked line (IDE-009, the tree on demand).
+
+**Settled with the user before building.**
+
+1. Carets: Right expands a collapsed container, else steps to its first
+   child. Left collapses an expanded container, else steps to the parent.
+   Containers start expanded. A query shows the matching windows and all
+   their containers, in tree order, and ignores collapse, so no match hides.
+2. Enter (or a click) on a container toggles it. Selecting the container
+   itself (SL-028's selection mode) is left for later; see the gaps.
+3. Scope: the current context's tree only, as the `tree` query serves it.
+
+**Shape.** `pick.luau` gains a `tree` kind. Kinds may now also carry:
+
+| field | what it does | used by |
+|---|---|---|
+| `lookup` | a second query fetched on open, for `row` to read | window (`contexts`), tree (`windows`) |
+| `load` | turns the source's JSON into items | tree |
+| `rows` | replaces the order and the fuzzy ranking | tree |
+| `first` | the row selected first | tree |
+| `keys` | handlers by chord; each returns the item to select, or nil | tree (enter, left, right) |
+
+`lookup` replaces the window kind's special case in `onOpen`. Tree rows get
+a `depth` (indent) and a `caret`. `load` drops the context's own line and
+links each item to its parent, which `orrery --json tree` does not serve but
+its depth-first order with `depth` determines. Window rows take the title, app
+id and icon from `orrery --json windows`, joined by id. `capture_keys` gains
+`left` and `right`. They are captured for every kind, so Left and Right no
+longer move the cursor in the search box. The user accepted this trade-off.
+
+Config: `pick-tree-panel` (`panel-picker "tree" … '("orrery" "--json" "tree")
+'("orrery" "focus-window")`). At the user's direction, `Super+Shift+t` now runs
+it instead of `pick-tree`, which stays defined. Both go live once the user
+evaluates the config in SLY.
+
+**Verified** with a snapshot of the live tree as the source (`cat`) and
+`true` as the action. The checks used `wtype` keys and screenshots.
+`luau-analyze` is clean apart from noctalia's globals. Checked: indent,
+carets, weight badges, the focused window selected on open, Left to the
+parent and then a collapse, Right to expand and then to the first child,
+Enter toggling a container, a query revealing the windows in a collapsed
+container, Enter picking a window and closing. The window kind still shows
+its context badges through `lookup`. Not yet tried: the command from orrery
+(the config needs evaluating), or `focus-window` running for real.
+
+**Gaps it marks.**
+
+- Tree items carry rule, params, weight, title, app id and focus only in
+  `text`. The plugin parses the weight (`×n`) and focus (`*`) back out of the
+  line, and takes the title from a second query. Promotion candidate:
+  structured fields on `tree` items (`rule`, `params`, `weight`, `focused`,
+  and `app_id` / `title` for windows), so no client parses the line.
+- No container action. To select a container (SL-028), the request would need
+  a second action, e.g. `container_action`, and orrery would need a command
+  that takes a container designator.
+- One context only. Every context's tree as a top level would need a fan-out
+  of `tree <context>` calls, or an `all-trees` config query to prototype it.
+- The context's own line (camera, floats) is dropped, not shown as a header.
