@@ -1,0 +1,22 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 38
+slug = "anchor-names-the-seat-selections-stored-item-dec-275-selection-code-but-prd-002-reserves-it-for-a"
+title = "'Anchor' names the seat selection's stored item (DEC-275, selection code), but PRD-002 reserves it for a group's anchor"
+kind = "issue"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-13"
+updated = "2026-12-13"
+tags = []
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
