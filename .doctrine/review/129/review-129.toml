@@ -1,0 +1,282 @@
+id    = 129
+slug  = "phase-02-pi-review-contexts-outside-the-sequence"
+title = "PHASE-02 pi review: contexts outside the sequence"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of the PHASE-02 diff against design.md:86-180; fixes verified by host gate 13492/13492, lint 0, integration 1104/1104"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Sequence membership tested three ways"
+detail = "commands.lisp resolve-sequence-context and focus-window test membership in context-sequence; check-sequence-member tests wm-contexts. One WM-layer predicate should serve all three."
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in tree; gate green"
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "minor"
+title = "name-context can name the pinned context"
+detail = "name-context is guarded by check-context-member; the design says the pinned context has no name. Unreachable from commands (rename-context refuses)."
+disposition = "tolerated"
+response = "The design's table (sec-02, Operations that only the sequence takes) puts every operation but four under check-context-member; guarding name-context too would depart from it. The rename-context command refuses a context outside the sequence, so no user path names it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design's table (sec-02, Operations that only the sequence takes) puts every operation but four under check-context-member; guarding name-context too would depart from it. The rename-context command refuses a context outside the sequence, so no user path names it."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "state-snapshot focus may name the pinned context"
+detail = "cell-context answers overlays, so a saved focus can name a context the file does not describe; built-focus drops it. Harmless until PHASE-08."
+disposition = "follow-up"
+response = "PHASE-08 owns saving (DEC-262) and makes state-snapshot write every context; until then built-focus drops the entry, traced harmless. Recorded in the phase notes for PHASE-08."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "PHASE-08 owns saving (DEC-262) and makes state-snapshot write every context; until then built-focus drops the entry, traced harmless. Recorded in the phase notes for PHASE-08."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Restore build's write-nothing test ignores wm-overlays"
+detail = "t/restore.lisp ~1102 asserts the build leaves wm-contexts alone but not wm-overlays."
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in tree; gate green"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "last-visited test cannot fail"
+detail = "t/context.lisp the-sequence-readers-never-include-the-pinned-context: the pinned context is never visited, so a reader over all-contexts would still not answer it."
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in tree; gate green"
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "focus-window mixed-membership test does not discriminate"
+detail = "Overlays always come last in window-contexts, so (first (window-contexts ...)) passes the mixed test; only the pinned-only test discriminates."
+disposition = "tolerated"
+response = "all-contexts puts overlays last by design, so no fixture can order the pinned context first; the pinned-only test discriminates the sequence filter (negative-control-grade)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "all-contexts puts overlays last by design, so no fixture can order the pinned context first; the pinned-only test discriminates the sequence filter (negative-control-grade)."
+
+[[finding]]
+id = "F-7"
+status = "answered"
+severity = "minor"
+title = "cell-forms hides the pinned cell from restore tests"
+detail = "t/restore.lisp cell-forms removes the pinned cell; suggest a sequence-cells fixture."
+disposition = "tolerated"
+response = "cell-forms keeps its pre-phase meaning: the sequence's cells in most-recently-used order. context-sequence would change the order. PHASE-08 revisits the helper when saving includes overlays."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "cell-forms keeps its pre-phase meaning: the sequence's cells in most-recently-used order. context-sequence would change the order. PHASE-08 revisits the helper when saving includes overlays."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "register-also and pinned-window live in t/context.lisp"
+detail = "Generic helpers beside one test file; later phases would duplicate them. Move to t/fixtures/wm.lisp."
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in tree; gate green"
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "nit"
+title = "pinned-context lacks check-wm-thread"
+detail = "current-context checks the WM thread; pinned-context does not."
+disposition = "tolerated"
+response = "The design gives pinned-context's definition verbatim (C-18); it reads a slot set at construction, like wm-overlays."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design gives pinned-context's definition verbatim (C-18); it reads a slot set at construction, like wm-overlays."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Refusal message hard-codes 'the pinned context'"
+detail = "resolve-sequence-context's message names the pinned context while its predicate is generic; check-tiles-drawn's message is generic."
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in tree; gate green"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "Tests reach orrery.wm::wm-contexts"
+detail = "Where membership in the sequence is meant, context-sequence (exported) says it."
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in the phase's repair pass (pi); gate 13492/13492, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in tree; gate green"
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "nit"
+title = "properties :leaves is tiles only"
+detail = "Out of scope: observe-contexts' :leaves reads tree-windows; PHASE-09's pin steps are floats and invariant 1 would report :in-no-cell. Record before PHASE-09."
+disposition = "follow-up"
+response = "Out of this phase; recorded in the phase notes for PHASE-09 (generated pin steps are floats; :leaves reads tiles only)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Out of this phase; recorded in the phase notes for PHASE-09 (generated pin steps are floats; :leaves reads tiles only)."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

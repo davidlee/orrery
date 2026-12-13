@@ -106,6 +106,12 @@ window changes tiers, and chrome under fullscreen against a real river.
   across two attempts. The first stopped at its context limit and the
   continuation timed out. The findings rely on the direct design and source
   review.
+- 2026-12-13 · PHASE-02 · Quotient `implement` (DeepSeek Flash): red
+  (fixture + 24 tests, $0.13; its tidy test used a non-blank pinned context,
+  so could not catch a tidy collecting it: fixed by the orchestrator), green
+  (timed out at 900 s on a suite hung by an id test's scripted generator,
+  $0.06; continued, $0.04), repair ($0.01). `judgement` oracle ($0.05) and
+  RV-129 review ($0.09) in parallel; phase total about $0.38. The review found two tests that could not fail.
 
 ## Implementation run
 
@@ -160,6 +166,10 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-14 · plan slot `zoom` renamed `zooms` (alist, ≤1 per layer) with `plan-zooms` as the "any zoom" reader · EX-2 requires `plan-zoom` gone; a design-named reader (`plan-zoom-of`) kept · decided
 - PHASE-14 · shadows stay off under any zoom until PHASE-03's per-tier shadows · design.md:404-407 places shadows per tier, which needs tiers · decided
 - PHASE-14 · RV-128 F-6 (three EX-3 tests restate today's rule) tolerated · EX-3 asks for them as guards · decided
+- PHASE-02 · pinned context's ids minted last in `initialize-contexts` (after the tidy) · keeps the sequence's ids; only later mints shift by two (EX-12 asks the phase to decide) · decided
+- PHASE-02 · `rename-context` refuses a context outside the sequence; `name-context` keeps `check-context-member` · design says the pinned context has no name, and its table keeps every op but four on `check-context-member` · decided
+- PHASE-02 · restore builds a fresh pinned context (`build-restore`), not the constructed one · design: "by restore when the saved file has none"; ids from the advanced minter · decided
+- PHASE-02 · RV-129 F-2, F-6, F-7, F-9 tolerated; F-3 → PHASE-08, F-12 → PHASE-09 · see RV-129 responses · decided
 
 ## Phase notes
 
@@ -217,3 +227,68 @@ One line per envelope decision: phase · what · why · tier
 - Gate 13359/13359, lint 0; integration 1104/1104; `rg -w plan-zoom src t`
   shows only `plan-zoom-of`. VT-1, VT-2 PASS. RV-128: F-1..F-5 fixed, F-6
   tolerated.
+
+### PHASE-02 (source `c12feccf`)
+
+- Storage: `context-role` (read-only, `:sequence` default), `wm-overlays`,
+  `all-contexts`, `pinned-context` (exported from `orrery`),
+  `sequence-context-p`, `check-sequence-member`. `make-overlay-context` mints
+  the overlay's id, then its cell root's; `add-overlay` stores it.
+- **Where the pinned ids are minted (EX-12):** last in `initialize-contexts`,
+  after the first context and its tidy, from the WM's minter; on restore,
+  `build-restore` mints a fresh one after the saved contexts and
+  `install-restore` writes it with the contexts. Construction now draws four
+  ids, not two.
+- Reader audit (VA-1; `rg -n 'wm-contexts|window-contexts|context-cells|cell-context' src`):
+  - sequence: `current-context`, `context-sequence`, `last-visited-context`,
+    `find-context` by position, `tidy-contexts`, `add-context`'s ordinal,
+    `enter-context`/`remove-context` writes, `sequence-context-p`,
+    `reconcile-workspaces` (via `context-sequence`), the `contexts` query,
+    `install-restore` (write), `state-snapshot :contexts` (unchanged until
+    PHASE-08).
+  - every context: `all-contexts`, `context-cells` (so `window-cells` and
+    `reap-closed-windows`), `window-contexts` (so `orphans`, `detach`'s and
+    `remove-context`'s orphan counts, `adopt-new-windows`, `app-windows`,
+    `state-snapshot`'s new-window test), `find-context` by identity and name,
+    `context-by-id`, `cell-context` (so `state-snapshot`'s focus: a pinned
+    occurrence names a context the file lacks; `built-focus` drops it until
+    PHASE-08), `check-context-member`; `focus-window` reads every context
+    then takes the first sequence one; the `windows` query lists sequence
+    order, then overlays; `workspaces.lisp:127` `find-context` then
+    `switch-to-context` (re-guarded by `check-sequence-member`).
+- One tile predicate `check-tiles-drawn`: `rg -w` shows the definition and
+  four calls (toggle's tiling branch, attach, move-to-context's tiled arrival,
+  move-items), each before any change.
+- Commands: `switch-context`, `rename-context`, `close-context` refuse a
+  context outside the sequence (`resolve-sequence-context`,
+  `with-sequence-contexts` over a shared `with-resolved-contexts`);
+  `focus-window` refuses a pinned-only window, so `raise-or-run` does and
+  spawns nothing (EX-10, interim until PHASE-10).
+- Changed existing tests (EX-12), each forced by the pinned context:
+  - `t/cell.lisp` `the-default-context-and-cell-use-the-wms-minter` (minter at
+    5, four ids), `a-window-id-and-a-container-id-from-one-wm-never-collide`
+    (ids +2), `an-id-issued-to-a-closed-window-is-not-issued-to-a-container`
+    (scripted generator gains `"p" "q"`; without them it ran dry and the suite
+    hung).
+  - `t/context.lisp` `a-fault-while-the-destination-tree-is-prepared-…` and
+    `a-fault-in-the-final-tidy-…`: build draws 12 ids, fault on the 13th.
+  - `t/layers.lisp` `*facade-exports*` gains `pinned-context`.
+  - `t/properties.lisp` `observe-contexts`: `:cells` is the sequence's cells
+    (invariant 3 compares it with the sequence's length); `:leaves` keeps
+    every cell, so the pinned one is checked.
+  - `t/restore.lisp` `cell-forms` drops the pinned cell (empty after a
+    restore; MRU order kept); the build-writes-nothing test also checks
+    `wm-overlays` (RV-129 F-4).
+- Fixture (EX-11): `t/fixtures/wm.lisp` `make-pinned-wm` (every
+  `make-test-wm` key, `:pinned` floats, default one float `:p`,
+  `:pinned-focus`), with `pinned-cell`, `pinned-window`, `register-also`.
+- For PHASE-08: `state-snapshot`'s focus may carry a pinned entry (RV-129
+  F-3). For PHASE-09: `observe-contexts`' `:leaves` is tiles only, so a pin
+  step (a float) would read as `:in-no-cell` (RV-129 F-12).
+- Negative controls, each restored byte-identical: `check-tiles-drawn`
+  always true → the four refusal tests fail; `tidy-contexts` dropping blank
+  overlays → the switch-and-tidy test (pinned blank) and 9 others fail.
+- Gate 13492/13492, lint 0; integration 1104/1104. VT-1..VT-4 PASS. pi oracle:
+  all EX/VT/VA pass (EX-12/VA-1/VA-4 needed these notes). RV-129: F-1, F-4,
+  F-5, F-8, F-10, F-11 fixed; F-2, F-6, F-7, F-9 tolerated; F-3, F-12
+  follow-up.
