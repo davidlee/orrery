@@ -235,3 +235,15 @@ selection stays put. `capture_keys` gains `shift+left` and `shift+right`.
 **Verified** on the tree snapshot: from the focused window, Shift+Left showed
 6 of 22 rows (the root's children, both accordions collapsed) with the
 selection on the window's accordion. Shift+Right showed all 22 rows again.
+
+### Tree: the root does not collapse (2026-12-13)
+
+At the user's direction, the root container can't collapse: hiding it gains
+nothing. It has no caret. Left, Enter and a click on it do nothing; Enter
+does not fall through to a pick, which would hand a container's `@id` to
+`focus-window`. Right still steps into its first child. A `collapsible`
+predicate (any container with a parent) gates the caret, Enter, Left and
+collapse-all.
+
+**Verified** on the tree snapshot: no caret on the root. On it, Left and
+Enter left all 22 rows and kept the panel open.
