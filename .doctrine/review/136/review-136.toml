@@ -38,6 +38,18 @@ note = """
 Revision 43 (62ec070a), targeted independent recheck of F-4, F-6 and F-7. Scratch versions of the token and survivor rules used the real tree operations, command fixtures and cell stamp in SBCL. F-6 direct grouping, normalised-away group and no-op witnesses passed. F-4's original and empty-member movement witnesses passed, but the retained cross-rule movement group entered the cell with the temporary token ID. F-7's two rekey controls passed, but pre-normalised input makes mandatory unwrap-parent replacement unreachable and a real root wrap can collapse the former root. F-4 and F-7 await responder action. No implementation or planned regression suite is present for SL-031.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Targeted follow-up on materialised revision 47 independently verified F-4 and F-7. The SBCL draft adapters replayed retained, dissolved and stopped run moves through the real command and stamping fixtures, rejected the token negative control, and exercised both named noncanonical unwraps plus the reachable canonical property branches and both rekey controls. All eight design findings are verified. SL-031's implementation and permanent tests are pending.
+"""
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Concluded again after the route-only reopens, on the user's instruction (review done). The pass examined the SL-031 design over three reviewer passes; all findings verified."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-031"
 
@@ -48,7 +60,10 @@ severity = "major"
 title = "item-after-edit must look on the new focus lineage; root can be replaced"
 detail = "Codex (relayed by the user), probing the sec-04 draft in SBCL: a stamped edit can replace the root (replant returns NEW as root, src/model/tree.lisp:206), so the root fallback is reachable in stamped trees. A surviving ancestor can lie elsewhere in the new tree, off the focus's lineage; the draft then computed (1- nil). Skip ancestors absent from the new focus lineage before taking the predecessor."
 disposition = "fix-now"
-response = "Checked: replant returns NEW as root for a one-item lineage (tree.lisp:206). sec-04's item-after-edit now looks only on FOCUS's new lineage, root-first: the item by same-item-p, then each old ancestor's tail, taking the item just below; else the new root. Bounds text names root replacement. Tests added in sec-06: an edit that replaces the root; an ancestor that survived off the lineage is skipped."
+response = """
+Checked: replant returns NEW as root for a one-item lineage (tree.lisp:206). sec-04's item-after-edit now looks only on FOCUS's new lineage, root-first: the item by same-item-p, then each old ancestor's tail, taking the item just below; else the new root. Bounds text names root replacement. Tests added in sec-06: an edit that replaces the root; an ancestor that survived off the lineage is skipped.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -67,6 +82,25 @@ note = """
 Verified the revision 35 design by replay in SBCL. Old focus lineage W → item ID 3 → ancestor ID 2 → root ID 1. ID 2 survived off-lineage; the draft skipped it and returned the exact new child of root ID 1 on W's new lineage. A fresh root from EDIT-LINEAGE/REPLANT, restamped by the same minter, was selected when the old root ID was absent. An unstamped nested rebuild with no exact ancestor on the path took the documented root fallback, so retaining an identity through that rebuild requires a stamped fixture. A predicate edit collapsing only an ancestor retained B where old level arithmetic selected W. The existing move-left command witness still commits the move and drops the outline when its selected one-child share-v collapses. No implementation of SL-031 was involved.
 """
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Recorded on the user's instruction to add a route only; the substance was verified by the reviewer and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Checked: replant returns NEW as root for a one-item lineage (tree.lisp:206). sec-04's item-after-edit now looks only on FOCUS's new lineage, root-first: the item by same-item-p, then each old ancestor's tail, taking the item just below; else the new root. Bounds text names root replacement. Tests added in sec-06: an edit that replaces the root; an ancestor that survived off the lineage is skipped.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recorded on the user's instruction: route added only; the reviewer's earlier verification stands."
+
 [[finding]]
 id = "F-2"
 status = "verified"
@@ -74,7 +108,10 @@ severity = "major"
 title = "kept-run shrinks a surviving run of unstamped eq members"
 detail = "Codex (relayed by the user): changing only the holder's rule leaves an unstamped middle container the exact same object. Both run ends resolve, yet the draft's same-item-p (a nil id never equal) shrank the run from three items to one. Accept eq objects as the same item as well as stable-id matches."
 disposition = "fix-now"
-response = """Checked: an edit shares unchanged subtrees, so an unstamped member stays eq and the old same-item-p rejected it. same-item-p is now (or eq, containers with equal non-nil ids) (sec-03); DEC-274 noted on the user's "agree" (2026-12-13). Test added: kept-run across a rule change on its holder, unstamped, stays a run of three."""
+response = """
+Checked: an edit shares unchanged subtrees, so an unstamped member stays eq and the old same-item-p rejected it. same-item-p is now (or eq, containers with equal non-nil ids) (sec-03); DEC-274 noted on the user's "agree" (2026-12-13). Test added: kept-run across a rule change on its holder, unstamped, stays a run of three.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -92,6 +129,25 @@ role = "raiser"
 note = """
 Verified in SBCL against the draft functions and current tree model. A run (W middle E) across an unstamped holder-rule change retained the exact nil-ID middle. A rule edit rebuilding that middle preserved its ID and the run. Two distinct nil-ID containers missed. Removing the middle, removing E, or inserting G between the ends recovered W alone. A separate stamped run with both endpoints and its middle rebuilt under their old IDs survived a reversal with extent -2 and bounds on the correct three new objects. The DEC-274 user-approved exact-object note covers the unstamped witness.
 """
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Recorded on the user's instruction to add a route only; the substance was verified by the reviewer and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Checked: an edit shares unchanged subtrees, so an unstamped member stays eq and the old same-item-p rejected it. same-item-p is now (or eq, containers with equal non-nil ids) (sec-03); DEC-274 noted on the user's "agree" (2026-12-13). Test added: kept-run across a rule change on its holder, unstamped, stays a run of three.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recorded on the user's instruction: route added only; the reviewer's earlier verification stands."
 
 [[finding]]
 id = "F-3"
@@ -121,12 +177,15 @@ Verified the planned fixtures and the draft loop in SBCL. Unwrapping the first T
 
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "release-run must translate its anchor before ungrouping"
 detail = "Codex (relayed by the user): changing release-run's compare to same-item-p leaves its lineage lookups using the old anchor. Rebuilding the gathered run's anchor under the same id reproduced a type error at ungrouping (src/model/selection.lisp:263). Resolve the anchor in each tree searched, and specify how the temporary group is released if the anchor has gone."
 disposition = "fix-now"
-response = "Accepted, checked against the code. settle-run (direction.lisp:331-341) is the UNGROUP that move-selection passes to edit-run. It keeps the gathered container when the run lands under a rule other than the one it left and that rule may sit below the root. It keeps the container with container-with-rule, which keeps the id (tree.lisp:799). settle-run has one caller, but UNGROUP is a parameter, so the clearing goes where the token's life ends: release-run. sec-04 (rev 46): after UNGROUP, release-run renames the token to nil, so the cell mints one id for the kept container, as for a new group (DEC-087). The rename is a new function, tree-rename (tree id new-id) returning (values tree container). tree-group uses it too: it finds the container by its token and gives it its final id. settle-run is unchanged. sec-06 tests: (1) the command fixture move-up-on-a-run-keeps-it-side-by-side-and-selected (t/span-commands.lisp:602) asserts that the kept share-h has an id the WM's minter gave, unique in the tree. (2) The selection-contract property's edits include run moves, and in each result every container id is nil or one the input held. That covers the rebased master-stack leak with the rest of the class. sec-07 lists tree-rename and the two test sites."
+response = """
+Accepted, checked against the code. settle-run (direction.lisp:331-341) is the UNGROUP that move-selection passes to edit-run. It keeps the gathered container when the run lands under a rule other than the one it left and that rule may sit below the root. It keeps the container with container-with-rule, which keeps the id (tree.lisp:799). settle-run has one caller, but UNGROUP is a parameter, so the clearing goes where the token's life ends: release-run. sec-04 (rev 46): after UNGROUP, release-run renames the token to nil, so the cell mints one id for the kept container, as for a new group (DEC-087). The rename is a new function, tree-rename (tree id new-id) returning (values tree container). tree-group uses it too: it finds the container by its token and gives it its final id. settle-run is unchanged. sec-06 tests: (1) the command fixture move-up-on-a-run-keeps-it-side-by-side-and-selected (t/span-commands.lisp:602) asserts that the kept share-h has an id the WM's minter gave, unique in the tree. (2) The selection-contract property's edits include run moves, and in each result every container id is nil or one the input held. That covers the rebased master-stack leak with the rest of the class. sec-07 lists tree-rename and the two test sites.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -177,6 +236,32 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted, checked against the code. settle-run (direction.lisp:331-341) is the UNGROUP that move-selection passes to edit-run. It keeps the gathered container when the run lands under a rule other than the one it left and that rule may sit below the root. It keeps the container with container-with-rule, which keeps the id (tree.lisp:799). settle-run has one caller, but UNGROUP is a parameter, so the clearing goes where the token's life ends: release-run. sec-04 (rev 46): after UNGROUP, release-run renames the token to nil, so the cell mints one id for the kept container, as for a new group (DEC-087). The rename is a new function, tree-rename (tree id new-id) returning (values tree container). tree-group uses it too: it finds the container by its token and gives it its final id. settle-run is unchanged. sec-06 tests: (1) the command fixture move-up-on-a-run-keeps-it-side-by-side-and-selected (t/span-commands.lisp:602) asserts that the kept share-h has an id the WM's minter gave, unique in the tree. (2) The selection-contract property's edits include run moves, and in each result every container id is nil or one the input held. That covers the rebased master-stack leak with the rest of the class. sec-07 lists tree-rename and the two test sites."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified against materialised design revision 47 with an SBCL replay of TREE-RENAME after UNGROUP using the real tree operations and cell writer. The canonical MOVE-UP of span a b in share-h [a b c] kept the run selected, stored share-v [share-h [a b], c], and the minter issued two distinct IDs, one for the new root and one for the retained share-h. The rebuilt-anchor master-stack MOVE-LEFT restored :left-max 2, retained the anchor's ID and selection, and minted exactly one ID for its kept wrapper. The empty-member MOVE-RIGHT preserved tabbed and minted nothing; the stopped MOVE-RIGHT returned the identical original tree and retained the span without minting. No token was stored. A pure-edit negative control reintroduced the exact leaked gather token and the old-ID-or-nil check rejected it, while accepting the repaired tree. The implementation and permanent tests remain planning obligations.
+"""
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Recorded on the user's instruction to add a route only; the substance was verified by the reviewer and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Accepted, checked against the code. settle-run (direction.lisp:331-341) is the UNGROUP that move-selection passes to edit-run. It keeps the gathered container when the run lands under a rule other than the one it left and that rule may sit below the root. It keeps the container with container-with-rule, which keeps the id (tree.lisp:799). settle-run has one caller, but UNGROUP is a parameter, so the clearing goes where the token's life ends: release-run. sec-04 (rev 46): after UNGROUP, release-run renames the token to nil, so the cell mints one id for the kept container, as for a new group (DEC-087). The rename is a new function, tree-rename (tree id new-id) returning (values tree container). tree-group uses it too: it finds the container by its token and gives it its final id. settle-run is unchanged. sec-06 tests: (1) the command fixture move-up-on-a-run-keeps-it-side-by-side-and-selected (t/span-commands.lisp:602) asserts that the kept share-h has an id the WM's minter gave, unique in the tree. (2) The selection-contract property's edits include run moves, and in each result every container id is nil or one the input held. That covers the rebased master-stack leak with the rest of the class. sec-07 lists tree-rename and the two test sites.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recorded on the user's instruction: route added only; the reviewer's earlier verification stands."
+
 [[finding]]
 id = "F-5"
 status = "verified"
@@ -212,7 +297,10 @@ detail = """
 DEC-274 requires translation before an exact-object lookup across versions. The draft classifies group-selection as directly naming its new item and leaves it unchanged (design.md:381–389). In fact it calls LINEAGE on the first OLD member in the normalized grouped tree (selection.lisp:399–406). Replayed GROUP-SPAN OVERLAY through the command on stamped (share-h () (tabbed () (share-v () b) x) c a), focus b, raise twice and span forward to c. The edit produces (share-h () ((overlay () (tabbed () b x) c) 2) a). Normalisation collapses the singleton share-v inside TABBBED, rebuilding TABBED under the same ID. The group's own ID is minted, yet the outline is nil because the first old member no longer has a lineage by EQ. Locate the new group using a translated member, with an explicit survivor or direct group witness for a collapsed member. Assert the resulting outlined group and its fresh ID through the real grouping and stamp path.
 """
 disposition = "fix-now"
-response = "Same repair as F-4: group-selection selects tree-group's second value, the group it made, found by token, not by windows or a member object. When normalisation dissolved the group (a transparent rule left with one member), it keeps the anchor by item-in-tree, else nothing. sec-06 adds your empty-member group-span case (the outline is on the new group, not tabbed) and a tree-group second-value test."
+response = """
+Same repair as F-4: group-selection selects tree-group's second value, the group it made, found by token, not by windows or a member object. When normalisation dissolved the group (a transparent rule left with one member), it keeps the anchor by item-in-tree, else nothing. sec-06 adds your empty-member group-span case (the outline is on the new group, not tabbed) and a tree-group second-value test.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -244,16 +332,38 @@ note = """
 Verified the revision 43 grouping design through SBCL with the real tree-group normaliser, command fixture, and cell stamp plus a scratch token adapter. Both the rebuilt-first-member and empty-member GROUP-SPAN OVERLAY witnesses select the exact new wrapper after it is stamped, with the old tabbed child retaining its own ID. With GROUP-SPAN SHARE-V on the empty-member fixture, the transparent new wrapper dissolves and the surviving tabbed anchor is selected by its old ID. The returned group is the exact object of the returned tree with nil final ID by default, and no-op returns the original EQ tree with nil group. This verdict covers the direct grouping path. The distinct gather token used by movement is still contested on F-4.
 """
 
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Recorded on the user's instruction to add a route only; the substance was verified by the reviewer and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Same repair as F-4: group-selection selects tree-group's second value, the group it made, found by token, not by windows or a member object. When normalisation dissolved the group (a transparent rule left with one member), it keeps the anchor by item-in-tree, else nothing. sec-06 adds your empty-member group-span case (the outline is on the new group, not tabbed) and a tree-group second-value test.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recorded on the user's instruction: route added only; the reviewer's earlier verification stands."
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "The selection property can accept rekeying a surviving container as replacement"
 detail = """
 DEC-087 requires a surviving container to retain its old ID. Design.md:654–667 rules out calling the re-finder to derive the expected result, but does not require independently deciding whether the old container structurally survives. In an SBCL negative control, on stamped (share-h () a (tabbed () w x)), replaced TABBED with a fresh ID-less OVERLAY with its exact children, rather than using CONTAINER-WITH-RULE. Stamping produced (1 A (3 W X)) from (1 A (2 W X)). A property using old-ID presence accepts a disappearance, then accepts the same wrong-ID container as the old place's occupant. The existing generic ID predicates for minted count, uniqueness, presence, holder ID and revival all accepted this step (properties.lisp:2049–2135). Existing fixed witnesses constrain particular edits. Require the generated oracle to classify survival from the operation and a structural witness independent of assigned IDs, then assert old IDs on the surviving nodes and selection. Reject the rekey negative control. Count a real unwrap, root wrap and group by their structural effect or branch evidence. A changed :MOVE may just reorder, and the existing group counter counts any step with one ID-less container, including a root wrap (properties.lisp:2078–2084).
 """
 disposition = "fix-now"
-response = "Both cases accepted. The user chose to keep pre-normalised inputs. sec-06 (rev 44): (1) The root exception now applies only to a container that is still the root. A former root that a root wrap made a child is judged like any reached container: it survives unless its edited form is empty or collapsible. Your (share-h () a b) with tree-move a :top case is named. The generated gate counts the root wrap that collapses the former root. (2) The generated branch counts list only branches a normal tree can reach: anchor kept, anchor replaced, unwrap parent kept, root wrap, group. The design states why the two others are unreachable from a normal tree. An unwrap splices at least one child for one and keeps the parent's rule. A move never rebuilds the item it moves. Named tests with non-normal inputs carry those two branches. Unwrap parent replaced by a window: (share-h () a (share-v () (tabbed () w))); the share-v id leaves the tree and the selection resolves to w. Unwrap parent replaced by a surviving container: (share-h () a (share-v () (tabbed () (overlay () w x)))); the outline is on the overlay with its original id. Outline lost on a move: the DEC-176 test (t/commands.lisp:1092) and the dissolved-anchor run move."
+response = """
+Both cases accepted. The user chose to keep pre-normalised inputs. sec-06 (rev 44): (1) The root exception now applies only to a container that is still the root. A former root that a root wrap made a child is judged like any reached container: it survives unless its edited form is empty or collapsible. Your (share-h () a b) with tree-move a :top case is named. The generated gate counts the root wrap that collapses the former root. (2) The generated branch counts list only branches a normal tree can reach: anchor kept, anchor replaced, unwrap parent kept, root wrap, group. The design states why the two others are unreachable from a normal tree. An unwrap splices at least one child for one and keeps the parent's rule. A move never rebuilds the item it moves. Named tests with non-normal inputs carry those two branches. Unwrap parent replaced by a window: (share-h () a (share-v () (tabbed () w))); the share-v id leaves the tree and the selection resolves to w. Unwrap parent replaced by a surviving container: (share-h () a (share-v () (tabbed () (overlay () w x)))); the outline is on the overlay with its original id. Outline lost on a move: the DEC-176 test (t/commands.lisp:1092) and the dissolved-anchor run move.
+"""
+route = "review"
 
 [[finding.turn]]
 act = "raise"
@@ -290,6 +400,32 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Both cases accepted. The user chose to keep pre-normalised inputs. sec-06 (rev 44): (1) The root exception now applies only to a container that is still the root. A former root that a root wrap made a child is judged like any reached container: it survives unless its edited form is empty or collapsible. Your (share-h () a b) with tree-move a :top case is named. The generated gate counts the root wrap that collapses the former root. (2) The generated branch counts list only branches a normal tree can reach: anchor kept, anchor replaced, unwrap parent kept, root wrap, group. The design states why the two others are unreachable from a normal tree. An unwrap splices at least one child for one and keeps the parent's rule. A move never rebuilds the item it moves. Named tests with non-normal inputs carry those two branches. Unwrap parent replaced by a window: (share-h () a (share-v () (tabbed () w))); the share-v id leaves the tree and the selection resolves to w. Unwrap parent replaced by a surviving container: (share-h () a (share-v () (tabbed () (overlay () w x)))); the outline is on the overlay with its original id. Outline lost on a move: the DEC-176 test (t/commands.lisp:1092) and the dissolved-anchor run move."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified materialised revision 47. The property keeps canonical inputs and the mandatory branches are reachable: independent SBCL witnesses kept a selected ID, replaced a collapsed selection, unwrapped under a surviving parent, wrapped and collapsed a former root, and made a group. An ordinary changed move did not meet the root-wrap witness. The two rekey controls remain rejected. Replayed both named noncanonical unwraps: each drops the old share-v ID; one selects W at level zero, and the other outlines the exact surviving OVERLAY under its original ID. Outline loss uses the existing noncanonical movement fixture and dissolved-anchor run fixture. The root exception now applies to a container that remains root and the canonical [a b] cross-axis move exercises collapse of the former root. This verifies the design and fixture reachability; the generated property itself is pending implementation.
+"""
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Recorded on the user's instruction to add a route only; the substance was verified by the reviewer and is unchanged."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = """
+Both cases accepted. The user chose to keep pre-normalised inputs. sec-06 (rev 44): (1) The root exception now applies only to a container that is still the root. A former root that a root wrap made a child is judged like any reached container: it survives unless its edited form is empty or collapsible. Your (share-h () a b) with tree-move a :top case is named. The generated gate counts the root wrap that collapses the former root. (2) The generated branch counts list only branches a normal tree can reach: anchor kept, anchor replaced, unwrap parent kept, root wrap, group. The design states why the two others are unreachable from a normal tree. An unwrap splices at least one child for one and keeps the parent's rule. A move never rebuilds the item it moves. Named tests with non-normal inputs carry those two branches. Unwrap parent replaced by a window: (share-h () a (share-v () (tabbed () w))); the share-v id leaves the tree and the selection resolves to w. Unwrap parent replaced by a surviving container: (share-h () a (share-v () (tabbed () (overlay () w x)))); the outline is on the overlay with its original id. Outline lost on a move: the DEC-176 test (t/commands.lisp:1092) and the dissolved-anchor run move.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Recorded on the user's instruction: route added only; the reviewer's earlier verification stands."
 
 [[finding]]
 id = "F-8"

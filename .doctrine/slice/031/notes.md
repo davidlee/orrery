@@ -102,19 +102,21 @@ holds only while that container is still the root. Answered at rev 46:
 with `tree-group`), so the cell mints the kept container's id; the user chose
 to keep pre-normalised property inputs, with the unreachable branches (unwrap
 parent replaced, outline lost on a move) in named non-normal tests and the
-root exception limited to the current root. The SL-029 re-check is a `/plan`
-entry condition.
+root exception limited to the current root. All findings verified; on the
+user's instruction the five majors were reopened, given route `review`, and
+re-verified (route only), and the pass re-concluded. Disposition conducted;
+design accepted and locked at rev 49; slice moved to `plan`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-13 · design: reviewing (rev 47)
+fresh-as-of: 2026-12-13 · slice: plan · design: locked (rev 49)
 
 ### Produced
 
 - Decisions: DEC-274 (comparisons by question, including exact shared objects),
   DEC-275 (anchor item), DEC-276 (stamping pair), DEC-277 (two re-find rules).
 - ISS-037 (no-op edit revives a void selection), with DEC-276 as the design remedy.
-- SL-031 design, 7 sections, materialised at rev 43 (`62ec070a`); selectors.
+- SL-031 design, 7 sections, locked at rev 49 (all sections user-reviewed); selectors.
 - RV-136 F-1–F-8: three review passes and the responses. DEC-274 note
   (same object is the same item).
 - DEC-248 note pointing at DEC-261; DEC-159 superseded by DEC-176.
@@ -156,7 +158,9 @@ numbers as of 00dcb041, before SL-029 lands):
   cell gets the WM's minter (`src/wm/context.lisp:165`), so ids are unique
   across cells; `lineage` (`tree.lisp:194`) walks by `eq` and accepts any item.
 
-**Test plan (inq-6, user "yes" 2026-12-13, Codex revisions adopted):**
+**Test plan (inq-6, user "yes" 2026-12-13, Codex revisions adopted).**
+Superseded by `design.md` § Verification, which absorbed it and the RV-136
+repairs; where they differ, the design governs. Kept for its history only:
 
 - Unit: `same-item-p` table (windows `eq`, containers by id, nil ids never
   equal, window never equals container); `item-in-tree` (exact object; rebuilt
@@ -213,12 +217,9 @@ and the user's own assent was recorded for each act, never Codex's.
 
 ### Open
 
-- RV-136 F-4 and F-7 answered at rev 46, awaiting the reviewer (see § Review passes). F-1–F-3,
-  F-5, F-6, F-8 verified. Then the user's section review, disposition and
-  acceptance (design lock).
-- Re-check the design against SL-029's landed `src/wm/seat.lisp` and
-  `src/commands/commands.lisp`, and SL-029 PHASE-04's hand-back (IMP-058 note),
-  before `/plan`.
+- Before `/plan`: re-check the design against SL-029's landed
+  `src/wm/seat.lisp` and `src/commands/commands.lisp`, and SL-029 PHASE-04's
+  hand-back (IMP-058 note).
 - Count the pure tests that keep a container selection across an edit (they
   move to the `stamped` fixture).
 - IMP-058 status `started`; IDE-028 (lifetime) and IMP-093 (forest) follow.
