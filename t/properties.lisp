@@ -2290,7 +2290,8 @@ Two values: the requests the manage sequence sent and those the render sent."
 (defstruct (observation (:constructor make-observation))
   "The WM after a step, as a value. SEQUENCE: its contexts in order; CURRENT; the
 BLANK flag, the NAME and the ID of each, in that order; OCCUPIED: the contexts
-holding a window; CELLS: each cell, and LEAVES: (cell . windows) for each; the
+holding a window; CELLS: the cell of each context of the sequence, and LEAVES:
+\(cell . windows) for every cell, the pinned one among them; the
 stored HISTORIES of its seats; its ORPHANS; the PRESENTED-CELL and the windows its
 plan MENTIONS and the VISIBLE ones among them."
   sequence current blank names ids occupied cells leaves histories orphans
@@ -2310,7 +2311,9 @@ plan MENTIONS and the VISIBLE ones among them."
      :occupied (remove-duplicates
                 (loop for window in (wm-windows wm)
                       append (window-contexts wm window)))
-     :cells cells
+     ;; the sequence and its cells must agree on how many contexts there are;
+     ;; the leaves take every cell, so the pinned one is checked too
+     :cells (mapcar #'context-cell sequence)
      :leaves (mapcar (lambda (cell) (cons cell (tree-windows (cell-tree cell))))
                      cells)
      :histories (mapcar #'seat-stored-history (wm-seats wm))

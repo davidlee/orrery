@@ -124,11 +124,17 @@ from it.")
            :documentation "Returns a new id on each call: every window and
 container id in the session comes from it.")
    (contexts :initform '() :accessor wm-contexts
-             :documentation "The contexts, most recently used first: the first is
-current. The cell the coming pass is for is the current context's, read with
-PRESENTED-CELL; which cell shows a given window is SHOWING-CELL's question, and
-today it answers this cell or NIL — IMP-114 is where it stops being this one.
-Written only by context.lisp; built from the :CELL initarg when the WM is made.")
+             :documentation "The contexts of the sequence, most recently used
+first: the first is current. The cell the coming pass is for is the current
+context's, read with PRESENTED-CELL; which cell shows a given window is
+SHOWING-CELL's question, and today it answers this cell or NIL — IMP-114 is
+where it stops being this one. Written only by context.lisp; built from the
+:CELL initarg when the WM is made.")
+   (overlays :initform '() :accessor wm-overlays
+             :documentation "The contexts outside the sequence, the pinned
+context among them: which contexts hold a given window includes these, and
+where the user can step excludes them. Written only by context.lisp and
+restore.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
@@ -196,9 +202,10 @@ appended, less those it removed. Each is called with the old and the new
 snapshot.")))
 
 (defmethod initialize-instance :after ((wm wm) &key cell)
-  "Give WM its contexts: the first wraps CELL when one was passed, and a
-blank one follows when that is not blank. A slot initform cannot read another
-slot, and a cell passed as :CELL must be built with the WM's minter."
+  "Give WM its contexts: the first wraps CELL when one was passed, and a blank
+one follows when that is not blank; then its pinned context, outside the
+sequence. A slot initform cannot read another slot, and a cell passed as :CELL
+must be built with the WM's minter."
   (initialize-contexts wm cell))
 
 (defvar *wm* nil

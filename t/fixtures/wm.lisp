@@ -185,6 +185,38 @@ them; every window is registered once. Each window is an adopted one."
       (apply #'register-windows wm (remove-duplicates (apply #'append groups)
                                                      :from-end t)))))
 
+;;; The pinned context (SL-029): every WM has one, outside the sequence, so a
+;;; test that needs something in it builds its WM with MAKE-PINNED-WM.
+
+(defun pinned-cell (wm)
+  "The cell of WM's pinned context: the one context outside the sequence."
+  (context-cell (pinned-context wm)))
+
+(defun make-pinned-wm (&rest arguments
+                       &key (pinned (floats-in-box (boxed-window :p)))
+                         pinned-focus &allow-other-keys)
+  "A WM as MAKE-TEST-WM builds it from ARGUMENTS, whose pinned context's cell
+floats PINNED, in the form MAKE-TEST-WM takes :FLOATING, by default one adopted
+float whose proxy is :P; the first seat focuses PINNED-FOCUS, windows, in order
+in the pinned cell. Every window the pinned cell holds is registered with the
+WM, after those the ARGUMENTS' caller registered. A test reads them back through
+PINNED-CELL."
+  (let* ((wm (apply #'make-test-wm
+                    (alexandria:remove-from-plist arguments :pinned :pinned-focus)))
+         (cell (pinned-cell wm)))
+    (add-floats cell pinned)
+    (focus-in-order (first (wm-seats wm)) cell pinned-focus)
+    (apply #'register-windows wm (append (wm-windows wm) (cell-windows cell)))
+    wm))
+
+(defun pinned-window (wm)
+  "The one window WM's pinned context holds, tiled or floating."
+  (first (cell-windows (pinned-cell wm))))
+
+(defun register-also (wm &rest windows)
+  "Register WINDOWS with WM after those its fixture registered; return WM."
+  (apply #'register-windows wm (append (wm-windows wm) windows)))
+
 (defun proxied-window (node)
   "An adopted window whose proxy is a river_window_v1 object connected to
 nothing, NODE its node: river's event handlers dispatch on the proxy's class."

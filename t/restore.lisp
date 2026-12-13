@@ -964,14 +964,15 @@ order: (id ordinal name policy visited-p)."
           form))
 
 (defun cell-forms (wm windows)
-  "The cell of each context of WM, in its most recently used order, as data: (tree
-floating), the tree as DETAILED-TREE-FORM gives it, the floating list as
-FLOATING-LIST-FORM, each of WINDOWS written as its river identifier."
+  "The cell of each context of WM's sequence, in its most recently used order, as
+data: (tree floating), the tree as DETAILED-TREE-FORM gives it, the floating list
+as FLOATING-LIST-FORM, each of WINDOWS written as its river identifier. The pinned
+context, outside the sequence and empty after a restore, is not one."
   (mapcar (lambda (cell)
             (named-by-identifier windows
                                  (list (detailed-tree-form (cell-tree cell))
                                        (floating-list-form (cell-floating cell)))))
-          (context-cells wm)))
+          (remove (context-cell (pinned-context wm)) (context-cells wm))))
 
 (defun focus-pairs (wm)
   "The primary seat's stored history as (context-id . identifier), most recent
@@ -1100,10 +1101,12 @@ handles never gets here."
            (history (seat-stored-history seat))
            (sent (orrery.wm::seat-sent-focus seat))
            (contexts (orrery.wm::wm-contexts wm))
+           (overlays (orrery.wm::wm-overlays wm))
            (announced (list (window-id a) (window-id b)))
            (built (build-restore wm (wm-pending-restore wm))))
       (is (not (null built)) "the build returned nothing")
       (is (eq contexts (orrery.wm::wm-contexts wm)) "the build wrote the WM's contexts")
+      (is (eq overlays (orrery.wm::wm-overlays wm)) "the build wrote the WM's overlays")
       (is (equal announced (list (window-id a) (window-id b))) "the build wrote a window's id")
       (is (every #'orrery.wm::window-new-p (list a b)) "the build cleared a new mark")
       (is (typep (wm-pending-restore wm) 'saved-state) "the build cleared the slot")

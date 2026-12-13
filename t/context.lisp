@@ -1801,17 +1801,18 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
 ;;; the source, so the unwind has history to leave valid.
 
 (test a-fault-while-the-destination-tree-is-prepared-changes-neither-tree-nor-any-history
-  ;; Building the WM draws 10 ids (three contexts' ids and the stamped roots
-  ;; and containers of their cells); the :beside hint on :x makes prepare group
-  ;; :x with the container, which draws the 11th. The same move without the
-  ;; hint draws no id, so the 11th call is the grouping's; the unchanged state
-  ;; says it came before anything was stored.
+  ;; Building the WM draws 12 ids (three contexts' ids and the stamped roots
+  ;; and containers of their cells, then the pinned context's and its cell's
+  ;; root's); the :beside hint on :x makes prepare group :x with the container,
+  ;; which draws the 13th. The same move without the hint draws no id, so the
+  ;; 13th call is the grouping's; the unchanged state says it came before
+  ;; anything was stored.
   (flet ((faulting-wm (hinted)
            (let ((wm (container-move-wm
                       :destination-tree '(share-h () :x :y) :destination-focus '(:x)
                       :source-focus '(:d :a :b) :policy :last
                       :seats (list (make-seat :one) (make-seat :two))
-                      :minter (signalling-minter (alphabet-minter) :on 11))))
+                      :minter (signalling-minter (alphabet-minter) :on 13))))
              (focus-in-order (second (wm-seats wm)) (presented-cell wm)
                              (registered-windows wm :c :a))
              (when hinted
@@ -1825,7 +1826,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
                         (context-cells wm)))
            (histories (seat-histories wm))
            (contexts (context-sequence wm)))
-      (is (eql 11 (minter-fault-call-of (lambda () (move-container wm)))))
+      (is (eql 13 (minter-fault-call-of (lambda () (move-container wm)))))
       (is (equal trees (mapcar #'cell-proxy-form (context-cells wm))))
       (is (equal ids (mapcar (lambda (cell) (tree-container-ids (cell-tree cell)))
                              (context-cells wm))))
@@ -1835,12 +1836,12 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
 (test a-fault-in-the-final-tidy-leaves-the-container-moved-with-its-history-in-arrival-order
   ;; The trailing context is the destination: the tidy that adds the next
   ;; trailing context draws that context's id first, and that is the call that
-  ;; faults, the 11th after the build's 10 (the move draws nothing before it:
-  ;; its container keeps its ids). The cell's root would be the 12th.
+  ;; faults, the 13th after the build's 12 (the move draws nothing before it:
+  ;; its container keeps its ids). The cell's root would be the 14th.
   (let* ((wm (container-move-wm
               :source-focus '(:d :a :b)
               :seats (list (make-seat :one) (make-seat :two))
-              :minter (signalling-minter (alphabet-minter) :on 11)))
+              :minter (signalling-minter (alphabet-minter) :on 13)))
          (source (presented-cell wm))
          (trailing (trailing-context wm))
          (destination (context-cell trailing))
@@ -1848,7 +1849,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
     (setf (context-new-window-policy trailing) :last)
     (focus-in-order (second (wm-seats wm)) source (registered-windows wm :c :a))
     (let ((contexts (context-sequence wm)))
-      (is (eql 11 (minter-fault-call-of
+      (is (eql 13 (minter-fault-call-of
                    (lambda () (move-container wm :destination trailing)))))
       (is (equal contexts (context-sequence wm))
           "the tidy added no context")
@@ -2421,3 +2422,382 @@ order: a window as its proxy, a container built of its windows' proxies."
       (is (null (floating-form cell)) "the float left")
       (is (equal (list a) (tree-windows (cell-tree cell)))
           "the tile behind it stayed"))))
+
+;;; Contexts outside the sequence (SL-029 PHASE-02)
+;;;
+;;; The WM has one context outside the sequence, its pinned context: a place for
+;;; the windows the user pins, which every reader asking "which contexts hold
+;;; this window" takes and no reader asking "where can the user step" does. Its
+;;; place in no sequence is what its NIL ordinal and NIL name record. These tests
+;;; build their WMs with MAKE-PINNED-WM (t/fixtures/wm.lisp). A refusal is a
+;;; warning of type REFUSAL, so WARNINGS-FROM and COMMAND-WARNINGS count them.
+
+(test a-new-wm-has-a-pinned-context-outside-the-sequence
+  (let* ((wm (make-pinned-wm))
+         (pinned (pinned-context wm))
+         (sequence (orrery.wm::wm-contexts wm)))
+    (is (not (null pinned)) "the WM has no pinned context")
+    (is (eq :pinned (context-role pinned)))
+    (is (null (orrery.wm::context-ordinal pinned)) "the pinned context has an ordinal")
+    (is (null (context-name pinned)) "the pinned context has a name")
+    (is (equal (list pinned) (wm-overlays wm))
+        "the overlays are not exactly the pinned context")
+    (is (not (member pinned sequence)) "the pinned context is in the sequence")
+    (is (equal (append sequence (list pinned)) (all-contexts wm))
+        "all-contexts is not the sequence and then the overlays")
+    (is (eq :sequence (context-role (first sequence))))))
+
+;;; The restore builds its own pinned context, after the saved ones: t/restore
+;;; comes later in this system, so the two pieces of a restore that matter here
+;;; (a saved state and a window river announced with its identifier) are built
+;;; where they are read.
+
+(test a-restore-leaves-a-fresh-empty-pinned-context-outside-the-restored-sequence
+  (with-manage-config
+    (let* ((minter (alphabet-minter))
+           (saved (saved-state-of :contexts (list (context-literal))
+                                  :windows (list (window-literal))
+                                  :focus '(("k3m9q2x" . "a1b2c3d4e5f6"))))
+           (wm (make-test-wm :minter minter))
+           (before (pinned-context wm)))
+      (register-windows wm (identified-window (funcall minter) :adopted-p nil
+                                                            :identifier "a1b2c3d4e5f6"))
+      (let ((built (build-restore wm saved)))
+        (requests-sent *manage-requests* (lambda () (install-restore wm built)))
+        (let ((pinned (pinned-context wm)))
+          (is (not (null pinned)) "the restored WM has no pinned context")
+          (is (not (eq before pinned)) "the restore kept the construction's pinned context")
+          (is (eq :pinned (context-role pinned)))
+          (is (not (member pinned (context-sequence wm)))
+              "the restored WM's sequence holds the pinned context")
+          (is (equal (list pinned) (wm-overlays wm))
+              "the restore left the overlays not exactly the pinned context")
+          (is (equal '("k3m9q2x") (context-ids wm))
+              "the restore added a context to the restored sequence")
+          (is (null (cell-windows (context-cell pinned)))
+              "the restored pinned cell is not empty")
+          (is (not (member (orrery.wm::context-id pinned) (context-ids wm)
+                           :test #'equal))
+              "the pinned context was given a restored context's id"))))))
+
+(test a-position-names-a-context-of-the-sequence-and-never-the-pinned-one
+  (let* ((wm (make-pinned-wm :contexts '((:name "web"))))
+         (sequence (context-sequence wm)))
+    (dotimes (index (length sequence))
+      (is (eq (nth index sequence) (find-context wm (1+ index)))))
+    (is (null (find-context wm (1+ (length sequence))))
+        "a position past the sequence named a context")
+    (is (null (find-context wm 0)))))
+
+(test identity-id-and-cell-lookups-answer-the-pinned-context
+  (let* ((wm (make-pinned-wm))
+         (pinned (pinned-context wm))
+         (cell (pinned-cell wm))
+         (window (pinned-window wm)))
+    (is (not (null window)) "fixture: the pinned cell holds no window")
+    (is (eq pinned (find-context wm pinned)) "the pinned context's own identity names nothing")
+    (is (eq pinned (context-by-id wm (orrery.wm::context-id pinned))))
+    (is (eq pinned (cell-context wm cell)) "the pinned cell names no context")
+    (is (equal (list cell) (window-cells wm window)))
+    (is (equal (list pinned) (window-contexts wm window)))))
+
+(test the-sequence-readers-never-include-the-pinned-context
+  ;; home holds a window, so switching away from it does not collect it.
+  (let* ((wm (make-pinned-wm :tree '(share-h () a) :focus '(a)
+                             :contexts '((:name "web"))))
+         (pinned (pinned-context wm))
+         (home (first (orrery.wm::wm-contexts wm)))
+         (web (find-context wm "web")))
+    (is (not (member pinned (context-sequence wm))))
+    (is (eq home (current-context wm)))
+    (switch-to-context wm web)
+    (is (eq web (current-context wm)))
+    ;; Visited, so a reader over every context would answer it.
+    (setf (orrery.wm::context-visited-p pinned) t)
+    (is (eq home (last-visited-context wm))
+        "the last-visited context is not the one before it in the sequence")
+    (is (not (eq pinned (last-visited-context wm))))))
+
+(test a-new-contexts-ordinal-follows-the-sequences-highest-not-the-pinned-nil
+  (let* ((wm (make-pinned-wm :contexts '((:name "web"))))
+         (highest (reduce #'max (context-sequence wm)
+                          :key #'orrery.wm::context-ordinal))
+         (new (add-context wm (make-cell :minter (wm-minter wm)))))
+    (is (= (1+ highest) (orrery.wm::context-ordinal new))
+        "a context outside the sequence moved the next ordinal")))
+
+(test the-contexts-query-has-no-entry-for-the-pinned-context
+  (let* ((wm (make-pinned-wm :contexts '((:name "web"))))
+         (pinned (pinned-context wm))
+         (items (run-command wm #'orrery.commands::contexts)))
+    (is (equal (context-ids wm) (mapcar (lambda (item) (getf item :id)) items))
+        "the contexts query is not the sequence")
+    (is (not (member (orrery.wm::context-id pinned)
+                     (mapcar (lambda (item) (getf item :id)) items)
+                     :test #'equal))
+        "the contexts query listed the pinned context")))
+
+(test a-context-switch-and-a-tidy-leave-the-pinned-context-where-it-is
+  ;; The pinned context is blank, no name and no window: the sequence rules
+  ;; would collect it if the tidy read it.
+  (let* ((wm (make-pinned-wm :tree '(share-h () a) :focus '(a) :pinned '()
+                             :contexts '((:tree (share-v () b) :focus (b) :name "web"))))
+         (pinned (pinned-context wm))
+         (web (find-context wm "web"))
+         (tree (cell-tree-form (pinned-cell wm)))
+         (floats (floating-form (pinned-cell wm))))
+    (switch-to-context wm web)
+    (tidy-contexts wm)
+    (tidy-contexts wm)
+    (is (eq pinned (pinned-context wm)) "the switch replaced the pinned context")
+    (is (equal (list pinned) (wm-overlays wm)) "the switch changed the overlays")
+    (is (not (member pinned (context-sequence wm))))
+    (is (equal tree (cell-tree-form (pinned-cell wm))) "the tidy wrote the pinned tree")
+    (is (equal floats (floating-form (pinned-cell wm))) "the tidy wrote the pinned floats")))
+
+(test a-swap-in-the-sequence-leaves-the-pinned-context-where-it-is
+  (let* ((wm (make-pinned-wm :tree '(share-h () a) :focus '(a)
+                             :contexts '((:name "web"))))
+         (pinned (pinned-context wm))
+         (floats (floating-form (pinned-cell wm)))
+         (before (context-sequence wm)))
+    (is (null (command-warnings wm #'swap-context-next)))
+    (is (not (equal before (context-sequence wm))) "fixture: the swap changed the sequence")
+    (is (eq pinned (pinned-context wm)) "the swap replaced the pinned context")
+    (is (equal (list pinned) (wm-overlays wm)) "the swap changed the overlays")
+    (is (not (member pinned (context-sequence wm))))
+    (is (equal floats (floating-form (pinned-cell wm))) "the swap wrote the pinned floats")))
+
+(test a-workspace-list-published-with-a-pin-has-no-entry-for-it
+  (let* ((wm (make-pinned-wm :workspace-manager :workspace-manager
+                             :contexts '((:name "web"))))
+         (view (bar-view (workspaces-sent wm))))
+    (is (= (length (context-sequence wm)) (length view))
+        "the published list is not one workspace per sequence context")
+    (is (equal '(("1" 1 t) ("web" 2 nil) ("3" 3 nil)) (shown view))
+        "the pinned context was published")))
+
+(test a-closed-pinned-window-leaves-the-pinned-cell-and-every-seats-history
+  (let* ((window (proxied-window :pinned-node))
+         (wm (make-pinned-wm :seats (list (make-seat :one) (make-seat :two))
+                             :pinned (floats-in-box window)
+                             :pinned-focus (list window)))
+         (cell (pinned-cell wm))
+         (other (second (wm-seats wm))))
+    (setf (seat-focus other cell) window)
+    (is (equal (list window) (seat-focus-history (first (wm-seats wm)) cell))
+        "fixture: the first seat did not focus it in the pinned cell")
+    (is (equal (list window) (seat-focus-history other cell))
+        "fixture: the second seat did not focus it in the pinned cell")
+    (report-closed-through-river wm window)
+    (reap-sent wm)
+    (is (null (cell-windows cell)) "the closed window stayed in the pinned cell")
+    (is (not (member window (wm-windows wm))) "the closed window stayed in the WM")
+    (dolist (seat (wm-seats wm))
+      (is (null (seat-focus-history seat cell))
+          "a seat still remembers the closed pinned window"))))
+
+(test a-pinned-window-is-not-an-orphan-and-the-windows-query-names-its-context
+  (let* ((wm (make-pinned-wm))
+         (pinned (pinned-context wm))
+         (window (pinned-window wm))
+         (items (run-command wm #'orrery.commands::windows))
+         (item (find (window-id window) items
+                     :key (lambda (item) (getf item :id)) :test #'equal)))
+    (is (not (null item)) "the windows query does not list the pinned window")
+    (is (equal (list (orrery.wm::context-id pinned)) (getf item :contexts))
+        "the windows query does not name the pinned context")
+    (is (not (member window (orphans wm))) "the pinned window is an orphan")))
+
+(test attaching-a-window-to-the-pinned-context-is-refused-and-changes-nothing
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (make-pinned-wm))
+           (pinned (pinned-context wm)))
+      (register-also wm a)
+      (let ((before (context-state wm)))
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda ()
+                             (attach-to-context wm (current-seat wm) (list a) pinned)))
+          (is (= 1 (length warnings)) "attaching a window to the pinned context did not refuse")
+          (is (search "sequence" (or (first warnings) "")) "~S" warnings)
+          (is (null outcome) "a refusal answers nil"))
+        (is (equal before (context-state wm)))
+        (let ((warnings (command-warnings wm #'attach-window a pinned)))
+          (is (= 1 (length warnings)) "the attach-window command did not refuse")
+          (is (search "sequence" (or (first warnings) "")) "~S" warnings))
+        (is (equal before (context-state wm)))))))
+
+(test tiling-a-float-in-the-pinned-context-is-refused-and-changes-nothing
+  (let* ((wm (make-pinned-wm))
+         (pinned (pinned-context wm))
+         (before (context-state wm)))
+    (multiple-value-bind (warnings outcome)
+        (warnings-from (lambda ()
+                         (toggle-floating-in-context wm (current-seat wm)
+                                                     (list (pinned-window wm)) pinned)))
+      (is (= 1 (length warnings)) "tiling a float in the pinned context did not refuse")
+      (is (search "sequence" (or (first warnings) "")) "~S" warnings)
+      (is (null outcome) "a refusal answers nil"))
+    (is (equal before (context-state wm)))))
+
+(test floating-a-tile-in-the-pinned-context-is-allowed
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (make-pinned-wm))
+           (pinned (pinned-context wm))
+           (cell (pinned-cell wm))
+           (seat (current-seat wm)))
+      (register-also wm a)
+      ;; A tree in a context outside the sequence stays possible (DEC-257);
+      ;; this places one the way adoption does, which changes nothing else.
+      (place-in-context wm seat (list a) pinned)
+      (setf (floating-box cell a) (apply #'rect *float-box*))
+      (is (member a (tree-windows (cell-tree cell))) "fixture: the pinned cell tiles it")
+      (is (toggle-floating-in-context wm seat (list a) pinned)
+          "floating a tile in the pinned context was refused")
+      (is (find a (mapcar #'child-item (cell-floating cell))) "it did not end floating")
+      (is (not (member a (tree-windows (cell-tree cell)))) "it stayed tiled"))))
+
+(test moving-a-tile-to-the-pinned-context-is-refused-and-leaves-it-in-the-source
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)))
+           (pinned (pinned-context wm))
+           (home (current-context wm)))
+      (register-also wm a)
+      (let ((before (context-state wm)))
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda ()
+                             (move-to-context wm (current-seat wm) a pinned home)))
+          (is (= 1 (length warnings)) "moving a tile to the pinned context did not refuse")
+          (is (search "sequence" (or (first warnings) "")) "~S" warnings)
+          (is (null outcome) "a refusal answers nil"))
+        (is (equal before (context-state wm)))
+        (is (member a (tree-windows (cell-tree (presented-cell wm))))
+            "the refusal detached the tile from the source")))))
+
+(test a-float-moves-to-the-pinned-context-and-reports-moved
+  (let* ((f (boxed-window :f))
+         (wm (make-pinned-wm :floating (floats-in-box f)))
+         (pinned (pinned-context wm))
+         (home (current-context wm)))
+    (register-also wm f)
+    (is (member f (cell-windows (presented-cell wm)))
+        "fixture: the float is not in the current cell")
+    (multiple-value-bind (warnings outcome)
+        (warnings-from (lambda () (move-to-context wm (current-seat wm) f pinned home)))
+      (is (null warnings) "~S" warnings)
+      (is (eq :moved outcome)))
+    (is (find f (mapcar #'child-item (cell-floating (pinned-cell wm))))
+        "the float did not arrive floating in the pinned context")
+    (is (not (member f (cell-windows (presented-cell wm)))) "the float stayed in the source")))
+
+(test moving-a-container-to-the-pinned-context-is-refused-and-changes-nothing
+  (let* ((wm (container-move-wm :destination-tree '(share-h () :x)))
+         (pinned (pinned-context wm))
+         (container (moving-container wm))
+         (before (context-state wm)))
+    (multiple-value-bind (warnings outcome)
+        (warnings-from (lambda ()
+                         (move-items-to-context wm (current-seat wm) (list container)
+                                                pinned (current-context wm))))
+      (is (= 1 (length warnings)) "moving a container to the pinned context did not refuse")
+      (is (search "sequence" (or (first warnings) "")) "~S" warnings)
+      (is (null outcome)))
+    (is (equal before (context-state wm)))))
+
+(test the-context-commands-refuse-the-pinned-context-and-change-nothing
+  (let* ((wm (make-pinned-wm :tree '(share-h () a) :focus '(a)
+                             :contexts '((:name "web"))))
+         (pinned (pinned-context wm))
+         (before (context-state wm)))
+    (dolist (call (list (lambda () (command-warnings wm #'switch-context pinned))
+                        (lambda () (command-warnings wm #'rename-context "renamed" pinned))
+                        (lambda () (command-warnings wm #'close-context pinned))))
+      (let ((warnings (funcall call)))
+        (is (= 1 (length warnings)) "the command did not refuse the pinned context")
+        (is (search "sequence" (or (first warnings) "")) "~S" warnings))
+      (is (equal before (context-state wm))))))
+
+(test the-wm-sequence-operations-signal-on-the-pinned-context-and-change-nothing
+  (let* ((wm (make-pinned-wm :tree '(share-h () a) :focus '(a)
+                             :contexts '((:name "web"))))
+         (pinned (pinned-context wm))
+         (home (current-context wm))
+         (before (context-state wm)))
+    (dolist (call (list (lambda () (orrery.wm::enter-context wm pinned))
+                        (lambda () (switch-to-context wm pinned))
+                        (lambda () (swap-contexts wm pinned home))
+                        (lambda () (swap-contexts wm home pinned))
+                        (lambda () (remove-context wm pinned))))
+      (signals error (funcall call))
+      (is (equal before (context-state wm))))))
+
+(test focusing-a-window-only-the-pinned-context-holds-is-refused
+  (let* ((wm (make-pinned-wm))
+         (home (current-context wm))
+         (before (context-state wm))
+         (histories (seat-histories wm)))
+    (let ((warnings (warnings-from
+                     (lambda () (run-command wm #'focus-window (pinned-window wm))))))
+      (is (= 1 (length warnings)) "focusing a pinned-only window was not refused")
+      (is (search "pinned" (or (first warnings) "")) "~S" warnings))
+    (is (eq home (current-context wm)) "the pinned context became current")
+    (is (equal before (context-state wm)))
+    (is (equal histories (seat-histories wm)))))
+
+(test a-window-the-pinned-and-a-sequence-context-hold-is-focused-in-the-sequence-one
+  (let* ((a (boxed-window :a))
+         (wm (make-pinned-wm :tree '(share-h ())
+                             :contexts (list (list :tree (list 'share-h nil a)
+                                                   :focus (list a) :name "web"))
+                             :pinned (floats-in-box a)))
+         (pinned (pinned-context wm))
+         (web (find-context wm "web"))
+         (home (current-context wm)))
+    (register-also wm a)
+    (is (eq home (current-context wm)))
+    (is (equal (list web pinned) (window-contexts wm a))
+        "fixture: the window is not in the pinned context and one of the sequence")
+    (let ((warnings (warnings-from (lambda () (run-command wm #'focus-window a)))))
+      (is (null warnings) "~S" warnings))
+    (is (eq web (current-context wm)) "the focus did not enter the window's sequence context")
+    (is (eq a (primary-focus wm)))
+    (is (not (member pinned (context-sequence wm)))
+        "entering the window's context put the pinned one in the sequence")))
+
+(test raise-or-run-with-only-a-pinned-window-refuses-and-spawns-nothing
+  (destructuring-bind (k) (windows-of-app "kitty" :k)
+    (let* ((wm (make-pinned-wm :pinned (floats-in-box k)))
+           (home (current-context wm))
+           (before (context-state wm)))
+      (multiple-value-bind (warnings spawned)
+          (warnings-from (lambda () (raise-or-run-spawns wm "kitty")))
+        (is (= 1 (length warnings)) "raise-or-run did not refuse the pinned-only window")
+        (is (search "pinned" (or (first warnings) "")) "~S" warnings)
+        (is (null spawned) "raise-or-run started the application anyway"))
+      (is (eq home (current-context wm)) "the pinned context became current")
+      (is (equal before (context-state wm))))))
+
+(test no-command-errors-on-the-pinned-context-or-a-pinned-window
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (destructuring-bind (k) (windows-of-app "kitty" :k)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)
+                                 :pinned (floats-in-box k)))
+             (pinned (pinned-context wm))
+             (home (current-context wm))
+             (seat (current-seat wm)))
+        (register-also wm a b)
+        (place-in-context wm seat (list b) pinned)
+        (is (eq pinned (context-by-id wm (orrery.wm::context-id pinned)))
+            "the socket cannot resolve (:id <pinned id>) to the pinned context")
+        (flet ((runs (command &rest arguments)
+                 (finishes (warnings-from
+                            (lambda () (apply #'run-command wm command arguments))))))
+          (runs #'switch-context pinned)
+          (runs #'rename-context "renamed" pinned)
+          (runs #'close-context pinned)
+          (runs #'attach-window a pinned)
+          (runs #'move-window a pinned home)
+          (runs #'move-window b home pinned)
+          (runs #'focus-window k)
+          (finishes (warnings-from (lambda () (raise-or-run-spawns wm "kitty"))))
+          (runs #'detach-window k pinned))))))

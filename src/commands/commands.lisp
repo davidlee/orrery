@@ -698,22 +698,46 @@ Any other parsed value (a position, a name) passes through unchanged."
   "The context of the current WM that DESIGNATOR names, or NIL after a refusal."
   (or (find-context *wm* designator) (unresolved-context designator)))
 
+(defun resolve-sequence-context (designator)
+  "The context of the current WM that DESIGNATOR names, when it is in the sequence,
+else NIL after a refusal: the commands that step through or reorder the sequence
+take none outside it, and say so rather than reach the WM's error."
+  (let ((context (resolve-context designator)))
+    (cond ((null context) nil)
+          ((sequence-context-p *wm* context) context)
+          (t
+           (refuse "orrery: a context outside the sequence cannot be stepped to; nothing changed.")
+           nil))))
+
+(defmacro with-resolved-contexts ((resolver &rest bindings) &body body)
+  "Run BODY with each VARIABLE of BINDINGS bound to the context RESOLVER makes of
+its DESIGNATOR: each binding is (VARIABLE DESIGNATOR), and they are resolved in
+order, so every one that names no context refuses. Do nothing when any of them
+names none."
+  `(let* ,(loop for (variable designator) in bindings
+                collect `(,variable (,resolver ,designator)))
+     (when (and ,@(loop for (variable) in bindings collect variable))
+       ,@body)))
+
 (defmacro with-contexts (bindings &body body)
   "Run BODY with each VARIABLE of BINDINGS bound to the context its DESIGNATOR
-names: each binding is (VARIABLE DESIGNATOR), and the designators are resolved
-in order, so every one that names no context refuses. Do nothing when any of
-them names none."
-  `(let* ,(loop for (variable designator) in bindings
-                collect `(,variable (resolve-context ,designator)))
-     (when (and ,@(mapcar #'first bindings))
-       ,@body)))
+names (see WITH-RESOLVED-CONTEXTS)."
+  `(with-resolved-contexts (resolve-context ,@bindings) ,@body))
+
+(defmacro with-sequence-contexts (bindings &body body)
+  "Run BODY with each VARIABLE of BINDINGS bound to the sequence context its
+DESIGNATOR names, refusing one outside the sequence (see WITH-RESOLVED-CONTEXTS)."
+  `(with-resolved-contexts (resolve-sequence-context ,@bindings) ,@body))
 
 (defcommand switch-context ((designator context))
   "Switch to the context DESIGNATOR names. A string no context has names the
-trailing context, then switches to it: so a new name makes a new context. Any
-other designator that names no context warns, and nothing changes."
+trailing context, then switches to it: so a new name makes a new context. A
+context outside the sequence, or any other designator that names no context,
+warns, and nothing changes."
   (let ((context (find-context *wm* designator)))
-    (cond (context (switch-to-context *wm* context))
+    (cond (context
+           (when (resolve-sequence-context context)
+             (switch-to-context *wm* context)))
           ((not (stringp designator)) (unresolved-context designator))
           (t
            ;; NAME-CONTEXT refuses the name, an empty string.
@@ -725,14 +749,16 @@ other designator that names no context warns, and nothing changes."
 (defcommand rename-context ((name string)
                             &optional (context context (current-context)))
   "Name the context CONTEXT NAME, a non-empty string; by default the current
-one. A name another context has is refused with a warning."
-  (with-contexts ((target context))
+one. A name another context has, and a context outside the sequence, are
+refused with a warning."
+  (with-sequence-contexts ((target context))
     (name-context *wm* target name)))
 
 (defcommand close-context (&optional (context context (current-context)))
   "Remove the context CONTEXT, orphaning the windows only it holds; by default
-the current one. No window is closed."
-  (with-contexts ((target context))
+the current one. A context outside the sequence is refused. No window is
+closed."
+  (with-sequence-contexts ((target context))
     (remove-context *wm* target)))
 
 (defcommand attach-window (&optional (window window (focused-window))
@@ -763,12 +789,19 @@ MOVE-TO-CONTEXT did."
 
 (defcommand focus-window ((window window))
   "Focus WINDOW: in the current context when it holds WINDOW, else in the most
-recently used context that does, which becomes current (DEC-179). A window in
-no context is refused. Discards a pending switch, as a click does."
-  (let ((context (first (window-contexts *wm* window))))
-    (if context
-        (focus-in-context window context)
-        (refuse "orrery: window ~A is in no context." (window-id window)))))
+recently used context of the sequence that does, which becomes current
+(DEC-179). A window in no context is refused, and so is one only a context
+outside the sequence holds: entering the pinned context would put it in the
+sequence (interim until PHASE-10). Discards a pending switch, as a click does."
+  (let* ((holding (window-contexts *wm* window))
+         (context (find-if (lambda (context) (sequence-context-p *wm* context))
+                           holding)))
+    (cond (context (focus-in-context window context))
+          (holding
+           (refuse "orrery: window ~A is only in the pinned context; nothing changed."
+                   (window-id window)))
+          (t
+           (refuse "orrery: window ~A is in no context." (window-id window))))))
 
 (defun focus-in-context (window context)
   "Make CONTEXT current and focus WINDOW, which it holds, there. Without a seat
@@ -884,7 +917,7 @@ The trailing context stays last: it neither moves nor is passed."
     (swap-contexts *wm* (current-context) context)))
 
 (defcommand last-context ()
-  "Switch to the first visited context after the current one in the WM's list,
+  "Switch to the first visited context after the current one in the sequence,
 if there is one: back to where the user was."
   (when-let ((context (last-visited-context *wm*)))
     (switch-context context)))

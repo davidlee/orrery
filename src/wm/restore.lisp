@@ -52,13 +52,15 @@ names one would fail in every arrange."
                       (not (special-operator-p symbol)))
              symbol)))))
 
-(defstruct (built-restore (:constructor make-built-restore (contexts matched focus)))
+(defstruct (built-restore (:constructor make-built-restore (contexts matched focus pinned)))
   "What BUILD-RESTORE made, for INSTALL-RESTORE to write: the CONTEXTS to
 install in saved order, the MATCHED windows as ((window . window-facts) ...) in
-saved order, and the FOCUS as occurrences, most recent first."
+saved order, the FOCUS as occurrences, most recent first, and the PINNED
+context, outside the sequence."
   (contexts nil :read-only t)
   (matched nil :read-only t)
-  (focus nil :read-only t))
+  (focus nil :read-only t)
+  (pinned nil :read-only t))
 
 (defun restore-index (wm)
   "A table from the identifier river gave each of WM's windows to the window:
@@ -124,10 +126,11 @@ hold is dropped."
 
 (defun build-restore (wm saved)
   "Build what SAVED, a saved state, asks of WM, as a built-restore: its contexts
-and their cells, the windows it matched by identifier, and its focus as
-occurrences. Never NIL: it signals instead, and writes nothing but the minter,
-so a build that fails installs nothing. Says as it builds which rules fell back,
-and once how many saved windows did not come back."
+and their cells, the windows it matched by identifier, its focus as occurrences,
+and a fresh, empty pinned context from WM's minter, after the saved contexts (the
+saved state has none this phase). Never NIL: it signals instead, and writes
+nothing but the minter, so a build that fails installs nothing. Says as it builds
+which rules fell back, and once how many saved windows did not come back."
   (let* ((index (restore-index wm))
          (resolve-window (lambda (identifier) (gethash identifier index)))
          (facts (saved-state-windows saved))
@@ -137,7 +140,8 @@ and once how many saved windows did not come back."
                           collect (build-saved-context wm saved-context
                                                        resolve-window))))
       (make-built-restore contexts matched
-                          (built-focus saved contexts resolve-window)))))
+                          (built-focus saved contexts resolve-window)
+                          (make-overlay-context wm :pinned)))))
 
 (defun install-restore (wm built)
   "Write BUILT, a built-restore, into WM, in the design's steps 5 to 10 (design
@@ -158,8 +162,10 @@ the rest of the process."
                    (window-maximize-requested-p window)
                    (window-facts-maximize-requested-p facts)))
     ;; 6. the built contexts replace the constructed ones, which hold nothing:
-    ;; nothing has been adopted.
-    (setf (wm-contexts wm) (built-restore-contexts built))
+    ;; nothing has been adopted. The saved state has no overlays yet, so the
+    ;; pinned context is a fresh, empty one.
+    (setf (wm-contexts wm) (built-restore-contexts built)
+          (wm-overlays wm) (list (built-restore-pinned built)))
     ;; 7. the primary seat's history is the mapped focus; with no live seat the
     ;; mapped focus is discarded. Every live seat's sent focus then names no
     ;; window and is not NIL, so SEND-FOCUS states the restored focus, or

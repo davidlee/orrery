@@ -111,8 +111,8 @@ compiler does not warn about the missing argument at this call."
          (wm (wm-with-minter minter)))
     (is (eq minter (wm-minter wm)))
     (is-ids '(2) (cell-tree (presented-cell wm)))
-    (is (= 3 (funcall minter))
-        "construction took exactly two ids from the WM's minter: the context's, then its cell's root")))
+    (is (= 5 (funcall minter))
+        "construction took exactly four ids from the WM's minter: the context's, then its cell's root, then the pinned context's and its cell's root")))
 
 (test a-window-id-and-a-container-id-from-one-wm-never-collide
   (let* ((wm (wm-with-minter (counting-minter)))
@@ -121,8 +121,10 @@ compiler does not warn about the missing argument at this call."
                (lambda (tree)
                  (declare (ignore tree))
                  (tree-of '(master-stack () a (share-v () b c)))))
-    (is (= 3 (window-id window)))
-    (is-ids '(4 a (5 b c)) (cell-tree (presented-cell wm)))))
+    ;; construction draws 4 ids (the context, its cell's root, the pinned context,
+    ;; its cell's root), so the window takes the 5th.
+    (is (= 5 (window-id window)))
+    (is-ids '(6 a (7 b c)) (cell-tree (presented-cell wm)))))
 
 (test announce-window-gives-each-window-a-distinct-id-and-adds-it-last
   (let* ((wm (wm-with-minter (counting-minter)))
@@ -133,10 +135,11 @@ compiler does not warn about the missing argument at this call."
     (is (eq :p2 (window-proxy second-window)))))
 
 (test an-id-issued-to-a-closed-window-is-not-issued-to-a-container
-  ;; The context takes w and its cell's root x. The generator offers y again
-  ;; after the window that holds it has gone; a minter that forgot issued ids
-  ;; would give that y to the new container.
-  (let* ((wm (wm-with-minter (make-minter :generate (scripted-generator '("w" "x" "y" "y" "z")))))
+  ;; The context takes w and its cell's root x, the pinned context p and its
+  ;; cell's root q. The generator offers y again after the window that holds it
+  ;; has gone; a minter that forgot issued ids would give that y to the new
+  ;; container.
+  (let* ((wm (wm-with-minter (make-minter :generate (scripted-generator '("w" "x" "p" "q" "y" "y" "z")))))
          (window (announce-window wm nil nil)))
     (is (equal "y" (window-id window)))
     (setf (wm-windows wm) '())

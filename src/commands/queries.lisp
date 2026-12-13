@@ -32,16 +32,18 @@ in its cell: the tree's, then the floats."
 (defun window-item (window)
   "WINDOW as a plist for a window query: its id, app id and raw title, whether
 the current seat focuses it, the ids of the contexts holding it, in sequence
-order, and its attributes."
+order and then the overlays', and its attributes."
   (list :id (window-id window)
         :app-id (window-app-id window)
         :title (window-title window)
         :focused (eq window (focused-window))
+        ;; sequence order, then the overlays': a pinned window lists the pinned
+        ;; context after the sequence contexts that hold it.
         :contexts (mapcar #'context-id
                           (let ((holding (window-contexts *wm* window)))
-                            (remove-if-not (lambda (context)
-                                             (member context holding))
-                                           (context-sequence *wm*))))
+                            (remove-if-not
+                             (lambda (context) (member context holding :test #'eq))
+                             (append (context-sequence *wm*) (wm-overlays *wm*)))))
         :attributes (window-attributes window)))
 
 (defmacro define-window-query (name doc windows)

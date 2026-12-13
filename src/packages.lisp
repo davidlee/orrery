@@ -276,11 +276,13 @@ mailbox and gate locks."))
    #:cell-windows #:cell-floating #:cell-holds-window-p #:floating-input
    #:floating-box #:edit-floating
    #:float-window #:unfloat-window #:add-floating #:edit-marks
-   ;; contexts: the WM's most recently used list, its sequence, and its names
+   ;; contexts: the WM's most recently used list, its sequence, its overlays,
+   ;; and its names
    #:context #:context-id #:context-name #:context-cell #:context-policy
-   #:context-new-window-policy #:context-blank-p
+   #:context-new-window-policy #:context-blank-p #:context-role
    #:current-context #:context-sequence #:trailing-context #:context-cells
-   #:find-context #:context-by-id
+   #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
+   #:check-sequence-member #:sequence-context-p
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context
    #:detach-from-context #:move-to-context #:move-items-to-context
@@ -529,7 +531,7 @@ mailbox and gate locks."))
    ;; read-only WM state, for the REPL and tests
    #:wm-windows #:wm-area #:window-width #:window-height
    ;; contexts
-   #:current-context #:find-context #:context-new-window-policy
+   #:current-context #:find-context #:context-new-window-policy #:pinned-context
    .
    ;; every name the commands layer exports: a command is defined, exported
    ;; from its layer, and so is in the facade
@@ -599,4 +601,8 @@ struct rule-traits, so a running image cannot be reloaded across it.
 
 Start a fresh Lisp image once more after SL-019 lands: it changes the stored
 shape of a container's params and adds a slot to the struct rule-traits, so a
-running image's trees do not match and it cannot be reloaded across it."))
+running image's trees do not match and it cannot be reloaded across it.
+
+Start a fresh Lisp image once more after SL-029 lands: it adds a slot to the
+struct context and to the class wm, so a running image cannot be reloaded across
+it."))
