@@ -106,3 +106,26 @@ Left open by that decision, in the order worth doing them:
   unnecessary for this feature. Worth stating so the two are not conflated.
 - Whether the same pipeline should be reachable from a terminal — it is, for
   free, which makes the palette also the discoverability tool for scripting.
+
+## MRU order (2026-12-13)
+
+From the user, while reviewing IMP-139: the palette should list commands most
+recently used first. The state can live in noctalia alone: no orrery change is
+needed. IMP-139's picker plugin (`~/.config/orrery/noctalia/picker/pick.luau`)
+already keeps per-kind state in its plugin data directory (`orders.json`, the
+order Tab chose). A `command` kind could do the same:
+
+- On each pick, the plugin moves the command's name to the front of a list in
+  `pluginDataDir()`, e.g. `recent-commands.json`, capped at some length.
+- When the source loads, the plugin gives each item a `recency` from that list
+  (unused commands come after the used ones, in source order). The existing
+  order machinery then sorts by it: a kind's `orders` entry sorts by a numeric
+  field. MRU and alphabetical could be two orders, cycled with Tab, as the
+  context picker does.
+- An empty query starts on row 1. Unlike contexts, the current command isn't a
+  row, so there is no "previous" to skip to.
+
+Inference: the recency field ought to be computed in the plugin, unlike
+contexts' `recency`, which is a config query reaching orrery internals. Only
+the picker sees the picks. orrery sees only the command that runs, and cannot
+tell a pick from a key binding.
