@@ -1,0 +1,292 @@
+# SL-031 orchestration sketch
+
+A working note for whoever drives this slice to audit. **Not a contract.**
+Change it when the run teaches you something. Durable lessons belong in
+`notes.md`, not here.
+
+Written 2026-12-13. State at that point: design locked (run revision 49); plan
+reviewed (RV-140 and RV-141 both concluded, all findings verified); phase
+sheets materialised with only their objectives; slice status `ready`, 0/6
+phases done.
+
+| | |
+|---|---|
+| plan | `plan.toml` (6 phases, run in id order) · `plan.md` (rationale, interim states, the plan-time SL-029 re-check) |
+| design | `design.md` (locked; the authority for every criterion) |
+| binding rows | `commitment-ledger.toml` (154 commitments, 44 proofs, 2 variances) |
+| runtime | `phases/phase-NN.{md,toml}` (scratch, regenerable) |
+| harvest | `notes.md` (durable findings; `## Implementation run` and `## Autonomy log` go here) |
+
+## Shape: super-orchestrator, five charters
+
+```
+seat (Opus, /super-orchestrator)          hand-backs only; rebases; escalations; morning report
+  └── sub-orchestrator (Opus)             1–2 phases; phase sheets, gates, commits, doctrine
+        ├── pi `implement` (deepseek-flash)    default: tests, code, repairs
+        ├── pi `judgement`/`review`            first-pass review, criterion oracle, checkpoint threads
+        ├── Sonnet capsule-worker              exact-fixture red tests (below); a pi task failed twice
+        └── Opus capsule-worker                PHASE-05 oracle-independence review; a failure two attempts missed
+  Codex                                     none mid-run: this session's Codex account is out of quota.
+                                            The user runs Codex in another terminal; see § Checkpoint.
+```
+
+| charter | phases | weight | why grouped / split |
+|---|---|---|---|
+| A | PHASE-01, PHASE-02 | heavy | 01 is additive and small (`tree.lisp` primitives); 02 needs them at once. 02 is the riskiest representation change: slot, invariant, stamping pair, the one `commands.lisp` argument, ISS-037 |
+| B | PHASE-03 | medium-heavy | removes the level arithmetic; `item-after-edit`, `kept-run`, unwrap. **Checkpoint review after.** |
+| C | PHASE-04 | heavy | `tree-gather` token, then every consumer (`edit-run`, `release-run`, `group-selection`) as one unit |
+| D | PHASE-05 | heavy | the generated property, structural oracle, rekey controls, branch counts |
+| E | PHASE-06 | medium | re-check against the landed SL-029 code, eql sweep, boundary diff, lint/unit/integration/perturb |
+
+Serial throughout: each phase consumes the one before it (plan.md § Sequencing).
+If a charter's sub-orchestrator nears its context budget after its first
+phase, it hands back early and the seat charters the rest.
+
+## Machinery (confirmed 2026-12-13; re-confirm at preflight)
+
+- **Workspace.** jj workspace `sl-031` at `.worktrees/sl-031`. Base: a merge
+  of SL-029's tip `ed372442` (14/14 phases, halted before audit) and main at
+  the SL-031 design lock `2bc2b573`. The plan stack sits on that merge. Read
+  `mem.pattern.jj.slice-in-own-workspace` and `mem.pattern.jj.gate-in-workspace`
+  (`doctrine memory show <key>`). `.envrc` is already copied in and allowed;
+  check `direnv exec . env | grep CL_SOURCE` names the workspace.
+- **Ignored state lives only here.** `.doctrine/state/slice/031` (design run,
+  phase status) and `.doctrine/slice/031/{phases,research}` were copied or
+  made in the workspace. Run every doctrine verb from the workspace with
+  `-p .`. `record-delta 31 PHASE-NN --commit <sha> --force` after the
+  `completed` flip (shas change on each rebase).
+- **Id allocation is per tree.** Before `review new` / `backlog new` /
+  `knowledge` here, compare with `ls /home/david/dev/orrery/.doctrine/<kind>`
+  and the SL-029 workspace's. Skip a taken number by making the empty
+  directory first (memory gives the recipe).
+- **Host gate** (authoritative): `nix develop -c just gate` from the
+  workspace root. Baseline on the rebased base: see § Run log. Also
+  `nix develop -c just integration` and `just perturb` (PHASE-06; earlier
+  where a phase's criteria say so). Never run a host gate and a pi compile at
+  once in this tree (shared `~/.cache/common-lisp`).
+- **pi.** `cwd` = `/home/david/dev/orrery/.worktrees/sl-031` on every call.
+  Re-probe the `read` and `write` forms there once at preflight (just, sbcl;
+  the jail lacks `jj` and `nix`, so pi lints with `scripts/lint.lisp`). A pi
+  green is a hint, never evidence. pi is blind and cannot see `~/.config`;
+  nothing in this slice needs either.
+- **VCS.** jj. Commit by explicit path (`jj commit -m … <paths>`), never bare.
+  Source per phase, then `.doctrine` separately with a useful message. Never
+  `git stash`/`git checkout`.
+- **Background tasks / spawn depth**: check at preflight
+  (`CLAUDE_CODE_DISABLE_BACKGROUND_TASKS`, `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH`
+  were unset at sketch time: spawns run in the background; depth allows
+  capsule-workers).
+
+### Following SL-029
+
+SL-029 is in audit and reconcile, in `.worktrees/sl-029`. Its repairs may
+touch shared files: `src/commands/commands.lisp`, `src/model/tree.lisp`,
+`t/properties.lisp`, `t/fixtures/wm.lisp`, `src/packages.lisp`.
+
+- **Between charters only**, the seat checks `jj log -r 'sl-029@-'` and SL-029's
+  `::sl-029@ ~ ::<current base>`. If it holds new commits, rebase the merge
+  onto them: `jj rebase -s <merge commit> -d <new sl-029 tip> -d 2bc2b573`.
+  Use the merge's *current* commit id (`jj log -r 'parents(roots(2bc2b573..@ ~ ::sl-029@))'`
+  or read it from `jj log`); an obsolete id rebases a stale copy and leaves the
+  change divergent (happened at sketch time; repaired by abandoning the copy).
+  Re-gate after every rebase.
+- Expected conflicts: list unions (exports, asd components, fixtures). Semantic
+  seams to check by hand: `edit-through-seat-selection` (PHASE-02's argument),
+  `selection-in-tree` callers, anything that builds a `seat-selection`, and
+  `tier-chrome`/`outlined-items` (PHASE-06/EN-2's dispositions).
+- When SL-029 lands on main, rebase the line onto main instead (one parent).
+- **Landing is the user's.** Do not move `main`, and do not run `just promote`.
+
+## Model use
+
+Per `MODELS.md`: Claude limits are the binding constraint, Codex is scarce,
+deepseek is cheap.
+
+| who | does | does not |
+|---|---|---|
+| pi `implement` | red tests, code, repairs, mechanical test rewrites (PHASE-02/EX-8, PHASE-03/EX-10) | judge its own diff; touch `.doctrine/**` |
+| pi `judgement`/`review` | per-phase oracle (every EX/VT/VA, pass/fail with the command run); first-pass review; checkpoint threads | raise ledger findings (the sub-orchestrator does) |
+| Sonnet `capsule-worker` | red tests whose criteria give exact trees and exact outcomes: PHASE-02/EX-12–EX-14, PHASE-04/EX-6–EX-7, PHASE-05/EX-6 and the rekey controls (VA-1). A pi task that failed twice. | design choices |
+| Opus `capsule-worker` | PHASE-05 review: the oracle never calls the code under test, and survival derives from input structure, not output ids (VA-1, VA-2; RV-136 F-7, RV-141 F-3). A failure two attempts missed. | routine work |
+
+Each Sonnet/Opus spawn states its reason in the hand-back.
+
+## Per-phase loop (inside a charter)
+
+1. **Phase sheet**: `/phase-plan`. Tasks; a reading list given as **design
+   line spans**; the ledger rows for this phase
+   (`grep -n 'PHASE-NN/' commitment-ledger.toml`); STOP conditions.
+2. **Flip** `in_progress`.
+3. **Red**: tests first; the sub-orchestrator sees each fail *for the stated
+   reason* (a type error, a lost outline, the wrong anchor), and records it
+   where a VA asks (PHASE-02/VA-4, PHASE-03/VA-2, PHASE-04/VA-2). Tests the
+   plan names as green guards (PHASE-04/EX-7 empty-member cases) are shown
+   green before the change, not red.
+4. **Green**: pi implements from pasted spans, named files and test names.
+5. **Gate**: the sub-orchestrator runs `nix develop -c just gate` itself.
+6. **Verify**: one pi oracle over every criterion; then
+   `doctrine slice verify-vt 31 -p .`.
+7. **Review**: one pi `review` of the diff against the design span: *is this
+   the rule the design states, and is any test green for the wrong reason?*
+   Findings go on a fresh RV ledger.
+8. **Repair** with a fresh pi worker; gate again; flip `completed`;
+   `record-delta`; notes and autonomy log; commit source, then `.doctrine`.
+
+**Negative controls** wherever a phase adds a guard: break it, watch the
+named test fail, restore it byte for byte. At minimum:
+- PHASE-01: `same-item-p` with `eql` replaced by `eq`;
+- PHASE-02: `selection-in-tree` returning a rebound selection for a stale one;
+- PHASE-03: `item-after-edit` without the identity step (falling straight to
+  the replacement);
+- PHASE-04: `release-run` without the `tree-rename` to nil;
+- PHASE-05: the plan's two rekey mutants (VA-1), with the no-token assertion
+  disabled.
+
+## Checkpoint review (one, after charter B)
+
+After PHASE-03, both container-edit primitives exist (`item-after-edit`,
+`kept-run`), and PHASE-04 and PHASE-05 consume them. This is the cheapest
+point to fix their API, and to tell later briefs what to reuse.
+
+- **Default (unattended)**: three pi `judgement` threads, cwd = the workspace,
+  over `jj diff -r <base merge>..@`:
+  1. conformance: DEC-274..277 and the design spans against the code;
+  2. repetition and cohesion: identity comparisons that bypass `same-item-p` or
+     `item-in-tree`, a second lineage walk, level arithmetic left behind;
+  3. test quality: green for the wrong reason, fixtures not reused (STD-003).
+  The charter-C sub-orchestrator synthesises the threads, verifies each claim,
+  and records the findings on an RV ledger before starting PHASE-04.
+- **Codex (only if the user offers)**: the seat sends a push notification with
+  a ready-to-paste Codex brief (same three threads, Codex synthesising, to
+  record on a ledger), and continues with the pi checkpoint. Do not wait for
+  it. If Codex findings arrive later, the next charter disposes them first.
+
+Disposition of the checkpoint findings:
+- correctness defects: repair before PHASE-04;
+- an in-slice refactor that keeps design-named symbols: the next charter's
+  first commit;
+- a rename or reshape of a design-named symbol, or a change outside the
+  slice's files: deferred to the audit review (Autonomy log);
+- forward notes go into PHASE-04/05 sheets as reuse instructions.
+
+## Phases: what each needs and how it goes wrong
+
+### A1 · PHASE-01 — identity primitives (`src/model/tree.lisp`)
+
+Additive. `same-item-p`, `item-in-tree` (exported), `tree-rename`,
+`tree-group &key id` with a second value; `:test #'eq` at the former
+`tree.lisp` :157 :223 :469 :472 :611 (cite by symbol: lines drifted).
+
+| risk | catch |
+|---|---|
+| `tree-group`'s first value changes and breaks its callers | EX: callers unchanged; full gate |
+| an `eq` site missed or one changed that compares ids | VA-1's grep; the sites listed in notes § Harvest |
+| `item-in-tree` matches by id across kinds (a window vs a container) | VT cases with a window and a container sharing nothing but shape |
+
+### A2 · PHASE-02 — the anchor item and the stamping pair
+
+The slice's representation change. Read the DEC-275/DEC-276 sections and
+`design.md` § Code impact for `selection.lisp`.
+
+| risk | catch |
+|---|---|
+| a construction stores an item off the focus's lineage | EX-2 invariant; EX-14 (focus removed by the edit gives nil, RV-141 F-1) |
+| `selection-in-tree` still rebinds a stale or unfitting selection | EX-10, EX-12 (red first, VA-4); negative control |
+| the interim conversion leaks beyond `selection-after-edit`/`-after-unwrap` | EX-6; VA-2 reads `jj diff t/` against EX-8/12/13/14 |
+| `selection-level`'s exported contract drifts | EX-4, VT-1 |
+| the `commands.lisp` call site edited beyond the one argument | EN-2, EX-11, VT-5; diff of `src/commands/` is one line |
+| a test rewritten beyond EX-8's list | VA-2 |
+
+ISS-037 (a no-op edit revives a void selection) is fixed here: EX-13.
+
+### B · PHASE-03 — container edits keep the item or its replacement
+
+`item-after-edit`, `kept-run`, `unwrap-containers`/`unwrap-selection`; the
+old arithmetic deleted. **EN-2: the phase sheet lists the tests that move to
+the `stamped` fixture or `container-with-rule` before any code changes.**
+
+| risk | catch |
+|---|---|
+| a test "fixed" by switching its fixture when the behaviour changed | EN-2's list is fixed before code; anything outside it is an interrupt |
+| identity found off the focus's lineage | EX-1; EX-6's off-lineage case |
+| `:absent` rollback returns a partly unwrapped tree | EX-4/EX-8; tree and selection `eq` to the inputs |
+| VA-2's "already passes by construction" used to skip red | the phase notes name each, with why; the sub-orchestrator checks each |
+
+### C · PHASE-04 — movement keeps the item or nothing; fresh containers named by their maker
+
+`tree-gather` returns a token; `edit-run`, `release-run` (rename to nil after
+UNGROUP), `group-selection` (`tree-group`'s second value). One unit.
+EN-2: `t/span-commands.lisp` is a design-target selector (RV-141 F-6).
+
+| risk | catch |
+|---|---|
+| the gather token leaks into a stored tree | PHASE-05/EX-7 later; here, a test that the released tree holds no token |
+| the rebuilt-anchor move still signals the old `TYPE-ERROR` | EX-6's fixture, red first (VA-2, RV-141 F-2) |
+| the empty-member guards change behaviour | EX-7: green before and after |
+| a retained run wrapper gets a token, not a WM-minted id | EX-8/VT-3 in `t/span-commands.lisp` |
+
+### D · PHASE-05 — the selection-contract property
+
+`random-edit` gains unwrap; a structural oracle; rekey witnesses; branch
+counts (EX-5) including a retained-container run move. **Opus review of the
+oracle** (above) before the phase closes.
+
+| risk | catch |
+|---|---|
+| the oracle calls the code under test, or reads output ids | VA-2, by reading; Opus review |
+| rekey controls pass on the no-token check alone | VA-1: no-token assertion disabled for the control; each must fail the survival assertion |
+| branches the generator never reaches | EX-5 counts; EX-6 names the two unreachable ones as named tests |
+| the property's inputs relaxed until it passes | interrupt (weakening a negative control) |
+
+### E · PHASE-06 — the landed SL-029 code; closing gates
+
+EN-1 already holds on this base (SL-029's PHASE-07 and the RV-137 F-1
+correction landed at `c55057fa`, an ancestor). EN-2's four dispositions were
+first recorded at plan time against `caa2fae8`. **Re-record them against the
+base at the time** (after the last rebase), noting any change.
+
+| risk | catch |
+|---|---|
+| SL-029's audit repairs changed a disposition | EN-2 re-read on the final base |
+| the slice boundary grew (other callers of `edit-through-seat-selection`, readers of private slots) | EX-7; VA-4 reads `jj diff -r <base merge>..@ --stat` and the named sites |
+| perturbation fails on a selection fixture shared with SL-029 | `just perturb` (POL-002); SL-029's PHASE-09 hit a name collision across suites |
+
+## Autonomy envelope (beyond `/super-orchestrator`'s defaults)
+
+- **Decide, log, continue**: phase sheet content; a VT's path or keywords; test
+  helpers in `t/fixtures/`; a symbol or line slip in the design; the order of
+  tasks within a phase.
+- **Defer**: anything outside the slice's files → `doctrine backlog new`.
+  Governance edits owed at reconcile (design § Code impact and governance) are
+  not done here.
+- **Interrupt**:
+  - any change to selection lifetime (the slice title says it is unchanged:
+    DEC-083 voiding on focus change stays);
+  - a change to `seat-selection` beyond the slots EX-1 names;
+  - an edit in `src/commands/commands.lisp` beyond PHASE-02/EX-11's argument;
+  - a test rewrite outside the classes the plan allows;
+  - weakening the property's oracle, its inputs, or a negative control;
+  - a rebase conflict at a semantic seam the seat cannot settle by reading both sides;
+  - a phase failing after two charters.
+
+## Hand to `/audit` with
+
+All six phases `completed`. Lint, unit, integration and perturb green on the
+final tree. Also:
+- the checkpoint RV, and any Codex findings;
+- PHASE-06's dispositions as re-recorded;
+- the autonomy log;
+- every existing test rewritten, listed by phase;
+- the refactors deferred to the audit's slice-wide review;
+- the workspace line's tip, for the user to land after SL-029.
+
+## Run log
+
+One line per phase: commit, gate, oracle, review, repairs.
+
+- Baseline (2026-12-13, base merge on SL-029 `ed372442`): `nix develop -c just gate` green, 14494/14494 checks, lint 0 warnings. Integration and perturb not yet run on this base (preflight).
+
+## Open (for the user)
+
+- Codex checkpoint: pi-only by default (above). Say if you want the seat to
+  wait for a Codex pass at the checkpoint instead.

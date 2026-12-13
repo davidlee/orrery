@@ -102,7 +102,7 @@ argument in `src/commands/commands.lisp`. Rebase after each SL-029 run.
   design run's state was copied into the workspace's `.doctrine/state` so that
   `doctrine design show` works here. Follow SL-029 incrementally: rebase onto
   its latest commit after each of its orchestrator runs, then re-run the gate
-  (memory `mem.pattern.jj.slice-in-own-workspace`).
+  (memory `mem.pattern.jj.slice-in-own-workspace`). Rebased 2026-12-13 onto `caa2fae8` (PHASE-10), then onto `ed372442` (SL-029 14/14 phases, before its audit); gate green on each. PHASE-06/EN-1 holds on that base.
 - **Design references re-checked** against this base on 2026-12-13: nothing
   is missing and no new name already exists. Line numbers have drifted where
   SL-029 added code: `tree.lisp` about +9 after `:265`, `commands.lisp` +13
