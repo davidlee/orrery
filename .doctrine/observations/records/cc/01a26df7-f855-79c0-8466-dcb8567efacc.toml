@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a26df7-f855-79c0-8466-dcb8567efacc"
+recorded_at = "2026-12-13T05:54:57.23777834Z"
+kind = "friction"
+summary = "pi implement runs on phase-sized briefs hit the 60-request ceiling"
+detail = "SL-029 PHASE-04: red tests, green and repair runs each stopped at 61 requests and needed a continuation; one read oracle stopped unanswered. Splitting a phase brief into pure and WM halves, or asking for an answer by request ~45, would avoid it."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
