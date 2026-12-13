@@ -320,8 +320,8 @@ palette (IDE-022).
 
 **What remains here:**
 
-- "Detach selection: an indirect helper": its meaning is unclear.
-  `detach-window` already detaches the selected run by default. Ask the user.
+- ~~"Detach selection: an indirect helper"~~: done as Delete in the tree
+  picker (below).
 - Gaps from the prototype: the badge column doesn't line up; the request JSON
   is built with `format`/`~S` (promote to orrery's JSON writer); context
   `recency` is a config query (promote to a field on `contexts`);
@@ -330,3 +330,42 @@ palette (IDE-022).
   promote it (the plugin, `panel-picker`, the queries it needs) with tests
   and governance. Either way, the gaps above become items of their own or
   are dropped.
+
+### Orphans view, orphan look, Delete detaches (2026-12-13)
+
+At the user's direction:
+
+- **Tab in the attach picker toggles "Orphans only".** A kind's `orders` are
+  now `views`: a view sorts by `field`, keeps only what `keep` accepts, or
+  both. The window kind has "All windows" and "Orphans only" (`keep =
+  orphan`, a window with no contexts). The context kind's two sort orders
+  are views too. Tab, the header label and the saved choice work as before.
+  The choice is now saved in `views.json` (was `orders.json`). The user's
+  saved context order (`recent`) was carried over by hand, and `orders.json`
+  removed.
+- **Orphans look slightly different:** the icon at 50% opacity and the
+  `orphan` badge in `tertiary`. A row can now set `muted` and `badgeColor`.
+- **Delete detaches.** The user didn't know what "detach selection: an
+  indirect helper" meant either, and read it as "search for and detach". A
+  request may carry `delete` (argv). Delete runs it with `@id` appended, then
+  fetches the source again with the panel still open. The view, the
+  collapsed containers and the list height are kept. The tree kind lets
+  Delete act on windows only. The config's `pick-tree-panel` passes
+  `("orrery" "detach-window")`, so the window leaves the current context;
+  one left in no context becomes an orphan, and orrery warns.
+  `panel-picker` takes `delete` as an optional fifth argument.
+- `capture_keys` gains `delete`, so Delete no longer deletes forward in the
+  search box. Backspace still works.
+
+**Verified:**
+
+- The window kind (45 windows, 2 orphans): Tab showed "Orphans only · Tab"
+  and 2 of 45, and the panel kept its height. In "All windows" the orphan
+  row's icon is dimmed and its badge is in the accent colour.
+- The tree, on the snapshot, with an action that only records ids: Delete on
+  the focused window recorded its `@id` and the panel stayed open. Delete on
+  a container recorded nothing.
+- `panel-picker` output is valid JSON with and without `delete` (SBCL, `jq`).
+- `luau-analyze` is clean apart from noctalia's globals.
+- Not yet run against orrery: `detach-window` from the panel. It goes live
+  once the config is evaluated.
