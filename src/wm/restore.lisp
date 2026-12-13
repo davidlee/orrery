@@ -89,9 +89,10 @@ when every one did. Below protocol 4 this is the restore's one report."
 
 (defun build-saved-context (wm saved-context resolve-window)
   "The new context SAVED-CONTEXT describes: a new cell of WM's minter holding
-its saved tree and floating list, and its saved id, ordinal, name, policy and
-visited-p. The tree is normalised only when its rebuild dropped a window or a
-rule fell back, and each of the rebuild's notes is reported."
+its saved tree and floating list, and its saved id, role, ordinal (none outside
+the sequence), name, policy and visited-p. The tree is normalised only when its
+rebuild dropped a window or a rule fell back, and each of the rebuild's notes is
+reported."
   (multiple-value-bind (tree notes changed-p)
       (tree-from-saved (saved-context-tree saved-context)
                        #'resolve-rule resolve-window)
@@ -102,9 +103,12 @@ rule fell back, and each of the rebuild's notes is reported."
                            :floating (floating-from-saved
                                       (saved-context-floating saved-context)
                                       resolve-window))))
-      (let ((context (make-context (saved-context-id saved-context)
-                                   (saved-context-ordinal saved-context)
-                                   cell)))
+      (let* ((role (saved-context-role saved-context))
+             (context (make-context (saved-context-id saved-context)
+                                    ;; an overlay has no place in the sequence
+                                    (and (eq role :sequence)
+                                         (saved-context-ordinal saved-context))
+                                    cell role)))
         (setf (context-name context) (saved-context-name saved-context)
               (context-new-window-policy context)
               (saved-context-policy saved-context)
@@ -113,10 +117,10 @@ rule fell back, and each of the rebuild's notes is reported."
         context))))
 
 (defun built-focus (saved contexts resolve-window)
-  "SAVED's focus, ((context-id . identifier) ...), as occurrences in the
-contexts CONTEXTS, in saved order. An entry naming a context that was not
-built, a window that did not match, or a window that context's cell does not
-hold is dropped."
+  "SAVED's focus, ((context-id . identifier) ...), as occurrences in the built
+contexts CONTEXTS, the sequence and the pinned context included, in saved
+order. An entry naming a context that was not built, a window that did not
+match, or a window that context's cell does not hold is dropped."
   (loop for (context-id . identifier) in (saved-state-focus saved)
         for context = (find context-id contexts :key #'context-id :test #'equal)
         for cell = (and context (context-cell context))
@@ -124,24 +128,62 @@ hold is dropped."
         when (and cell window (cell-holds-window-p cell window))
           collect (occurrence cell window)))
 
+(defun blank-sequence-context (wm)
+  "A new, blank, visited context at the head of WM's sequence, ordinal 1, for a
+saved state with none (MINTED-CONTEXT). Nothing is written."
+  (let ((context (minted-context wm 1)))
+    (setf (context-visited-p context) t)
+    context))
+
+(defun report-pinned-tiles (pinned matched)
+  "Say one line naming the windows PINNED's cell trees, hidden, each as
+WINDOW-LABEL then its restored id from MATCHED, ((window . facts) ...); nothing
+when the cell trees none. It neither moves nor refuses them."
+  (let ((windows (tree-windows (cell-tree (context-cell pinned)))))
+    (when windows
+      (say-guarded "restart state: the pinned context holds ~D tile~:P, hidden: ~
+~{~A~^, ~}"
+                   (length windows)
+                   (loop for window in windows
+                         for facts = (cdr (assoc window matched :test #'eq))
+                         collect (format nil "~A (~A)"
+                                         (window-label window)
+                                         (window-facts-id facts)))))))
+
 (defun build-restore (wm saved)
   "Build what SAVED, a saved state, asks of WM, as a built-restore: its contexts
-and their cells, the windows it matched by identifier, its focus as occurrences,
-and a fresh, empty pinned context from WM's minter, after the saved contexts (the
-saved state has none this phase). Never NIL: it signals instead, and writes
+and their cells, the windows it matched by identifier, its focus as occurrences
+in the sequence and the pin, and the pinned context itself, the saved one or a
+fresh, empty one from WM's minter. SAVED's contexts are split by
+PARTITIONED-CONTEXTS, whose notes are reported, and a file with no sequence
+context gets a blank, visited one. Never NIL: it signals instead, and writes
 nothing but the minter, so a build that fails installs nothing. Says as it builds
-which rules fell back, and once how many saved windows did not come back."
+which rules fell back, once how many saved windows did not come back, and once
+which windows the pinned context holds hidden."
   (let* ((index (restore-index wm))
          (resolve-window (lambda (identifier) (gethash identifier index)))
          (facts (saved-state-windows saved))
          (matched (matched-windows facts index)))
     (report-unmatched-windows (- (length facts) (length matched)))
-    (let ((contexts (loop for saved-context in (saved-state-contexts saved)
-                          collect (build-saved-context wm saved-context
-                                                       resolve-window))))
-      (make-built-restore contexts matched
-                          (built-focus saved contexts resolve-window)
-                          (make-overlay-context wm :pinned)))))
+    (multiple-value-bind (sequence overlays notes)
+        (partitioned-contexts (saved-state-contexts saved))
+      (dolist (note notes)
+        (say-guarded "restart state: ~A" note))
+      ;; minted in this order: the saved contexts, then a blank base when the
+      ;; file has none, then an empty pinned context when it has none
+      (flet ((build (saved-context)
+               (build-saved-context wm saved-context resolve-window)))
+        (let* ((saved-sequence (mapcar #'build sequence))
+               (saved-pinned (mapcar #'build overlays))
+               (contexts (or saved-sequence (list (blank-sequence-context wm))))
+               (pinned (or (first saved-pinned)
+                           (make-overlay-context wm :pinned))))
+          (report-pinned-tiles pinned matched)
+          (make-built-restore contexts matched
+                              (built-focus saved
+                                           (append contexts (list pinned))
+                                           resolve-window)
+                              pinned))))))
 
 (defun install-restore (wm built)
   "Write BUILT, a built-restore, into WM, in the design's steps 5 to 10 (design
@@ -162,8 +204,8 @@ the rest of the process."
                    (window-maximize-requested-p window)
                    (window-facts-maximize-requested-p facts)))
     ;; 6. the built contexts replace the constructed ones, which hold nothing:
-    ;; nothing has been adopted. The saved state has no overlays yet, so the
-    ;; pinned context is a fresh, empty one.
+    ;; nothing has been adopted. The pinned context is the saved one, or a
+    ;; fresh, empty one when the file had none.
     (setf (wm-contexts wm) (built-restore-contexts built)
           (wm-overlays wm) (list (built-restore-pinned built)))
     ;; 7. the primary seat's history is the mapped focus; with no live seat the
@@ -258,18 +300,20 @@ FUNCTION. A function WM does not have changes nothing. Runs on the WM thread."
 
 (defun state-snapshot (wm)
   "The restart state WM holds now, as a snapshot: one live context per context
-in WM's order, each with the cell's tree and floating list by reference; the
+in WM's order, the sequence then the overlays, each with its role and ordinal
+(0 for an overlay) and the cell's tree and floating list by reference; the
 facts of each window river has identified and not closed, a window
 still marked new being saved only when a cell holds it; and the primary seat's
 stored history, each occurrence's cell replaced by its context's id. One pass
 over the contexts, the windows and the history, and no recursion over data: it
 runs in PUBLISH-STATE (design § The publish point)."
   (make-snapshot
-   :contexts (loop for context in (wm-contexts wm)
+   :contexts (loop for context in (all-contexts wm)
                    for cell = (context-cell context)
                    collect (make-live-context
                             :id (context-id context)
-                            :ordinal (context-ordinal context)
+                            :role (context-role context)
+                            :ordinal (or (context-ordinal context) 0)
                             :name (context-name context)
                             :policy (context-new-window-policy context)
                             :visited-p (context-visited-p context)

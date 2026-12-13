@@ -656,15 +656,22 @@ changes just it: an alist of the name and a function of (WM A B)."
     (setf (context-new-window-policy (find-context wm "other")) :after-focused)
     (let* ((snapshot (let ((*new-window-policy* :a-global-policy))
                        (state-snapshot wm)))
-           (contexts (snapshot-contexts snapshot)))
-      (is (equal (mapcar #'context-id (orrery.wm::wm-contexts wm))
+           (contexts (snapshot-contexts snapshot))
+           (live (all-contexts wm)))
+      (is (equal (mapcar #'context-id live)
                  (mapcar #'live-context-id contexts)))
-      (is (equal (list nil "other" nil) (mapcar #'live-context-name contexts)))
-      (is (equal (list nil :after-focused nil) (mapcar #'live-context-policy contexts))
+      (is (equal (list nil "other" nil nil) (mapcar #'live-context-name contexts)))
+      (is (equal (list nil :after-focused nil nil)
+                 (mapcar #'live-context-policy contexts))
           "a context without a policy of its own did not keep NIL")
-      (is (equal (list t nil nil) (mapcar #'live-context-visited-p contexts)))
-      (is (equal (mapcar #'orrery.wm::context-ordinal (orrery.wm::wm-contexts wm))
+      (is (equal (list t nil nil nil) (mapcar #'live-context-visited-p contexts)))
+      (is (equal (mapcar (lambda (context)
+                           (or (orrery.wm::context-ordinal context) 0))
+                         live)
                  (mapcar #'live-context-ordinal contexts)))
+      (is (equal '(:sequence :sequence :sequence :pinned)
+                 (mapcar #'live-context-role contexts))
+          "a context was not saved with its role")
       (is (eq (cell-tree (presented-cell wm)) (live-context-tree (first contexts))))
       (is (eq (cell-floating (presented-cell wm)) (live-context-floating (first contexts)))))))
 
@@ -832,156 +839,9 @@ of the failure and the keyword arguments for MANAGE-RECORDED that cause it."
 ;;;; every check reads WM state, recorded requests, published snapshots or the
 ;;;; report on stderr.
 
-(defun identifier-named (name)
-  "The identifier river gave the window called NAME, a string."
-  (format nil "river-~A" name))
-
-(defun saved-id-named (name)
-  "The orrery id a saved state holds for the window called NAME: a valid minted
-id, unlike the one the window was announced with."
-  (format nil "~A22" name))
-
-(defun window-literal-named (name &rest overrides)
-  "The window literal of the window called NAME (see WINDOW-LITERAL), OVERRIDES
-applied."
-  (apply #'window-literal :identifier (identifier-named name)
-                          :id (saved-id-named name)
-                          overrides))
-
-(defun entries-named (&rest items)
-  "Saved children or floating entries, one per item at weight 1 without marks:
-an item is a window's name or a saved container."
-  (mapcar (lambda (item)
-            (list 1 '() (if (stringp item) (identifier-named item) item)))
-          items))
-
-(defun container-literal (id items &key (rule '("ORRERY.MODEL" "SHARE-H")) params)
-  "A saved container ID of RULE, a saved rule, holding ITEMS (see
-ENTRIES-NAMED)."
-  (saved-tree-literal :id id :rule rule :params params
-                      :children (apply #'entries-named items)))
-
-(defun focus-literal (&rest pairs)
-  "A saved focus: each of PAIRS, (context-id . window name), as the file holds
-it, (context-id . identifier)."
-  (loop for (context-id . name) in pairs
-        collect (cons context-id (identifier-named name))))
-
-(defun saved-state-named (contexts names &key focus)
-  "A saved state of the context literals CONTEXTS, the windows NAMES, each a name
-or (name . WINDOW-LITERAL-NAMED's overrides), and FOCUS, a list of pairs as for
-FOCUS-LITERAL."
-  (saved-state-of :contexts contexts
-                  :windows (mapcar (lambda (name)
-                                     (apply #'window-literal-named
-                                            (alexandria:ensure-list name)))
-                                   names)
-                  :focus (apply #'focus-literal focus)))
-
-(defun one-context-state (&rest names)
-  "A saved state of one context, cxa, whose tree holds the windows NAMES in a
-share-h and whose focus is the first of them."
-  (saved-state-named
-   (list (context-literal :id "cxa" :ordinal 1
-                          :tree (container-literal "ka2" names)))
-   names :focus (mapcar (lambda (name) (cons "cxa" name)) names)))
-
-(defun restoring-wm (saved names &key (minter (alphabet-minter)) subscribers
-                                   on-restore-failed held-p (seats (list (make-seat :seat)))
-                                   (identified-p t))
-  "A WM that waits to apply SAVED, held when HELD-P, with the windows NAMES announced by river, not
-yet adopted, each with its identifier (none when IDENTIFIED-P is NIL, a river
-below protocol 4) and an id from MINTER: (values WM WINDOWS CALLS), CALLS as for
-PUBLISH-RECORDER, whose subscriber follows SUBSCRIBERS. The ids of the WM's own
-contexts come from MINTER first."
-  (multiple-value-bind (recorder calls) (publish-recorder)
-    (let* ((wm (make-test-wm :minter minter :seats seats :pending-restore saved
-                             :subscribers (append subscribers (list recorder))
-                             :on-restore-failed on-restore-failed :held-p held-p))
-           (windows (mapcar (lambda (name)
-                              (identified-window (funcall minter) :adopted-p nil
-                                                 :identifier (and identified-p
-                                                                  (identifier-named name))))
-                            names)))
-      (apply #'register-windows wm windows)
-      (values wm windows calls))))
-
-(defmacro with-restore ((wm windows calls &rest restoring-keys) saved &body body)
-  "Run BODY under the configuration a manage sequence reads, with WM, the WM
-RESTORING-WM makes for SAVED and RESTORING-KEYS, its windows bound to the
-symbols of WINDOWS, which name them (a symbol A names the window \"a\", whose
-identifier is the one SNAPSHOT-WINDOW gives \"a\"), and CALLS as RESTORING-WM
-returns it."
-  (let ((all (gensym "WINDOWS")))
-    `(with-manage-config
-       (multiple-value-bind (,wm ,all ,calls)
-           (restoring-wm ,saved ',(mapcar (lambda (symbol) (string-downcase (symbol-name symbol)))
-                                          windows)
-                         ,@restoring-keys)
-         (declare (ignorable ,wm ,calls))
-         (destructuring-bind ,windows ,all
-           (declare (ignorable ,@windows))
-           ,@body)))))
-
-(defun settled (wm &key signals)
-  "One SETTLE-RESTORE of WM with river's requests recorded (SIGNALS as for
-REQUESTS-SENT): (values REQUESTS REPORT), REPORT what it wrote on stderr."
-  (let* ((error-output (make-string-output-stream))
-         (sent (let ((*error-output* error-output))
-                 (requests-sent *manage-requests* (lambda () (settle-restore wm))
-                                :signals signals))))
-    (values sent (get-output-stream-string error-output))))
-
-(defun report-lines (report)
-  "The lines of REPORT, a string, that are not empty."
-  (with-input-from-string (stream report)
-    (loop for line = (read-line stream nil)
-          while line
-          unless (string= "" line)
-            collect line)))
-
-(defun restart-lines (report)
-  "The lines of REPORT without the prefix every line of a restore's report
-carries."
-  (let ((prefix "orrery: restart state: ")
-        (lines (report-lines report)))
-    (is (every (lambda (line) (eql 0 (search prefix line))) lines)
-        "a line lacks the restart-state prefix: ~S" report)
-    (mapcar (lambda (line) (subseq line (min (length prefix) (length line)))) lines)))
-
-(defun restored-contexts (wm)
-  "What a restore rebuilds of each context of WM, in its most recently used
-order: (id ordinal name policy visited-p)."
-  (mapcar (lambda (context)
-            (list (context-id context) (orrery.wm::context-ordinal context)
-                  (context-name context) (context-new-window-policy context)
-                  (orrery.wm::context-visited-p context)))
-          (orrery.wm::wm-contexts wm)))
-
-(defun named-by-identifier (windows form)
-  "FORM with each of WINDOWS written as its river identifier."
-  (sublis (mapcar (lambda (window) (cons window (window-identifier window))) windows)
-          form))
-
-(defun cell-forms (wm windows)
-  "The cell of each context of WM's sequence, in its most recently used order, as
-data: (tree floating), the tree as DETAILED-TREE-FORM gives it, the floating list
-as FLOATING-LIST-FORM, each of WINDOWS written as its river identifier. The pinned
-context, outside the sequence and empty after a restore, is not one."
-  (mapcar (lambda (cell)
-            (named-by-identifier windows
-                                 (list (detailed-tree-form (cell-tree cell))
-                                       (floating-list-form (cell-floating cell)))))
-          (remove (context-cell (pinned-context wm)) (context-cells wm))))
-
-(defun focus-pairs (wm)
-  "The primary seat's stored history as (context-id . identifier), most recent
-first."
-  (mapcar (lambda (occurrence)
-            (cons (context-id (cell-context wm (occurrence-cell occurrence)))
-                  (window-identifier (occurrence-window occurrence))))
-          (seat-stored-history (first (wm-seats wm)))))
-
+;;; The fixtures these tests share — a saved file named by its windows, the WM
+;;; that waits to apply it, and what a restore rebuilds read back — live in
+;;; t/fixtures/restore.lisp, since t/context.lisp reads them too.
 (defun erroring-function (what)
   "A function of any arguments that signals an error saying WHAT failed."
   (lambda (&rest arguments)
@@ -1908,3 +1768,227 @@ otherwise."
                 "a fresh save does not name the rule's home package")
             (is (equal params (fourth tree-form))
                 "a fresh save does not keep the params' rule key")))))))
+
+;;;; The pinned context's return (SL-029 PHASE-08, DEC-262): the file holds the
+;;;; sequence first and then the overlays, each context with its role. The
+;;;; keyboard starts in the base because the cell it was in is not saved, and a
+;;;; tile the pinned context holds stays there, hidden, until MOVE-WINDOW takes
+;;;; it out.
+
+(defun pinned-float-state (&rest state-keys)
+  "A saved state of one sequence context, cxa, tiling the window a, and one
+pinned context, cxp, floating the window p: the keyword arguments of
+SAVED-STATE-NAMED."
+  (apply #'saved-state-named
+         (list (context-literal :id "cxa" :ordinal 1
+                                :tree (container-literal "ka2" '("a")))
+               (context-literal :id "cxp" :role :pinned :ordinal 0
+                                :floating (entries-named "p")))
+         (list "a" (list "p" :box '(1/4 1/4 1/2 1/2)))
+         state-keys))
+
+(test a-pinned-window-is-pinned-again-in-its-box
+  (multiple-value-bind (wm windows) (restored-wm (pinned-float-state) '("a" "p"))
+    (destructuring-bind (a p) windows
+      (is (eq :pinned (context-role (pinned-context wm)))
+          "the installed overlay is not the saved pinned context")
+      (is (equal "cxp" (context-id (pinned-context wm)))
+          "the installed overlay is not the one the file saved")
+      (is (null (orrery.wm::context-ordinal (pinned-context wm)))
+          "the restored overlay took a place in the sequence")
+      (is (floating-in-p (pinned-context wm) p)
+          "the saved pin does not float in the pinned context")
+      (is (equalp (apply #'rect '(1/4 1/4 1/2 1/2)) (floating-box (pinned-cell wm) p))
+          "the pin did not take back its box")
+      (is (equal (list a) (tree-windows (cell-tree (presented-cell wm))))
+          "the base's tree is not the saved one"))))
+
+(test the-keyboard-starts-in-the-base-even-when-the-saved-focus-was-a-pin
+  (multiple-value-bind (wm windows)
+      (restored-wm (pinned-float-state :focus '(("cxp" . "p") ("cxa" . "a")))
+                   '("a" "p"))
+    (destructuring-bind (a p) windows
+      (declare (ignore p))
+      (multiple-value-bind (window cell) (keyboard-focus (wm-seat wm) wm)
+        (is (eq a window) "the keyboard did not start on the base's window")
+        (is (eq (presented-cell wm) cell) "the keyboard did not start in the base")))))
+
+(test the-keyboard-starts-on-a-window-the-base-draws-not-a-pinned-tile
+  ;; p is a tile of the base as well as a pin: the base does not own it, so the
+  ;; keyboard goes to the first window the base really draws (checkpoint 2 F-12)
+  (multiple-value-bind (wm windows)
+      (restored-wm
+       (saved-state-named
+        (list (context-literal :id "cxa" :ordinal 1
+                               :tree (container-literal "ka2" '("a" "p")))
+              (context-literal :id "cxp" :role :pinned :ordinal 0
+                               :floating (entries-named "p")))
+        (list "a" (list "p" :box '(1/4 1/4 1/2 1/2)))
+        :focus '(("cxp" . "p") ("cxa" . "p") ("cxa" . "a")))
+       '("a" "p"))
+    (destructuring-bind (a p) windows
+      (is (member p (tree-windows (cell-tree (presented-cell wm))))
+          "fixture: the base does not tile the pinned window")
+      (is (eq a (primary-focus wm))
+          "the keyboard is on the tile the pin covers, or off the base"))))
+
+(test a-file-of-only-a-pinned-context-restores-to-a-blank-current-context
+  (multiple-value-bind (wm windows)
+      (restored-wm
+       (saved-state-named
+        (list (context-literal :id "cxp" :role :pinned :ordinal 0
+                               :floating (entries-named "p")))
+        (list (list "p" :box '(1/4 1/4 1/2 1/2))))
+       '("p"))
+    (destructuring-bind (p) windows
+      (let ((current (current-context wm)))
+        (is (equal (list (context-id current)) (context-ids wm))
+            "the sequence is not one blank context")
+        (is (eq :sequence (context-role current))
+            "the current context is not a sequence context")
+        (is (null (context-name current)) "the current context has a name")
+        (is (null (cell-windows (context-cell current))) "the current context holds a window")
+        (is (orrery.wm::context-visited-p current) "the current context is not visited")
+        (is (eq :pinned (context-role (pinned-context wm))))
+        (is (floating-in-p (pinned-context wm) p)
+            "the pin was lost when the file had no sequence context")))))
+
+(test a-file-partitioned-contexts-repair-restores-with-a-note-each
+  ;; two pinned contexts and an unknown role: the first pinned context is the
+  ;; overlay, the later pinned one and the :SCRATCH one join the end of the
+  ;; sequence, each with its windows, and each note is reported (EX-4, EX-5)
+  (multiple-value-bind (wm windows report)
+      (restored-wm
+       (saved-state-named
+        (list (context-literal :id "cxa" :ordinal 1
+                               :tree (container-literal "ka2" '("a")))
+              (context-literal :id "cxp" :role :pinned :ordinal 0
+                               :floating (entries-named "b"))
+              (context-literal :id "cxq" :role :pinned :ordinal 0
+                               :tree (container-literal "kc2" '("c")))
+              (context-literal :id "cxs" :role :scratch :ordinal 0
+                               :tree (container-literal "kd2" '("d"))))
+        (list "a" (list "b" :box '(1/4 1/4 1/2 1/2)) "c" "d"))
+       '("a" "b" "c" "d"))
+    (destructuring-bind (a b c d) windows
+      (is (equal '(("cxa" 1 nil nil t) ("cxq" 2 nil nil t) ("cxs" 3 nil nil t))
+                 (restored-contexts wm))
+          "the sequence is not the genuine context then the demoted ones")
+      (is (equal '((("ka2" share-h () ((1 () "river-a"))) ())
+                   (("kc2" share-h () ((1 () "river-c"))) ())
+                   (("kd2" share-h () ((1 () "river-d"))) ()))
+                 (cell-forms wm (list a b c d)))
+          "a demoted context did not keep its windows")
+      (is (equal "cxp" (context-id (pinned-context wm)))
+          "the overlay is not the first pinned context")
+      (is (floating-in-p (pinned-context wm) b)
+          "the first pinned context lost its window")
+      (let ((lines (restart-lines report)))
+        (is (= 2 (length lines)) "the report is not one line per note: ~S" report)
+        (is (some (lambda (line) (search "cxq" line)) lines)
+            "no line names the second pinned context: ~S" report)
+        (is (some (lambda (line) (search "cxs" line)) lines)
+            "no line names the unknown role's context: ~S" report)))))
+
+(test the-base-s-focus-history-keeps-a-pinned-window-s-earlier-occurrence
+  (with-manage-config
+    ;; checkpoint 2 F-12: the saved history is restored whole, pins included, and
+    ;; the base leaves out a window a higher tier holds. Unpinning brings the old
+    ;; occurrence back where it was.
+    (multiple-value-bind (wm windows)
+        (restored-wm
+         (saved-state-named
+          (list (context-literal :id "cxa" :ordinal 1
+                                 :tree (container-literal "ka2" '("a" "b" "p")))
+                (context-literal :id "cxp" :role :pinned :ordinal 0
+                                 :floating (entries-named "p")))
+          (list "a" "b" (list "p" :box '(1/4 1/4 1/2 1/2)))
+          :focus '(("cxa" . "b") ("cxp" . "p") ("cxa" . "p") ("cxa" . "a")))
+         '("a" "b" "p"))
+      (destructuring-bind (a b p) windows
+        (declare (ignore a))
+        (is (equal '(("cxa" . "river-b") ("cxp" . "river-p")
+                     ("cxa" . "river-p") ("cxa" . "river-a"))
+                   (focus-pairs wm))
+            "the saved history is not restored whole")
+        (is (eq b (primary-focus wm))
+            "the keyboard is not on the first window the base draws")
+        (is (null (command-warnings wm #'detach-window p (pinned-context wm)))
+            "detaching the pin from the pinned context warned")
+        (is (not (floating-in-p (pinned-context wm) p)) "the window is still pinned")
+        (is (equal '(("cxa" . "river-b") ("cxa" . "river-p") ("cxa" . "river-a"))
+                   (focus-pairs wm))
+            "the base's earlier occurrence of the window did not regain its place")))))
+
+;;; A pin through a whole save and restore
+
+(test a-snapshot-lists-the-sequence-then-the-pinned-context-and-a-restore-gives-the-pin-back
+  ;; the round trip: what the WM saves of a pin, the file says so, and a restore
+  ;; of that file puts the pin back in the pinned context
+  (with-manage-config
+    (let* ((mint (alphabet-minter))
+           (a (identified-window (funcall mint) :identifier "river-a"))
+           (p (identified-window (funcall mint) :identifier "river-p"))
+           (live (register-also
+                  (make-pinned-wm :minter mint
+                                  :tree (list 'share-h nil a)
+                                  :focus (list a)
+                                  :pinned (list (list p *float-box*))
+                                  :pinned-focus (list p)
+                                  :area '(0 0 100 100))
+                  a))
+           (pinned-id (context-id (pinned-context live))))
+      (multiple-value-bind (saved notes problem) (round-trip (state-snapshot live))
+        (is (not (null saved)) "the snapshot did not round-trip: ~A" problem)
+        (is (null notes) "notes: ~S" notes)
+        (when saved
+          (let* ((contexts (saved-state-contexts saved))
+                 (saved-pinned (car (last contexts))))
+            (is (= (length (all-contexts live)) (length contexts))
+                "the file does not hold the sequence then the overlay")
+            (is (eq :sequence (saved-context-role (first contexts))))
+            (is (eq :pinned (saved-context-role saved-pinned))
+                "the pinned context is not saved with its role")
+            (is (equal pinned-id (saved-context-id saved-pinned)))
+            (is (= 0 (saved-context-ordinal saved-pinned))
+                "the overlay's ordinal is not written as 0")
+            (is (some (lambda (entry) (equal pinned-id (car entry)))
+                      (saved-state-focus saved))
+                "the snapshot's focus names no occurrence in the pinned context"))
+          (multiple-value-bind (wm windows) (restored-wm saved '("a" "p"))
+            (destructuring-bind (a p) windows
+              (is (eq :pinned (context-role (pinned-context wm))))
+              (is (floating-in-p (pinned-context wm) p)
+                  "the restored file did not bring the pin back")
+              (is (equal (list a)
+                         (tree-windows (cell-tree (presented-cell wm))))))))))))
+
+(test a-pinned-contexts-tile-is-reported-stays-hidden-and-move-window-brings-it-back-drawn
+  (with-manage-config
+    ;; a file whose pinned context trees a tile: the report names it, no tier
+    ;; draws it, and MOVE-WINDOW from the pinned context into the current one
+    ;; tiles it in the base (EX-5, EX-7)
+    (multiple-value-bind (wm windows report) (restored-pinned-tile-wm)
+      (destructuring-bind (a tile) windows
+        (declare (ignore a))
+        (let ((pinned (pinned-context wm))
+              (home (current-context wm))
+              (cell (pinned-cell wm)))
+          (is (eq :pinned (context-role pinned)))
+          (is (equal (list tile) (tree-windows (cell-tree cell)))
+              "the saved tile is not in the pinned cell's tree")
+          (is (not (member tile (orrery.wm:owned-windows wm cell)))
+              "the tile in the pinned context is drawn")
+          (is (some (lambda (line) (search (window-id tile) line))
+                    (restart-lines report))
+              "the report does not name the tile: ~S" report)
+          (is (null (command-warnings wm #'move-window tile home pinned))
+              "move-window refused the pinned context's tile")
+          (is (equal (list home) (window-contexts wm tile))
+              "the tile did not leave the pinned context alone")
+          (is (member tile (tree-windows (cell-tree (presented-cell wm))))
+              "the tile is not a tile of the base")
+          (is (member tile (orrery.wm:owned-windows wm (presented-cell wm)))
+              "the tile the base holds is not drawn")
+          (is (null (tree-windows (cell-tree cell)))
+              "the pinned cell still tiles it"))))))

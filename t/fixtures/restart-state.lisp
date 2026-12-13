@@ -23,9 +23,9 @@ An override of a key DEFAULTS lacks is an error: a typo must not pass silently."
 
 (defun context-literal (&rest overrides)
   "A valid context of the file's body: one master-stack container holding one
-window, no floating entries."
+window, no floating entries, of role :SEQUENCE."
   (literal-with
-   '(:id "k3m9q2x" :ordinal 1 :name nil :policy nil :visited t
+   '(:id "k3m9q2x" :role :sequence :ordinal 1 :name nil :policy nil :visited t
      :tree (:container "p7w4n8d" ("ORRERY.MODEL" "MASTER-STACK") ()
             ((1 () "a1b2c3d4e5f6")))
      :floating ())
@@ -110,9 +110,14 @@ holding the default window. The root is depth 1."
 
 (defun saved-context-from-literal (literal)
   "The saved-context of the context literal LITERAL."
-  (destructuring-bind (&key id ordinal name policy visited tree floating) literal
-    (make-saved-context :id id :ordinal ordinal :name name :policy policy
-                        :visited-p visited :tree tree :floating floating)))
+  (destructuring-bind (&key id role ordinal name policy visited tree floating) literal
+    (make-saved-context :id id :role role :ordinal ordinal :name name
+                        :policy policy :visited-p visited :tree tree
+                        :floating floating)))
+
+(defun saved-contexts-of (&rest literals)
+  "The saved-contexts the context LITERALS describe, in order."
+  (mapcar #'saved-context-from-literal literals))
 
 (defun saved-state-of (&rest body-arguments)
   "A saved state from the keyword arguments of BODY-LITERAL (:contexts,
@@ -120,7 +125,7 @@ holding the default window. The root is depth 1."
   (destructuring-bind (&key contexts windows focus)
       (apply #'body-literal body-arguments)
     (make-saved-state
-     :contexts (mapcar #'saved-context-from-literal contexts)
+     :contexts (apply #'saved-contexts-of contexts)
      :windows (mapcar #'window-facts-from-literal windows)
      :focus focus)))
 
@@ -138,7 +143,8 @@ holding the default window. The root is depth 1."
 (defun saved-context-form (context)
   "CONTEXT as a context literal."
   (context-literal
-   :id (saved-context-id context) :ordinal (saved-context-ordinal context)
+   :id (saved-context-id context) :role (saved-context-role context)
+   :ordinal (saved-context-ordinal context)
    :name (saved-context-name context) :policy (saved-context-policy context)
    :visited (saved-context-visited-p context)
    :tree (saved-context-tree context)
@@ -170,18 +176,21 @@ over defaults made from the symbol's name. A box is (x y width height)."
                        :fullscreen-requested-p fullscreen-requested-p
                        :maximize-requested-p maximize-requested-p)))
 
-(defun live-context-of (literal ordinal mint)
+(defun live-context-of (literal position mint)
   "The live-context of the context LITERAL, a plist (:tree :floating :name
-:policy :visited-p :id), at ORDINAL. :tree is a tree-of form, or a container;
-its containers get ids from MINT. :floating is a list of (window [weight
-[marks]]). The id defaults to ctxa for ordinal 1, ctxb for 2 and so on: a
-valid minted id, which c1 would not be."
+:policy :visited-p :id :role :ordinal), at POSITION. :tree is a tree-of form, or
+a container; its containers get ids from MINT. :floating is a list of (window
+[weight [marks]]). :role is :SEQUENCE unless the literal says otherwise, and
+:ordinal overrides POSITION, as an overlay's saved state says 0. The id
+defaults to ctxa for the first context, ctxb for the second and so on: a valid
+minted id, which c1 would not be."
   (destructuring-bind (&key (tree '(master-stack ())) floating name policy
-                         (visited-p t)
-                         (id (format nil "ctx~A" (char "abcdefghijk" (1- ordinal)))))
+                         (visited-p t) (role :sequence) (ordinal position)
+                         (id (format nil "ctx~A" (char "abcdefghijk" (1- position)))))
       literal
     (make-live-context
-     :id id :ordinal ordinal :name name :policy policy :visited-p visited-p
+     :id id :role role :ordinal ordinal :name name :policy policy
+     :visited-p visited-p
      :tree (if (container-p tree) (stamp-ids tree mint) (stamped tree mint))
      :floating (loop for entry in floating
                      collect (destructuring-bind (window &optional (weight 1) marks)
@@ -190,8 +199,8 @@ valid minted id, which c1 would not be."
 
 (defun snapshot-of (&key (contexts (list ())) windows without-facts focus)
   "A snapshot from literals; windows are symbols.
-CONTEXTS: context literals, most recent first (see LIVE-CONTEXT-OF); the
-default is one empty context. Containers are stamped with an ALPHABET-MINTER
+CONTEXTS: context literals, most recent first (see LIVE-CONTEXT-OF), each
+role :SEQUENCE unless it says otherwise; the default is one empty context. Containers are stamped with an ALPHABET-MINTER
 across the contexts, in order.
 WINDOWS: (window . options) for a window whose facts a test sets (see
 WINDOW-FACTS-OF). Every other window a tree, a floating list or the focus
@@ -296,9 +305,9 @@ either rebuild dropped or replaced something."
 (defun context-scalars (context)
   "The facts of CONTEXT, live or saved, that a snapshot and its saved state
 share, as a list."
-  (list (context-facts-id context) (context-facts-ordinal context)
-        (context-facts-name context) (context-facts-policy context)
-        (context-facts-visited-p context)))
+  (list (context-facts-id context) (context-facts-role context)
+        (context-facts-ordinal context) (context-facts-name context)
+        (context-facts-policy context) (context-facts-visited-p context)))
 
 (defun window-facts-forms (facts-list)
   "FACTS-LIST as window literals, in identifier order."
@@ -333,9 +342,10 @@ of each kind, and focus in more than one context."
 ;;; Changing a snapshot
 
 (defun context-with (context &rest overrides)
-  "A new live-context like CONTEXT with OVERRIDES (:id :ordinal :name :policy
-:visited-p :tree :floating)."
+  "A new live-context like CONTEXT with OVERRIDES (:id :role :ordinal :name
+:policy :visited-p :tree :floating)."
   (destructuring-bind (&key (id (live-context-id context))
+                         (role (live-context-role context))
                          (ordinal (live-context-ordinal context))
                          (name (live-context-name context))
                          (policy (live-context-policy context))
@@ -343,8 +353,9 @@ of each kind, and focus in more than one context."
                          (tree (live-context-tree context))
                          (floating (live-context-floating context)))
       overrides
-    (make-live-context :id id :ordinal ordinal :name name :policy policy
-                       :visited-p visited-p :tree tree :floating floating)))
+    (make-live-context :id id :role role :ordinal ordinal :name name
+                       :policy policy :visited-p visited-p :tree tree
+                       :floating floating)))
 
 (defun facts-with (facts &rest overrides)
   "New window-facts like FACTS with OVERRIDES (:identifier :id :box

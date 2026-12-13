@@ -8,9 +8,9 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 2
-  "The format number a restart-state header carries. Every change to the saved
-shapes bumps it.")
+(defconstant +restart-state-format+ 3
+  "The format number a restart-state header carries: 3 since a saved context
+carries its role. Every change to the saved shapes bumps it.")
 
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
   "The most bytes of text a restart-state file may hold: 16 MiB.")
@@ -28,9 +28,10 @@ and a reader the file's own size."
 
 (defstruct (context-facts (:copier nil))
   "Facts that mean the same in a snapshot and in a saved state: the context's
-ID, ORDINAL, NAME (a string or nil), new-window POLICY (nil or a
-NEW-WINDOW-POLICY) and VISITED-P."
+ID, its ROLE (:SEQUENCE, or :PINNED outside the sequence), its ORDINAL, NAME (a
+string or nil), new-window POLICY (nil or a NEW-WINDOW-POLICY) and VISITED-P."
   (id nil :read-only t)
+  (role :sequence :read-only t)
   (ordinal 1 :read-only t)
   (name nil :read-only t)
   (policy nil :read-only t)
@@ -159,9 +160,11 @@ error or end of file is a problem, never a signal."
 
 ;;; Checking a read form: each checker answers a problem string or nil.
 
-(defun fields-problem (form keys what)
-  "A problem string when FORM is not a plist whose keys are exactly KEYS, each
-once and no other; nil when it is. WHAT names FORM in the problem."
+(defun fields-problem (form keys what &key optional)
+  "A problem string when FORM is not a plist whose keys are KEYS or, unless
+OPTIONAL, each and all present, each once and no other; nil when it is. An
+OPTIONAL key may be left out, and is still refused when it is unknown or given
+twice. WHAT names FORM in the problem."
   (cond ((not (alexandria:proper-list-p form))
          (format nil "the ~A is not a list" what))
         ((oddp (length form))
@@ -171,7 +174,9 @@ once and no other; nil when it is. WHAT names FORM in the problem."
                             (lambda (key) (member key keys :test #'eq))
                             given))
                   (missing (find-if-not
-                            (lambda (key) (member key given :test #'eq))
+                            (lambda (key)
+                              (or (member key given :test #'eq)
+                                  (member key optional :test #'eq)))
                             keys)))
              (cond (unknown
                     (format nil "the ~A has an unknown key ~S" what unknown))
@@ -397,16 +402,30 @@ for the problem."
             (values nil nil problem)
             (values (nreverse facts) by-identifier nil)))))
 
+(defun role-ordinal-problem (role ordinal)
+  "A problem string when ORDINAL, a saved context's ordinal, is not the kind of
+number ROLE's context has: positive for a :SEQUENCE context, non-negative for
+any other, since an overlay has no place in the sequence; nil when it is."
+  (cond ((eq role :sequence)
+         (unless (and (integerp ordinal) (plusp ordinal))
+           "a context ordinal is not a positive integer"))
+        ((not (and (integerp ordinal) (not (minusp ordinal))))
+         "a context ordinal is not a non-negative integer")))
+
 (defun saved-context (form facts ids)
   "The saved-context FORM describes, its id registered in IDS:
-\(values context problem). FACTS maps window identifiers to their window-facts."
+\(values context problem). FACTS maps window identifiers to their window-facts.
+A context without a :ROLE, the only field it may leave out, is a :SEQUENCE one."
   (let ((problem
           (fields-problem form
-                          '(:id :ordinal :name :policy :visited :tree :floating)
-                          "context")))
+                          '(:id :role :ordinal :name :policy :visited :tree
+                            :floating)
+                          "context"
+                          :optional '(:role))))
     (if problem
         (values nil problem)
         (let* ((id (getf form :id))
+               (role (getf form :role :sequence))
                (ordinal (getf form :ordinal))
                (name (getf form :name))
                (policy (getf form :policy))
@@ -414,8 +433,9 @@ for the problem."
                (tree (getf form :tree))
                (floating (getf form :floating)))
           (setf problem
-                (cond ((not (and (integerp ordinal) (plusp ordinal)))
-                       "a context ordinal is not a positive integer")
+                (cond ((not (keywordp role))
+                       "a context role is not a keyword")
+                      ((role-ordinal-problem role ordinal))
                       ((not (or (null name) (stringp name)))
                        "a context name is neither a string nor nil")
                       ((not (or (null policy)
@@ -432,6 +452,7 @@ for the problem."
               (values nil problem)
               (values (make-saved-context
                       :id id
+                      :role role
                       :ordinal ordinal
                       :name name
                       :policy policy
@@ -442,7 +463,9 @@ for the problem."
 
 (defun saved-contexts (forms facts ids)
   "The saved-contexts FORMS describes: (values contexts problem). FACTS maps
-window identifiers to window-facts; IDS holds the file's ids."
+window identifiers to window-facts; IDS holds the file's ids. Ordinals are
+checked among :SEQUENCE contexts only, since an overlay has no place in the
+sequence; ids and names stay unique across the whole file."
   (cond ((not (alexandria:proper-list-p forms))
          (values nil "the contexts are not a list"))
         ((null forms)
@@ -458,8 +481,10 @@ window identifiers to window-facts; IDS holds the file's ids."
                         (if one-problem
                             (setf problem one-problem)
                             (let ((ordinal (saved-context-ordinal context))
+                                  (sequence-p (eq :sequence
+                                                  (saved-context-role context)))
                                   (name (saved-context-name context)))
-                              (cond ((gethash ordinal ordinals)
+                              (cond ((and sequence-p (gethash ordinal ordinals))
                                      (setf problem
                                            (format nil
                                                    "the context ordinal ~S appears twice"
@@ -470,13 +495,57 @@ window identifiers to window-facts; IDS holds the file's ids."
                                                    "the context name ~S appears twice"
                                                    name)))
                                     (t
-                                     (setf (gethash ordinal ordinals) t)
+                                     (when sequence-p
+                                       (setf (gethash ordinal ordinals) t))
                                      (when name
                                        (setf (gethash name names) t))
                                      (push context contexts)))))))
              (if problem
                  (values nil problem)
                  (values (nreverse contexts) nil))))))
+
+(defun partitioned-contexts (contexts)
+  "CONTEXTS, saved-contexts in file order, split by role: (values sequence
+overlays notes). The first of role :PINNED is the one overlay kept. A later one,
+or one of a role not known here, joins the end of the sequence with a fresh
+ordinal. NOTES says so for each, naming its id. The genuine sequence contexts
+keep their order and come first; it does not touch CONTEXTS."
+  (let ((sequence '())
+        (overlays '())
+        (demoted '())
+        (notes '()))
+    (dolist (context contexts)
+      (let ((role (saved-context-role context)))
+        (cond ((eq role :sequence)
+               (push context sequence))
+              ((and (eq role :pinned) (null overlays))
+               (setf overlays (list context)))
+              (t
+               (push context demoted)
+               (push (if (eq role :pinned)
+                         (format nil "the context ~A is a second pinned context; ~
+it joins the sequence"
+                                 (saved-context-id context))
+                         (format nil "the context ~A has the role ~S, unknown ~
+here; it joins the sequence"
+                                 (saved-context-id context) role))
+                     notes)))))
+    (let* ((sequence (nreverse sequence))
+           (ordinal (reduce #'max sequence :key #'saved-context-ordinal
+                            :initial-value 0)))
+      (values (append sequence
+                      (loop for context in (nreverse demoted)
+                            collect (make-saved-context
+                                     :id (saved-context-id context)
+                                     :role :sequence
+                                     :ordinal (incf ordinal)
+                                     :name (saved-context-name context)
+                                     :policy (saved-context-policy context)
+                                     :visited-p (saved-context-visited-p context)
+                                     :tree (saved-context-tree context)
+                                     :floating (saved-context-floating context))))
+              overlays
+              (nreverse notes)))))
 
 (defun focus-problem (focus)
   "A problem string when FOCUS is not a list of (context-id . identifier)
@@ -711,6 +780,7 @@ leaving out entries whose window has no facts."
   (multiple-value-bind (tree notes)
       (encode-tree (live-context-tree context) facts)
     (values (list :id (live-context-id context)
+                  :role (live-context-role context)
                   :ordinal (live-context-ordinal context)
                   :name (live-context-name context)
                   :policy (live-context-policy context)
@@ -861,8 +931,10 @@ compares by slot, EQUAL on a structure being EQ."
 
 (defun context-facts-equal-p (left right)
   "True when contexts LEFT and RIGHT, live or saved, share every fact by value:
-id, ordinal, name, policy and visited-p, strings compared case-sensitively."
+id, role, ordinal, name, policy and visited-p, strings compared
+case-sensitively."
   (and (equal (context-facts-id left) (context-facts-id right))
+       (eq (context-facts-role left) (context-facts-role right))
        (eql (context-facts-ordinal left) (context-facts-ordinal right))
        (equal (context-facts-name left) (context-facts-name right))
        (eq (context-facts-policy left) (context-facts-policy right))

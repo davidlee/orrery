@@ -231,8 +231,8 @@ caller-owned memory, shared memory, and statx."))
    #:+restart-state-format+ #:+restart-state-max-bytes+
    #:+restart-state-max-depth+ #:restart-state-fits-p
    #:context-facts #:make-context-facts #:context-facts-p
-   #:context-facts-id #:context-facts-ordinal #:context-facts-name
-   #:context-facts-policy #:context-facts-visited-p
+   #:context-facts-id #:context-facts-role #:context-facts-ordinal
+   #:context-facts-name #:context-facts-policy #:context-facts-visited-p
    #:window-facts #:make-window-facts #:window-facts-p
    #:window-facts-identifier #:window-facts-id #:window-facts-box
    #:window-facts-attributes #:window-facts-fullscreen-requested-p
@@ -240,18 +240,21 @@ caller-owned memory, shared memory, and statx."))
    #:snapshot #:make-snapshot #:snapshot-p
    #:snapshot-contexts #:snapshot-windows #:snapshot-focus
    #:live-context #:make-live-context #:live-context-p
-   #:live-context-id #:live-context-ordinal #:live-context-name
+   #:live-context-id #:live-context-role #:live-context-ordinal
+   #:live-context-name
    #:live-context-policy #:live-context-visited-p
    #:live-context-tree #:live-context-floating
    #:saved-state #:make-saved-state #:saved-state-p
    #:saved-state-contexts #:saved-state-windows #:saved-state-focus
    #:saved-context #:make-saved-context #:saved-context-p
-   #:saved-context-id #:saved-context-ordinal #:saved-context-name
+   #:saved-context-id #:saved-context-role #:saved-context-ordinal
+   #:saved-context-name
    #:saved-context-policy #:saved-context-visited-p
    #:saved-context-tree #:saved-context-floating
    #:restart-datum-p #:param-entry-p
    #:encode-restart-state #:read-restart-header #:decode-restart-state
    #:saved-state-ids #:restored-minter #:restart-state-fault
+   #:partitioned-contexts
    #:tree-from-saved #:floating-from-saved #:snapshot-equal)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))

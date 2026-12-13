@@ -1,0 +1,186 @@
+;;;; Restore fixtures: a saved file named by its windows, a WM that waits to
+;;;; apply one, and what a restore rebuilds read back. Windows are the ones
+;;;; river announced (not yet adopted, with an identifier), a saved state is
+;;;; made from literals, and every reader reads WM state, recorded requests,
+;;;; published snapshots or the report on stderr.
+
+(in-package #:orrery/tests)
+
+(defun identifier-named (name)
+  "The identifier river gave the window called NAME, a string."
+  (format nil "river-~A" name))
+
+(defun saved-id-named (name)
+  "The orrery id a saved state holds for the window called NAME: a valid minted
+id, unlike the one the window was announced with."
+  (format nil "~A22" name))
+
+(defun window-literal-named (name &rest overrides)
+  "The window literal of the window called NAME (see WINDOW-LITERAL), OVERRIDES
+applied."
+  (apply #'window-literal :identifier (identifier-named name)
+                          :id (saved-id-named name)
+                          overrides))
+
+(defun entries-named (&rest items)
+  "Saved children or floating entries, one per item at weight 1 without marks:
+an item is a window's name or a saved container."
+  (mapcar (lambda (item)
+            (list 1 '() (if (stringp item) (identifier-named item) item)))
+          items))
+
+(defun container-literal (id items &key (rule '("ORRERY.MODEL" "SHARE-H")) params)
+  "A saved container ID of RULE, a saved rule, holding ITEMS (see
+ENTRIES-NAMED)."
+  (saved-tree-literal :id id :rule rule :params params
+                      :children (apply #'entries-named items)))
+
+(defun focus-literal (&rest pairs)
+  "A saved focus: each of PAIRS, (context-id . window name), as the file holds
+it, (context-id . identifier)."
+  (loop for (context-id . name) in pairs
+        collect (cons context-id (identifier-named name))))
+
+(defun saved-state-named (contexts names &key focus)
+  "A saved state of the context literals CONTEXTS, the windows NAMES, each a name
+or (name . WINDOW-LITERAL-NAMED's overrides), and FOCUS, a list of pairs as for
+FOCUS-LITERAL."
+  (saved-state-of :contexts contexts
+                  :windows (mapcar (lambda (name)
+                                     (apply #'window-literal-named
+                                            (alexandria:ensure-list name)))
+                                   names)
+                  :focus (apply #'focus-literal focus)))
+
+(defun one-context-state (&rest names)
+  "A saved state of one context, cxa, whose tree holds the windows NAMES in a
+share-h and whose focus is the first of them."
+  (saved-state-named
+   (list (context-literal :id "cxa" :ordinal 1
+                          :tree (container-literal "ka2" names)))
+   names :focus (mapcar (lambda (name) (cons "cxa" name)) names)))
+
+(defun restoring-wm (saved names &key (minter (alphabet-minter)) subscribers
+                                   on-restore-failed held-p (seats (list (make-seat :seat)))
+                                   (identified-p t))
+  "A WM that waits to apply SAVED, held when HELD-P, with the windows NAMES announced by river, not
+yet adopted, each with its identifier (none when IDENTIFIED-P is NIL, a river
+below protocol 4) and an id from MINTER: (values WM WINDOWS CALLS), CALLS as for
+PUBLISH-RECORDER, whose subscriber follows SUBSCRIBERS. The ids of the WM's own
+contexts come from MINTER first."
+  (multiple-value-bind (recorder calls) (publish-recorder)
+    (let* ((wm (make-test-wm :minter minter :seats seats :pending-restore saved
+                             :subscribers (append subscribers (list recorder))
+                             :on-restore-failed on-restore-failed :held-p held-p))
+           (windows (mapcar (lambda (name)
+                              (identified-window (funcall minter) :adopted-p nil
+                                                 :identifier (and identified-p
+                                                                  (identifier-named name))))
+                            names)))
+      (apply #'register-windows wm windows)
+      (values wm windows calls))))
+
+(defmacro with-restore ((wm windows calls &rest restoring-keys) saved &body body)
+  "Run BODY under the configuration a manage sequence reads, with WM, the WM
+RESTORING-WM makes for SAVED and RESTORING-KEYS, its windows bound to the
+symbols of WINDOWS, which name them (a symbol A names the window \"a\", whose
+identifier is the one SNAPSHOT-WINDOW gives \"a\"), and CALLS as RESTORING-WM
+returns it."
+  (let ((all (gensym "WINDOWS")))
+    `(with-manage-config
+       (multiple-value-bind (,wm ,all ,calls)
+           (restoring-wm ,saved ',(mapcar (lambda (symbol) (string-downcase (symbol-name symbol)))
+                                          windows)
+                         ,@restoring-keys)
+         (declare (ignorable ,wm ,calls))
+         (destructuring-bind ,windows ,all
+           (declare (ignorable ,@windows))
+           ,@body)))))
+
+(defun settled (wm &key signals)
+  "One SETTLE-RESTORE of WM with river's requests recorded (SIGNALS as for
+REQUESTS-SENT): (values REQUESTS REPORT), REPORT what it wrote on stderr."
+  (let* ((error-output (make-string-output-stream))
+         (sent (let ((*error-output* error-output))
+                 (requests-sent *manage-requests* (lambda () (settle-restore wm))
+                                :signals signals))))
+    (values sent (get-output-stream-string error-output))))
+
+(defun report-lines (report)
+  "The lines of REPORT, a string, that are not empty."
+  (with-input-from-string (stream report)
+    (loop for line = (read-line stream nil)
+          while line
+          unless (string= "" line)
+            collect line)))
+
+(defun restart-lines (report)
+  "The lines of REPORT without the prefix every line of a restore's report
+carries."
+  (let ((prefix "orrery: restart state: ")
+        (lines (report-lines report)))
+    (is (every (lambda (line) (eql 0 (search prefix line))) lines)
+        "a line lacks the restart-state prefix: ~S" report)
+    (mapcar (lambda (line) (subseq line (min (length prefix) (length line)))) lines)))
+
+(defun restored-contexts (wm)
+  "What a restore rebuilds of each context of WM, in its most recently used
+order: (id ordinal name policy visited-p)."
+  (mapcar (lambda (context)
+            (list (context-id context) (orrery.wm::context-ordinal context)
+                  (context-name context) (context-new-window-policy context)
+                  (orrery.wm::context-visited-p context)))
+          (orrery.wm::wm-contexts wm)))
+
+(defun named-by-identifier (windows form)
+  "FORM with each of WINDOWS written as its river identifier."
+  (sublis (mapcar (lambda (window) (cons window (window-identifier window))) windows)
+          form))
+
+(defun cell-forms (wm windows)
+  "The cell of each context of WM's sequence, in its most recently used order, as
+data: (tree floating), the tree as DETAILED-TREE-FORM gives it, the floating list
+as FLOATING-LIST-FORM, each of WINDOWS written as its river identifier. The pinned
+context, outside the sequence, is not one."
+  (mapcar (lambda (cell)
+            (named-by-identifier windows
+                                 (list (detailed-tree-form (cell-tree cell))
+                                       (floating-list-form (cell-floating cell)))))
+          (remove (context-cell (pinned-context wm)) (context-cells wm))))
+
+(defun focus-pairs (wm)
+  "The primary seat's stored history as (context-id . identifier), most recent
+first."
+  (mapcar (lambda (occurrence)
+            (cons (context-id (cell-context wm (occurrence-cell occurrence)))
+                  (window-identifier (occurrence-window occurrence))))
+          (seat-stored-history (first (wm-seats wm)))))
+
+;;; A WM restored and settled, for a file named by its windows
+
+(defun restored-wm (saved names)
+  "A WM restored from SAVED, its windows the names NAMES (see RESTORING-WM),
+settled under the configuration a manage sequence reads: (values WM WINDOWS
+REPORT), WINDOWS in NAMES' order, REPORT what the restore wrote on stderr. The
+configuration is not kept: a caller whose later commands need it binds it again
+with WITH-MANAGE-CONFIG."
+  (with-manage-config
+    (multiple-value-bind (wm windows)
+        (restoring-wm saved names)
+      (values wm windows (nth-value 1 (settled wm))))))
+
+;;; A file whose pinned context holds a tile
+
+(defun restored-pinned-tile-wm ()
+  "A WM restored from a format 3 file whose sequence has one context, cxa,
+tiling A, and whose pinned context, cxp, trees TILE and nothing else: (values
+WM (list A TILE) REPORT), REPORT what the restore wrote on stderr. TILE stays
+in the pinned cell's tree, undrawn: move-window is how it comes back."
+  (restored-wm
+   (saved-state-named
+    (list (context-literal :id "cxa" :ordinal 1
+                           :tree (container-literal "ka2" '("a")))
+          (context-literal :id "cxp" :role :pinned :ordinal 0
+                           :tree (container-literal "kb2" '("tile"))))
+    '("a" "tile"))
+   '("a" "tile")))

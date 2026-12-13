@@ -1097,3 +1097,174 @@ trees, unequal for that reason alone."
                                                            (rest focus))))
     (is-snapshots-unequal base "a focus entry fewer"
                           (snapshot-with base :focus (rest focus)))))
+
+;;; The context's role (SL-029 PHASE-08): every saved context carries one, the
+;;; sequence first and the overlays after it. A context without one reads as
+;;; :SEQUENCE, the only field a saved context may leave out. A file that is
+;;; sound but cannot be honoured as written is repaired by PARTITIONED-CONTEXTS,
+;;; not refused.
+
+(defun written-roles (text)
+  "The roles TEXT, a saved file, writes, in order: the :ROLE of each context
+form of its body, or :MISSING for a context form that lacks one. TEXT is read
+back as data, as the codec reads it, not scanned for its print."
+  (with-input-from-string (stream text)
+    (with-standard-io-syntax
+      (let ((*package* (find-package :keyword)))
+        (read stream)                   ; the header form
+        (loop for context in (getf (read stream) :contexts)
+              collect (if (member :role context)
+                          (getf context :role)
+                          :missing))))))
+
+(test a-pinned-role-survives-being-written-and-read
+  (let ((snapshot (snapshot-of
+                   :contexts (list (list :tree '(share-h () a))
+                                   (list :role :pinned :ordinal 0
+                                         :tree '(share-h () b))))))
+    (multiple-value-bind (text notes) (encode-snapshot snapshot)
+      (is (null notes) "notes: ~S" notes)
+      (is (equal '(:sequence :pinned) (written-roles text))
+          "the text does not carry one role per context: ~A" text)
+      (multiple-value-bind (saved problem) (decode-restart-text text)
+        (is (not (null saved)) "the text did not decode: ~A" problem)
+        (when saved
+          (is (equal '(:sequence :pinned)
+                     (mapcar #'saved-context-role (saved-state-contexts saved)))
+              "a role did not survive being written and read")
+          (is (equal '(1 0)
+                     (mapcar #'saved-context-ordinal (saved-state-contexts saved)))
+              "the overlay's ordinal is not written as 0")
+          (is (equal '("ctxa" "ctxb")
+                     (mapcar #'saved-context-id (saved-state-contexts saved)))))))))
+
+(test a-context-with-no-role-reads-as-a-sequence
+  (let* ((literal (alexandria:remove-from-plist (context-literal) :role))
+         (saved (decode-body (body-literal :contexts (list literal)))))
+    (is (saved-state-p saved) "a context that left out its role was refused")
+    (is (eq :sequence
+            (saved-context-role (first (saved-state-contexts saved))))
+        "a context that left out its role is not read as :SEQUENCE")))
+
+(test a-role-that-is-not-a-keyword-is-refused
+  ;; malformed, not repairable: the value is not a role at all
+  (are-problems
+    ("a role that is a string" (in-context :role "pinned"))
+    ("a role that is a number" (in-context :role 7))))
+
+(test a-pinned-contexts-ordinal-may-be-zero-but-not-negative
+  ;; an overlay has no place in the sequence, so its ordinal need only be
+  ;; non-negative: zero is sound (A-PINNED-ROLE-SURVIVES-BEING-WRITTEN-AND-READ)
+  ;; and a negative one is malformed, not repairable
+  (multiple-value-bind (saved problem)
+      (decode-body (in-context :role :pinned :ordinal -1))
+    (is (null saved) "a pinned context's negative ordinal was read")
+    (is (and (stringp problem) (search "not a non-negative integer" problem))
+        "the problem is not about a non-negative ordinal: ~S" problem)))
+
+(test a-pinned-contexts-ordinal-may-repeat-a-sequence-contexts
+  ;; ordinals are checked among sequence contexts only, since an overlay has no
+  ;; place in the sequence; two sequence contexts of one ordinal stay refused
+  ;; (EACH-CONTEXT-CHECK-IS-MADE)
+  (let* ((body (body-literal :contexts (list (context-literal)
+                                             (other-context :role :pinned
+                                                            :ordinal 1))))
+         (saved (decode-body body)))
+    (is (saved-state-p saved) "an overlay's ordinal repeated a sequence context's")
+    (is (equal '(:sequence :pinned)
+               (mapcar #'saved-context-role (saved-state-contexts saved))))))
+
+(test names-and-ids-stay-unique-across-roles
+  ;; a name or an id means one context in the whole file, whatever its role
+  (are-problems
+    ("a name shared by a sequence and a pinned context"
+     (body-literal :contexts (list (context-literal :name "mail")
+                                   (other-context :role :pinned :name "mail"))))
+    ("an id shared by a sequence and a pinned context"
+     (body-literal :contexts (list (context-literal)
+                                   (other-context :role :pinned :id "k3m9q2x"))))))
+
+;;; Partitioning a saved file by its roles
+
+(test partitioned-contexts-keeps-the-sequence-and-the-one-pinned-context
+  (let ((contexts (saved-contexts-of
+                   (context-literal :id "cx1" :ordinal 1)
+                   (context-literal :id "cx2" :role :pinned :ordinal 0))))
+    (multiple-value-bind (sequence overlays notes) (partitioned-contexts contexts)
+      (is (equal '("cx1") (mapcar #'saved-context-id sequence))
+          "the sequence is not the sequence contexts as given")
+      (is (equal '("cx2") (mapcar #'saved-context-id overlays))
+          "the first pinned context is not the one overlay kept")
+      (is (eq :pinned (saved-context-role (first overlays))))
+      (is (null notes) "a sound file was noted: ~S" notes))))
+
+(test a-second-pinned-context-or-an-unknown-role-joins-the-sequence
+  (let ((contexts (saved-contexts-of
+                   (context-literal :id "cx1" :ordinal 1)
+                   (context-literal :id "cx2" :role :pinned :ordinal 0)
+                   (context-literal :id "cx3" :role :pinned :ordinal 0)
+                   (context-literal :id "cx4" :role :scratch :ordinal 0))))
+    (multiple-value-bind (sequence overlays notes) (partitioned-contexts contexts)
+      (is (equal '("cx1" "cx3" "cx4") (mapcar #'saved-context-id sequence))
+          "the genuine sequence does not come first, or a demoted context is out of file order")
+      (is (equal '(1 2 3) (mapcar #'saved-context-ordinal sequence))
+          "a demoted context's ordinal is not a fresh one")
+      (is (eq :sequence (saved-context-role (second sequence)))
+          "a demoted context is not a sequence context")
+      (is (eq :sequence (saved-context-role (third sequence)))
+          "a demoted context is not a sequence context")
+      (is (equal '("cx2") (mapcar #'saved-context-id overlays))
+          "the overlay kept is not the first pinned context")
+      (is (= 2 (length notes)) "one note per demoted context: ~S" notes)
+      (is (note-mentions-p "cx3" notes) "notes: ~S" notes)
+      (is (note-mentions-p "cx4" notes) "notes: ~S" notes)
+      (is (not (note-mentions-p "cx1" notes)) "notes: ~S" notes)
+      (is (not (note-mentions-p "cx2" notes))
+          "the kept overlay was noted: ~S" notes)))
+  ;; a demoted context's ordinal is the greatest sequence one plus one, and on
+  ;; from there, whatever the saved ordinals were
+  (multiple-value-bind (sequence overlays notes)
+      (partitioned-contexts
+       (saved-contexts-of (context-literal :id "cy1" :ordinal 2)
+                          (context-literal :id "cy2" :ordinal 5)
+                          (context-literal :id "cy3" :role :pinned :ordinal 0)
+                          (context-literal :id "cy4" :role :pinned :ordinal 0)))
+    (is (equal '("cy1" "cy2" "cy4") (mapcar #'saved-context-id sequence)))
+    (is (equal '(2 5 6) (mapcar #'saved-context-ordinal sequence))
+        "a demoted context's ordinal is not the greatest sequence ordinal plus one")
+    (is (equal '("cy3") (mapcar #'saved-context-id overlays))
+        "the second pinned context was kept as the overlay")
+    (is (= 1 (length notes)) "notes: ~S" notes)))
+
+(test a-file-of-only-a-pinned-context-has-no-sequence
+  (multiple-value-bind (sequence overlays notes)
+      (partitioned-contexts
+       (saved-contexts-of (context-literal :id "cx1" :role :pinned :ordinal 0)))
+    (is (null sequence) "a file of only a pinned context answered a sequence")
+    (is (equal '("cx1") (mapcar #'saved-context-id overlays)))
+    (is (null notes))))
+
+(test partitioned-contexts-does-not-change-its-input
+  (let* ((contexts (saved-contexts-of
+                    (context-literal :id "cx1" :ordinal 1)
+                    (context-literal :id "cx2" :role :pinned :ordinal 0)
+                    (context-literal :id "cx3" :role :pinned :ordinal 0)))
+         (before (mapcar #'saved-context-form contexts)))
+    (multiple-value-bind (sequence overlays notes) (partitioned-contexts contexts)
+      (declare (ignore overlays notes))
+      (is (equal before (mapcar #'saved-context-form contexts))
+          "the input's contexts changed")
+      (is (equal '("cx1" "cx2" "cx3") (mapcar #'saved-context-id contexts))
+          "the input list changed")
+      (is (eq :pinned (saved-context-role (third contexts)))
+          "a demoted context was written back into the input")
+      (is (not (member (third sequence) contexts :test #'eq))
+          "the demoted context is one of the input's, not a new one"))))
+
+(test the-restart-state-format-is-three
+  ;; a format 2 file is reported and discarded, so the first start after the
+  ;; change begins fresh: no migration code reads it
+  (is (= 3 +restart-state-format+))
+  (with-input-from-string (stream (encode-snapshot (snapshot-of)))
+    (is (= 3 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 3")))

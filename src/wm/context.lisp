@@ -268,11 +268,17 @@ shows. Otherwise refuse and return NIL, so the caller changes nothing (DEC-257).
   (or (member :tiled (context-layers context))
       (refuse "orrery: a context outside the sequence draws no tiles; nothing changed.")))
 
+(defun minted-context (wm ordinal &optional (role :sequence) cell)
+  "A new context of ROLE at ORDINAL, with no name, its cell CELL or a new one.
+Its id is drawn from WM's minter before the new cell's root's, so a WM draws the
+context's id and then the cell root's (DEC-085). Nothing is written."
+  (let ((id (funcall (wm-minter wm))))
+    (make-context id ordinal (or cell (make-cell :minter (wm-minter wm))) role)))
+
 (defun make-overlay-context (wm role)
-  "A new context of ROLE outside WM's sequence: its id from WM's minter, then its
-cell's root's, and no ordinal and no name. Nothing is written."
-  (make-context (funcall (wm-minter wm)) nil
-                (make-cell :minter (wm-minter wm)) role))
+  "A new context of ROLE outside WM's sequence: no ordinal and no name. Nothing
+is written."
+  (minted-context wm nil role))
 
 (defun add-overlay (wm role)
   "Add to WM a new context of ROLE outside its sequence, and return it."
@@ -282,13 +288,11 @@ cell's root's, and no ordinal and no name. Nothing is written."
 
 (defun add-context (wm &optional cell)
   "Add a context to the back of WM's sequence, its cell CELL or a new one from
-WM's minter, and return it. The context's id is minted before its cell's, so a
-WM with neither draws the context's id and then the cell root's (DEC-085)."
-  (let* ((id (funcall (wm-minter wm)))
-         (ordinal (1+ (reduce #'max (wm-contexts wm)
-                              :key #'context-ordinal :initial-value 0)))
-         (context (make-context id ordinal
-                                (or cell (make-cell :minter (wm-minter wm))))))
+WM's minter (MINTED-CONTEXT), and return it."
+  (let ((context (minted-context wm (1+ (reduce #'max (wm-contexts wm)
+                                                :key #'context-ordinal
+                                                :initial-value 0))
+                                 :sequence cell)))
     (setf (wm-contexts wm) (append (wm-contexts wm) (list context)))
     context))
 

@@ -2638,21 +2638,25 @@ order: a window as its proxy, a container built of its windows' proxies."
     (is (equal before (context-state wm)))))
 
 (test floating-a-tile-in-the-pinned-context-is-allowed
-  (destructuring-bind (a) (adopted-windows :a)
-    (let* ((wm (make-pinned-wm))
-           (pinned (pinned-context wm))
-           (cell (pinned-cell wm))
-           (seat (current-seat wm)))
-      (register-also wm a)
-      ;; A tree in a context outside the sequence stays possible (DEC-257);
-      ;; this places one the way adoption does, which changes nothing else.
-      (place-in-context wm seat (list a) pinned)
-      (setf (floating-box cell a) (apply #'rect *float-box*))
-      (is (member a (tree-windows (cell-tree cell))) "fixture: the pinned cell tiles it")
-      (is (toggle-floating-in-context wm seat (list a) pinned)
-          "floating a tile in the pinned context was refused")
-      (is (find a (mapcar #'child-item (cell-floating cell))) "it did not end floating")
-      (is (not (member a (tree-windows (cell-tree cell)))) "it stayed tiled"))))
+  ;; A tree in a context outside the sequence stays possible (DEC-257). The tile
+  ;; is the one a restore leaves there, so nothing places it in this test
+  ;; (checkpoint 3, RV-142 F-18).
+  (multiple-value-bind (wm windows report) (restored-pinned-tile-wm)
+    (declare (ignore report))
+    (destructuring-bind (base tile) windows
+      (declare (ignore base))
+      (let* ((pinned (pinned-context wm))
+             (cell (pinned-cell wm))
+             (seat (current-seat wm)))
+        (setf (floating-box cell tile) (apply #'rect *float-box*))
+        (is (member tile (tree-windows (cell-tree cell)))
+            "fixture: the pinned cell tiles it")
+        (is (toggle-floating-in-context wm seat (list tile) pinned)
+            "floating a tile in the pinned context was refused")
+        (is (find tile (mapcar #'child-item (cell-floating cell)))
+            "it did not end floating")
+        (is (not (member tile (tree-windows (cell-tree cell))))
+            "it stayed tiled")))))
 
 (test moving-a-tile-to-the-pinned-context-is-refused-and-leaves-it-in-the-source
   (destructuring-bind (a) (adopted-windows :a)
