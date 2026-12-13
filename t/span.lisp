@@ -151,7 +151,7 @@ anchor, covers in TREE under HISTORY."
       (is (equal '(accordion () ((share-v () a (tabbed () b c)) 2) d)
                  (tree-form new)))
       (is (eq (second (lineage new 'a)) (selected-item kept new 'a '())))
-      (is (eq 'a (orrery.model::seat-selection-window kept))
+      (is (= 1 (selection-level kept new 'a '()))
           "and the selection still names the focused window"))))
 
 (test a-run-grown-backwards-groups-from-its-anchor

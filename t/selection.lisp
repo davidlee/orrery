@@ -20,12 +20,11 @@ rules, and OUTER, MIDDLE, INNER to those rules. W's lineage is
 (defun selection-at (window levels tree history &optional (extent 0))
   "A selection of WINDOW, LEVELS above it, its run EXTENT siblings from its
 anchor, made in TREE under HISTORY."
-  (orrery.model::make-seat-selection window levels tree history extent))
-
-(defun level-of (selection tree focus history)
-  "The level SELECTION resolves to for FOCUS in TREE, read off the lineage."
-  (- (length (lineage tree focus))
-     (length (selected-lineage selection tree focus history))))
+  (let* ((item (nth levels (lineage tree window)))
+         (items (orrery.model::sibling-items tree item))
+         (from (position item items :test #'eq)))
+    (selection-of item tree window history
+                  (if from (nth (+ from extent) items) item))))
 
 (defun marked (container)
   "CONTAINER with its rule's params (:marker t): the edit that shows what it
@@ -114,7 +113,7 @@ reached."
 (test raise-from-void-gives-level-one
   (with-deep-tree (tree)
     (let ((history (mru-raise nil 'w)))
-      (is (= 1 (level-of (raise-selection nil tree 'w history)
+      (is (= 1 (selection-level (raise-selection nil tree 'w history)
                          tree 'w history)))
       (is (equal (rest (lineage tree 'w))
                  (selected-lineage (raise-selection nil tree 'w history)
@@ -125,7 +124,7 @@ reached."
     (let ((history (mru-raise nil 'w)))
       (dotimes (level 3)
         (is (= (1+ level)
-               (level-of (raise-selection (selection-at 'w level tree history)
+               (selection-level (raise-selection (selection-at 'w level tree history)
                                           tree 'w history)
                          tree 'w history)))))))
 
@@ -136,15 +135,15 @@ reached."
       (dotimes (count 10)
         (setf selection (raise-selection selection tree 'w history)))
       (is (equal (list tree) (selected-lineage selection tree 'w history)))
-      (is (= 3 (level-of selection tree 'w history))))))
+      (is (= 3 (selection-level selection tree 'w history))))))
 
 (test lower-goes-one-level-down-and-floors-at-the-window
   (with-deep-tree (tree)
     (let ((history (mru-raise nil 'w)))
-      (is (= 1 (level-of (lower-selection (selection-at 'w 2 tree history)
+      (is (= 1 (selection-level (lower-selection (selection-at 'w 2 tree history)
                                           tree 'w history)
                          tree 'w history)))
-      (is (= 0 (level-of (lower-selection (selection-at 'w 1 tree history)
+      (is (= 0 (selection-level (lower-selection (selection-at 'w 1 tree history)
                                           tree 'w history)
                          tree 'w history)))
       (is (equal (lineage tree 'w)
@@ -184,10 +183,10 @@ reached."
     (let* ((history (mru-raise (mru-raise nil 'y) 'w))
            (for-y (selection-at 'y 3 tree history)))
       ;; void for w, so raise starts at level 0 and lower stays there
-      (is (= 1 (level-of (raise-selection for-y tree 'w history) tree 'w history)))
-      (is (= 0 (level-of (lower-selection for-y tree 'w history) tree 'w history)))
+      (is (= 1 (selection-level (raise-selection for-y tree 'w history) tree 'w history)))
+      (is (= 0 (selection-level (lower-selection for-y tree 'w history) tree 'w history)))
       ;; the result names w: it is void again for y
-      (is (= 0 (level-of (raise-selection for-y tree 'w history) tree 'y history))))))
+      (is (= 0 (selection-level (raise-selection for-y tree 'w history) tree 'y history))))))
 
 (test raise-and-lower-return-the-input-without-a-usable-focus
   (with-deep-tree (tree)
@@ -207,14 +206,16 @@ reached."
            (raised (raise-selection nil tree 'w history))
            (lowered (lower-selection (selection-at 'w 3 tree history)
                                      tree 'w history)))
+      ;; raised from void reaches inner; lowered from the root reaches middle
+      (is (eq (second (lineage tree 'w))
+              (selected-item raised tree 'w history)))
+      (is (eq (third (lineage tree 'w))
+              (selected-item lowered tree 'w history)))
       (dolist (selection (list raised lowered))
-        (is (plusp (level-of selection tree 'w history)))
-        ;; applies to the tree and history it was made under ...
-        (is (equal (nthcdr (level-of selection tree 'w history) (lineage tree 'w))
-                   (selected-lineage selection tree 'w history)))
+        (is (plusp (selection-level selection tree 'w history)))
         ;; ... and not to an edited tree or a later history
-        (is (= 0 (level-of selection edited-tree 'w history)))
-        (is (= 0 (level-of selection tree 'w later-history)))))))
+        (is (= 0 (selection-level selection edited-tree 'w history)))
+        (is (= 0 (selection-level selection tree 'w later-history)))))))
 
 ;;; Acting through the selection
 
@@ -243,16 +244,16 @@ reached."
             (edit-through-selection (selection-at 'w level tree history)
                                     tree 'w history #'marked)
           (is (not (eq tree new-tree)))
-          (is (= level (level-of new-selection new-tree 'w history)))
+          (is (= level (selection-level new-selection new-tree 'w history)))
           (is (equal (nthcdr level (lineage new-tree 'w))
                      (selected-lineage new-selection new-tree 'w history)))))
       ;; it stores the new tree and the same history, and names the same window
       (multiple-value-bind (new-tree new-selection)
           (edit-through-selection (selection-at 'w 2 tree history)
                                   tree 'w history #'marked)
-        (is (= 0 (level-of new-selection tree 'w history)))
-        (is (= 0 (level-of new-selection new-tree 'w (mru-raise history 'w))))
-        (is (= 0 (level-of new-selection new-tree 'y history)))))))
+        (is (= 0 (selection-level new-selection tree 'w history)))
+        (is (= 0 (selection-level new-selection new-tree 'w (mru-raise history 'w))))
+        (is (= 0 (selection-level new-selection new-tree 'y history)))))))
 
 (test acting-from-a-nil-or-void-selection-gives-a-level-zero-selection-naming-the-focus
   (with-deep-tree (tree)
@@ -263,9 +264,9 @@ reached."
             (edit-through-selection selection tree 'w history #'marked)
           (is-tree `(,outer () x (,middle () (,inner (:marker t) w y) z)) new-tree)
           (is (not (null new-selection)))
-          (is (= 0 (level-of new-selection new-tree 'w history)))
+          (is (= 0 (selection-level new-selection new-tree 'w history)))
           ;; the new selection can be raised in the new tree: it applies there
-          (is (= 1 (level-of (raise-selection new-selection new-tree 'w history)
+          (is (= 1 (selection-level (raise-selection new-selection new-tree 'w history)
                              new-tree 'w history))))))))
 
 (test acting-without-an-applicable-focus-returns-the-inputs
@@ -300,7 +301,7 @@ reached."
             (edit-through-selection (selection-at 'w 1 tree history)
                                     tree 'w history (with-rule-of clear))
           (is-tree `(,outer () x w) new-tree)
-          (is (= 0 (level-of new-selection new-tree 'w history)))
+          (is (= 0 (selection-level new-selection new-tree 'w history)))
           (is (eq 'w (first (selected-lineage new-selection new-tree 'w history)))))))))
 
 (test collapse-above-the-window-lowers-the-selection-by-one-level
@@ -315,7 +316,7 @@ reached."
             (edit-through-selection (selection-at 'w 2 tree history)
                                     tree 'w history (with-rule-of clear))
           (is-tree `(,outer () x (,inner () w y)) new-tree)
-          (is (= 1 (level-of new-selection new-tree 'w history)))
+          (is (= 1 (selection-level new-selection new-tree 'w history)))
           (is (eq (container-rule inner-container)
                   (container-rule
                    (first (selected-lineage new-selection new-tree 'w history))))))))))
@@ -328,58 +329,118 @@ reached."
           (edit-through-selection (selection-at 'w 1 tree history)
                                   tree 'w history (with-rule-of other))
         (is-tree `(,outer () x (,other () w y)) new-tree)
-        (is (= 1 (level-of new-selection new-tree 'w history)))
+        (is (= 1 (selection-level new-selection new-tree 'w history)))
         (is (eq other (container-rule
                        (first (selected-lineage new-selection new-tree 'w
                                                 history)))))))))
 
-;;; Keeping a selection across the tree the edit stored
+;;; Carrying a kept selection across the stamp: the pair (EDITED, STORED)
 
-(defun marked-keeping-id (tree window)
-  "TREE with the container holding WINDOW marked, keeping its id: what stamping
-hands back when it copies the path to a container the edit made."
-  (let ((holder (rest (lineage tree window))))
-    (replant holder (container-with-rule-params (first holder) '(:marker t)))))
+(defun stored-from (edited)
+  "The tree the cell stores for EDITED: its real stamp (STAMP-IDS)."
+  (stamp-ids edited (counting-minter)))
 
-(test a-selection-stored-against-a-copied-tree-still-applies
-  (with-deep-tree (tree)
-    (let* ((counter (let ((n 0)) (lambda () (incf n))))
-           (stamped (stamp-ids tree counter))
-           (selection (selection-at 'w 2 stamped '()))
-           (copy (marked-keeping-id stamped 'w))
-           (stored (selection-in-tree selection copy)))
-      (is (not (eq stamped copy)) "fixture: the copy is the tree itself")
-      (is (= 2 (level-of stored copy 'w '())) "the copy moved the selection")
-      (is (eq (nth 2 (lineage copy 'w)) (outlined-container stored copy 'w '()))
-          "the copy lost the selection"))))
+(test a-selection-carried-across-the-stamp-still-applies
+  (with-deep-tree (edited)
+    (let* ((stored (stored-from edited))
+           (selection (selection-at 'w 2 edited '()))
+           (carried (selection-in-tree selection edited stored)))
+      (is (not (eq edited stored)) "fixture: the stamp copied the tree")
+      (is (= 2 (selection-level carried stored 'w '())) "the stamp moved the selection")
+      (is (eq (nth 2 (lineage stored 'w)) (outlined-container carried stored 'w '()))
+          "the stamp lost the selection"))))
 
-(test a-run-stored-against-a-copied-tree-still-applies
-  (with-deep-tree (tree)
-    (let* ((counter (let ((n 0)) (lambda () (incf n))))
-           (stamped (stamp-ids tree counter))
-           (selection (selection-at 'w 1 stamped '() 1))
-           (copy (marked-keeping-id stamped 'w))
-           (stored (selection-in-tree selection copy)))
-      (is (not (eq stamped copy)) "fixture: the copy is the tree itself")
-      (is (= 1 (selection-extent stored copy 'w '()))
-          "the copy keeps the extent")
-      (is (= 2 (length (selected-items stored copy 'w '())))
-          "and the run survives the copied containers"))))
+(test a-run-carried-across-the-stamp-still-applies
+  (with-deep-tree (edited)
+    (let* ((stored (stored-from edited))
+           (selection (selection-at 'w 1 edited '() 1))
+           (carried (selection-in-tree selection edited stored)))
+      (is (not (eq edited stored)) "fixture: the stamp copied the tree")
+      (is (= 1 (selection-extent carried stored 'w '()))
+          "the stamp keeps the extent")
+      (is (= 2 (length (selected-items carried stored 'w '())))
+          "and the run survives the stamped containers"))))
 
-(test a-selection-stored-against-a-new-tree-keeps-its-window-and-history
-  (with-deep-tree (tree)
+(test a-selection-carried-across-the-stamp-keeps-its-window-and-history
+  (with-deep-tree (edited)
     (let* ((history (mru-raise (mru-raise nil 'y) 'w))
            (other (mru-raise nil 'w))
-           (copy (marked-keeping-id tree 'w))
-           (stored (selection-in-tree (selection-at 'w 2 tree history) copy)))
-      (is (eq (nth 2 (lineage copy 'w)) (outlined-container stored copy 'w history))
-          "the stored selection does not apply under its own history")
-      (is (null (outlined-container stored copy 'w other))
-          "the stored selection applies under another history"))))
+           (stored (stored-from edited))
+           (carried (selection-in-tree (selection-at 'w 2 edited history)
+                                       edited stored)))
+      (is (eq (nth 2 (lineage stored 'w)) (outlined-container carried stored 'w history))
+          "the carried selection does not apply under its own history")
+      (is (null (outlined-container carried stored 'w other))
+          "the carried selection applies under another history"))))
+
+(test a-real-stamp-of-a-fresh-group-keeps-the-selection-on-the-stamped-container
+  (with-rules ((band) (group))
+    (let* ((tree (tree-of `(,band () a b c d)))
+           (history (mru-raise nil 'b)))
+      (multiple-value-bind (edited kept)
+          (group-selection (selection-at 'b 0 tree history 1) tree 'b history group)
+        (let* ((stored (stored-from edited))
+               (carried (selection-in-tree kept edited stored))
+               (container (second (lineage stored 'b))))
+          (is (null (container-id (second (lineage edited 'b))))
+              "fixture: the group is unstamped when edited")
+          (is (container-id container) "fixture: the stamp gave it an id")
+          (is (eq container (selected-item carried stored 'b history))))))))
+
+(test a-stale-selection-comes-back-unchanged-and-void
+  (with-deep-tree (stale-tree)
+    (let* ((history (mru-raise nil 'w))
+           (stale (selection-at 'w 2 stale-tree history))
+           (edited (marked-around stale-tree 'y))
+           (stored (stored-from edited)))
+      (is (eq stale (selection-in-tree stale edited stored)))
+      (is (= 0 (selection-level stale stored 'w history)))
+      (is (null (outlined-container stale stored 'w history))))))
+
+(test the-unfitting-stale-rebind-test-a-collapsed-ancestor-keeps-the-selection-void
+  ;; RV-141 F-1: the selection's level does not fit the lineage in the new tree
+  (with-rules ((outer) (middle) (inner))
+    (let* ((history (mru-raise nil 'w))
+           (before (tree-of `(,outer () x (,middle () (,inner () w y) z))))
+           (stale (selection-at 'w 3 before history))
+           (edited (tree-of `(,outer () x (,middle () w z))))
+           (stored (stored-from edited)))
+      (is (< (length (lineage stored 'w)) 4) "fixture: the lineage no longer fits")
+      (let ((carried (selection-in-tree stale edited stored)))
+        (is (eq stale carried) "a stale selection is returned, not rebound")
+        (is (= 0 (selection-level carried stored 'w history)))
+        (is (null (outlined-container carried stored 'w history)))))))
+
+(test a-selection-against-stored-comes-back-as-the-same-object
+  (let* ((tree (stamped '(share-h () (share-v () w x) a)))
+         (history (mru-raise nil 'w))
+         (selection (selection-at 'w 1 tree history)))
+    (is (eq selection (selection-in-tree selection tree tree))
+        "EDITED and STORED are the same tree")
+    (let* ((edited (tree-of '(share-h () (share-v () w x) a)))
+           (stored (stored-from edited))
+           (carried (selection-in-tree (selection-at 'w 1 edited history)
+                                       edited stored)))
+      (is (not (eq edited stored)) "fixture: the stamp copied the tree")
+      (is (eq carried (selection-in-tree carried edited stored))
+          "a selection already carried to STORED comes back as itself"))))
 
 (test a-nil-selection-has-no-tree
   (with-deep-tree (tree)
-    (is (null (selection-in-tree nil tree)))))
+    (is (null (selection-in-tree nil tree (stored-from tree))))))
+
+(test edit-through-selection-keeps-no-selection-when-the-edit-removes-the-focus
+  ;; RV-141 F-1: the callback returns (overlay () x), which holds no w
+  (let* ((tree (stamped '(share-h () (share-v () w x) a)))
+         (history (mru-raise nil 'w))
+         (selection (selection-of (second (lineage tree 'w)) tree 'w history)))
+    (multiple-value-bind (new-tree kept)
+        (edit-through-selection selection tree 'w history
+                                (lambda (container)
+                                  (declare (ignore container))
+                                  (tree-of '(overlay () x))))
+      (is-tree '(share-h () (overlay () x) a) new-tree)
+      (is (null kept)))))
 
 ;;; The outline's input
 
@@ -449,7 +510,7 @@ hands back when it copies the path to a container the edit made."
             for container in (rest (lineage tree 'w))
             for selection = (selection-of container tree 'w history)
             do (is (eq container (outlined-container selection tree 'w history)))
-               (is (= level (level-of selection tree 'w history)))))))
+               (is (= level (selection-level selection tree 'w history)))))))
 
 (test selection-of-the-window-is-level-zero
   (with-deep-tree (tree)
@@ -457,7 +518,7 @@ hands back when it copies the path to a container the edit made."
            (selection (selection-of 'w tree 'w history)))
       (is (null (outlined-container selection tree 'w history)))
       (is (eq 'w (selected-item selection tree 'w history)))
-      (is (= 0 (level-of selection tree 'w history))))))
+      (is (= 0 (selection-level selection tree 'w history))))))
 
 (test selection-of-an-item-off-the-lineage-is-nil
   (with-deep-tree (tree)
@@ -706,7 +767,7 @@ EXPECTED, a container of TREE, under a history of WINDOW."
             (edit-through-selection (selection-at 'w level tree history)
                                     tree 'w history #'marked (has-rule-p middle))
           (is-tree `(,outer () x (,middle (:marker t) (,inner () w y) z)) new-tree)
-          (is (= level (level-of new-selection new-tree 'w history))
+          (is (= level (selection-level new-selection new-tree 'w history))
               "the selection kept its level ~D" level)))))
   ;; two nested containers of one rule: the inner one, nearest the selection,
   ;; is the first the predicate meets
@@ -717,7 +778,7 @@ EXPECTED, a container of TREE, under a history of WINDOW."
           (edit-through-selection (selection-at 'w 0 tree history)
                                   tree 'w history #'marked (has-rule-p same))
         (is-tree `(,same () x (,same (:marker t) w y)) new-tree)
-        (is (= 0 (level-of new-selection new-tree 'w history)))))))
+        (is (= 0 (selection-level new-selection new-tree 'w history)))))))
 
 (test a-predicate-no-container-at-or-above-the-selection-satisfies-leaves-tree-and-selection
   (with-deep-tree (tree)

@@ -385,7 +385,7 @@ focus."
           (call-with-selection edit seat cell)
         (let ((tree (edit-tree cell (constantly new-tree))))
           (when seat
-            (setf (seat-selection seat) (selection-in-tree kept tree))))
+            (setf (seat-selection seat) (selection-in-tree kept new-tree tree))))
         result))))
 
 (defun edit-selected-container (fn &optional predicate)

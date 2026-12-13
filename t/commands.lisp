@@ -918,6 +918,20 @@ once; return the tree's literal. The seat's focus history is HISTORY."
     (is (eq before (cell-tree (presented-cell wm))))
     (is (eq 'c (primary-focus wm)))))
 
+(test a-no-op-unwrap-after-an-unrelated-edit-leaves-the-selection-void
+  ;; ISS-037: the voided selection was handed the stored tree and applied again
+  (let ((wm (select-up (history-wm *three-level-form* 'c) 2)))
+    (is (selected-container wm) "fixture: the selection applies before the edit")
+    (run-command wm (lambda ()
+                      (edit-tree (presented-cell)
+                                 (lambda (tree)
+                                   (container-with-rule-params tree '(:marker t))))))
+    (is (null (selected-container wm)) "fixture: the unrelated edit voided it")
+    (run-command wm #'unwrap)
+    (is (null (selected-container wm))
+        "unwrap changed nothing and revived the selection: outlined-container ~S"
+        (selected-container wm))))
+
 ;;; Seats (DEC-081)
 
 (defun two-seat-wm ()

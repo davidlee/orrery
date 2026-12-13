@@ -3,11 +3,11 @@
 ;;;; and the outline's input.
 ;;;;
 ;;;; A selection is a value: every function takes the stored one and returns a
-;;;; new one, and only this file reads the struct's slots (DEC-064). Its level
-;;;; is how many levels above the seat's focus it stands for, 0 being the
-;;;; window itself. Its extent is the signed count of siblings from the item it
-;;;; stands for, its anchor, to the far end of its run; 0 is a run of one. See
-;;;; design § Representation and resolver.
+;;;; new one, and only this file reads the struct's slots (DEC-064). Its item is
+;;;; its anchor: the window itself or a container holding it, an object of the
+;;;; tree it was made under. Its extent is the signed count of siblings from
+;;;; that anchor to the far end of its run; 0 is a run of one. See design
+;;;; § Representation and resolver.
 ;;;;
 ;;;; Two kinds of edit keep a selection, each in the way its edit allows
 ;;;; (design § The selected item and the kept selection). A container edit acts
@@ -21,15 +21,15 @@
 (in-package #:orrery.model)
 
 (defstruct (seat-selection (:constructor make-seat-selection
-                                (window levels tree history &optional (extent 0)))
+                                (window item tree history &optional (extent 0)))
                            (:copier nil) (:predicate nil))
-  "A seat selection: WINDOW, the selection's window; LEVELS, how many levels
-above it, 0 being the window; TREE, the cell tree and HISTORY, the seat's
-stored focus history, it was made or last acted under; EXTENT, the signed
-count of siblings from its anchor to the run's far end, 0 being a run of one.
+  "A seat selection: WINDOW, the selection's window; ITEM, its anchor, WINDOW
+or a container holding it, an object in TREE; TREE, the cell tree and HISTORY,
+the seat's stored focus history, it was made or last acted under; EXTENT, the
+signed count of siblings from ITEM to the run's far end, 0 being a run of one.
 Immutable. Read only in this file (DEC-064)."
   (window nil :read-only t)
-  (levels 0 :type (integer 0) :read-only t)
+  (item nil :read-only t)
   (tree nil :read-only t)
   (history nil :read-only t)
   (extent 0 :type integer :read-only t))
@@ -47,12 +47,17 @@ stands for is stale the moment any of the three moves."
        (eq history (seat-selection-history selection))
        t))
 
-(defun selection-level (selection tree focus history)
-  "The level SELECTION resolves to in TREE for FOCUS under HISTORY: the level
-it stores when it applies (see SELECTED-LINEAGE), otherwise 0."
+(defun anchor-level (selection lineage tree focus history)
+  "The position of SELECTION's item on LINEAGE, FOCUS's lineage in TREE, when
+SELECTION applies there; else 0."
   (if (selection-applies-p selection tree focus history)
-      (seat-selection-levels selection)
+      (position (seat-selection-item selection) lineage :test #'eq)
       0))
+
+(defun selection-level (selection tree focus history)
+  "How many levels above FOCUS SELECTION's item stands in TREE: 0 for FOCUS
+itself, and when SELECTION does not apply."
+  (anchor-level selection (lineage tree focus) tree focus history))
 
 (defun selection-extent (selection tree focus history)
   "The extent SELECTION resolves to in TREE for FOCUS under HISTORY: the signed
@@ -66,13 +71,14 @@ apply (see SELECTION-APPLIES-P)."
 
 (defun selected-lineage (selection tree focus history)
   "The lineage in TREE of what SELECTION stands for, given FOCUS and HISTORY:
-FOCUS's lineage from the selected level up. The level is SELECTION's when it
-applies (see SELECTION-APPLIES-P); otherwise 0. TREE's lineage, (TREE), without
-a FOCUS; nil when FOCUS is not in TREE."
+FOCUS's lineage from SELECTION's item up when it applies (see
+SELECTION-APPLIES-P), else from FOCUS. TREE's lineage, (TREE), without a
+FOCUS; nil when FOCUS is not in TREE."
   (if focus
       (let ((lineage (lineage tree focus)))
-        (and lineage
-             (nthcdr (selection-level selection tree focus history) lineage)))
+        (if (selection-applies-p selection tree focus history)
+            (member (seat-selection-item selection) lineage :test #'eq)
+            lineage))
       (list tree)))
 
 ;;; Raise and lower
@@ -85,8 +91,9 @@ TREE."
     (if lineage
         (make-seat-selection
          focus
-         (min (1- (length lineage))
-              (max 0 (+ delta (selection-level selection tree focus history))))
+         (nth (min (1- (length lineage))
+                   (max 0 (+ delta (anchor-level selection lineage tree focus history))))
+              lineage)
          tree history)
         selection)))
 
@@ -118,7 +125,6 @@ TREE."
 or above; nil at level 0, when void, or without a FOCUS in TREE."
   (let ((container (first (selected-lineage selection tree focus history))))
     (and focus
-         (plusp (selection-level selection tree focus history))
          (container-p container)
          container)))
 
@@ -178,20 +184,18 @@ the root has no siblings."
          (extent (+ (selection-extent selection tree focus history)
                     (ecase direction (:next 1) (:previous -1)))))
     (if (and from (< -1 (+ from extent) (length items)))
-        (make-seat-selection focus (selection-level selection tree focus history)
-                             tree history extent)
+        (make-seat-selection focus item tree history extent)
         selection)))
 
 (defun selection-of (item tree window history &optional (end item))
   "The selection that stands for ITEM, WINDOW or a container holding it, in
 TREE under HISTORY: WINDOW at ITEM's place on its lineage, with the run from
-ITEM to END when END is its sibling in TREE. Nil when ITEM is not on WINDOW's
-lineage."
-  (let* ((level (position item (lineage tree window) :test #'eq))
-         (items (sibling-items tree item))
-         (to (position end items :test #'eq)))
-    (and level
-         (make-seat-selection window level tree history
+ITEM to END when END is its sibling in TREE. ITEM must be an object of TREE.
+Nil when ITEM is not on WINDOW's lineage."
+  (and (member item (lineage tree window) :test #'eq)
+       (let* ((items (sibling-items tree item))
+              (to (position end items :test #'eq)))
+         (make-seat-selection window item tree history
                               (if to
                                   (- to (position item items :test #'eq))
                                   0)))))
@@ -208,13 +212,15 @@ lineage: the difference in their lengths."
   "The selection to keep when an edit took TREE to NEW-TREE: FOCUS's selection,
 LEVELS above SELECTION's before the edit, lowered by the levels the edit
 removed from FOCUS's lineage, floored at 0, in NEW-TREE under HISTORY. Nil
-without FOCUS."
-  (and focus
-       (make-seat-selection
-        focus
-        (max 0 (- (+ (selection-level selection tree focus history) levels)
-                  (selection-shortening tree new-tree focus)))
-        new-tree history)))
+without FOCUS, or when FOCUS is not in NEW-TREE."
+  (let ((new-lineage (and focus (lineage new-tree focus))))
+    (when new-lineage
+      (make-seat-selection
+       focus
+       (nth (max 0 (- (+ (selection-level selection tree focus history) levels)
+                      (selection-shortening tree new-tree focus)))
+            new-lineage)
+       new-tree history))))
 
 ;;; Keeping a run through a container edit
 
@@ -297,21 +303,24 @@ nothing, as without an item, when FN is not called."
                                         (run-end anchor items))
                           stop))))))))
 
-(defun selection-in-tree (selection tree)
-  "SELECTION standing against TREE, the tree the cell stored after the edit the
-selection was made by: an edit's result is stamped, and stamping a tree that
-gained a container hands the cell a copy, so a selection made against the
-result would never apply (RSK-011). SELECTION's level and extent are already
-the edit's, and stamping keeps the tree's shape, so only its tree is stale.
-SELECTION itself when it stands against TREE already; NIL when SELECTION is."
-  (and selection
-       (if (eq tree (seat-selection-tree selection))
-           selection
-           (make-seat-selection (seat-selection-window selection)
-                                (seat-selection-levels selection)
-                                tree
-                                (seat-selection-history selection)
-                                (seat-selection-extent selection)))))
+(defun selection-in-tree (selection edited stored)
+  "SELECTION carried from EDITED, a tree an edit through it returned, to
+STORED, the cell's stamping of that exact tree (STAMP-IDS). Nil for nil.
+SELECTION itself when its tree is STORED already, or is not EDITED: another
+version, under which it stays void. Otherwise SELECTION against STORED, its
+item the one at the same place on its window's lineage, its extent kept."
+  (let ((tree (and selection (seat-selection-tree selection))))
+    (if (and tree (not (eq tree stored)) (eq tree edited))
+        (let ((window (seat-selection-window selection)))
+          (make-seat-selection
+           window
+           (nth (position (seat-selection-item selection)
+                          (lineage edited window) :test #'eq)
+                (lineage stored window))
+           stored
+           (seat-selection-history selection)
+           (seat-selection-extent selection)))
+        selection)))
 
 ;;; Unwrapping the selected container
 
@@ -326,10 +335,12 @@ selection further down."
          (level (position-if (lambda (container)
                                (member (container-id container) ids :test #'equal))
                              (rest path))))
-    (cond (level (make-seat-selection focus level new-tree history))
-          ((null above-parent) (make-seat-selection focus (1- (length path))
-                                                    new-tree history))
-          (t (selection-after-edit selection tree new-tree focus history 1)))))
+    (when path
+      (cond (level (make-seat-selection focus (nth level path) new-tree history))
+            ((null above-parent)
+             (make-seat-selection focus (nth (1- (length path)) path)
+                                  new-tree history))
+            (t (selection-after-edit selection tree new-tree focus history 1))))))
 
 (defun unwrap-containers (tree containers)
   "TREE with each of CONTAINERS unwrapped in turn: (values tree stop), STOP
@@ -365,7 +376,8 @@ all among WINDOWS: forwards from ITEM when one of those fits, else backwards,
 else ITEM itself."
   (let* ((items (sibling-items tree item))
          (from (position item items :test #'eq))
-         (fits (lambda (sibling) (subsetp (item-windows sibling) windows))))
+         (fits (lambda (sibling)
+                 (subsetp (item-windows sibling) windows :test #'eq))))
     (flet ((furthest (siblings)
              (first (last (loop for sibling in siblings
                                 while (funcall fits sibling)
@@ -381,7 +393,8 @@ whose windows are all among WINDOWS, taken from that item to the furthest
 sibling contiguous with it whose windows are all among WINDOWS
 (ARRIVED-RUN-END). Nil when that item is a window and WINDOWS is a run of one:
 a single window arriving alone stands for no run."
-  (let ((item (find-if (lambda (item) (subsetp (item-windows item) windows))
+  (let ((item (find-if (lambda (item)
+                         (subsetp (item-windows item) windows :test #'eq))
                        (reverse (butlast (lineage tree window))))))
     (if (and item (or (container-p item) (rest windows)))
         (selection-of item tree window history
