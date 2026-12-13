@@ -126,6 +126,9 @@ caller-owned memory, shared memory, and statx."))
    #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-zooms #:plan-zoom-of #:show-zoom #:zoom-operations
    #:active-occurrence
+   ;; the display: tiers composed from the cells' plans
+   #:tier #:make-tier #:tier-cell #:tier-layer #:tier-plan #:tier-windows
+   #:plan-without #:layer-plan #:compose-display #:display-render-operations
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-content
    #:container-entry-visible-p
@@ -259,7 +262,7 @@ mailbox and gate locks."))
   (:import-from #:com.andrewsoutar.cl-wayland-client/core #:version)
   (:export
    ;; the WM and its state, for the layers above and the REPL
-   #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-cell
+   #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-cells
    #:wm-locked-p #:wm-finished-p #:wm-thread
    #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed
    #:wm-quiet-adoption-p
@@ -283,6 +286,8 @@ mailbox and gate locks."))
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:check-sequence-member #:sequence-context-p
+   ;; the display: the tiers the shown cells give, composed when read
+   #:cell-layers #:cell-tiers #:held-windows #:shown-cells #:wm-tiers
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context
    #:detach-from-context #:move-to-context #:move-items-to-context

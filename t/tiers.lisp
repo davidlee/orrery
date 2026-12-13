@@ -1,0 +1,224 @@
+;;;; The WM drawing a display of tiers: the shown cells, a window in two tiers,
+;;;; what render hides, and the cells a window is drawn in. See design § The
+;;;; display and § Key tests.
+
+(in-package #:orrery/tests)
+
+(def-suite* tiers :in :unit)
+
+;;; Which cells are shown
+
+(test shown-cells-are-the-current-cell-then-the-pinned-cell
+  (let* ((wm (make-pinned-wm :contexts '((:name "web"))))
+         (home (presented-cell wm))
+         (pinned (pinned-cell wm)))
+    (is (equal (list home pinned) (shown-cells wm))
+        "shown-cells is not the current cell then the pinned cell")
+    (switch-to-context wm (find-context wm "web"))
+    (is (equal (list (presented-cell wm) pinned)
+               (shown-cells wm))
+        "shown-cells did not follow the context switch")))
+
+;;; A window in two tiers
+
+(test a-window-pinned-and-still-in-the-base-gets-one-size-proposal-per-arrange
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                 :pinned (floats-in-box a)
+                                 :area '(0 0 100 100)))
+             (requests (arranged wm))
+             (proposals (remove-if-not
+                         (lambda (call)
+                           (equal (window-proxy a) (second call)))
+                         (calls-named :propose-dimensions requests)))
+             (pinned-plan (cell-plan (pinned-cell wm)))
+             (pinned-placement (plan-placement pinned-plan a)))
+        (is (= 1 (length proposals))
+            "the arrange proposed the pinned window ~D times: ~S"
+            (length proposals) proposals)
+        (is-true pinned-placement
+                 "the pinned cell stores no entry for the window it holds")
+        (when (and pinned-placement proposals)
+          (is (equal (list :propose-dimensions (window-proxy a)
+                           (rect-width (placement-rect pinned-placement))
+                           (rect-height (placement-rect pinned-placement)))
+                     (first proposals))
+              "the one proposal is not the pinned occurrence's"))))))
+
+(test arrange-sends-a-maximised-pinned-floats-zoom-request
+  (with-zero-style
+    (let* ((wm (make-pinned-wm :area '(0 0 100 100)))
+           (p (pinned-window wm)))
+      (mark-in-cell (pinned-cell wm) p :maximized :on)
+      (is-true (find (list :inform-maximized (window-proxy p))
+                     (arranged wm) :test #'equal)
+               "arrange did not tell the pinned cell's maximised float"))))
+
+;;; What render draws
+
+(test render-hides-a-window-in-no-tier-and-shows-windows-in-a-tier
+  (with-zero-style
+    (destructuring-bind (a z) (adopted-windows :a :z)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)
+                                 :area '(0 0 100 100)))
+             (p (pinned-window wm)))
+        (register-also wm z)
+        (arranged wm)
+        (let ((requests (rendered wm)))
+          (is-true (find (list :hide (window-proxy z)) requests :test #'equal)
+                   "the window in no tier was not hidden")
+          (is-false (find (list :hide (window-proxy a)) requests :test #'equal)
+                    "the base tile was hidden")
+          (is-false (find (list :hide (window-proxy p)) requests :test #'equal)
+                    "the pinned window was hidden")
+          (is-true (find (list :show (window-proxy a)) requests :test #'equal)
+                   "the base tile was not shown")
+          (is-true (find (list :show (window-proxy p)) requests :test #'equal)
+                   "the pinned window was not shown"))))))
+
+(test a-tile-in-the-pinned-cell-is-hidden-and-still-stored-in-its-plan
+  (with-zero-style
+    (destructuring-bind (a tile) (adopted-windows :a :tile)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)
+                                 :area '(0 0 100 100)))
+             (cell (pinned-cell wm)))
+        (register-also wm tile)
+        (edit-tree cell (lambda (tree) (tree-insert tree tile :last)))
+        (arranged wm)
+        (is-true (plan-placement (cell-plan cell) tile)
+                 "the pinned cell's plan has no entry for the tile it holds")
+        (let ((requests (rendered wm)))
+          (is-true (find (list :hide (window-proxy tile)) requests :test #'equal)
+                   "the tile in the pinned cell was not hidden"))))))
+
+(test a-pinned-window-stays-drawn-across-a-context-switch
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (make-pinned-wm
+                  :tree (list 'share-h nil a) :focus (list a)
+                  :contexts (list (list :tree (list 'share-h nil b)
+                                        :focus (list b) :name "web"))
+                  :area '(0 0 100 100)))
+             (p (pinned-window wm)))
+        (register-also wm b)
+        (arranged wm)
+        (let ((before (rendered wm)))
+          (is-true (find (list :show (window-proxy p)) before :test #'equal)
+                   "the pinned window was not drawn before the switch")
+          (is-false (find (list :hide (window-proxy p)) before :test #'equal)
+                    "the pinned window was hidden before the switch"))
+        (switch-to-context wm (find-context wm "web"))
+        (arranged wm)
+        (let ((after (rendered wm)))
+          (is-true (find (list :show (window-proxy p)) after :test #'equal)
+                   "the pinned window was not drawn after the switch")
+          (is-false (find (list :hide (window-proxy p)) after :test #'equal)
+                    "the pinned window was hidden after the switch"))))))
+
+;;; A cell whose evaluation failed
+
+(test when-the-pinned-cell-fails-a-window-pinned-and-in-the-base-is-hidden
+  (with-zero-style
+    (with-rules ((boom))
+      (destructuring-bind (a tile) (adopted-windows :a :tile)
+        (let* ((wm (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)
+                                   :pinned (floats-in-box a)
+                                   :area '(0 0 100 100)))
+               (cell (pinned-cell wm)))
+          (register-also wm tile)
+          (edit-tree cell (lambda (tree) (tree-insert tree tile :last)))
+          (arranged wm)
+          (is-true (plan-placement (cell-plan cell) a)
+                   "fixture: the pinned cell's plan does not place the window")
+          (edit-tree cell
+                     (lambda (tree) (tree-set-rule tree :root boom)))
+          (with-rule-functions
+              ((boom (lambda (&rest arguments)
+                       (declare (ignore arguments))
+                       (error "orrery-test-pinned-cell-boom"))))
+            (let ((warnings (calls-named :warning (arranged wm))))
+              (is (= 1 (length warnings))
+                  "the pinned cell's evaluation did not fail: ~S" warnings))
+            (let ((requests (rendered wm)))
+              (is-true (find (list :hide (window-proxy a)) requests :test #'equal)
+                       "the window in both cells was not hidden")
+              (is-false (find (list :show (window-proxy a)) requests :test #'equal)
+                        "the window in both cells was still shown"))))))))
+
+(test when-the-base-cell-fails-the-pins-are-still-drawn
+  (with-zero-style
+    (with-rules ((boom))
+      (destructuring-bind (a) (adopted-windows :a)
+        (let* ((wm (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)
+                                   :area '(0 0 100 100)))
+               (cell (presented-cell wm))
+               (p (pinned-window wm)))
+          (edit-tree cell
+                     (lambda (tree) (tree-set-rule tree :root boom)))
+          (with-rule-functions
+              ((boom (lambda (&rest arguments)
+                       (declare (ignore arguments))
+                       (error "orrery-test-base-cell-boom"))))
+            (let ((warnings (calls-named :warning (arranged wm))))
+              (is (= 1 (length warnings))
+                  "the base cell's evaluation did not fail: ~S" warnings))
+            (let ((requests (rendered wm)))
+              (is-true (find (list :show (window-proxy p)) requests :test #'equal)
+                       "the pinned window was not drawn")
+              (is-false (find (list :hide (window-proxy p)) requests :test #'equal)
+                        "the pinned window was hidden"))))))))
+
+;;; Which cell holds a window
+
+(test showing-cell-resolves-the-higher-shown-cell-that-holds-the-window
+  (with-zero-style
+    (destructuring-bind (a b tile) (adopted-windows :a :b :tile)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                 :pinned (floats-in-box a)
+                                 :area '(0 0 100 100)))
+             (cell (pinned-cell wm)))
+        (register-also wm b tile)
+        (edit-tree cell (lambda (tree) (tree-insert tree tile :last)))
+        (is (eq (pinned-cell wm) (showing-cell a wm))
+            "a window in both cells was not resolved to the pinned cell")
+        (is (eq (presented-cell wm) (showing-cell b wm))
+            "a base-only tile was not resolved to the base cell")
+        (is (null (showing-cell tile wm))
+            "a tile in the pinned cell was resolved as held")))))
+
+;;; What render recorded, and what wm-tiers composes
+
+(test render-records-the-shown-cells
+  (let ((wm (make-pinned-wm)))
+    (rendered wm)
+    (is (equal (list (presented-cell wm) (context-cell (pinned-context wm)))
+               (wm-rendered-cells wm))
+        "render recorded something other than the shown cells")))
+
+(test wm-tiers-composes-a-cells-plan-when-read
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                 :area '(0 0 100 100)))
+             (cell (presented-cell wm))
+             (style (make-style)))
+        (replan cell (rect 0 0 100 100) '() style (origin-camera))
+        (let* ((before (find-if
+                        (lambda (tier)
+                          (and (eq cell (tier-cell tier))
+                               (eq :tiled (tier-layer tier))))
+                        (wm-tiers wm)))
+               (before-form (window-form (tier-plan before) a)))
+          (is-true before "wm-tiers has no tiled tier for the current cell")
+          (replan cell (rect 0 0 400 100) '() style (origin-camera))
+          (let* ((after (find-if
+                         (lambda (tier)
+                           (and (eq cell (tier-cell tier))
+                                (eq :tiled (tier-layer tier))))
+                         (wm-tiers wm)))
+                 (after-form (window-form (tier-plan after) a)))
+            (is (not (equal before-form after-form))
+                "wm-tiers did not reflect the replanned cell")
+            (is (equal (window-form (cell-plan cell) a) after-form)
+                "wm-tiers is not composed from the cell's stored plan")))))))

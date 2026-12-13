@@ -268,15 +268,16 @@ fullscreen window covers. The constructor takes both and neither changes."
   (requested-p nil :read-only t)
   (output-rect nil :read-only t))
 
-(defun replan (cell area history style camera &key zoom)
+(defun replan (cell area history style camera &key zoom (owned nil owned-p))
   "Store and return the rule plan of CELL's tree and floating list in AREA, as
 EVALUATE-CELL computes it from the focus history HISTORY and the camera CAMERA,
 shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is given (the zoom its active
-window's marks and client requests resolve to); the rule plan otherwise. The
-stored plan is emptied first, so a condition that escapes evaluation leaves it
-empty. Then, when the plan has a camera, it is stored in the cell: a failed
-evaluation answers the empty plan, whose camera is nil, so the cell keeps the
-camera it had."
+window's marks and client requests resolve to); the rule plan otherwise. When
+:owned is given, a list of the windows CELL's tiers hold, SHOW-ZOOM shows no
+zoom for a subject outside it. The stored plan is emptied first, so a condition
+that escapes evaluation leaves it empty. Then, when the plan has a camera, it
+is stored in the cell: a failed evaluation answers the empty plan, whose camera
+is nil, so the cell keeps the camera it had."
   (setf (cell-%plan cell) (make-plan))
   (let* ((plan (evaluate-cell cell area history style camera))
          (shown-camera (plan-camera plan)))
@@ -286,7 +287,10 @@ camera it had."
           (if zoom
               (show-zoom plan
                          (zoom-inputs-requested-p zoom)
-                         (zoom-inputs-output-rect zoom))
+                         (zoom-inputs-output-rect zoom)
+                         (if owned-p
+                             (lambda (window) (member window owned :test #'eq))
+                             (constantly t)))
               plan))))
 
 (defun expect-departure (cell windows)

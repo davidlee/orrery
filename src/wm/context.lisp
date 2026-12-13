@@ -71,22 +71,22 @@ float. The only test the sequence rules need."
 (defun presented-cell (&optional (wm *wm*))
   "The cell the coming pass is for: the cell of WM's current context. Not the
 cell that shows a given window — that is SHOWING-CELL — and not the cell the
-last render drew — that is WM-RENDERED-CELL. On the WM thread only."
+last render drew — that is WM-RENDERED-CELLS. On the WM thread only."
   (context-cell (current-context wm)))
 
 (defun showing-cell (window &optional (wm *wm*))
-  "The presented cell that holds WINDOW — a leaf of its tree or an entry of its
-floating list — or NIL when no presented cell holds it. Reads what is presented
-now: never the stored plan, which lags a drain and records no cell, and never a
-search over cells, which is ambiguous while one window may be a member of two
-contexts. A NIL window answers NIL. NIL means the caller does nothing. When
-several cells are presented the higher layer wins (RFC-003 §2.4); the stack that
-decides it is IMP-114's, and the single PRESENTED-CELL read becomes a walk over
-it then. Called on another thread while the WM runs, it signals the error
-PRESENTED-CELL raises — the same guard, taken before the membership test — and
-names CALL-IN-WM."
-  (let ((cell (presented-cell wm)))
-    (when (cell-holds-window-p cell window) cell)))
+  "The first of the shown cells, top down, whose tiers hold WINDOW, or NIL when
+no shown cell holds it. A cell holds a window when one of its tiers does: for a
+context outside the sequence, floating in it (HELD-WINDOWS). Reads no plan: what
+a cell holds now, never the stored plan, which lags a drain. A NIL window
+answers NIL. NIL means the caller does nothing. Called on another thread while
+the WM runs, it signals the error PRESENTED-CELL raises — the same guard, taken
+before the membership test — and names CALL-IN-WM."
+  (let ((cells (reverse (shown-cells wm))))
+    (when window
+      (find-if (lambda (cell)
+                 (member window (held-windows wm cell) :test #'eq))
+               cells))))
 
 (defun context-sequence (wm)
   "WM's contexts sorted by ordinal, as a new list: the order the user steps
@@ -137,8 +137,8 @@ tiled or floating. No recursion: STATE-SNAPSHOT calls it in MANAGE's cleanup."
 
 (defun window-cells (wm window)
   "The cells of WM that hold WINDOW, tiled or floating, in most recently used
-order. Not SHOWING-CELL: that asks the presented cell alone, so its answer is
-one cell or NIL."
+order. Not SHOWING-CELL: that asks the shown cells top down, so its answer is
+the first of them that holds WINDOW, or NIL."
   (remove-if-not (lambda (cell) (cell-holds-window-p cell window)) (context-cells wm)))
 
 (defun cell-context (wm cell)
@@ -177,6 +177,46 @@ outside it: the shared precondition of every operation taking a context."
   "True when CONTEXT is one of WM's sequence, the list the user steps along:
 false for an overlay, which no sequence operation takes."
   (and (member context (wm-contexts wm) :test #'eq) t))
+
+(defun cell-layers (wm cell)
+  "The layers CELL gives in WM, bottom to top: :TILED then :FLOATING when its
+context is in the sequence, :FLOATING alone otherwise. The one place that says
+which tiers a cell gives."
+  (if (sequence-context-p wm (cell-context wm cell))
+      '(:tiled :floating)
+      '(:floating)))
+
+(defun cell-layer-windows (cell layer)
+  "The windows CELL holds in LAYER, as LAYER-WINDOWS answers them."
+  (layer-windows (cell-tree cell) (cell-floating cell) layer))
+
+(defun cell-tiers (wm cell)
+  "The tiers CELL gives, bottom to top, each with the plan its layer draws and
+the windows it holds."
+  (loop for layer in (cell-layers wm cell)
+        collect (make-tier :cell cell
+                           :layer layer
+                           :plan (layer-plan (cell-plan cell) layer)
+                           :windows (cell-layer-windows cell layer))))
+
+(defun held-windows (wm cell)
+  "The windows CELL's tiers hold, bottom to top: what composition, ARRANGE's
+:OWNED and SHOWING-CELL read. Reads no plan, so a tile in a context that draws
+no tiles is not held."
+  (loop for layer in (cell-layers wm cell)
+        append (cell-layer-windows cell layer)))
+
+(defun shown-cells (&optional (wm *wm*))
+  "The cells on display, bottom to top: the presented cell, then the pinned
+context's cell."
+  (list (presented-cell wm)
+        (context-cell (pinned-context wm))))
+
+(defun wm-tiers (wm)
+  "The display of WM, bottom to top: the SHOWN-CELLS' tiers composed, each plan
+less the windows a higher tier holds. Composed when read, never stored."
+  (compose-display (mapcan (lambda (cell) (cell-tiers wm cell))
+                           (shown-cells wm))))
 
 (defun check-sequence-member (wm context)
   "Signal an error unless CONTEXT is one of WM's sequence: the shared precondition

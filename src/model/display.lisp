@@ -1,0 +1,69 @@
+(in-package #:orrery.model)
+
+;;;; The display: a stack of tiers, bottom to top, each pairing a cell with one
+;;;; of its layers and carrying the plan that layer draws and the windows it
+;;;; holds. A display is composed from the cells' stored plans whenever it is
+;;;; read; it is never stored. See design § The display.
+
+(defstruct tier
+  "One cell's layer on display: its CELL (opaque here, compared with EQ only),
+its LAYER (:TILED or :FLOATING), the PLAN that layer draws, and the WINDOWS it
+holds, drawn or not. A tier's plan is its cell's plan restricted to its layer
+(LAYER-PLAN) and, once composed, less the windows a higher tier holds."
+  cell
+  layer
+  plan
+  windows)
+
+(defun plan-without (plan windows)
+  "PLAN less WINDOWS: each entry for a window of WINDOWS removed, and each bar
+whose subject is one of them. Every other slot is kept, so a plan still names
+its tree, history, floating input and zooms. PLAN itself when WINDOWS is empty."
+  (if (null windows)
+      plan
+      (plan-with plan
+                 :windows (remove-if (lambda (entry)
+                                       (member (car entry) windows :test #'eq))
+                                     (plan-windows plan))
+                 :bars (remove-if (lambda (bar)
+                                    (member (bar-subject bar) windows :test #'eq))
+                                  (plan-bars plan)))))
+
+(defun layer-plan (plan layer)
+  "PLAN restricted to LAYER: :TILED keeps the tiled entries, every container and
+every bar; :FLOATING keeps the floating entries and no container or bar. Each
+keeps only the zooms whose window is of LAYER, so a tier shows a zoom only when
+it holds the zoom's subject. Every other slot is kept."
+  (let ((tiled-p (ecase layer (:tiled t) (:floating nil))))
+    (flet ((of-layer-p (window)
+             (eq tiled-p (eq :tiled (plan-layer plan window)))))
+      (plan-with plan
+                 :windows (remove-if-not (lambda (entry)
+                                           (of-layer-p (car entry)))
+                                         (plan-windows plan))
+                 :containers (if tiled-p (plan-containers plan) '())
+                 :bars (if tiled-p (plan-bars plan) '())
+                 :zooms (remove-if-not (lambda (zoom)
+                                         (of-layer-p (car zoom)))
+                                       (plan-zooms plan))))))
+
+(defun compose-display (tiers)
+  "TIERS, bottom to top, each with a new plan less the windows every higher
+tier holds; the cell, layer and windows are kept, and a plan with nothing
+omitted is the plan itself. Omission is by the higher tier's WINDOWS, never by
+what its plan draws, so a higher tier whose plan is empty still wins the window
+it holds."
+  (loop for (tier . higher) on tiers
+        collect (make-tier :cell (tier-cell tier)
+                           :layer (tier-layer tier)
+                           :windows (tier-windows tier)
+                           :plan (plan-without
+                                  (tier-plan tier)
+                                  (loop for other in higher
+                                        append (tier-windows other))))))
+
+(defun display-render-operations (tiers live size-of)
+  "Operations that put TIERS, bottom to top, on screen: each tier's plan in
+order, then a :hide for each window of LIVE no tier's plan places. SIZE-OF maps
+a window to the (values width height) it reported."
+  (plans-render-operations (mapcar #'tier-plan tiers) live size-of))

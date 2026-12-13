@@ -50,11 +50,11 @@ the user saw."
 POSITION), the window whose visible tile holds SEAT's pointer in the current
 cell's plan, which RENDER last drew and which is current for the cell's tree,
 floating list and camera. NIL when the seat has no pointer position, the
-rendered cell is not the current one, the stored plan is stale or shows a zoom
-(QUE-009: no drag under a zoom), or no tile is under the pointer."
+current cell is not among the cells render drew, the stored plan is stale or
+shows a zoom (QUE-009: no drag under a zoom), or no tile is under the pointer."
   (let ((cell (presented-cell wm))
         (position (seat-pointer-position seat)))
-    (when (and position (eq cell (wm-rendered-cell wm)))
+    (when (and position (member cell (wm-rendered-cells wm) :test #'eq))
       (multiple-value-bind (area history style camera) (plan-inputs wm)
         (let ((plan (cell-plan cell)))
           (when (and (plan-current-p plan (cell-tree cell) (floating-input cell)

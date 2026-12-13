@@ -220,6 +220,24 @@ ZOOM (nil: the rule plan itself), on *OUTPUT-RECT*."
                                (and zoom (list (list 'a zoom :on)))
                                :history '(a) :area *wide-area*)))
 
+(defun split-layer-plan (&key (style (barred-style :title-bars t)) (history '(b)))
+  "A plan with both layers to split (SL-029): A and a tabbed group of B and C
+are tiled, and F floats in *FLOAT-BOX*. HISTORY picks the containers' active
+children."
+  (evaluated-plan '(share-h () a (tabbed () b c))
+                  :history history :style style
+                  :floating (floats-in-box 'f)))
+
+(defun two-zoom-plan (&key (shown-p t))
+  "A plan with one zoom per layer: tile A is maximised, and float F, the active
+occurrence, is maximised too. SHOWN-P applies them, as SHOW-IN-OUTPUT does;
+without it this is the rule plan whose marks resolve the same two zooms."
+  (let ((plan (marked-plan '(share-h () a b)
+                           '((a :maximized :on))
+                           :history '(f) :area *wide-area*
+                           :floating (floats-in-box '(f :maximized :on)))))
+    (if shown-p (show-in-output plan) plan)))
+
 (defun informing (&rest informed)
   "An informed-zoom function: the zoom of each (window . zoom) of INFORMED,
 nil for any other window."

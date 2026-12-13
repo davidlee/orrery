@@ -1,0 +1,191 @@
+;;;; The display: a plan split by layer, tiers composed, what render sends, and
+;;;; the windows a zoom may be shown for. See design § The display and § Key
+;;;; tests.
+
+(in-package #:orrery/tests)
+
+(def-suite* display :in :unit)
+
+(defun operations-of-kind (kind operations)
+  "The window each of OPERATIONS names under KIND, in order."
+  (loop for operation in operations
+        when (eq kind (first operation))
+          collect (second operation)))
+
+;;; The plan split by layer
+
+(test layer-plan-splits-a-plan-into-its-tiles-and-its-floats
+  (let* ((plan (split-layer-plan))
+         (tiled (layer-plan plan :tiled))
+         (floating (layer-plan plan :floating)))
+    (is (equal '(a b c) (mapcar #'car (plan-windows tiled)))
+        "the tiled layer is not the plan's tiles")
+    (is (equal '(f) (mapcar #'car (plan-windows floating)))
+        "the floating layer is not the plan's floats")
+    (is (equal (container-entry-forms plan) (container-entry-forms tiled))
+        "the tiled layer dropped a container")
+    (is (equal (bar-forms plan) (bar-forms tiled))
+        "the tiled layer dropped a bar")
+    (is-true (find :title (plan-bars tiled) :key #'bar-kind)
+             "the tiled layer dropped a title bar")
+    (is-true (find :tab (plan-bars tiled) :key #'bar-kind)
+             "the tiled layer dropped a tab bar")
+    (is (null (plan-containers floating))
+        "the floating layer kept a container")
+    (is (null (plan-bars floating))
+        "the floating layer kept a bar")))
+
+(test layer-plan-keeps-each-layers-own-zoom
+  (let* ((plan (two-zoom-plan))
+         (tiled (layer-plan plan :tiled))
+         (floating (layer-plan plan :floating)))
+    (is (eq :maximized (plan-zoom-of plan 'a))
+        "fixture: the tile is not maximised")
+    (is (eq :maximized (plan-zoom-of plan 'f))
+        "fixture: the float is not maximised")
+    (is (eq :maximized (plan-zoom-of tiled 'a))
+        "the tiled layer lost its own zoom")
+    (is (null (plan-zoom-of tiled 'f))
+        "the tiled layer kept the float's zoom")
+    (is (eq :maximized (plan-zoom-of floating 'f))
+        "the floating layer lost its own zoom")
+    (is (null (plan-zoom-of floating 'a))
+        "the floating layer kept the tile's zoom")))
+
+(test a-layers-plan-still-names-its-cells-tree-history-and-floating-input
+  (let ((plan (split-layer-plan)))
+    (dolist (layer '(:tiled :floating))
+      (let ((layered (layer-plan plan layer)))
+        (is (eq (plan-tree plan) (plan-tree layered))
+            "~S lost the plan's tree" layer)
+        (is (equal (plan-history plan) (plan-history layered))
+            "~S lost the plan's history" layer)
+        (is (equal (plan-floating plan) (plan-floating layered))
+            "~S lost the floating input" layer)
+        (is (eq (plan-style plan) (plan-style layered))
+            "~S lost the plan's style" layer)
+        (is (eq (plan-area plan) (plan-area layered))
+            "~S lost the plan's area" layer)
+        (is (eq (plan-camera plan) (plan-camera layered))
+            "~S lost the plan's camera" layer)))))
+
+;;; Composition
+
+(test compose-display-omits-a-window-a-higher-tier-holds-and-drops-its-title
+  (let* ((lower (evaluated-plan '(share-h () a b (tabbed () c d))
+                                :history '(b c)
+                                :style (barred-style :title-bars t)))
+         (higher (tiled-plan '((b 0 0 10 10))))
+         (tiers (list (make-tier :cell :lower :layer :tiled
+                                               :plan lower :windows '(a b c d))
+                      (make-tier :cell :higher :layer :floating
+                                               :plan higher :windows '(b))))
+         (composed (compose-display tiers))
+         (low (tier-plan (first composed)))
+         (high (tier-plan (second composed))))
+    (is-true (find 'b (plan-bars lower) :key #'bar-subject :test #'eq)
+             "fixture: B has no title bar")
+    (is-true (find :tab (plan-bars lower) :key #'bar-kind)
+             "fixture: the lower plan has no tab bar")
+    (is-true (plan-placement high 'b)
+             "the higher tier lost the window it holds")
+    (is (null (plan-placement low 'b))
+        "the lower tier kept a window the higher tier holds")
+    (is-false (find 'b (plan-bars low) :key #'bar-subject :test #'eq)
+              "the lower tier kept B's own title bar")
+    (is-true (find :tab (plan-bars low) :key #'bar-kind)
+             "the lower tier dropped the shared tab bar")
+    (is-true (find-if (lambda (bar)
+                        (and (eq :title (bar-kind bar))
+                             (eq 'a (bar-subject bar))))
+                      (plan-bars low))
+             "the lower tier dropped a surviving window's own title bar")
+    (dolist (window '(a c d))
+      (is (equal (placement-form (plan-placement lower window))
+                 (placement-form (plan-placement low window)))
+          "~S moved in the lower tier" window))
+    (is (eq :lower (tier-cell (first composed)))
+        "the lower tier lost its cell")
+    (is (eq :higher (tier-cell (second composed)))
+        "the higher tier lost its cell")
+    (is (equal '(a b c d) (tier-windows (first composed)))
+        "the lower tier lost the windows it holds")
+    (is (equal '(b) (tier-windows (second composed)))
+        "the higher tier lost the windows it holds")))
+
+(test compose-display-omits-a-window-the-higher-tier-holds-even-with-an-empty-plan
+  (let* ((lower (tiled-plan '((a 0 0 10 10) (b 10 0 10 10))))
+         (higher (make-plan))
+         (composed (compose-display
+                    (list (make-tier :cell :lower :layer :tiled
+                                                   :plan lower :windows '(a b))
+                          (make-tier :cell :higher :layer :floating
+                                                   :plan higher :windows '(b)))))
+         (low (tier-plan (first composed)))
+         (high (tier-plan (second composed))))
+    (is (plan-placement low 'a) "the lower tier lost its other window")
+    (is (null (plan-placement low 'b))
+        "the lower tier kept a window the higher tier holds")
+    (is (null (plan-windows high))
+        "the empty higher plan gained an entry")))
+
+(test compose-display-leaves-tiers-that-share-no-window-as-they-are
+  (let* ((lower (split-layer-plan))
+         (higher (tiled-plan '((z 0 0 10 10))))
+         (composed (compose-display
+                    (list (make-tier :cell :lower :layer :tiled
+                                                   :plan lower :windows '(a b c f))
+                          (make-tier :cell :higher :layer :floating
+                                                   :plan higher :windows '(z)))))
+         (low (tier-plan (first composed)))
+         (high (tier-plan (second composed))))
+    (dolist (pair (list (cons lower low) (cons higher high)))
+      (is (equal (plan-literal (car pair)) (plan-literal (cdr pair)))
+          "a plan with no shared window changed")
+      (is (equal (bar-forms (car pair)) (bar-forms (cdr pair)))
+          "a plan with no shared window lost or changed a bar")
+      (is (eq (plan-tree (car pair)) (plan-tree (cdr pair)))
+          "a plan with no shared window lost its tree"))
+    (is (equal '(a b c f) (tier-windows (first composed)))
+        "the lower tier lost the windows it holds")
+    (is (equal '(z) (tier-windows (second composed)))
+        "the higher tier lost the windows it holds")))
+
+;;; What the display draws
+
+(test display-render-operations-shows-each-tiers-windows-and-hides-the-rest
+  (let* ((lower (tiled-plan '((a 0 0 10 10) (b 10 0 10 10))))
+         (higher (tiled-plan '((c 0 0 10 10))))
+         (tiers (list (make-tier :cell :lower :layer :tiled
+                                               :plan lower :windows '(a b))
+                      (make-tier :cell :higher :layer :floating
+                                               :plan higher :windows '(b c))))
+         (operations
+           (display-render-operations
+            (compose-display tiers)
+            '(a b c d)
+            (lambda (window) (declare (ignore window)) (values 10 10)))))
+    (is (equal '(a c) (operations-of-kind :show operations))
+        "the display did not show each tier's windows")
+    (is (equal '(b d) (operations-of-kind :hide operations))
+        "the display did not hide the live windows no tier places")))
+
+;;; Which zoom a tier may show
+
+(test show-zoom-shows-only-a-subject-the-cells-tiers-own
+  (let* ((plan (two-zoom-plan :shown-p nil))
+         (owned (show-zoom plan #'no-requests *output-rect*))
+         (unowned (show-zoom plan #'no-requests *output-rect*
+                             (lambda (window) (declare (ignore window)) nil)))
+         (float-excluded (show-zoom plan #'no-requests *output-rect*
+                                    (lambda (window) (not (eq window 'f))))))
+    (is (eq :maximized (plan-zoom-of owned 'f))
+        "fixture: with every window owned, F does not show its maximised zoom")
+    (is (eq plan unowned)
+        "a plan whose subjects no tier owns showed a zoom")
+    (is (null (plan-zooms unowned))
+        "the unowned plan recorded a zoom")
+    (is (eq :maximized (plan-zoom-of float-excluded 'a))
+        "the tile's zoom did not stand when only the float's was unowned")
+    (is (null (plan-zoom-of float-excluded 'f))
+        "the unowned float's zoom was shown")))

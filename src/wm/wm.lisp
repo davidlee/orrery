@@ -164,10 +164,11 @@ chrome-surface showing it. Written only by the chrome applier (chrome.lisp).")
    (unmapped :initform '() :accessor wm-unmapped
              :documentation "Chrome-surfaces taken off screen by a synced null
 attach, destroyed at the start of the next render sequence's chrome step.")
-   (rendered-cell :initform nil :accessor wm-rendered-cell
-                  :documentation "The cell RENDER last drew, or NIL before the
-first render. Only RENDER writes it: pointer input reaches only the layout the
-user sees (design § The pointer target).")
+   (rendered-cells :initform nil :accessor wm-rendered-cells
+                   :documentation "The cells RENDER last drew, bottom to top,
+equal to the SHOWN-CELLS it drew, or NIL before the first render. Only RENDER
+writes it: pointer input reaches only a layout the user sees (design § The
+pointer target).")
    (locked-p :initform nil :accessor wm-locked-p
              :documentation "The session lock: set by river's session_locked,
 cleared by session_unlocked. No drag outlives a lock (DEC-130).")
@@ -572,19 +573,31 @@ before PLAN-INPUTS reads any WM state; a caller passing CELL is already on it."
   (multiple-value-call #'evaluate-cell cell (plan-inputs wm cell)))
 
 (defun arrange (wm)
-  "Replan the current cell in WM's area, showing the zoom its active window's
-marks and client requests resolve to; propose each window's size; then tell
-each client of the plan the zoom it is now in, when that changed, and record
-it once sent."
-  (let* ((plan (multiple-value-call #'replan
-                 (presented-cell wm) (plan-inputs wm)
-                 :zoom (wm-zoom-inputs wm)))
+  "Replan each shown cell in WM's area, showing the zoom its active window's
+marks and client requests resolve to for the windows its tiers hold; then, for
+each tier of the display, propose each of its plan's windows' size and tell its
+client of the zoom it is now in, when that changed, recording it once sent. The
+presented cell is replanned even when empty, as is any other shown cell that
+holds a window or whose stored plan still has an entry, so a stale plan is
+never drawn."
+  (let* ((cells (shown-cells wm))
+         (presented (first cells))
          (output (laid-out-output wm)))
-    (send-operations wm (arrange-operations plan))
-    (send-operations wm (zoom-operations plan #'window-informed-zoom
-                                         (and output (output-proxy output))))
-    (loop for (window) in (plan-windows plan)
-          do (setf (window-informed-zoom window) (plan-zoom-of plan window)))))
+    (dolist (cell cells)
+      (when (or (eq cell presented)
+                (cell-windows cell)
+                (plan-windows (cell-plan cell)))
+        (multiple-value-call #'replan cell (plan-inputs wm cell)
+          :zoom (wm-zoom-inputs wm)
+          :owned (held-windows wm cell))))
+    (dolist (tier (wm-tiers wm))
+      (let ((plan (tier-plan tier)))
+        (send-operations wm (arrange-operations plan))
+        (send-operations wm (zoom-operations plan #'window-informed-zoom
+                                             (and output (output-proxy output))))
+        (loop for (window) in (plan-windows plan)
+              do (setf (window-informed-zoom window)
+                       (plan-zoom-of plan window)))))))
 
 ;;; Appliers: the river requests a plan's operations stand for.
 
@@ -670,17 +683,19 @@ river announced since the last manage sequence is not adopted and is left out."
              (wm-windows wm)))
 
 (defun render (wm)
-  "Put the current cell's plan on screen: the window operations, hiding each
-live window the plan does not mention; then the chrome, first destroying what
-the last render unmapped; then the raise list, which puts the focused tile, the
-bars, the floats and the outlines on top in that order. The chrome functions are
-in chrome.lisp. Records the cell drawn in RENDERED-CELL."
+  "Put the display on screen: the window operations of WM's tiers, hiding each
+live window no tier places; then the chrome of the current cell's stored plan,
+first destroying what the last render unmapped; then the raise list, which puts
+the focused tile, the bars, the floats and the outlines on top in that order.
+The chrome functions are in chrome.lisp. Records the cells drawn in
+RENDERED-CELLS."
   (let* ((cell (presented-cell wm))
          (plan (cell-plan cell))
          (focused (seat-focus (primary-seat wm) cell)))
-    (send-operations wm (render-operations plan (live-windows wm)
-                                           #'window-size))
-    (setf (wm-rendered-cell wm) cell)
+    (send-operations wm (display-render-operations (wm-tiers wm)
+                                                   (live-windows wm)
+                                                   #'window-size))
+    (setf (wm-rendered-cells wm) (shown-cells wm))
     (destroy-unmapped-chrome wm)
     (let ((desired (wm-desired-chrome wm)))
       (apply-chrome wm (chrome-operations (live-chrome-items wm) desired))

@@ -1302,15 +1302,18 @@ while it is the active occurrence."
     (append (and tile-zoom (list (cons tile tile-zoom)))
             (and zoom (list (cons window zoom))))))
 
-(defun show-zoom (plan requested-p output-rect)
+(defun show-zoom (plan requested-p output-rect &optional (owns-p (constantly t)))
   "PLAN, a rule plan, with each of its ZOOM-SUBJECTS applied in turn by
 SHOW-SUBJECT-ZOOM: PLAN itself when it shows none. REQUESTED-P answers whether
-a window's client requests a zoom; OUTPUT-RECT is the whole output. Applying a
+a window's client requests a zoom; OUTPUT-RECT is the whole output. OWNS-P
+answers whether a window is one the cell's tiers hold: a subject it does not
+own shows no zoom, while the plan's other subject still does. Applying a
 float's zoom after the tile's keeps the tiles, containers and bars as the
 tile's zoom left them."
   (reduce (lambda (shown subject)
             (show-subject-zoom shown (car subject) (cdr subject) output-rect))
-          (zoom-subjects plan requested-p)
+          (remove-if-not (lambda (subject) (funcall owns-p (car subject)))
+                         (zoom-subjects plan requested-p))
           :initial-value plan))
 
 ;;; Operations
@@ -1363,13 +1366,24 @@ decorations. A window clip would cut away the chrome that frames the window."
                       (rect-width rect) (rect-height rect))))
         (list (list :hide window)))))
 
-(defun render-operations (plan live size-of)
-  "Operations that put PLAN on screen: in plan order, :show and :position for
-a visible window, :hide for a hidden one; then :hide for each window of LIVE
-that PLAN does not mention. It says nothing about the stack: RAISE-OPERATIONS
-answers that."
-  (append (loop for (window . placement) in (plan-windows plan)
-                append (window-render-operations window placement size-of))
+(defun plans-render-operations (plans live size-of)
+  "Operations that put PLANS, bottom to top, on screen: each plan in order,
+:show and :position for a visible window, :hide for a hidden one; then :hide
+for each window of LIVE no plan places. It says nothing about the stack:
+RAISE-OPERATIONS answers that."
+  (append (loop for plan in plans
+                append (loop for (window . placement) in (plan-windows plan)
+                             append (window-render-operations window placement
+                                                             size-of)))
           (loop for window in live
-                unless (plan-placement plan window)
+                unless (some (lambda (plan) (plan-placement plan window)) plans)
                   collect (list :hide window))))
+
+(defun render-operations (plan live size-of)
+  "Operations that put PLAN on screen, the one-plan form of
+PLANS-RENDER-OPERATIONS: in plan order, :show and :position for a visible
+window, :hide for a hidden one; then :hide for each window of LIVE that PLAN
+does not mention. The plan tests read this; RENDER sends
+DISPLAY-RENDER-OPERATIONS. It says nothing about the stack: RAISE-OPERATIONS
+answers that."
+  (plans-render-operations (list plan) live size-of))
