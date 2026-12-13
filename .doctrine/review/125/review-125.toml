@@ -10,6 +10,12 @@ raiser    = "sequencing"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All 12 sequencing findings verified against plan revision 3 and the re-pointed ledger: order agrees with needs, entry criteria gate what each phase uses, every phase bounds its test rewrites and can end green, sizing split (PHASE-10..14), test files registered with phase-specific keywords."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-029"
@@ -237,7 +243,7 @@ note = "PHASE-12, PHASE-13, PHASE-10, PHASE-11 split out as proposed. PHASE-01 g
 
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Verification rows: unregistered t/display.lisp, keywords already satisfied, wrong homes, no pinned fixture"
 detail = """
@@ -284,6 +290,11 @@ role = "responder"
 disposition = "fix-now"
 route = "review"
 response = "Contest accepted: PHASE-03/EX-1 now registers both t/display.lisp and t/tiers.lisp in orrery.asd's test system."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-03/EX-1 registers t/display.lisp and t/tiers.lisp in the test system."
 
 [[finding]]
 id = "F-8"
@@ -395,7 +406,7 @@ note = "PHASE-01 with PHASE-02 and PHASE-08 beside PHASE-13..PHASE-11 are named.
 
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-01/EX-4 and VA-1 forbid the rewrites DEC-272/273 force (focused-float test, the single zoom slot)"
 detail = """
@@ -425,9 +436,14 @@ disposition = "fix-now"
 route = "review"
 response = "As RV-124 F-10: PHASE-01 split; PHASE-14/EX-5 bounds the rewrites (t/zoom.lisp:688 and the plan-zoom pair assertions incl. t/chrome.lisp and t/tree-literal.lisp); PHASE-14/EX-2 names chrome.lisp's readers."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-01 now has one zoom per plan, so t/zoom.lisp:688 still holds there and its EX-4 bound is accurate; PHASE-14/EX-5 and VA-1 bound the DEC-272/273 rewrites in two named classes; PHASE-14/EX-2 names the chrome.lisp readers."
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "PHASE-01 grew to three decisions and a representation change: split DEC-272/273 into its own phase"
 detail = """
@@ -453,6 +469,11 @@ role = "responder"
 disposition = "fix-now"
 route = "review"
 response = "Split accepted: PHASE-01 carries DEC-271 only (one subject, one zoom per plan); the new PHASE-14, second in order, carries DEC-272/273 and the per-layer representation (old EX-7..EX-9 as PHASE-14/EX-1..EX-3, plus a WM test EX-4 and the rewrite bound EX-5); PHASE-03/EN-1 and PHASE-12/EN-1 cite PHASE-14/EX-1, EX-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "PHASE-14 (6 EX) follows PHASE-01 and is gated on PHASE-01/EX-1..EX-3; PHASE-03/EN-1 and PHASE-12/EN-1 cite PHASE-14/EX-1, EX-2. Ledger recheck: no needs violations, no dangling gates or satisfied_by refs; no VT's keywords are all present in today's tree."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

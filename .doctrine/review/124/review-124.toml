@@ -10,6 +10,12 @@ raiser    = "commitments"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "All 11 findings verified against plan revision 3, design revision 145 and the re-pointed ledger. The PHASE-01/PHASE-14 split: criteria match C-289..C-293 and C-374..C-393, every governing row's citation resolves, and the new VT keywords are absent from today's tree."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-029"
@@ -327,7 +333,7 @@ note = "Checked: C-368..C-370 and C-409 added; next-tier-window in src/model/tre
 
 [[finding]]
 id = "F-10"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "PHASE-01/EX-4 forbids test changes that EX-5/EX-7/EX-8 now require (t/zoom.lisp:688; the plan-zoom assertions)"
 detail = """
@@ -364,9 +370,14 @@ disposition = "fix-now"
 route = "review"
 response = "PHASE-01 was split (RV-125 F-12): PHASE-01/EX-4 keeps only the DEC-271 class; the new PHASE-14/EX-5 names the two further classes (focusing a float ending the tile's zoom, e.g. t/zoom.lisp:688; plan-zoom pair assertions rewritten to read zooms per layer through plan-zoom-of, same expectation), each listed in the notes; PHASE-14/VA-1 checks it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-01/EX-4 keeps only the DEC-271 class, consistent with test 688 standing until PHASE-14; PHASE-14/EX-5 names both further classes (688; plan-zoom pair assertions read through plan-zoom-of) and VA-1 checks them. C-375..C-393 re-pointed to PHASE-14 EX-1..EX-4, matching their quotes; no dangling citations."
+
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "PHASE-10/EX-1 names only the float half of the fallback change; PHASE-03/EX-1 keeps single-zoom layer-plan wording"
 detail = """
@@ -392,6 +403,11 @@ role = "responder"
 disposition = "fix-now"
 route = "review"
 response = "PHASE-10/EX-1 now records both halves of the fallback change (tiles to the active leaf, floats to the topmost) in the notes; PHASE-03/EX-1 says layer-plan keeps only the layer's own zoom, a plan carrying at most one per layer."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked: PHASE-10/EX-1 records both fallback changes (tiles to active leaf, floats to topmost); PHASE-03/EX-1 states layer-plan keeps only its layer's zoom, at most one per layer."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

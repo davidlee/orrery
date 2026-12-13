@@ -1,9 +1,9 @@
 id = 29
 slug = "pinned-context-over-the-current-context"
 title = "A pinned context shown over the current context: one composed display plan, drawn through floats only"
-status = "plan"
+status = "ready"
 created = "2026-12-11"
-updated = "2026-12-11"
+updated = "2026-12-13"
 tags = []
 
 [relationships]
