@@ -26,8 +26,8 @@ seat (Opus, /super-orchestrator)          hand-backs only; rebases; escalations;
         ├── pi `judgement`/`review`            first-pass review, criterion oracle, checkpoint threads
         ├── Sonnet capsule-worker              exact-fixture red tests (below); a pi task failed twice
         └── Opus capsule-worker                PHASE-05 oracle-independence review; a failure two attempts missed
-  Codex                                     none mid-run: this session's Codex account is out of quota.
-                                            The user runs Codex in another terminal; see § Checkpoint.
+  Codex                                     run by the user in another terminal (this account is out
+                                            of quota); the run waits for it after charter B.
 ```
 
 | charter | phases | weight | why grouped / split |
@@ -148,18 +148,22 @@ After PHASE-03, both container-edit primitives exist (`item-after-edit`,
 `kept-run`), and PHASE-04 and PHASE-05 consume them. This is the cheapest
 point to fix their API, and to tell later briefs what to reuse.
 
-- **Default (unattended)**: three pi `judgement` threads, cwd = the workspace,
-  over `jj diff -r <base merge>..@`:
+- **Codex review, and the run waits for it (user ruling 2026-12-13).** After
+  charter B hands back, the seat sends a push notification and prints a
+  ready-to-paste Codex brief: the three threads below, Codex driving its own pi
+  threads (`quotient help leash`), synthesising, and recording on an RV ledger
+  it opens (raiser `checkpoint`; mint the id per § Machinery). Charter C does
+  not start until the user hands the review back. The seat may meanwhile run
+  the pi threads below as a second input. Threads, cwd = the workspace, over
+  `jj diff -r <base merge>..@`:
   1. conformance: DEC-274..277 and the design spans against the code;
   2. repetition and cohesion: identity comparisons that bypass `same-item-p` or
      `item-in-tree`, a second lineage walk, level arithmetic left behind;
   3. test quality: green for the wrong reason, fixtures not reused (STD-003).
-  The charter-C sub-orchestrator synthesises the threads, verifies each claim,
-  and records the findings on an RV ledger before starting PHASE-04.
-- **Codex (only if the user offers)**: the seat sends a push notification with
-  a ready-to-paste Codex brief (same three threads, Codex synthesising, to
-  record on a ledger), and continues with the pi checkpoint. Do not wait for
-  it. If Codex findings arrive later, the next charter disposes them first.
+  The charter-C sub-orchestrator adjudicates the Codex findings (`/feedback`;
+  an Opus capsule-worker for contested ones), disposes them on the ledger, and
+  repairs correctness defects before starting PHASE-04. The user returns
+  Codex's verify pass the same way; conclude the ledger before audit.
 
 Disposition of the checkpoint findings:
 - correctness defects: repair before PHASE-04;
@@ -288,5 +292,5 @@ One line per phase: commit, gate, oracle, review, repairs.
 
 ## Open (for the user)
 
-- Codex checkpoint: pi-only by default (above). Say if you want the seat to
-  wait for a Codex pass at the checkpoint instead.
+- None. Codex checkpoint: the run waits for the user's Codex review after
+  charter B (user, 2026-12-13: "yeah wait on my codex review").
