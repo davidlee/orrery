@@ -15,3 +15,7 @@ When the acted-on item leaves the cell (a container moved or carried to another 
 ## Note (2026-12-08, SL-019 reconcile, REV-024; user reply "approved")
 
 `adjust-left-max` is an exception (DEC-208): it acts on the nearest master-stack at or above the selection's container, because with a container in the master slot the selected container is that inner one.
+
+
+
+Note 2026-12-14 (SL-031 reconcile, RV-155 F-7; user reply "yes"): DEC-277 replaces the mechanism. The level arithmetic is gone, and a container edit through the selection keeps the old item if it survives, else what took its place. Landing on the replacement after a collapse stands.

@@ -29,3 +29,5 @@ which covers a container added below the selection as well as a collapse.
 Residual, unchanged: an edit that replaces the selected container leaves the
 level naming its replacement, which is what a collapse did before.
 IMP-058 (a container id) stays open for its own reasons, not as this remedy.
+
+Note 2026-12-14 (SL-031 reconcile, RV-155 F-7; user reply "yes"): the residual above is gone. A kept selection is re-found by its item (DEC-277), not by a level, and the command carries it across the stamp only from the exact stamped tree (DEC-276, ISS-037).

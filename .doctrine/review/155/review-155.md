@@ -112,3 +112,43 @@ All from design § Governance owed at reconcile (RV-155 F-7):
 - **DEC-079**: a pointer to the revised definition.
 - **ISS-037**: close it, resolved by DEC-276 (the regression test is in `t/commands.lisp`).
 - Not revised: DEC-214, and DEC-069's A→B→A note.
+
+## Reconciliation Outcome
+
+User agreement: "yes", 2026-12-14, to the proposal covering A1–A4, B1–B2 and C.
+
+### Direct edits applied
+- design.md § Where the boundary sits: the tree.lisp count is now three
+  (`same-item-p`, `item-in-tree`, `tree-rename`), and outside L1 two lines
+  change, the second being the `group-<side>` `(values …)` line (RV-148 F-3).
+  (F-1)
+- design.md § Code impact, `commands.lisp` row: the `group-<side>` line added.
+  (F-1)
+- design.md § Verification: the DEC-073 contract test keeps its assertions,
+  and its tree is built with `stamped`. (F-2)
+- design.md § Properties: the oracle's bound for a move's old holders. (F-4)
+- Commitment ledger: execution variances on C-06, C-133 and C-136, added
+  during the audit. (F-3)
+
+### REVs completed
+- REV-032 (`reconcile-sl-031`): done.
+  - SPEC-002 § Container edits through a selection now separates
+    keep-or-replacement (DEC-277) from crossing the exact stamping pair
+    (DEC-276, ISS-037).
+  - PRD-002 *seat selection* and *selection's window* are redefined around the
+    stored item (DEC-275).
+  - Both are landed by hand and validate clean (F-7). Rationale in
+    revision-032.md.
+
+### Outside the REV
+- Dated notes on DEC-064, DEC-073, DEC-176, DEC-164 (now pointing to DEC-176),
+  DEC-079 (pointing to REV-032), CPT-005 and RSK-011. (F-7)
+- ISS-037: resolved, fixed. (F-7)
+
+### Follow-up (not reconcile writes)
+- F-5: IMP-149, widened after the audit to `edit-run`'s three resolutions.
+- F-6: CHR-027 and CHR-028 notes.
+
+No plan criterion edited. PHASE-03/EX-10 and PHASE-06/EX-7 stay as written,
+and the commitment-ledger variances carry them.
+Reconcile pass complete; handoff to /close.

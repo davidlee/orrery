@@ -14,3 +14,7 @@ Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): the clamp l
 
 
 Note 2026-12-06 (SL-009 reconcile, RV-044 F-1; user reply "agreed"): alternative B (a stable container id) is now available. Containers carry ids since SL-009 (DEC-087), and `find-container` resolves one. IMP-058 tracks moving the selection to an id.
+
+
+
+Note 2026-12-14 (SL-031 reconcile, RV-155 F-7; user reply "yes"): DEC-275 replaces the (window, levels) representation: the seat selection stores the item it stands for. The representation stays private to the selection module, read through one resolver.

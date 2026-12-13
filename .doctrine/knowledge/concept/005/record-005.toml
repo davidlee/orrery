@@ -7,7 +7,7 @@ title = "Selection: a marker on the layout, held outside the tree, with a kind-s
 record_kind = "concept"
 status = "draft"
 created = "2026-12-05"
-updated = "2026-12-05"
+updated = "2026-12-13"
 tags = []
 
 [facet]                         # currently empty; seeded for scaffold-order invariant

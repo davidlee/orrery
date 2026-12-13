@@ -24,3 +24,7 @@ Open: whether a multi-window selection is one selection with n members or n sele
 
 
 Note 2026-12-05 (SL-008 reconcile, RV-041 F-8; user reply "agreed"): the insertion hint's writer-side clear (cell-remove-windows clearing a hint whose target is removed) is redundant under its read-time check (the target must be the focused window); it departs from the shape's no-writer-reset rule. IMP-048 can drop it.
+
+
+
+Note 2026-12-14 (SL-031 reconcile, RV-155 F-7; user reply "yes"): the seat selection (the transient target) stores the item it stands for beside its window (DEC-275). Its validity check compares the window with the seat's focus (DEC-069, DEC-083). Its resolver returns the stored item, the window or an ancestor container, while the check holds.

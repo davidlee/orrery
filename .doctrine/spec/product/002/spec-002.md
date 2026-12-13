@@ -142,8 +142,8 @@ They follow that design and are reconciled when SL-005 closes.
 | effective history | A seat's focus history as everything reads it: while a switch is pending, the live stored history with the candidate raised; otherwise the stored history. |
 | active child | For each container: the child that holds the most recently focused window inside it. It is derived, never stored (ADR-004 §5). Used without a qualifier, *active* means only this. |
 | selection | A marker on a cell's layout, held outside the tree and naming a window (CPT-005). Each has a kind, which fixes its owner, what it stands for and what happens when it stops applying. |
-| seat selection | The kind each seat has, one per seat: its focused window, or one of that window's ancestor containers. Container-level commands act on it. When it no longer applies, it is the focused window. Unqualified, in command and user text, *the selection* means this. |
-| selection's window | The window a selection names and is resolved from. |
+| seat selection | The kind each seat has, one per seat. It stands for one item, its focused window or one of that window's ancestor containers, stored as that item and not as a level (DEC-275). Container-level commands act on it. When it no longer applies, it is the focused window. Unqualified, in command and user text, *the selection* means this. |
+| selection's window | The window a selection names. A seat selection applies only while its window is the seat's focus, and it stands for its stored item. |
 
 **Geometry and the plan**
 

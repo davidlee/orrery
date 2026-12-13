@@ -7,7 +7,7 @@ title = "After a movement verb the selection stands for the same item"
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-13"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

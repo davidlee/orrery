@@ -58,10 +58,13 @@ everything below the item on the lineage; the anchor depends only on the item.
 ### Where the boundary sits
 
 All of the change is in the pure model layer (L1, ADR-003): the selection
-module `src/model/selection.lisp` and two new functions in
-`src/model/tree.lisp`. Outside L1, one call changes:
-`edit-through-seat-selection` (`src/commands/commands.lisp`) passes both the
-edited and the stored tree to `selection-in-tree` (DEC-276). The representation
+module `src/model/selection.lisp` and three new functions in
+`src/model/tree.lisp` (`same-item-p`, `item-in-tree`, `tree-rename`). Outside
+L1, two lines change in `src/commands/commands.lisp`:
+`edit-through-seat-selection` passes both the edited and the stored tree to
+`selection-in-tree` (DEC-276), and the `group-<side>` call takes only
+`tree-group`'s first value, so the command still returns nil (RV-148 F-3, user
+ruling 2026-12-13). The representation
 stays private to the selection module (DEC-064): every other reader goes
 through the resolver.
 
@@ -749,7 +752,8 @@ and ISS-037. Tests state behaviour (STD-002); shared helpers live in
 
 - **ISS-037 regression.** An unrelated edit voids the selection; a no-op
   `unwrap` on a window leaves it void.
-- Unchanged contract tests, which must still pass: DEC-073 collapse; the
+- Contract tests that must still pass: DEC-073 collapse, its assertions
+  unchanged and its tree built with `stamped` (§ Behaviour that changes); the
   outline drops when a move collapses the outlined container (DEC-176,
   `t/commands.lisp:1092`); unwrap selects the surviving parent
   (`t/commands.lisp:875`).
@@ -776,7 +780,12 @@ and ISS-037. Tests state behaviour (STD-002); shared helpers live in
   child: on `(share-h () a b)`, `tree-move a :top` leaves the old root
   holding `b` alone, and it collapses. For an unwrap, the parent survives
   unless it is left collapsible. A container the edit does not reach
-  survives. When the anchor survives, the kept item must carry the anchor's
+  survives. For a move, whether the containers the run leaves survive depends
+  on where it lands, which is the move's own decision, and the oracle does not
+  simulate it: an ancestor the run's leaving cannot leave empty or collapsible
+  must survive, the other strict ancestors are not asserted, and from the
+  result the oracle reads one fact, whether the root's rule changed (a root
+  wrap). When the anchor survives, the kept item must carry the anchor's
   original id and windows; when it does not, the kept item is the occupant
   of its place, found by the same structural reasoning. Expected results
   never call the re-finder under test. Witnesses: a scratch rule change that
@@ -824,7 +833,7 @@ Zero warnings (POL-001) and the default-perturbation run green (POL-002).
 | `src/model/selection.lisp` | Slot `levels` becomes `item`. `selected-lineage` reads the anchor; `selection-level` derived through private `anchor-level`; `moved-selection`, `extended-selection`, `selection-of`, `outlined-container` take or read the item. `item-after-edit` added. `kept-run`, `edit-run`, `release-run`, `unwrap-containers`, `unwrap-selection`, `edit-through-selection` re-find by DEC-277. `edit-run` and `release-run` find the gathered container by `tree-gather`'s token, and `release-run` renames the token to nil after UNGROUP; `group-selection` takes `tree-group`'s second value. `selection-in-tree` takes the stamping pair. `selection-after-edit`, `selection-shortening`, `selection-after-unwrap` removed. `subsetp` calls get `:test #'eq`. File and struct docstrings describe the anchor. |
 | `src/model/tree.lisp` | `same-item-p`, `item-in-tree` and `tree-rename` added beside `find-container`; `tree-group` gains `&key id` and returns the group it made as a second value, found by a fresh token id; `tree-gather` names its container with a token and returns it. `lineage`'s docstring: ITEM must be an object of TREE. Default-`eql` sequence calls on objects get `:test #'eq`. |
 | `src/packages.lisp` | Export `same-item-p` and `item-in-tree` (the tests use them). `item-after-edit` stays internal: only the selection module calls it. |
-| `src/commands/commands.lisp` | `edit-through-seat-selection` passes the edited and stored trees to `selection-in-tree`. |
+| `src/commands/commands.lisp` | `edit-through-seat-selection` passes the edited and stored trees to `selection-in-tree`. `group-<side>` wraps `tree-group` in `(values …)`, so the command returns nil as before (RV-148 F-3). |
 | `t/selection.lisp` | `selection-at` builds through `selection-of`; `level-of` goes; the tests of § Verification. |
 | `t/span.lisp` | Level assertions through `selection-level` (unchanged API). `:154` reads the private `seat-selection-window` slot (DEC-064); it asserts through the resolver instead. |
 | `t/tree.lisp` | `same-item-p`, `item-in-tree`, `tree-rename` and `tree-group`'s second value tests; unwrap id witness. |

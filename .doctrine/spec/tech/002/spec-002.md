@@ -180,7 +180,12 @@ target to a lineage, and `edit-lineage` applies a container function to the
 lineage's first item, then replants and normalises. The seat selection's
 container edits take the same path: `edit-through-selection`
 (`src/model/selection.lisp`) resolves the selection to a lineage, calls
-`edit-lineage`, and returns the selection kept for the new tree (DEC-073).
+`edit-lineage`, and returns the selection kept for the new tree. The kept item
+is the old item if it survives, else what took its place (DEC-277; DEC-073's
+landing on the replacement). The command then carries the kept selection from
+the edit's tree to the tree the cell stored, only from that exact stamped tree,
+by the item's place on its window's lineage (`selection-in-tree`, DEC-276). A
+selection that another edit voided stays void (ISS-037).
 `set-rule` and `cycle-rule` act on the current seat's selection by default.
 An explicit DEC-020 target goes through `edit-container` and voids the
 selection.

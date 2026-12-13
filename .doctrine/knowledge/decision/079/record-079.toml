@@ -7,7 +7,7 @@ title = "Terms: selection, seat selection, selection's window, selection outline
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-05"
-updated = "2026-12-05"
+updated = "2026-12-13"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
