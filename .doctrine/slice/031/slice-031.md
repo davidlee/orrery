@@ -44,13 +44,19 @@ hand-back (see IMP-058's note).
    today: level arithmetic (`selection-after-edit`), `selection-of`
    (DEC-176), container ids (`selection-after-unwrap`) and
    `arrived-selection`. Whether all four collapse into one is for the design.
-3. The lifetime guards of DEC-069 and DEC-083 are kept, with a mechanism that
-   does not depend on the selection storing a tree object (design question).
-4. A property over the edits that change membership (move, group, wrap,
+3. The lifetime guards of DEC-069 and DEC-083 stay as they are: the `eq`
+   tree and history checks (user, 2026-12-13). This slice is naming only.
+4. Every object comparison in the selection code says which question it asks
+   (user, 2026-12-13). Identity across tree versions goes through one
+   identity predicate: windows by `eq`, containers by id. `eq` stays where it
+   checks that a whole value is the same version, and where it locates a node
+   within one tree value. Default-`eql` sequence calls get an explicit test.
+   Classification: `research/research.md` § Identity audit.
+5. A property over the edits that change membership (move, group, wrap,
    unwrap): a container's id survives every edit that keeps the container, and
    a departed id never returns. Today's properties (`t/properties.lisp`) cover
    only the edits that keep membership.
-5. A test that a container id looked up in a cell or tree that does not hold it
+6. A test that a container id looked up in a cell or tree that does not hold it
    finds nothing.
 
 ## Non-Goals
@@ -72,14 +78,12 @@ re-finding after edits), the sites that construct or store a selection
 
 Risks and open questions:
 
-- **Lifetime guard without the tree** (central). Candidates for the design: keep
-  an `eq` guard on the tree that holds the id; a per-cell edit counter; or
-  clearing the selection at each writer. The last contradicts DEC-069's "no
-  writer resets it" (DEC-019, DEC-058).
+- **Structural sharing is relied on, not stated.** `kept-run` and
+  `unwrap-containers` find an item from an older tree by `eq`. That works only
+  because an edit rebuilds just the edited path. Moving them to the identity
+  predicate removes the dependency.
 - **A level-0 selection is a window, not a container.** The anchor is "a window
   or a container id". Does a window need an id, or does the window object do?
-- **A→B→A** (DEC-069 note): an `eq` tree check admits a restored tree object.
-  Any new guard must keep or knowingly change this documented behaviour.
 - **Ids unique across cells** is implied by DEC-085, not verified.
 - **Code moving underneath:** SL-029 is in flight in the same files outside
   `src/model/`.
