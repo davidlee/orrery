@@ -6,6 +6,10 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Design triage (2026-12-13, exploring)
 
+Superseded 2026-12-13 by the resolved inquiry (DEC-274 to DEC-277 and the
+Harvest below). Kept as the record of what was asked; its open questions are
+all answered.
+
 Sources: `research/research.md` (round 1 and the identity audit); a full read
 of `src/model/selection.lisp`.
 
@@ -73,10 +77,97 @@ movement verb, the same item), DEC-251 (extent stays), DEC-090 (ids by
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-13 · design: drafting (rev 21) · 00dcb0410ea3
 
 ### Produced
 
+- Decisions: DEC-274 (comparisons by question), DEC-275 (anchor item),
+  DEC-276 (stamping pair), DEC-277 (two re-find rules). All accepted.
+- ISS-037 (no-op edit revives a void selection), fixed by DEC-276.
+- DEC-248 note pointing at DEC-261; DEC-159 superseded by DEC-176.
+- IMP-058 notes: the selection's cell (DEC-261), the representation (DEC-275).
+
 ### Learned
 
+Held here because `research/` and the run snapshot (`.doctrine/state/`) are
+gitignored.
+
+**Identity audit, load-bearing sites** (from `research/research.md`; line
+numbers as of 00dcb041, before SL-029 lands):
+
+- Cross-version sites (an item from an older tree used in a newer one; work
+  today only through structural sharing): `kept-run`
+  `src/model/selection.lisp:221-233` (anchor via `selection-of` at `:228`; run
+  compared by default `eql` `set-exclusive-or` at `:231`); `edit-run` `:296`;
+  `release-run` `:267-269` (hand-written id compare, nil ids compare equal);
+  `unwrap-containers` `:334-341`; `selection-after-unwrap` `:318-332`.
+- Version checks (`eq` on whole values, keep): `selection-applies-p` `:46-47`,
+  `edit-run` `:290`, `selection-in-tree` `:308`, `group-selection` `:402`,
+  `resize-selection` `src/model/resize.lisp:171`.
+- Default-`eql` sequence calls on objects needing an explicit test:
+  `selection.lisp:231, 324, 368, 384`; `tree.lisp:157, 223, 469, 472, 611,
+  966`.
+- `(position item items :test #'eq)` over `sibling-items`: `selection.lisp:144,
+  176, 191, 366` (no helper, per DEC-274).
+- Code to remove: `selection-after-edit` `:207`, `selection-shortening` `:201`,
+  the id code in `selection-after-unwrap`; `moved-selection` `:80` and
+  `extended-selection` `:170` construct from a level and must take the item.
+- Selection sites outside L1: `src/wm/seat.lisp:54-91` (`call-with-selection`),
+  `src/commands/commands.lisp` `:232` (`close-window`), `:271`
+  (`change-selection`), `:301` (`focus-sibling`), `:312-327`
+  (`edit-through-seat-selection`, the one stamp crossing), `:853`
+  (`select-arrived`); `src/wm/context.lisp:316`; `src/wm/wm.lisp:633`
+  (`outlined-items`); `src/model/resize.lisp:166-173`;
+  `src/model/direction.lisp:343-348`.
+- Verified facts: `stamp-ids` adds ids and nothing else (`tree.lisp:353`); every
+  cell gets the WM's minter (`src/wm/context.lisp:165`), so ids are unique
+  across cells; `lineage` (`tree.lisp:194`) walks by `eq` and accepts any item.
+
+**Test plan (inq-6, user "yes" 2026-12-13, Codex revisions adopted):**
+
+- Unit: `same-item-p` table (windows `eq`, containers by id, nil ids never
+  equal, window never equals container); `item-in-tree` (exact object; rebuilt
+  container by id via the `stamped` fixture `t/tree-literal.lisp:56`;
+  unstamped rebuilt container misses; tree stamped by another minter misses,
+  both trees stamped by ONE shared counting minter, since two fresh ones both
+  start at 1, `t/fixtures/ids.lisp:5`); stamping pair (a real stamp of a fresh
+  group keeps the selection on the new container; a stale selection comes back
+  unchanged and void); ancestor-collapse regression asserted by the
+  descendant's id; `kept-run` three-item run with a rebuilt middle (same id)
+  stays a run.
+- Command: ISS-037 regression (unrelated edit voids, no-op `unwrap` leaves it
+  void). Unchanged contract tests: DEC-073 collapse, DEC-176 move drop
+  (`t/commands.lisp:1092`), unwrap parent (`t/commands.lisp:875`).
+- Properties (`t/properties.lisp`): add unwrap to `random-edit` (`:200`);
+  count successful unwraps, root wraps via `:move`
+  (`src/model/direction.lisp:294`) and groups (`:split` stays filtered by
+  `tree-edit-p` `:1999`); selection-contract property by edit kind: container
+  edits from the old anchor, unwrap from the old parent (parent selected even
+  when the run started at a surviving window), a lost move checked through
+  `outlined-container` = nil (`selected-item` falls back to the focus).
+  Expected results independent of the re-finder: keep the exact-id witnesses
+  (`t/tree.lisp:1535`); a successful unwrap asserts the surviving parent's id.
+- Fixtures: identity-preserving rule changes use `container-with-rule`
+  (`tree.lisp:799`); `with-rule-of` (`t/selection.lisp:43`) builds a fresh
+  container and drops the id. `selection-at` (`t/selection.lisp:20-23`) builds
+  via `selection-of`; `t/span.lisp:154` asks the resolver.
+
+**Governance owed at reconcile (inq-7, user "yes" 2026-12-13):** notes on
+DEC-064 (DEC-275 replaces the representation; private-to-one-resolver stands),
+DEC-073 (DEC-277 replaces the mechanism; behaviour stands) and RSK-011
+(residual restated by DEC-276/277); edit CPT-005 (names an anchor item, DEC-275);
+REV to SPEC-002 § container edits through a selection. Not revised: DEC-214,
+DEC-069's A→B→A note.
+
+**Working convention this session:** Codex sat in as a reviewer; the user
+relayed its replies. Its points were checked against the code before adoption,
+and the user's own assent was recorded for each act, never Codex's.
+
 ### Open
+
+- Re-check the design against SL-029's landed `src/wm/seat.lisp` and
+  `src/commands/commands.lisp`, and SL-029 PHASE-04's hand-back (IMP-058 note),
+  before `/plan`.
+- Count the pure tests that keep a container selection across an edit (they
+  move to the `stamped` fixture).
+- IMP-058 status `started`; IDE-028 (lifetime) and IMP-093 (forest) follow.
