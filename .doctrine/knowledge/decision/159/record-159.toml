@@ -5,9 +5,9 @@ id = 159
 slug = "a-movement-verb-keeps-the-selection-at-its-level-only-its-tree-is-re-stamped"
 title = "A movement verb keeps the selection at its level; only its tree is re-stamped"
 record_kind = "decision"
-status = "accepted"
+status = "superseded"
 created = "2026-12-06"
-updated = "2026-12-06"
+updated = "2026-12-13"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

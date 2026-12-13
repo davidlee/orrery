@@ -1,6 +1,6 @@
 id = 31
 slug = "selection-names-its-item-by-id"
-title = "A seat selection names its window or container by id, and keeps today's lifetime"
+title = "A seat selection stores its anchor item and re-finds it by stable identity; lifetime unchanged"
 status = "design"
 created = "2026-12-13"
 updated = "2026-12-13"

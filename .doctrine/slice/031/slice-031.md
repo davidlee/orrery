@@ -1,12 +1,17 @@
-# A seat selection names its window or container by id, and keeps today's lifetime
+# A seat selection stores its anchor item and re-finds it by stable identity; lifetime unchanged
 
 ## User Impact
 
-None by design. Selection behaves as it does today: the same commands select,
-raise, lower, extend and act through it, and it is void after the same events
-(a focus change, an edit not made through it). The slice changes what the
-selection stores, so that later work (IMP-093: several trees in a cell) can
-find a selection's subject without carrying an `eq` tree.
+None by design, except two fixes. Selection behaves as it does today: the same
+commands select, raise, lower, extend and act through it, and it is void after
+the same events (a focus change, an edit not made through it). The slice
+changes what the selection stores and how it is found again after an edit, so
+that later work (IMP-093: several trees in a cell; IDE-028: lifetime) can
+re-find a selection's item by identity rather than by position.
+
+The fixes: a no-op edit no longer revives a void selection (ISS-037), and an
+ancestor collapsing above the selection no longer moves it down a level
+(DEC-277).
 
 ## Context
 
@@ -42,10 +47,12 @@ hand-back (see IMP-058's note).
    place of a level counted from the window, and re-finds surviving containers
    by stable identity across selection-preserving edits (DEC-275, DEC-274). The
    extent stays as it is (DEC-251).
-2. One way to find the selection again after an edit, where there are four
-   today: level arithmetic (`selection-after-edit`), `selection-of`
-   (DEC-176), container ids (`selection-after-unwrap`) and
-   `arrived-selection`. Whether all four collapse into one is for the design.
+2. Two re-find rules, matching the two promises commands make, in place of
+   four mechanisms (DEC-277): `item-after-edit` (identity, else the occupant of
+   its place) for container edits and unwrap's parent; identity only for
+   movement. `arrived-selection` and `group-selection` name their item
+   directly. A kept selection crosses the id stamp by the stamping pair in
+   `selection-in-tree` (DEC-276), which also fixes ISS-037.
 3. The lifetime guards of DEC-069 and DEC-083 stay as they are: the `eq`
    tree and history checks (user, 2026-12-13). This slice is naming only.
 4. Every object comparison in the selection code says which question it asks
@@ -54,12 +61,13 @@ hand-back (see IMP-058's note).
    checks that a whole value is the same version, and where it locates a node
    within one tree value. Default-`eql` sequence calls get an explicit test.
    Classification: `research/research.md` § Identity audit.
-5. A property over the edits that change membership (move, group, wrap,
-   unwrap): a container's id survives every edit that keeps the container, and
-   a departed id never returns. Today's properties (`t/properties.lisp`) cover
-   only the edits that keep membership.
-6. A test that a container id looked up in a cell or tree that does not hold it
-   finds nothing.
+5. A selection-contract property, by edit kind (DEC-277): the kept item is
+   the same item, or, only when that item has left the tree, the occupant of
+   its place (container edits, unwrap's parent) or nothing (a move). Unwrap
+   joins the random edit generator, so the existing id properties cover it.
+6. A test that `item-in-tree` finds nothing in a tree that does not hold the
+   item (both trees stamped by one shared minter). The full test plan is in the
+   design (inq-6).
 
 ## Non-Goals
 
@@ -84,16 +92,21 @@ Risks and open questions:
   `unwrap-containers` find an item from an older tree by `eq`. That works only
   because an edit rebuilds just the edited path. Moving them to the identity
   predicate removes the dependency.
-- **A level-0 selection is a window, not a container.** The anchor is "a window
-  or a container id". Does a window need an id, or does the window object do?
-- **Ids unique across cells** is implied by DEC-085, not verified.
+- **Pure tests on unstamped trees.** Identity across a rebuild needs real ids
+  (DEC-274), so tests that keep a container selection across an edit move to
+  the `stamped` fixture. The plan counts them.
+- Settled: the anchor is the item object (DEC-275); ids are unique across cells
+  (every cell is built with the WM's minter, `src/wm/context.lisp:165`).
 - **Code moving underneath:** SL-029 is in flight in the same files outside
   `src/model/`.
 
 Verification: the existing selection suites pass unchanged except where a test
-reads the representation (STD-002); the new property and the cross-cell lookup
-test pass; the default-perturbation run is green (POL-002); zero warnings
-(POL-001).
+reads the representation (STD-002); the new unit tests, the ISS-037 regression
+and the selection-contract property pass; the default-perturbation run is green
+(POL-002); zero warnings (POL-001).
+
+Governance owed at reconcile (inq-7): notes on DEC-064, DEC-073 and RSK-011; an
+edit to CPT-005; a REV to SPEC-002 § container edits through a selection.
 
 ## Follow-Ups
 

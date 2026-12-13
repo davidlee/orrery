@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 276
+slug = "a-kept-selection-crosses-the-id-stamp-by-its-anchors-place-on-the-windows-lineage-only-from-the"
+title = "A kept selection crosses the id stamp by its anchor's place on the window's lineage, only from the exact tree that was stamped"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-13"
+updated = "2026-12-13"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "An edit through the selection returns an unstamped tree; the cell stamps it (edited-tree, src/wm/cell.lisp:122), minting ids for new containers and copying the containers on their path. A kept selection anchored on a fresh container points at an object the stored tree no longer holds, with no id to find it by. Separately, selection-in-tree today re-points any selection whose tree is not the stored one, which revives a selection an unrelated edit voided (ISS-037)."
+choice = "SELECTION-IN-TREE takes (selection edited stored), STORED being the result of stamping that exact EDITED tree. Nil gives nil. A selection whose tree is STORED is returned as is. A selection whose tree is EDITED gets TREE := STORED and ITEM := the item at the same position on the window's lineage in STORED; its extent carries over. Any other selection is returned unchanged and stays void under the guard. EDIT-THROUGH-SEAT-SELECTION, which holds both trees, is the only production caller."
+alternatives = ["stamp-ids returns an old-to-new container map: more machinery for the same answer.", "Thread the minter into pure edits: widens every edit's signature and puts WM state in L1."]
+rationale = "stamp-ids adds ids and nothing else (src/model/tree.lisp:353), so the window's lineage and sibling order are the same in both trees: the position maps exactly there and nowhere else. Requiring the selection's tree to be EDITED distinguishes a stamp from a stale selection passed through a no-op edit."
+consequences = ["Fixes ISS-037: a no-op edit leaves a void selection void.", "Tests: a real stamp of a fresh group keeps the selection on the new container; a command-level regression where an unrelated edit voids the selection and a no-op unwrap leaves it void."]
+decided_by = 'user (reply "yes", 2026-12-13); Codex concurred'
+decided_on = "2026-12-13"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-031"

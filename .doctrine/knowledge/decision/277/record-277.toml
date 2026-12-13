@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 277
+slug = "a-kept-selection-is-re-found-by-one-of-two-rules-matching-the-commands-promise-keep-or-replacement"
+title = "A kept selection is re-found by one of two rules, matching the command's promise: keep-or-replacement, or keep-only"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-13"
+updated = "2026-12-13"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "Four mechanisms re-find a selection after an edit: lineage-length arithmetic (selection-after-edit, selection-shortening), selection-of (movement, DEC-176), container ids (selection-after-unwrap) and arrived-selection (DEC-214). Commands make two different promises when the selected item disappears: container edits keep its replacement (DEC-073), movement drops the outline (DEC-176; t/commands.lisp:1092)."
+choice = "ITEM-AFTER-EDIT (item tree new-tree focus): ITEM-IN-TREE (DEC-274); if ITEM has gone, the occupant of its place: the item just below the nearest of ITEM's old ancestors on the focus's lineage that survives, on the focus's new lineage. Used by container edits through the selection (DEC-073), by unwrap applied to the anchor's old PARENT, and by KEPT-RUN only to recover a single anchor. Movement (DEC-176, EDIT-RUN) is identity only: ITEM-IN-TREE, then SELECTION-OF; a miss drops the outline. KEPT-RUN keeps the whole run only when the same members lie between its ends (SAME-ITEM-P, DEC-274). ARRIVED-SELECTION and GROUP-SELECTION name their item directly. SELECTION-AFTER-EDIT, SELECTION-SHORTENING and SELECTION-AFTER-UNWRAP's id code go."
+alternatives = ["One rule (identity, else occupant) for every edit: outlines the collapsed item's child after a move, breaking DEC-176 and its test.", "Keep the lineage-length arithmetic: moves the selection down when an ancestor above it collapses."]
+rationale = "Two rules, each matching a promise a command makes, in place of four mechanisms. Identity removes the arithmetic's error when an ancestor above the selection collapses, which SELECTION-AFTER-UNWRAP's docstring already works around."
+consequences = ["Regression: when an ancestor above the selection collapses, the outline still names the descendant with the original id (asserted by id, not by an outline alone).", "Tests needing identity through a rebuild use the stamped fixture (t/tree-literal.lisp:54).", "Behaviour differs from today only where the arithmetic was wrong."]
+decided_by = 'user (reply "yep", 2026-12-13); Codex concurred, adding the kept-run single-anchor limit'
+decided_on = "2026-12-13"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-031"
