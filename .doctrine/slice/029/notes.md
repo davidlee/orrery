@@ -182,6 +182,9 @@ One line per envelope decision: phase · what · why · tier
 - CKPT-1 · `steppable-context` split out of `resolve-sequence-context` for `switch-context` · RV-131 F-17; command contracts kept · decided
 - CKPT-1 · RV-131 verified as raiser by Codex on resume (not by the orchestrator) · keeps raiser and responder apart · decided
 - CKPT-1 · RV-131 F-5..F-14, F-21 are forward notes: phase sheets + § Checkpoint 1 forward notes; none renames a design-named symbol, so nothing deferred to audit · decided
+- CHARTER-D · RV-129 brought to `done`: F-2, F-6, F-7, F-9 (tolerated) and F-3, F-12 (follow-up, recorded under PHASE-02 notes) verified as raiser; the raiser verify had been missed at PHASE-02 · bookkeeping only, no unverified finding · decided
+- PHASE-12 · one ownership calculation: pure `covering-windows` (display.lisp, exported) feeds `compose-display` and `owned-windows-by-cell` (context.lisp; one list per shown cell, built once per arrange); `display-tiers` extracted for `wm-tiers` · RV-131 F-5, RV-132 F-2; contracts of `replan`, `show-zoom`, `compose-display` kept · decided
+- PHASE-12 · EX-2's client informing needed no code: the composed base tier omits the window, so `zoom-operations` over `wm-tiers` tells it once · design: "the base sends nothing for a window it does not own" · decided
 
 ## Phase notes
 
@@ -383,3 +386,37 @@ when nothing is removed). Every shown cell's stored plan is current after
 - PHASE-11 (F-12): resolve the implicit source once (`showing-cell` then `cell-context`); reuse `move-to-context`'s outcomes and `toggle-floating-in-context`'s box rules; no open-coded membership, detach or focus cleanup.
 - PHASE-08 (F-13): `state-snapshot` walks `all-contexts`; reuse `make-overlay-context` and restore's build/install; never rebuild membership from `shown-cells`/`wm-tiers`.
 - PHASE-09 (F-14): drawn geometry from `wm-tiers`, membership from `context-cells`/`cell-windows`, operations from the recorded request streams (fixture readers); require a trace with both placements and one proposal.
+
+### PHASE-12 (source `2fe8367c`)
+
+Zoom across tiers (DEC-271). `covering-windows` (src/model/display.lisp) is the
+one higher-tier ownership calculation: `compose-display` subtracts it, and
+`owned-windows-by-cell` (src/wm/context.lisp) gives `arrange` each shown cell's
+held windows less it, as `replan`'s `:owned`. Ownership is by held windows,
+never placed entries, so a failed pinned evaluation still keeps the base
+unzoomed. Client informing (EX-2) follows from the existing `zoom-operations`
+over the composed tiers.
+
+- Tests: t/display.lisp `covering-windows-answers-what-is-owned-above-each-tier`,
+  `show-zoom-shows-no-tile-zoom-for-a-tiles-subject-owned-elsewhere`; t/tiers.lisp
+  `a-maximised-and-pinned-window-keeps-the-zoom-its-client-requests`,
+  `a-window-maximised-and-pinned-leaves-the-base-unzoomed`,
+  `a-window-maximised-and-pinned-shows-no-base-zoom-when-the-pinned-cell-fails`,
+  `a-maximised-tile-in-the-pinned-cell-leaves-every-pin-drawn` (guard); t/cell.lisp
+  `a-fresh-plan-shows-no-zoom-where-the-stored-plan-shows-one` (EX-1's drag clause).
+  No existing test changed.
+- Red: the covering-windows test undefined; the maximised-and-pinned tests failed
+  on "the base zoomed for a window the pinned cell holds".
+- Negative controls (restored byte-identical): `:owned (held-windows …)` in
+  arrange fails the three maximised-and-pinned tests; disabling `show-zoom`'s
+  ownership filter fails those plus both show-zoom display tests; pi: `fresh-plan`
+  through `show-zoom` fails the fresh-plan test.
+- Gate 13625/13625, lint 0; integration 1104/1104 (pre-repair tree; the repair
+  is a refactor plus tests). Entrance (charter D, tip `2a5dfd8e`): gate
+  13595/13595, integration 1104/1104.
+- Oracle (pi): EX-1 partial (drag clause untested; fixed as RV-132 F-1), EX-2..EX-4,
+  VT-1, VT-2 pass. `verify-vt`: VT-1, VT-2 PASS.
+- RV-132 (pi judgement): 1 major, 3 minor, 2 nit, all fix-now, verified, done.
+- pi: red ~$0.08, green ~$0.03 (hit its 900 s wall clock running `just perturb`,
+  which hangs in pi's sandbox; finished by the host), review ~$0.08, repair ~$0.04.
+  Phase total about $0.23.

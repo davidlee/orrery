@@ -47,7 +47,7 @@ note = "Checked in tree; gate green"
 
 [[finding]]
 id = "F-2"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "name-context can name the pinned context"
 detail = "name-context is guarded by check-context-member; the design says the pinned context has no name. Unreachable from commands (rename-context refuses)."
@@ -64,9 +64,14 @@ role = "responder"
 disposition = "tolerated"
 response = "The design's table (sec-02, Operations that only the sequence takes) puts every operation but four under check-context-member; guarding name-context too would depart from it. The rename-context command refuses a context outside the sequence, so no user path names it."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Bookkeeping: raiser verify missed at PHASE-02; tolerance checked against the response and design (sec-02 table / C-18) by the charter-D sub-orchestrator"
+
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "state-snapshot focus may name the pinned context"
 detail = "cell-context answers overlays, so a saved focus can name a context the file does not describe; built-focus drops it. Harmless until PHASE-08."
@@ -82,6 +87,11 @@ act = "dispose"
 role = "responder"
 disposition = "follow-up"
 response = "PHASE-08 owns saving (DEC-262) and makes state-snapshot write every context; until then built-focus drops the entry, traced harmless. Recorded in the phase notes for PHASE-08."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Bookkeeping: follow-up recorded in notes.md PHASE-02 forward notes (lines ~297-299) for PHASE-08/PHASE-09; checked by the charter-D sub-orchestrator"
 
 [[finding]]
 id = "F-4"
@@ -133,7 +143,7 @@ note = "Checked in tree; gate green"
 
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "focus-window mixed-membership test does not discriminate"
 detail = "Overlays always come last in window-contexts, so (first (window-contexts ...)) passes the mixed test; only the pinned-only test discriminates."
@@ -150,9 +160,14 @@ role = "responder"
 disposition = "tolerated"
 response = "all-contexts puts overlays last by design, so no fixture can order the pinned context first; the pinned-only test discriminates the sequence filter (negative-control-grade)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Bookkeeping: raiser verify missed at PHASE-02; tolerance checked against the response and design (sec-02 table / C-18) by the charter-D sub-orchestrator"
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "cell-forms hides the pinned cell from restore tests"
 detail = "t/restore.lisp cell-forms removes the pinned cell; suggest a sequence-cells fixture."
@@ -168,6 +183,11 @@ act = "dispose"
 role = "responder"
 disposition = "tolerated"
 response = "cell-forms keeps its pre-phase meaning: the sequence's cells in most-recently-used order. context-sequence would change the order. PHASE-08 revisits the helper when saving includes overlays."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Bookkeeping: raiser verify missed at PHASE-02; tolerance checked against the response and design (sec-02 table / C-18) by the charter-D sub-orchestrator"
 
 [[finding]]
 id = "F-8"
@@ -195,7 +215,7 @@ note = "Checked in tree; gate green"
 
 [[finding]]
 id = "F-9"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "pinned-context lacks check-wm-thread"
 detail = "current-context checks the WM thread; pinned-context does not."
@@ -211,6 +231,11 @@ act = "dispose"
 role = "responder"
 disposition = "tolerated"
 response = "The design gives pinned-context's definition verbatim (C-18); it reads a slot set at construction, like wm-overlays."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Bookkeeping: raiser verify missed at PHASE-02; tolerance checked against the response and design (sec-02 table / C-18) by the charter-D sub-orchestrator"
 
 [[finding]]
 id = "F-10"
@@ -262,7 +287,7 @@ note = "Checked in tree; gate green"
 
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "nit"
 title = "properties :leaves is tiles only"
 detail = "Out of scope: observe-contexts' :leaves reads tree-windows; PHASE-09's pin steps are floats and invariant 1 would report :in-no-cell. Record before PHASE-09."
@@ -278,5 +303,10 @@ act = "dispose"
 role = "responder"
 disposition = "follow-up"
 response = "Out of this phase; recorded in the phase notes for PHASE-09 (generated pin steps are floats; :leaves reads tiles only)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Bookkeeping: follow-up recorded in notes.md PHASE-02 forward notes (lines ~297-299) for PHASE-08/PHASE-09; checked by the charter-D sub-orchestrator"
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

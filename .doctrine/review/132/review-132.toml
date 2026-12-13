@@ -1,0 +1,168 @@
+id    = 132
+slug  = "sl-029-phase-12-code-review-zoom-across-tiers-pi-judgement"
+title = "SL-029 PHASE-12 code review: zoom across tiers (pi judgement)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement over the PHASE-12 diff (src/model/display.lisp, plan.lisp, src/wm/context.lisp, wm.lisp, cell.lisp; t/display, tiers, cell) against design.md:286-352,430-462 and plan.toml PHASE-12 EX/VT; oracle EX-1 partial (drag test, F-1, now fixed), rest pass"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-12"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Drag's unzoomed fresh plan has no test"
+detail = "EX-1 says a drag's fresh plan stays unzoomed. src/wm/drag.lisp:119 stores (fresh-plan wm cell); fresh-plan (src/wm/wm.lisp:568-573) never calls show-zoom, but no test asserts plan-zooms of the fresh plan is nil while the stored plan shows a zoom."
+disposition = "fix-now"
+response = "t/cell.lisp a-fresh-plan-shows-no-zoom-where-the-stored-plan-shows-one: stored plan shows :maximized (fixture check), fresh-plan's plan-zooms is nil. Control: fresh-plan made to show-zoom fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "t/cell.lisp a-fresh-plan-shows-no-zoom-where-the-stored-plan-shows-one: stored plan shows :maximized (fixture check), fresh-plan's plan-zooms is nil. Control: fresh-plan made to show-zoom fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the diff; host gate 13625/13625, lint 0"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "owned-windows rebuilds the display tiers per shown cell"
+detail = "src/wm/context.lisp owned-windows calls display-tiers (cell-tiers, layer-plan allocations) inside arrange's per-cell loop, and wm-tiers builds them again. Build tiers and covering once."
+disposition = "fix-now"
+response = "owned-windows-by-cell builds display-tiers and covering-windows once per arrange; arrange zips it with shown-cells."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "owned-windows-by-cell builds display-tiers and covering-windows once per arrange; arrange zips it with shown-cells."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the diff; host gate 13625/13625, lint 0"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "held-windows docstring claims composition reads it"
+detail = "src/wm/context.lisp:208-211: composition reads tier-windows via cell-tiers; held-windows' only caller is showing-cell."
+disposition = "fix-now"
+response = "held-windows docstring names SHOWING-CELL as its reader; composition reads CELL-TIERS."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "held-windows docstring names SHOWING-CELL as its reader; composition reads CELL-TIERS."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the diff; host gate 13625/13625, lint 0"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "owned-windows docstring says draws where the rule is holds"
+detail = "src/wm/context.lisp:221-224 says SHOW-ZOOM shows no zoom for a window a higher tier draws; ownership is by holding, whether or not the higher plan draws it (RV-131 F-5)."
+disposition = "fix-now"
+response = "Docstring says holds, whether or not the higher plan draws it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring says holds, whether or not the higher plan draws it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the diff; host gate 13625/13625, lint 0"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "covering-windows pure test uses only two tiers"
+detail = "t/display.lisp:187-203 cannot tell every tier above from only the next; use three tiers and assert ((b c) (c) ())."
+disposition = "fix-now"
+response = "Pure test uses three tiers (middle plan empty) and asserts ((b c) (c) ())."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Pure test uses three tiers (middle plan empty) and asserts ((b c) (c) ())."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the diff; host gate 13625/13625, lint 0"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Maximised pinned-tile test comment overstates what it isolates"
+detail = "t/tiers.lisp:224-245 passes even without layer-plan's zoom filter, since show-zoom drops the unowned tile subject first; reword its comment; the layer-plan guard is t/display.lisp:32-47."
+disposition = "fix-now"
+response = "Comment reworded; points at layer-plan-keeps-each-layers-own-zoom for the zoom filter."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Comment reworded; points at layer-plan-keeps-each-layers-own-zoom for the zoom filter."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in the diff; host gate 13625/13625, lint 0"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
