@@ -92,7 +92,17 @@ changed the architecture. The edits since the last verification are one word in
 should probe is the code: the display under a failed evaluation, focus as a
 window changes tiers, and chrome under fullscreen against a real river.
 
-### Open
+### Review passes
 
-- QUE-015's answer counts a context's own floats as a tier; the design's base tier
-  holds tiles and floats together. Settle before PRD-002's glossary takes the word.
+- 2026-12-13 · RV-123 · Quotient `read` (DeepSeek Flash), $0.00054. The
+  confinement probe confirmed the design was readable and the required CLI
+  tools were available.
+- 2026-12-13 · RV-123 · Quotient `review` (DeepSeek Flash), $0.03788. The
+  independent pass checked DEC-270 and DEC-271 against zoom, chrome, drags,
+  focus and restore. Findings are on RV-123. River's fullscreen reparenting
+  follows the render node list order, so redrawing a lower tier's shell
+  surface alone does not move it above a fullscreen pin.
+- 2026-12-13 · RV-126 · Quotient `review` (DeepSeek Flash), $0.02709
+  across two attempts. The first stopped at its context limit and the
+  continuation timed out. The findings rely on the direct design and source
+  review.

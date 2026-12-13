@@ -12,12 +12,13 @@ survives tidy because it is not in the sequence.
 ## Context
 
 RFC-003 §1, §2.2 and §2.4 hold the model; IMP-114 is the mechanism item and
-this slice is its seam plus its first tier. DEC-252 (where a non-sequence
+this slice adds the display stack and its pinned tier. DEC-252 (where a non-sequence
 context is stored), DEC-253 (focus is per window), DEC-254 (own floats and
 overlay floats shown together, which only bites in SL-030) and DEC-255
 (`move-to-context` stays detach-only and says so) fixed the model before the
-design. The design inquiry then settled the mechanism in DEC-256 to DEC-268, so
-the objectives below state decisions rather than choices.
+design. The design inquiry settled the mechanism in DEC-256 to DEC-268.
+DEC-270 separates the current context's tiles and floats into two tiers, and
+DEC-271 defines how maximisation works across them.
 
 Today `PRESENTED-CELL` is one cell and `CELL-PLAN` one plan. Nine sites outside
 their definitions read them, and every one of them means "the cell this pass is
@@ -36,25 +37,27 @@ rule.
 1. **Non-sequence contexts by storage** (DEC-252). Overlay contexts live outside
    `WM-CONTEXTS`, which keeps meaning the sequence. `ALL-CONTEXTS` is the union
    the membership readers take: `WINDOW-CONTEXTS`, `CELL-CONTEXT`,
-   `CHECK-CONTEXT-MEMBER`, `FIND-CONTEXT`, `CONTEXT-BY-ID`, `REMOVE-CONTEXT`,
-   save. Sequence readers are untouched by construction: `CURRENT-CONTEXT`,
-   `CONTEXT-SEQUENCE`, `LAST-VISITED-CONTEXT`, `CONTEXT-CELLS`, the positional
-   branch of `FIND-CONTEXT`, `TIDY-CONTEXTS`, workspace publication.
+   `CHECK-CONTEXT-MEMBER`, `FIND-CONTEXT` by identity or name, `CONTEXT-BY-ID`,
+   `CONTEXT-CELLS`, and save. The sequence serves `CURRENT-CONTEXT`,
+   `CONTEXT-SEQUENCE`, `LAST-VISITED-CONTEXT`, the positional branch of
+   `FIND-CONTEXT`, `TIDY-CONTEXTS`, and workspace publication. `REMOVE-CONTEXT`
+   requires a sequence member.
 2. **The pinned context**: one overlay context carrying the role `:pinned`
    (DEC-258), named by the display and always shown. Membership is the overlay
    list's, what is shown is the display's. No visibility flag, no swap, no pad
    slot (SL-030).
-3. **The display**: a stack of tiers, bottom to top, each a cell with its plan and
-   the windows it holds (DEC-256 as DEC-267 amends it). The topmost tier holding
+3. **The display** stacks the current context's tiles, its own floats, and the
+   pinned context's floats, bottom to top. Each tier has a cell, a layer, the
+   plan for that layer and the windows it holds (DEC-270). The topmost tier holding
    a window owns it, and lower tiers' plans omit it. `ARRANGE`, `RENDER`,
    `WM-DESIRED-CHROME`, the raise path, strip presses and drags read it. It is
    composed from the stored plans when read, never stored. `PRESENTED-CELL` keeps
-   meaning the current context's cell. Zoom is resolved inside a tier before
-   composition, for a window that tier owns, so a maximised window hides its own
-   tier only (DEC-259).
+   meaning the current context's cell. Before composition, a cell applies zoom to
+   a window its tiers own. Maximising a tile leaves the cell's floats drawn above
+   it. Maximising a float hides the other floats in its tier (DEC-259, DEC-271).
 4. **Floats-only presentation** for a non-sequence context (DEC-257). The
-   composition withholds the tree, so an overlay draws its floating list and
-   nothing else; the tree stays possible for an overlay that later wants one.
+   display uses the cell's floating tier. The cell is evaluated whole and its
+   stored plan still accounts for every window it holds (REQ-038).
    No new code path writes an overlay's tree, `MOVE-TO-CONTEXT` refuses a
    tiled arrival there, and restore warns rather than refuses.
 5. **Per-tier chrome, stacked** (DEC-260). Chrome is derived once per tier, with
@@ -89,8 +92,9 @@ rule.
    base.
 9. **Commands with a pin focused.** The keyboard reaches and leaves the pinned
    tier (DEC-264): `switch-window` and `focus-last` span the windows the
-   seat remembers in both tiers, `focus-other-layer` cycles tiles, floats, pinned, and one new command toggles
-   between pin and base. The pinned context never becomes current (DEC-265,
+   seat remembers in both shown cells, `focus-other-layer` cycles tiles, own
+   floats and pins, and a new command toggles between pin and base. The pinned
+   context never becomes current (DEC-265,
    narrowing DEC-252): sequence operations and `close-context` refuse it, and
    `focus-window` focuses a pin in place. Context-moving commands take the
    context that shows the focused window as their source (DEC-266), and
@@ -101,16 +105,15 @@ rule.
 
 - The pad slot, its visibility flag, the swap, and focus-on-open. SL-030.
 - Bindable per-tier toggles and the socket surface for them. IMP-127.
-- Zoom above the tiers. IMP-128 keeps the fullscreen half and the polish: a
-  maximised window hides its own tier only (DEC-259), while a fullscreen window
-  still covers the pin because that is river's request.
+- Fullscreen policy beyond the existing river behavior. A fullscreen window
+  still covers every tier. IMP-128 keeps the fullscreen work and polish.
 - Window rules for pinning by app id. IMP-033.
 - Multiple outputs (IMP-004), tiled composition (IDE-024), floating containers
   (IMP-093), promoting the config commands into `src/`.
 
 ## Summary
 
-The seam is proven on the cheapest policy: one tier, always shown, no flag.
+The display has three tiers. The pinned tier has no visibility flag.
 Done means a pinned window is drawn once over every context, in the higher
 tier, with its own chrome above the base context's; a click on it focuses it; a
 workspace switch keeps it; tidy and the workspace list never learn it exists;
@@ -127,6 +130,6 @@ passes against a real river.
 - **IMP-122** is done: `MOVE-TO-CONTEXT` reports its outcome (DEC-269), which
   objective 7's `unpin` reads.
 - **SL-030** inherits the display, the tier order and the ownership rule.
-- Still open and pointed at, not solved: IMP-127 (the three toggles), IMP-128
-  (zoom), IMP-129 (setters), IMP-033 (rules), IMP-004 (multi-output pads),
+- Further work includes IMP-127 (the three toggles), IMP-128 (fullscreen),
+  IMP-129 (setters), IMP-033 (rules), IMP-004 (multi-output pads),
   IMP-144 (a second seat's focus), QUE-016's remainder (telling float groups apart).
