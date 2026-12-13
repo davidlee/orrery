@@ -157,6 +157,10 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-01 · rewrote t/zoom.lisp `a-maximised-tile-with-the-focus-hides-the-floats` → `…-leaves-the-floats-drawn` · EX-4's class (a float under a maximised tile) · decided
 - PHASE-01 · RV-127 F-7 (plan-layer per entry, O(windows × floats)) tolerated · a handful of floats; one named layer reader · decided
 
+- PHASE-14 · plan slot `zoom` renamed `zooms` (alist, ≤1 per layer) with `plan-zooms` as the "any zoom" reader · EX-2 requires `plan-zoom` gone; a design-named reader (`plan-zoom-of`) kept · decided
+- PHASE-14 · shadows stay off under any zoom until PHASE-03's per-tier shadows · design.md:404-407 places shadows per tier, which needs tiers · decided
+- PHASE-14 · RV-128 F-6 (three EX-3 tests restate today's rule) tolerated · EX-3 asks for them as guards · decided
+
 ## Phase notes
 
 ### PHASE-01 (source `e6623399`)
@@ -175,3 +179,41 @@ One line per envelope decision: phase · what · why · tier
   11 new assertions failed).
 - Gate 13312/13312, lint 0; integration 1104/1104. VT-1, VT-2 PASS. RV-127:
   F-1..F-6 fixed, F-7 tolerated.
+
+### PHASE-14 (source `15a600f9`)
+
+- Plan slot `zoom` → `zooms`: an alist `((window . zoom) ...)`, at most one
+  per layer, the tiles' first; `plan-zooms` answers "any zoom" (shadows,
+  `drag-start-site`), `plan-zoom-of` reads by window. `show-zoom` reduces
+  `show-subject-zoom` over `zoom-subjects`. Chrome's two bar readers share
+  `maximised-title-p`. `wm.lisp`'s informed-zoom record and `zoom-operations`
+  were already per window: unchanged.
+- Shadows stay off under any zoom until per-tier shadows land (PHASE-03 per
+  design.md:404-407), so floats above a maximised tile cast none meanwhile.
+- Rewritten existing tests (EX-5):
+  - class 1: `t/zoom.lisp` `a-float-with-the-focus-and-no-zoom-over-a-maximised-tile-shows-no-zoom`
+    → `a-float-with-the-focus-over-a-maximised-tile-keeps-the-tiles-zoom`.
+  - class 2 (one pair, or the old accessor, read per window / through
+    `plan-zooms`, same expectation): `t/plan.lisp` `plan-slots-have-no-writers`,
+    `plan-with-keeps-the-bars`, `plan-from-literal-and-plan-literal-are-inverse`,
+    `plan-with-keeps-the-tree-and-the-floating-input`, `a-rule-plan-shows-no-zoom`,
+    `a-maximized-window-fills-the-rect-of-a-sole-tiled-window`,
+    `a-fullscreen-window-takes-the-output-rect`,
+    `show-zoom-keeps-every-plan-slot-it-does-not-change`,
+    `show-zoom-does-not-touch-the-rule-plan`,
+    `show-zoom-of-a-fullscreen-tile-still-hides-the-floats` (PHASE-01's),
+    `a-shown-plan-is-current-for-the-inputs-…` (~2728); `t/zoom.lisp` at
+    ~60, ~131, ~493, ~557, ~600 (`(null (plan-zoom …))` → `plan-zooms`),
+    `a-maximised-float-in-a-plan-of-an-empty-tree-…`,
+    `a-fullscreen-float-takes-the-output-rect-…`; `t/drag-session.lisp` ~107.
+  - fixture-only: `t/tree-literal.lisp` (`:zoom` → `:zooms`),
+    `t/fixtures/plans.lisp` `tiled-plan`. `t/chrome.lisp` needed no edit: its
+    zoom reads go through `tiled-plan`.
+- New fixture-reusing tests beyond the spec, from RV-128: a fullscreen float
+  over a maximised tile shows only its own zoom (negative control: the
+  `zoom-subjects` fullscreen guard removed fails it, restored byte-identical);
+  a float drawn over a maximised tile cannot be dragged (`t/drag-session.lisp`).
+  `subject-tile` and `active-occurrence` share `recent-entry-window`.
+- Gate 13359/13359, lint 0; integration 1104/1104; `rg -w plan-zoom src t`
+  shows only `plan-zoom-of`. VT-1, VT-2 PASS. RV-128: F-1..F-5 fixed, F-6
+  tolerated.

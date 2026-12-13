@@ -370,6 +370,7 @@ One line per phase: commit, gate, oracle, review, repairs.
 
 - Baseline `22d591dd` (2026-12-13): `just gate` green (13279 unit checks, lint 0 warnings); `just integration` 1104/1104.
 - PHASE-01 `e6623399`: gate 13312/13312 lint 0; integration 1104/1104; oracle (pi judgement) all pass bar EX-4's notes listing, since written; review RV-127 7 findings (6 fixed, 1 tolerated). pi: red, green, review, repair runs, ~$0.12 total; pi's WM test first passed against a hide-nothing show-zoom (F-1).
+- PHASE-14 `15a600f9`: gate 13359/13359 lint 0; integration 1104/1104; oracle pass bar the notes listing, since written; review RV-128 6 findings (5 fixed incl. an untested fullscreen guard, 1 tolerated); negative control on the guard. pi: red, green, review, repair, ~$0.2.
 
 ## Rulings (user, 2026-12-13)
 

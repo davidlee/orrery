@@ -1,0 +1,168 @@
+id    = 128
+slug  = "sl-029-phase-14-code-review-pi-judgement"
+title = "SL-029 PHASE-14 code review (pi judgement)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-judgement"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-14 diff against design.md:291-338, 404-430 and plan PHASE-14 EX/VT/VA"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-14"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "EX-5/VA-1 note listing missing"
+detail = "notes.md has no PHASE-14 section listing the rewritten tests with their class."
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "fullscreen guard in zoom-subjects untested"
+detail = "src/model/plan.lisp (not (eq zoom :fullscreen)): no test plans a fullscreen float above a maximised tile; deleting the guard passes the suite but would show and inform the tile's maximised zoom under a fullscreen float."
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "subject-tile tests tree membership, docstring says with an entry"
+detail = "recent-tile asks tree-child; active-occurrence asks plan-placement. The design says most recent tile of the history with an entry."
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "drag refusal under a maximised tile with a float focused untested"
+detail = "drag-start-site's newly reachable case (float above a maximised tile cannot be dragged, design.md:421-424) has no test."
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "duplicate assertions after class-2 rewrite"
+detail = "t/plan.lisp ~2361-2362 and ~2408-2409 now assert the same plan-zoom-of twice."
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired before commit 15a600f9; F-2 guard negative control: removing it fails the new test (3 assertions), restored byte-identical; gate 13359/13359, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "three new tests pass against the old implementation"
+detail = "t/plan.lisp ~2562, ~2604, ~2613 restate today's rule; regression guards, not discriminating."
+disposition = "tolerated"
+response = "Intended: they pin the halves of DEC-272/273 that keep today's behaviour (a float's zoom ends when a tile is focused; fullscreen only while active; empty history uses the active leaf), as EX-3 asks."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Intended: they pin the halves of DEC-272/273 that keep today's behaviour (a float's zoom ends when a tile is focused; fullscreen only while active; empty history uses the active leaf), as EX-3 asks."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator: diff read, host gate green."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
