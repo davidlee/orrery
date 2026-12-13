@@ -179,7 +179,7 @@ design accepted and locked at rev 49; slice moved to `plan`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-14 · slice: phases 6/6 completed, audit not begun · design: locked (rev 49) · stack over SL-029 close `7d8c62af` and main `875c885a` · RV-148..RV-154 concluded, RV-151 awaits Codex verify
+fresh-as-of: 2026-12-14 · slice: phases 6/6 completed, audit not begun · design: locked (rev 49) · stack over SL-029 close `7d8c62af` and main `875c885a` · RV-148..RV-154 all concluded (RV-151 F-3 repaired in `e9b64add`, Codex-verified) · next: land on main (linear), then /audit
 
 ### Produced
 
