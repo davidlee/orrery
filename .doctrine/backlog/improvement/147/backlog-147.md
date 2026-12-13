@@ -239,3 +239,5 @@ in SLY.
 
 2026-12-13: the user tried the composed previews with the wallpaper live:
 "that's cool". No bars is accepted as the look.
+
+2026-12-13: promotion of these reaches tracked as IMP-148.
