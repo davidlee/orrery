@@ -236,3 +236,6 @@ evaluated yet): the demo context in 0.29 s, its right-hand accordion in
 0.15 s, wallpaper in the gaps, forms compile with no warnings, `shellcheck`
 clean. The new `rect-fields`, `box-items` and `preview-boxes` need evaluating
 in SLY.
+
+2026-12-13: the user tried the composed previews with the wallpaper live:
+"that's cool". No bars is accepted as the look.
