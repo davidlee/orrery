@@ -38,8 +38,10 @@ hand-back (see IMP-058's note).
 
 ## Scope & Objectives
 
-1. The selection names its item by id: a window, or a container id, in place
-   of a level counted from the window. The extent stays as it is (DEC-251).
+1. The selection stores its anchor item, an object in its guarded tree, in
+   place of a level counted from the window, and re-finds surviving containers
+   by stable identity across selection-preserving edits (DEC-275, DEC-274). The
+   extent stays as it is (DEC-251).
 2. One way to find the selection again after an edit, where there are four
    today: level arithmetic (`selection-after-edit`), `selection-of`
    (DEC-176), container ids (`selection-after-unwrap`) and

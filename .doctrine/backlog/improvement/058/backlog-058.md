@@ -151,3 +151,12 @@ stands (2026-12-09 ruling), so removing the stored tree needs another guard.
 Unverified, worth a test here: a container id resolved in the wrong cell
 misses, rather than finding another container. That holds if ids are unique
 across cells, which DEC-085's single WM minter implies.
+
+## Representation (2026-12-13, user; SL-031 design)
+
+Settled in SL-031 as DEC-275: the selection stores its anchor item, an object
+in its guarded tree, and re-finds surviving containers by stable identity
+across selection-preserving edits (DEC-274's `item-in-tree`). It does not store
+a bare id. Pure-layer trees are unstamped (DEC-084), so an id cannot name a
+container there. The title's "by id" now means "by stable identity across
+versions".

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 275
+slug = "a-seat-selection-stores-its-anchor-item-an-object-in-its-guarded-tree-in-place-of-a-level"
+title = "A seat selection stores its anchor item, an object in its guarded tree, in place of a level"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-13"
+updated = "2026-12-13"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "IMP-058 asked for the selection to name its container by id. Pure-layer trees are unstamped (DEC-084): tests and every intermediate tree inside an edit carry nil container ids, so a stored id cannot name a container there. The DEC-069 guard keeps the selection's tree fixed while it applies."
+choice = "The selection stores WINDOW, ITEM, TREE, HISTORY, EXTENT. ITEM is the anchor: the focused window, or a container, as an object in TREE. LEVELS goes. The resolver walks the focus's lineage once and takes the tail starting at ITEM by eq; a void selection resolves to the focus. Within its version the selection names ITEM by object; across selection-preserving edits it re-finds surviving containers by stable identity through ITEM-IN-TREE (DEC-274). The guards (DEC-069, DEC-083) and the extent (DEC-251) are unchanged."
+alternatives = ["WINDOW plus an optional container id: cannot name a container in an unstamped tree.", "Keep LEVELS: positional, and re-finding after an edit stays level arithmetic."]
+rationale = "An exact object in a fixed tree version is unambiguous, works before stamping, and carries its id for crossing versions. Under IMP-093 the resolved focus picks the tree in the cell's forest; the stored tree is the version guard; the anchor names an item within that version."
+consequences = ["IMP-058 and SL-031 say: stores the anchor object and re-finds surviving containers by stable identity across selection-preserving edits.", "Fresh containers are carried across the id stamp by inq-3's stamping pair.", "DEC-064's (window, levels) representation is superseded in its representation sentence."]
+decided_by = 'user (reply "agreed", 2026-12-13); Codex concurred'
+decided_on = "2026-12-13"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-031"

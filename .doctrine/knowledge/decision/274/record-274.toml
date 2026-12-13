@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 274
+slug = "selection-code-compares-by-named-question-identity-across-versions-via-same-item-p-and-item-in-tree"
+title = "Selection code compares by named question: identity across versions via same-item-p and item-in-tree, exact objects within one tree, eq for versions"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-13"
+updated = "2026-12-13"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-031 identity audit (research.md): eq in the selection code answers four questions: same version, locate within one tree, same window, same container across edits. kept-run, unwrap-containers, edit-run and release-run carry items from an older tree into a newer one and get the right answer from eq only through structural sharing; release-run compares two nil ids as equal."
+choice = "Comparisons in the selection code name their question. (1) Identity across tree versions: SAME-ITEM-P (a b), beside FIND-CONTAINER in tree.lisp: windows by eq; containers by equal ids, a nil id never equal. (2) The version boundary: ITEM-IN-TREE (tree item), the item in TREE that is ITEM: the exact object when TREE holds it (so unstamped trees work), else for a container the one with its non-nil id; nil on a miss. A caller holding an item from another version translates once, then uses exact-object code. (3) LINEAGE and SELECTION-OF stay exact-object queries within one tree; LINEAGE's docstring says ITEM must come from TREE. (4) Whole-version checks keep bare eq, documented as 'the same version'. (5) Run comparisons across versions use SAME-ITEM-P as the test (KEPT-RUN's set-exclusive-or). (6) Default-eql sequence calls on objects get an explicit :test. No SIBLING-INDEX helper."
+alternatives = ["An identity-based family of locators (lineage-of-same etc.) beside the exact-object ones: two parallel APIs.", "Translate each run member before comparing, rather than comparing with same-item-p.", "A SIBLING-INDEX helper for the four (position item items :test #'eq) sites: adds a name, not clarity."]
+rationale = "Translating at the boundary keeps one family of within-tree operations and makes the version crossing a visible call. Exact object first keeps pure tests on unstamped trees working (t/selection.lisp:1049-1078). selection-of's identity test (t/selection.lisp:484) keeps pinning the exact-object contract."
+consequences = ["kept-run, unwrap-containers, edit-run and release-run translate through ITEM-IN-TREE or compare with SAME-ITEM-P.", "unwrap-containers maps an ITEM-IN-TREE miss to :absent, keeping the rollback.", "release-run's and selection-after-unwrap's hand-written id compares become SAME-ITEM-P."]
+decided_by = """user (reply "yes", 2026-12-13), with Codex's two conditions (whole run; unstamped containers) adopted"""
+decided_on = "2026-12-13"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-031"
