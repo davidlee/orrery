@@ -76,3 +76,46 @@ pattern), `file-search` (heavyweight; shells out to fzf). The
 `launcher_provider` alternative keeps the real launcher's look and keys
 (`noctalia msg panel-open launcher "/prefix …"` seeds it), but its rows are
 fixed: no preview pane, columns or custom layout.
+
+## Prototype: `orrery/picker`, a noctalia plugin in config (2026-12-13)
+
+In the user's config, outside the repo:
+
+| file | what |
+|---|---|
+| `~/.config/orrery/noctalia/picker/plugin.toml` | one `[[panel]]` entry, `pick`: plugin API 57, `keyboard_focus = "exclusive"`, captures up/down/ctrl+p/ctrl+n/enter |
+| `~/.config/orrery/noctalia/picker/pick.luau` | the panel, about 250 lines |
+| `~/.config/orrery/init.lisp` | `panel-picker` (builds the request) and two commands, `pick-window-panel` and `pick-context-panel` |
+
+noctalia knows it as a path source (`noctalia msg plugins source add orrery
+path ~/.config/orrery/noctalia`), and the plugin is enabled.
+
+**Contract.** The panel context is a JSON request: `kind` (`window` or
+`context`), `prompt`, `source` (argv) and `action` (argv). The plugin runs
+`source`, decodes its JSON, and shows items as the kind says. On Enter or a
+click it runs `action` with `@id` appended and closes. This is the same
+list | pick | act pipeline as the dmenu pickers. Nothing returns to the
+caller, so no FIFO is needed. Results that arrive after the panel reopens are
+dropped (an open counter).
+
+**Rows.** A window row has its app icon (`appIconPath`, cached), title, app
+id, and the names of the contexts holding it ("orphan" when none, `●` when
+focused). The plugin runs `orrery --json contexts` too, for those names. A
+context row has its name, window count, position and `●` when current.
+Filtering uses `noctalia.fuzzyScore` over the row's text, best match first;
+an empty query keeps the source order. At most 80 rows are rendered.
+
+**Verified.** `luau-analyze` is clean apart from noctalia's globals. Opened
+from the shell with the window request, it rendered 41 of 41 windows with
+icons, context badges and the search box focused (screenshot). Not yet tried:
+typing, keys, Enter and its action, the context kind, and the commands from
+orrery (they need the config loaded in the live session).
+
+**Gaps it marks.**
+
+- The badge column has no fixed width, so badges don't line up.
+- The request JSON is built with `format` and `~S` in config. A shipped
+  version would use orrery's JSON writer, a promotion candidate.
+- Only two kinds exist. IDE-022's command palette would add a `command` kind;
+  its stage two (arguments) would chain a second request.
+- No previews yet; see CHR-035.

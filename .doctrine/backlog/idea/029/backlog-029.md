@@ -64,3 +64,11 @@ Limits:
 - IDE-026: noctalia bar plugin; the same plugin could hold both.
 - IMP-083: command discoverability (`orrery help`).
 - IMP-008: the state-change feed.
+
+## Note (2026-12-13): noctalia v5.7.0 has `[[layer]]` entries
+
+A plugin-owned layer-shell surface, "shown and hidden by id"
+(`docs/user/plugins/development/manifest.mdx`, v5.7.0). It may fit key help
+better than a persistent panel. Check its keyboard interactivity and
+placement options before choosing. The IMP-139 prototype (`orrery/picker`)
+is the natural home for this entry.
