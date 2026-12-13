@@ -24,3 +24,22 @@ Open questions for when it starts:
 - Window kind only, or tree rows too (IMP-139's `tree` kind)?
 - Image lifetime: made on demand, or cached per window and refreshed when it
   draws?
+
+## Scope settled (2026-12-13)
+
+CHR-035's experiment answered the capture questions: `grim -T` captures every
+window, hidden and orphaned too, in about 50 ms at full size as JPEG.
+
+At the user's direction:
+
+- **Use case:** a large preview of the selected window, to recognise it
+  before you pick it. Tiny screenshots in place of the row icons are not
+  the point.
+- **Order:** the attach picker (window kind) first, then probably the tree
+  picker, then the context picker as a full-screen preview of a context.
+  The context preview is open: a context that isn't shown isn't rendered, so
+  it would need composing from its windows' captures, or another way.
+- **Caching: not now.** Capture on demand as the selection moves. In time it
+  will probably want a cache, used by other features where caching matters,
+  filled optimistically in the background while interactive requests go
+  first.
