@@ -1,0 +1,240 @@
+id    = 135
+slug  = "phase-13-the-switcher-across-tiers-code-review"
+title = "PHASE-13 the switcher across tiers: code review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of the PHASE-13 diff (switcher across tiers) against design § The switcher and plan PHASE-13; all 9 findings verified"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-13"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "T4 commits without *wm* bound"
+detail = "t/commands.lisp committing-a-pinned-candidate-from-the-base test calls (leave-mode seat :commit t) with *wm* NIL, so pending-candidate answers the snapshot occurrence; a snapshot-reading commit passes it."
+disposition = "fix-now"
+response = "T4's commit now runs with *wm* bound (let ((*wm* wm)) ...)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "T4's commit now runs with *wm* bound (let ((*wm* wm)) ...)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked in the tree; gate 13862/13862, lint 0"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "T6 asserts on an unreachable state"
+detail = "cell-remove-windows without the forget that always follows; a move to an unshown context drops the entry instead. Justify or test the real path."
+disposition = "tolerated"
+response = "Kept: the state is built directly and the comment says so; it states the resolver's NIL branch, the one the stale-occurrence fallback of switch-occurrences relies on. A move to an unshown context drops the entry (no shown owner) and is covered by the forget guard's negative control."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Kept: the state is built directly and the comment says so; it states the resolver's NIL branch, the one the stale-occurrence fallback of switch-occurrences relies on. A move to an unshown context drops the entry (no shown owner) and is covered by the forget guard's negative control."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked in the tree; gate 13862/13862, lint 0"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "move-items-to-context forgets before storing the destination"
+detail = "context.lisp ~621: membership at forget time differs from move-to-context (arrival then detach), so a run moved to a shown cell loses its pending switch entry while a single move keeps it."
+disposition = "follow-up"
+response = "PHASE-11 forward note: move-items-to-context forgets before storing the destination, so a run moved into a shown cell (the pinned one) loses its pending switch entry; PHASE-11 owns moves to and from the pin (DEC-266) and must order arrival before forget as move-to-context does."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "PHASE-11 forward note: move-items-to-context forgets before storing the destination, so a run moved into a shown cell (the pinned one) loses its pending switch entry; PHASE-11 owns moves to and from the pin (DEC-266) and must order arrival before forget as move-to-context does."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked in the tree; gate 13862/13862, lint 0"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "commit-switch can write an unshown cell without a WM"
+detail = "seat.lisp commit-switch writes %active-cell from the snapshot occurrence when wm is NIL; active-cell guards shown cells, commit does not."
+disposition = "fix-now"
+response = "commit-switch writes the active cell only when WM is given and the candidate resolves."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "commit-switch writes the active cell only when WM is given and the candidate resolves."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked in the tree; gate 13862/13862, lint 0"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "take-focus gesture end under a pinned candidate untested"
+detail = "active-cell now answers the candidate's cell, so take-focus in the base with a pin candidate ends the switch; correct per design, untested."
+disposition = "fix-now"
+response = "Added take-focus-in-the-base-while-the-candidate-is-a-pin-ends-the-switch (t/seat.lisp); negative control (active-cell ignoring the candidate) fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added take-focus-in-the-base-while-the-candidate-is-a-pin-ends-the-switch (t/seat.lisp); negative control (active-cell ignoring the candidate) fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked in the tree; gate 13862/13862, lint 0"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "switch-occurrences reads seat-history without its wm"
+detail = "commands.lisp switch-occurrences: (seat-history seat) vs (keyboard-focus seat wm)."
+disposition = "fix-now"
+response = "switch-occurrences reads (seat-history seat wm)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "switch-occurrences reads (seat-history seat wm)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked in the tree; gate 13862/13862, lint 0"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "commit-switch duplicates seat-history's body"
+detail = "seat.lisp commit-switch recomputes (effective-history (seat-%focus-history seat) candidate)."
+disposition = "fix-now"
+response = "commit-switch stores (seat-history seat wm); one effective-history expression."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "commit-switch stores (seat-history seat wm); one effective-history expression."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked in the tree; gate 13862/13862, lint 0"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "float-candidate-switcher-wm docstring has focus order backwards"
+detail = "t/fixtures/wm.lisp: :focus (list f a) makes A most recent; docstring says F."
+disposition = "fix-now"
+response = "Docstring corrected: A most recent, F just before."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring corrected: A most recent, F just before."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked in the tree; gate 13862/13862, lint 0"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "T1 named both-cells with no pinned cell"
+detail = "switch-window-offers-a-window-behind-a-tab-or-a-zoom-both-cells is a one-cell regression guard."
+disposition = "fix-now"
+response = "Renamed switch-window-offers-a-window-behind-a-tab-or-a-zoom."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Renamed switch-window-offers-a-window-behind-a-tab-or-a-zoom."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "checked in the tree; gate 13862/13862, lint 0"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

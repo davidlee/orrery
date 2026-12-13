@@ -112,6 +112,13 @@ window changes tiers, and chrome under fullscreen against a real river.
   (timed out at 900 s on a suite hung by an id test's scripted generator,
   $0.06; continued, $0.04), repair ($0.01). `judgement` oracle ($0.05) and
   RV-129 review ($0.09) in parallel; phase total about $0.38. The review found two tests that could not fail.
+- 2026-12-13 · PHASE-13 · Quotient `implement` (DeepSeek Flash): red tests
+  ($0.10; its T6 as specced could not fail, it said so and built a stale state
+  instead), green ($0.088; added a source fallback for windows the WM does not
+  have, to save a test fixture: removed by the orchestrator, and it left one
+  commit test without `*wm*`), fixture refactor ($0.007), RV-135 repairs
+  ($0.02). `read` oracle and `judgement` review (RV-135, 9 findings: one major,
+  a commit test that could not fail) in parallel. Phase total about $0.25.
 
 ## Implementation run
 
@@ -198,6 +205,11 @@ One line per envelope decision: phase · what · why · tier
 - CKPT-2 · RV-134 F-10 (attaching the focused pin to the current context gives the keyboard to another base window) → PHASE-11 forward note, not repaired now · explicit attach/move of a pin is PHASE-11's scope (DEC-266/268, its EX-1 table), and the focus outcome must be settled with DEC-263's unpin outcomes · decided
 - CKPT-2 · RV-134 F-4 fixed as membership-only tiers (`cell-tiers :plans nil`); one ownership answer shared across a whole arrange not done · no plans are built now, so a recomputation is a tree walk; a per-arrange cache adds state · decided
 - CKPT-2 · RV-134 F-1: the switcher's fallback narrowed to stale windows (no cell holds them), the stale rule `seat-focus-history` already uses · design.md:533-539 offers only occurrences in the cells showing their window · decided
+
+- PHASE-13 · `pending-candidate` (src/wm/seat.lisp) is the one resolver; without a WM it answers the snapshot's candidate, as `seat-focus-history` is unfiltered without one. pi's further fallback (a window the WM does not have) was removed; `switch-window-fast-tap-toggles` now gives its windows a tree · a test accommodation does not belong in source · decided
+- PHASE-13 · `effective-history (history candidate)` raises the candidate even when HISTORY lacks it; `effective-history-candidate-missing-from-history` replaced by a NIL-candidate test and an absent-candidate test · a window pinned while it is the candidate has no pinned occurrence yet (EX-1) · decided
+- PHASE-13 · `active-cell` answers the candidate's cell during a switch, so `take-focus` in another cell ends the switch (new test, RV-135 F-5) · design § The switcher: "`active-cell` answers that cell" · decided
+- PHASE-13 · RV-135 F-2 tolerated (T6 builds a stale state directly); F-3 → PHASE-11 forward note · see RV-135 responses · decided
 
 ## Phase notes
 
@@ -512,3 +524,26 @@ window `window-cells` finds in no cell.
 - PHASE-11 (F-10, F-14): attach/move of the focused pin resolves focus after membership settles (`showing-cell`/`take-focus`), keeping DEC-263's outcomes; `toggle-floating` on a pin holds the original window and checks its `floating-entry` in the destination.
 - PHASE-08 (F-12): keep `seat-stored-history` in `state-snapshot` and `built-focus`'s membership check; test a covered base occurrence's MRU place after restore and detach.
 - PHASE-09 (F-13): drive generated focus through `take-focus`/commands; observe `keyboard-focus` and recorded manage/render results; include a no-owned-window transition.
+- PHASE-11 (RV-135 F-3): `move-items-to-context` forgets before it stores the destination tree, so a run moved into a shown cell (the pinned one) loses its pending switch entry, while `move-to-context` (arrival, then detach) keeps it. Order arrival before forget there too.
+
+### PHASE-13 (source `ca59aeb7`)
+
+The switcher across tiers (DEC-264's switcher half). `pending-candidate (seat
+&optional wm)` resolves the pending switch's candidate window to its
+`showing-cell` at every read; NIL when no shown cell holds it. `seat-history`,
+`active-cell` and `commit-switch` read it; `effective-history (history
+candidate)` in src/model/switch.lisp raises what its caller resolved (VA-1).
+`commit-switch` writes the history and, with a WM, the active cell (RV-133
+F-4). `forget-occurrences` keeps a switch entry whose window a shown cell still
+shows (RV-134 F-7). `switch-occurrences`, `focus-last`, `swap-last` unchanged
+but for the WM passed through.
+
+- Gate 13862/13862, lint 0; integration 1104/1104 (before the RV-135 repairs,
+  which touch only `commit-switch` and one reader's argument).
+- Oracle (pi `read`): EX-1 12/12 clauses met; EX-2 met, the preview clause
+  shown through `keyboard-focus` and `active-cell` rather than `seat-history`.
+- Negative controls, each restored byte-identical (sha1 checked): the
+  forget-guard removed fails T2, T3, T5; commit without the active-cell write
+  fails T2, T4; `active-cell` ignoring the candidate fails T2, T3 and the
+  F-5 take-focus test.
+- RV-135 done: F-1, F-4..F-9 fixed; F-2 tolerated; F-3 follow-up (PHASE-11).
