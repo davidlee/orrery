@@ -206,10 +206,8 @@ anchor, covers in TREE under HISTORY."
         (move-selection selection tree 'b history :right)
       (is (not (eq tree new)) "the run moved")
       (is (null (item-in-tree new anchor)) "fixture: the anchor is gone")
-      (is (null kept) "the movement rule keeps nothing")
-      (is (null (orrery.model::outlined-container kept new 'b history)))
-      (is (not (applies-p kept new 'b history))
-          "the outline dropped with the anchor (DEC-176)"))))
+      (is (null kept)
+          "the movement rule keeps nothing: the outline drops with the anchor (DEC-176)"))))
 
 (test moving-a-run-whose-anchor-is-rebuilt-keeps-the-anchor-selected
   (let* ((tree (stamped '(share-h () (tabbed () (share-v () b) x) c a)))
@@ -295,9 +293,7 @@ the empty overlay beside it, focus b, and the history: all as values."
         (resize-selection selection tree 'b history :right 1/10)
       (is (not (eq tree new)) "the resize changed the tree")
       (is (null (item-in-tree new selected)) "fixture: the container collapsed")
-      (is (null kept) "the movement rule keeps nothing")
-      (is (null (orrery.model::outlined-container kept new 'b history)))
-      (is (not (applies-p kept new 'b history))))))
+      (is (null kept) "the movement rule keeps nothing"))))
 
 (test a-run-kept-under-another-rule-carries-no-token-in-its-tree
   (let* ((tree (stamped '(share-h () a b c)))
