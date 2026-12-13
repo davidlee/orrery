@@ -179,7 +179,7 @@ design accepted and locked at rev 49; slice moved to `plan`.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-14 · slice: phases 6/6 completed, audit not begun · design: locked (rev 49) · stack over SL-029 close `7d8c62af` and main `875c885a` · RV-148..RV-154 all concluded (RV-151 F-3 repaired in `e9b64add`, Codex-verified) · next: land on main (linear), then /audit
+fresh-as-of: 2026-12-14 · audit · `main` = `2fb3e366` (linear; SL-031 tip `cf726a83`) · RV-155 done, Reconciliation Brief written · next: /reconcile
 
 ### Produced
 
@@ -195,6 +195,15 @@ fresh-as-of: 2026-12-14 · slice: phases 6/6 completed, audit not begun · desig
   44 proofs, 2 variances); RV-140 and RV-141 (plan reviews, 9 findings, all
   verified); `orchestration.md` (super-orchestrator sketch); `t/span-commands.lisp`
   design-target selector.
+- Implementation: PHASE-01..06 (`67ee87f3`, `ea00871d`, `ca987564`,
+  `b11c0eb3`, `b1201699`, `a768646a`), checkpoint `2e63a0e9`, RV-151 F-3
+  `37e530fe`; RV-148..RV-154 (phase and checkpoint reviews).
+- Landing: SL-029 then SL-031 rebased linear onto `2bc2b573`, the user's
+  readme and IDE-033/RFC-005 commits on top; `main`/`stable` at `2fb3e366`
+  (user, 2026-12-14); empty base merge abandoned; deltas re-recorded.
+- Audit: RV-155 (7 findings); three execution variances on the commitment
+  ledger (C-06, C-133, C-136); minted IMP-149 (`move-selection`'s second
+  resolution); SL-031 timing notes on CHR-027 and CHR-028.
 
 ### Learned
 
@@ -263,27 +272,9 @@ repairs; where they differ, the design governs. Kept for its history only:
   container and drops the id. `selection-at` (`t/selection.lisp:20-23`) builds
   via `selection-of`; `t/span.lisp:154` asks the resolver.
 
-**Governance owed at reconcile (inq-7, user "yes" 2026-12-13; refined with
-Codex's points, relayed by the user the same day):**
-
-- DEC-064 note: DEC-275 replaces the representation; the private,
-  one-resolver rule stands.
-- DEC-073 note: DEC-277 replaces the mechanism; landing on the replacement
-  stands.
-- DEC-176 note: its "level policy for container edits" consequence is replaced
-  by DEC-277; movement's same-item rule stands.
-- RSK-011 note and the SPEC-002 REV (§ container edits through a selection):
-  keep two things apart: re-finding an item after an edit (DEC-277), and
-  carrying an already-kept item across the exact stamping pair (DEC-276).
-- CPT-005 edit, and PRD-002's glossary (`selection`, `seat selection`,
-  `selection's window`, lines ~151-153): define the generic selection by its
-  kind; distinguish the seat selection's anchor item (DEC-275) from the focused
-  window its validity guard checks. DEC-079 (the source of the old wording)
-  gets a pointer to the revised definition.
-- Pre-existing drift: DEC-164 (root wrap) says "DEC-159's level rule holds";
-  DEC-159 is superseded by DEC-176. A note pointing to DEC-176, keeping the wrap
-  behaviour.
-- Not revised: DEC-214, DEC-069's A→B→A note.
+**Governance owed at reconcile:** superseded by RV-155's Reconciliation
+Brief (`doctrine review show RV-155 --full`), which carries design § Governance
+owed at reconcile item by item.
 
 **Working convention this session:** Codex sat in as a reviewer; the user
 relayed its replies. Its points were checked against the code before adoption,
@@ -291,22 +282,12 @@ and the user's own assent was recorded for each act, never Codex's.
 
 ### Open
 
-- SL-029 re-check, split by the user's ruling of 2026-12-13 (replies "yes, go
-  ahead" and "and yes"): plan against SL-029's committed tip and build
-  PHASE-01 to PHASE-05 before SL-029 lands. The fork and the PHASE-04 hand-back
-  were checked at plan time (`plan.md` § Sequencing). The landed-code check is
-  PHASE-06/EN-1 and EN-2.
-- RV-141 F-1, option A (user, 2026-12-13): the stamping pair lands in PHASE-02,
-  adding one argument at the call site in `src/commands/commands.lisp` while
-  SL-029 is still changing that file. Resolve any conflict at the rebase.
-- Count the pure tests that keep a container selection across an edit (they
-  move to the `stamped` fixture). Done in PHASE-03: six, listed in its sheet
-  and § Implementation passes (charter B).
-- Codex checkpoint after charter B (PHASE-03): the run waits for the user's
-  Codex review and sends an urgent notification when it is due (user,
-  2026-12-13: "yeah wait on my codex review"; "send an urgent notification
-  when it's time"). `orchestration.md` § Checkpoint.
-- IMP-058 status `started`; IDE-028 (lifetime) and IMP-093 (forest) follow.
+- RV-155 Reconciliation Brief: four design.md edits (F-1, F-2, F-4) and the
+  governance REVs and ISS-037 closure (F-7), for /reconcile.
+- IMP-149 — `move-selection` resolves the selected item twice (outside
+  SL-031's boundary).
+- CHR-027, CHR-028 — unit and integration suites over budget.
+- IMP-058; IDE-028 (lifetime) and IMP-093 (forest) follow.
 
 ## Implementation run
 

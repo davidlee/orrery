@@ -2391,3 +2391,27 @@ change = "re-check split: fork and PHASE-04 hand-back checked at plan time (plan
 basis = "user ruling 2026-12-13 (replies 'yes, go ahead' and 'and yes'): plan against SL-029's committed tip and build PHASE-01..05 before SL-029 lands"
 phase = "plan"
 retires = false
+
+[[variance]]
+commitment = "C-06"
+class = "realisation"
+change = "a second line outside L1: the `group-<side>` call in `src/commands/commands.lisp` wraps `tree-group` in `(values …)`, so the group command still returns nil once `tree-group` returns the group as a second value (checkpoint `2e63a0e9`); `edit-through-seat-selection` remains the one changed behaviour outside L1"
+basis = "user ruling 2026-12-13 on RV-148 F-3: \"allow the one line fix\" (notes § Autonomy log); RV-155 F-1, F-3"
+phase = "PHASE-04"
+retires = false
+
+[[variance]]
+commitment = "C-133"
+class = "realisation"
+change = "the DEC-073 collapse test (`collapse-of-the-selected-container-lowers-the-selection-to-its-replacement`, `t/selection.lisp`) builds its tree with `stamped`, assertions unchanged; the DEC-073 contract stands, its fixture is stamped because an unstamped rebuilt container has no id (design § Behaviour that changes, C-89)"
+basis = "PHASE-03 D1 (notes § Autonomy log): the design outranks the plan's 'passes unchanged'; RV-151 F-1; RV-155 F-2, F-3"
+phase = "PHASE-03"
+retires = false
+
+[[variance]]
+commitment = "C-136"
+class = "realisation"
+change = "for a move, the oracle asserts survival for every ancestor the run's leaving cannot leave empty or collapsible, reads only whether the root's rule changed from the result, and abstains on the other strict ancestors (where the run lands is the move's decision; simulating it would copy `tree-move`)"
+basis = "PHASE-05 RV-153 F-1 repair and Opus oracle review (notes § Autonomy log, § Implementation passes); RV-155 F-3, F-4"
+phase = "PHASE-05"
+retires = false

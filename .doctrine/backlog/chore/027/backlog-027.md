@@ -11,3 +11,5 @@ Options: shorten saver delays further (tens of ms already); move the slowest tim
 - SL-017 PHASE-11 (C8, 2026-12-07): integration 1014 / 0 at 76.0 s, over its 75 s soft budget (was 73-75 s; the three restart scenarios). Unit 5.5 s.
 
 - ISS-035 (2026-12-11): 5.9 s.
+
+- SL-031 (2026-12-14, RV-155 F-6): 6.2 s on the landed tip `2fb3e366` (5.8 s before SL-031 PHASE-05; its selection-contract property adds about 0.3 s).
