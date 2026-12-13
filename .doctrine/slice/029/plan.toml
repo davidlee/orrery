@@ -23,10 +23,10 @@ dependencies = []
 
 [[phase]]
 id        = "PHASE-01"
-name      = "A zoom hides its subject's layer only"
-objective = "Carry out DEC-271 on today's single cell before any pin exists: `show-zoom` hides by layer, so a maximised tile leaves its context's floats drawn and a maximised float leaves its tiles drawn. This changes today's behaviour; the tests asserting the opposite are rewritten to the new rule. Nothing in this phase depends on the pinned context."
+name      = "Zoom by layer, and a maximised tile that persists under a focused float"
+objective = "Carry out DEC-271, DEC-272 and DEC-273 on today's single cell before any pin exists: `show-zoom` hides by layer, so a maximised tile leaves its context's floats drawn and a maximised float leaves its tiles drawn; a maximised tile keeps its zoom while a float has the keyboard; a plan holds its zooms per layer. This changes today's behaviour; the tests asserting the opposite are rewritten to the new rule. Nothing in this phase depends on the pinned context."
 entrance_criteria = [
-  { id = "EN-1", text = "SL-029's design is locked (run revision 112, no change since) and its `### Zoom` subsection of sec-03 is what this phase writes." },
+  { id = "EN-1", text = "SL-029's design is locked (run revision 145) and its `### Zoom` subsection of sec-03 is what this phase writes." },
   { id = "EN-2", text = "`just gate` is green on the phase's start revision, with the zero warnings POL-001 requires." },
 ]
 exit_criteria = [
@@ -34,11 +34,14 @@ exit_criteria = [
   { id = "EX-2", text = "With a maximised float, `show-zoom` hides the other floats and keeps every tile entry, container entry and bar as the rule plan had them." },
   { id = "EX-3", text = "With a fullscreen window, `show-zoom` hides every other window of the cell, its containers and its bars, as today." },
   { id = "EX-4", text = "Every existing test asserting that a maximised tile hides its context's floats is rewritten to the new rule, and each rewrite is named in the phase notes; no other assertion changes." },
-  { id = "EX-5", text = "With a WM, a maximised tile leaves its context's floats shown: render sends no hide for them, and the client of each float is told no zoom." },
+  { id = "EX-5", text = "With a WM, a maximised tile leaves its context's floats shown: render sends no hide for them, and the client of each float is told no zoom; focusing one of those floats leaves the tile maximised and sends its client nothing." },
   { id = "EX-6", text = "`just gate` is green with zero warnings." },
+  { id = "EX-7", text = "The zoom starts from the cell's active occurrence, as today (the most recent window of the history with an entry, else the tree's active leaf, else the topmost float), which shows the zoom it resolves to by its marks, else by its client's requests. While the active occurrence is a float that is not fullscreen, the tiles' subject (the most recent tile of the history with an entry, else the active leaf) shows the maximised zoom it resolves to, and never its fullscreen. A maximised float and a fullscreen window show their zoom only while they are the active occurrence." },
+  { id = "EX-8", text = "A plan carries at most two zooms, held per layer and read by window through `plan-zoom-of`. Every reader of `plan-zoom` reads them: the maximised title is the tile's alone; `drag-start-site` refuses when the cell's stored plan shows any zoom; the WM records each window's informed zoom by window." },
+  { id = "EX-9", text = "Pure tests: with a float focused above a maximised tile, the tile stays maximised; with a tile focused beneath a maximised float, the float shows no zoom; a fullscreen tile shows fullscreen only while it is the active occurrence, and with a float focused above it shows the maximised zoom it resolves to (by mark, and by its client's request with no mark) or its ordinary place; a cell that remembers no window shows its active leaf's zoom, fullscreen included." },
 ]
 verification = [
-  { id = "VT-1", expects = "pure show-zoom tests cover the three zoom kinds by layer", test_file = "t/plan.lisp", keywords = ["show-zoom", "maximised-float-keeps"], waived = false },
+  { id = "VT-1", expects = "pure show-zoom tests cover the three zoom kinds by layer", test_file = "t/plan.lisp", keywords = ["show-zoom", "maximised-float-keeps", "stays-maximised"], waived = false },
   { id = "VT-2", expects = "a WM test shows a maximised tile leaving its floats drawn", test_file = "t/zoom.lisp", keywords = ["leaves-its-floats"], waived = false },
   { id = "VA-1", expects = "`jj diff t/` read against EX-4: every changed assertion concerns a float under a maximised tile, and the phase notes list each." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings." },
@@ -86,7 +89,7 @@ id        = "PHASE-03"
 name      = "The display: tiers composed and drawn"
 objective = "Add the pure display (`src/model/display.lisp`: the tier, `layer-plan`, `compose-display`, the display's render operations, a plan less some windows) and draw it: `shown-cells`, the one function answering a cell's tiers and the windows they hold, `show-zoom` told the windows its cell's tiers own, `arrange` replanning each shown cell and sending each tier's sizes and zoom requests, `render` sending the display's render operations and recording the cells it drew, and `showing-cell` asking the shown cells top down. Chrome and raising stay on the base until PHASE-04."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-01/EX-1..EX-3 hold: `show-zoom` hides by layer, so a tier's plan can keep its cell's zoom." },
+  { id = "EN-1", text = "PHASE-01/EX-1..EX-3, EX-7 and EX-8 hold: `show-zoom` hides by layer and a plan holds its zooms per layer, so a tier's plan can keep its layer's zoom." },
   { id = "EN-2", text = "PHASE-02/EX-1..EX-5 hold: the pinned context always exists, `all-contexts` and `cell-context` see it, and nothing can write a tile into it by accident." },
 ]
 exit_criteria = [
@@ -123,12 +126,12 @@ id        = "PHASE-12"
 name      = "Zoom across tiers"
 objective = "Resolve each cell's zoom for the windows its tiers own (DEC-271): `replan` passes `show-zoom` the windows its cell's tiers own; `show-zoom` answers the ordinary layout for a subject a higher tier owns or no tier of its cell holds; `layer-plan` keeps a zoom only in the layer holding its subject; the client is told the zoom it is drawn in."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-01/EX-1..EX-3 and PHASE-03/EX-1, EX-4 and EX-7 hold: `show-zoom` hides by layer, and tiers, the windows they hold, and per-tier arrange exist." },
+  { id = "EN-1", text = "PHASE-01/EX-1..EX-3, EX-7 and EX-8, and PHASE-03/EX-1, EX-4 and EX-7 hold: `show-zoom` hides by layer, and tiers, the windows they hold, and per-tier arrange exist." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`replan` passes `show-zoom` the windows its cell's tiers own, and `show-zoom` answers the ordinary layout when its subject is a window a higher tier owns or one no tier of its cell holds; a drag's fresh plan stays unzoomed." },
+  { id = "EX-1", text = "`replan` passes `show-zoom` the windows its cell's tiers own, and `show-zoom` shows no zoom for a subject, the active occurrence or the tiles' subject, that is a window a higher tier owns or one no tier of its cell holds, while the cell's other zoom stands; a drag's fresh plan stays unzoomed." },
   { id = "EX-2", text = "The pinned occurrence decides a window's zoom: a window maximised in the base and pinned as an ordinary float is told it is no longer maximised, and told again when unpinned; a zoom the client itself requested counts in both tiers, so it stays while that window is the most recent pin." },
-  { id = "EX-3", text = "Pure tests: a zoom whose subject no tier of its cell holds, or a higher tier owns, shows the ordinary layout; a tier's plan shows a zoom only when it holds the zoom's subject." },
+  { id = "EX-3", text = "Pure tests: a zoom whose subject no tier of its cell holds, or a higher tier owns, shows no zoom and the cell's other zoom stands; a tier's plan shows a zoom only when it holds the zoom's subject." },
   { id = "EX-4", text = "WM tests: a window maximised in the base and also pinned leaves the base's ordinary layout drawn, is maximised again once unpinned, and its client is told once of each change; a client-requested zoom on a pinned window stays while it is the most recent pin; a maximised tile in the pinned cell leaves every pin drawn." },
   { id = "EX-5", text = "`just gate` is green with zero warnings." },
 ]
@@ -231,7 +234,7 @@ entrance_criteria = [
 ]
 exit_criteria = [
   { id = "EX-1", text = "`drag-start-site` hit-tests the tiers top down and answers the cell and plan of the tier hit; it answers NIL unless `wm-rendered-cells` equals `shown-cells` and the stored plan of each cell whose tiers it looks through, from the top down to the tier hit, is current." },
-  { id = "EX-2", text = "No drag starts in a cell that shows a zoom, and none while any shown cell shows a fullscreen window; one begun on a pin above a maximised base window moves the pin." },
+  { id = "EX-2", text = "No drag starts in a cell that shows a zoom, asked of the cell's stored plan rather than the hit tier's, so a float above a maximised tile cannot be dragged; and none while any shown cell shows a fullscreen window; one begun on a pin above a maximised base window moves the pin." },
   { id = "EX-3", text = "`drag-target` is given the rects the higher tiers' windows are hit in, frame and rings included: it answers none when the point is in one, else hit-tests the drag's plan less the windows a higher tier holds; the swap outline and the drop share it." },
   { id = "EX-4", text = "`drag-live-in-p` needs the drag's cell to be a shown one and reads that cell's plan inputs; `write-float-box` reads the inputs of the cell it edits." },
   { id = "EX-5", text = "`press-strip` accepts a press from any shown cell; a press on a strip standing for a covered window focuses the first window under the strip that is not covered, and the pin when all are." },
@@ -279,10 +282,11 @@ entrance_criteria = [
   { id = "EN-1", text = "PHASE-07/EX-1 and PHASE-05/EX-3 hold: commands read `focused-window` and `focused-cell` from `keyboard-focus`, and covered windows are filtered." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`focus-other-layer` goes round the display's tiers bottom to top (tiles, own floats, pins, back to tiles), skipping a tier that draws no window and a covered window, picking the tier's most recent window, else its first (tree order for tiles, the floating list otherwise); the choice is the pure function `next-tier-window` in `src/model/tree.lisp`, which replaces `other-layer-window`." },
-  { id = "EX-2", text = "`toggle-pinned-focus` is new and ships unbound: from a pin to the base's focus, from the base to the most recent pin, else the first; nothing when there is nothing to go to; it reaches a pin the seat does not remember." },
+  { id = "EX-1", text = "`focus-other-layer` goes round the display's tiers bottom to top (tiles, own floats, pins, back to tiles), skipping a tier that draws no window and a covered window, picking the tier's most recent window, else the one its layout shows: the active leaf read from the tiles tier's plan, or the first tile in the tree's order when that plan has no entry for the tree; the last uncovered float of the floating list for the own floats and the pins. The choice is the pure function `next-tier-window` in `src/model/tree.lisp`, over the display's tiers with their plans and windows, the history and the focused window, and replaces `other-layer-window`; today's first-in-order fallback for floats changes to the topmost, and the phase notes say so." },
+  { id = "EX-2", text = "`toggle-pinned-focus` is new and ships unbound: from a pin to the base's focus, from the base to the most recent pin, else the topmost; nothing when there is nothing to go to; it reaches a pin the seat does not remember." },
   { id = "EX-3", text = "`focus-window` and `raise-or-run` focus a shown window where it is, otherwise enter the context of the sequence that holds it as today, and are refused when only the pinned context holds it; `focus-window` on a pinned window leaves the current context current." },
   { id = "EX-4", text = "`just gate` is green with zero warnings." },
+  { id = "EX-5", text = "Tests: `focus-other-layer` goes round the three tiers and back to the tiles, skipping an empty one; with two pins and neither remembered, `focus-other-layer` and `toggle-pinned-focus` each go to the topmost, and a maximised top pin stays maximised; with only floats remembered in the base, `focus-other-layer` into the tiles goes to the active leaf, which stays maximised if maximised; run straight after a tile closes, before the next pass, it goes to the first tile in the tree's order; `toggle-pinned-focus` goes to a pin never focused, and comes back." },
 ]
 verification = [
   { id = "VT-1", expects = "command tests reaching pins", test_file = "t/commands.lisp", keywords = ["toggle-pinned-focus", "focus-other-layer"], waived = false },

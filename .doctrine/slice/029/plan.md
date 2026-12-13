@@ -7,7 +7,7 @@ authored in the TOML. Use this for the plan's rationale and sequencing.
 
 ## Overview
 
-The design (locked, run revision 112) turns one drawn cell into a stack of
+The design (locked, run revision 145) turns one drawn cell into a stack of
 tiers: the current context's tiles, its own floats, and the pinned context's
 floats. The plan lands it bottom up: storage, then the pure display and its
 drawing, then the zoom across tiers, then what reads the display (focus,
@@ -39,8 +39,9 @@ PHASE-01 zoom by layer (DEC-271, today's cell)     PHASE-02 storage, checks, ref
 
 ## Sequencing & Rationale
 
-- **PHASE-01 first.** `DEC-271` changes today's behaviour: a maximised tile now
-  leaves its context's floats drawn. It needs no pin, and it is the one phase
+- **PHASE-01 first.** `DEC-271` to `DEC-273` change today's behaviour: a
+  maximised tile now leaves its context's floats drawn, and stays maximised while
+  one of them has the keyboard. It needs no pin, and it is the one phase
   built to rewrite existing assertions, so it lands where the diff is easy to
   read.
 - **PHASE-02 before anything reads a second cell.** The pinned context must
@@ -101,12 +102,13 @@ reachable by the user before PHASE-11 ships `pin`; through the REPL they are:
 - `RV-122` and `RV-123` have no routed findings: all were repaired in prose.
 - `IMP-122` has landed (`DEC-269`), so no entry criterion waits on it.
 - Plan review: `RV-124` (commitments) and `RV-125` (sequencing).
-- Names fixed at plan level, recorded as realisation variances: `wm-tiers`
-  reads the composed display (`wm-display` is the Wayland connection's reader);
+- The design was reopened after the plan review (RV-124 F-4) for `DEC-272` and
+  `DEC-273` (zoom per layer; a float's zoom and fullscreen follow focus), reviewed
+  on `RV-126`, and relocked at run revision 145. It also renamed the composed
+  display `wm-tiers` and aligned `focus-other-layer`'s fallbacks with the zoom.
+- Names fixed at plan level, recorded as realisation variances:
   `next-tier-window` in `src/model/tree.lisp` is the pure tier choice;
   WM-level tier tests live in `t/tiers.lisp`, pure ones in `t/display.lisp`;
   the shared fixture is `make-pinned-wm`.
-- Design sec-07 still calls the tier choice "the choice of group", stale after
-  `DEC-270`: fix at reconcile.
 - The governance edits of design sec-07 § Governance happen at reconcile, not
   in a phase.

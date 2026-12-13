@@ -5,7 +5,7 @@ schema = "commitment-ledger/1"
 
 [[extracted]]
 section = "sec-01"
-fingerprint = "c8453057598a"
+fingerprint = "1896b77c1b0f"
 
 [[extracted]]
 section = "sec-02"
@@ -13,15 +13,15 @@ fingerprint = "ebb5812868d2"
 
 [[extracted]]
 section = "sec-03"
-fingerprint = "31266cc8d8cd"
+fingerprint = "6080f78ab5c9"
 
 [[extracted]]
 section = "sec-04"
-fingerprint = "1765c79385ff"
+fingerprint = "670a46620a61"
 
 [[extracted]]
 section = "sec-05"
-fingerprint = "5282a7e685f9"
+fingerprint = "422688afecd9"
 
 [[extracted]]
 section = "sec-06"
@@ -29,7 +29,7 @@ fingerprint = "0742ee8cea5e"
 
 [[extracted]]
 section = "sec-07"
-fingerprint = "ffe6dfb0498d"
+fingerprint = "92d45fd055c6"
 
 # ----------------------------------------------------------------------
 # sec-01
@@ -43,7 +43,7 @@ quote = '''
 A window can be **pinned**. It floats above whatever context is current, and it
 stays there when the user switches context.'''
 satisfied_by = ["PHASE-03/EX-11", "PHASE-11/EX-3"]
-how = "pinned window stays drawn across a switch (P03/EX-11); `pin` floats and moves it (P07/EX-10)"
+how = "a pinned window stays drawn across a switch (PHASE-03/EX-11); `pin` floats and moves it (PHASE-11/EX-3)"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -551,7 +551,7 @@ source = { section = "sec-02", heading = "Which list each reader takes" }
 quote = '''
 | | `state-snapshot`, the saved state |'''
 satisfied_by = ["PHASE-08/EX-1"]
-how = "state-snapshot writes every context (P02/EX-3 omits it; PHASE-08 owns saving)"
+how = "state-snapshot writes every context; PHASE-08 owns saving, and PHASE-02/EX-3's reader list omits it"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -1737,7 +1737,7 @@ a window maximised in the base and also pinned leaves the base's ordinary layout
   drawn, and is maximised there again once unpinned; its client is told once of
   each change'''
 satisfied_by = ["PHASE-12/EX-4"]
-how = "WM tests of EX-11"
+how = "WM test of a window maximised in the base and also pinned (PHASE-12/EX-4)"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -2651,12 +2651,346 @@ source = { section = "sec-03", heading = "Key tests" }
 quote = '''
 a maximised tile in the pinned cell leaves every pin drawn'''
 satisfied_by = ["PHASE-12/EX-4"]
-how = "WM tests of EX-11"
+how = "WM test of a maximised tile in the pinned cell (PHASE-12/EX-4)"
 needs = []
 gated_by = []
 verdict = "proportionate"
 note = ""
 
+
+[[commitment]]
+id = "C-372"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+(defun layer-plan (plan layer)
+  "PLAN restricted to LAYER: the tiled layer keeps the tiles, the containers and
+the bars; the floating layer keeps the floats. PLAN carries at most one zoom per
+layer, and only LAYER's is kept, so a tier shows a zoom only when it holds the
+zoom's subject.")'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-01/EX-8"]
+how = "layer-plan keeps its layer's zoom; the plan holds zooms per layer"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-373"
+kind = "explicit"
+source = { section = "sec-03", heading = "From one plan to a stack of tiers" }
+quote = '''
+The display is **not stored**. `wm-tiers` composes it from the cells' stored
+plans whenever it is read.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "wm-tiers composes when read; nothing stores it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-374"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A cell's zoom is resolved before composition, from its own plan (`DEC-271`,
+`DEC-272`, `DEC-273`).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-7", "PHASE-12/EX-1"]
+how = "zoom resolved per cell from its own plan, by layer"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-375"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+It starts, as today, from the cell's **active
+occurrence**: the most recent window of the history with an entry in the plan,
+else the tree's active leaf, else the topmost float.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "PHASE-01/EX-7 resolves the active occurrence"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-376"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+The active occurrence shows
+the zoom it resolves to, by its marks, else by its client's requests, and hides
+the other windows of its layer, or the whole cell when that zoom is fullscreen.'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-01/EX-3"]
+how = "the active occurrence shows its zoom and hides its layer, or the cell when fullscreen"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-377"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+While the active occurrence is a float that is not
+fullscreen, the tiles keep theirs: the most recent tile of the history with an
+entry, else the tree's active leaf, shows the maximised zoom it resolves to.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "the tiles' zoom persists under a focused float"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-378"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+Its
+fullscreen is not shown, since river would draw it over the float that has the
+keyboard.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "a persisting tile's fullscreen is not shown"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-379"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+No other zoom persists: a maximised float, and a fullscreen window,
+show their zoom only while they are the active occurrence.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "a float's zoom and fullscreen follow the active occurrence"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-380"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A plan therefore
+carries at most two zooms, a maximised tile's and its active occurrence's when
+that is a float.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "a plan holds at most two zooms"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-381"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+The maximised title is the tile's alone: floats draw no bar.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "only the maximised tile's title is kept"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-382"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+After this slice a maximised tile does the
+same to the tiled layer and leaves the floats' entries alone; a maximised float
+hides the other floats and keeps every tile entry, container entry and bar as the
+rule plan had them.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "show-zoom hides by layer"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-383"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+Focusing a float above a maximised tile leaves the tile
+maximised.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-7"]
+how = "focusing a float leaves the tile maximised"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-384"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+Focusing a tile beneath a maximised float ends the float's zoom until
+it is focused again, as today.'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "the float's zoom follows the active occurrence"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-385"
+kind = "implicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A maximised float above a maximised tile covers it
+by its size.'''
+satisfied_by = []
+how = "follows from the float's size"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "premise: follows from the float's size; no phase work"
+
+[[commitment]]
+id = "C-386"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A maximised base tile leaves the base's own floats and the pin drawn
+above it.'''
+satisfied_by = ["PHASE-04/EX-6", "PHASE-01/EX-5"]
+how = "a maximised base tile leaves the floats and the pin drawn"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-387"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A plan's zooms are held per layer and read by window, through `plan-zoom-of`.'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "zooms held per layer and read by window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-388"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+A
+reader that asks whether a cell shows any zoom asks the cell's stored plan: a
+tier's plan keeps its own layer's zoom only, so it never stands in for its cell.'''
+satisfied_by = ["PHASE-01/EX-8", "PHASE-06/EX-2"]
+how = "readers ask the cell's stored plan, not a tier's"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-389"
+kind = "explicit"
+source = { section = "sec-03", heading = "Zoom" }
+quote = '''
+`show-zoom` is therefore told which
+windows its cell's tiers own, and shows no zoom for a subject that is not one
+of them, the active occurrence or the tiles' subject: a window a higher tier owns, or one no tier of its cell holds,
+such as a tile that reached the pinned cell by a fault.'''
+satisfied_by = ["PHASE-12/EX-1", "PHASE-12/EX-3"]
+how = "show-zoom shows no zoom for an unowned subject"
+needs = ["C-382"]
+gated_by = ["PHASE-12/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-390"
+kind = "explicit"
+source = { section = "sec-03", heading = "The consumers" }
+quote = '''
+asked of the cell's stored plan rather than the
+hit tier's'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "the zoom check reads the cell's stored plan"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-391"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+with a float focused above a maximised tile, the tile stays maximised; with a
+  tile focused beneath a maximised float, the float shows no zoom'''
+satisfied_by = ["PHASE-01/EX-9", "PHASE-01/EX-5"]
+how = "pure and WM tests of the persisting tile zoom"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-392"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a fullscreen tile shows fullscreen only while it is the active occurrence; with a
+  float focused above it, it shows the maximised zoom it resolves to, by mark or by
+  its client's request, and its ordinary place when it resolves to none'''
+satisfied_by = ["PHASE-01/EX-9"]
+how = "pure tests of fullscreen under a focused float"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-393"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a cell that remembers no window shows its active leaf's zoom, fullscreen
+  included, when its tiers own it'''
+satisfied_by = ["PHASE-01/EX-9"]
+how = "pure test of the no-history fallback"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-394"
+kind = "explicit"
+source = { section = "sec-03", heading = "Key tests" }
+quote = '''
+a zoom whose subject no tier of its cell holds, or a higher tier owns, shows no
+  zoom, and the cell's other zoom stands'''
+satisfied_by = ["PHASE-12/EX-3"]
+how = "pure test: an unowned subject shows no zoom, the other stands"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
 
 # ----------------------------------------------------------------------
 # sec-04
@@ -3092,7 +3426,7 @@ quote = '''
 window. The pinned and current cells both contribute, and a window in both appears
 once.'''
 satisfied_by = ["PHASE-13/EX-1"]
-how = "EX-6 describes the switcher"
+how = "PHASE-13/EX-1 describes the switcher"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3119,7 +3453,7 @@ quote = '''
 A
 window the seat does not remember is not offered, also as today'''
 satisfied_by = ["PHASE-13/EX-1"]
-how = "EX-6 describes the switcher"
+how = "PHASE-13/EX-1 describes the switcher"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3133,7 +3467,7 @@ quote = '''
 The seat's present focus is put first, since after a fallback
 it may not be the most recent.'''
 satisfied_by = ["PHASE-13/EX-1"]
-how = "EX-6 describes the switcher"
+how = "PHASE-13/EX-1 describes the switcher"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3147,7 +3481,7 @@ quote = '''
 While a switch is pending, the keyboard belongs to its candidate's window, in
 whichever cell `showing-cell` answers for it.'''
 satisfied_by = ["PHASE-13/EX-1"]
-how = "EX-6 describes the switcher"
+how = "PHASE-13/EX-1 describes the switcher"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3161,7 +3495,7 @@ quote = '''
 `seat-history` raises the window in that cell, `active-cell` answers that cell,
 and committing writes both. A candidate no shown cell holds raises nothing.'''
 satisfied_by = ["PHASE-13/EX-1"]
-how = "EX-6 describes the switcher"
+how = "PHASE-13/EX-1 describes the switcher"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3174,7 +3508,7 @@ source = { section = "sec-04", heading = "The switcher" }
 quote = '''
 `focus-last` takes the second of the same list.'''
 satisfied_by = ["PHASE-13/EX-1"]
-how = "EX-6 describes the switcher"
+how = "PHASE-13/EX-1 describes the switcher"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3188,7 +3522,7 @@ quote = '''
 `swap-last`, which exchanges two
 tiles in a tree, keeps reading one cell.'''
 satisfied_by = ["PHASE-13/EX-1"]
-how = "EX-6 describes the switcher"
+how = "PHASE-13/EX-1 describes the switcher"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3312,8 +3646,8 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 a press on a strip standing for a covered window opens the fold on another, and
   focuses the pin when there is none'''
-satisfied_by = ["PHASE-06/EX-5"]
-how = "EX-5 states the strip-press rule; EX-6 tests it"
+satisfied_by = ["PHASE-06/EX-5", "PHASE-06/EX-6"]
+how = "PHASE-06/EX-5 states the strip-press rule; PHASE-06/EX-6 tests it"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3326,7 +3660,7 @@ source = { section = "sec-04", heading = "Key tests" }
 quote = '''
 the switcher offers a window behind a tab or a zoom'''
 satisfied_by = ["PHASE-13/EX-2"]
-how = "switcher tests of EX-8"
+how = "switcher tests of PHASE-13/EX-2"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3340,7 +3674,7 @@ quote = '''
 a window pinned while it is the switcher's candidate has the keyboard as a pin,
   while previewed and once chosen; cancelling restores the earlier focus'''
 satisfied_by = ["PHASE-13/EX-2"]
-how = "switcher tests of EX-8"
+how = "switcher tests of PHASE-13/EX-2"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3354,7 +3688,7 @@ quote = '''
 the switcher offers base and pinned windows once each, starting from the one
   before the focus'''
 satisfied_by = ["PHASE-13/EX-2"]
-how = "switcher tests of EX-8"
+how = "switcher tests of PHASE-13/EX-2"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -3403,6 +3737,36 @@ gated_by = []
 verdict = "proportionate"
 note = ""
 
+
+[[commitment]]
+id = "C-395"
+kind = "explicit"
+source = { section = "sec-04", heading = "A covered window is neither the focus nor what the layout opens" }
+quote = '''
+Neither can then become a cell's focus, its fallback after a departure, or the
+subject of its zoom by the history; a zoom's fallback subject, the active leaf
+or the topmost float, is held to the same rule by ownership (see *The
+display*).'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-12/EX-1"]
+how = "the history filter, and ownership for fallback subjects"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-396"
+kind = "explicit"
+source = { section = "sec-04", heading = "Key tests" }
+quote = '''
+a tile restored into the pinned cell never becomes the pinned cell's focus or
+  its fallback, and shows no zoom, with or without a remembered history'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "restored-tile test: no focus, fallback or zoom"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
 
 # ----------------------------------------------------------------------
 # sec-05
@@ -3898,7 +4262,7 @@ kind = "explicit"
 source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 `toggle-pinned-focus` goes to a pin never focused, and comes back'''
-satisfied_by = ["PHASE-10/EX-2"]
+satisfied_by = ["PHASE-10/EX-2", "PHASE-10/EX-5"]
 how = "toggle-pinned-focus"
 needs = []
 gated_by = []
@@ -4101,7 +4465,7 @@ Moving a float into it pins that float; moving a window out of it
 unpins it; detaching from it unpins with today's warning if no context then
 holds the window.'''
 satisfied_by = ["PHASE-11/EX-1"]
-how = "EX-7 covers moving in (pin), out (unpin), and detaching from it with today's warning"
+how = "PHASE-11/EX-1 covers moving in (pin), out (unpin), and detaching from it with today's warning"
 needs = []
 gated_by = []
 verdict = "proportionate"
@@ -4128,7 +4492,7 @@ source = { section = "sec-05", heading = "Key tests" }
 quote = '''
 `focus-other-layer` goes round the three tiers and back to the tiles, and skips an
   empty one'''
-satisfied_by = ["PHASE-10/EX-1"]
+satisfied_by = ["PHASE-10/EX-5"]
 how = "focus-other-layer by tier"
 needs = ["C-333"]
 gated_by = ["PHASE-10/EN-1"]
@@ -4149,6 +4513,166 @@ gated_by = []
 verdict = "proportionate"
 note = ""
 
+
+[[commitment]]
+id = "C-397"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+| `focus-other-layer` | goes round the display's tiers bottom to top, the tiles, the own floats, the pins, and back to the tiles, skipping a tier that draws no window and a covered window; picks the tier's most recent window, else the one its layout shows |'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "focus-other-layer by tier with the layout's window as fallback"
+needs = ["C-333"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-398"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+| `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the topmost; nothing when there is nothing to go to |'''
+satisfied_by = ["PHASE-10/EX-2"]
+how = "toggle-pinned-focus, topmost fallback"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-399"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+With no window of a tier remembered, the commands take the one its layout shows,
+the window its zoom would take: the tree's active leaf for the tiles, the topmost
+float for the own floats and for the pins.'''
+satisfied_by = ["PHASE-10/EX-1", "PHASE-10/EX-2"]
+how = "fallback is the window the layout shows"
+needs = ["C-333"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-400"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+Today `other-layer-window` takes the
+first in the layer's order, the oldest float; that changes, so the keyboard never
+goes to a window hidden under a maximised one.'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "first-in-order fallback changes to the topmost"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-401"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+The choice of tier in `focus-other-layer` is a
+pure function in `src/model/`, over the display's tiers, each with its plan and
+its windows, the history and the focused window; it replaces
+`other-layer-window`.'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "pure next-tier-window over the display's tiers"
+needs = ["C-333"]
+gated_by = ["PHASE-10/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-402"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+The active leaf is read from the tiles tier's plan. A
+command runs before the next pass, so that plan may have no entry for the tree,
+as after a window closes or moves, or an evaluation fails; the choice then takes
+the first tile in the tree's order.'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "active leaf from the plan, else the first tile"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-403"
+kind = "explicit"
+source = { section = "sec-05", heading = "Reaching the pinned tier" }
+quote = '''
+The topmost float is the last of the
+floating list that is not covered, and needs no plan.'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "topmost float from the floating list"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-404"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+each command in the first two rows of the first table, run with a pin focused,
+  acts on the pin or does nothing, and leaves the base alone; each in its third
+  row acts on the current context's layout'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "command tests with a pin focused"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-405"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+with two pins and neither remembered, `focus-other-layer` and
+  `toggle-pinned-focus` each go to the topmost; with the top one maximised it
+  stays maximised'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "tests of the topmost fallback"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-406"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+with only floats remembered in the base, `focus-other-layer` into the tiles goes
+  to the active leaf, and a maximised active leaf stays maximised'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "test of the active-leaf fallback"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-407"
+kind = "explicit"
+source = { section = "sec-05", heading = "Key tests" }
+quote = '''
+`focus-other-layer` run straight after a tile closes, before the next pass, goes
+  to the first tile in the tree's order'''
+satisfied_by = ["PHASE-10/EX-5"]
+how = "test of the empty-plan fallback"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
 
 # ----------------------------------------------------------------------
 # sec-06
@@ -5188,13 +5712,52 @@ gated_by = []
 verdict = "proportionate"
 note = ""
 
+[[commitment]]
+id = "C-408"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/model/plan.lisp` | a plan less some windows; a plan's zooms held per layer; `show-zoom` keeps a maximised tile's zoom under a focused float, hides each subject's layer only, and shows no zoom for a subject its cell's tiers do not own |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-7", "PHASE-01/EX-8", "PHASE-12/EX-1"]
+how = "plan.lisp: zooms per layer, show-zoom by layer"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-409"
+kind = "explicit"
+source = { section = "sec-07", heading = "Code" }
+quote = '''
+| `src/model/tree.lisp` | `other-layer-window` replaced by the choice among tiers |'''
+satisfied_by = ["PHASE-10/EX-1"]
+how = "next-tier-window replaces other-layer-window"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-410"
+kind = "explicit"
+source = { section = "sec-07", heading = "Governance" }
+quote = '''
+| `DEC-259` | `DEC-271` refines it; `DEC-272` and `DEC-273` refine `DEC-271`; its consequence that a plan's zoom is one pair no longer holds |'''
+satisfied_by = []
+how = "governance edit at reconcile"
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile"
+
 # ----------------------------------------------------------------------
 # proofs
 # ----------------------------------------------------------------------
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
-proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-7", "PHASE-01/EX-8", "PHASE-01/EX-9"]
 
 [[proof]]
 criterion = "PHASE-01/VT-2"
@@ -5394,7 +5957,7 @@ proves = ["PHASE-07/EX-11"]
 
 [[proof]]
 criterion = "PHASE-10/VT-1"
-proves = ["PHASE-10/EX-2", "PHASE-10/EX-3"]
+proves = ["PHASE-10/EX-2", "PHASE-10/EX-3", "PHASE-10/EX-5"]
 
 [[proof]]
 criterion = "PHASE-10/VT-2"
@@ -5963,3 +6526,165 @@ basis = "RV-124 F-9"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-51"
+class = "intent"
+change = "reworded: the design now names wm-tiers (the display's reader)"
+basis = "design revision 145 (RV-126)"
+phase = "plan"
+retires = true
+successor = "C-373"
+
+[[variance]]
+commitment = "C-274"
+class = "intent"
+change = "layer-plan keeps only its layer's zoom; a plan carries at most one zoom per layer"
+basis = "DEC-272, DEC-273"
+phase = "plan"
+retires = true
+successor = "C-372"
+
+[[variance]]
+commitment = "C-288"
+class = "intent"
+change = "zoom resolved from the active occurrence; a maximised tile's zoom persists under a focused float"
+basis = "DEC-272, DEC-273"
+phase = "plan"
+retires = true
+successor = "C-374"
+
+[[variance]]
+commitment = "C-292"
+class = "intent"
+change = "show-zoom hides by layer from the active occurrence; focusing a float leaves a maximised tile maximised"
+basis = "DEC-272, DEC-273"
+phase = "plan"
+retires = true
+successor = "C-382"
+
+[[variance]]
+commitment = "C-293"
+class = "intent"
+change = "reflowed only"
+basis = "design revision 145 (RV-126)"
+phase = "plan"
+retires = true
+successor = "C-386"
+
+[[variance]]
+commitment = "C-295"
+class = "intent"
+change = "show-zoom shows no zoom for an unowned subject, the active occurrence or the tiles' subject; the other zoom stands"
+basis = "DEC-273"
+phase = "plan"
+retires = true
+successor = "C-389"
+
+[[variance]]
+commitment = "C-322"
+class = "intent"
+change = "an unowned subject shows no zoom and the cell's other zoom stands"
+basis = "DEC-272, DEC-273"
+phase = "plan"
+retires = true
+successor = "C-394"
+
+[[variance]]
+commitment = "C-334"
+class = "intent"
+change = "zoom fallback subjects are held to the rule by ownership"
+basis = "RV-126 F-8"
+phase = "plan"
+retires = true
+successor = "C-395"
+
+[[variance]]
+commitment = "C-335"
+class = "intent"
+change = "a restored tile also shows no zoom"
+basis = "RV-126 F-8"
+phase = "plan"
+retires = true
+successor = "C-396"
+
+[[variance]]
+commitment = "C-175"
+class = "intent"
+change = "toggle-pinned-focus falls back to the topmost pin, not the first"
+basis = "RV-126 F-5"
+phase = "plan"
+retires = true
+successor = "C-398"
+
+[[variance]]
+commitment = "C-339"
+class = "intent"
+change = "focus-other-layer falls back to the window the tier's layout shows"
+basis = "RV-126 F-5"
+phase = "plan"
+retires = true
+successor = "C-397"
+
+[[variance]]
+commitment = "C-340"
+class = "intent"
+change = "with no window remembered, a tier gives the window its layout shows: active leaf, topmost float"
+basis = "RV-126 F-5"
+phase = "plan"
+retires = true
+successor = "C-399"
+
+[[variance]]
+commitment = "C-341"
+class = "intent"
+change = "the pure choice takes the display's tiers with their plans; empty plan falls back to the first tile"
+basis = "RV-126 F-12"
+phase = "plan"
+retires = true
+successor = "C-401"
+
+[[variance]]
+commitment = "C-200"
+class = "intent"
+change = "first-table test splits: first two rows act on the pin, third row on the current layout"
+basis = "design revision 145 (RV-126)"
+phase = "plan"
+retires = true
+successor = "C-404"
+
+[[variance]]
+commitment = "C-202"
+class = "intent"
+change = "two pins neither remembered: topmost; a maximised top pin stays maximised"
+basis = "RV-126 F-5"
+phase = "plan"
+retires = true
+successor = "C-405"
+
+[[variance]]
+commitment = "C-353"
+class = "intent"
+change = "plan.lisp: a plan's zooms held per layer; a maximised tile's zoom kept under a focused float"
+basis = "DEC-272, DEC-273"
+phase = "plan"
+retires = true
+successor = "C-408"
+
+[[variance]]
+commitment = "C-362"
+class = "intent"
+change = "DEC-259's record also takes DEC-272 and DEC-273 and loses its one-pair consequence"
+basis = "DEC-272, DEC-273"
+phase = "plan"
+retires = true
+successor = "C-410"
+
+[[variance]]
+commitment = "C-367"
+class = "intent"
+change = "reworded: choice among tiers, not groups"
+basis = "design revision 145 (RV-126)"
+phase = "plan"
+retires = true
+successor = "C-409"
