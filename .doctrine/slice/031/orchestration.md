@@ -293,6 +293,8 @@ One line per phase: commit, gate, oracle, review, repairs.
 
 - Baseline (2026-12-13, base merge on SL-029 `ed372442`): `nix develop -c just gate` green, 14494/14494 checks, lint 0 warnings. Integration and perturb not yet run on this base (preflight).
 
+- PHASE-01: `79b88f40`; gate 14569/14569, lint 0; oracle PASS (after repair); RV-148 F-1,F-2,F-4..F-6 fix-now, F-3 escalated; NC same-item-p equal→eq red.
+
 ## Open (for the user)
 
 - None. Codex checkpoint: the run waits for the user's Codex review after

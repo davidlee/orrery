@@ -107,6 +107,10 @@ user's instruction the five majors were reopened, given route `review`, and
 re-verified (route only), and the pass re-concluded. Disposition conducted;
 design accepted and locked at rev 49; slice moved to `plan`.
 
+### Implementation passes (charter A)
+
+- PHASE-01: pi `implement` red (13 tests, $0.05; one unused binding fixed by hand; two tests vacuous, found later), pi `implement` green (clean; reported 4 extra eql sites), pi `judgement` oracle (all PASS but EX-2/VT-1: flagged the vacuous stamped-rebuild test), pi `judgement` review → RV-148 (F-1..F-6), pi `implement` repair (F-1, F-2, F-4..F-6). Negative control `same-item-p` equal→eq: `same-item-p-follows-the-design-table` fails, restored byte for byte (cmp). Gotcha: removing one of two children from a transparent `share-v` collapses it under normalise — a "rebuilt container" fixture needs three children.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
 fresh-as-of: 2026-12-13 · slice: ready (0/6 phases) · design: locked (rev 49) · plan reviewed (RV-140, RV-141 done) · workspace base on SL-029 ed372442
@@ -268,3 +272,7 @@ every doctrine verb `-p .`.
 
 One line per envelope decision: phase · what · why · tier
 (decided / deferred / escalated).
+
+- PHASE-01 · added `:test #'eq` at four further default-`eql` sites in `tree.lisp` beyond EX-6's list (`place-child` position, `move-child` remove, `tree-update-child` substitute, `floating-input-entry` assoc) · VA-1 asks that every such call over tree objects or windows state its test; behaviour-preserving · decided
+- PHASE-01 · `group-children` gained `&key id` to thread `tree-group`'s token · the design's sketch makes the group with `:id token`; callers unchanged · decided
+- PHASE-01 · RV-148 F-3: `tree-group`'s second value now reaches `edit-run`'s STOP through `commands.lisp:679`, so `group-<side>` returns the group container instead of nil (latent: the control surface answers null for commands). The fix, `(values (tree-group …))`, is a second edit in `commands.lisp`, an interrupt under the envelope · not edited · escalated (user ruling needed)
