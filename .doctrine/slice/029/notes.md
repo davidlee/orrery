@@ -177,6 +177,12 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-03 · RV-130 F-10 tolerated · see RV-130 response · decided
 - PHASE-03 · float shadows above a maximised tile not restored here · plan.toml puts per-tier shadows in PHASE-04 (EX-4, EN-3 needs PHASE-12/EX-1); PHASE-14's note naming PHASE-03 was a slip · decided
 
+- CKPT-1 · `arrange` replans every shown cell, the empty pinned cell too; the bad-style warning test (`t/cell.lisp`) now expects one warning per shown cell · RV-131 F-19: the locked consumer table and PHASE-03/EX-7 say each shown cell; the PHASE-03 skip above kept one test's count at the design's expense. Supersedes that line · decided
+- CKPT-1 · `context-layers` (by role) is the one layer policy; `cell-layers` and `check-tiles-drawn` read it · RV-131 F-3; keeps the named symbols and contracts · decided
+- CKPT-1 · `steppable-context` split out of `resolve-sequence-context` for `switch-context` · RV-131 F-17; command contracts kept · decided
+- CKPT-1 · RV-131 verified as raiser by Codex on resume (not by the orchestrator) · keeps raiser and responder apart · decided
+- CKPT-1 · RV-131 F-5..F-14, F-21 are forward notes: phase sheets + § Checkpoint 1 forward notes; none renames a design-named symbol, so nothing deferred to audit · decided
+
 ## Phase notes
 
 ### PHASE-01 (source `e6623399`)
@@ -338,3 +344,42 @@ One line per envelope decision: phase · what · why · tier
   VT-1 also reads PASS now: its keywords exist; its behaviour is still
   PHASE-12's). pi oracle: all pass after repair. RV-130: F-1..F-3, F-5..F-9,
   F-11..F-13 fixed; F-4 follow-up (reconcile wording); F-10 tolerated.
+
+### Checkpoint 1 (RV-131, after PHASE-03)
+
+Codex `gpt-6.2-sol` (thread `01a26d5e-93e7-7172-ae15-f459b5a2b3e9`) with
+three pi threads of its own (conformance, cohesion, test quality); 23
+findings, 1 withdrawn: 7 minor, 15 nit. 11 fixed (`b28ea000` fixes and tests,
+`eb065c24` refactors F-3, F-17), 11 forward notes. Codex contested F-3
+(`cell-layers` lost its floats-only answer for a cell no context holds) and
+F-4 (only the first position/clip compared); both repaired in `70480eeb`,
+then verified. Two resumes of the thread. Gate 13595/13595, lint 0;
+integration 1104/1104 (on `eb065c24`; `70480eeb` touches neither arrange nor
+render's behaviour for a held cell). Negative control: the old arrange skip fails
+`arrange-replans-an-empty-pinned-cell-in-the-outputs-area` and the warning
+count test. pi `implement` repair ~$0.08 (hit 60 requests, continued).
+Changed existing tests: `t/cell.lisp`
+`arrange-warns-and-stores-the-empty-plan-when-the-style-is-not-a-style`
+(count per shown cell); `t/display.lisp` layer-plan camera, composition tab
+bar; `t/tiers.lisp` overlap render; `t/context.lisp` pinned tiling refusal
+(box); one test moved to `t/workspaces.lisp`.
+
+### Checkpoint 1 forward notes
+
+Also in each phase's sheet. All phases: `context-layers` is the one rule for
+which layers a context draws and where a tile may go; read tiers through
+`wm-tiers` / `cell-tiers` / `held-windows` / `showing-cell`, never a raw
+`plan-floating` or `cell-tree` walk; filter a plan with `plan-without` (EQ
+when nothing is removed). Every shown cell's stored plan is current after
+`arrange`.
+
+- PHASE-12 (F-5): one higher-tier ownership calculation for composition and arrange's `:owned`; never subtract only placed entries (revives a covered base zoom when the pin fails).
+- PHASE-05 (F-6): `seat-focus-history` filters through live ownership (`held-windows`/`showing-cell`), not plan entries or `placement-visible-p`; stored histories stay intact; `shown-cells` for active-cell fallback.
+- PHASE-13 (F-7): one pending-candidate resolver (via `showing-cell`) shared by preview, `seat-history`, `active-cell` and commit; keep `swap-last`'s reader; no history rewrite during preview.
+- PHASE-04 (F-8): chrome and the raise order both read `wm-tiers`; pass each tier's plan to the existing `desired-chrome`/shadow path; reuse `floating-raise-operations`' order; one fullscreen-tier predicate shared with PHASE-06.
+- PHASE-06 (F-9): `wm-tiers` reversed for drag start; extract hit-tile's frame-plus-ring geometry; fresh swap plan via `plan-without`; drop and outline keep sharing `drag-target`; add the zero-pin drag case.
+- PHASE-07 (F-10, F-21): focus/selection via `keyboard-focus`, window edits via `showing-cell`, root layout via `presented-cell`; `focus-in-layer-order` reuses the WM adapter (`cell-layer-windows`) or PHASE-05's coverage reader; one coverage-filtered plan for `neighbour-on`; no per-command pinned-cell exclusion.
+- PHASE-10 (F-11): `next-tier-window` and `toggle-pinned-focus` share one per-tier choice; define `next-tier-window` after the tier accessors (plan.toml says tree.lisp, which loads before display: record the path change); don't copy `other-layer-window`'s first-float fallback.
+- PHASE-11 (F-12): resolve the implicit source once (`showing-cell` then `cell-context`); reuse `move-to-context`'s outcomes and `toggle-floating-in-context`'s box rules; no open-coded membership, detach or focus cleanup.
+- PHASE-08 (F-13): `state-snapshot` walks `all-contexts`; reuse `make-overlay-context` and restore's build/install; never rebuild membership from `shown-cells`/`wm-tiers`.
+- PHASE-09 (F-14): drawn geometry from `wm-tiers`, membership from `context-cells`/`cell-windows`, operations from the recorded request streams (fixture readers); require a trace with both placements and one proposal.

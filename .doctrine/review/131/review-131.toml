@@ -1,0 +1,600 @@
+id    = 131
+slug  = "sl-029-checkpoint-1-after-phase-03-correctness-and-structure-codex-sol-pi-threads"
+title = "SL-029 checkpoint 1 (after PHASE-03): correctness and structure, Codex Sol + pi threads"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "SL-029 checkpoint 1 at f8762805 against b1e47324. Reviewed PHASE-01, PHASE-14, PHASE-02 and PHASE-03 against the locked design, plan criteria, phase notes, prior ledgers and project standards. Verified claims against current source and test oracles, including three read-only Quotient Pi threads. Recorded one forward note for each of the ten remaining phases. Source review only; no test suites run. F-15 was withdrawn and replaced by F-19."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified the responder dispositions against f8762805..eb065c24 and the SL-029 phase sheets. Twenty answered findings verified. F-3 contested after a read-only SBCL comparison reproduced the detached-cell regression. F-4 contested after tracing an extra position and clip through the WM test assertions and River setters. F-15 remains withdrawn. The reported host gate was not rerun in this ledger-only pass."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Verified both reassigned findings against 70480eeb with in-memory SBCL replays of the detached-cell behavior and duplicate render geometry assertions. Host suite evidence supplied by responder."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "The layer-plan camera test uses a plan with no camera"
+detail = "PHASE-03/RV-130 F-8 added a camera assertion at t/display.lisp:69-70, but split-layer-plan constructs the plan through evaluated-plan (t/fixtures/plans.lisp:12-20,223-229), which never applies show-camera. A rule plan's camera is NIL (src/model/plan.lisp:45-48), and show-floating preserves it (src/model/plan.lisp:1056-1057). A layer-plan that clears :camera on both tiers passes the test. Apply show-camera with a non-NIL camera in this test and assert the fixture's precondition before comparing each tier."
+disposition = "fix-now"
+response = "Fixed in b28ea000: the layer-plan test applies show-camera with origin-camera, asserts the camera precondition, then checks each tier keeps it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b28ea000: the layer-plan test applies show-camera with origin-camera, asserts the camera precondition, then checks each tier keeps it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "t/display.lisp:49-65 applies show-camera, asserts the resulting camera is non-NIL, then checks identity in both layer plans. Dropping the camera on either tier now fails."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "The composition test preserves a tab bar unrelated to the covered window"
+detail = "PHASE-03 EX-10 and design.md:436-439 require that the tab bar shared by a covered window survives. In t/display.lisp:74-97 B is a sibling of (tabbed () c d), and the test only checks that some :tab survives. A filter that wrongly drops a shared bar whenever its container contains a covered child passes this fixture. Put B inside a tabbed group with a surviving sibling and identify that group's bar in both plans; retain the separate test for a surviving window's title. Inference from the fixture and assertions."
+disposition = "fix-now"
+response = "Fixed in b28ea000: the covered window B sits in a tabbed group with surviving C; that group's bar is found in the input and asserted EQ-member of the composed lower plan."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b28ea000: the covered window B sits in a tabbed group with surviving C; that group's bar is found in the input and asserted EQ-member of the composed lower plan."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "t/display.lisp:69-105 puts B and C in the same tab group, identifies the input tab bar by B's membership, and checks that exact bar survives while B's title and placement disappear."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Tile admission and tier construction encode the same rule twice"
+detail = "src/wm/context.lisp:181-187 decides whether a cell draws tiles via sequence-context-p; :227-232 makes the write-side decision independently from context-role. Design.md:154-167 and :235-245 say adding an overlay that draws tiles changes the rule in one place. Inference: extending just cell-layers as the design directs would render that overlay's tiles but still refuse all four tile-writing operations. Use one context layer-policy function for cell-layers and check-tiles-drawn. This keeps the design-named functions and their contracts, and keeps sequence membership guards separate."
+disposition = "fix-now"
+response = "Contest accepted. Fixed in 70480eeb: cell-layers answers (:floating) for a cell no context of WM holds, else context-layers; new test a-sequence-cell-gives-tiles-and-floats-any-other-floats-only covers sequence, pinned and detached cells. Gate 13595/13595, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Refactored in eb065c24: context-layers (by role) is the one rule; cell-layers and check-tiles-drawn both read it. Keeps cell-layers, check-tiles-drawn and their contracts."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The layer policy is shared for registered contexts, but the response promised to preserve the exported CELL-LAYERS contract (src/packages.lisp:290). An in-memory SBCL replay of the definitions at each revision returned (:FLOATING) at f8762805 for a cell absent from this WM, and signalled TYPE-ERROR on NIL at eb065c24. CELL-CONTEXT explicitly returns NIL on a miss (src/wm/context.lisp:144-148); CELL-LAYERS now passes that NIL to CONTEXT-ROLE through CONTEXT-LAYERS (:181-191). A caller retaining a cell after its context is removed loses the previous fallback. Preserve that case while keeping the single policy for registered contexts."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted. Fixed in 70480eeb: cell-layers answers (:floating) for a cell no context of WM holds, else context-layers; new test a-sequence-cell-gives-tiles-and-floats-any-other-floats-only covers sequence, pinned and detached cells. Gate 13595/13595, lint 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed the actual layer readers in memory with SBCL. At 70480eeb a detached cell again returns (:FLOATING) where eb065c24 signalled TYPE-ERROR. Sequence and pinned cells keep their previous answers via the shared policy (src/wm/context.lisp:181-193); t/tiers.lisp:22-30 covers all three cases."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "WM render tests miss a successful overlapping base and pin"
+detail = "t/tiers.lisp:24-47 checks exactly one pin-sized proposal but never renders the duplicate. The WM render cases use disjoint windows (:60-117) or give the pin an empty plan (:121-147); the forced duplicate in t/display.lisp:156-171 is pure and its pin has no entry for the duplicate. An inferred regression in src/wm/wm.lisp:695-697 that draws both occurrences when both plans have entries, while honoring composition on empty or disjoint cases, escapes these checks. Extend the successful overlap fixture to inspect render requests with different origins: one show and one pinned :position/:clip for the duplicate, no hide, and the other base window still shown."
+disposition = "fix-now"
+response = "Contest accepted. Fixed in 70480eeb: the overlap test compares the full :set-position and :set-content-clip-box lists for A with singleton pinned requests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b28ea000: the overlap test renders and asserts one :show for the duplicate, no :hide, its position and clip from the pinned placement (float box differs from the base tile), and B still shown."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "The overlap fixture now exercises render, but t/tiers.lisp:58-66 compares only the FIRST position and clip request. REQUESTS-SENT returns oldest first (t/fixtures/requests.lisp:92-100,120). One show for A, the correct pinned position/clip, then a base position/clip for A, and one show for B satisfies all new assertions at t/tiers.lisp:48-70. River overwrites the requested position and clip on later calls (WmNode.zig:90-95; Window.zig:763-774), so this trace actually draws A with base geometry. Compare each full filtered request list with a singleton pinned request, as the original finding specified."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted. Fixed in 70480eeb: the overlap test compares the full :set-position and :set-content-clip-box lists for A with singleton pinned requests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Replayed the position and clip assertions from each revision in memory with controlled request lists. The pinned-only list passes both versions. A later base position or clip independently passed the old assertions and fails the respective full-list assertion at 70480eeb (t/tiers.lisp:65-75). The show count and no-hide assertions remain in place."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-12: Share the higher-tier ownership calculation with composition"
+detail = "src/wm/wm.lisp:586-596 supplies held-windows to replan and then sends zoom from composed plans. src/model/display.lisp:50-63 already defines higher-tier precedence by tier-windows, including a failed tier. Extract that suffix ownership calculation for composition and arrange's pre-plan ownership, or supply each shown cell's owned list from the same membership walk. Keep replan, show-zoom and compose-display contracts. Do not subtract only placed or visible entries from a composed plan; that revives a covered base zoom when the pin fails."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-12.md:32 and .doctrine/slice/029/notes.md:372. Shared pre-plan higher-tier ownership and the failed-pin counterexample are both preserved."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-05: Filter cell history through the live ownership reader"
+detail = "src/wm/context.lisp:77-89,202-213 gives plan-free held membership and topmost ownership. Let seat-focus-history (src/wm/seat.lisp:77-84) read that same rule, and let plan-inputs (src/wm/wm.lisp:512-519) keep using the filtered history. Reuse shown-cells for active-cell fallback and showing-cell for take-focus/user-focus. Keep stored histories intact and do not filter against stale plan entries or placement-visible-p: a tab hidden by today's layout must be able to open, and a failed evaluation must not lose keyboard focus (design.md:533-575)."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-05.md:32 and .doctrine/slice/029/notes.md:373. Live ownership filters the read path while stored history stays intact, with shown-cells used for fallback."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-13: Resolve one switch candidate for preview and commit"
+detail = "Use showing-cell (src/wm/context.lisp:77-89) both to build a shown-occurrence list shared by switch-window and focus-last and to resolve the pending candidate against live membership. Have seat-history, active-cell and commit-switch use the same pending candidate resolver instead of each inspecting the saved occurrence from the snapshot. src/wm/seat.lisp:40-52 currently derives commit from the effective history and src/commands/commands.lisp:157-176,193-199 use one-cell readers. Keep swap-last's local reader; do not screen candidates by plan visibility or rewrite stored history during preview (plan.toml:198-208)."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-13.md:32 and .doctrine/slice/029/notes.md:374. The shared candidate resolver covers preview and commit and preserves swap-last's local reader."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-04: Give chrome and stacking one composed tier list"
+detail = "src/wm/wm.lisp:663-676 and :685-703 currently read the base plan alongside a separate window-render display. Give wm-desired-chrome and raise-operations the same wm-tiers list, and pass each tier's plan to the existing desired-chrome/shadow-strips path (src/model/chrome.lisp:627-646,986-1000). Use tier-cell, tier-layer and the composed entries to hand off focus and outlines. Extract the planned stack-operations and outline-operations while keeping their named contracts. Reuse floating-raise-operations' float/ring order (:1009-1020) and share a fullscreen-tier predicate with PHASE-06. A raw plan-floating walk includes windows omitted by composition (src/model/display.lisp:32-48)."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-04.md:32 and .doctrine/slice/029/notes.md:375. One composed list feeds chrome and stacking, with the existing float order and shared fullscreen predicate."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-06: Share hit geometry and account for the unplanned empty pinned tier"
+detail = "Use wm-tiers in reverse for drag-start-site and use tier-cell with plan-inputs WM CELL; reuse shown-cells for drag liveness. Extract the frame-plus-ring geometry from hit-tile (src/model/plan.lisp:1110-1145) for higher-tier hit rects, and use plan-without with the same higher-tier membership as composition for the fresh swap plan. Drop and outline must still share drag-target (src/model/chrome.lisp:936; src/wm/drag.lisp:185). Inference: a naive freshness check on every tier rejects ordinary base drags with zero pins. Arrange skips the empty pin (src/wm/wm.lisp:583-592), its stored plan has no tree (src/wm/cell.lisp:76-84), and plan-current-p compares tree identity (src/model/plan.lisp:1086-1097). Arrange must provide a current plan or the phase must explicitly handle a tier proven empty from live membership. Add the zero-pin drag case."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-06.md:32 and .doctrine/slice/029/notes.md:376. Phase sheet:34 explicitly supersedes the old empty-pin premise after F-19 and keeps the zero-pin test. The shared geometry and drop/outline instructions are still routed."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-07: Use live ownership for stepping and one filtered plan for directional neighbours"
+detail = "Route focus/selection commands through keyboard-focus's focused-cell, window edits through showing-cell and root-layout changes through presented-cell (design.md:658-678). Reuse the PHASE-05 coverage reader for focus-in-layer-order (src/commands/commands.lisp:73-83) and sibling selection, and use plan-without for a shared coverage-filtered fresh plan in neighbour-on (:511-516), used by focus and group (:518-525,559-576). Do not duplicate a pinned-cell exclusion in each command or drop ordinary folded neighbours merely because they are hidden in the stored plan."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-07.md:32 and .doctrine/slice/029/notes.md:377. The focus, window and root readers are named, and directional stepping/grouping share the coverage-filtered plan."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-10: Share the tier fallback and put it after tier definitions"
+detail = "Let next-tier-window and toggle-pinned-focus share the per-tier choice: latest remembered owned window, else the active leaf from the tier plan or the last uncovered float in tier-windows (src/model/display.lisp:8-16,50-63; design.md:695-714). Reuse showing-cell for focus-window before the existing sequence-only fallback (src/commands/commands.lisp:790-811). Do not copy other-layer-window's first-float fallback (src/model/tree.lisp:868-878) or use raw plan-floating. Plan.toml:307 places next-tier-window in tree.lisp, but orrery.asd:34-40 loads tree before plan and display; define it after the tier accessors and active-leaf, and record the plan path adjustment. Keep the design-named function and signature."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-10.md:32 and .doctrine/slice/029/notes.md:378. The later phase retains a shared tier fallback and calls out the source load-order change."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-11: Resolve the source once and reuse the context move outcomes"
+detail = "Resolve the implicit source through showing-cell then cell-context (src/wm/context.lisp:77-89,144-148), or a small command helper composing those readers for default source and carry. Keep explicit contexts on with-contexts and next/previous rooted in adjacent-context (src/commands/commands.lisp:780-788,832-854,860-879). Reuse move-to-context's :moved/:detached/:unchanged and refusal outcomes and toggle-floating-in-context's existing box and tilt rules (src/wm/context.lisp:394-444,476-525); do not open-code pin membership, detach or focus cleanup. This preserves the design-named operations and their contracts."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-11.md:32 and .doctrine/slice/029/notes.md:379. The phase keeps showing-cell/cell-context source resolution and reuses move outcomes and cleanup."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-08: Snapshot memberships through all-contexts and reuse restore's builders"
+detail = "Replace the sequence-only walk in state-snapshot (src/wm/restore.lisp:259-277) with all-contexts (src/wm/context.lisp:58-60), keeping the primary seat's stored history. Reuse make-overlay-context for a missing pin and the build/install boundary that already allocates and installs it (src/wm/context.lisp:234-238; src/wm/restore.lisp:127-168). The codec's partitioned-contexts should work over saved facts. Do not reconstruct the durable membership list from shown-cells or wm-tiers, which omit off-screen contexts and intentionally exclude pinned tiles (src/wm/context.lisp:181-219)."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-08.md:32 and .doctrine/slice/029/notes.md:380. The phase uses all-contexts and the existing restore build/install path for durable memberships."
+
+[[finding]]
+id = "F-14"
+status = "verified"
+severity = "nit"
+title = "FORWARD PHASE-09: Observe display and protocol independently in generated runs"
+detail = "Use wm-tiers and plan placements for drawn geometry, context-cells/cell-windows for logical membership and the existing recorded manage/render streams as the independent operation oracle (src/wm/context.lisp:107-110,215-219; src/wm/cell.lisp:163-167; t/properties.lisp:2300-2325,2535-2544). Reuse the fixture request readers (t/fixtures/requests.lisp:147-153,167-174,186-188). Do not keep reading only the presented plan for the two-cell display or count proposals by regenerating arrange-operations from it. Require a generated trace with both placements for one window and one actual proposal. Keep the headless screen and keyboard checks external to the WM's account (design.md:884-902)."
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note written into the phase sheet (Checkpoint 1 forward notes) and notes.md § Checkpoint 1 forward notes; the phase's sub-orchestrator briefs its worker with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-09.md:32 and .doctrine/slice/029/notes.md:381. The phase uses recorded calls as an independent protocol oracle and keeps the external headless checks."
+
+[[finding]]
+id = "F-15"
+status = "withdrawn"
+severity = "minor"
+title = "Arrange never evaluates a shown empty pinned cell"
+detail = "The locked consumer table (design.md:359-362) and PHASE-03 EX-7 (plan.toml:123) require arrange to replan each shown cell. src/wm/wm.lisp:583-592 skips a pin with both no membership and no stored window entries, including the normally empty pin. That is an observable divergence even without stale drawn windows: a rule on an empty pinned root is never evaluated and its plan lacks current tree, area, style and camera. The skip was recorded in notes.md:174 to preserve a warning count; RV-130 F-3's stale-window fix covers only plans that still have window entries. This is the remaining design and freshness case (see RV-131 F-9). Arrange each shown cell, or record a design decision that gives deliberately unplanned empty tiers an explicit freshness rule."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "Replaced with a precise account of the stale plan. Empty containers do not invoke a rule even when evaluated (src/model/plan.lisp:753-757)."
+
+[[finding]]
+id = "F-16"
+status = "verified"
+severity = "minor"
+title = "The pinned tiling refusal test can pass after losing the float box"
+detail = "t/context.lisp:2630-2641 checks warnings, NIL and context-state before/after, but membership-state (t/fixtures/wm.lisp:379-392) reads floating-form, which projects away each box (t/fixtures/wm.lisp:334-342). A refusal path in src/wm/context.lisp:429-436 which clears the window's box before returning NIL preserves that snapshot and still passes this test; the next arrange can no longer lay out the pin at its old geometry. Assert the non-NIL box before the refusal and compare its geometry after. Floating marks are already included in floating-form."
+disposition = "fix-now"
+response = "Fixed in b28ea000: the refusal test captures the non-NIL float box before and asserts equal geometry after."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b28ea000: the refusal test captures the non-NIL float box before and asserts equal geometry after."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "t/context.lisp:2621-2638 asserts the fixture's box exists and compares it after the refusal. Geometry is immutable (src/model/geometry.lisp:3-12), so clearing or replacing the box with different geometry fails the assertion."
+
+[[finding]]
+id = "F-17"
+status = "verified"
+severity = "nit"
+title = "Switch-context resolves an existing target twice"
+detail = "src/commands/commands.lisp:732-747 resolves the designator with find-context, then calls resolve-sequence-context with the existing object, which calls resolve-context and find-context again (:697-710). Keep the command's special unknown-string branch and share the sequence refusal as a check of an already resolved context used by both call sites. This keeps find-context, check-sequence-member, and the command contracts; it avoids copying the refusal into the special branch."
+disposition = "fix-now"
+response = "Refactored in eb065c24: steppable-context checks an already-resolved context; resolve-sequence-context and switch-context both use it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Refactored in eb065c24: steppable-context checks an already-resolved context; resolve-sequence-context and switch-context both use it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "src/commands/commands.lisp:697-713,735-750 checks the already found context through steppable-context, shares that guard with other sequence commands, and preserves the unknown-string path. Refuse returns NIL (src/model/control.lisp:13-15)."
+
+[[finding]]
+id = "F-18"
+status = "verified"
+severity = "nit"
+title = "Composition copies a plan even when the upper tiers remove nothing"
+detail = "compose-display promises the original plan when nothing was omitted (src/model/display.lisp:50-55), and the locked design's test calls for disjoint tiers to be left as they are (design.md:442). plan-without returns the original only when the exclusion list itself is empty (:18-30). For disjoint lower A and upper B the lower plan is copied at each composition, even though it loses no entry or bar. t/display.lisp:132-152 compares the result's contents, so misses that documented reuse. Have plan-without reuse its input when neither a window entry nor a bar is excluded. This keeps all named model functions and their contracts."
+disposition = "fix-now"
+response = "Fixed in b28ea000: plan-without answers PLAN itself when no entry and no bar is removed; new test compose-display-keeps-the-plan-of-a-tier-no-higher-tier-narrows (red before, EQ after)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b28ea000: plan-without answers PLAN itself when no entry and no bar is removed; new test compose-display-keeps-the-plan-of-a-tier-no-higher-tier-narrows (red before, EQ after)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "src/model/display.lisp:18-31 retains PLAN if both filtered counts are unchanged, including a disjoint nonempty exclusion list; a removed entry or bar still forces a copy. t/display.lisp:153-164 checks EQ on the lower disjoint tier and the top tier."
+
+[[finding]]
+id = "F-19"
+status = "verified"
+severity = "minor"
+title = "Arrange leaves the normally empty pinned cell without a current plan"
+detail = "The locked consumer table (design.md:359-362) and PHASE-03 EX-7 (plan.toml:123) require arrange to replan each shown cell. src/wm/wm.lisp:583-592 skips a pin when both its membership and its stored window entries are empty. With a laid-out output at startup, a replan of that empty cell would still store its tree, style, area, history and camera (src/model/plan.lisp:753-772,813-826; src/wm/cell.lisp:246-261,271-294); the skip leaves the initial make-plan from :76-84. The warning-count rationale is in notes.md:174. RV-130 F-3 addressed stale drawn windows; the empty-plan freshness difference remains and PHASE-06 relies on that metadata (RV-131 F-9). Bring arrange into line with the locked design or settle the empty-tier contract before implementing the pointer guard."
+disposition = "fix-now"
+response = "Fixed in b28ea000: arrange replans every shown cell (design consumer table, PHASE-03 EX-7). The PHASE-03 skip existed only to keep one existing test at one warning; that test now expects one warning per shown cell. New test arrange-replans-an-empty-pinned-cell-in-the-outputs-area; negative control (skip restored) fails it and the warning test. Supersedes PHASE-03's autonomy-log decision."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b28ea000: arrange replans every shown cell (design consumer table, PHASE-03 EX-7). The PHASE-03 skip existed only to keep one existing test at one warning; that test now expects one warning per shown cell. New test arrange-replans-an-empty-pinned-cell-in-the-outputs-area; negative control (skip restored) fails it and the warning test. Supersedes PHASE-03's autonomy-log decision."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "src/wm/wm.lisp:575-585 now calls REPLAN unconditionally for each shown cell. t/tiers.lisp:72-80 starts with a pin with no stored area and checks the output area after arrange; t/cell.lisp:707-716 checks warnings per shown cell. PHASE-06 sheet:34 records the superseded premise."
+
+[[finding]]
+id = "F-20"
+status = "verified"
+severity = "nit"
+title = "The display tests repeat the fixture request filter"
+detail = "t/display.lisp:9-13 filters operations by their first item and projects their second. The loaded shared calls-named fixture (t/fixtures/requests.lisp:151-153; orrery.asd:92-144) already performs the filter. Use calls-named followed by mapcar of second, or assert the short request list directly. No production or design-named symbol changes. This keeps STD-003's request filtering in one place."
+disposition = "fix-now"
+response = "Fixed in b28ea000: local operations-of-kind deleted; tests use calls-named."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b28ea000: local operations-of-kind deleted; tests use calls-named."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "t/display.lisp:168-183 uses the loaded calls-named fixture followed by SECOND and no longer defines the duplicate filter. t/fixtures/requests.lisp:151-153 preserves call order."
+
+[[finding]]
+id = "F-21"
+status = "verified"
+severity = "nit"
+title = "Layer-order focus repeats the cell-to-layer adapter"
+detail = "src/commands/commands.lisp:73-83 reconstructs layer-windows from cell-tree and cell-floating exactly as cell-layer-windows does (src/wm/context.lisp:189-207). As PHASE-07 brings coverage into stepping, reuse the existing adapter via a WM reader instead of adding another command-level walk. cell-layer-windows is currently internal (src/packages.lisp:275-294). This keeps cell-tiers, held-windows and the design-named contracts; it is about the missed caller, independent of RV-130 F-10's decision to keep the adapter."
+disposition = "follow-up"
+response = "Forward note for PHASE-07 (sheet and notes.md): focus-in-layer-order should reuse the WM's cell-layer-windows adapter (or PHASE-05's coverage reader) rather than its own walk; commands.lisp:73-83 is pre-slice code that PHASE-07 rewrites."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward note for PHASE-07 (sheet and notes.md): focus-in-layer-order should reuse the WM's cell-layer-windows adapter (or PHASE-05's coverage reader) rather than its own walk; commands.lisp:73-83 is pre-slice code that PHASE-07 rewrites."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up in .doctrine/state/slice/029/phases/phase-07.md:33 and .doctrine/slice/029/notes.md:377. PHASE-07 already rewrites focus-in-layer-order. Its sheet:33 carries the cell-layer-windows reuse requirement."
+
+[[finding]]
+id = "F-22"
+status = "verified"
+severity = "minor"
+title = "The pinned-workspace test depends on an earlier test file"
+detail = "PHASE-02's new test at t/context.lisp:2571-2578 calls workspaces-sent, bar-view and shown, defined in t/workspaces.lisp:19-59. They are available in the full suite because orrery.asd:162-164 loads workspaces before context. An isolated t/context.lisp run with only the fixtures leaves those functions undefined, violating required STD-003. Move the test to t/workspaces.lisp beside the other publication cases, reusing make-pinned-wm, or move the shared helpers into fixtures. No production or design-named symbol changes."
+disposition = "fix-now"
+response = "Fixed in b28ea000: the pinned-workspace publication test moved to t/workspaces.lisp, same name and body."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b28ea000: the pinned-workspace publication test moved to t/workspaces.lisp, same name and body."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "t/workspaces.lisp:108-116 now owns the pinned-workspace test alongside its helper definitions at :19-59; t/context.lisp no longer depends on those functions."
+
+[[finding]]
+id = "F-23"
+status = "verified"
+severity = "nit"
+title = "The updated closed-window ID test still relies on t/ids.lisp"
+detail = "PHASE-02 updates the scripted ID sequence at t/cell.lisp:141-150 for the pinned cell's allocations. The same test calls scripted-generator, defined in t/ids.lisp:38-40; orrery.asd:138,163 supplies it by loading the ordinary IDs test first. This is inherited in the touched test and still violates STD-003 under isolation. Move the one scripted-generator to t/fixtures/ids.lisp beside the other deterministic minters. No production or design-named symbol changes."
+disposition = "fix-now"
+response = "Fixed in b28ea000: scripted-generator moved to t/fixtures/ids.lisp (already loaded before t/ids.lisp and t/cell.lisp)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Fixed in b28ea000: scripted-generator moved to t/fixtures/ids.lisp (already loaded before t/ids.lisp and t/cell.lisp)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "scripted-generator is defined once in t/fixtures/ids.lisp:5-7. orrery.asd:105-112 loads it with the fixtures, before its callers in t/ids.lisp and t/cell.lisp."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
