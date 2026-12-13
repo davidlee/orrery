@@ -1071,7 +1071,7 @@ a WM whose chrome is none. Run under a style of the test's own."
                            :area '(0 0 800 600))))
     (apply #'register-windows wm (mapcar #'cdr by-name))
     (arranged wm)
-    (let* ((desired (let ((*wm* wm)) (orrery.wm::wm-desired-chrome wm)))
+    (let* ((desired (desired-chrome-of wm))
            (bars (loop for item in desired
                        when (eq :bar (chrome-key-kind (chrome-item-key item)))
                          collect (chrome-item-key item))))
@@ -1109,7 +1109,7 @@ that is not live."
   "Apply the operations that turn WM's live chrome into what its current cell
 asks for, as render does; return the calls recorded."
   (applied wm (chrome-operations (orrery.wm::live-chrome-items wm)
-                                 (orrery.wm::wm-desired-chrome wm))))
+                                 (desired-chrome-of wm))))
 
 (test a-context-switch-keeps-the-shared-windows-chrome-and-swaps-the-rest
   (let* ((a (make-window :a-window :a-node))

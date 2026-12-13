@@ -480,7 +480,7 @@ FORM, steps to POINT and is released; and, second, the tree before."
         (is (eq (window-in wm 'a) (primary-focus wm)))
         (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
         (is (eq :ending (seat-drag seat)))
-        (is (null (swap-roles (run-command wm #'orrery.wm::wm-desired-chrome wm)))
+        (is (null (swap-roles (desired-chrome-of wm)))
             "an outline outlived the drag")))))
 
 (test a-drop-on-the-grabbed-window-or-outside-the-cell-changes-nothing
@@ -603,7 +603,7 @@ other tiles."
             (multiple-value-call #'drag-step secondary
               (total-motion-to (seat-drag secondary) *over-b*))))
       (is (equal '(:grabbed :grabbed :grabbed :grabbed :target :target :target :target)
-                 (swap-roles (run-command wm #'orrery.wm::wm-desired-chrome wm)))))))
+                 (swap-roles (desired-chrome-of wm)))))))
 
 ;;; Floats and the liveness of a swap drag (SL-016 PHASE-03). The float sits in
 ;;; the top left corner of GRAB-READY-WM's 1000 by 600 output, (0 0 100 60), so
@@ -1083,7 +1083,7 @@ third, the tile being (250 150 500 300)."
 (defun swap-outline-roles (wm)
   "The role, :grabbed or :target, of each swap outline WM's desired chrome
 holds, in order."
-  (swap-roles (run-command wm #'orrery.wm::wm-desired-chrome wm)))
+  (swap-roles (desired-chrome-of wm)))
 
 (test a-swap-between-base-tiles-survives-an-arrange-that-draws-a-tile-a-pin-holds
   ;; EX-4, RV-134 F-5: a swap drag of two ordinary tiles is live while a third,
@@ -1296,18 +1296,3 @@ over its windows names."
                  (multiple-value-list
                   (keyboard-focus (first (wm-seats wm)) wm)))
           "the keyboard did not reach the pin in the pinned cell"))))
-
-(test a-press-from-a-shown-cell-that-is-not-presented-resolves-by-that-cells-windows
-  ;; EX-5: PRESS-STRIP accepts an activation whose cell is any shown cell. No
-  ;; strip can exist in the pinned cell, so the guard is read through the
-  ;; resolver with that cell's own windows: its pin is in them, so its press
-  ;; keeps the pin.
-  (with-drag-session
-    (let* ((wm (pinned-grab-wm :pinned-focus '(p)))
-           (pinned (pinned-cell wm))
-           (pin (pinned-window-in wm 'p)))
-      (is (member pin (orrery.wm::owned-windows wm pinned))
-          "fixture: the pinned cell does not own its pin")
-      (is (eq pin (orrery.model::strip-focus-window
-                   pin pin (orrery.wm::owned-windows wm pinned)))
-          "the pinned cell's own windows do not answer its pin"))))

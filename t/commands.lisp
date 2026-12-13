@@ -2655,13 +2655,6 @@ context's otherwise."
       (is (eq pinned (cell-tree (pinned-cell wm)))
           "set-rule :root edited the pinned cell's tree"))))
 
-;;; A window a higher tier holds is passed over: the base never takes the
-;;; keyboard to it, for that would hand it to the pin (EX-3).
-
-(defun covered-tile-wm ()
-  "A WM whose base tiles a, b and c, b's place held by its pin, focused on a."
-  (pinned-base-wm :pins (list (list 'b *float-box*)) :pinned-focus nil))
-
 (test directional-and-layer-focus-pass-over-a-covered-tile
   (let* ((wm (covered-tile-wm))
          (base (presented-cell wm))

@@ -246,6 +246,13 @@ NIL leaves the keyboard where BASE-FOCUS put it. Return the WM."
               :area area)))
     (apply #'register-windows wm (mapcar #'cdr windows))))
 
+;;; A window a higher tier holds is passed over: the base never takes the
+;;; keyboard to it, for that would hand it to the pin (EX-3).
+
+(defun covered-tile-wm ()
+  "A WM whose base tiles a, b and c, b's place held by its pin, focused on a."
+  (pinned-base-wm :pins (list (list 'b *float-box*)) :pinned-focus nil))
+
 (defun shown-state (wm)
   "What a command must leave as it was while a pin has the keyboard: the trees of
 WM's two shown cells, its seat's selection and keymap, and the base cell's
@@ -635,9 +642,20 @@ MAKE-TEST-WM."
       (edit-tree (presented-cell wm) (lambda (old) (tree-set-rule old :root 'share-v))))
     wm))
 
+(defun desired-chrome-of (wm)
+  "The chrome WM asks for, read with *WM* bound as on the WM thread."
+  (run-command wm #'orrery.wm::wm-desired-chrome wm))
+
+(defun tier-chromes-of (wm)
+  "The chrome of each tier of WM's display, bottom to top, read with *WM* bound
+as on the WM thread."
+  (run-command wm (lambda ()
+                    (multiple-value-call #'orrery.wm::tier-chrome wm (wm-tiers wm)
+                      (keyboard-focus (primary-seat wm) wm)))))
+
 (defun outline-strips (wm)
-  "The (index edge) of each (:selection index edge) item WM's wm-desired-chrome asks for."
-  (loop for item in (run-command wm #'orrery.wm::wm-desired-chrome wm)
+  "The (index edge) of each (:selection index edge) item WM's desired chrome asks for."
+  (loop for item in (desired-chrome-of wm)
         for key = (chrome-item-key item)
         when (eq :selection (chrome-key-kind key))
           collect (rest key)))
@@ -771,10 +789,15 @@ changed nothing leaves equal."
 outlined the container LEVELS above the window it focuses in the source."
   (select-up (apply #'container-move-wm container-move-wm-arguments) levels))
 
+(defun start-switching (seat cell)
+  "Start the switcher on SEAT, previewing the previous window in CELL, through
+ENTER-MODE as a key press does; return SEAT."
+  (enter-mode seat '*test-release-keymap*
+              (start-switch (history-in (seat-history seat) cell)))
+  seat)
+
 (defun preview-candidate (wm)
   "Start the switcher on the primary seat of WM, previewing its previous window;
 return WM."
-  (let ((seat (wm-seat wm)))
-    (enter-mode seat '*test-release-keymap*
-                (start-switch (history-in (seat-history seat) (presented-cell wm))))
-    wm))
+  (start-switching (wm-seat wm) (presented-cell wm))
+  wm)

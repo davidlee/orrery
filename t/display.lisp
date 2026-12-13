@@ -71,10 +71,8 @@
                                 :history '(b c)
                                 :style (barred-style :title-bars t)))
          (higher (tiled-plan '((b 0 0 10 10))))
-         (tiers (list (make-tier :cell :lower :layer :tiled
-                                               :plan lower :windows '(a b c))
-                      (make-tier :cell :higher :layer :floating
-                                               :plan higher :windows '(b))))
+         (tiers (list (a-tier lower :cell :lower)
+                      (a-tier higher :cell :higher :layer :floating)))
          (composed (compose-display tiers))
          (low (tier-plan (first composed)))
          (high (tier-plan (second composed)))
@@ -116,10 +114,9 @@
   (let* ((lower (tiled-plan '((a 0 0 10 10) (b 10 0 10 10))))
          (higher (make-plan))
          (composed (compose-display
-                    (list (make-tier :cell :lower :layer :tiled
-                                                   :plan lower :windows '(a b))
-                          (make-tier :cell :higher :layer :floating
-                                                   :plan higher :windows '(b)))))
+                    (list (a-tier lower :cell :lower)
+                          (a-tier higher :cell :higher :layer :floating
+                                  :windows '(b)))))
          (low (tier-plan (first composed)))
          (high (tier-plan (second composed))))
     (is (plan-placement low 'a) "the lower tier lost its other window")
@@ -132,10 +129,8 @@
   (let* ((lower (split-layer-plan))
          (higher (tiled-plan '((z 0 0 10 10))))
          (composed (compose-display
-                    (list (make-tier :cell :lower :layer :tiled
-                                                   :plan lower :windows '(a b c f))
-                          (make-tier :cell :higher :layer :floating
-                                                   :plan higher :windows '(z)))))
+                    (list (a-tier lower :cell :lower)
+                          (a-tier higher :cell :higher :layer :floating))))
          (low (tier-plan (first composed)))
          (high (tier-plan (second composed))))
     (dolist (pair (list (cons lower low) (cons higher high)))
@@ -154,10 +149,8 @@
   (let* ((lower (split-layer-plan))
          (higher (tiled-plan '((z 0 0 10 10))))
          (composed (compose-display
-                    (list (make-tier :cell :lower :layer :tiled
-                                                   :plan lower :windows '(a b c f))
-                          (make-tier :cell :higher :layer :floating
-                                                   :plan higher :windows '(z))))))
+                    (list (a-tier lower :cell :lower)
+                          (a-tier higher :cell :higher :layer :floating)))))
     (is (eq lower (tier-plan (first composed)))
         "composition copied a plan that lost no window entry and no bar")
     (is (eq higher (tier-plan (second composed)))
@@ -168,10 +161,9 @@
 (test display-render-operations-shows-each-tiers-windows-and-hides-the-rest
   (let* ((lower (tiled-plan '((a 0 0 10 10) (b 10 0 10 10))))
          (higher (tiled-plan '((c 0 0 10 10))))
-         (tiers (list (make-tier :cell :lower :layer :tiled
-                                               :plan lower :windows '(a b))
-                      (make-tier :cell :higher :layer :floating
-                                               :plan higher :windows '(b c))))
+         (tiers (list (a-tier lower :cell :lower)
+                      (a-tier higher :cell :higher :layer :floating
+                              :windows '(b c))))
          (operations
            (display-render-operations
             (compose-display tiers)
@@ -188,12 +180,10 @@
   (let* ((lower (tiled-plan '((a 0 0 10 10))))
          (empty-middle (make-plan))
          (topmost (tiled-plan '((c 0 0 10 10))))
-         (tiers (list (make-tier :cell :lower :layer :tiled
-                                               :plan lower :windows '(a))
-                      (make-tier :cell :middle :layer :floating
-                                               :plan empty-middle :windows '(b))
-                      (make-tier :cell :top :layer :floating
-                                               :plan topmost :windows '(c))))
+         (tiers (list (a-tier lower :cell :lower)
+                      (a-tier empty-middle :cell :middle :layer :floating
+                              :windows '(b))
+                      (a-tier topmost :cell :top :layer :floating)))
          (covering (covering-windows tiers)))
     (is (null (plan-windows empty-middle))
         "fixture: the middle tier's plan is not empty")

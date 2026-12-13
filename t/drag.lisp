@@ -433,7 +433,7 @@ grabbed at POINT, by the total delta DX DY."
          (pin (tiled-plan *higher-tier-tiles* :style style))
          (tiers (list (a-tier base :cell :base :layer :tiled)
                       (a-tier pin :cell :pin :layer :floating)))
-         (above (orrery.model::tiers-above tiers :base :tiled))
+         (above (tiers-above tiers :base :tiled))
          (frame (item-frame pin 'p))
          (hits (orrery.model::hit-rect frame style))
          (band (a-ring-only-point pin 'p)))
@@ -463,7 +463,7 @@ grabbed at POINT, by the total delta DX DY."
          (pin (tiled-plan '((b 600 400 100 100)))) ; the pin floats elsewhere
          (tiers (list (a-tier base :cell :base :layer :tiled)
                       (a-tier pin :cell :pin :layer :floating)))
-         (above (orrery.model::tiers-above tiers :base :tiled))
+         (above (tiers-above tiers :base :tiled))
          (covered '(150 . 300))
          (drawn '(250 . 300)))
     (is (eq 'b (hit-tile base covered)) "fixture: the point is over b's base tile")

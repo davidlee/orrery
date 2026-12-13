@@ -2148,9 +2148,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
              (seat (first (wm-seats wm)))
              (base (presented-cell wm))
              (history (progn (focus-sent wm) (seat-stored-history seat))))
-        (setf (seat-keymap seat) '*test-release-keymap*
-              (seat-gesture seat) (start-switch (history-in (seat-history seat)
-                                                             base)))
+        (start-switching seat base)
         (let ((switch (seat-switch seat)))
           (is-true switch "fixture: no switch is pending")
           (focus-sent wm)
@@ -2177,8 +2175,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
              (base (presented-cell wm))
              (pinned (pinned-cell wm)))
         (take-focus seat a wm)
-        (setf (seat-keymap seat) '*test-release-keymap*
-              (seat-gesture seat) (start-switch (history-in (seat-history seat) base)))
+        (start-switching seat base)
         (is-true (seat-switch seat) "fixture: no switch is pending")
         (take-focus seat p wm)
         (is (null (seat-switch seat))
@@ -2225,8 +2222,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
       (let* ((wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a b)))
              (seat (first (wm-seats wm)))
              (base (presented-cell wm)))
-        (setf (seat-keymap seat) '*test-release-keymap*
-              (seat-gesture seat) (start-switch (history-in (seat-history seat) base)))
+        (start-switching seat base)
         (let ((switch (seat-switch seat)))
           (is-true switch "fixture: no switch is pending")
           (take-focus seat a wm)

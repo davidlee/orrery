@@ -167,12 +167,6 @@ proxy it is handed, not on WM's own."
 ;;; The pointer across tiers (SL-029 PHASE-06): a hand-built display, the
 ;;; geometry HIT-TILE hits an item in, and a drag pointed where it is.
 
-(defun a-tier (plan &key (cell :cell) (layer :tiled) windows)
-  "One tier of a hand-built display, bottom to top: CELL and LAYER drawing PLAN
-and holding WINDOWS, the windows PLAN places by default."
-  (make-tier :cell cell :layer layer :plan plan
-             :windows (or windows (mapcar #'car (plan-windows plan)))))
-
 (defun item-frame (plan window)
   "The rect PLAN frames WINDOW in: the frame HIT-TILE grows by the style's rings
 to hit the window in."

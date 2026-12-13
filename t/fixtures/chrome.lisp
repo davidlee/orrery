@@ -36,6 +36,14 @@ or NIL when it has none."
           append (loop for step in (chrome-item-picture item)
                        when (eq :fill (first step)) collect (sixth step))))
 
+(defun ring-focus-colours (style)
+  "The colours STYLE paints over the rings of a focused window."
+  (mapcar #'ring-focused (style-rings style)))
+
+(defun ring-unfocus-colours (style)
+  "The colours STYLE paints over the rings of any other window."
+  (mapcar #'ring-unfocused (style-rings style)))
+
 (defun ring-painted-in-p (items window colours)
   "True when WINDOW's ring strips among ITEMS are painted in COLOURS, and there
 are some."

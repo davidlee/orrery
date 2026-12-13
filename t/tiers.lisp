@@ -431,25 +431,6 @@
 ;;; and #x111111ff and #x222222ff over any other, and its bars keep the tab and
 ;;; bar palettes for a focused group.
 
-(defun ring-focus-colours (style)
-  "The colours STYLE paints over the rings of a focused window."
-  (mapcar #'ring-focused (style-rings style)))
-
-(defun ring-unfocus-colours (style)
-  "The colours STYLE paints over the rings of any other window."
-  (mapcar #'ring-unfocused (style-rings style)))
-
-(defun desired-chrome-of (wm)
-  "The chrome WM asks for, read with *WM* bound as on the WM thread."
-  (run-command wm #'orrery.wm::wm-desired-chrome wm))
-
-(defun tier-chromes-of (wm)
-  "The chrome of each tier of WM's display, bottom to top, read with *WM* bound
-as on the WM thread."
-  (run-command wm (lambda ()
-                    (multiple-value-call #'orrery.wm::tier-chrome wm (wm-tiers wm)
-                      (keyboard-focus (primary-seat wm) wm)))))
-
 (test keyboard-on-a-pin-paints-its-pin-chrome-focused-and-no-base-ring
   ;; RV-133 F-7: a pin the seat focused keeps the keyboard, so its ring takes
   ;; the focused colour; the base keeps the rings it had, unfocused.
@@ -552,25 +533,21 @@ as on the WM thread."
                (p (pinned-window wm)))
           (run-command-as wm seat #'start-span)
           (run-command wm #'span-forward)
-          (flet ((selection-strips ()
-                   (count-if (lambda (item)
-                               (eq :selection (chrome-key-kind (chrome-item-key item))))
-                             (apply #'append (tier-chromes-of wm)))))
-            (arranged wm)
-            (is (= 8 (selection-strips))
-                "fixture: the run's two outlines, four strips each, are not drawn")
-            (take-focus seat p wm)
-            (arranged wm)
-            (is (= 1 (length (selected-items (seat-selection seat) (cell-tree base)
-                                             (seat-focus seat base wm)
-                                             (seat-stored-history seat))))
-                "the base's run still stands for two tiles with the keyboard on the pin")
-            (is (zerop (selection-strips))
-                "~D selection strips are drawn with the keyboard on the pin"
-                (selection-strips))
-            (is (ring-painted-in-p (apply #'append (tier-chromes-of wm)) p
-                                   (ring-focus-colours style))
-                "the pin's ring is not painted in the focused colour")))))))
+          (arranged wm)
+          (is (= 8 (length (outline-strips wm)))
+              "fixture: the run's two outlines, four strips each, are not drawn")
+          (take-focus seat p wm)
+          (arranged wm)
+          (is (= 1 (length (selected-items (seat-selection seat) (cell-tree base)
+                                           (seat-focus seat base wm)
+                                           (seat-stored-history seat))))
+              "the base's run still stands for two tiles with the keyboard on the pin")
+          (is (zerop (length (outline-strips wm)))
+              "~D selection strips are drawn with the keyboard on the pin"
+              (length (outline-strips wm)))
+          (is (ring-painted-in-p (apply #'append (tier-chromes-of wm)) p
+                                 (ring-focus-colours style))
+              "the pin's ring is not painted in the focused colour"))))))
 
 (test a-one-cell-display-splits-chrome-as-tier-chrome-does
   ;; RV-137 F-3: ONE-CELL-DISPLAY's split is the display's own, so a one-cell

@@ -3333,15 +3333,9 @@ does."
          (pin (evaluated-plan '(share-h () q) :history '(q) :style style
                               :floating (floats-in-box 'e 'd)))
          (tiers (compose-display
-                 (list (make-tier :cell base :layer :tiled
-                                  :plan (layer-plan base :tiled)
-                                  :windows '(a b c))
-                       (make-tier :cell base :layer :floating
-                                  :plan (layer-plan base :floating)
-                                  :windows '(e))
-                       (make-tier :cell pin :layer :floating
-                                  :plan (layer-plan pin :floating)
-                                  :windows '(e d)))))
+                 (list (a-tier (layer-plan base :tiled) :cell base)
+                       (a-tier (layer-plan base :floating) :cell base :layer :floating)
+                       (a-tier (layer-plan pin :floating) :cell pin :layer :floating))))
          (plans (mapcar #'tier-plan tiers))
          (chrome (list (desired-chrome (first plans) (reported-sizes (first plans))
                                        #'title-of nil
@@ -3397,11 +3391,7 @@ does."
                  (:top d))
                float-ops))
     (is (equal '((:top a)) tile-ops)
-        "the tiles tier raised something besides the focused tile")
-    (is (null (find-if (lambda (operation)
-                         (member (raise-operation-key operation) '(c d) :test #'eq))
-                       tile-ops))
-        "the tiles tier raised a float or its ring")))
+        "the tiles tier raised something besides the focused tile")))
 
 (test plan-fullscreen-p-answers-a-fullscreen-zoom-alone
   (is (not (plan-fullscreen-p (tiled-plan '((a 0 0 10 10)))))
@@ -3457,11 +3447,10 @@ does."
         "the tiles beneath a maximised float cast no shadow")))
 
 (test tier-focus-answers-only-the-owning-tiers-window
-  (let ((tile-tier (make-tier :cell :cell :layer :tiled :plan (make-plan)
-                              :windows '(a b)))
-        (float-tier (make-tier :cell :cell :layer :floating :plan (make-plan)
+  (let ((tile-tier (a-tier (make-plan) :cell :cell :windows '(a b)))
+        (float-tier (a-tier (make-plan) :cell :cell :layer :floating
                                :windows '(f)))
-        (base-tier (make-tier :cell :base :layer :floating :plan (make-plan)
+        (base-tier (a-tier (make-plan) :cell :base :layer :floating
                               :windows '(a))))
     (is (eq 'a (tier-focus tile-tier 'a :cell)))
     (is (eq 'f (tier-focus float-tier 'f :cell)))
