@@ -17,7 +17,7 @@ tags = ["area:chrome", "area:input", "scope:post-v1"]
 # `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
 # them. The dep/seq axes below stay typed (they carry per-edge payloads).
 [relationships]
-needs    = ["IMP-116"]                   # item→item hard prerequisite
+needs    = ["IMP-116", "CHR-036"]                   # item→item hard prerequisite
 after    = [{ to = "IMP-117", rank = 0 }]                   # item→item soft sequence: { to, rank? }
 triggers = []                   # watched source globs: { globs, note? }
 
@@ -40,3 +40,7 @@ target = "IMP-067"
 [[relation]]
 label = "related"
 target = "IMP-068"
+
+[[relation]]
+label = "related"
+target = "CHR-036"

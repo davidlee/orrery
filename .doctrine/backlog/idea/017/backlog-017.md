@@ -28,3 +28,16 @@ a context that already holds the window does.
 A dashboard or clock that should appear in a context created later is the same
 tier: the pin is a context outside the sequence, so nothing needs to be
 re-attached to each new one.
+
+## Note, 2026-12-13: one idea, confirmed
+
+The user, asked whether a *pinned context* and a *sticky window* were the same
+thing: "they're the same thing". The idea is delivered by `SL-029` (the pinned
+tier), and the `pin` / `unpin` commands its config surface needs are not yet in
+`src/commands/commands.lisp` — `~/.config/orrery/init.lisp:370-371` binds them,
+so the binding is ahead of the implementation rather than behind it.
+
+Consequence for chrome: IMP-150 wants a third ring role for a window shown from
+this tier. Since the mechanism is a context, the role belongs to the tier, not
+to a flag on the window — the same reading that lets SL-030's pad slot join the
+vocabulary later.

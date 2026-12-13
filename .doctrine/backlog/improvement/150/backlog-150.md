@@ -20,10 +20,16 @@ and it alone gets a shadow — `float-shadow` (`style.lisp:49`), assembled in
 `src/wm/cell.lisp:52-57`. Nothing distinguishes a pinned window from an
 ordinary one.
 
-The plan already knows the answer: `window-layer` returns `:floating` for a
-window in the floating input, otherwise tiling (`src/model/plan.lisp:1069-1071`).
-So the role is available where chrome is built; only the style vocabulary and
-the painter are missing.
+The plan already knows the answer: `plan-layer` returns `:floating` for a
+window in the floating input, `:tiled` otherwise (`src/model/plan.lisp:1068-1071`,
+over `window-layer` at `src/model/tree.lisp:910`). So the role is available
+where chrome is built; only the style vocabulary and the painter are missing.
+
+One catch: the composed plan's floating input is one list, so a float of the
+current context, a pinned context's float and (SL-030) a pad's float all read
+`:floating` today. The tier is lost at that point, and the distinction this
+item wants is *tier*, not a boolean. SL-029's tier order — own floats < pinned
+< pad — is the source the role should be read from.
 
 ## Sketch
 
@@ -50,11 +56,13 @@ Alternatives considered:
 
 ## Questions
 
-- **OQ-1 — what "pin" means here.** orrery has two unrelated pins: a *pinned
-  context* shown on a layer (`toggle-pinned-focus`, IMP-114), and the idea of a
-  sticky window shown everywhere (IDE-017, unimplemented). A pinned context's
-  windows are ordinary floats in another layer, so a role could be read off the
-  context rather than the window. Which is meant needs the user.
+- **OQ-1 — what "pin" means here. Settled (user, 2026-12-13): "they're the
+  same thing".** A *pinned context* (SL-029, done; `toggle-pinned-focus`) and a
+  *sticky window* (IDE-017, which is marked fulfilled by SL-029) are one idea,
+  not two: the pin is a context outside the sequence, shown through its floats
+  only. So the third role is "a window shown from the pinned tier", read off
+  the tier rather than off the window — which absorbs SL-030's pad slot as a
+  fourth name in the same vocabulary when it lands.
 - **OQ-2 — role default vs rule style.** IMP-033 lets a window rule set rings
   per window. Order has to be stated: role default, rule override, selection on
   top (as `selection-colour` already does).

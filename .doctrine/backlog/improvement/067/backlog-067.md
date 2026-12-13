@@ -17,3 +17,11 @@ the stored plan, as DEC-128 reads the plan for pointer input), and an edit that
 makes that child the container's active child, then focus it via take-focus
 (DEC-129). Open: where the pointer was within the bar; the interaction event
 carries no coordinates, so the seat's pointer position (DEC-120) supplies it.
+
+## Note, 2026-12-13: the hit test is CHR-036's
+
+This item now needs `CHR-036` (chrome input router). The tab hit-testing
+sketched above becomes an instance of that router's `chrome-hit` rather than a
+parallel implementation, and the click verdict it lacks — the interaction event
+carries no press/release — comes from there. What stays here: the edit that
+makes the clicked child active and the focus that follows (DEC-129).

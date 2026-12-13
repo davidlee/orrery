@@ -53,3 +53,9 @@ decision.
 - IMP-067 — click a tab to activate its window; the same hit-test path.
 - DEC-040, DEC-088, DEC-146, DEC-154 — bar content, keys, zoom chrome.
 - IMP-037 — invisible missing font.
+
+## Note, 2026-12-13
+
+Needs `CHR-036` (chrome input router): the buttons this item draws need a click
+verdict and a hit test, which the router owns. The buttons themselves — their
+rects, states and actions — stay here.
