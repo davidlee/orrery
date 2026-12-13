@@ -29,7 +29,8 @@ seat (Opus, /super-orchestrator)          hand-backs only; escalations; morning 
         ├── pi `judgement`/`review`            first-pass review, criterion oracle
         ├── Sonnet capsule-worker              verbatim test transcription; pi failed twice
         └── Opus capsule-worker                diagnosis two attempts missed
-  Codex gpt-6.2-sol                        two planned reviews (below), via `codex:ask`
+  Codex gpt-6.2-sol                        two checkpoint reviews (below), via `codex:ask`;
+                                           it runs its own pi threads (`quotient help leash`)
 ```
 
 Execution order and charters (sized by weight; serial throughout):
@@ -47,7 +48,7 @@ Execution order and charters (sized by weight; serial throughout):
 | I | PHASE-09 | heavy | generated runs, headless river run, REQ-023 bound, POL-001/POL-002 |
 
 PHASE-08 may run beside F/G (`plan.md`: it needs only PHASE-05). Default is
-serial: one writer in the main worktree. Parallel buys little and risks
+serial: one writer in the slice's workspace. Parallel buys little and risks
 `src/wm/wm.lisp` / `t/fixtures/wm.lisp` collisions.
 
 If a charter's sub-orchestrator nears its context budget after the first phase,
@@ -76,8 +77,42 @@ it hands back early; the seat charters the remainder.
   allows sub-orchestrators to spawn capsule-workers.
 - **VCS**: jj. Commit path-scoped (`jj commit -m … <paths>`), never bare,
   never `-A`. Source per phase, then `.doctrine` separately, with a useful
-  message (not a blanket "doctrine"). Other sessions share the working copy
-  (memory): leave their files. Work on main; `just promote` is the user's.
+  message (not a blanket "doctrine"). Never `git stash`/`git checkout`.
+
+### The workspace (user ruling, 2026-12-13: run in one if it works)
+
+Precedent: SL-013, SL-019, SL-020 ran this way. Read
+`mem.pattern.jj.slice-in-own-workspace` and `mem.pattern.jj.gate-in-workspace`
+(`doctrine memory show <key>`) before setting up. The recipe as it applies here:
+
+- **Create** `jj workspace add .worktrees/sl-029 -r <default@- at preflight>`
+  (base at sketch time: `0add0d76`). Inside the repo, so quotient accepts it
+  as `cwd`; `/.worktrees/` is ignored and kept out of ASDF (CHR-002).
+- **`.envrc`** is untracked: copy it in, `direnv allow`, then check
+  `direnv exec .worktrees/sl-029 env | grep CL_SOURCE` names the workspace,
+  not the root. Otherwise the workspace builds the root's sources.
+- **Gates** from the workspace root, fresh: `nix develop -c just gate`
+  (and `integration`, `perturb`). Re-baseline there before charter A.
+  Never run a host gate and a pi compile at once in the same tree (shared
+  `~/.cache/common-lisp`).
+- **pi** `cwd` = `/home/david/dev/orrery/.worktrees/sl-029` on every call.
+  Re-probe once there (the root probe above is not proof for the workspace).
+- **Phase sheets** are ignored (`.doctrine/slice/*/phases`) and
+  `.doctrine/state/` too: run `doctrine slice phases 29 -p .` inside the
+  workspace. Verbs that resolve state to the default workspace (status
+  flips, `record-delta`) run in the main copy; `slice verify-vt 29 -p .`
+  runs in the workspace. `record-delta 29 PHASE-NN --commit <sha> --force`
+  after the `completed` flip.
+- **Id allocation is per tree**: before `review new` / `backlog new` /
+  `knowledge` in the workspace, compare with the main copy's highest id
+  (memory gives the skip recipe). Simpler: mint ids in the main copy.
+- **Following main**: between charters only, the seat may
+  `jj rebase -b @ -d 'default@-'` after checking what `default@-` is;
+  re-gate after every rebase. Expect list-union conflicts (exports, asd
+  components, fixtures).
+- **Landing is the user's**: hand back the workspace line; do not move
+  `main`/`stable` or run `just promote`.
+- **The main copy is not ours** during the run: other sessions write there.
 
 ## Model use
 
@@ -90,9 +125,57 @@ deepseek is cheap and fast.
 | pi `review`/`judgement` | first-pass adversarial read; per-criterion oracle run | raise ledger findings (the sub-orchestrator does) |
 | Sonnet `capsule-worker` | transcribing a criterion's case list into tests verbatim (PHASE-02/EX-7, PHASE-05/EX-7, PHASE-08/EX-6–7, PHASE-09/EX-2); a pi task failed twice | design choices |
 | Opus `capsule-worker` | a failure two attempts missed; contested findings | routine work |
-| Codex `gpt-6.2-sol` | **two** planned reviews: after PHASE-03 (the display's composition and ownership rule) and after PHASE-05 (focus across tiers). A third only on escalation. | anything a pi review can do |
+| Codex `gpt-6.2-sol` | **two** checkpoint reviews (below), each synthesising its own pi threads. A third only on escalation. | anything a pi review can do |
 
 Each Sonnet/Opus spawn states its reason in the hand-back.
+
+## Checkpoint reviews: correctness and structure, mid-run
+
+Per-phase review catches a phase that misreads the design. It cannot see
+**repetition across phases' targets**: arrange, render, chrome, focus, pointer
+and commands all walk the display's tiers, each in its own phase and brief. A
+pi worker copies the pattern it finds in the code, so a duplicated tier walk
+or cell resolution in PHASE-03 shows up again in PHASE-04, -06, -07 and -10.
+The slice-wide refactoring review at audit (3 pi threads + Opus synthesis;
+the user's usual) still runs. These checkpoints run in addition to it.
+
+| | mid-run, in chunks | at audit only |
+|---|---|---|
+| sees | the slice so far, plus the plan for what comes next | the whole slice |
+| finds | an abstraction later phases should use; early repetition | repetition across all 14 phases; coupling the whole shape shows |
+| repair cost | low: few callers, and later briefs point at the fix | high: every consumer is written; the refactor is a phase of its own |
+| risks | premature abstraction for phases not yet built; churn in design-named symbols; review spend ×2 | duplication has already compounded through later phases |
+
+Recommendation: three checkpoints. Each brief has two halves: **correctness**
+(does the code state the design's rule; is any test green for the wrong
+reason) and **structure** (repetition, cohesion, coupling, and *forward*: which
+helper should PHASE-NN's brief tell its worker to reuse).
+
+| after | reviewer | why there |
+|---|---|---|
+| charter C (PHASE-03) | Codex Sol + pi threads | the display every later phase consumes; the best place to fix its API |
+| charter D (PHASE-05) | Codex Sol + pi threads | focus across tiers is the subtlest logic; `keyboard-focus`/`showing-cell` callers multiply after this |
+| charter F (PHASE-07) | pi threads + the sub-orchestrator's synthesis (no Codex) | every display consumer (chrome, pointer, commands) now exists; last cheap point before PHASE-10/11/08/09 |
+
+**Codex brief** (via `codex:ask`, model `gpt-6.2-sol`; ask before resuming a
+Codex thread the user may have open): tell it to read `quotient help leash`
+and run 2–3 pi threads (cwd = the workspace) as inputs to its own synthesis.
+Suggested threads: (1) design conformance, the phase's design spans against
+the diff; (2) repetition and cohesion across `jj diff -r <slice base>..@`
+and the existing code it touches; (3) test quality: tests green for the wrong
+reason, shared fixtures not reused (STD-003). Codex verifies what the threads
+claim before it reports. It records on the ledger as it goes (memory: Codex
+may exit mid-turn; resume it).
+
+**Disposition** (the sub-orchestrator of the *next* charter, or the one that
+ran the checkpoint): findings go on an RV ledger.
+- Correctness defects: repair now, before the next phase.
+- A refactor within the slice's code that keeps the design's named symbols
+  and contracts: do it as the next charter's first task, in its own commit.
+- A refactor that renames or reshapes a design-named function, or reaches
+  outside the slice's files: log it (Autonomy log, *deferred*) for the audit
+  review; don't do it mid-run.
+- A "forward" note: put it in the next phases' sheets as a reuse instruction.
 
 ## Per-phase loop (inside a charter)
 
@@ -110,7 +193,7 @@ Each Sonnet/Opus spawn states its reason in the hand-back.
    `arrange`/`render`/`send-focus`/drags — run it; ~minutes, cheap).
 6. **Verify** — one pi oracle per phase: every EX/VT/VA, pass/fail with the
    command run. Then `doctrine slice verify-vt 29`.
-7. **Review** — one pi `review` (or Codex at the two named points): the
+7. **Review** — one pi `review` (plus the checkpoint after charters C, D, F): the
    diff, the design span, *is this the rule the design states, and is any
    test green for the wrong reason?* Findings go on a fresh RV ledger.
 8. **Repair** with a fresh pi worker; gate again; flip `completed`; append
@@ -162,7 +245,7 @@ Read `design.md:86-180`. Builds `make-pinned-wm` in `t/fixtures/wm.lisp`
 ### C · PHASE-03 — the display: tiers composed and drawn
 
 The slice's core. New `src/model/display.lisp`, registered in `orrery.asd`.
-Read `design.md:181-290`, `:357-492`. **Codex Sol review after this phase.**
+Read `design.md:181-290`, `:357-492`. **Checkpoint review after this phase (Codex).**
 
 | risk | catch |
 |---|---|
@@ -180,7 +263,7 @@ tier → ordinary layout. Negative control on the ownership test.
 
 ### D2 · PHASE-05 — focus across tiers (DEC-253/261/263)
 
-Read `design.md:493-652`. **Codex Sol review after this phase.** Likely the
+Read `design.md:493-652`. **Checkpoint review after this phase (Codex).** Likely the
 phase where a pi worker goes wrong quietly.
 
 | risk | catch |
@@ -277,7 +360,9 @@ All 14 phases `completed` (bar `VH-1` if the user hasn't done it), the three
 suites and perturb green on the final tree, PHASE-07's classification as it
 landed, the autonomy log, every rewritten existing test listed by phase and
 class, the config change described, the save-format reset noted, and the
-governance edits (design sec-07 § Governance) left for reconcile.
+governance edits (design sec-07 § Governance) left for reconcile, the
+three checkpoint RVs, and the refactors deferred to the audit's slice-wide
+review, the workspace line's tip sha for the user to land.
 
 ## Run log
 
@@ -285,8 +370,21 @@ One line per phase: commit, gate, oracle, review, repairs.
 
 - Baseline `22d591dd` (2026-12-13): `just gate` green (13279 unit checks, lint 0 warnings); `just integration` 1104/1104.
 
+## Rulings (user, 2026-12-13)
+
+- Planning edits committed first (`3488ca25`, `0add0d76`).
+- `/super-orchestrator`, run to completion. The user is at the computer but
+  not watching: escalate with a push notification, park the blocked phase,
+  and continue with independent work.
+- Two Codex Sol reviews; Codex briefed to drive its own pi threads via
+  `quotient help leash`.
+- Run in a jj workspace if it works without issue (above). If setup fails,
+  fall back to the main copy and say so in the first notification.
+- The audit's usual multi-agent refactoring review stays; mid-run
+  checkpoints are this sketch's addition.
+
 ## Open
 
-- **Uncommitted planning edits** at `@`: `slice-029.md` and `notes.md` (scope text realigned to DEC-270/271) and `MODELS.md`. Land the two slice files in one `.doctrine` commit before charter A, so phase commits stay clean; `MODELS.md` is the user's call.
-- **Attended or unattended?** Unattended (`/super-orchestrator`, push notification on escalation) is the default here. `VH-1` (PHASE-11) waits for the user either way.
-- **Codex budget**: two Sol reviews (after PHASE-03, after PHASE-05). Note: `codex debug models` now describes `gpt-6.2-astra` (the "strongest" tier) as *previous generation*; not used by this plan.
+- `codex debug models` now describes `gpt-6.2-astra` (the "strongest" tier in
+  the user's CLAUDE.md) as *previous generation*. Not used by this plan; the
+  user's tiers are theirs to update.
