@@ -1,0 +1,231 @@
+id    = 144
+slug  = "phase-11-moving-pins"
+title = "PHASE-11 moving pins"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "phase-11.diff plus repairs; pi judgement review, orchestrator-verified; gate 14351/14351 lint 0, integration 1104/1104"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-11"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "default sources change base commands given a pinned window"
+detail = "move-window and detach-window given a window but no context now take its showing context as source even with the keyboard in the base: (move-window p) unpins p into the base where it was :unchanged before. Design 733-736 says given arguments act as today; the table licenses new sources 'with a pin focused'."
+disposition = "aligned"
+response = "design.md:718: 'The commands that move a window between contexts take as their source the context that shows it, where today they take the current one' — a general rule, not limited to a focused pin. 'Given arguments ... act on the contexts they name, as today' covers the contexts named; an unnamed source defaults to the showing context. (move-window p) unpinning p is the design's move-window row."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "design.md:718: 'The commands that move a window between contexts take as their source the context that shows it, where today they take the current one' — a general rule, not limited to a focused pin. 'Given arguments ... act on the contexts they name, as today' covers the contexts named; an unnamed source defaults to the showing context. (move-window p) unpinning p is the design's move-window row."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "with-pin-focus takes the focus after a refusal"
+detail = "The restore runs whenever the pin is still shown, regardless of the thunk's outcome; take-focus rewrites the stored history and forgets the sent focus, so a refused attach/move/detach is not literally 'changes nothing'."
+disposition = "fix-now"
+response = "with-pin-focus now gives the keyboard back only when BODY took it away from the pin (focused-window no longer the pin) and the pin is still shown; a refusal leaves the history alone."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "with-pin-focus now gives the keyboard back only when BODY took it away from the pin (focused-window no longer the pin) and the pin is still shown; a refusal leaves the history alone."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "a switch previewing a pin counts as keyboard on a pin"
+detail = "keyboard-on-pin-p reads keyboard-focus, whose cell during a switch is the candidate's; a base-initiated command during a preview of a pin takes the pinned source and the restore arm. Untested."
+disposition = "tolerated"
+response = "design § The switcher: while a switch is pending the keyboard belongs to its candidate's window in the cell showing-cell answers; a command during a preview of a pin acts on the pin, consistent with every other command reading keyboard-focus (PHASE-07)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "design § The switcher: while a switch is pending the keyboard belongs to its candidate's window in the cell showing-cell answers; a command during a preview of a pin acts on the pin, consistent with every other command reading keyboard-focus (PHASE-07)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "F-3 test does not reproduce a live preview"
+detail = "t/context.lisp a-move-between-contexts-keeps-a-pending-switch-previewing-a-moved-window starts its switch over a cell not shown, so before the move the candidate raises nothing; it proves a dormant entry survives, not a live preview."
+disposition = "tolerated"
+response = "A live preview of a window moved by move-items-to-context into a shown cell is not reachable through commands (the destination of a run move is never shown: the pinned context refuses tiles, the current is the source). The test drives the real primitive and fails with the old order (negative control nc-p11-c), which is what RV-135 F-3 asked to guard."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A live preview of a window moved by move-items-to-context into a shown cell is not reachable through commands (the destination of a run move is never shown: the pinned context refuses tiles, the current is the source). The test drives the real primitive and fails with the old order (negative control nc-p11-c), which is what RV-135 F-3 asked to guard."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "refused toggle-floating test uses an unreachable state"
+detail = "The test sets window-closed-p on a held pin; reap-closed-windows removes closed windows from cells first, so commands never see this shape."
+disposition = "tolerated"
+response = "move-to-context's only refusal reachable on a held pin is an unattachable window; the test says so in a comment and checks nothing else changes. A reachable refusal does not exist for toggle-floating on a pin."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "move-to-context's only refusal reachable on a held pin is an unattachable window; the test says so in a comment and checks nothing else changes. A reachable refusal does not exist for toggle-floating on a pin."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "refused toggle-floating test checks the count, not the text"
+detail = "(is (= 1 (length warnings))) passes for an unrelated warning; siblings check the text."
+disposition = "fix-now"
+response = "The test now checks the refusal text."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The test now checks the refusal text."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "five (with-pin-focus (lambda () ...)) sites"
+detail = "A macro removes the lambdas and keeps the commands thin."
+disposition = "fix-now"
+response = "with-pin-focus is a macro over BODY."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "with-pin-focus is a macro over BODY."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "keyboard-on-pin-p re-derives focused-cell"
+detail = "(eq (focused-cell) pinned-cell) says the same."
+disposition = "fix-now"
+response = "keyboard-on-pin-p reads focused-cell."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "keyboard-on-pin-p reads focused-cell."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "toggle-floating open-codes the pin move move-window owns"
+detail = "move-window with no arguments now makes the same move-to-context call (source showing, destination current) with the focus restore."
+disposition = "fix-now"
+response = "toggle-floating's pin branch calls move-window (no arguments), then tiles and focuses."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "toggle-floating's pin branch calls move-window (no arguments), then tiles and focuses."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

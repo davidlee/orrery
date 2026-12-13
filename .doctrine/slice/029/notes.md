@@ -256,6 +256,11 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-10 · `owned-tiers` (display.lisp, exported) is the one ownership rule; `owned-windows` reads it · RV-143 F-2 · decided
 - PHASE-10 · t/context.lisp: two tests asserting PHASE-02's interim `focus-window` refusal deleted (replaced in t/commands.lisp), one rewritten to focus in place · EX-3 lifts that refusal; the refusal stays for a window only the pinned context holds and no shown cell shows · decided
 - PHASE-10 · RV-143 F-1 (a stale base occurrence is skipped by the toggle) and F-6 (command-level active-leaf test coincides with the first tile in every reachable state) tolerated · see RV-143 responses · decided
+- PHASE-11 · the implicit source is `showing-context` for a named window and `focused-context` for the selection, for every caller, not only with a pin focused · design.md:718 states the rule generally; RV-144 F-1 answered aligned · decided
+- PHASE-11 · `with-pin-focus` gives the keyboard back to a pin a command took it from, only when the keyboard was on the pin before (never in the base: DEC-083) · checkpoint 2 F-10; design keeps a pin's keyboard on attach ("it stays pinned") · decided
+- PHASE-11 · `pin`/`unpin` written to the user's config (append only, 40 lines), each wrapped in `call-in-wm` like the file's other commands; `unpin` reports by `warn`, the channel `refuse` and today's "now in no context" use · EX-3; DEC-223 · decided
+- PHASE-11 · RV-144 F-3, F-4, F-5 tolerated · see RV-144 responses · decided
+- PHASE-11 · VH-1 left open for the user; the CLI allowed `completed` with it open · run ruling · decided
 
 ## Phase notes
 
@@ -782,3 +787,67 @@ window in place by `user-focus` (so `raise-or-run` does too).
 - pi: red `implement` ~$0.12, green ~$0.10, oracle + review ~$0.2, repair
   ~$0.01. The review run hit its request ceiling without answering; a
   4-request continuation got the findings.
+
+### PHASE-11 (source `7d75149f`)
+
+`showing-context` / `focused-context` (src/commands/commands.lisp) are the
+implicit sources: `move-window`'s source and `detach-window`'s context default
+to them (current context when NIL), and `move-items`' run moves from the
+focused cell's context. `with-pin-focus` (a macro) wraps attach, move and
+detach: when the keyboard was on a pin and the command took it away while the
+pin is still shown, `take-focus` gives it back (checkpoint 2 F-10).
+`toggle-floating` with the keyboard on a pin: `move-window`, then
+`toggle-floating-in-context` if the window floats in the current cell, then
+`take-focus`. `move-items-to-context` now stores the destination and the
+arrivals before forgetting the source (RV-135 F-3). Given-argument cases needed
+no code (PHASE-02's `find-context` by identity and `check-tiles-drawn`).
+
+- Gate 14351/14351, lint 0; integration 1104/1104. Oracle (pi judgement):
+  EN-1, EX-1, EX-2, EX-4, VT-1, VA-1 pass; the previous-direction family
+  variants are untested (one family body). `verify-vt`: VT-1 passes.
+- Negative controls (restored byte-identical, `cmp`): the base guard of the
+  focus restore removed fails `attach-window-with-an-explicit-window-attaches-it-to-the-current-context-and-focuses-it`;
+  the restore removed fails the pin `attach-window` and the base-holds
+  `move-window` tests (re-run after the macro rewrite); the F-3 order reverted
+  fails `a-move-between-contexts-keeps-a-pending-switch-previewing-a-moved-window`.
+- RV-144 (pi judgement review, 9 findings: 1 major, 4 minor, 4 nit): F-1
+  aligned (design.md:718), 5 fixed, 3 tolerated; done.
+- pi: red ~$0.16 (hit 60 requests, continued), green ~$0.12, oracle + review
+  ~$0.2 (review hit 40 requests unanswered, continued with 4).
+
+**The config change (EX-3).** `~/.config/orrery/commands.lisp`: appended one
+section at the end (lines 241-280; nothing above it changed): a `;;;;` comment
+block, `pin` and `unpin`. Diff kept at `.doctrine/state/slice/029/config-commands.diff`.
+- `pin`: the focused window's showing context is the source; a float moves
+  straight to `pinned-context`; a tile is floated first by
+  `toggle-floating-in-context` and left alone when no box can be made.
+- `unpin`: `move-to-context` from the pinned context to the current one;
+  `warn`s "unpin: moved window N into the current context." or "unpin: the
+  current context already held window N; only unpinned it."; answers the
+  outcome.
+- Gaps (names the facade `orrery` does not export): `move-to-context`,
+  `toggle-floating-in-context`, `cell-context`, `current-seat`, `window-id`
+  (orrery.wm's, inherited unqualified because the file is `in-package
+  :orrery`), and `focused-window`, `float-focused-p` (orrery.commands
+  internals, reached as `orrery.commands::`).
+- Load check: a fresh SBCL with `CL_SOURCE_REGISTRY` naming the workspace
+  (`orrery from: …/.worktrees/sl-029/`), `orrery/tests` loaded, then the config's
+  `commands.lisp` (not init.lisp: it connects to Wayland). Loaded with no
+  warning from the config. Smoke on `pinned-base-wm` (script
+  `.doctrine/state/slice/029/config-smoke.lisp`): pin a tile → :MOVED, pinned,
+  gone from the base tree; pin a float → :MOVED; unpin → :MOVED, floats in the
+  base; unpin a pin the base also holds → :DETACHED, with the matching report.
+
+**VH-1, the user's check (open).** In a session running this workspace's
+orrery:
+1. Load the config (`(load "~/.config/orrery/init.lisp")` from SLY, or restart
+   the session); bind or call `pin`/`unpin` (they are unbound), e.g.
+   `orrery-ctl pin` or from SLY `(orrery::pin)`.
+2. Focus a tile, `pin`: it floats over the base, and the keyboard stays in the
+   base. Focus a float, `pin`: the same.
+3. Switch context (`next-context`): both pins stay drawn over the new context.
+4. Focus each pin (`toggle-pinned-focus`, or click), `unpin`: it lands floating
+   in the current context.
+5. Read `unpin`'s report (the warning in the log / `recent-errors`): "moved
+   window N into the current context", or, for a pin the current context
+   already held, "already held window N; only unpinned it".
