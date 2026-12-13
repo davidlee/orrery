@@ -139,3 +139,18 @@ passthrough modes stay out.
   mode.
 - A query (`orrery --json keymap NAME`) would serve this JSON to any client
   (IMP-083).
+
+### Mode docs in the header (2026-12-13)
+
+At the user's request, the config gives the four modes one-line docs with
+`(setf (documentation 'MODE 'variable) …)`, since `defkeymap` takes no
+docstring. `key-help-json` sends them as `doc`, and the panel shows the doc in
+its header row, after the exit rule. The keys column is now 300 px, so that
+shape-mode's four-key groups fit. Checked: all four docs in the JSON (SBCL,
+`jq`), and shape-mode's header in a screenshot.
+
+The user looked at selection-mode (Super+/): its rule keys are lambdas, so the
+panel shows `λ` with no summary. SBCL keeps no source form or useful name for
+them (`function-lambda-expression` gives NIL). The user chose to leave it;
+IMP-019 (targets that carry arguments) is the real fix, and this is its third
+trigger.
