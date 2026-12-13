@@ -127,6 +127,11 @@ window changes tiers, and chrome under fullscreen against a real river.
   $0.11). `judgement` review RV-137 (7 findings; F-1 major: the suggested
   selection cell hides a committed run's outline) and two `read` oracles (the
   first hit the ceiling unanswered). Phase total about $0.6.
+- 2026-12-13 · PHASE-06 · Quotient `implement`: red tests (60-request ceiling,
+  continued; $0.22), green ($0.06; claimed the `write-float-box`
+  change without making it: fixed by the orchestrator). `judgement` review
+  (RV-138, 8 findings; $0.06) and `read` oracle ($0.015) in parallel. Phase
+  total about $0.35.
 
 ## Implementation run
 
@@ -223,6 +228,9 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-04 · `raise-operations (tiers chrome window cell)`: CHROME is each tier's desired items, parallel to TIERS, so a tier's stack raises only its own chrome; only the tier `tier-focus` names gets the focused raise. pi's fallback raising a keyboard-less cell's most recent tile was removed and P2 corrected · design: "a tier is given the focus only when it holds the focused window" · decided
 - PHASE-04 · RV-137 F-2 (outlines from below a fullscreen tier are raised above it; inherited from the one-cell rule) → reconcile note, with IMP-128 · deferred
 - PHASE-04 · RV-137 F-4 tolerated: `raise-follows-the-desired-chrome-order` (t/chrome-applier.lisp) now builds a plan holding B, hidden; a planless focus is no longer expressible since `tier-focus` needs membership · decided
+- PHASE-06 · swap liveness unchanged (no ownership filter): checkpoint 2 F-5 is a non-issue · the drag's plan is a fresh whole-cell plan and the stored plan is unfiltered (`replan`'s `:owned` filters zooms only), so `same-tiles-p` holds with a covered tile; T9 stays as a guard (RV-138 F-5) · decided
+- PHASE-06 · `strip-focus-window` picks the first owned window under the strip in TREE order (`item-windows`) · EX-5 says "the first window under the strip"; history order was the alternative · decided
+- PHASE-06 · RV-138 F-2, F-5..F-7 tolerated; `write-float-box` reading its cell's inputs is unobservable (area and style are WM-wide), EX-4 met by inspection · see RV-138 responses · decided
 
 ## Phase notes
 
@@ -593,3 +601,41 @@ t/fixtures/plans.lisp, tied to `tier-chrome` by a test.
   run-outlives-pin-focus test.
 - RV-137 done: F-1, F-3, F-5..F-7 fixed; F-2 deferred (reconcile, IMP-128);
   F-4 tolerated.
+
+### PHASE-06 (source `09026476`)
+
+The pointer across tiers. `drag-start-site` (src/wm/drag.lisp) walks
+`(reverse (wm-tiers wm))`: NIL unless `wm-rendered-cells` equals `shown-cells`
+and no shown cell's stored plan is `plan-fullscreen-p`; each tier looked
+through must be current (`cell-plan-current-p`, new); a hit answers the tier's
+cell and composed plan unless that cell's stored plan has a zoom. `plan-hit-rects`
+(plan.lisp) is `hit-tile`'s frame-plus-ring geometry, extracted. `tiers-above
+(tiers cell layer)` (display.lisp). `drag-target (drag &optional above)`: none
+in an above tier's hit rect, else hit-tests the drag plan less the windows the
+above tiers hold; `swap-outlines`/`desired-chrome :above` (from `tier-chrome`'s
+`(rest tail)`) and `drag-finish` (`tiers-above` of `wm-tiers`) share it. A base
+float's own tier is above the tiles tier, so it is no target by the same rule.
+`drag-live-in-p` needs the drag's cell shown and reads its inputs;
+`write-float-box` reads `(plan-inputs wm cell)`. `strip-focus-window (window
+subject owned)` (tree.lisp) is the one strip resolver for PHASE-07: WINDOW when
+owned, else the first owned window under SUBJECT in tree order, else WINDOW
+(the pin). `press-strip` accepts any shown cell and focuses through it.
+
+- Gate 14045/14045, lint 0; integration 1104/1104 (before the RV-138 fixes,
+  which change `write-float-box`'s inputs, unobservable, and docstrings).
+- Oracle (pi `read`): EX-1, EX-3, EX-5..EX-7, VT-1, VT-3, VA-1 met; EX-4 and
+  VT-2 gaps fixed (RV-138 F-1, F-8); EX-2's "cell's stored plan, not the hit
+  tier's" is held by the existing `a-drawn-float-over-a-maximised-tile-cannot-be-dragged`
+  (negative control below). verify-vt: VT-1..VT-3 PASS.
+- Negative controls, each restored byte-identical (sha1 checked): the per-tier
+  currency check removed fails the every-tier test and
+  `a-press-before-the-stored-plan-is-current-starts-nothing`; `press-strip`
+  without the resolver fails the covered-strip test; `drag-target` without hit
+  rects fails T1, T10 and `a-swap-drag-started-on-a-tile-and-released-over-a-float-swaps-nothing`;
+  without `plan-without` fails T2 and T10; `press-strip`'s shown-cells guard
+  removed fails `a-press-drawn-from-another-cell-focuses-nothing`; the zoom asked
+  of the tier plan fails `a-drawn-float-over-a-maximised-tile-cannot-be-dragged`.
+- Tests: t/drag.lisp (4), t/drag-session.lisp (14); fixtures in
+  t/fixtures/drags.lisp; strip helpers moved from t/seat.lisp to
+  t/fixtures/chrome.lisp and t/fixtures/requests.lisp.
+- RV-138 done: F-1, F-3, F-8 fixed; F-4 aligned; F-2, F-5..F-7 tolerated.

@@ -1,0 +1,208 @@
+id    = 138
+slug  = "phase-06-the-pointer-across-tiers"
+title = "PHASE-06 the pointer across tiers"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of phase-06.diff against plan.toml PHASE-06 and design 357-431, 533-562; pi read oracle; orchestrator negative controls (currency check, strip resolver, hit rects, plan-without, press-strip shown-cells guard, zoom of the cell plan)"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-06"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "write-float-box still reads the presented cell's inputs"
+detail = "src/wm/wm.lisp:526 calls (plan-inputs wm) without CELL; EX-4 and spec item 6 name the change. Unobservable today (only area and style are read, both WM-wide)."
+disposition = "fix-now"
+response = "write-float-box now reads (plan-inputs wm cell); docstring says so (the green worker claimed this edit but had not made it)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "write-float-box now reads (plan-inputs wm cell); docstring says so (the green worker claimed this edit but had not made it)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "T12 write-float-box test cannot see which cell's inputs are read"
+detail = "t/drag-session.lisp write-float-box-writes-a-pin-through-the-cell-it-is-given passes with either (plan-inputs wm) or (plan-inputs wm cell)."
+disposition = "tolerated"
+response = "Which cell's inputs write-float-box reads is not observable: it reads area and style only, both WM-wide. EX-4 met by inspection; the test stays as a guard that the write reaches the pin and not the base."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Which cell's inputs write-float-box reads is not observable: it reads area and style only, both WM-wide. EX-4 met by inspection; the test stays as a guard that the write reaches the pin and not the base."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "start-drag docstring names the current rendered plan"
+detail = "src/wm/drag.lisp start-drag: 'over a window of the current rendered plan' no longer describes the site."
+disposition = "fix-now"
+response = "Docstring now says the pointer is over a window a tier of the display draws, as drag-start-site finds it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring now says the pointer is over a window a tier of the display draws, as drag-start-site finds it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "press-strip's shown-cells guard has no test"
+detail = "t/drag-session.lisp a-press-from-a-shown-cell-that-is-not-presented... never calls press-strip; the member shown-cells check is untested."
+disposition = "aligned"
+response = "Negative control: replacing the guard in press-strip with T fails the existing t/seat.lisp a-press-drawn-from-another-cell-focuses-nothing; the positive side is the covered-strip test (presented cell). No strip can exist in the pinned cell (no tiles tier)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "Negative control: replacing the guard in press-strip with T fails the existing t/seat.lisp a-press-drawn-from-another-cell-focuses-nothing; the positive side is the covered-strip test (presented cell). No strip can exist in the pinned cell (no tiles tier)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "T9 cannot fail for the reason checkpoint 2 F-5 gave"
+detail = "The drag's plan is a fresh whole-cell plan and cell-plan is unfiltered, so both liveness variants pass; close the spec's conditional in the notes."
+disposition = "tolerated"
+response = "Kept as a regression guard; phase notes record F-5 as a non-issue and the spec's conditional closed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Kept as a regression guard; phase notes record F-5 as a non-issue and the spec's conditional closed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "tier-chrome's (rest tail) duplicates tiers-above"
+detail = "src/wm/wm.lisp tier-chrome passes :above (rest tail) while drag-finish uses tiers-above; two spellings of the same set."
+disposition = "tolerated"
+response = "(rest tail) is the tail of the same composed tiers list tier-chrome iterates, so it cannot drift from tiers-above over wm-tiers; calling tiers-above per tier would re-walk the list for nothing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "(rest tail) is the tail of the same composed tiers list tier-chrome iterates, so it cannot drift from tiers-above over wm-tiers; calling tiers-above per tier would re-walk the list for nothing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "ABOVE-NIL drag-target test is near-tautological"
+detail = "t/drag.lisp drag-target-with-no-higher-tier-answers-what-it-answers-alone: (plan-without plan nil) is plan; it cannot fail."
+disposition = "tolerated"
+response = "Documents that ABOVE NIL keeps the one-argument rule; the discriminating checks are T1, T2 and the existing float/drop tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Documents that ABOVE NIL keeps the one-argument rule; the discriminating checks are T1, T2 and the existing float/drop tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "VT-2 keywords absent from t/drag-session.lisp"
+detail = "oracle: grep drag-start-site / pinned-context in t/drag-session.lisp finds nothing (only uppercase in a comment)."
+disposition = "fix-now"
+response = "Comment in the every-tier test now names drag-start-site and pinned-context in lowercase."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Comment in the every-tier test now names drag-start-site and pinned-context in lowercase."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
