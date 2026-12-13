@@ -769,22 +769,25 @@ by id, across moves towards SIDES, each of which changes the tree."
    '(share-h () a (tabbed () b c))
    '(1) 'b '(:bottom :top)))
 
-(test a-selection-that-no-longer-applies-stays-void-through-a-move
+(test a-move-through-a-void-selection-moves-the-window-and-selects-it
+  ;; a void selection resolves to the focus (DEC-083): the move takes the
+  ;; window, and the kept selection stands for the window in the moved tree,
+  ;; not for the container it was once made on
   (with-deep-tree (tree)
     (let* ((history (mru-raise nil 'w))
            (selection (selection-of (second (lineage tree 'w)) tree 'w history))
            (edited (marked-around tree 'y)))
       (is (not (orrery.model::selection-applies-p selection edited 'w history))
           "fixture: the selection no longer applies")
-      (is (eq 'w (selected-item selection edited 'w history))
-          "fixture: it resolves to the window")
       (multiple-value-bind (moved kept)
-          (edit-keeping-selection edited selection 'w history #'tree-move :right)
+          (move-selection selection edited 'w history :right)
         (is (equal '(y w)
                    (mapcar #'child-item
                            (container-children (second (lineage moved 'w)))))
             "the window moved, not the container it was selected in")
-        (is (null (outlined-container kept moved 'w history)))
+        (is (orrery.model::selection-applies-p kept moved 'w history)
+            "a selection is kept, made against the moved tree")
+        (is (= 0 (selection-level kept moved 'w history)))
         (is (eq 'w (selected-item kept moved 'w history)))))))
 
 ;;; The sibling step
