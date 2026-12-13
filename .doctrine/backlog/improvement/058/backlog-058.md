@@ -116,3 +116,27 @@ alone when this item replaces window, level, tree and history by an id). The
 overlays now go first: this item runs after SL-029 and SL-030 (`after IMP-114`)
 and before IMP-093, where its argument still applies, because IMP-093 gives a
 cell several trees. RFC-003 §3 holds the order.
+
+## The selection's cell, settled with SL-029 (2026-12-13, user; path)
+
+DEC-248 left "a container subject's cell" to this item. SL-029 answers it
+first. Under the lifetime rule kept here (a selection ends on any focus change),
+a selection's cell is always the cell that has the seat's keyboard. So the
+selection resolves against `focused-cell`, read from `keyboard-focus`
+(SL-029 design § Commands), and this item need not store a cell.
+
+Passed to SL-029's orchestrator for PHASE-04 (2026-12-13):
+
+- Suggestion: the selection outline's cell ("the cell they belong to", in the
+  design's `wm-desired-chrome` row) is `focused-cell`.
+- Constraint: any alternative is acceptable only if it does not depend on the
+  tree the selection stores, since this item removes that tree.
+- If the phase chooses another way, its hand-back says so. Check that
+  hand-back before designing this item.
+
+Consequence for this item: its change stays inside `src/model/selection.lisp`
+and the sites that construct a selection. It touches none of SL-029's code.
+
+Unverified, worth a test here: a container id resolved in the wrong cell
+misses, rather than finding another container. That holds if ids are unique
+across cells, which DEC-085's single WM minter implies.
