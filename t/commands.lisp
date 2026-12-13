@@ -2917,3 +2917,267 @@ context's otherwise."
           "focus-right did not pass over the group whose windows are all covered")
       (is (eq base (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
           "the keyboard left the base for the pin"))))
+
+;;; Moving a pinned window (SL-029 PHASE-11, DEC-266): with a pin focused, the
+;;; commands that move a window take as their source the context that shows it,
+;;; the pinned one, so moving it out unpins it and the commands that change the
+;;; base's cell give the keyboard back to the pin (F-10). The WM is PIN-NEXT-WM's:
+;;; the base tiles a and c, the context "n" next after it tiles d, and the pin P
+;;; floats in the pinned cell with the keyboard.
+
+(test move-to-next-context-unpins-the-pin-into-the-next-context
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm))
+         (base (presented-cell wm))
+         (home (current-context wm))
+         (n (find-context wm "n"))
+         (seat (wm-seat wm)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (is (null (command-warnings wm #'move-to-next-context)))
+    (is (equal (list n) (window-contexts wm pin)) "the pin did not leave for n alone")
+    (is (floating-in-p n pin) "the pin did not arrive floating in n")
+    (is (eq home (current-context wm)) "the user followed the window")
+    (is (eq base (nth-value 1 (keyboard-focus seat wm)))
+        "the keyboard is not in the base")))
+
+(test carry-to-next-context-unpins-the-pin-and-the-user-follows-it
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm))
+         (n (find-context wm "n"))
+         (seat (wm-seat wm)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (is (null (command-warnings wm #'carry-to-next-context)))
+    (is (equal (list n) (window-contexts wm pin)) "the pin did not leave for n alone")
+    (is (floating-in-p n pin) "the pin did not arrive floating in n")
+    (is (eq n (current-context wm)) "the user did not follow the window")
+    (is (eq pin (primary-focus wm)) "the keyboard is not on the window that moved")
+    (is (eq (context-cell n) (nth-value 1 (keyboard-focus seat wm)))
+        "the keyboard is not in the context the window arrived in")))
+
+(test attach-to-next-context-adds-the-pinned-window-to-the-next-context-and-leaves-it-pinned
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm))
+         (pinned (pinned-cell wm))
+         (n (find-context wm "n"))
+         (seat (wm-seat wm)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (is (null (command-warnings wm #'attach-to-next-context)))
+    (is-true (tree-child (cell-tree (context-cell n)) pin)
+             "n does not tile the pin as well")
+    (is (pinned-p wm pin) "the pin was unpinned")
+    (is (eq pin (primary-focus wm)) "the keyboard left the window attached")
+    (is (eq pinned (nth-value 1 (keyboard-focus seat wm)))
+        "the keyboard is not in the pinned cell")))
+
+(test attach-window-with-a-pin-focused-adds-a-covered-tile-and-keeps-the-keyboard-on-the-pin
+  ;; F-10: the base's arrival sets the focus in the base cell, where the pin's
+  ;; own occurrence of the window is covered; the keyboard stays on the pin
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm))
+         (base (presented-cell wm))
+         (pinned (pinned-cell wm))
+         (seat (wm-seat wm)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (is (null (command-warnings wm #'attach-window)))
+    (is-true (tree-child (cell-tree base) pin) "the base does not tile the pin as well")
+    (is (null (member pin (orrery.wm:owned-windows wm base)))
+        "the base shows the pin's tile rather than its pin")
+    (is (pinned-p wm pin) "the pin was unpinned")
+    (is (eq pin (primary-focus wm)) "the keyboard left the pin")
+    (is (eq pinned (nth-value 1 (keyboard-focus seat wm)))
+        "the keyboard is in the base, not in the cell that shows the window")))
+
+(test move-window-with-a-pin-focused-unpins-it-into-the-current-context
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm))
+         (base (presented-cell wm))
+         (home (current-context wm))
+         (seat (wm-seat wm)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (multiple-value-bind (warnings outcome)
+        (warnings-from (lambda () (run-command wm #'move-window)))
+      (is (null warnings) "move-window on a pin warned: ~S" warnings)
+      (is (eq :moved outcome) "move-window did not move the pin: ~S" outcome))
+    (is (equal (list home) (window-contexts wm pin)) "the pin did not leave for the current context")
+    (is (floating-in-p home pin) "the pin does not float in the current context")
+    (is (eq pin (primary-focus wm)) "the unpinned window lost the keyboard")
+    (is (eq base (nth-value 1 (keyboard-focus seat wm)))
+        "the keyboard is not in the base")))
+
+(test move-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-alone
+  (let* ((wm (pin-next-wm :form '(share-h () a p c)))
+         (pin (pinned-window wm))
+         (base (presented-cell wm))
+         (tree (cell-tree base))
+         (floats (floating-input base)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (multiple-value-bind (warnings outcome)
+        (warnings-from (lambda () (run-command wm #'move-window)))
+      (is (null warnings) "move-window on a pin warned: ~S" warnings)
+      (is (eq :detached outcome)
+          "move-window did not answer :detached when the base already held the pin: ~S"
+          outcome))
+    (is (not (pinned-p wm pin)) "the pin was not unpinned")
+    (is (eq tree (cell-tree base)) "the move edited the base's tree")
+    (is (equalp floats (floating-input base)) "the move edited the base's floats")
+    (is-true (tree-child (cell-tree base) pin) "the base's tile of the pin went")
+    (is (eq pin (primary-focus wm)) "the unpinned window lost the keyboard")
+    (is (eq base (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
+        "the keyboard is not in the base, which shows the window")))
+
+(test detach-window-with-a-pin-focused-unpins-it-and-warns-that-no-context-holds-it
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (let ((warnings (command-warnings wm #'detach-window)))
+      (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+      (when warnings
+        (is (search "now in no context" (first warnings))
+            "detach-window's warning is not today's: ~S" warnings)))
+    (is (not (pinned-p wm pin)) "the pin was not unpinned")
+    (is (null (window-contexts wm pin)) "the window is still in a context")))
+
+(test detach-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-silently
+  (let* ((wm (pin-next-wm :form '(share-h () a p c)))
+         (pin (pinned-window wm))
+         (base (presented-cell wm))
+         (tree (cell-tree base)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (let ((warnings (command-warnings wm #'detach-window)))
+      (is (null warnings) "detach-window warned while the base held the window: ~S" warnings))
+    (is (not (pinned-p wm pin)) "the pin was not unpinned")
+    (is (eq tree (cell-tree base)) "detach-window edited the base's tree")
+    (is-true (tree-child (cell-tree base) pin) "the base lost the tile it held")))
+
+;;; TOGGLE-FLOATING on a pin (DEC-266): move the pin into the current context,
+;;; tile it if it floats there, then focus it, whether the base held it as a
+;;; tile, as a float, or not at all, and even when the base remembers another
+;;; window first.
+
+(test toggle-floating-on-a-pin-unpins-it-tiles-it-in-the-current-context-and-focuses-it
+  (dolist (state '(:tiled :floating :absent))
+    (let* ((wm (pin-toggle-wm state))
+           (pin (pinned-window wm))
+           (base (presented-cell wm))
+           (home (current-context wm))
+           (seat (wm-seat wm)))
+      (is (eq pin (primary-focus wm)) "~A: fixture: the pin has not the keyboard" state)
+      (is (eq (window-in wm 'a) (seat-focus seat base wm))
+          "~A: fixture: the base does not remember another window first" state)
+      (let ((warnings (command-warnings wm #'toggle-floating)))
+        (is (null warnings) "~A: toggle-floating on a pin warned: ~S" state warnings))
+      (is-true (tree-child (cell-tree base) pin)
+               "~A: toggle-floating did not leave the window a tile in the current context"
+               state)
+      (is (not (pinned-p wm pin)) "~A: toggle-floating left the window pinned" state)
+      (is (equal (list home) (window-contexts wm pin))
+          "~A: the window is not in the current context alone" state)
+      (is (eq pin (primary-focus wm))
+          "~A: toggle-floating did not focus the window it tiled" state)
+      (is (eq base (nth-value 1 (keyboard-focus seat wm)))
+          "~A: the keyboard is not in the base, which shows the window" state))))
+
+(test pressing-toggle-floating-again-floats-the-unpinned-window-in-the-base-and-does-not-pin-it
+  (dolist (state '(:tiled :floating :absent))
+    (let* ((wm (pin-toggle-wm state))
+           (pin (pinned-window wm))
+           (home (current-context wm)))
+      (is (eq pin (primary-focus wm)) "~A: fixture: the pin has not the keyboard" state)
+      (run-command wm #'toggle-floating)
+      (is (not (pinned-p wm pin))
+          "~A: fixture: the first press left the window pinned" state)
+      (run-command wm #'toggle-floating)
+      (is (floating-in-p home pin)
+          "~A: the second press did not float the window in the base" state)
+      (is (not (pinned-p wm pin)) "~A: the second press pinned the window again" state)
+      (is (eq pin (primary-focus wm)) "~A: the second press lost the focus" state))))
+
+(test toggle-floating-on-a-pin-whose-move-is-refused-changes-nothing-else
+  ;; MOVE-TO-CONTEXT refuses a window that is not attachable, and river's close
+  ;; is the only way a command reaches that state: the stale window stands for
+  ;; it, as in the reaped-window tests
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm))
+         (base (presented-cell wm))
+         (tree (cell-tree base))
+         (floats (floating-input base)))
+    (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
+    (setf (window-closed-p pin) t)
+    (let ((warnings (command-warnings wm #'toggle-floating)))
+      (is (= 1 (length warnings)) "expected the move's refusal, got ~S" warnings)
+      (is (search "not an adopted, open window" (first warnings))
+          "expected the move's refusal, got ~S" warnings))
+    (is (eq tree (cell-tree base)) "the base's tree changed")
+    (is (equalp floats (floating-input base)) "the base's floats changed")
+    (is-true (floating-in-p (pinned-context wm) pin)
+             "the refused move took the window out of the pinned cell")
+    (is (eq pin (primary-focus wm)) "the refused move took the keyboard off the window")))
+
+;;; Given arguments, the commands act on the contexts they name, the pinned one
+;;; by identity (EX-1). A float moved in is pinned; a tile is refused, as a
+;;; context outside the sequence refuses tiles; a window moved out is unpinned.
+
+(test move-window-given-a-float-and-the-pinned-context-pins-it
+  (let* ((wm (pin-next-wm :floating (list (list 'f *float-box*))))
+         (f (window-in wm 'f))
+         (pinned (pinned-context wm)))
+    (is (floating-in-p (current-context wm) f) "fixture: f does not float in the base")
+    (is (null (command-warnings wm #'move-window f pinned)))
+    (is (equal (list pinned) (window-contexts wm f)) "f did not leave the base for the pinned context")
+    (is (floating-in-p pinned f) "f does not float in the pinned context")))
+
+(test move-window-given-a-tile-and-the-pinned-context-is-refused-and-changes-nothing
+  (let* ((wm (pin-next-wm))
+         (a (window-in wm 'a)))
+    (is-refused-unchanged wm "draws no tiles" #'move-window a (pinned-context wm))))
+
+(test move-window-given-the-pinned-context-as-its-source-unpins-the-window
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm))
+         (home (current-context wm)))
+    (is (pinned-p wm pin) "fixture: the window is not pinned")
+    (is (null (command-warnings wm #'move-window pin home (pinned-context wm))))
+    (is (equal (list home) (window-contexts wm pin)) "the window is still in the pinned context")
+    (is (floating-in-p home pin) "the window does not float in the base")))
+
+(test attach-window-given-a-tile-and-the-pinned-context-is-refused-and-changes-nothing
+  (let* ((wm (pin-next-wm))
+         (a (window-in wm 'a)))
+    (is-refused-unchanged wm "draws no tiles" #'attach-window a (pinned-context wm))))
+
+(test detach-window-given-the-pin-and-the-pinned-context-unpins-it
+  (let* ((wm (pin-next-wm))
+         (pin (pinned-window wm)))
+    (is (pinned-p wm pin) "fixture: the window is not pinned")
+    (let ((warnings (command-warnings wm #'detach-window pin (pinned-context wm))))
+      (is (= 1 (length warnings)) "expected one warning, got ~S" warnings)
+      (when warnings
+        (is (search "now in no context" (first warnings))
+            "detach-window's warning is not today's: ~S" warnings)))
+    (is (not (pinned-p wm pin)) "the window is still pinned")
+    (is (null (window-contexts wm pin)) "the window is still in a context")))
+
+;;; From the base the move commands act on the current context as they did
+;;; (EX-1): the source MOVE-ITEMS takes is the focused cell's context, which is
+;;; the current one when the keyboard is in the base.
+
+(test a-run-of-base-tiles-still-moves-by-move-to-next-context
+  (let* ((wm (pin-next-wm :base-focus 'a :pinned-focus nil))
+         (home (current-context wm))
+         (n (find-context wm "n"))
+         (seat (wm-seat wm))
+         (a (window-in wm 'a))
+         (c (window-in wm 'c)))
+    (is (eq 'a (focused-name wm)) "fixture: the base tile a has not the keyboard")
+    (run-command-as wm seat #'start-span)
+    (run-command-as wm seat #'span-forward)
+    (is (equal (list a c) (selected-windows (seat-selection seat) (cell-tree (presented-cell wm))
+                                           (seat-focus seat (presented-cell wm))
+                                           (seat-stored-history seat)))
+        "fixture: the run is not a and c")
+    (is (null (command-warnings wm #'move-to-next-context)))
+    (is (equal (list n) (window-contexts wm a)) "a did not leave for the next context")
+    (is (equal (list n) (window-contexts wm c)) "c did not leave for the next context")
+    (is (equal '(share-h () d a c) (cell-proxy-form (context-cell n)))
+        "the run did not arrive as one run in the next context")
+    (is (eq home (current-context wm)) "the user followed the run")))

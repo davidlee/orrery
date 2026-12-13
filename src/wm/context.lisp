@@ -572,8 +572,10 @@ The arrivals enter DESTINATION's tree together, in their order, through
 TREE-INSERT-RUN, so their marks survive, each at weight 1; a window DESTINATION
 already holds stays where it is. SEAT is the commanding seat, or NIL; only its
 focus history gains the arrivals, and every seat loses its occurrences of the
-moved windows in SOURCE. Moving to SOURCE itself, an item SOURCE does not hold
-below its root, and a window that is not attachable all change nothing and
+moved windows in SOURCE. The destination's tree is stored, and the arrivals
+remembered, before SOURCE's occurrences go, so a pending switch previewing one
+of the moved windows keeps it. Moving to SOURCE itself, an item SOURCE does not
+hold below its root, and a window that is not attachable all change nothing and
 return NIL, the last with a refusal."
   (check-context-member wm destination)
   (check-context-member wm source)
@@ -616,13 +618,13 @@ return NIL, the last with a refusal."
                       (lambda (tree)
                         (tree-insert-run tree children position))))
                    (cell-tree destination-cell))))
-        (forget-cell-windows wm source-cell windows)
         (expect-departure source-cell windows)
         (store-edited-trees destination-cell destination-tree
                             source-cell departing)
         (when seat
           (dolist (window ordered)
             (remember-window seat destination-cell window)))
+        (forget-cell-windows wm source-cell windows)
         (tidy-contexts wm)
         arriving))))
 

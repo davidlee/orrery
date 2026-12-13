@@ -222,29 +222,79 @@ PINNED-CELL."
   "The one window WM's pinned context holds, tiled or floating."
   (first (cell-windows (pinned-cell wm))))
 
+(defun pinned-p (wm window)
+  "True when WM's pinned context holds WINDOW, floating or tiled."
+  (and (cell-holds-window-p (pinned-cell wm) window) t))
+
+(defun floating-in-p (context window)
+  "True when WINDOW floats in CONTEXT's cell, rather than tiling there or absent."
+  (and (floating-entry (cell-floating (context-cell context)) window) t))
+
 (defun pinned-base-wm (&key (form '(share-h () a b c))
                             (pins (list (list 'p *float-box*)))
+                            floating contexts
                             base-focus
                             (pinned-focus (mapcar #'first pins))
                             (area '(0 0 1000 600)))
-  "A WM over AREA whose presented cell holds the tree literal FORM, whose one
-seat focused there on BASE-FOCUS, the first window of FORM's order by default,
-and whose pinned context floats PINS, each (NAME BOX): a window FORM also names
-stands in both cells, so its pin covers its tile. The seat then focuses
-PINNED-FOCUS, names, by default every pin, the last of which has the keyboard;
-NIL leaves the keyboard where BASE-FOCUS put it. Return the WM."
+  "A WM over AREA whose presented cell holds the tree literal FORM and floats
+FLOATING, whose one seat focused there on BASE-FOCUS, the first window of FORM's
+order by default, and whose pinned context floats PINS, each (NAME BOX): a
+window FORM also names stands in both cells, so its pin covers its tile. The
+seat then focuses PINNED-FOCUS, names, by default every pin, the last of which
+has the keyboard; NIL leaves the keyboard where BASE-FOCUS put it. FLOATING and
+CONTEXTS, the contexts after the current one, are name literals too: FLOATING
+entries are (NAME BOX [MARKS]) as PINS are (NAME BOX), and each of CONTEXTS is a
+plist of :TREE, a tree literal, :FLOATING as FLOATING, :FOCUS names, the most
+recent last, and :NAME. Return the WM."
   (let* ((order (tree-windows (tree-of form)))
-         (names (remove-duplicates (append order (mapcar #'first pins)
-                                           pinned-focus)
+         (names (remove-duplicates (append order (mapcar #'first floating)
+                                           (mapcar #'first pins) pinned-focus
+                                           (loop for spec in contexts
+                                                 append (append (when (getf spec :tree)
+                                                                  (tree-windows
+                                                                   (tree-of (getf spec :tree))))
+                                                                (mapcar #'first
+                                                                        (getf spec :floating)))))
                                    :from-end t))
          (windows (apply #'windows-by-name names))
          (wm (make-pinned-wm
               :tree (sublis windows form)
+              :floating (sublis windows floating)
               :focus (list (cdr (assoc (or base-focus (first order)) windows)))
               :pinned (sublis windows pins)
               :pinned-focus (sublis windows pinned-focus)
+              :contexts (loop for spec in contexts
+                              collect (list :tree (sublis windows (getf spec :tree))
+                                            :floating (sublis windows (getf spec :floating))
+                                            :focus (windows-named (getf spec :focus) windows)
+                                            :name (getf spec :name)))
               :area area)))
     (apply #'register-windows wm (mapcar #'cdr windows))))
+
+(defun pin-next-wm (&key (form '(share-h () a c))
+                         floating
+                         (pins (list (list 'p *float-box*)))
+                         (next-form '(share-h () d))
+                         (next-name "n")
+                         base-focus
+                         (pinned-focus (mapcar #'first pins))
+                         (area '(0 0 1000 600)))
+  "A PINNED-BASE-WM of FORM, FLOATING and PINS whose sequence holds, after the
+current context, one more, named NEXT-NAME, which tiles NEXT-FORM: the context
+the move commands step to. The keyboard is on PINNED-FOCUS, every pin by
+default, so the commands act on the pin."
+  (pinned-base-wm :form form :floating floating :pins pins :base-focus base-focus
+                  :pinned-focus pinned-focus :area area
+                  :contexts (list (list :tree next-form :name next-name))))
+
+(defun pin-toggle-wm (state)
+  "A PIN-NEXT-WM in STATE: :TILED, the base tiles the pin; :FLOATING, the base
+floats it and tiles no tile of it; :ABSENT, the base does not hold it. Either
+way the base remembers a, not the pin, before the pin takes the keyboard."
+  (ecase state
+    (:tiled (pin-next-wm :form '(share-h () a p c)))
+    (:floating (pin-next-wm :floating (list (list 'p *float-box*))))
+    (:absent (pin-next-wm))))
 
 ;;; A window a higher tier holds is passed over: the base never takes the
 ;;; keyboard to it, for that would hand it to the pin (EX-3).

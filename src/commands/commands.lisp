@@ -35,6 +35,31 @@ seat: where the focus and the selection are (KEYBOARD-FOCUS)."
   (or (nth-value 1 (keyboard-focus (current-seat)))
       (presented-cell)))
 
+(defun showing-context (window)
+  "The context whose cell shows WINDOW, or NIL when no shown cell holds it: the
+source a command that moves WINDOW takes (SHOWING-CELL, CELL-CONTEXT)."
+  (cell-context *wm* (showing-cell window)))
+
+(defun focused-context ()
+  "The context of the cell the keyboard is in, where the focus and the selection
+are (FOCUSED-CELL, CELL-CONTEXT)."
+  (cell-context *wm* (focused-cell)))
+
+(defun keyboard-on-pin-p ()
+  "True when the current seat's keyboard is in the pinned cell."
+  (eq (focused-cell) (context-cell (pinned-context *wm*))))
+
+(defmacro with-pin-focus (&body body)
+  "Run BODY and answer what it answers. When the keyboard was on a pin before,
+and BODY took it away while the pin is still shown, give it back to the pin.
+Never in the base: re-taking focus there would replace the stored history and
+void a selected run (DEC-083)."
+  (let ((pin (gensym "PIN")))
+    `(let ((,pin (and (keyboard-on-pin-p) (focused-window))))
+       (multiple-value-prog1 (progn ,@body)
+         (when (and ,pin (not (eq ,pin (focused-window))) (showing-cell ,pin))
+           (take-focus (current-seat) ,pin))))))
+
 (defun float-focused-p (&optional (cell (showing-cell (focused-window))))
   "True when the current seat's focus, effective while a switch previews, has an
 entry in the floating list of CELL, by default the cell that shows the focus.
@@ -310,9 +335,19 @@ tile or its box."
   (toggle-zoom :maximized))
 
 (defcommand toggle-floating ()
-  "Float every window selected, or tile it again."
-  (toggle-floating-in-context *wm* (current-seat) (selected-run-windows)
-                              (current-context)))
+  "Float every window selected, or tile it again. A pin's press moves it into the
+current context, tiles it there and focuses it (DEC-266); a refused move changes
+nothing else."
+  (if (keyboard-on-pin-p)
+      (let ((seat (current-seat))
+            (window (focused-window))
+            (current (current-context)))
+        (when (move-window)
+          (when (floating-entry (cell-floating (context-cell current)) window)
+            (toggle-floating-in-context *wm* seat (list window) current))
+          (take-focus seat window)))
+      (toggle-floating-in-context *wm* (current-seat) (selected-run-windows)
+                                  (current-context))))
 
 (defun change-selection (function &rest arguments)
   "Store in the current seat the selection FUNCTION returns from what
@@ -835,28 +870,41 @@ closed."
 (defcommand attach-window (&optional (window window (focused-window))
                                      (context context (current-context)))
   "Put WINDOW in the context CONTEXT as well: by default the focused window and
-the current context. Without a focused window it does nothing, silently."
+the current context. Without a focused window it does nothing, silently. A pin
+keeps the keyboard when it is still shown."
   (when window
     (with-contexts ((target context))
-      (attach-to-context *wm* (current-seat) (list window) target))))
+      (with-pin-focus
+        (attach-to-context *wm* (current-seat) (list window) target)))))
 
 (defcommand detach-window (&optional (window window nil)
-                                     (context context (current-context)))
+                                     (context context
+                                              (or (if window
+                                                      (showing-context window)
+                                                      (focused-context))
+                                                  (current-context))))
   "Remove WINDOW from the context CONTEXT: by default every window selected, from
-the current context."
+the context that shows it, or the one the keyboard is in for a selection, else
+from the current context. A pin keeps the keyboard when it is still shown."
   (when-let ((windows (if window (list window) (selected-run-windows))))
     (with-contexts ((target context))
-      (detach-from-context *wm* windows target))))
+      (with-pin-focus
+        (detach-from-context *wm* windows target)))))
 
 (defcommand move-window (&optional (window window (focused-window))
                                    (destination context (current-context))
-                                   (source context (current-context)))
+                                   (source context
+                                            (or (showing-context window)
+                                                (current-context))))
   "Move WINDOW from the context SOURCE to the context DESTINATION: by default
-the focused window, moved within the current context. Answers what
-MOVE-TO-CONTEXT did."
+the focused window, out of the context that shows it, into the current one; a
+window no shown cell holds falls back to the current context, which then refuses
+it. Answers what MOVE-TO-CONTEXT did, and a pin keeps the keyboard when it is
+still shown."
   (when window
     (with-contexts ((to destination) (from source))
-      (move-to-context *wm* (current-seat) window to from))))
+      (with-pin-focus
+        (move-to-context *wm* (current-seat) window to from)))))
 
 (defcommand focus-window ((window window))
   "Focus WINDOW where a shown cell shows it, the pinned cell as readily as the
@@ -934,14 +982,14 @@ are items, none of them the cell's root, and a context."
   (and (null (rest items)) (not (container-p (first items)))))
 
 (defun move-items (items context)
-  "Move ITEMS, siblings, from the current context to CONTEXT: one window, which
-may float, by MOVE-WINDOW; a container or a run by MOVE-ITEMS-TO-CONTEXT.
-Either way, the windows that arrived."
+  "Move ITEMS, siblings, from the context whose cell the keyboard is in to
+CONTEXT: one window, which may float, by MOVE-WINDOW; a container or a run by
+MOVE-ITEMS-TO-CONTEXT. Either way, the windows that arrived."
   (if (one-window-p items)
       (when (eq :moved (move-window (first items) context))
         (list (first items)))
       (move-items-to-context *wm* (current-seat) items context
-                             (current-context))))
+                             (focused-context))))
 
 (defun carry-items (items context)
   "Move ITEMS to CONTEXT from the cell that holds the focus, follow them there
@@ -968,7 +1016,8 @@ seat."
                                   (move-to-next-context :next))
     "Move the selection to the ~A context; the user stays.
 
-It is the run, else the outlined container, else the focused window."
+It is the run, else the outlined container, else the focused window. A pin
+unpins when it moves out."
   (run-to-adjacent direction #'move-items))
 
 (define-command-family (direction (carry-to-previous-context :previous)
@@ -982,7 +1031,8 @@ It is the run, else the outlined container, else the focused window."
                                   (attach-to-next-context :next))
     "Attach every window selected to the ~A context as well."
   (when-let ((windows (selected-run-windows)))
-    (to-adjacent direction #'attach-to-context *wm* (current-seat) windows)))
+    (with-pin-focus
+      (to-adjacent direction #'attach-to-context *wm* (current-seat) windows))))
 
 (define-command-family (direction (swap-context-previous :previous)
                                   (swap-context-next :next))

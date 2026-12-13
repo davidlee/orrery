@@ -2777,3 +2777,54 @@ order: a window as its proxy, a container built of its windows' proxies."
           (runs #'focus-window k)
           (finishes (warnings-from (lambda () (raise-or-run-spawns wm "kitty"))))
           (runs #'detach-window k pinned))))))
+
+;;; RV-135 F-3 (SL-029 PHASE-11): MOVE-ITEMS-TO-CONTEXT stores the destination's
+;;; tree, and remembers the arrivals there, before it forgets the source's
+;;; occurrences, so a pending switch keeps a candidate that is one of the moved
+;;; windows: the window is shown in the destination when the switch drops an
+;;; occurrence only if no shown cell holds its window. The state is built with
+;;; the primitive and START-SWITCHING, since a switch over a context the display
+;;; does not show is one no command starts (SWITCH-WINDOW offers only what a
+;;; shown cell holds, and switching context ends a pending switch).
+
+(test a-move-between-contexts-keeps-a-pending-switch-previewing-a-moved-window
+  (destructuring-bind (a w1 w2 b) (adopted-windows :a :w1 :w2 :b)
+    (let* ((wm (register-also
+                (make-pinned-wm
+                 :tree (list 'share-h nil a (list 'share-v nil w1 w2))
+                 :focus (list w1 w2)
+                 :contexts (list (list :tree (list 'share-h nil b) :name "b"))
+                 :pinned nil
+                 :area '(0 0 100 100))
+                a w1 w2 b))
+           (seat (current-seat wm))
+           (source (current-context wm))
+           (source-cell (presented-cell wm))
+           (destination (find-context wm "b"))
+           (container (child-item (second (container-children (cell-tree source-cell))))))
+      (is (eq w2 (seat-focus seat source-cell wm))
+          "fixture: the seat did not focus w2 last in the source")
+      (run-command wm #'switch-context "b")
+      (is (eq destination (current-context wm))
+          "fixture: the destination is not current")
+      (start-switching seat source-cell)
+      (is (equal (list w2 w1) (mapcar #'occurrence-window (switch-offered-occurrences seat)))
+          "fixture: the switch does not offer the source's two windows")
+      (is (eq w1 (candidate-window seat)) "fixture: the candidate is not the older w1")
+      (is (null (showing-cell w1 wm))
+          "fixture: a shown cell holds the candidate before the move")
+      (is (equal (list w1 w2)
+                 (run-command wm #'move-items-to-context wm seat (list container)
+                              destination source))
+          "fixture: the move did not carry both windows")
+      (is (equal '(share-h () :b (share-v () :w1 :w2))
+                 (cell-proxy-form (context-cell destination)))
+          "fixture: the container did not arrive whole in the destination")
+      (is-true (seat-switch seat) "the move dropped the pending switch")
+      (is (eq w1 (candidate-window seat))
+          "the switch's candidate is no longer the moved window")
+      (is (eq (context-cell destination) (showing-cell w1 wm))
+          "the candidate does not resolve in the destination that shows it")
+      (is (member w1 (switch-offerings seat))
+          "the switch dropped the moved window: ~S"
+          (mapcar #'window-proxy (switch-offerings seat))))))
