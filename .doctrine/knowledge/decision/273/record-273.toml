@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 273
+slug = "only-a-maximised-tiles-zoom-persists-while-another-window-has-the-keyboard-a-floats-zoom-and"
+title = "Only a maximised tile's zoom persists while another window has the keyboard; a float's zoom and fullscreen follow the cell's active occurrence"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-13"
+updated = "2026-12-13"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-126 F-2: DEC-272 kept each layer's zoom while the other layer had the keyboard; a maximised float kept above a focused tile hides the window the keyboard is in."
+choice = "A maximised tile's zoom persists while a float has the keyboard; a float's zoom and fullscreen follow the cell's active occurrence, as today."
+alternatives = ["both layers' zooms persist symmetrically (DEC-272 as first written), acknowledging an occluded keyboard under a maximised float"]
+rationale = "Floats are drawn above tiles, so a maximised tile under a focused float covers nothing the keyboard is on; a maximised float above a focused tile, or a fullscreen window beneath a focused float, would. A zoom persists only where it covers no window the keyboard can move to."
+consequences = ["a plan carries at most two zooms: a persisting maximised tile's and its active occurrence's", "focusing a tile beneath a maximised float ends the float's zoom until it is focused again, as today", "a never-focused float maximises only when it is the active occurrence by fallback, as today", "RV-126 F-5 and F-9 fall away"]
+decided_by = "user"
+decided_on = "2026-12-13"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 272
+slug = "each-layer-of-a-cell-takes-its-own-zoom-subject-fullscreen-stays-cell-wide-and-follows-the-cells"
+title = "Each layer of a cell takes its own zoom subject; fullscreen stays cell-wide and follows the cell's most recent window"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-13"
+updated = "2026-12-13"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RV-124 F-4: under DEC-271 a cell's zoom still followed its most recent window, so a click on a float drawn above a maximised tile ended the tile's zoom."
+choice = "Each layer takes its own zoom subject and shows its maximised zoom; fullscreen stays cell-wide and is shown only for the cell's most recent window."
+alternatives = ["keep one subject per cell, the most recent window, so focusing a float above a maximised tile drops the tile's zoom", "fullscreen per layer too, so a fullscreen tile stays fullscreen under a focused float"]
+rationale = "DEC-271 draws floats above a maximised tile so they can be used; one subject per cell undid the maximisation the moment one was. River draws a fullscreen window over everything, so a fullscreen tile under a focused float would put the keyboard in a window the user cannot see."
+consequences = ["a plan carries at most one zoom per layer, and a tier's plan its layer's", "show-zoom resolves a subject per layer", "focusing a float above a maximised tile leaves the tile maximised", "a fullscreen tile behind a focused float shows its maximised zoom or none"]
+decided_by = "user"
+decided_on = "2026-12-13"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-029"

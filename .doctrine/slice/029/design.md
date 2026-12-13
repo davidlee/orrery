@@ -78,7 +78,8 @@ refusal changed nothing.
 | `STD-001` to `STD-003` | tests supply their own config, state behaviour, and share fixtures |
 
 The decisions made for this slice are `DEC-252`, `DEC-253`, `DEC-255` and
-`DEC-256` to `DEC-268`; `DEC-270` amends `DEC-267` and `DEC-271` refines `DEC-259`.
+`DEC-256` to `DEC-268`; `DEC-270` amends `DEC-267`, `DEC-271` refines `DEC-259`,
+`DEC-272` refines `DEC-271`, and `DEC-273` refines `DEC-272`.
 Each section cites the ones it carries out.
 
 <!-- doctrine:section sec-02 -->
@@ -180,7 +181,7 @@ in one place.
 ## The display
 
 This section carries out `DEC-256` as `DEC-267` and `DEC-270` amend it, `DEC-257`,
-`DEC-259` as `DEC-271` refines it, and `DEC-260`.
+`DEC-259` as `DEC-271`, `DEC-272` and `DEC-273` refine it, and `DEC-260`.
 
 ### From one plan to a stack of tiers
 
@@ -199,8 +200,9 @@ value in a new file, `src/model/display.lisp`:
 
 (defun layer-plan (plan layer)
   "PLAN restricted to LAYER: the tiled layer keeps the tiles, the containers and
-the bars; the floating layer keeps the floats. PLAN's zoom is kept only when its
-window is in LAYER, so a tier shows a zoom only when it holds the zoom's subject.")
+the bars; the floating layer keeps the floats. PLAN carries at most one zoom per
+layer, and only LAYER's is kept, so a tier shows a zoom only when it holds the
+zoom's subject.")
 
 (defun compose-display (tiers)
   "TIERS, bottom to top, each plan less the windows a higher tier holds.")
@@ -225,7 +227,7 @@ zoomed alone, as today, and stores its own plan. Composition then splits each
 plan into its tiers and reads them, and everything to its right reads the
 composition.
 
-The display is **not stored**. `wm-display` composes it from the cells' stored
+The display is **not stored**. `wm-tiers` composes it from the cells' stored
 plans whenever it is read. Closing a window or moving it empties its cell's
 stored plan, which is what stops a pass that fails half-way from drawing a
 window river has destroyed. A stored display would need that protection again.
@@ -278,7 +280,8 @@ result could not be read as a plan:
 
 - `plan-placement` finds a window's *first* entry, which in a joined plan would
   be the covered one.
-- A plan names one tree, one focus history, one floating list and one zoom.
+- A plan names one tree, one focus history, one floating list and one zoom per
+  layer.
   Bars, active children and layers are looked up through them, so a joined plan
   could answer for one cell only. A tier's plan is its cell's plan with entries
   taken away, so it still names its cell's tree, history and zoom.
@@ -287,8 +290,21 @@ result could not be read as a plan:
 
 ### Zoom
 
-A cell's zoom is resolved before composition, from its own plan, and hides the
-other windows of its subject's tier only (`DEC-271`):
+A cell's zoom is resolved before composition, from its own plan (`DEC-271`,
+`DEC-272`, `DEC-273`). It starts, as today, from the cell's **active
+occurrence**: the most recent window of the history with an entry in the plan,
+else the tree's active leaf, else the topmost float. The active occurrence shows
+the zoom it resolves to, by its marks, else by its client's requests, and hides
+the other windows of its layer, or the whole cell when that zoom is fullscreen.
+
+One more zoom persists. While the active occurrence is a float that is not
+fullscreen, the tiles keep theirs: the most recent tile of the history with an
+entry, else the tree's active leaf, shows the maximised zoom it resolves to. Its
+fullscreen is not shown, since river would draw it over the float that has the
+keyboard. No other zoom persists: a maximised float, and a fullscreen window,
+show their zoom only while they are the active occurrence. A plan therefore
+carries at most two zooms, a maximised tile's and its active occurrence's when
+that is a float. The maximised title is the tile's alone: floats draw no bar.
 
 | the cell shows | hidden in that cell | still drawn |
 |---|---|---|
@@ -296,20 +312,34 @@ other windows of its subject's tier only (`DEC-271`):
 | a maximised float | the other floats | its tiles; every higher tier |
 | a fullscreen window | every other window of the cell, as today | every higher tier, which river covers |
 
-So `show-zoom` hides by layer. Today it hides every other entry of the plan,
-every container entry, and every bar but the maximised title. After this slice a
-maximised tile does the same to the tiled layer and leaves the floats' entries
-alone; a maximised float hides the other floats and keeps every tile entry,
-container entry and bar as the rule plan had them. Fullscreen hides the whole
-cell as today. A maximised base tile leaves the base's own floats and the pin
-drawn above it. A maximised pin covers everything beneath it by its size.
+Only the tiles' zoom persists because floats are drawn above tiles. A maximised
+tile under a focused float covers nothing the keyboard is on. A maximised float
+kept above a focused tile, or a fullscreen window kept beneath a focused float,
+would put the keyboard in a window the user cannot see. That holds within a
+cell; across cells a pin behind a fullscreen base window keeps the keyboard
+(`DEC-259`), which is `IMP-128`'s to improve.
+
+So `show-zoom` hides by layer. Today it takes one subject, the active
+occurrence, and hides every other entry of the plan, every container entry, and
+every bar but the maximised title. After this slice a maximised tile does the
+same to the tiled layer and leaves the floats' entries alone; a maximised float
+hides the other floats and keeps every tile entry, container entry and bar as the
+rule plan had them. Focusing a float above a maximised tile leaves the tile
+maximised. Focusing a tile beneath a maximised float ends the float's zoom until
+it is focused again, as today. A maximised float above a maximised tile covers it
+by its size. A maximised base tile leaves the base's own floats and the pin drawn
+above it. A maximised pin covers everything beneath it by its size.
+
+A plan's zooms are held per layer and read by window, through `plan-zoom-of`. A
+reader that asks whether a cell shows any zoom asks the cell's stored plan: a
+tier's plan keeps its own layer's zoom only, so it never stands in for its cell.
 
 A tier shows a zoom only for a window it owns. Suppose a window is pinned, still
 held by the current context, and maximised there. Zooming the base for it would
 hide every other tile while the window itself is drawn by the pinned tier, so the
 workspace would be blank behind a small pin. `show-zoom` is therefore told which
-windows its cell's tiers own, and answers the ordinary layout when its subject is
-not one of them: a window a higher tier owns, or one no tier of its cell holds,
+windows its cell's tiers own, and shows no zoom for a subject that is not one
+of them, the active occurrence or the tiles' subject: a window a higher tier owns, or one no tier of its cell holds,
 such as a tile that reached the pinned cell by a fault. The mark stays on the
 base occurrence, and applies again once the window is unpinned.
 
@@ -393,7 +423,8 @@ composition draws it. The outline that shows the target and the drop itself shar
 
 No drag starts in a cell that shows a zoom, and none while any shown cell shows
 a fullscreen window: `drag-start-site` answers NIL. That is today's rule
-(`QUE-009`) applied per cell, and it keeps a drag off zoomed geometry: a drag's
+(`QUE-009`) applied per cell, asked of the cell's stored plan rather than the
+hit tier's, and it keeps a drag off zoomed geometry: a drag's
 plan is a fresh evaluation, never zoomed. So a float above a maximised tile is
 drawn but cannot be dragged, and a pin above a maximised base window can.
 Dragging inside a zoomed cell is `IMP-128`'s.
@@ -416,8 +447,15 @@ Pure, over hand-built plans:
   own title, and leaves the floats; a maximised float hides the other floats and
   leaves every tile, container and bar; a fullscreen window hides the rest of its
   cell
-- a zoom whose subject no tier of its cell holds, or a higher tier owns, shows the
-  ordinary layout
+- with a float focused above a maximised tile, the tile stays maximised; with a
+  tile focused beneath a maximised float, the float shows no zoom
+- a fullscreen tile shows fullscreen only while it is the active occurrence; with a
+  float focused above it, it shows the maximised zoom it resolves to, by mark or by
+  its client's request, and its ordinary place when it resolves to none
+- a cell that remembers no window shows its active leaf's zoom, fullscreen
+  included, when its tiers own it
+- a zoom whose subject no tier of its cell holds, or a higher tier owns, shows no
+  zoom, and the cell's other zoom stands
 - a cell's two tiers emit no chrome key twice, and only the tiles tier draws the
   selection and swap outlines
 
@@ -500,7 +538,9 @@ cell. `seat-focus-history`, which answers the windows a seat has focused in a
 cell, leaves covered windows out, and with them any window the cell holds but no
 tier of the cell draws, such as a tile that reached the pinned cell by a fault.
 Neither can then become a cell's focus, its fallback after a departure, or the
-subject of its zoom.
+subject of its zoom by the history; a zoom's fallback subject, the active leaf
+or the topmost float, is held to the same rule by ownership (see *The
+display*).
 
 That one change reaches both readers that must agree. The focus in a cell is the
 first window of this list. The layout opens each tab group and fold on the first
@@ -588,8 +628,8 @@ tiles in a tree, keeps reading one cell.
 - a focused pin keeps the keyboard across a context switch; an unfocused pin does
   not take it
 - pinning the focused window leaves the keyboard in the base
-- a tile restored into the pinned cell never becomes the pinned cell's focus, its
-  fallback, or its zoom's subject, with or without a remembered history
+- a tile restored into the pinned cell never becomes the pinned cell's focus or
+  its fallback, and shows no zoom, with or without a remembered history
 - a pin taking the keyboard while a span is being selected leaves that mode: the
   root keymap is active, and the next key does what it does there
 - closing a focused pin focuses the next pin the seat remembers, then the base
@@ -647,14 +687,16 @@ while a float has the focus, so none of them can write the pinned cell's tree.
 | command | behaviour |
 |---|---|
 | `switch-window`, `focus-last` | range over the windows of the base and the pinned tier (see *Focus*) |
-| `focus-other-layer` | goes round the display's tiers bottom to top, the tiles, the own floats, the pins, and back to the tiles, skipping a tier that draws no window and a covered window; picks the tier's most recent window, else its first |
-| `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the first; nothing when there is nothing to go to |
+| `focus-other-layer` | goes round the display's tiers bottom to top, the tiles, the own floats, the pins, and back to the tiles, skipping a tier that draws no window and a covered window; picks the tier's most recent window, else the one its layout shows |
+| `toggle-pinned-focus`, new | from a pin, to the base's focus; from the base, to the most recent pin, else the topmost; nothing when there is nothing to go to |
 | `focus-left` and its family, `focus-next`, `focus-previous` | stay in the focused window's layer, as today, and pass over a covered window |
 | `focus-window`, `raise-or-run` | focus a shown window where it is; otherwise enter the context of the sequence that holds it, as today; refused when only the pinned context does |
 
-A tier's first window is the first in its layer's order, as today: the tree's
-order for tiles, and the cell's floating list for the own floats and for the
-pins. Both commands reach a pin the seat does not remember, as `DEC-264` asks;
+With no window of a tier remembered, the commands take the one its layout shows,
+the window its zoom would take: the tree's active leaf for the tiles, the topmost
+float for the own floats and for the pins. Today `other-layer-window` takes the
+first in the layer's order, the oldest float; that changes, so the keyboard never
+goes to a window hidden under a maximised one. Both commands reach a pin the seat does not remember, as `DEC-264` asks;
 only the switcher and `focus-last` keep to its history.
 
 Passing over covered windows matters for the commands that step: `focus-next`,
@@ -663,8 +705,13 @@ would put the keyboard on its pin, and the next press would step among the pins.
 `group` passes over them too, since it looks for a neighbour in the same way.
 
 The new command ships unbound. The choice of tier in `focus-other-layer` is a
-pure function in `src/model/`, over the tiers' windows, the history and the
-focused window; it replaces `other-layer-window`.
+pure function in `src/model/`, over the display's tiers, each with its plan and
+its windows, the history and the focused window; it replaces
+`other-layer-window`. The active leaf is read from the tiles tier's plan. A
+command runs before the next pass, so that plan may have no entry for the tree,
+as after a window closes or moves, or an evaluation fails; the choice then takes
+the first tile in the tree's order. The topmost float is the last of the
+floating list that is not covered, and needs no plan.
 
 ### Moving a pinned window
 
@@ -715,12 +762,18 @@ They need `pinned-context`, `move-to-context`, `toggle-floating-in-context` and
 
 ### Key tests
 
-- each command in the first table, run with a pin focused, acts on the pin or does
-  nothing, and leaves the base alone
+- each command in the first two rows of the first table, run with a pin focused,
+  acts on the pin or does nothing, and leaves the base alone; each in its third
+  row acts on the current context's layout
 - `focus-other-layer` goes round the three tiers and back to the tiles, and skips an
   empty one
 - with two pins and neither remembered, `focus-other-layer` and
-  `toggle-pinned-focus` each go to the first in the floating list
+  `toggle-pinned-focus` each go to the topmost; with the top one maximised it
+  stays maximised
+- with only floats remembered in the base, `focus-other-layer` into the tiles goes
+  to the active leaf, and a maximised active leaf stays maximised
+- `focus-other-layer` run straight after a tile closes, before the next pass, goes
+  to the first tile in the tree's order
 - `toggle-pinned-focus` goes to a pin never focused, and comes back
 - with a run of base tiles selected and then a pin focused, `close-window` closes
   the pin alone, and `span-forward`, `group-span` and `set-rule` change neither
@@ -822,7 +875,7 @@ With a WM:
 ### How this is tested
 
 Most of the behaviour is a decision, and is tested as a pure function: composition,
-the raise order, the choice of group, and the repair of a saved file. Focus and
+the raise order, the choice of tier, and the repair of a saved file. Focus and
 commands need a WM but no compositor, and use the existing test WM. Each section
 above lists its own tests.
 
@@ -857,10 +910,10 @@ one there, so the second evaluation lays out a handful of floats.
 | path | change |
 |---|---|
 | `src/model/display.lisp`, new | the tier, a plan split by layer, composition, the display's render operations |
-| `src/model/plan.lisp` | a plan less some windows; `show-zoom` hides its subject's layer only, and shows no zoom for a subject its cell's tiers do not own |
+| `src/model/plan.lisp` | a plan less some windows; a plan's zooms held per layer; `show-zoom` keeps a maximised tile's zoom under a focused float, hides each subject's layer only, and shows no zoom for a subject its cell's tiers do not own |
 | `src/wm/cell.lisp` | `replan` passes `show-zoom` the windows the cell's tiers own; a drag's fresh plan stays unzoomed |
 | `src/model/chrome.lisp` | `raise-operations` over the display: each tier's stack, then the outlines once; the outlines drawn by the tiles tier only; shadows by each tier's own zoom |
-| `src/model/tree.lisp` | `other-layer-window` replaced by the choice among groups |
+| `src/model/tree.lisp` | `other-layer-window` replaced by the choice among tiers |
 | `src/model/switch.lisp` | the candidate raised is the one its caller resolves |
 | `src/model/restart-state.lisp` | the role, format 3, the repair |
 | `src/wm/context.lisp` | roles, overlays, the two checks, `shown-cells`, a cell's tiers, `showing-cell`, refusing a tile |
@@ -883,7 +936,7 @@ note in `src/packages.lisp` that lists such changes gains a line.
 | `DEC-115` | "a click focuses its window in the current cell" becomes "in the cell that shows it" |
 | `DEC-252` | `DEC-265` narrows which operations accept an overlay |
 | `DEC-256` | `DEC-267` amends it, and `DEC-270` amends `DEC-267` |
-| `DEC-259` | `DEC-271` refines it |
+| `DEC-259` | `DEC-271` refines it; `DEC-272` and `DEC-273` refine `DEC-271`; its consequence that a plan's zoom is one pair no longer holds |
 | `DEC-182` | its note that `show-zoom` hides floats under a fullscreen tile now holds for fullscreen only |
 | `IMP-128` | its maximised half is done (`DEC-271`); the fullscreen half stays |
 | `PRD-001` | pinned windows join its list of how a window stays reachable |

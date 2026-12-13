@@ -1,0 +1,450 @@
+id    = 126
+slug  = "design-review-of-sl-029"
+title = "design review of SL-029"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Reviewed the four sections revised for DEC-272 at design revision 125 against the accepted decisions and current source. Replayed the intended focus-preserving maximisation, checked the fullscreen decision and fallback cases, and verified the wm-tiers rename and command test scope. Four findings await response."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Adversarial pass over the DEC-272 and DEC-273 amendments to SL-029 design: sec-03 Zoom and its consumers, sec-04 covered windows, sec-05 tier fallbacks, sec-07 Code and Governance. Checked against plan.lisp, chrome.lisp, drag.lisp, cell.lisp and wm.lisp. F-1 to F-12 are all verified; none is open."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Fullscreen fallback can lose client-requested maximisation"
+detail = "The fallback in design.md:318–325 and its test at 445–447 only preserve a maximise that is marked. DEC-157 and src/model/plan.lisp:178–193 resolve each dimension from :on/:off, otherwise the client's flag. With client maximise enabled, let a tile request maximise and fullscreen, then focus a float through the keyboard. The tile has no maximise mark because the request cleared it (src/wm/wm.lisp:477–487). A literal implementation falls back to ordinary tiling instead of the still-active maximise request. Specify fallback to the independently resolved maximise dimension, and cover both an unset mark with a live request and an explicit :off that overrides it."
+disposition = "fix-now"
+route = "review"
+response = "sec-03 § Zoom: the active occurrence and the tiles' subject show the zoom they resolve to 'by its marks, else by its client's requests'; a fullscreen tile behind a focused float shows the maximised zoom it resolves to, by mark or client request. Key test added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "sec-03 § Zoom: the active occurrence and the tiles' subject show the zoom they resolve to 'by its marks, else by its client's requests'; a fullscreen tile behind a focused float shows the maximised zoom it resolves to, by mark or client request. Key test added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Zoom now resolves 'by its marks, else by its client's requests' for both the active occurrence and the persisting tile. The key test covers the mark case and the client-request case for a fullscreen tile demoted under a focused float."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Switching to a tile can leave the keyboard behind a persistent maximised float"
+detail = "DEC-272 leaves each layer's maximisation active when the other takes focus. With a maximised float and tiled window in the same cell, use focus-other-layer (design.md:679), or choose the tile in switch-window. The tile takes the keyboard while the maximised float stays above it and fills the same padded area (design.md:307–324; src/model/plan.lisp:1190–1203). This is the invisible-keyboard scenario the fullscreen rule guards, and the generated check at 868–871 can still pass by inspecting plan visibility flags. State the intended behavior for this focus transition, including whether the tile may take the keyboard while fully occluded, and add a check that distinguishes that result from a tile revealed on focus."
+disposition = "design-wrong"
+route = "review"
+response = "User decided (DEC-273, 2026-12-13): only a maximised tile's zoom persists while a float has the keyboard; a float's zoom and fullscreen follow the active occurrence as today, so focusing a tile beneath a maximised float ends the float's zoom. Key test added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = "User decided (DEC-273, 2026-12-13): only a maximised tile's zoom persists while a float has the keyboard; a float's zoom and fullscreen follow the active occurrence as today, so focusing a tile beneath a maximised float ends the float's zoom. Key test added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "DEC-273: a float's zoom follows the active occurrence, so focusing a tile beneath a maximised float ends the float's zoom. The § Zoom rationale and the key test ('with a tile focused beneath a maximised float, the float shows no zoom') settle it."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The new shadow paragraph contradicts the existing per-tier rule"
+detail = "design.md:327–328 says shadows are cast by floats alone and lost only to the floats' zoom. At 398–401 and 890–892, the same design makes shadows tier-local and expressly preserves tiled shadows under a maximised float. src/model/chrome.lisp:620–639 emits bounded shadows for visible tiles as well as floats. State the per-tier rule once, preserving RV-123 F-15, or identify a deliberate change to tiled shadows. Cover a style with shadows enabled."
+disposition = "fix-now"
+route = "review"
+response = "The new shadow paragraph is removed; the per-tier rule in § The consumers stands unchanged (tiles cast shadows too)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "The new shadow paragraph is removed; the per-tier rule in § The consumers stands unchanged (tiles cast shadows too)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The floats-only shadow paragraph is gone from § Zoom. The per-tier rule in § The consumers stands alone."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Fullscreen's no-history subject is omitted from the revised design"
+detail = "DEC-272 says fullscreen continues to follow the cell's active occurrence as today. design.md:318–325 instead requires a most-recent history window with an entry and gives a fallback only for layer subjects. active-occurrence in src/model/plan.lisp:280–295 falls back to the tree's active leaf, then the topmost float. A restored cell with no remembered focus and a fullscreen-marked active leaf can therefore display fullscreen under the existing rule but never under a literal reading of the revision. Spell out the no-history fallback and test it with ownership still enforced."
+disposition = "fix-now"
+route = "review"
+response = "§ Zoom starts from the active occurrence exactly as today: history, else active leaf, else topmost float, fullscreen included. Key test: a cell remembering no window shows its active leaf's zoom when its tiers own it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "§ Zoom starts from the active occurrence exactly as today: history, else active leaf, else topmost float, fullscreen included. Key test: a cell remembering no window shows its active leaf's zoom when its tiers own it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "§ Zoom starts from the active occurrence, with today's fallbacks and fullscreen included. A key test covers the no-history case with ownership."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "A layer's window when none is remembered differs between the zoom (topmost float, active leaf) and focus-other-layer / toggle-pinned-focus (first)"
+detail = """
+Evidence.
+- design.md sec-03 Zoom (~l.293-298): "The tiles' [subject] is the most recent tile of the history with an entry in the plan, else the tree's active leaf. The floats' is the most recent float of the history with an entry, else the topmost float."
+- design.md sec-05 Reaching the pinned tier (~l.679-680): `focus-other-layer` "picks the tier's most recent window, else its first"; `toggle-pinned-focus` "from the base, to the most recent pin, else the first". l.684-685: "A tier's first window is the first in its layer's order, as today: the tree's order for tiles, and the cell's floating list for the own floats and for the pins."
+- Key test sec-05 (~l.750): "with two pins and neither remembered, `focus-other-layer` and `toggle-pinned-focus` each go to the first in the floating list".
+- Code: the floating list is appended to (src/model/tree.lisp:887 `floated` appends at the end) and plan windows hold "the floats bottom to top" (src/model/plan.lisp:34-35), so the first float is the bottom one; `active-occurrence` (plan.lisp:280-295) takes the topmost float, `(last (plan-windows plan))`.
+
+So with no window of a layer remembered, the two rules name different windows: the zoom names the topmost float (or the active leaf), the commands name the bottom float (or the first tile in tree order).
+
+Why it matters. DEC-272 makes the floats' fallback reachable in every cell (before, the base fell back to the active leaf whenever it had tiles). Scenario: two pins, neither remembered, the topmost one maximised (by mark or client request). The pinned cell's floats' subject is the topmost pin, so it shows maximised and hides the first pin. `toggle-pinned-focus` then focuses the first pin, which is hidden; it becomes the most recent float, so the floats' subject moves to it, and the maximised pin drops its maximisation. The user asked to go to the pins and saw the one pin on screen un-maximise while the keyboard went to a window that was not visible. The same holds in the base for `focus-other-layer` into the floats tier, and into the tiles tier when the active leaf is maximised and is not the first tile in tree order. The design states both rules but not that they disagree, and its key test pins the disagreement.
+
+Proposed repair. One rule for "a layer's window when none is remembered", read by both the zoom and the commands. Wording for sec-05: "picks the tier's most recent window, else the window its layer's zoom would take as subject: the tree's active leaf for tiles, the topmost float for the own floats and for the pins." Change `toggle-pinned-focus` to "else the topmost", and the key test to "each go to the topmost pin, the one shown". If the bottom-first order is wanted for the commands instead, change the zoom fallback to "the first float of the floating list" in sec-03 and DEC-272 together.
+"""
+disposition = "fix-now"
+route = "review"
+response = "Contest accepted. sec-05: with no window of a tier remembered, focus-other-layer and toggle-pinned-focus take the one its layout shows, the window its zoom would take: the tree's active leaf for tiles, the topmost float for own floats and pins (today's first-in-order changes). Key tests: two unremembered pins go to the topmost and a maximised top pin stays maximised; with only floats remembered, focus-other-layer into the tiles goes to the active leaf, which stays maximised."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Falls away under DEC-273: the floats have no separate fallback subject; a float zooms only as the active occurrence, today's rule."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The response says F-5 falls away under DEC-273. It falls away for the base floats only. Two cases remain under the rewritten § Zoom.
+
+1. The pinned cell. It has no tiles, so its active occurrence with no pin remembered is "else the topmost float" (design § Zoom, about l.294-296). sec-05 still says `toggle-pinned-focus` goes "from the base, to the most recent pin, else the first", and `focus-other-layer` "picks the tier's most recent window, else its first". "First" is the floating list's first, the bottom pin (about l.700-702). The key test at about l.760 still reads "with two pins and neither remembered, `focus-other-layer` and `toggle-pinned-focus` each go to the first in the floating list". Scenario: two pins, neither remembered, the topmost one maximised. It is the active occurrence, so it shows maximised and hides the bottom pin. `toggle-pinned-focus` focuses the hidden bottom pin. That pin becomes the active occurrence, and the visible pin loses its maximise.
+
+2. The tiles tier. When the base's history holds only floats, the active occurrence is a float. The persisting tiles' subject is then "else the tree's active leaf", which shows its maximise and hides the other tiles. `focus-other-layer` into the tiles picks "its first", the first tile in tree order. When that is not the active leaf, the command focuses a hidden tile and the maximised tile loses its zoom.
+
+Repair as proposed: in sec-05, the no-memory fallback of both commands becomes the window the zoom would take (the active leaf for tiles, the topmost float for floats and pins), and the key test changes to "the topmost pin". Or make the zoom's float fallback the first float. Either way, use one rule in both places.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Contest accepted. sec-05: with no window of a tier remembered, focus-other-layer and toggle-pinned-focus take the one its layout shows, the window its zoom would take: the tree's active leaf for tiles, the topmost float for own floats and pins (today's first-in-order changes). Key tests: two unremembered pins go to the topmost and a maximised top pin stays maximised; with only floats remembered, focus-other-layer into the tiles goes to the active leaf, which stays maximised."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-05: with no window remembered, the commands now take the window the layout shows: the active leaf for tiles, the topmost float for floats and pins. This matches the zoom's fallback. The key tests at about l.764-770 cover two unremembered pins, a maximised top pin, and a maximised active leaf."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The design does not say how a plan holds two zooms, nor how today's single-pair readers of plan-zoom read them"
+detail = """
+Evidence.
+- design.md sec-03 Zoom (~l.298): "A plan therefore carries at most one zoom per layer." sec-07 Code row for src/model/plan.lisp: "a zoom per layer". Nothing says how the slot holds two zooms.
+- Today the slot is one pair: plan docstring "ZOOM: (window . zoom), or nil" (src/model/plan.lisp:42-44); `plan-zoom-of` (plan.lisp:104-107) compares `(car zoom)` with one window.
+- Readers that assume one pair: `bar-shown-p` `(eq (bar-subject bar) (car (plan-zoom plan)))` (src/model/chrome.lisp:267); `bar-subject-active-p` same (chrome.lisp:748); `shadow-strips` `(null (plan-zoom plan))` (chrome.lisp:629); `drag-start-site` `(null (plan-zoom plan))` (src/wm/drag.lisp:62); `arrange` records `(plan-zoom-of plan window)` (src/wm/wm.lisp:580); `zoom-operations` (plan.lisp:134).
+- DEC-259's consequences still say "zoom-operations runs per tier plan, since plan-zoom is one pair per plan".
+
+Why it matters. After composition, each tier's plan keeps only its layer's zoom (`layer-plan`), so tier-level readers see at most one. But the cell's stored plan carries both, and it is still read whole: by `drag-start-site` (sec-03 "No drag starts in a cell that shows a zoom"), and by everything in PHASE-01, which builds zoom by layer on today's single cell before tiers exist. With a maximised tile and a maximised float in one plan, `(car (plan-zoom plan))` has no defined answer, so the maximised title may be hidden by `bar-shown-p` or lose its active state, depending on which pair an implementer puts first. `layer-plan` also needs to know each zoom's layer, which the design does not say how to read.
+
+Proposed repair. Add to sec-03 Zoom, after "at most one zoom per layer": "The plan's zoom becomes a list of (window . zoom) pairs, at most one per layer, nil when none. `plan-zoom-of` reads a window's pair; `(plan-zoom plan)` non-nil still means the plan shows some zoom. The maximised title's readers (`bar-shown-p`, `bar-subject-active-p`) read the tiles' pair; `layer-plan` keeps the pair whose window is in its layer." Amend DEC-259's consequence ("one pair per plan") by note, or list it in the sec-07 Governance table.
+"""
+disposition = "fix-now"
+route = "review"
+response = "§ Zoom: a plan carries at most two zooms (a persisting maximised tile's, and the active occurrence's when a float), held per layer and read by window through plan-zoom-of; a reader asking whether a cell shows any zoom asks the cell's stored plan."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "§ Zoom: a plan carries at most two zooms (a persisting maximised tile's, and the active occurrence's when a float), held per layer and read by window through plan-zoom-of; a reader asking whether a cell shows any zoom asks the cell's stored plan."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "§ Zoom: at most two zooms, held per layer, read by window through plan-zoom-of. 'Does the cell show any zoom' is asked of the cell's stored plan. That defines the readers that today read (car (plan-zoom plan))."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "drag-start-site's zoom check would read the hit tier's plan, which lacks the other layer's zoom"
+detail = """
+Evidence.
+- design.md sec-03 consumers table: `drag-start-site` "hit-tests the tiers top down, and takes the cell and plan of the tier it hit".
+- design.md sec-03 (~l.418-422): "No drag starts in a cell that shows a zoom ... So a float above a maximised tile is drawn but cannot be dragged".
+- Today's check reads the plan it hit-tests: src/wm/drag.lisp:59-62 `(let ((plan (cell-plan cell))) ... (null (plan-zoom plan)))`.
+
+Why it matters. After DEC-272 a cell's two zooms sit in different tiers: `layer-plan` keeps only its own layer's zoom. If the zoom test stays on "the plan of the tier it hit", a press on an ordinary float above a maximised tile hit-tests the floats tier, whose plan has no zoom, and a drag starts. That contradicts "a float above a maximised tile ... cannot be dragged", and the drag's fresh, unzoomed plan would then drop the tile's maximisation for the whole drag. The design states the outcome but the consumers row points the implementer at the wrong plan.
+
+Proposed repair. In the consumers row: "hit-tests the tiers top down, and takes the cell and plan of the tier it hit; it refuses when that cell's stored plan shows a zoom in either layer, or when any shown cell's stored plan shows a fullscreen window." Add a key test: "no drag starts on an ordinary float above a maximised tile, nor on a tile beneath a maximised float."
+"""
+disposition = "fix-now"
+route = "review"
+response = "§ The consumers: no drag in a cell showing a zoom is 'asked of the cell's stored plan rather than the hit tier's'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "§ The consumers: no drag in a cell showing a zoom is 'asked of the cell's stored plan rather than the hit tier's'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "§ The consumers: the no-drag-under-zoom rule is 'asked of the cell's stored plan rather than the hit tier's'."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Stale one-subject wording: sec-04 says the history filter keeps covered windows from the zoom subject, but per-layer fallbacks bypass it"
+detail = """
+Evidence.
+- design.md sec-04 (~l.529-532): covered windows and windows no tier draws are left out of `seat-focus-history`, so "Neither can then become a cell's focus, its fallback after a departure, or the subject of its zoom."
+- sec-04 key test (~l.620-621): "a tile restored into the pinned cell never becomes the pinned cell's focus, its fallback, or its zoom's subject, with or without a remembered history".
+- sec-03 key test (~l.448-449): "a zoom whose subject no tier of its cell holds, or a higher tier owns, shows the ordinary layout".
+- sec-03 Zoom: the per-layer fallbacks are "the tree's active leaf" and "the topmost float", neither read from the history; the ownership paragraph "answers the ordinary layout for a layer whose subject is not one of them".
+
+Why it matters. Two statements still assume one subject per cell, and one is now false. (1) With no remembered history, the pinned cell's tiles' subject is the fault tile, its tree's active leaf, and a base cell's floats' subject may be the topmost float when that float is a covered pin occurrence. The history filter does not stop either. Only the ownership rule stops it showing a zoom. So "never becomes ... its zoom's subject, with or without a remembered history" is false as written, and a test written to it would assert the wrong thing. (2) "shows the ordinary layout" reads as the whole cell; under DEC-272 only that layer does, and the other layer keeps its zoom.
+
+Proposed repair. sec-04: "Neither can then become a cell's focus, its fallback after a departure, or a layer's zoom subject through the history; a fallback subject that is covered, or held by no tier, shows no zoom, by the ownership rule of *The display*." Key test l.620: "... never becomes the pinned cell's focus or its fallback, and shows no zoom, with or without a remembered history". Key test l.448: "a layer whose subject no tier of its cell holds, or a higher tier owns, shows its ordinary layout, and the cell's other layer keeps its zoom".
+"""
+disposition = "fix-now"
+route = "review"
+response = "Contest accepted. sec-04 key test: a faulted tile in the pinned cell 'never becomes the pinned cell's focus or its fallback, and shows no zoom'. sec-03 key test: an unowned subject 'shows no zoom, and the cell's other zoom stands'. Also sec-07 Governance: DEC-259's one-pair consequence no longer holds."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "sec-04: the history filter keeps covered windows from the zoom subject 'by the history'; the fallback subjects (active leaf, topmost float) are held to the same rule by ownership."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The sec-04 prose is repaired (about l.540-543). Two key tests the finding named are unchanged:
+- sec-04 key test (about l.631-632): "a tile restored into the pinned cell never becomes the pinned cell's focus, its fallback, or its zoom's subject, with or without a remembered history". With no history, the pinned cell's active occurrence is "else the tree's active leaf" (§ Zoom), which is that faulted tile. So it does become the zoom's subject. Only ownership stops it from showing a zoom. A test written to this wording asserts something the design no longer says. Proposed: "... never becomes the pinned cell's focus or its fallback, and shows no zoom, with or without a remembered history".
+- sec-03 key test (about l.457-458): "a zoom whose subject no tier of its cell holds, or a higher tier owns, shows the ordinary layout". A cell can now carry two zooms. Suppose the persisting tiles' subject is unowned while the active occurrence is a maximised float. The tiles layer shows its ordinary layout, and the float keeps its zoom. Proposed: "a subject that no tier of its cell holds, or that a higher tier owns, shows no zoom, and the cell's other zoom stands".
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Contest accepted. sec-04 key test: a faulted tile in the pinned cell 'never becomes the pinned cell's focus or its fallback, and shows no zoom'. sec-03 key test: an unowned subject 'shows no zoom, and the cell's other zoom stands'. Also sec-07 Governance: DEC-259's one-pair consequence no longer holds."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Both key tests are reworded as proposed. sec-07 Governance now records that DEC-259's one-pair consequence no longer holds."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "Unacknowledged: a never-focused topmost base float now shows its maximise and hides the other floats"
+detail = """
+Evidence.
+- design.md sec-03 Zoom: the floats' subject is "the most recent float of the history with an entry, else the topmost float".
+- Before DEC-272, `active-occurrence` (src/model/plan.lisp:280-295) reached the topmost float only after the history and the tree's active leaf had failed, so in a base cell with any tile a float was a zoom subject only once it had been focused.
+
+Why it matters. In the base, a float that was never focused (opened without the focus, or with every other float in the history gone) can now show maximised, from a mark or a client's maximise request, and hide every other own float. Under the old rule it showed its ordinary box until focused. The design lists the user-visible consequences of DEC-272 (a float above a maximised tile, two maximised windows together) but not this one, and no key test covers it. It also bears on the separate finding about `focus-other-layer`'s "else its first".
+
+Proposed repair. Either acknowledge it in sec-03 Zoom: "So a float the seat never focused shows its maximise when it is the topmost float and no float is remembered, and hides the cell's other floats." Add a key test for it. Or, if that is not wanted, restrict the floats' fallback to the pinned cell, where it is today's rule, and give the base floats none.
+"""
+disposition = "fix-now"
+route = "review"
+response = "Falls away under DEC-273: a never-focused float maximises only when it is the active occurrence by fallback, as today."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Falls away under DEC-273: a never-focused float maximises only when it is the active occurrence by fallback, as today."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Under DEC-273 a float zooms only as the active occurrence. In the base, the topmost-float fallback is reached only with no history and no active leaf, as today."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "'A maximised tile and a maximised float show together': the float covers the tile and its title"
+detail = """
+Evidence. design.md sec-03 Zoom: "A maximised tile and a maximised float can show together." The key test (~l.444) says the same. Both are placed in the padded maximised area: `zoom-placement` (src/model/plan.lisp:1190-1203) uses PADDED-RECT for any :maximized subject, and only the tile gets a title bar ("floats draw no bar"). Floats are stacked above the tiles' bars.
+
+Why it matters. "Show together" suggests both are visible. In fact the maximised float covers the maximised tile and its title, and the title is still drawn and kept active beneath (chrome.lisp:745-748). The user sees one window. This is a small gap, but a reader of the design or of the key test may expect a visible combined state.
+
+Proposed repair. "A maximised tile and a maximised float can show together: the float, above, covers the tile and its title by its size."
+"""
+disposition = "fix-now"
+route = "review"
+response = "§ Zoom: 'A maximised float above a maximised tile covers it by its size.'"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "§ Zoom: 'A maximised float above a maximised tile covers it by its size.'"
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "§ Zoom: 'A maximised float above a maximised tile covers it by its size.'"
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "The fullscreen rationale (no keyboard in an unseen window) does not hold across cells; say so"
+detail = """
+Evidence. design.md sec-03 Zoom: fullscreen follows the cell's most recent window because "a fullscreen tile kept beneath a focused float would put the keyboard in a window the user cannot see." sec-04 (~l.542): "a pin behind a fullscreen window keeps the keyboard (`DEC-259`)." sec-01 places a pin staying above fullscreen in `IMP-128`.
+
+Why it matters. Fullscreen is cell-wide, so focusing a pin, which is in another cell, leaves a base window fullscreen. River then draws it over the pin, and the keyboard is in a window the user cannot see: the case the rationale says the rule avoids. The two behaviours are both decided (DEC-272 within a cell, DEC-259 across cells), but the Zoom paragraph presents the rationale as if it were general. A reader will expect focusing a pin to drop the fullscreen.
+
+Proposed repair. Add after the rationale sentence: "This holds within a cell only. A pin focused above a fullscreen base window does not end it, and keeps the keyboard behind it (`DEC-259`); that is `IMP-128`'s."
+"""
+disposition = "fix-now"
+route = "review"
+response = "§ Zoom: the rationale 'holds within a cell; across cells a pin behind a fullscreen base window keeps the keyboard (DEC-259), which is IMP-128's to improve.'"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "§ Zoom: the rationale 'holds within a cell; across cells a pin behind a fullscreen base window keeps the keyboard (DEC-259), which is IMP-128's to improve.'"
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "§ Zoom rationale now says it 'holds within a cell' and cites DEC-259 and IMP-128 for the cross-cell case."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "focus-other-layer's new active-leaf fallback needs plan inputs the pure choice is not given, and is undefined when the stored plan is empty"
+detail = """
+Evidence.
+- sec-05 (about l.695-697): "With no window of a tier remembered, the commands take the one its layout shows, the window its zoom would take: the tree's active leaf for the tiles, the topmost float for the own floats and for the pins."
+- sec-05 (about l.707-709): "The choice of tier in `focus-other-layer` is a pure function in `src/model/`, over the tiers' windows, the history and the focused window".
+- `active-leaf` (src/model/plan.lisp:270-278) follows the active children of the plan's container entries, and answers nil "when CONTAINER has no entry in PLAN".
+- design sec-03: "Closing a window or moving it empties its cell's stored plan". `expect-departure` (src/wm/cell.lisp) sets the stored plan to `(make-plan)`. Commands run before the next `arrange`, against the stored plans (sec-03 § The consumers, `showing-cell`).
+
+Why it matters. Two gaps came in with the F-5 repair.
+(1) The listed inputs of the pure choice (the tiers' windows, the history, the focus) no longer contain what it needs. The active leaf needs the plan's container entries, or the tree plus history. The topmost float needs the floating order, and must not be a covered one.
+(2) The stored plan can be empty when a command reads it: after a departure in the same manage sequence, or after a failed evaluation. The active leaf is then nil. Today's `other-layer-window` reads tree order and has no such gap. The design does not say what the commands do then.
+
+Proposed repair. sec-05: "The choice of tier is a pure function over the tiers (each with its plan), the history and the focused window. Its fallback is the active leaf of the tier's plan, or the topmost float of the tier that is not covered. When the plan has no entry for the tree (emptied or failed), it is the first tile in tree order." Add a key test: focus-other-layer into the tiles, run straight after a tile closes, focuses a tile.
+"""
+disposition = "fix-now"
+route = "review"
+response = "sec-05: the tier choice takes the display's tiers each with its plan and windows; the active leaf is read from the tiles tier's plan, and when that plan has no entry for the tree (a window closed or moved, or evaluation failed, before the next pass) the choice takes the first tile in tree order; the topmost float is the last uncovered float of the floating list and needs no plan. Key test: focus-other-layer straight after a tile closes goes to the first tile in tree order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "sec-05: the tier choice takes the display's tiers each with its plan and windows; the active leaf is read from the tiles tier's plan, and when that plan has no entry for the tree (a window closed or moved, or evaluation failed, before the next pass) the choice takes the first tile in tree order; the topmost float is the last uncovered float of the floating list and needs no plan. Key test: focus-other-layer straight after a tile closes goes to the first tile in tree order."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "sec-05: the choice is given the tiers with their plans. The active leaf is read from the tiles tier's plan, and the first tile in tree order is taken when that plan has no entry for the tree. The topmost float is the last uncovered float of the list. A key test at about l.775 runs the command after a tile closes."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
