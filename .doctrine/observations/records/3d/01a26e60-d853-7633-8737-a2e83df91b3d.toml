@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a26e60-d853-7633-8737-a2e83df91b3d"
+recorded_at = "2026-12-13T07:49:30.323483868Z"
+kind = "friction"
+summary = "pi judgement reviews exhaust their request ceiling before answering"
+detail = "SL-029 PHASE-10 and PHASE-11: both pi review runs (45 and 40 requests, 'answer by request ~35/30') ended at the ceiling with no answer; a 4-request continuation on the session produced the findings each time. Brief reviewers with a hard 'answer at request N' and a smaller ceiling, or plan the continuation."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
