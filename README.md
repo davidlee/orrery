@@ -11,9 +11,6 @@ Orrery's behaviour behaviour while it runs. Adapt the firmament to your needs.
 
 ![orrery](./orrery.jpg)
 
-Orrery is lovingly vibe-engineered with [Doctrine](https://github.com/davidlee/doctrine).
-I haven't read all the code, but I've smelled it (tm).
-
 ## Requirements
 
 River (0.5+) handles compositing and input. SBCL builds the lisp image which
@@ -162,6 +159,12 @@ most new features begin life in my configuration before being eventually migated
 | [Session](docs/session.md) | running as the session's window manager |
 | [Control socket and CLI](docs/control-socket.md) | scripting, pickers, and adding commands |
 | [Architecture](docs/architecture.md) | layers, threads, and a map of the source |
+
+## AI Assistance
+
+Orrery is written mostly by agents, and uses [Doctrine](https://github.com/davidlee/doctrine) keep them on track.
+
+If you want to work with the code, Doctrine is highly recommended.
 
 ## Development
 
