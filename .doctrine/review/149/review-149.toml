@@ -1,0 +1,113 @@
+id    = 149
+slug  = "sl-031-phase-02-code-review-the-anchor-item-and-the-stamping-pair"
+title = "SL-031 PHASE-02 code review: the anchor item and the stamping pair"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-review"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-031"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "minor"
+title = "selection-after-edit can store a nil item past the lineage's end; anchor-level returns nil off-lineage"
+detail = "selection.lisp selection-after-edit clamps only from below before nth; anchor-level returns position (nil when off the lineage). Safe by the invariant and the phase sheet's range argument (levels 1 only from selection-after-unwrap's fallback), but not asserted locally."
+disposition = "tolerated"
+response = "The design gives anchor-level and the guard's safety as resting on the invariant (design § What reads the level now). selection-after-edit's range is argued in the phase sheet (EX-6 asks for that record, not a runtime clamp); a clamp would hide a violation rather than surface it, and PHASE-03 deletes the function."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design gives anchor-level and the guard's safety as resting on the invariant (design § What reads the level now). selection-after-edit's range is argued in the phase sheet (EX-6 asks for that record, not a runtime clamp); a clamp would hide a violation rather than surface it, and PHASE-03 deletes the function."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "selection-at silently coerces invalid input; shrinking-a-run test now vacuous"
+detail = "t/selection.lisp:20 selection-at: LEVELS past the lineage gives nil; an EXTENT with no sibling drops to 0. t/span.lisp:97 shrinking-a-run-keeps-its-anchor-and-level builds (selection-at 'a 1 tree '() 1) where inner has no sibling, so its run is of one and the test no longer tests shrinking."
+disposition = "follow-up"
+response = "Verified by probe: a strict selection-at (asserting the item and the extent's far end) fails exactly two tests, shrinking-a-run-keeps-its-anchor-and-level (span.lisp:100, extent 1 with no sibling) and resolver-for-a-focus-not-in-the-tree-is-nil. Repair needs fixture-data edits to two existing tests outside EX-8's list, which the autonomy envelope makes an interrupt. Not edited; escalated: proposed repair is to make selection-at assert its inputs, give the shrink test's anchor a sibling ((outer () (inner () a b c) d)), and handle F-3 below."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Verified by probe: a strict selection-at (asserting the item and the extent's far end) fails exactly two tests, shrinking-a-run-keeps-its-anchor-and-level (span.lisp:100, extent 1 with no sibling) and resolver-for-a-focus-not-in-the-tree-is-nil. Repair needs fixture-data edits to two existing tests outside EX-8's list, which the autonomy envelope makes an interrupt. Not edited; escalated: proposed repair is to make selection-at assert its inputs, give the shrink test's anchor a sibling ((outer () (inner () a b c) d)), and handle F-3 below."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "minor"
+title = "resolver-for-a-focus-not-in-the-tree-is-nil's second clause duplicates its first"
+detail = "t/selection.lisp:58 (selection-at 'absent 1 tree history) is now nil, so the clause asserts the nil-selection case twice; a real selection whose window is not in TREE is no longer built."
+disposition = "follow-up"
+response = "Same class as F-2 (an existing test outside EX-8's list); escalated with F-2. Proposed: drop the duplicate clause, or build the selection in a tree that holds the window and resolve it in one that does not."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Same class as F-2 (an existing test outside EX-8's list); escalated with F-2. Proposed: drop the duplicate clause, or build the selection in a tree that holds the window and resolve it in one that does not."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "unfitting stale-rebind test takes the same branch as the stale test"
+detail = "t/selection.lisp:400 and :390 both hit selection-in-tree's 'not EDITED' branch; the unfitting property is unobservable without a stored level. Suggest folding."
+disposition = "tolerated"
+response = "Kept separate: VA-4 names the unfitting stale-rebind test, and it guards RV-141 F-1's re-introduction. The negative control (rebinding stale selections) fails it distinctly from the plain stale test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Kept separate: VA-4 names the unfitting stale-rebind test, and it guards RV-141 F-1's re-introduction. The negative control (rebinding stale selections) fails it distinctly from the plain stale test."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "nit"
+title = "already-carried clause is a tautology"
+detail = "t/selection.lisp:414-424 calls selection-in-tree with EDITED = STORED both times; 'carried again' is not exercised."
+disposition = "fix-now"
+response = "Repaired: the clause now carries to a real stamp (EDITED not eq STORED, asserted), then carries the carried selection again and asserts it comes back eq. Gate 14587/14587, lint 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired: the clause now carries to a real stamp (EDITED not eq STORED, asserted), then carries the carried selection again and asserts it comes back eq. Gate 14587/14587, lint 0."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

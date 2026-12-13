@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a26f39-c376-7550-8902-fc5c04ac3ad3"
+recorded_at = "2026-12-13T11:46:26.294502367Z"
+kind = "friction"
+summary = "record-delta in a jj workspace writes boundaries.toml into the default checkout's state"
+detail = "doctrine slice record-delta 31 PHASE-01 --commit <sha> --force -p . from .worktrees/sl-031 printed 'source-delta registry resolved to /home/david/dev/orrery — this tree is a linked worktree holding none of its own' and wrote /home/david/dev/orrery/.doctrine/state/slice/031/boundaries.toml, despite -p ."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

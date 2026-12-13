@@ -294,6 +294,7 @@ One line per phase: commit, gate, oracle, review, repairs.
 - Baseline (2026-12-13, base merge on SL-029 `ed372442`): `nix develop -c just gate` green, 14494/14494 checks, lint 0 warnings. Integration and perturb not yet run on this base (preflight).
 
 - PHASE-01: `79b88f40`; gate 14569/14569, lint 0; oracle PASS (after repair); RV-148 F-1,F-2,F-4..F-6 fix-now, F-3 escalated; NC same-item-p equal→eq red.
+- PHASE-02: `fa6583fa`; gate 14587/14587, lint 0; oracle 26/26 PASS; RV-149 F-5 fix-now, F-1/F-4 tolerated, F-2/F-3 escalated; NC stale-rebind → 5 red; VA-4 red recorded in notes.
 
 ## Open (for the user)
 
