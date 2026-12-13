@@ -17,6 +17,11 @@ act = "conclude"
 role = "raiser"
 note = "pi judgement review of the PHASE-04 diff against design 291-431 and plan PHASE-04; 7 findings verified"
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "F-1 reopen: correction c55057fa (selection outline back to focused-cell) and its command-driven test"
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-029"
 phase = "PHASE-04"
@@ -27,8 +32,8 @@ status = "verified"
 severity = "major"
 title = "Selection outline lost when the keyboard is on a pin"
 detail = "tier-chrome gives the selection to the tiles tier of the keyboard's cell; a committed run survives a focus move to a pin (take-focus ends the gesture, not the selection; PHASE-07 EX-2), and the pinned cell has no tiles tier, so the run's outline vanishes."
-disposition = "fix-now"
-response = "The selection outline goes to the presented cell's tiles tier, read with that cell's own seat-focus; new test a-run-selected-in-the-base-keeps-its-outline-while-a-pin-has-the-keyboard (negative control: the keyboard-cell rule fails it)."
+disposition = "aligned"
+response = "The scenario F-1 describes is unreachable: a run is void once the focus moves to a pin (new history, DEC-083), so there is no live outline for the focused-cell rule to hide. c55057fa returns the outline's cell to the keyboard's cell (tier-chrome compares CELL from keyboard-focus, reads the outline with WINDOW), and replaces the hand-built test with a-run-selected-in-the-base-is-void-and-unoutlined-once-a-pin-has-the-keyboard (start-span, span-forward, take-focus; no selection strips in any tier). Negative control (presented cell + applicability ignoring history) fails it with 8 strips drawn; restored byte-identical. Gate 14161/14161, lint 0; integration 1104/1104."
 
 [[finding.turn]]
 act = "raise"
@@ -44,6 +49,22 @@ response = "The selection outline goes to the presented cell's tiles tier, read 
 act = "verify"
 role = "raiser"
 note = "checked in the tree; gate 13929/13929, lint 0"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "Premise not reproducible through commands: (setf seat-focus) stores a new mru-raise history every time and selection-applies-p needs eq history and focus = the selection's window (DEC-083), so a run is void once the focus moves to a pin. The host test that supported F-1 built its selection by hand after take-focus (t/tiers.lisp ~564); no command produces that state. Seat ruling (2026-12-13, on an analysis the user forwarded): the selection outline's cell goes back to focused-cell (keyboard-focus's cell)."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "The scenario F-1 describes is unreachable: a run is void once the focus moves to a pin (new history, DEC-083), so there is no live outline for the focused-cell rule to hide. c55057fa returns the outline's cell to the keyboard's cell (tier-chrome compares CELL from keyboard-focus, reads the outline with WINDOW), and replaces the hand-built test with a-run-selected-in-the-base-is-void-and-unoutlined-once-a-pin-has-the-keyboard (start-span, span-forward, take-focus; no selection strips in any tier). Negative control (presented cell + applicability ignoring history) fails it with 8 strips drawn; restored byte-identical. Gate 14161/14161, lint 0; integration 1104/1104."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked c55057fa: tier-chrome outlines only in the keyboard cell's tiles tier; the new test drives commands and failed under the negative control."
 
 [[finding]]
 id = "F-2"
