@@ -178,13 +178,17 @@ outside it: the shared precondition of every operation taking a context."
 false for an overlay, which no sequence operation takes."
   (and (member context (wm-contexts wm) :test #'eq) t))
 
-(defun cell-layers (wm cell)
-  "The layers CELL gives in WM, bottom to top: :TILED then :FLOATING when its
-context is in the sequence, :FLOATING alone otherwise. The one place that says
-which tiers a cell gives."
-  (if (sequence-context-p wm (cell-context wm cell))
+(defun context-layers (context)
+  "The layers CONTEXT draws, bottom to top: :TILED then :FLOATING for a context
+of the sequence, :FLOATING alone otherwise (DEC-257). The one place that says
+which tiers a cell gives and where a tile may be placed."
+  (if (eq :sequence (context-role context))
       '(:tiled :floating)
       '(:floating)))
+
+(defun cell-layers (wm cell)
+  "The layers CELL gives in WM, bottom to top: its context's (CONTEXT-LAYERS)."
+  (context-layers (cell-context wm cell)))
 
 (defun cell-layer-windows (cell layer)
   "The windows CELL holds in LAYER, as LAYER-WINDOWS answers them."
@@ -225,10 +229,9 @@ of the operations that enter or reorder it, which an overlay has no place in."
     (error "orrery: ~A is not in the sequence of this WM." context)))
 
 (defun check-tiles-drawn (context)
-  "True when CONTEXT draws its tree, so a tile placed there shows: a context of
-the sequence. Otherwise refuse and return NIL, so the caller changes nothing
-(DEC-257)."
-  (or (eq :sequence (context-role context))
+  "True when CONTEXT draws its tree (CONTEXT-LAYERS), so a tile placed there
+shows. Otherwise refuse and return NIL, so the caller changes nothing (DEC-257)."
+  (or (member :tiled (context-layers context))
       (refuse "orrery: a context outside the sequence draws no tiles; nothing changed.")))
 
 (defun make-overlay-context (wm role)

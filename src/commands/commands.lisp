@@ -698,16 +698,19 @@ Any other parsed value (a position, a name) passes through unchanged."
   "The context of the current WM that DESIGNATOR names, or NIL after a refusal."
   (or (find-context *wm* designator) (unresolved-context designator)))
 
+(defun steppable-context (context)
+  "CONTEXT when it is in the current WM's sequence, else NIL after a refusal: the
+commands that step through or reorder the sequence take none outside it, and
+say so rather than reach the WM's error."
+  (if (sequence-context-p *wm* context)
+      context
+      (refuse "orrery: a context outside the sequence cannot be stepped to; nothing changed.")))
+
 (defun resolve-sequence-context (designator)
-  "The context of the current WM that DESIGNATOR names, when it is in the sequence,
-else NIL after a refusal: the commands that step through or reorder the sequence
-take none outside it, and say so rather than reach the WM's error."
-  (let ((context (resolve-context designator)))
-    (cond ((null context) nil)
-          ((sequence-context-p *wm* context) context)
-          (t
-           (refuse "orrery: a context outside the sequence cannot be stepped to; nothing changed.")
-           nil))))
+  "The sequence context of the current WM that DESIGNATOR names, or NIL after a
+refusal (see STEPPABLE-CONTEXT)."
+  (when-let ((context (resolve-context designator)))
+    (steppable-context context)))
 
 (defmacro with-resolved-contexts ((resolver &rest bindings) &body body)
   "Run BODY with each VARIABLE of BINDINGS bound to the context RESOLVER makes of
@@ -736,7 +739,7 @@ context outside the sequence, or any other designator that names no context,
 warns, and nothing changes."
   (let ((context (find-context *wm* designator)))
     (cond (context
-           (when (resolve-sequence-context context)
+           (when (steppable-context context)
              (switch-to-context *wm* context)))
           ((not (stringp designator)) (unresolved-context designator))
           (t
