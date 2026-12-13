@@ -90,21 +90,27 @@ exception and assumed normal input). Answered at rev 43: `tree-group` names
 its new container by a token id and returns it, `innermost-holder`
 withdrawn; the property normalises its inputs and exempts the root.
 
-Pending: the reviewer verifying F-4, F-6 and F-7. A further pass would probe
-`tree-group`'s token (never reaching a cell) and the survival oracle; those
-are what the verification covers. The SL-029 re-check is a `/plan` entry condition.
+Pass 3 replay (rev 43): F-6 verified. F-4 and F-7 contested again; the
+reviewer's turns on RV-136 hold the cases. In short: a run moved out of its
+container is kept by `settle-run` (`src/model/direction.lisp:331`) as
+`container-with-rule`, which keeps the gather's token id, and the cell
+stamps only nil ids, so the token reaches the stored tree; and pre-normalised
+property inputs make the "unwrap parent replaced" branch unreachable, while a
+root wrap can reparent and collapse the former root, so the root exception
+holds only while that container is still the root. The SL-029 re-check is a `/plan` entry condition.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-13 · design: reviewing (rev 35) · ca1ec577408c
+fresh-as-of: 2026-12-13 · design: reviewing (rev 43) · 62ec070a
 
 ### Produced
 
 - Decisions: DEC-274 (comparisons by question, including exact shared objects),
   DEC-275 (anchor item), DEC-276 (stamping pair), DEC-277 (two re-find rules).
 - ISS-037 (no-op edit revives a void selection), with DEC-276 as the design remedy.
-- SL-031 materialized design and selectors at `ca1ec577408c`.
-- RV-136 F-1–F-5 carry the draft review and the author's responses.
+- SL-031 design, 7 sections, materialised at rev 43 (`62ec070a`); selectors.
+- RV-136 F-1–F-8: three review passes and the responses. DEC-274 note
+  (same object is the same item).
 - DEC-248 note pointing at DEC-261; DEC-159 superseded by DEC-176.
 - IMP-058 notes: the selection's cell (DEC-261), the representation (DEC-275).
 
@@ -201,7 +207,9 @@ and the user's own assent was recorded for each act, never Codex's.
 
 ### Open
 
-- RV-136 F-1–F-5: independent replay against the materialized design.
+- RV-136 F-4 and F-7 contested at rev 43 (see § Review passes). F-1–F-3,
+  F-5, F-6, F-8 verified. Then the user's section review, disposition and
+  acceptance (design lock).
 - Re-check the design against SL-029's landed `src/wm/seat.lisp` and
   `src/commands/commands.lisp`, and SL-029 PHASE-04's hand-back (IMP-058 note),
   before `/plan`.

@@ -31,6 +31,13 @@ note = """
 Revision 39 follow-up against commit 5db0a087, the handover witnesses, the proposed holder and survival rules, and real SBCL tree and command paths. F-8 verified for both actual resize branches. The original F-4 and F-6 witnesses pass under the drafted rules, but the same lookup selects the wrong container when an empty run member contributes no windows. F-7 rejects the original rekey witness but leaves the root exception and recursive normalisation unaccounted for. F-4, F-6 and F-7 are contested and await the responder. The proposed SL-031 implementation and tests remain pending.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Revision 43 (62ec070a), targeted independent recheck of F-4, F-6 and F-7. Scratch versions of the token and survivor rules used the real tree operations, command fixtures and cell stamp in SBCL. F-6 direct grouping, normalised-away group and no-op witnesses passed. F-4's original and empty-member movement witnesses passed, but the retained cross-rule movement group entered the cell with the temporary token ID. F-7's two rekey controls passed, but pre-normalised input makes mandatory unwrap-parent replacement unreachable and a real root wrap can collapse the former root. F-4 and F-7 await responder action. No implementation or planned regression suite is present for SL-031.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-031"
 
@@ -114,7 +121,7 @@ Verified the planned fixtures and the draft loop in SBCL. Unwrapping the first T
 
 [[finding]]
 id = "F-4"
-status = "answered"
+status = "contested"
 severity = "major"
 title = "release-run must translate its anchor before ungrouping"
 detail = "Codex (relayed by the user): changing release-run's compare to same-item-p leaves its lineage lookups using the old anchor. Rebuilding the gathered run's anchor under the same id reproduced a type error at ungrouping (src/model/selection.lisp:263). Resolve the anchor in each tree searched, and specify how the temporary group is released if the anchor has gone."
@@ -157,6 +164,13 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted: with an empty member removed, the new wrapper and the surviving member hold the same windows, so no window-based lookup can tell them apart. Cell trees need not be normal (restore.lisp:99), so robustness is required. innermost-holder is withdrawn. sec-04 § Naming the fresh container (rev 43): tree-group names its new container with a fresh uninterned token id (DEC-090: ids opaque, compared with equal), normalises, finds it by the token, gives it its final id (nil by default) and returns it as a second value, replanted so it is an object of the returned tree. tree-gather passes its own token and returns it; edit-run and release-run find the gathered container by that token, which never reaches a cell. sec-06 adds your (share-h () (tabbed () b x) (overlay ()) a) move-right case (tabbed moves and keeps its id)."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Revision 43's token finds the correct wrapper. The original collapsed-anchor MOVE-RIGHT produced (share-h () a b c); the empty-member MOVE-RIGHT produced (share-h () a ((tabbed () b x) 2)) with the tabbed anchor's old ID and no token. A rebuilt-anchor master-stack move also kept the anchor ID and restored the old home's :left-max 2. But design.md:467–475 assumes release always dissolves the wrapper. SETTLE-RUN retains it when the destination has a different rule and the origin rule is allowed below root (direction.lisp:331–341), and CONTAINER-WITH-RULE preserves its ID (tree.lisp:306–316, 799–803). In the existing canonical move-up-on-a-run fixture (span a b in share-h [a b c], t/span-commands.lisp:602), I replayed the draft token path through MOVE-UP. The correct layout share-v [share-h [a b], c] was stored, but the retained share-h had the exact uninterned gather token as its ID. STAMP-IDS mints only for nil and the cell requires an ID from the WM minter or nil on entry (cell.lisp:91–96, 123–131; DEC-085/087). The rebased master-stack move leaked its retained wrapper token too. Specify how release clears the token on a retained wrapper while preserving the arrangement. Check that the returned tree is token-free and the real cell mints one ID for the new kept container on the cross-rule path.
+"""
+
 [[finding]]
 id = "F-5"
 status = "verified"
@@ -185,7 +199,7 @@ Verified in SBCL by adapting the proposed exact-pair transfer to today's level r
 
 [[finding]]
 id = "F-6"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Grouping a span can create the group and lose its outline"
 detail = """
@@ -217,9 +231,16 @@ role = "responder"
 disposition = "fix-now"
 response = "Same repair as F-4: group-selection selects tree-group's second value, the group it made, found by token, not by windows or a member object. When normalisation dissolved the group (a transparent rule left with one member), it keeps the anchor by item-in-tree, else nothing. sec-06 adds your empty-member group-span case (the outline is on the new group, not tabbed) and a tree-group second-value test."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Verified the revision 43 grouping design through SBCL with the real tree-group normaliser, command fixture, and cell stamp plus a scratch token adapter. Both the rebuilt-first-member and empty-member GROUP-SPAN OVERLAY witnesses select the exact new wrapper after it is stamped, with the old tabbed child retaining its own ID. With GROUP-SPAN SHARE-V on the empty-member fixture, the transparent new wrapper dissolves and the surviving tabbed anchor is selected by its old ID. The returned group is the exact object of the returned tree with nil final ID by default, and no-op returns the original EQ tree with nil group. This verdict covers the direct grouping path. The distinct gather token used by movement is still contested on F-4.
+"""
+
 [[finding]]
 id = "F-7"
-status = "answered"
+status = "contested"
 severity = "major"
 title = "The selection property can accept rekeying a surviving container as replacement"
 detail = """
@@ -250,6 +271,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Both cases accepted. (1) Root exception: the oracle counts the root as always surviving (normalise never collapses or removes it); your (share-h () w) → share-v root case is named as a witness a re-keyed root must fail. (2) Recursive normalisation: the property normalises its trees before the edit, as the existing edit properties do (t/properties.lisp:549), so normalisation touches only what the edit reached; un-normalised inputs are covered by the named tests (your F-4/F-6 trees among them). sec-06 § Properties, rev 43."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The direct rule-edit oracle in revision 43 rejects both rekey controls in the SBCL probe, including the canonical unary root rule change. But design.md:746 and 762–766 require pre-normalised inputs and count unwrap-parent-replaced as a mandatory generated branch. On a canonical input, a successful unwrap splices at least one child in place of one, leaves the parent's rule unchanged, and cannot make a surviving nonroot transparent parent unary or empty; the root is exempt. The earlier concrete replacement fixture (share-h () a (share-v () (tabbed () w))) loses the share-v before the edit when pre-normalised. SBCL then unwraps TABBED with the root surviving, so it cannot satisfy that branch. Use explicit noncanonical witnesses as part of the required coverage or assign those branches to named tests with reachable inputs and make the generated gate match. Also scope the root-survival exception to an item that remains the root. On canonical (share-h () a b), real TREE-MOVE a :top wraps and re-parents the old root with only b, then normalisation collapses it. The stored result is share-v [a b] with a new root. Counting the former root as an automatic survivor across all edit kinds would misclassify this required root-wrap case.
+"""
 
 [[finding]]
 id = "F-8"
