@@ -24,6 +24,13 @@ note = """
 Adversarial pass on managed SL-031 design revision 35, compared with the scope, DEC-274 through DEC-277, DEC-069/083, DEC-087 and the present tree, selection and command paths. Independently replayed F-1 through F-5 in SBCL with scratch draft rules and current command fixtures. Verified F-1, F-2, F-3 and F-5 at the design level. Contested F-4 on the real gather-time miss, earlier than the drafted release guard. Raised F-6 through F-8 for the command grouping loss, negative control for the property oracle, and resize classification conflict. The pass awaits responder action. No SL-031 implementation or new regression suite exists at this revision.
 """
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Revision 39 follow-up against commit 5db0a087, the handover witnesses, the proposed holder and survival rules, and real SBCL tree and command paths. F-8 verified for both actual resize branches. The original F-4 and F-6 witnesses pass under the drafted rules, but the same lookup selects the wrong container when an empty run member contributes no windows. F-7 rejects the original rekey witness but leaves the root exception and recursive normalisation unaccounted for. F-4, F-6 and F-7 are contested and await the responder. The proposed SL-031 implementation and tests remain pending.
+"""
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-031"
 
@@ -112,7 +119,7 @@ severity = "major"
 title = "release-run must translate its anchor before ungrouping"
 detail = "Codex (relayed by the user): changing release-run's compare to same-item-p leaves its lineage lookups using the old anchor. Rebuilding the gathered run's anchor under the same id reproduced a type error at ungrouping (src/model/selection.lisp:263). Resolve the anchor in each tree searched, and specify how the temporary group is released if the anchor has gone."
 disposition = "fix-now"
-response = "Observation accepted: tree-gather's (cddr (lineage grouped anchor)) (tree.lisp:643) misses when tree-group's normalise dissolves a collapsible anchor. The prescription (rollback at gather) is not taken: the miss is removed instead. Class, shared with F-6: the fresh container was found through an old member object. sec-04 § Finding a fresh container by its windows adds innermost-holder (tree windows), the innermost container holding all the run's windows; tree-gather, edit-run, release-run (now takes the run's windows) and group-selection use it. Windows are never rebuilt, so no lookup can miss and no rollback result is needed. After the move, the anchor is kept by the movement rule; a dissolved anchor drops the outline (DEC-176). sec-06 test: your (share-h () (share-v () b) c a) move-right case runs without error and drops the outline; the rebuilt-anchor case restores the old home's params."
+response = "Accepted: with an empty member removed, the new wrapper and the surviving member hold the same windows, so no window-based lookup can tell them apart. Cell trees need not be normal (restore.lisp:99), so robustness is required. innermost-holder is withdrawn. sec-04 § Naming the fresh container (rev 43): tree-group names its new container with a fresh uninterned token id (DEC-090: ids opaque, compared with equal), normalises, finds it by the token, gives it its final id (nil by default) and returns it as a second value, replanted so it is an object of the returned tree. tree-gather passes its own token and returns it; edit-run and release-run find the gathered container by that token, which never reaches a cell. sec-06 adds your (share-h () (tabbed () b x) (overlay ()) a) move-right case (tabbed moves and keeps its id)."
 
 [[finding.turn]]
 act = "raise"
@@ -136,6 +143,19 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Observation accepted: tree-gather's (cddr (lineage grouped anchor)) (tree.lisp:643) misses when tree-group's normalise dissolves a collapsible anchor. The prescription (rollback at gather) is not taken: the miss is removed instead. Class, shared with F-6: the fresh container was found through an old member object. sec-04 § Finding a fresh container by its windows adds innermost-holder (tree windows), the innermost container holding all the run's windows; tree-gather, edit-run, release-run (now takes the run's windows) and group-selection use it. Windows are never rebuilt, so no lookup can miss and no rollback result is needed. After the move, the anchor is kept by the movement rule; a dissolved anchor drops the outline (DEC-176). sec-06 test: your (share-h () (share-v () b) c a) move-right case runs without error and drops the outline; the rebuilt-anchor case restores the old home's params."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Revision 39 fixes the original reproducer in an SBCL command probe using the drafted lookup and real tree operations. From (share-h () (share-v () b) c a), MOVE-RIGHT succeeds, gives (share-h () a b c), and drops the vanished anchor. A real master-stack movement fixture rebuilt the tabbed anchor under its old ID, kept the run selected, and restored :left-max 2 on the old home. But design.md:448–461 assumes every run member holds a window. Counterexample through the same commands and stamped cell on (share-h () (tabbed () b x) (overlay ()) a). Focus b, outline TABBED, and span forward over the empty OVERLAY. Normalisation removes that empty member and retains the fresh unary OVERLAY around TABBED. Both hold B and X. INNERMOST-HOLDER identifies the old TABBED at gather, move and release. Current MOVE-RIGHT yields (share-h () a ((tabbed () b x) 2)) and preserves the tabbed ID. The revision 39 probe instead yields (share-h () (b 1/2) (x 1/2) a), unwrapping the tabbed anchor itself and losing its ID. The cell admits these trees without normalisation, and SPAN-FORWARD can select the empty sibling. Carry the identity of the actual temporary container across the edits, or explicitly handle non-distinguishing window sets before moving or releasing. Same identity defect as F-6, so no duplicate finding.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: with an empty member removed, the new wrapper and the surviving member hold the same windows, so no window-based lookup can tell them apart. Cell trees need not be normal (restore.lisp:99), so robustness is required. innermost-holder is withdrawn. sec-04 § Naming the fresh container (rev 43): tree-group names its new container with a fresh uninterned token id (DEC-090: ids opaque, compared with equal), normalises, finds it by the token, gives it its final id (nil by default) and returns it as a second value, replanted so it is an object of the returned tree. tree-gather passes its own token and returns it; edit-run and release-run find the gathered container by that token, which never reaches a cell. sec-06 adds your (share-h () (tabbed () b x) (overlay ()) a) move-right case (tabbed moves and keeps its id)."
 
 [[finding]]
 id = "F-5"
@@ -172,7 +192,7 @@ detail = """
 DEC-274 requires translation before an exact-object lookup across versions. The draft classifies group-selection as directly naming its new item and leaves it unchanged (design.md:381–389). In fact it calls LINEAGE on the first OLD member in the normalized grouped tree (selection.lisp:399–406). Replayed GROUP-SPAN OVERLAY through the command on stamped (share-h () (tabbed () (share-v () b) x) c a), focus b, raise twice and span forward to c. The edit produces (share-h () ((overlay () (tabbed () b x) c) 2) a). Normalisation collapses the singleton share-v inside TABBBED, rebuilding TABBED under the same ID. The group's own ID is minted, yet the outline is nil because the first old member no longer has a lineage by EQ. Locate the new group using a translated member, with an explicit survivor or direct group witness for a collapsed member. Assert the resulting outlined group and its fresh ID through the real grouping and stamp path.
 """
 disposition = "fix-now"
-response = "Checked selection.lisp:405: (second (lineage grouped member)) with the old member object. Same class as F-4; group-selection now selects innermost-holder of the run's windows in the grouped tree (sec-04), which is the new group for any run of two or more members. sec-06 test: your (share-h () (tabbed () (share-v () b) x) c a) span-and-group case keeps the outline on the new group."
+response = "Same repair as F-4: group-selection selects tree-group's second value, the group it made, found by token, not by windows or a member object. When normalisation dissolved the group (a transparent rule left with one member), it keeps the anchor by item-in-tree, else nothing. sec-06 adds your empty-member group-span case (the outline is on the new group, not tabbed) and a tree-group second-value test."
 
 [[finding.turn]]
 act = "raise"
@@ -183,6 +203,19 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Checked selection.lisp:405: (second (lineage grouped member)) with the old member object. Same class as F-4; group-selection now selects innermost-holder of the run's windows in the grouped tree (sec-04), which is the new group for any run of two or more members. sec-06 test: your (share-h () (tabbed () (share-v () b) x) c a) span-and-group case keeps the outline on the new group."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+Revision 39 passes the original rebuilt-first-member GROUP-SPAN witness, selecting the stamped fresh OVERLAY that holds B, X and C. The replacement lookup can still pick the wrong group. In the command fixture (share-h () (tabbed () b x) (overlay ()) a), focus b, outline TABBED, extend over the empty sibling and GROUP-SPAN OVERLAY. Both current and draft paths store (share-h () ((overlay () (tabbed () b x)) 2) a). Current code outlines the fresh OVERLAY (ID 7 in the fixture); the v39 scratch implementation outlines the inner existing TABBED (ID 2). The raw cell tree is permitted by the cell write path; normalisation removes the empty sibling, and the two containers now have identical window sets. Carry an explicit witness to the group, including an outcome for cases where a transparent new group itself collapses. Same lookup issue as F-4.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Same repair as F-4: group-selection selects tree-group's second value, the group it made, found by token, not by windows or a member object. When normalisation dissolved the group (a transparent rule left with one member), it keeps the anchor by item-in-tree, else nothing. sec-06 adds your empty-member group-span case (the outline is on the new group, not tabbed) and a tree-group second-value test."
 
 [[finding]]
 id = "F-7"
@@ -193,7 +226,7 @@ detail = """
 DEC-087 requires a surviving container to retain its old ID. Design.md:654–667 rules out calling the re-finder to derive the expected result, but does not require independently deciding whether the old container structurally survives. In an SBCL negative control, on stamped (share-h () a (tabbed () w x)), replaced TABBED with a fresh ID-less OVERLAY with its exact children, rather than using CONTAINER-WITH-RULE. Stamping produced (1 A (3 W X)) from (1 A (2 W X)). A property using old-ID presence accepts a disappearance, then accepts the same wrong-ID container as the old place's occupant. The existing generic ID predicates for minted count, uniqueness, presence, holder ID and revival all accepted this step (properties.lisp:2049–2135). Existing fixed witnesses constrain particular edits. Require the generated oracle to classify survival from the operation and a structural witness independent of assigned IDs, then assert old IDs on the surviving nodes and selection. Reject the rekey negative control. Count a real unwrap, root wrap and group by their structural effect or branch evidence. A changed :MOVE may just reorder, and the existing group counter counts any step with one ID-less container, including a root wrap (properties.lisp:2078–2084).
 """
 disposition = "fix-now"
-response = "Accepted. sec-06 § Properties: the oracle decides survival from the edit's inputs (the reached container survives unless its edited form is empty or collapsible; unwrap's parent unless left collapsible; unreached containers survive), never from id presence. A surviving anchor must keep its original id and windows; your 2-to-3 witness is named as a case the property must fail. Branch counts are of branches taken (kept, replaced, lost on a move, unwrap parent kept/replaced, root wrap, group), not edits tried."
+response = "Both cases accepted. (1) Root exception: the oracle counts the root as always surviving (normalise never collapses or removes it); your (share-h () w) → share-v root case is named as a witness a re-keyed root must fail. (2) Recursive normalisation: the property normalises its trees before the edit, as the existing edit properties do (t/properties.lisp:549), so normalisation touches only what the edit reached; un-normalised inputs are covered by the named tests (your F-4/F-6 trees among them). sec-06 § Properties, rev 43."
 
 [[finding.turn]]
 act = "raise"
@@ -205,9 +238,22 @@ role = "responder"
 disposition = "fix-now"
 response = "Accepted. sec-06 § Properties: the oracle decides survival from the edit's inputs (the reached container survives unless its edited form is empty or collapsible; unwrap's parent unless left collapsible; unreached containers survive), never from id presence. A surviving anchor must keep its original id and windows; your 2-to-3 witness is named as a case the property must fail. Branch counts are of branches taken (kept, replaced, lost on a move, unwrap parent kept/replaced, root wrap, group), not edits tried."
 
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = """
+The revised requirement rejects the original non-root 2-to-3 control and distinguishes branch counts from edit attempts. Its survival rule still classifies two concrete cases incorrectly. (1) On canonical stamped (share-h () w), changing the selected root to SHARE-V leaves a unary transparent root. COLLAPSIBLE-P is true, but NORMALISE never collapses a root (tree.lisp:969–973, SPEC-002 lines 38–43). A mutant that creates the same root with fresh ID 2 instead of original ID 1 can be accepted as a replacement by that oracle. (2) On stamped (share-h () a (share-v () w)), outline the inner SHARE-V and invoke a predicate edit reaching only the root. SBCL shows normalisation also removes the unreached inner SHARE-V. The generator needs noncanonical cases for its loss/replacement coverage. For example, unwrapping TABBED from (share-h () a (share-v () (tabbed () w))) also collapses its unreached parent. From a canonical tree successful unwrap splices at least one child in place of one, preserves the parent's rule and cannot turn an eligible parent into a unary transparent one. Require a root-aware structural oracle that accounts for recursive normalisation beyond the direct target, and deliberately generate the noncanonical witnesses needed to count the collapse branches.
+"""
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both cases accepted. (1) Root exception: the oracle counts the root as always surviving (normalise never collapses or removes it); your (share-h () w) → share-v root case is named as a witness a re-keyed root must fail. (2) Recursive normalisation: the property normalises its trees before the edit, as the existing edit properties do (t/properties.lisp:549), so normalisation touches only what the edit reached; un-normalised inputs are covered by the named tests (your F-4/F-6 trees among them). sec-06 § Properties, rev 43."
+
 [[finding]]
 id = "F-8"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The stated resize replacement policy disagrees with its edit-run path"
 detail = """
@@ -225,6 +271,13 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = """Checked resize.lisp:159-176: run-edge branch keeps through kept-run, one-tile branch through edit-run. The draft's prose was wrong (it listed "a resize", and "wrapping", as container edits). sec-04 now names the container edits as edit-selected-container's callers (set/cycle rule, mirror, equalise, rotate, adjust-left-max) plus the run-edge resize; the one-tile resize follows the movement rule, today's behaviour kept. The diagram and the caller table say the same. sec-06 tests both branches, including your grow-right case dropping the outline."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """
+Revision 39's split matches resize.lisp:159–177 and the command probes. One-tile GROW-RIGHT on (share-h () (share-v () (tabbed () b x)) a) committed resized weights and dropped the collapsed SHARE-V outline. For the distinct run-edge branch, used (master-stack (:left-max 1) (share-v () (tabbed () b x)) c z), with the outlined SHARE-V extended over c. Confirmed RUN-EDGE-ITEM answered the master item on :right before pressing GROW-RIGHT. The divider changed its ratio to 3/5, normalisation removed SHARE-V, and the draft KEPT-RUN rule selected the exact surviving TABBED. This verifies the design split and exercise of both branches. The SL-031 implementation and regression tests remain pending.
+"""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

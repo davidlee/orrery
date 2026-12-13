@@ -84,10 +84,15 @@ and F-5; contested F-4 and raised F-6 to F-8. All four answered `fix-now` at
 design revision 39. F-4 and F-6 were one class (a fresh container found
 through an old member object), fixed by `innermost-holder`.
 
-Pending: the reviewer verifying F-4, F-6, F-7 and F-8. A further pass would
-probe `innermost-holder`'s claim (the innermost holder of a run's windows is
-the fresh container) and the structural survival oracle; those are what the
-verification covers. The SL-029 re-check is a `/plan` entry condition.
+Pass 2 replay (rev 39): F-8 verified; F-4, F-6, F-7 contested again (an
+empty run member defeats a window-based lookup; the oracle missed the root
+exception and assumed normal input). Answered at rev 43: `tree-group` names
+its new container by a token id and returns it, `innermost-holder`
+withdrawn; the property normalises its inputs and exempts the root.
+
+Pending: the reviewer verifying F-4, F-6 and F-7. A further pass would probe
+`tree-group`'s token (never reaching a cell) and the survival oracle; those
+are what the verification covers. The SL-029 re-check is a `/plan` entry condition.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
