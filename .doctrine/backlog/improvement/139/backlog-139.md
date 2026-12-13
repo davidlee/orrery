@@ -166,7 +166,7 @@ and cut the `@id` back out of the picked line (IDE-009, the tree on demand).
 | `load` | turns the source's JSON into items | tree |
 | `rows` | replaces the order and the fuzzy ranking | tree |
 | `first` | the row selected first | tree |
-| `keys` | handlers by chord; each returns the item to select, or nil | tree (enter, left, right, tab, shift+tab) |
+| `keys` | handlers by chord; each returns the item to select, or nil | tree (enter, left, right, shift+left, shift+right, tab, shift+tab) |
 
 `lookup` replaces the window kind's special case in `onOpen`. Tree rows get
 a `depth` (indent) and a `caret`. `load` drops the context's own line and
@@ -222,3 +222,16 @@ root, has no siblings. The user then chose vertical order.
 - **Verified** on the tree snapshot: Tab from the focused window goes to the
   next container below it. Shift+Tab twice goes up through its container to
   the root. Shift+Tab on the root wraps to the last container.
+
+### Tree: collapse all, expand all (2026-12-13)
+
+At the user's direction, Shift+Left collapses every container except the
+root, and Shift+Right expands every container, the root included. The root
+stays open because, collapsed, it would be the only row. After a collapse,
+the selection moves up to the container that now hides it. During a query
+the state still changes, but the query keeps every match visible, so the
+selection stays put. `capture_keys` gains `shift+left` and `shift+right`.
+
+**Verified** on the tree snapshot: from the focused window, Shift+Left showed
+6 of 22 rows (the root's children, both accordions collapsed) with the
+selection on the window's accordion. Shift+Right showed all 22 rows again.
