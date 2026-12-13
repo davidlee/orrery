@@ -1,0 +1,231 @@
+id    = 143
+slug  = "phase-10-reaching-the-pinned-tier"
+title = "PHASE-10 reaching the pinned tier"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "phase-10.diff plus repairs; pi judgement review, orchestrator-verified; gate 14214/14214 lint 0, integration 1104/1104"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+phase = "PHASE-10"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "cell-window skips a stale base occurrence that seat-focus keeps"
+detail = "toggle-pinned-focus from a pin goes to the base's focus (design:691). seat-focus-history keeps a stale occurrence (a window no cell holds); recent-owned-window (display.lisp) requires ownership, so with base history (w a), w stale, the toggle lands on a."
+disposition = "tolerated"
+response = "A stale window (no cell holds it) cannot take the keyboard: take-focus needs showing-cell, so going to it would change nothing. Skipping it to the next owned window or the layout is the useful answer; the base's focus is the most recent window the base can still focus."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A stale window (no cell holds it) cannot take the keyboard: take-focus needs showing-cell, so going to it would change nothing. Skipping it to the next owned window or the layout is the useful answer; the base's focus is the most recent window the base can still focus."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "owned-tiers re-derives owned-windows' set difference"
+detail = "owned-tiers (display.lisp) and owned-windows (context.lisp:223) both compute tier-windows less covering-windows; express owned-windows over owned-tiers so one rule serves composition, the seat and the commands."
+disposition = "fix-now"
+response = "owned-windows (context.lisp) now reads owned-tiers (display.lisp, exported): one ownership rule for composition, the seat and the tier choice."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "owned-windows (context.lisp) now reads owned-tiers (display.lisp, exported): one ownership rule for composition, the seat and the tier choice."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "after-a-tile-closes test comment claims a stale plan"
+detail = "t/commands.lisp focus-other-layer-into-the-tiles-after-a-tile-closes-takes-the-first-tile: cell-remove-windows resets the cell plan (expect-departure, cell.lisp:296-303), so the test exercises the no-entry branch, not a stale active leaf; its comment says the plan still opens on b."
+disposition = "fix-now"
+response = "Comment corrected: the close drops the stored plan, so the tiles' plan has no entry for the new tree (EX-5's case)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Comment corrected: the close drops the stored plan, so the tiles' plan has no entry for the new tree (EX-5's case)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "toggle-pinned-focus's most recent pin untested"
+detail = "Every pin case has no pin remembered; a command always taking the topmost pin passes all tests, though design:691 says the most recent pin, else the topmost."
+disposition = "fix-now"
+response = "Added toggle-pinned-focus-from-the-base-takes-the-most-recent-pin-not-the-topmost (t/commands.lisp)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added toggle-pinned-focus-from-the-base-takes-the-most-recent-pin-not-the-topmost (t/commands.lisp)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "covered first tile not tested"
+detail = "t/neighbour.lisp covered-leaf test covers b (second of a b c), so first-owned and first-tree-window coincide; no case where the first tree window is covered."
+disposition = "fix-now"
+response = "Added next-tier-window-answers-the-second-tile-when-the-first-is-covered (t/neighbour.lisp)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added next-tier-window-answers-the-second-tile-when-the-first-is-covered (t/neighbour.lisp)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "command-level active-leaf test green for the first tile"
+detail = "t/commands.lisp focus-other-layer-into-the-tiles-takes-the-plans-active-leaf expects a, the first tile; a first-tile implementation passes. The pure test (t/neighbour.lisp, tile-history (b) -> b) discriminates."
+disposition = "tolerated"
+response = "Through commands, with no tile remembered the plan's active child is the first child (recent-child), so the active leaf is the first tile in every reachable state; the command test checks wiring and the zoom kept. The pure test (tile-history (b) -> b) discriminates, and the negative control on the floats' topmost fails the command tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Through commands, with no tile remembered the plan's active child is the first child (recent-child), so the active leaf is the first tile in every reachable state; the command test checks wiring and the zoom kept. The pure test (tile-history (b) -> b) discriminates, and the negative control on the floats' topmost fails the command tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "overlay-cell-p export answers a broader question"
+detail = "toggle-pinned-focus needs 'is this the pinned cell'; overlay-cell-p asks 'any overlay'. (eq cell pinned-cell) is exact and needs no new export of orrery.wm:overlay-cell-p."
+disposition = "fix-now"
+response = "toggle-pinned-focus compares the keyboard's cell with the pinned cell; overlay-cell-p is no longer exported."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "toggle-pinned-focus compares the keyboard's cell with the pinned cell; overlay-cell-p is no longer exported."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "focus-other-layer docstring: leaves a pending switch alone"
+detail = "take-focus ends the gesture when the cell changes (seat.lisp:175-181); crossing into the pins now ends a switch, so the sentence is false there."
+disposition = "fix-now"
+response = "Docstring now says crossing to another cell ends a pending switch, as take-focus does."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring now says crossing to another cell ends a pending switch, as take-focus does."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "self-contradictory assertion message"
+detail = "t/neighbour.lisp next-tier-window-answers-the-first-tile-when-the-active-leaf-is-covered: expects a, the first tile, but the message says 'not the first tile in the tree's order'."
+disposition = "fix-now"
+response = "Message corrected."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Message corrected."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

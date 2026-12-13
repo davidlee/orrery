@@ -251,6 +251,11 @@ One line per envelope decision: phase · what · why · tier
 - CKPT-3 · RV-142 F-4..F-7 tolerated (a cost not a rule; one-argument wrapper; pre-slice code; a test seam over the same tier-chrome) · see RV-142 responses · decided
 - audit · RV-142 F-8 (fullscreen cover spelled in tier-chrome and drag-start-site; a pure drawn-tiers fold), F-9 (`&optional (wm *wm*)` spread and NIL-WM branches only tests reach), F-10 (switch-occurrences in the command layer) → the audit's refactoring review: each reshapes a design-named function or a package contract · deferred
 - CKPT-3 · RV-142 F-16: t/seat.lisp ~2203 keeps its hand-started switch: it switches over the whole history (the pin a candidate), which the per-cell `start-switching` does not offer · decided
+- PHASE-10 · `next-tier-window` defined in src/model/display.lisp, not plan.toml EX-1's src/model/tree.lisp · tree.lisp loads before plan and display (orrery.asd); checkpoint 1 F-11 and checkpoint 3 place it beside the tier readers · decided
+- PHASE-10 · `toggle-pinned-focus` and `next-tier-window` share one per-tier choice; the cell-wide entry point `cell-window` (exported) answers the most recent owned window of a cell, else its layout's · design: "from a pin, to the base's focus; from the base, to the most recent pin, else the topmost" · decided
+- PHASE-10 · `owned-tiers` (display.lisp, exported) is the one ownership rule; `owned-windows` reads it · RV-143 F-2 · decided
+- PHASE-10 · t/context.lisp: two tests asserting PHASE-02's interim `focus-window` refusal deleted (replaced in t/commands.lisp), one rewritten to focus in place · EX-3 lifts that refusal; the refusal stays for a window only the pinned context holds and no shown cell shows · decided
+- PHASE-10 · RV-143 F-1 (a stale base occurrence is skipped by the toggle) and F-6 (command-level active-leaf test coincides with the first tile in every reachable state) tolerated · see RV-143 responses · decided
 
 ## Phase notes
 
@@ -748,3 +753,32 @@ All phases: tests read chrome through `desired-chrome-of`/`tier-chromes-of`/`out
 - PHASE-11: resolve the source once with `showing-cell` + `cell-context`; reuse `move-to-context`'s outcomes, `toggle-floating-in-context`, `attach-to-context`/`detach-from-context`/`place-in-context`/`forget-cell-windows`, `attachable-p`/`check-attachable`, `context-layers`/`check-tiles-drawn`; settle focus after membership through `take-focus`. Tests reuse `shown-state`/`is-shown-state-kept`, `committed-run-behind-pin-wm`, `switch-offerings`, `start-switching`.
 - PHASE-08: the partition is pure (src/model, beside restart-state); the applier reuses `make-overlay-context`, `build-restore`/`install-restore`/`built-focus`. Add one restore fixture that tiles a window in the pinned context (DEC-257) and rebuild t/context.lisp `floating-a-tile-in-the-pinned-context-is-allowed` on it (F-18). Reuse `saved-state-of`/`context-literal`/`window-literal` (t/fixtures/restart-state.lisp).
 - PHASE-09: observe through `wm-tiers`, `keyboard-focus`, `wm-rendered-cells` and the request readers (`arranged`, `rendered`, `manage-sent`, `zoom-calls`); `make-observation` (t/properties.lisp) moves to t/fixtures/ once if a second file needs it. Measure REQ-023 through those readers: `owned-windows` is recomputed per command (F-4); cache only if the bound fails.
+
+### PHASE-10 (source `94ba5818`)
+
+`next-tier-window (tiers history window)` and `cell-window (tiers cell history)`
+in src/model/display.lisp share `tier-window`: a tier's most recent owned
+window, else `layout-window` (tiles: the plan's active leaf when owned, else
+the first owned tile; floats: the last owned, the topmost uncovered).
+Ownership is `owned-tiers` over `covering-windows`. `focus-other-layer` goes
+round `wm-tiers`; `toggle-pinned-focus` (unbound) targets the presented cell
+from the pinned cell, else the pinned cell; `focus-window` focuses a shown
+window in place by `user-focus` (so `raise-or-run` does too).
+
+- Fallback change (EX-1): with no window of the tier remembered, today's
+  first-in-order becomes the active leaf for the tiles and the topmost float
+  for the floats.
+- Path change: plan.toml EX-1 names src/model/tree.lisp; tree loads before
+  plan/display, so display.lisp (autonomy log).
+- Gate 14214/14214, lint 0; integration 1104/1104. Oracle (pi judgement): all
+  of EN-1, EX-1..5, VT-1, VT-2, VA-1, VA-2 pass. `verify-vt`: VT-1, VT-2 pass.
+- Negative controls: (a) the tiles' active leaf taken without the ownership
+  check fails `next-tier-window-answers-the-first-tile-when-the-active-leaf-is-covered`
+  and `cell-window-passes-over-a-window-of-the-cell-a-higher-tier-holds`;
+  (b) the floats' first instead of last fails 10 tests, the command tests
+  among them. Both restored byte-identical (`cmp`).
+- RV-143 (pi judgement review, 9 findings: 6 minor, 3 nit): 7 fixed, F-1 and
+  F-6 tolerated; done.
+- pi: red `implement` ~$0.12, green ~$0.10, oracle + review ~$0.2, repair
+  ~$0.01. The review run hit its request ceiling without answering; a
+  4-request continuation got the findings.
