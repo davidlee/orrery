@@ -56,27 +56,32 @@ resolves zoom inside a tier, so the pin stays above a maximised base window.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-12 · design locked (run revision 72), slice in plan; head 60b19e6a
+fresh-as-of: 2026-12-13 · audit (RV-147) · ed372442
 
 ### Produced
 
-- DEC-252 to DEC-268, less DEC-254 (SL-030's). DEC-267 amends DEC-256; DEC-265
-  narrows DEC-252.
-- `design.md`: seven sections, accepted by the user and locked 2026-12-12. RV-122
-  is the concluded review.
-- IMP-144 (a second seat's focus).
-- `research/research.md` (gitignored; excerpt above). Predates the design.
+- PHASE-01..14 done: workspace line `b1e47324..ed372442`; source delta
+  `d7531964..bba3a91d`. Per-phase reviews RV-127..130, 132, 133, 135,
+  137..139, 143..146; checkpoints RV-131, RV-134, RV-142.
+- DEC-252 to DEC-273, less DEC-254 (SL-030's); design.md locked; commitment
+  ledger with execution variances appended at audit.
+- RV-147: the audit. Its Reconciliation Brief is the reconcile input.
+- IMP-144 (a second seat's focus); IMP-128 carries RV-147 F-7 (outlines above a
+  fullscreen tier).
+- `~/.config/orrery/commands.lisp`: `pin`, `unpin` (PHASE-11).
 
 ### Learned
 
-- The user's `~/.config/orrery/commands.lisp` wraps `plan-inputs`. User,
-  2026-12-12: that file is mutable as part of this slice and must not compromise
-  the internals. So `plan-inputs` gains the tree as its first value; Codex's
-  suggestion to keep its shape for the wrapper's sake was declined.
-- River renders between any two manage sequences (`WindowManager.zig`,
-  `manageFinish` to `renderStart`), so nothing can change between a manage and
-  its render. Codex withdrew its concern.
-- ISS-032 was already fixed before this slice.
+- Quotient patterns from this run: QUOTIENT-META.md.
+- A test that sets a seat slot after the fact can build an unreachable state
+  (RV-137 F-1). Reach states through commands (fixture rule in § Phase notes).
+
+### Open
+
+- RV-147 F-8, F-9, F-10: fix-now refactors, due before close.
+- RV-147 F-13: PHASE-11 VH-1, the user's own pin/unpin run.
+- IDE-028: revisit the selection outline's cell (RV-147 F-4).
+- Format 3 resets the user's saved state once on first start (DEC-194).
 
 ### Declined from the Codex review
 

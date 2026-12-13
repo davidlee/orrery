@@ -6708,3 +6708,80 @@ basis = "design revision 145 (RV-126)"
 phase = "plan"
 retires = true
 successor = "C-409"
+
+# ----------------------------------------------------------------------
+# Execution variances, appended at audit (RV-147 F-11, 2026-12-13).
+# Sources: notes.md § Autonomy log. Reconcile rewords the design to match.
+# ----------------------------------------------------------------------
+
+[[variance]]
+commitment = "C-401"
+class = "realisation"
+change = "`next-tier-window` is in src/model/display.lisp beside the tier readers, not src/model/tree.lisp (tree.lisp loads before plan and display)"
+basis = "PHASE-10 autonomy log; checkpoint 1 F-11, checkpoint 3"
+phase = "PHASE-10"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-409"
+class = "realisation"
+change = "`next-tier-window` is in src/model/display.lisp, not src/model/tree.lisp"
+basis = "PHASE-10 autonomy log"
+phase = "PHASE-10"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-298"
+class = "intent"
+change = "the selection outline's cell is `focused-cell` (a selection applies only under the focus it was made in, DEC-083); the swap drag's is the drag's cell"
+basis = "checkpoint 3 seat ruling, c55057fa; RV-137 F-1; RV-147 F-4"
+phase = "PHASE-04"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-300"
+class = "intent"
+change = "render hides each live window no tier's plan places, not one no tier has"
+basis = "PHASE-03 EX-11; RV-130 F-4; RV-147 F-2"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-324"
+class = "intent"
+change = "a window no tier's plan places is hidden (a held window with no entry included)"
+basis = "PHASE-03 EX-11; RV-130 F-4; RV-147 F-2"
+phase = "PHASE-03"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-333"
+class = "intent"
+change = "a window no cell holds any more is a stale occurrence and stays in `seat-focus-history`"
+basis = "PHASE-05 autonomy log; RV-133 F-8; RV-147 F-3"
+phase = "PHASE-05"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-167"
+class = "intent"
+change = "`focused-cell` answers the presented cell when there is no seat"
+basis = "PHASE-07 autonomy log; RV-147 F-5"
+phase = "PHASE-07"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-302"
+class = "realisation"
+change = "the one source is `cell-tiers`; `held-windows` serves `showing-cell` only, composition and the zoom read `cell-tiers` directly"
+basis = "PHASE-12 autonomy log; RV-147 F-6"
+phase = "PHASE-12"
+retires = false
+successor = ""

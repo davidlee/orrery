@@ -45,3 +45,16 @@ A maximised window also publishes no bar but its own title (IMP-116's class).
 
 After IMP-114 (the composed display plan) and IDE-024 (composition); nothing
 here exists to test before them.
+
+## From SL-029's audit (RV-147 F-7, 2026-12-13)
+
+SL-029 landed the maximised half (DEC-271). One fullscreen gap remains in the
+raise order. `raise-operations` (`src/model/chrome.lisp`) raises the
+interaction outlines once, above every tier. A base tier below a fullscreen pin
+can still draw a selection outline: the keyboard is in the base with a live
+selection. That outline then lands above the fullscreen pin. This contradicts
+SL-029 design.md:352-355 ("a tier above one whose plan shows a fullscreen
+window draws no chrome"). Swap outlines cannot reach this, because no drag
+starts while a shown cell is fullscreen. Decide it with the fullscreen half:
+raise the outlines no higher than the first fullscreen tier, or draw none while
+one is shown.

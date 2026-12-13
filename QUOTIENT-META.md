@@ -55,6 +55,16 @@ Kept per `quotient help leash`. Tune later briefs from these.
   conclusions (focus-history key, where the overlay list lives); those came
   from reading `cell.lisp`, `context.lisp` and `plan.lisp` directly.
 
+- **Slice audit, design-vs-code lanes (SL-029 RV-147, 2026-12-13).** Three
+  parallel `judgement` runs, `requests: 50`: two split the design by section
+  ("report ONLY divergences, then list what you checked"), one assessed
+  deferred findings and proposed replacement wording. 23-46 requests, 80-190 s,
+  $0.20 in all. 8 of 9 divergences survived reading. The rejected one said
+  "no test" where a test existed under a different name (search by behaviour,
+  not by the design's words). The "checked, no divergence" list made the
+  negative space auditable. A `read` harvest check of 14 phase sheets against
+  notes.md: 6 requests, $0.015.
+
 ## Traps
 
 - **pi's sandbox has the project's dev tools on PATH** (sbcl from the

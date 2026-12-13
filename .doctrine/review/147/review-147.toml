@@ -1,0 +1,405 @@
+id    = 147
+slug  = "sl-029-audit-conformance-against-design-pinned-context-composed-display"
+title = "SL-029 audit: conformance against design (pinned context, composed display)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-029 at ed372442 against design.md (all seven sections, claim by claim), the commitment ledger (410 commitments, variances), slice conformance (selector registry), the autonomy log's deferred items (RV-130 F-4, RV-133 F-8, RV-137 F-2, RV-142 F-8..F-10, design.md:363), and design § Governance. Evidence run: just gate 14494/14494, lint 0; doctrine check gate green; just perturb all pass; slice verify-vt pass (PHASE-13 VT-2 waived). Integration and REQ-023 timing are taken from the run's final pass, not rerun. Open at conclusion: F-8..F-10 (fix-now code, before close) and F-13 (PHASE-11 VH-1, the user's).
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-029"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Selector registry matches the code: conformance reports 3 undeclared and 1 undelivered path"
+detail = """
+Expected: `doctrine slice conformance 29` is clean. Every edited path is declared as a design-target, and every declared path was edited.
+Observed (run 2026-12-13, registry from the main tree):
+- undeclared: `src/model/drag.lisp` (PHASE-06 `09026476`: `drag-target` takes the higher tiers' hit rects; the design's § Code table names this file but no selector does), `src/model/neighbour.lisp` and `src/model/selection.lisp` (PHASE-07 `8d92f61f`: `folded-container-rects`/`folded-answer`, `bar-destination`, `sibling-step` over owned windows; the § Code table names neither file).
+- undelivered: `src/wm/mode.lisp`. `commit-switch` is defined in `src/wm/seat.lisp:66`. `mode.lisp:34` only calls it, and that call is unchanged.
+46 paths are conformant.
+"""
+disposition = "design-wrong"
+response = """
+The registry is wrong, and the code is right. Reconcile, per-slice: `doctrine slice selector add 29` design-target `src/model/drag.lisp`, `src/model/neighbour.lisp` and `src/model/selection.lisp`; `doctrine slice selector rm 29` `src/wm/mode.lisp`. Mirror in design.md § Code: add rows for neighbour.lisp/selection.lisp (PHASE-07: covered windows passed over when stepping, `bar-destination`, folded bars standing for their active window), and change the seat row to `src/wm/seat.lisp` only, where `commit-switch` lives. See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The registry is wrong, and the code is right. Reconcile, per-slice: `doctrine slice selector add 29` design-target `src/model/drag.lisp`, `src/model/neighbour.lisp` and `src/model/selection.lisp`; `doctrine slice selector rm 29` `src/wm/mode.lisp`. Mirror in design.md § Code: add rows for neighbour.lisp/selection.lisp (PHASE-07: covered windows passed over when stepping, `bar-destination`, folded bars standing for their active window), and change the seat row to `src/wm/seat.lisp` only, where `commit-switch` lives. See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed by reading; brief entry written (RV-147 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = """Design says render hides a window no tier "has"; code hides one no tier's plan places"""
+detail = """
+Expected (design.md:373): "hide every window of the given windows that no tier has"; design.md:465: "a window in no tier is hidden; a window in any is not".
+Observed: `display-render-operations` (src/model/display.lisp:175) → `src/model/plan.lisp:1390-1392` hides each live window that no tier's plan PLACES. PHASE-03 EX-11 (a failed pinned evaluation) requires this: a window held by a tier whose plan has no entry for it must be hidden. RV-130 F-4 sent this to reconcile, and the code is right.
+"""
+disposition = "design-wrong"
+response = """
+The code is right (PHASE-03 EX-11 needs it). Reconcile, per-slice: design.md:373 becomes "then hide every window of the given windows that no tier's plan places". design.md:465 becomes "a window no tier's plan places is hidden; one any tier's plan places is not". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right (PHASE-03 EX-11 needs it). Reconcile, per-slice: design.md:373 becomes "then hide every window of the given windows that no tier's plan places". design.md:465 becomes "a window no tier's plan places is hidden; one any tier's plan places is not". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed by reading; brief entry written (RV-147 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Design says seat-focus-history drops windows the cell does not own; code keeps a stale occurrence no cell holds"
+detail = """
+Expected (design.md:533-540): `seat-focus-history` leaves out covered windows and any window the cell holds that no tier draws. It does not mention windows no cell holds.
+Observed: src/wm/seat.lisp:105-121 removes a window only when `(window-cells wm window)` is non-NIL and the cell does not own it. A window that no cell holds any more (a stale occurrence) stays, as it did before this slice. The docstring says so. RV-133 F-8 sent this to reconcile. The behaviour is deliberate (the stale rule `pending-candidate`/the switcher also use, RV-134 F-1).
+"""
+disposition = "design-wrong"
+response = """
+The code is right: a stale occurrence is today's rule, and the switcher shares it (RV-134 F-1). Reconcile, per-slice: design.md:537-540 gains "a window no cell holds any more is a stale occurrence and stays, as it does today". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right: a stale occurrence is today's rule, and the switcher shares it (RV-134 F-1). Reconcile, per-slice: design.md:537-540 gains "a window no cell holds any more is a stale occurrence and stays, as it does today". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed by reading; brief entry written (RV-147 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = """Design's chrome row gives the selection outline to "the cell it belongs to"; code gives it to focused-cell"""
+detail = """
+Expected (design.md:363, consumers table, `wm-desired-chrome` row): "the selection and the swap drag only when it is the tiles tier of the cell they belong to".
+Observed: src/wm/wm.lisp:683-684 draws the selection outline only in the tiles tier whose cell is `cell`. `cell` is the second value of `keyboard-focus`, which is the cell `focused-cell` answers. The swap drag half (wm.lisp:686-688, `drag-cell`) matches the design. Seat ruling at checkpoint 3 (`c55057fa`, RV-137 F-1 reopened): a selection applies only under the focus and history it was made in (DEC-083), so its cell is the focused cell. The autonomy log defers the wording to reconcile, and says to revisit it with IDE-028.
+"""
+disposition = "design-wrong"
+response = """
+The code follows the checkpoint-3 seat ruling (DEC-083: a selection applies only under the focus it was made in). Reconcile, per-slice: design.md:363 becomes "...the selection outline only when it is the tiles tier of `focused-cell`, and the swap drag only when it is the tiles tier of the drag's cell", with a note to revisit with IDE-028. See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code follows the checkpoint-3 seat ruling (DEC-083: a selection applies only under the focus it was made in). Reconcile, per-slice: design.md:363 becomes "...the selection outline only when it is the tiles tier of `focused-cell`, and the swap drag only when it is the tiles tier of the drag's cell", with a note to revisit with IDE-028. See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed by reading; brief entry written (RV-147 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Design says focused-cell is keyboard-focus's second value; code falls back to the presented cell"
+detail = """
+Expected (design.md:665): "`focused-cell`, new: the second value of `keyboard-focus`".
+Observed: src/commands/commands.lisp:32-36 answers `(or (nth-value 1 (keyboard-focus (current-seat))) (presented-cell))`. With no seat, `keyboard-focus` answers NIL NIL, so the command edits the presented cell. PHASE-07 decided this (autonomy log) so that seatless `set-rule`/`cycle-rule`/`close-window` callers keep working. The design text omits the fallback. Found by the pi L2 lane and checked by reading the code.
+"""
+disposition = "design-wrong"
+response = """
+The code is right. The fallback keeps seatless callers editing the presented cell (PHASE-07). Reconcile, per-slice: design.md:665 becomes "`focused-cell`, new: the second value of `keyboard-focus`, else the presented cell when there is no seat". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The code is right. The fallback keeps seatless callers editing the presented cell (PHASE-07). Reconcile, per-slice: design.md:665 becomes "`focused-cell`, new: the second value of `keyboard-focus`, else the presented cell when there is no seat". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed by reading; brief entry written (RV-147 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = """Design names "one function" for the windows a cell's tiers hold; the shared source is cell-tiers, and held-windows serves showing-cell only"""
+detail = """
+Expected (design.md:383-385): "One function answers the windows a cell's tiers hold, and composition, the zoom and `showing-cell` all read it."
+Observed: `held-windows` (src/wm/context.lisp:209) is read only by `showing-cell` (:88). Its docstring says composition reads each tier's own windows through `cell-tiers` instead. Composition (`compose-display`/`covering-windows`, display.lisp) and the zoom (`owned-windows`, context.lisp:223 → `owned-tiers`) also go through `cell-tiers` → `cell-layer-windows`. One source holds, as the design intends, but the design's "one function" is `cell-tiers`, not a single reader all three call. Wording only. Found by the pi L1 lane and checked.
+"""
+disposition = "design-wrong"
+response = """
+The intent holds: one source, `cell-tiers`. Reconcile, per-slice: design.md:384-385 becomes "`cell-tiers` answers the windows each of a cell's tiers holds, and composition, the zoom and `showing-cell` (through `held-windows`) all read it". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+The intent holds: one source, `cell-tiers`. Reconcile, per-slice: design.md:384-385 becomes "`cell-tiers` answers the windows each of a cell's tiers holds, and composition, the zoom and `showing-cell` (through `held-windows`) all read it". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed by reading; brief entry written (RV-147 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Design says no chrome is drawn above a fullscreen tier, but the interaction outlines are raised above every tier"
+detail = """
+Expected (design.md:352-355): "a tier above one whose plan shows a fullscreen window draws no chrome", because river draws shell surfaces stacked above a fullscreen window.
+Observed: `raise-operations` (src/model/chrome.lisp:1083-1094) raises each tier's stack, then `outline-operations` over all chrome once, above every tier (design.md:364 says the same). A base tier below a fullscreen pin can still draw a selection outline: the keyboard is in the base (e.g. by `toggle-pinned-focus`) with a live selection there. That outline is raised above the fullscreen pin. The drag half cannot happen, because `drag-start-site` refuses while any shown cell is fullscreen. RV-137 F-2 deferred this "with IMP-128", whose open half is fullscreen above the layers. The design contradicts itself (:352-355 vs :364), and the code follows :364.
+"""
+disposition = "follow-up"
+response = """
+This is real and reachable only through a live selection with the keyboard in the base under a fullscreen pin. Fullscreen above the layers is IMP-128's open half, so the fix is decided there, not patched alone. Captured as a note on IMP-128 (backlog-128.md, "From SL-029's audit"). The design's self-contradiction (:352-355 vs :364) is made explicit at reconcile: design.md:364 gains "(the outlines are raised above a fullscreen tier too: IMP-128)". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = """
+This is real and reachable only through a live selection with the keyboard in the base under a fullscreen pin. Fullscreen above the layers is IMP-128's open half, so the fix is decided there, not patched alone. Captured as a note on IMP-128 (backlog-128.md, "From SL-029's audit"). The design's self-contradiction (:352-355 vs :364) is made explicit at reconcile: design.md:364 gains "(the outlines are raised above a fullscreen tier too: IMP-128)". See Reconciliation Brief.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed by reading; brief entry written (RV-147 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-8"
+status = "answered"
+severity = "minor"
+title = "Fullscreen cover rule is spelled twice (tier-chrome and drag-start-site), not one pure fold (RV-142 F-8)"
+detail = """
+Expected: one rule, in src/model/display.lisp beside `covering-windows`/`tiers-above`, answers which tiers a fullscreen plan covers.
+Observed (still true at ed372442): `tier-chrome` (src/wm/wm.lisp:657-694) folds a `covered` flag over the tiers (:689-691, `plan-fullscreen-p`). `drag-start-site` (src/wm/drag.lisp:70-72) separately checks `notany plan-fullscreen-p` over the shown cells' stored plans. Checkpoint 3 deferred this to the audit because the fix reshapes design-named functions. Located by the pi L3 lane and checked by reading.
+"""
+disposition = "fix-now"
+response = """
+The fix is small: one pure fold in src/model/display.lisp, e.g. `drawn-tiers` (tiers up to and including the first whose plan is fullscreen; plus whether any is). `tier-chrome` and `drag-start-site` read it. The drag keeps its own rule of asking the cells' stored plans (design.md:425-427), so the fold must take plans, not tiers. Land it before close, with the design's consumers-table rows unchanged in behaviour.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+The fix is small: one pure fold in src/model/display.lisp, e.g. `drawn-tiers` (tiers up to and including the first whose plan is fullscreen; plus whether any is). `tier-chrome` and `drag-start-site` read it. The drag keeps its own rule of asking the cells' stored plans (design.md:425-427), so the fold must take plans, not tiers. Land it before close, with the design's consumers-table rows unchanged in behaviour.
+"""
+
+[[finding]]
+id = "F-9"
+status = "answered"
+severity = "minor"
+title = "&optional (wm *wm*) is spread across 19 readers, with NIL-WM branches only tests reach (RV-142 F-9)"
+detail = """
+Expected: a reader that needs the WM gets it. Code does not branch on a missing WM that production never supplies.
+Observed (pi L3, checked by reading seat.lisp:43-121): 19 `&optional (wm *wm*)` sites (context.lisp: pinned-context, current-context, presented-cell, showing-cell, shown-cells, entry-position; wm.lisp: fresh-plan; seat.lisp: pending-candidate, seat-history, commit-switch, seat-focus-history, seat-focus, active-cell, keyboard-focus, take-focus, user-focus, click-focus, current-seat; commands.lisp: switch-occurrences). No production caller passes NIL. The NIL-WM branches in `pending-candidate` (seat.lisp:52-56), `commit-switch` (:76-78) and `seat-focus-history` (:112-121) run only when `*wm*` is unbound to a WM, which only tests do. PHASE-05 chose this over a seat→WM back-pointer. Checkpoint 3 deferred the cleanup to the audit.
+"""
+disposition = "fix-now"
+response = """
+Remove the NIL-WM branches in `pending-candidate`, `commit-switch` and `seat-focus-history`. Drop the `&optional (wm *wm*)` default from readers only tests call without a WM (pinned-context, entry-position, active-cell, pending-candidate, shown-cells, to be confirmed by grep), and pass the fixture's WM at those test sites. Keep the dynamic default where production callers omit it. Land before close. Any design-quoted signature that changes (design.md:102, :514, :518) is mirrored in design.md at reconcile.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Remove the NIL-WM branches in `pending-candidate`, `commit-switch` and `seat-focus-history`. Drop the `&optional (wm *wm*)` default from readers only tests call without a WM (pinned-context, entry-position, active-cell, pending-candidate, shown-cells, to be confirmed by grep), and pass the fixture's WM at those test sites. Keep the dynamic default where production callers omit it. Land before close. Any design-quoted signature that changes (design.md:102, :514, :518) is mirrored in design.md at reconcile.
+"""
+
+[[finding]]
+id = "F-10"
+status = "answered"
+severity = "nit"
+title = "switch-occurrences resolves seat history and display state in the command layer (RV-142 F-10)"
+detail = """
+Expected: the switcher's occurrence list sits with `seat-history`/`pending-candidate` in src/wm/seat.lisp. The command layer reads, and does not resolve.
+Observed: src/commands/commands.lisp:198-227 `switch-occurrences` reads `showing-cell`, `shown-cells`, `window-cells`, `seat-history` and `keyboard-focus`. Its callers are commands.lisp:229 and :261 only. It is not exported, and no test names it. Checked by reading.
+"""
+disposition = "fix-now"
+response = """
+Move `switch-occurrences` to src/wm/seat.lisp beside `seat-history`/`pending-candidate`, and export it for the command layer. Two callers, no test names it, and no design-named symbol changes. Land before close.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Move `switch-occurrences` to src/wm/seat.lisp beside `seat-history`/`pending-candidate`, and export it for the command layer. Two callers, no test names it, and no design-named symbol changes. Land before close.
+"""
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "Commitment ledger records no variance from execution; C-341/C-367's realisation names the wrong file"
+detail = """
+Expected (lib:reference/commitment-ledger.md): a change from a quoted commitment found during /execute or /consult is appended as a variance, linked to its commitment.
+Observed: all 74 variances in .doctrine/slice/029/commitment-ledger.toml are `phase = "plan"`. Execution departures recorded only in notes.md § Autonomy log:
+- `next-tier-window` landed in src/model/display.lisp, but C-341/C-367's realisation variances say src/model/tree.lisp (PHASE-10).
+- the selection outline's cell is `focused-cell` (PHASE-04, checkpoint 3; F-4 here).
+- render hides what no plan places (PHASE-03; F-2 here).
+- `focused-cell` falls back to the presented cell (PHASE-07; F-5 here).
+Nothing reads the commitment ledger, so this is bookkeeping, not a broken gate.
+"""
+disposition = "fix-now"
+response = """
+Append execution-phase variances to commitment-ledger.toml (append-only, never edit quotes): next-tier-window's file (C-341/C-367 → src/model/display.lisp, PHASE-10), the selection outline's cell (focused-cell, PHASE-04/checkpoint 3), render hiding what no plan places (PHASE-03), and focused-cell's presented-cell fallback (PHASE-07). Done in the audit commit.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """
+Append execution-phase variances to commitment-ledger.toml (append-only, never edit quotes): next-tier-window's file (C-341/C-367 → src/model/display.lisp, PHASE-10), the selection outline's cell (focused-cell, PHASE-04/checkpoint 3), render hiding what no plan places (PHASE-03), and focused-cell's presented-cell fallback (PHASE-07). Done in the audit commit.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Eight execution variances appended to commitment-ledger.toml (82 variances; parses)."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "The governance records the design names for reconcile are not yet updated"
+detail = """
+Expected: on reconcile, each row of design.md § Governance (lines 932-945) is written. The commitment ledger defers these rows to reconcile (C-254, C-255, C-257, C-259, C-261, C-361, C-363, C-364, C-365, C-410).
+Observed (doctrine show, 2026-12-13): DEC-115 still reads "focuses its window in the current cell"; DEC-252 is not yet narrowed by DEC-265; DEC-256 is not yet amended by DEC-267/DEC-270; DEC-259 is not yet refined by DEC-271/272/273 (still the one-pair consequence); DEC-182's fullscreen-only note is not yet made; IMP-128's maximised half is not marked done; PRD-001 has no pinned-window reachability; PRD-002 has no *tier*; SPEC-001 assumes one shown cell; CHR-032 is still open. IMP-114 (origin) and REQ-017 (concerns) also need their status reviewed at reconcile.
+"""
+disposition = "design-wrong"
+response = """
+These are the design's planned governance writes, deferred to reconcile by the commitment ledger. They go to the Reconciliation Brief as REV items, one per record. CHR-032 closes (resolution: done) on the evidence of PHASE-07's command audit. IMP-114's and REQ-017's status are reviewed at reconcile.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+These are the design's planned governance writes, deferred to reconcile by the commitment ledger. They go to the Reconciliation Brief as REV items, one per record. CHR-032 closes (resolution: done) on the evidence of PHASE-07's command audit. IMP-114's and REQ-017's status are reviewed at reconcile.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Observation confirmed by reading; brief entry written (RV-147 § Reconciliation Brief)."
+
+[[finding]]
+id = "F-13"
+status = "open"
+severity = "minor"
+title = "PHASE-11 VH-1 (the user's own pin/unpin run) is still open"
+detail = """
+Expected: each VH criterion has a human result before close.
+Observed: PHASE-11 VH-1 (notes.md:856-868: pin a tile and a float, switch context, focus each pin with `toggle-pinned-focus` or a click, unpin, read the report) was left open by the run's ruling. The CLI allowed PHASE-11 `completed` while it was open. The config side is ready: `~/.config/orrery/commands.lisp` defines `pin`/`unpin`, and `init.lisp:370-371` binds them (Super+Alt+v / Super+Ctrl+v). `toggle-pinned-focus` is unbound. The user's session must run code that includes SL-029 (stable is at 2bc2b573 and does not).
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
