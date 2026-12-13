@@ -147,6 +147,10 @@ river -c 'while true; do /path/to/orrery/scripts/session; sleep 1; done'
 why the loop, attaching Emacs, the init file, what a restart preserves and
 what happens to errors.
 
+You can get a very long way extending Orrery without patching the source code;
+most new features begin life in my configuration before being eventually migated
+(as makes sense) into the interior. [My config](https://github.com/davidlee/nix-config/tree/main/.config/orrery)
+
 ## Documentation
 
 | | |
