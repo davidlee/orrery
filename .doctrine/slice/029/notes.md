@@ -56,7 +56,7 @@ resolves zoom inside a tier, so the pin stays above a maximised base window.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-13 · audit done (RV-147), to reconcile · audit fixes F-8, F-10
+fresh-as-of: 2026-12-14 · closed · reconciled (RV-147 outcome, REV-031)
 
 ### Produced
 
@@ -65,7 +65,9 @@ fresh-as-of: 2026-12-13 · audit done (RV-147), to reconcile · audit fixes F-8,
   137..139, 143..146; checkpoints RV-131, RV-134, RV-142.
 - DEC-252 to DEC-273, less DEC-254 (SL-030's); design.md locked; commitment
   ledger with execution variances appended at audit.
-- RV-147: the audit. Its Reconciliation Brief is the reconcile input.
+- RV-147: the audit; its § Reconciliation Outcome records the reconcile.
+- REV-031 (done): SPEC-001, PRD-001, PRD-002. Dated notes on DEC-115, DEC-182,
+  DEC-252, DEC-256, DEC-259. CHR-032 resolved; IMP-128, IMP-114 updated.
 - IMP-144 (a second seat's focus); IMP-128 carries RV-147 F-7 (outlines above a
   fullscreen tier).
 - `~/.config/orrery/commands.lisp`: `pin`, `unpin` (PHASE-11).
@@ -74,12 +76,13 @@ fresh-as-of: 2026-12-13 · audit done (RV-147), to reconcile · audit fixes F-8,
 
 - Quotient patterns from this run: QUOTIENT-META.md.
 - A test that sets a seat slot after the fact can build an unreachable state
-  (RV-137 F-1). Reach states through commands (fixture rule in § Phase notes).
+  (RV-137 F-1). Reach states through commands:
+  mem.pattern.orrery.reach-seat-states-through-commands.
 
 ### Open
 
-- RV-147's Reconciliation Brief: the reconcile input (design rewording,
-  selector registry, REV items, backlog status).
+- IMP-114 stays `started`: the pad slot is SL-030's. REQ-017 stays pending.
+- IMP-128: the fullscreen half, with RV-147 F-7's outline note.
 - IDE-028: revisit the selection outline's cell (RV-147 F-4).
 - Format 3 resets the user's saved state once on first start (DEC-194).
 
