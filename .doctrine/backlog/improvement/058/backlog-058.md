@@ -117,13 +117,20 @@ overlays now go first: this item runs after SL-029 and SL-030 (`after IMP-114`)
 and before IMP-093, where its argument still applies, because IMP-093 gives a
 cell several trees. RFC-003 §3 holds the order.
 
-## The selection's cell, settled with SL-029 (2026-12-13, user; path)
+## The selection's cell (2026-12-13, user; settled by DEC-261)
 
-DEC-248 left "a container subject's cell" to this item. SL-029 answers it
-first. Under the lifetime rule kept here (a selection ends on any focus change),
-a selection's cell is always the cell that has the seat's keyboard. So the
-selection resolves against `focused-cell`, read from `keyboard-focus`
-(SL-029 design § Commands), and this item need not store a cell.
+DEC-248 left "a container subject's cell" to this item. DEC-261 (accepted
+2026-12-11) has since settled it: the command readers, the selection among
+them, take the seat's resolved focus. SL-029 carries that out as
+`focused-cell`, read from `keyboard-focus`. DEC-248 now carries a note saying
+so.
+
+A selection lies on its focus's lineage, so the cell that shows its subject is
+the cell that shows the focus. That meets RFC-003 §2.6's rule ("the cell, and
+under IMP-093 the tree, that holds the subject as shown"). So this item need
+not store a cell. Under IMP-093 the tree is the one in the cell's forest that
+holds the focus. IDE-024 reopens the question, since there one container can be
+drawn twice (RFC-003 §2.7, RFC-004 T4).
 
 Passed to SL-029's orchestrator for PHASE-04 (2026-12-13):
 
@@ -136,6 +143,10 @@ Passed to SL-029's orchestrator for PHASE-04 (2026-12-13):
 
 Consequence for this item: its change stays inside `src/model/selection.lisp`
 and the sites that construct a selection. It touches none of SL-029's code.
+
+For the design: DEC-069's `eq` tree is a lifetime guard as well as part of the
+name. It voids a selection after any edit not made through it. The lifetime
+stands (2026-12-09 ruling), so removing the stored tree needs another guard.
 
 Unverified, worth a test here: a container id resolved in the wrong cell
 misses, rather than finding another container. That holds if ids are unique

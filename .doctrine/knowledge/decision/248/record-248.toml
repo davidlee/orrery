@@ -7,7 +7,7 @@ title = "Sites whose subject is not a window ask presented-cell; the container q
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-10"
-updated = "2026-12-10"
+updated = "2026-12-13"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)
@@ -27,6 +27,11 @@ notes       = []
 [relationships]                 # verb-written edges (set by doctrine supersede)
 supersedes    = []   # record ids this one replaces (set by doctrine supersede)
 superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "DEC-261"
 
 [[relation]]
 label = "shapes"
