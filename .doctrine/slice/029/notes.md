@@ -106,3 +106,43 @@ window changes tiers, and chrome under fullscreen against a real river.
   across two attempts. The first stopped at its context limit and the
   continuation timed out. The findings rely on the direct design and source
   review.
+
+## Implementation run
+
+Seat: `/super-orchestrator` (Opus), 2026-12-13, unattended. Working plan:
+`orchestration.md` (not binding; design and `plan.toml` outrank it).
+
+- **Workspace**: jj workspace `sl-029` at `.worktrees/sl-029`, based on
+  `b1e47324`. `.envrc` copied, `direnv allow`ed; `CL_SOURCE_REGISTRY` names
+  the workspace. All work happens here; the main copy is other sessions'.
+- **Host gate** (authoritative), from the workspace root:
+  `nix develop -c just gate` — baseline green, 13279/13279, lint 0 warnings,
+  23 s. `nix develop -c just integration` — 1104/1104, exit 0, 84 s (its
+  "over its 75 s budget" line is advisory). Never run a host gate and a pi
+  compile at once (shared `~/.cache/common-lisp`).
+- **pi**: `cwd` = `/home/david/dev/orrery/.worktrees/sl-029` on every call.
+  `read` form is read-only (expected). pi has no `nix` and cannot see
+  `~/.config/orrery`: config loads and edits are the sub-orchestrator's.
+  A pi green is a hint; the host gate is evidence.
+- **Doctrine in the workspace**: phase sheets materialised with
+  `doctrine slice phases 29 -p .`; slice status flipped `started` with
+  `-p .` (writes `slice-029.toml` here). Phase flips: `doctrine slice phase
+  29 PHASE-NN --status … -p .` in the workspace. `record-delta 29 PHASE-NN
+  --commit <sha> --force` after the `completed` flip. Mint review/backlog
+  ids only after comparing with the main copy's highest id (memory
+  `mem.pattern.jj.slice-in-own-workspace`).
+- **VCS**: jj. Path-scoped commits (`jj commit -m … <paths>`), source then
+  `.doctrine` separately. Never `git stash`/`checkout`, never `-A`.
+- **Environment**: background tasks enabled (spawns wake their parent);
+  spawn depth unset (sub-orchestrators may spawn capsule-workers).
+- **User rulings (2026-12-13)**: Codex `gpt-6.2-sol` checkpoint reviews
+  after PHASE-03 and PHASE-05, each brief telling Codex to read `quotient
+  help leash` and run 2-3 pi threads (workspace cwd) as inputs to its
+  synthesis; a pi-only structure checkpoint after PHASE-07. PHASE-11's VH-1
+  is the user's own check: leave it open, do not block. Do not move
+  `main`/`stable`, do not run `just promote`. Halt before `/audit`.
+
+## Autonomy log
+
+One line per envelope decision: phase · what · why · tier
+(decided / deferred / escalated).
