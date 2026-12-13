@@ -55,6 +55,40 @@ First test what works today, then decide how much to build.
    river-window-management-v1 reports `capture_sessions` per window and per
    output (CHR-035), so orrery can see when a capture is active.
 
+## Keeping windows out of shares (window rules)
+
+The other half of a good sharing experience: a window rule (IMP-033) that
+keeps a window out of every screenshot and share, such as 1Password or Signal.
+
+**Prior art: umbriel.** A rule sets `block_capture = true` (the user's
+`~/.config/umbriel/app_support.toml`, on every 1Password window and Signal).
+umbriel is the compositor, so it marks the window's scene node as excluded
+from capture and revokes any capture of the window already running
+(`src/view/view_foreign.cpp:225-267`, `refreshCaptureProtection`). It fails
+closed: if allocation fails, capture fails and the window stays visible
+locally.
+
+**orrery's position.** orrery is a river client, not the compositor.
+river-window-management-v1 has no request to exclude a window from capture.
+It only reports `capture_sessions` counts, per window and per output
+(`protocol/river-window-management-v1.xml:1130`, `:1535`; checked). Options:
+
+1. **WM-side reaction.** When an output's capture count goes above zero,
+   hide or cover blocked windows on it. A decoration or shell surface over
+   the window can cover it. This fails open: frames captured before orrery
+   reacts can show the window. It also changes what the user sees locally,
+   which umbriel avoids.
+2. **Chooser-side filter.** The orrery chooser does not offer blocked
+   windows as sources. That covers window shares only; an output share
+   still shows the window.
+3. **Upstream river.** Propose a `river_window_v1` request that marks the
+   window as excluded from capture, which river would apply to its scene
+   nodes as umbriel does. This is the only fail-closed option, and the
+   right one if the others prove leaky.
+
+Test option 1's leak window before relying on it. Option 3 is probably the
+real answer.
+
 ## Shape (tentative)
 
 - Step 1 is a test plus config: a `chooser_cmd` script in the user's config
@@ -70,3 +104,4 @@ First test what works today, then decide how much to build.
 - IDE-029: noctalia plugin panel, a richer chooser surface.
 - IDE-001: WM-drawn chrome, a "being shared" mark.
 - IMP-073: window geometry in the windows listing, needed for region sharing.
+- IMP-033: window rules; `block_capture` would be a rule property.

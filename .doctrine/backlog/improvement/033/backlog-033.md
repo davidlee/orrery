@@ -38,3 +38,10 @@ IMP-114 is sequenced after this item because a per-app pad needs a window rule
 that **sends** a window to a context, not only one that sets its style. That is
 the same matcher with a different action. Note it when the action set is
 designed; IMP-114 then uses it rather than growing a second matcher.
+
+## Later property: keep a window out of captures (2026-12-13)
+
+As umbriel's `block_capture = true` does, for example on 1Password and
+Signal. river gives a WM no way to exclude a window from capture, so this
+needs a mitigation or a river change. IDE-030 § "Keeping windows out of
+shares" covers both.
