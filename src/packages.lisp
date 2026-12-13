@@ -131,7 +131,7 @@ caller-owned memory, shared memory, and statx."))
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
    #:tier #:make-tier #:tier-cell #:tier-layer #:tier-plan #:tier-windows
-   #:plan-without #:owned-only #:owned-plan #:layer-plan #:compose-display #:covering-windows #:tiers-above
+   #:plan-without #:owned-only #:owned-plan #:layer-plan #:compose-display #:covering-windows #:tiers-above #:drawn-tiers
    #:tier-focus #:display-render-operations
    #:owned-tiers #:next-tier-window #:cell-window
    #:container-entry #:container-entry-container #:container-entry-rect
@@ -325,7 +325,7 @@ mailbox and gate locks."))
    #:*client-maximize* #:client-requests #:record-lost-fullscreen
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
-   #:seat-history #:seat-focus #:call-with-selection #:seat-focus-history #:take-focus #:user-focus
+   #:seat-history #:switch-occurrences #:seat-focus #:call-with-selection #:seat-focus-history #:take-focus #:user-focus
    #:active-cell #:keyboard-focus #:primary-seat
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close

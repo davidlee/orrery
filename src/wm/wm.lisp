@@ -663,32 +663,29 @@ selection outline only by the tiles tier of CELL, read against its tree with
 WINDOW: a selection applies only under the focus it was made in (DEC-083), so
 its cell is the keyboard's; the swap drag only by the tiles tier of the drag's cell, read against the tiers
 above it, whose windows it may not target; and strips whose press carries the
-tier's cell. No tier above one whose plan shows a fullscreen window
-asks for anything: river draws that window over every other, so its chrome
-would stay on screen without it. WINDOW and CELL are the pair the primary
-seat's KEYBOARD-FOCUS answers."
+tier's cell. Only the drawn tiers of TIERS (DRAWN-TIERS) ask for anything: no
+tier above one whose plan shows a fullscreen window does, since river draws
+that window over every other and its chrome would stay on screen without it.
+WINDOW and CELL are the pair the primary seat's KEYBOARD-FOCUS answers."
   (let ((seat (primary-seat wm))
         (drag (running-swap-drag wm))
-        (covered nil))
+        (drawn (drawn-tiers tiers)))
     (loop for tail on tiers
           for tier = (first tail)
-          collect (prog1
-                      (unless covered
-                        (let ((plan (tier-plan tier))
-                              (tiles-p (eq :tiled (tier-layer tier)))
-                              (that-cell (tier-cell tier)))
-                          (desired-chrome
-                           plan #'window-size #'window-label
-                           (tier-focus tier window cell)
-                           (and tiles-p (eq cell that-cell)
-                                (outlined-items seat (plan-tree plan) window))
-                           :cell that-cell
-                           :above (rest tail)
-                           :drag (and tiles-p drag
-                                      (eq (drag-cell drag) that-cell)
-                                      drag))))
-                    (when (plan-fullscreen-p (tier-plan tier))
-                      (setf covered t))))))
+          collect (when (member tier drawn :test #'eq)
+                    (let ((plan (tier-plan tier))
+                          (tiles-p (eq :tiled (tier-layer tier)))
+                          (that-cell (tier-cell tier)))
+                      (desired-chrome
+                       plan #'window-size #'window-label
+                       (tier-focus tier window cell)
+                       (and tiles-p (eq cell that-cell)
+                            (outlined-items seat (plan-tree plan) window))
+                       :cell that-cell
+                       :above (rest tail)
+                       :drag (and tiles-p drag
+                                  (eq (drag-cell drag) that-cell)
+                                  drag)))))))
 
 (defun wm-desired-chrome (wm)
   "The chrome the display asks for: TIER-CHROME of WM's tiers, joined bottom to

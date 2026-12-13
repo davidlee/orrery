@@ -63,6 +63,33 @@ raised (DEC-058, DEC-264); writers keep writing the stored history."
   (and seat (effective-history (seat-%focus-history seat)
                                (pending-candidate seat wm))))
 
+(defun switch-occurrences (seat &optional (wm *wm*))
+  "The occurrences SEAT's switcher offers, most recent first: those whose cell is
+the one the display shows their window in, so the pinned cell and the current
+one both contribute and a window in both appears once. SHOWING-CELL reads what
+a cell holds, not its plan, so a folded or zoomed window is held and the first
+branch offers it. The fallback keeps the occurrences of a stale window, one no
+cell of WM holds any more, in the cells it is remembered in, when the display
+shows one of them. A live window no shown cell can show, held only by a
+background context or by the pinned cell in a layer it does not draw, is not
+offered. The seat's present KEYBOARD-FOCUS comes first, since after a fallback
+it may not be the most recent."
+  (let* ((occurrences
+           (remove-if-not (lambda (occurrence)
+                            (let* ((window (occurrence-window occurrence))
+                                   (shown (showing-cell window wm)))
+                              (if shown
+                                  (eq (occurrence-cell occurrence) shown)
+                                  (and (member (occurrence-cell occurrence)
+                                               (shown-cells wm) :test #'eq)
+                                       (null (window-cells wm window))))))
+                          (seat-history seat wm)))
+         (focus (keyboard-focus seat wm))
+         (first (find focus occurrences :key #'occurrence-window :test #'eq)))
+    (if first
+        (cons first (remove first occurrences :test #'equal))
+        occurrences)))
+
 (defun commit-switch (seat &optional (wm *wm*))
   "Store SEAT's pending switch as its focus history, the candidate raised, so no
 other cell's occurrences are lost (DEC-104), and, when WM is given and the

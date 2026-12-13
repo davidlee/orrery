@@ -191,6 +191,45 @@
         "covering-windows did not answer every tier above each tier: ~S"
         covering)))
 
+;;; Which tiers a fullscreen window leaves drawn (RV-147 F-8)
+
+(test drawn-tiers-keeps-every-tier-when-none-shows-a-fullscreen-window
+  (let* ((base (tiled-plan '((a 0 0 10 10))))
+         (floats (tiled-plan '((f 0 0 10 10))))
+         (tiers (list (a-tier base :cell :base)
+                      (a-tier floats :cell :base :layer :floating)
+                      (a-tier floats :cell :pin :layer :floating))))
+    (is (equal '(:base :base :pin) (mapcar #'tier-cell (drawn-tiers tiers)))
+        "a display with no fullscreen window left a tier out")))
+
+(test drawn-tiers-stops-above-the-first-fullscreen-tier
+  (let* ((base (tiled-plan '((a 0 0 10 10))))
+         (fullscreen (tiled-plan '((f 0 0 10 10)) :zoom (cons 'f :fullscreen)))
+         (top (tiled-plan '((g 0 0 10 10))))
+         (tiers (list (a-tier base :cell :base)
+                      (a-tier fullscreen :cell :middle :layer :floating)
+                      (a-tier top :cell :top :layer :floating))))
+    (is (plan-fullscreen-p fullscreen) "fixture: the middle tier is not fullscreen")
+    (is (equal '(:base :middle) (mapcar #'tier-cell (drawn-tiers tiers)))
+        "the tiers above a fullscreen one were drawn")))
+
+(test drawn-tiers-keeps-a-fullscreen-bottom-tier-alone
+  (let* ((fullscreen (tiled-plan '((a 0 0 10 10)) :zoom (cons 'a :fullscreen)))
+         (top (tiled-plan '((f 0 0 10 10))))
+         (tiers (list (a-tier fullscreen :cell :base)
+                      (a-tier top :cell :top :layer :floating))))
+    (is (equal '(:base) (mapcar #'tier-cell (drawn-tiers tiers)))
+        "a tier above a fullscreen bottom tier was drawn")))
+
+(test drawn-tiers-draws-every-tier-when-the-zoom-is-only-maximised
+  (let* ((base (tiled-plan '((a 0 0 10 10))))
+         (maximised (tiled-plan '((f 0 0 10 10)) :zoom (cons 'f :maximized)))
+         (tiers (list (a-tier base :cell :base)
+                      (a-tier maximised :cell :middle :layer :floating))))
+    (is (not (plan-fullscreen-p maximised)) "fixture: the middle tier is fullscreen")
+    (is (equal '(:base :middle) (mapcar #'tier-cell (drawn-tiers tiers)))
+        "a maximised tier stopped the tiers above it")))
+
 ;;; Which zoom a tier may show
 
 (test show-zoom-shows-only-a-subject-the-cells-tiers-own

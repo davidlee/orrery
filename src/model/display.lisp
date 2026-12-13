@@ -106,6 +106,16 @@ such tier being left out; NIL when TIERS holds no tier of CELL and LAYER."
                           (eq layer (tier-layer tier))))
                    tiers)))
 
+(defun drawn-tiers (tiers)
+  "The tiers of TIERS, bottom to top, up to and including the first whose plan
+shows a fullscreen window (PLAN-FULLSCREEN-P), else all of them: river draws a
+fullscreen window over every other, so the chrome of a tier above it would stay
+on screen without it."
+  (let ((fullscreen (position-if (lambda (tier)
+                                   (plan-fullscreen-p (tier-plan tier)))
+                                 tiers)))
+    (if fullscreen (subseq tiers 0 (1+ fullscreen)) tiers)))
+
 (defun owned-tiers (tiers)
   "Each of TIERS, bottom to top, paired with the windows it owns, in its order:
 its windows less those COVERING-WINDOWS gives, (TIER . OWNED) each."
