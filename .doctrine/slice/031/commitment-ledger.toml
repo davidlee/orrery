@@ -37,11 +37,10 @@ Nothing new, by design, apart from two fixes. Selecting, raising, lowering,
 extending, and acting through a selection behave as they do today, and a
 selection becomes void after the same events: a focus change, or an edit not
 made through it (DEC-069, DEC-083).'''
-satisfied_by = ["PHASE-06/EX-7"]
-how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+satisfied_by = ["PHASE-02/EX-8", "PHASE-03/EX-10", "PHASE-04/EX-8", "PHASE-06/EX-7"]
+how = "guards unchanged over the whole diff (PHASE-06/EX-7); existing tests pass unchanged"
 needs = []
 verdict = "proportionate"
-note = ""
 
 [[commitment]]
 id = "C-02"
@@ -51,7 +50,7 @@ quote = '''
 - **A no-op edit no longer revives a void selection** (ISS-037). Today an
   unrelated edit voids the selection, and then a command that changes nothing,
   such as `unwrap` on a window, brings it back.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-02/EX-13", "PHASE-06/EX-4"]
 how = "ISS-037 regression test: no-op unwrap leaves a void selection void"
 needs = []
 verdict = "proportionate"
@@ -109,11 +108,10 @@ module `src/model/selection.lisp` and two new functions in
 `src/model/tree.lisp`. Outside L1, one call changes:
 `edit-through-seat-selection` (`src/commands/commands.lisp`) passes both the
 edited and the stored tree to `selection-in-tree` (DEC-276).'''
-satisfied_by = ["PHASE-06/EX-7"]
-how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+satisfied_by = ["PHASE-02/EX-11", "PHASE-06/EX-2", "PHASE-06/EX-7"]
+how = "edit-through-seat-selection is the one outside-L1 change; PHASE-06/EX-7 checks the whole diff"
 needs = []
 verdict = "proportionate"
-note = ""
 
 [[commitment]]
 id = "C-07"
@@ -168,7 +166,7 @@ kind = "explicit"
 source = { section = "sec-01", heading = "In scope" }
 quote = '''
 - Carrying a kept selection across the id stamp, which fixes ISS-037 (DEC-276).'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-02/EX-10", "PHASE-02/EX-13", "PHASE-06/EX-1", "PHASE-06/EX-4"]
 how = "selection-in-tree pair signature; ISS-037 regression"
 needs = []
 verdict = "proportionate"
@@ -193,10 +191,9 @@ quote = '''
 - The lifetime. The `eq` tree and history guards (DEC-069, DEC-083) stay.
   Relaxing them is IDE-028.'''
 satisfied_by = ["PHASE-06/EX-7"]
-how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+how = "selection-applies-p guards unchanged over the slice diff"
 needs = []
 verdict = "proportionate"
-note = ""
 
 [[commitment]]
 id = "C-14"
@@ -206,10 +203,9 @@ quote = '''
 - The selection's cell. It is the seat's resolved focus (DEC-261); SL-029
   carries that out.'''
 satisfied_by = ["PHASE-06/EX-7"]
-how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+how = "selection cell unchanged over the slice diff"
 needs = []
 verdict = "proportionate"
-note = ""
 
 [[commitment]]
 id = "C-15"
@@ -218,10 +214,9 @@ source = { section = "sec-01", heading = "Out of scope" }
 quote = '''
 - `arrived-selection` (DEC-214) keeps finding its item by the windows it holds.'''
 satisfied_by = ["PHASE-06/EX-7"]
-how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+how = "arrived-selection unchanged over the slice diff"
 needs = []
 verdict = "proportionate"
-note = ""
 
 [[commitment]]
 id = "C-16"
@@ -302,6 +297,7 @@ satisfied_by = ["PHASE-02/EX-3"]
 how = "selected-lineage is the lineage from the item via member :test eq"
 needs = []
 verdict = "proportionate"
+note = "PHASE-02/VT-1 names a resolver test (anchor vs focus)."
 
 [[commitment]]
 id = "C-21"
@@ -325,6 +321,7 @@ satisfied_by = ["PHASE-02/EX-3"]
 how = "selected-lineage is the lineage from the item via member :test eq"
 needs = ["C-17"]
 verdict = "proportionate"
+note = "PHASE-02/VT-1 names a resolver test (anchor vs focus)."
 
 [[commitment]]
 id = "C-22"
@@ -337,6 +334,7 @@ satisfied_by = ["PHASE-02/EX-3"]
 how = "selected-lineage is the lineage from the item via member :test eq"
 needs = []
 verdict = "proportionate"
+note = "PHASE-02/VT-1 names a resolver test (anchor vs focus)."
 
 [[commitment]]
 id = "C-23"
@@ -467,11 +465,10 @@ through the resolver and do not change. Nor do its other callers: in the
 model layer `src/model/resize.lisp` and `src/model/direction.lisp`, and
 outside it `src/wm/wm.lisp` (`outlined-items`) and
 `src/commands/commands.lisp`.'''
-satisfied_by = ["PHASE-06/EX-7"]
-how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+satisfied_by = ["PHASE-02/EX-8", "PHASE-06/EX-7"]
+how = "resolver readers unchanged; existing suites pass"
 needs = []
 verdict = "proportionate"
-note = ""
 
 [[commitment]]
 id = "C-33"
@@ -609,6 +606,7 @@ quote = '''
 satisfied_by = ["PHASE-01/EX-1", "PHASE-04/EX-3"]
 how = "same-item-p; release-run uses it for homes"
 needs = ["C-39"]
+gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -758,6 +756,7 @@ when FOCUS is not in NEW-TREE."
 satisfied_by = ["PHASE-03/EX-1"]
 how = "item-after-edit contract; internal; focus lineage only"
 needs = ["C-39"]
+gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -924,10 +923,9 @@ source = { section = "sec-04", heading = "Who uses which rule" }
 quote = '''
 | `arrived-selection` | names its item by the windows it holds | unchanged |'''
 satisfied_by = ["PHASE-06/EX-7"]
-how = "the slice-wide boundary criterion names it; PHASE-06/VA-4 reads the diff"
+how = "arrived-selection unchanged"
 needs = []
 verdict = "proportionate"
-note = ""
 
 [[commitment]]
 id = "C-66"
@@ -1308,7 +1306,7 @@ each container that lacks one, and rebuilds the containers on the path to
 it. The tree the cell stores is therefore a copy of the edited tree, and a
 selection anchored on the new container points at an object the stored tree
 does not hold, with no id to find it by (RSK-011).'''
-satisfied_by = ["PHASE-06/EX-3"]
+satisfied_by = ["PHASE-02/EX-12", "PHASE-06/EX-3"]
 how = "real stamp of a fresh group keeps the selection"
 needs = []
 verdict = "proportionate"
@@ -1323,7 +1321,7 @@ stored tree, for **any** selection whose tree is not the stored one. That is
 also its bug (ISS-037): a selection voided by an unrelated edit passes
 through a command that changes nothing, such as `unwrap` on a window, and is
 handed the stored tree, which makes it apply again.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-02/EX-13", "PHASE-06/EX-4"]
 how = "ISS-037 regression"
 needs = []
 verdict = "proportionate"
@@ -1355,7 +1353,7 @@ item the one at the same place on its window's lineage, its extent kept."
            (seat-selection-extent selection)))
         selection)))
 ```'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+satisfied_by = ["PHASE-02/EX-10", "PHASE-02/EX-12", "PHASE-06/EX-1", "PHASE-06/EX-3"]
 how = "selection-in-tree pair semantics and tests"
 needs = []
 verdict = "proportionate"
@@ -1373,7 +1371,7 @@ position means nothing, which is why the function refuses every selection
 not made against EDITED. The `position` is never nil: the representation's
 invariant puts the item on its window's lineage in its own tree, here EDITED,
 whether or not the selection applies.'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+satisfied_by = ["PHASE-02/EX-10", "PHASE-02/EX-12", "PHASE-06/EX-1", "PHASE-06/EX-3"]
 how = "selection-in-tree pair semantics and tests"
 needs = []
 verdict = "proportionate"
@@ -1385,7 +1383,7 @@ source = { section = "sec-05", heading = "The stamping pair" }
 quote = '''
 Both `eq` tests here are version checks (DEC-274's first question). The
 `position` and `nth` locate within one tree each.'''
-satisfied_by = ["PHASE-06/EX-5"]
+satisfied_by = ["PHASE-02/EX-10", "PHASE-06/EX-5"]
 how = "final read confirms eq uses"
 needs = []
 verdict = "proportionate"
@@ -1406,7 +1404,7 @@ trees, and is the only production caller:
       (setf (seat-selection seat) (selection-in-tree kept new-tree tree)))
     result))
 ```'''
-satisfied_by = ["PHASE-06/EX-2"]
+satisfied_by = ["PHASE-02/EX-11", "PHASE-06/EX-2"]
 how = "edit-through-seat-selection passes both trees"
 needs = []
 verdict = "proportionate"
@@ -1418,7 +1416,7 @@ source = { section = "sec-05", heading = "The one caller" }
 quote = '''
 The sequence shows where each tree comes from. The model never sees the
 stamp; the command layer pairs the two trees it already holds.'''
-satisfied_by = ["PHASE-06/EX-2"]
+satisfied_by = ["PHASE-02/EX-11", "PHASE-06/EX-2"]
 how = "edit-through-seat-selection passes both trees"
 needs = []
 verdict = "proportionate"
@@ -1429,7 +1427,7 @@ kind = "explicit"
 source = { section = "sec-05", heading = "The three cases" }
 quote = '''
 | STORED | nothing needed stamping, so STORED is NEW-TREE itself; or the selection was already carried | KEPT itself, the same object (DEC-276) |'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+satisfied_by = ["PHASE-02/EX-10", "PHASE-02/EX-12", "PHASE-06/EX-1", "PHASE-06/EX-3"]
 how = "selection-in-tree pair semantics and tests"
 needs = []
 verdict = "proportionate"
@@ -1440,7 +1438,7 @@ kind = "explicit"
 source = { section = "sec-05", heading = "The three cases" }
 quote = '''
 | NEW-TREE, not STORED | the edit kept the selection, and stamping copied the tree | carried to STORED, the item at the same place |'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+satisfied_by = ["PHASE-02/EX-10", "PHASE-02/EX-12", "PHASE-06/EX-1", "PHASE-06/EX-3"]
 how = "selection-in-tree pair semantics and tests"
 needs = []
 verdict = "proportionate"
@@ -1451,7 +1449,7 @@ kind = "explicit"
 source = { section = "sec-05", heading = "The three cases" }
 quote = '''
 | anything else | the edit changed nothing and returned the selection it was given, which was void | KEPT itself, still void: ISS-037 fixed |'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-02/EX-10", "PHASE-02/EX-13", "PHASE-06/EX-1", "PHASE-06/EX-4"]
 how = "foreign-tree selections returned as is; ISS-037 regression"
 needs = []
 verdict = "proportionate"
@@ -1467,7 +1465,7 @@ selection voided by an edit (DEC-069) holds an older tree, never NEW-TREE, so
 it is returned as is and stays void. A selection voided by a focus change
 (DEC-083) may hold NEW-TREE; it is returned or carried, but either way keeps
 its window and history, so the guard still voids it. Either way nothing revives it.'''
-satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-02/EX-10", "PHASE-02/EX-13", "PHASE-06/EX-1", "PHASE-06/EX-4"]
 how = "foreign-tree selections returned as is; ISS-037 regression"
 needs = []
 verdict = "proportionate"
@@ -1481,7 +1479,7 @@ Pure tests carry the slice (ADR-003): every rule here is a function of trees
 and a selection. Command tests cover only what crosses into the WM: the stamp
 and ISS-037. Tests state behaviour (STD-002); shared helpers live in
 `t/fixtures/` (STD-003); no test reads the user's config (STD-001).'''
-satisfied_by = ["PHASE-06/EX-3", "PHASE-06/EX-4"]
+satisfied_by = ["PHASE-02/EX-12", "PHASE-02/EX-13"]
 how = "model tests for the stamp, command test for ISS-037"
 needs = []
 verdict = "weak"
@@ -1829,7 +1827,7 @@ quote = '''
 - **A real stamp of a fresh group** keeps the selection on the new container:
   group a run in an unstamped tree, stamp it, carry the selection with
   `selection-in-tree`, and find the stamped container selected.'''
-satisfied_by = ["PHASE-06/EX-3"]
+satisfied_by = ["PHASE-02/EX-12", "PHASE-06/EX-3"]
 how = "stamping-pair model tests"
 needs = []
 verdict = "proportionate"
@@ -1840,7 +1838,7 @@ kind = "explicit"
 source = { section = "sec-06", heading = "The stamp" }
 quote = '''
 - **A stale selection comes back unchanged** and stays void.'''
-satisfied_by = ["PHASE-06/EX-3"]
+satisfied_by = ["PHASE-02/EX-12", "PHASE-06/EX-3"]
 how = "stamping-pair model tests"
 needs = []
 verdict = "proportionate"
@@ -1852,7 +1850,7 @@ source = { section = "sec-06", heading = "The stamp" }
 quote = '''
 - **A selection against STORED comes back as the same object** (`eq`), when
   EDITED and STORED are the same tree.'''
-satisfied_by = ["PHASE-06/EX-3"]
+satisfied_by = ["PHASE-02/EX-12", "PHASE-06/EX-3"]
 how = "stamping-pair model tests"
 needs = []
 verdict = "proportionate"
@@ -1865,7 +1863,7 @@ quote = '''
 - The existing `selection-in-tree` tests (`t/selection.lisp:350-382`) move to
   the pair signature, each with a real pair: STORED made by `stamp-ids` from
   EDITED, not a hand-made copy.'''
-satisfied_by = ["PHASE-06/EX-3"]
+satisfied_by = ["PHASE-02/EX-12", "PHASE-06/EX-3"]
 how = "stamping-pair model tests"
 needs = []
 verdict = "proportionate"
@@ -1877,7 +1875,7 @@ source = { section = "sec-06", heading = "Commands" }
 quote = '''
 - **ISS-037 regression.** An unrelated edit voids the selection; a no-op
   `unwrap` on a window leaves it void.'''
-satisfied_by = ["PHASE-06/EX-4"]
+satisfied_by = ["PHASE-02/EX-13", "PHASE-06/EX-4"]
 how = "ISS-037 regression"
 needs = []
 verdict = "proportionate"
@@ -2055,7 +2053,7 @@ quote = '''
   include run moves (`move-selection`), so some land under another rule and
   keep the gathered container. In each result, every container id is nil or
   one the input held.'''
-satisfied_by = ["PHASE-05/EX-7"]
+satisfied_by = ["PHASE-05/EX-5", "PHASE-05/EX-7"]
 how = "no-token property"
 needs = []
 verdict = "proportionate"
@@ -2115,6 +2113,7 @@ quote = '''
 satisfied_by = ["PHASE-01/EX-5", "PHASE-03/EX-1"]
 how = "exports; item-after-edit stays internal"
 needs = ["C-39", "C-40"]
+gated_by = ["PHASE-03/EN-1"]
 verdict = "proportionate"
 
 [[commitment]]
@@ -2138,11 +2137,11 @@ and `src/commands/commands.lisp`. This design touches one function in the
 latter. Before `/plan`, re-check it against SL-029's landed code and its
 PHASE-04 hand-back (IMP-058's note).'''
 satisfied_by = []
-how = "entry criterion carries it"
+how = "entry criteria carry it"
 needs = []
-gated_by = ["PHASE-06/EN-2"]
+gated_by = ["PHASE-06/EN-1", "PHASE-06/EN-2"]
 verdict = "proportionate"
-note = "An entry criterion carries it."
+note = "Entry criteria carry it; see variance."
 
 [[commitment]]
 id = "C-152"
@@ -2195,15 +2194,15 @@ source = { section = "sec-07", heading = "Open" }
 quote = '''
 None blocking. The SL-029 re-check is a `/plan` entry condition.'''
 satisfied_by = []
-how = "entry criterion carries it"
+how = "entry criteria carry it"
 needs = []
-gated_by = ["PHASE-06/EN-2"]
+gated_by = ["PHASE-06/EN-1", "PHASE-06/EN-2"]
 verdict = "proportionate"
-note = "An entry criterion carries it."
+note = "Entry criteria carry it; see variance."
 
 [[proof]]
 criterion = "PHASE-01/VT-1"
-proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-5"]
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
 
 [[proof]]
 criterion = "PHASE-01/VT-2"
@@ -2222,16 +2221,32 @@ criterion = "PHASE-01/VA-2"
 proves = ["PHASE-01/EX-7"]
 
 [[proof]]
+criterion = "PHASE-01/VA-3"
+proves = ["PHASE-01/EX-5"]
+
+[[proof]]
 criterion = "PHASE-02/VT-1"
-proves = ["PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-8"]
+proves = ["PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-5", "PHASE-02/EX-8", "PHASE-02/EX-3"]
 
 [[proof]]
 criterion = "PHASE-02/VT-2"
 proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-3"]
 
 [[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-10", "PHASE-02/EX-12"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-13"]
+
+[[proof]]
+criterion = "PHASE-02/VT-5"
+proves = ["PHASE-02/EX-11"]
+
+[[proof]]
 criterion = "PHASE-02/VA-1"
-proves = ["PHASE-02/EX-1", "PHASE-02/EX-8", "PHASE-02/EX-7"]
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-7", "PHASE-02/EX-8"]
 
 [[proof]]
 criterion = "PHASE-02/VA-2"
@@ -2239,7 +2254,11 @@ proves = ["PHASE-02/EX-6", "PHASE-02/EX-8"]
 
 [[proof]]
 criterion = "PHASE-02/VA-3"
-proves = ["PHASE-02/EX-5", "PHASE-02/EX-9"]
+proves = ["PHASE-02/EX-9"]
+
+[[proof]]
+criterion = "PHASE-02/VA-4"
+proves = ["PHASE-02/EX-12", "PHASE-02/EX-13"]
 
 [[proof]]
 criterion = "PHASE-03/VT-1"
@@ -2272,6 +2291,10 @@ proves = ["PHASE-03/EX-6", "PHASE-03/EX-7", "PHASE-03/EX-8"]
 [[proof]]
 criterion = "PHASE-03/VA-3"
 proves = ["PHASE-03/EX-10", "PHASE-03/EX-11"]
+
+[[proof]]
+criterion = "PHASE-03/VA-4"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3", "PHASE-03/EX-4"]
 
 [[proof]]
 criterion = "PHASE-04/VT-1"
@@ -2319,7 +2342,11 @@ proves = ["PHASE-05/EX-3"]
 
 [[proof]]
 criterion = "PHASE-05/VA-3"
-proves = ["PHASE-05/EX-8", "PHASE-05/EX-9"]
+proves = ["PHASE-05/EX-9"]
+
+[[proof]]
+criterion = "PHASE-05/VA-4"
+proves = ["PHASE-05/EX-8"]
 
 [[proof]]
 criterion = "PHASE-06/VT-1"
@@ -2335,7 +2362,7 @@ proves = ["PHASE-06/EX-2"]
 
 [[proof]]
 criterion = "PHASE-06/VA-1"
-proves = ["PHASE-06/EX-4"]
+proves = ["PHASE-06/EX-2"]
 
 [[proof]]
 criterion = "PHASE-06/VA-2"
@@ -2349,6 +2376,18 @@ proves = ["PHASE-06/EX-6"]
 criterion = "PHASE-06/VA-4"
 proves = ["PHASE-06/EX-7"]
 
-[[proof]]
-criterion = "PHASE-05/VA-4"
-proves = ["PHASE-05/EX-8"]
+[[variance]]
+commitment = "C-151"
+class = "realisation"
+change = "re-check split: fork and PHASE-04 hand-back checked at plan time (plan.md § Sequencing); landed-code check at PHASE-06/EN-1, EN-2"
+basis = "user ruling 2026-12-13 (replies 'yes, go ahead' and 'and yes'): plan against SL-029's committed tip and build PHASE-01..05 before SL-029 lands"
+phase = "plan"
+retires = false
+
+[[variance]]
+commitment = "C-154"
+class = "realisation"
+change = "re-check split: fork and PHASE-04 hand-back checked at plan time (plan.md § Sequencing); landed-code check at PHASE-06/EN-1, EN-2"
+basis = "user ruling 2026-12-13 (replies 'yes, go ahead' and 'and yes'): plan against SL-029's committed tip and build PHASE-01..05 before SL-029 lands"
+phase = "plan"
+retires = false

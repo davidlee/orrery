@@ -160,3 +160,18 @@ across selection-preserving edits (DEC-274's `item-in-tree`). It does not store
 a bare id. Pure-layer trees are unstamped (DEC-084), so an id cannot name a
 container there. The title's "by id" now means "by stable identity across
 versions".
+
+## Sequencing (2026-12-13, user; SL-031 plan)
+
+The user ruled on the path, not the ideal: SL-031 is planned against SL-029's
+committed tip, at PHASE-06, and its PHASE-01 to PHASE-05 are built in the jj
+workspace `sl-031` while SL-029 finishes. The re-check the design asked for
+before `/plan` is split:
+
+- the fork and SL-029's PHASE-04 hand-back were checked at plan time;
+- the landed code is checked at SL-031 PHASE-06's entry.
+
+The hand-back draws the selection outline in the presented cell's tiles tier,
+not in `focused-cell`. The outline reads no tree the selection stores, so this
+item's constraint holds. Its stated reason (a run outlives a focus move to a
+pin) is wrong under DEC-083, and SL-029 is correcting it.

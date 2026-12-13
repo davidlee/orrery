@@ -44,16 +44,18 @@ verification = [
   { id = "VT-3", expects = "the new functions exist in the tree module", test_file = "src/model/tree.lisp", keywords = ["(defun same-item-p", "(defun item-in-tree", "(defun tree-rename", "&key id"], waived = false },
   { id = "VA-1", expects = "Reading `src/model/tree.lisp`: every default-`eql` sequence call over tree objects or windows states its test (EX-6); `jj diff` shows no other caller changed." },
   { id = "VA-2", expects = "`just gate` is run in a fresh `nix develop` and ends green with zero warnings." },
+  { id = "VA-3", expects = "Reading `src/packages.lisp` and `lineage`: `same-item-p` and `item-in-tree` are exported from `orrery.model`, `tree-rename` is not, and `lineage`'s docstring says ITEM must be an object of TREE (EX-5)." },
 ]
 specs        = []
 requirements = []
 
 [[phase]]
 id        = "PHASE-02"
-name      = "The selection stores its anchor item"
-objective = "Replace the stored level with the anchor item (DEC-275): slot `levels` becomes `item`; `selected-lineage` reads it; `selection-level` is derived through a private `anchor-level`; `moved-selection`, `extended-selection`, `selection-of` and `outlined-container` take or read the item. The re-find code keeps its level arithmetic for one phase, converting each level to the item at that place, so behaviour is unchanged."
+name      = "The selection stores its anchor item; the stamp is crossed by the exact pair"
+objective = "Replace the stored level with the anchor item (DEC-275): slot `levels` becomes `item`; `selected-lineage` reads it; `selection-level` is derived through a private `anchor-level`; `moved-selection`, `extended-selection`, `selection-of` and `outlined-container` take or read the item. `selection-in-tree` takes the exact stamping pair (DEC-276) and its one caller passes both trees, which fixes ISS-037; a level copied into an unrelated tree could not be stored as an item (RV-141 F-1). `selection-after-edit` and `selection-after-unwrap` keep their level arithmetic for one phase, converting each level to the item at that place."
 entrance_criteria = [
   { id = "EN-1", text = "PHASE-01/EX-7 holds." },
+  { id = "EN-2", text = "Before the call-site edit, `edit-through-seat-selection` in this workspace's `src/commands/commands.lisp` still holds both the tree its edit returned and the tree `edit-tree` stored. The edit is one argument; any conflict with SL-029's in-flight changes there is resolved at the next rebase (user ruling 2026-12-13, RV-141 F-1 option A)." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`seat-selection` has the slots window, item, tree, history and extent; its docstring and the file's describe the anchor; `make-seat-selection` is called only inside `src/model/selection.lisp` (DEC-064)." },
@@ -61,17 +63,25 @@ exit_criteria = [
   { id = "EX-3", text = "`selected-lineage` is FOCUS's lineage from the item (`member … :test #'eq`) when the selection applies, else from FOCUS; `(list tree)` without a focus." },
   { id = "EX-4", text = "`selection-level` keeps its exported contract: the anchor's position on FOCUS's lineage when the selection applies, else 0; it is 0 with no focus, with a focus not in the tree, and for a void selection. `anchor-level` is private and `moved-selection` walks the lineage once." },
   { id = "EX-5", text = "`outlined-container`, with a focus, is the head of `selected-lineage` when that is a container, read from the resolver directly." },
-  { id = "EX-6", text = "`selection-after-edit`, `selection-after-unwrap` and `selection-in-tree` store the item at the level they compute today (`nth` on the new or stored lineage): their behaviour, ISS-037 included, is unchanged until PHASE-03 and PHASE-06 replace them." },
+  { id = "EX-6", text = "`selection-after-edit` and `selection-after-unwrap` store the item at the level they compute today (`nth` on the new lineage), which stays on that lineage for every input they are given (the level never exceeds the new lineage's last index); their behaviour is unchanged until PHASE-03 removes them. Phase notes record why each computed level is in range." },
   { id = "EX-7", text = "The `subsetp` calls over windows in `src/model/selection.lisp` (former `:368`, `:384`) state `:test #'eq`." },
   { id = "EX-8", text = "Tests: `selection-at` (`t/selection.lisp`) builds through `selection-of`; `level-of` is gone and level assertions use `selection-level`; `raised-and-lowered-selections-store-the-given-tree-and-history` asserts the expected anchor directly; `t/span.lisp:154` asserts through the resolver, not the slot. Every other existing test passes unchanged." },
   { id = "EX-9", text = "`just gate` is green with zero warnings." },
+  { id = "EX-10", text = "`selection-in-tree` takes (selection edited stored): nil for nil; SELECTION itself, the same object, when its tree is STORED or is not EDITED; otherwise a selection against STORED whose item is the one at the same position on its window's lineage in STORED, with window, history and extent kept." },
+  { id = "EX-11", text = "`edit-through-seat-selection` passes the edited tree and the tree `edit-tree` stored; it is the only production caller of `selection-in-tree`." },
+  { id = "EX-12", text = "Model tests: a real stamp of a fresh group keeps the selection on the stamped container; a stale selection comes back unchanged and void, including one whose level would not fit the stored lineage (RV-141 F-1's collapsed-ancestor case); a selection against STORED comes back `eq` when EDITED and STORED are the same tree. The existing `selection-in-tree` tests use the pair signature, each with STORED made by `stamp-ids` from EDITED." },
+  { id = "EX-13", text = "ISS-037 regression (command test): an unrelated edit voids the selection, and a no-op `unwrap` on a window leaves it void." },
 ]
 verification = [
-  { id = "VT-1", expects = "selection-level is 0 without a focus, with a focus not in the tree, and for a void selection; the raised/lowered test asserts the anchor", test_file = "t/selection.lisp", keywords = ["selection-level", "selection-of", "outlined-container", "raised-and-lowered-selections-store-the-given-tree-and-history"], waived = false },
+  { id = "VT-1", expects = "selection-level is 0 without a focus, with a focus not in the tree, and for a void selection; the raised/lowered test asserts the anchor; selected-lineage starts at the anchor when the selection applies and at the focus when it is void (EX-3); outlined-container is nil for a selected window and the container for a selected container (EX-5)", test_file = "t/selection.lisp", keywords = ["selection-level", "selection-of", "selected-lineage", "outlined-container", "raised-and-lowered-selections-store-the-given-tree-and-history"], waived = false },
   { id = "VT-2", expects = "the representation is the item", test_file = "src/model/selection.lisp", keywords = ["(item nil :read-only t)", "(defun anchor-level", "seat-selection-item"], waived = false },
   { id = "VA-1", expects = "`grep -rn 'make-seat-selection\\|seat-selection-levels\\|level-of' src t` finds `make-seat-selection` only in `src/model/selection.lisp` and nothing for the other two (EX-1, EX-8); `grep -n subsetp src/model/selection.lisp` shows each call with `:test #'eq` (EX-7)." },
   { id = "VA-2", expects = "`jj diff t/` shows only the fixture and test changes EX-8 names; the selection, span and command suites otherwise pass unchanged (EX-6)." },
   { id = "VA-3", expects = "`just gate` is run in a fresh `nix develop` and ends green with zero warnings." },
+  { id = "VT-3", expects = "stamping-pair cases with real stamps, the stale and unfitting cases included", test_file = "t/selection.lisp", keywords = ["selection-in-tree", "stamp-ids"], waived = false },
+  { id = "VT-4", expects = "ISS-037: a no-op unwrap leaves a void selection void", test_file = "t/commands.lisp", keywords = ["unwrap", "outlined-container"], waived = false },
+  { id = "VT-5", expects = "the call site passes the pair", test_file = "src/commands/commands.lisp", keywords = ["(selection-in-tree kept new-tree"], waived = false },
+  { id = "VA-4", expects = "The ISS-037 test and the unfitting stale-rebind test are shown red before the change." },
 ]
 specs        = []
 requirements = []
@@ -104,6 +114,7 @@ verification = [
   { id = "VT-4", expects = "the new rule exists and the cross-version calls use the identity vocabulary", test_file = "src/model/selection.lisp", keywords = ["(defun item-after-edit", "same-item-p", "item-in-tree"], waived = false },
   { id = "VT-5", expects = "run-edge resize collapse lands on the replacement", test_file = "t/span.lisp", keywords = ["resize-selection"], waived = false },
   { id = "VA-1", expects = "`grep -rn 'selection-after-edit\\|selection-shortening\\|selection-after-unwrap' src t` finds nothing (EX-5)." },
+  { id = "VA-4", expects = "Reading `edit-through-selection`, `kept-run` and `unwrap-selection`: a single item goes through `item-after-edit`, a run of several through `kept-run`, and unwrap's parent through `item-after-edit` (EX-2..EX-4); VT-1's ancestor-collapse test exercises the single-item path through `edit-through-selection`." },
   { id = "VA-2", expects = "Each EX-6/EX-7/EX-8 test is shown red against the PHASE-02 code before the change, except those that already pass by construction, which the phase notes name." },
   { id = "VA-3", expects = "`just gate` is run in a fresh `nix develop` and ends green with zero warnings." },
 ]
@@ -115,7 +126,8 @@ id        = "PHASE-04"
 name      = "Movement keeps the item or nothing; fresh containers are named by their maker"
 objective = "Movement and grouping stop finding the fresh container through an old member: `tree-gather` names its container with a token and returns it; `edit-run` passes FN the container found by that token and keeps the selection by the movement rule (`item-in-tree` of the anchor and the run's far end; a miss drops it, DEC-176); `release-run` finds the gathered container by the token, compares homes by `same-item-p`, and renames the token to nil after UNGROUP; `group-selection` takes `tree-group`'s second value."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-01/EX-1..EX-4 (`same-item-p`, `item-in-tree`, `tree-rename`, `tree-group`'s second value) and PHASE-03/EX-11 hold." },
+  { id = "EN-1", text = "PHASE-01/EX-1..EX-4 (`same-item-p`, `item-in-tree`, `tree-rename`, `tree-group`'s second value), PHASE-02/EX-2 (`selection-of` stores the item) and PHASE-03/EX-11 hold." },
+  { id = "EN-2", text = "`t/span-commands.lisp` is a declared design-target selector of SL-031 (RV-141 F-6)." },
 ]
 exit_criteria = [
   { id = "EX-1", text = "`tree-gather` calls `tree-group` with `:id` a token of its own, refits the group's parent, and returns (values tree token); it no longer finds the group through `(cddr (lineage grouped anchor))`." },
@@ -124,7 +136,7 @@ exit_criteria = [
   { id = "EX-4", text = "`group-selection` selects `tree-group`'s second value; when normalisation dissolved the group it keeps the anchor by `item-in-tree`, else nothing. No fresh container is found through a member object." },
   { id = "EX-5", text = "A one-tile resize that collapses the selected container drops the outline, as on `(share-h () (share-v () (tabbed () b x)) a)` with `grow-right` (movement rule; today's behaviour)." },
   { id = "EX-6", text = "Run moves: on `(share-h () (share-v () b) c a)`, outline `share-v`, extend over `c`, `move-right` moves the run without an error and drops the outline; a run whose anchor is rebuilt with the same id dissolves the temporary container and restores the old home's params." },
-  { id = "EX-7", text = "Grouping: on `(share-h () (tabbed () (share-v () b) x) c a)`, span from `tabbed` over `c` and group under `overlay` outlines the new group. Empty member: on `(share-h () (tabbed () b x) (overlay ()) a)`, focus `b`, outline `tabbed`, extend over the empty `overlay`: `move-right` moves `tabbed` and keeps its id; `group-span overlay` outlines the new group, not `tabbed`." },
+  { id = "EX-7", text = "Grouping: on `(share-h () (tabbed () (share-v () b) x) c a)`, span from `tabbed` over `c` and group under `overlay` outlines the new group. Empty member: on `(share-h () (tabbed () b x) (overlay ()) a)`, focus `b`, outline `tabbed`, extend over the empty `overlay`: `move-right` moves `tabbed` and keeps its id; `group-span overlay` outlines the new group, not `tabbed`. The empty-member cases pass before this phase too (RV-141 F-2): they are guard tests that must stay green, not regressions." },
   { id = "EX-8", text = "`move-up-on-a-run-keeps-it-side-by-side-and-selected` (`t/span-commands.lisp`) also asserts that the kept `share-h` in the stored `(share-v () (share-h () a b) c)` has an id the WM's minter gave, one no other container has (DEC-087), not the gather's token. The DEC-176 outline-drop test (`t/commands.lisp:1092`) passes unchanged." },
   { id = "EX-9", text = "`just gate` is green with zero warnings." },
 ]
@@ -134,7 +146,7 @@ verification = [
   { id = "VT-3", expects = "the run-move fixture asserts a minted id on the kept container", test_file = "t/span-commands.lisp", keywords = ["move-up-on-a-run-keeps-it-side-by-side-and-selected", "container-id"], waived = false },
   { id = "VT-4", expects = "one-tile resize collapse drops the outline", test_file = "t/span.lisp", keywords = ["grow-right"], waived = false },
   { id = "VA-1", expects = "Reading `tree-gather`, `edit-run`, `release-run` and `group-selection`: no fresh container is found through a member object or by `(second (lineage …))` / `(cddr (lineage …))` (EX-1..EX-4)." },
-  { id = "VA-2", expects = "The EX-6 and EX-7 tests are shown red against PHASE-03's code (a type error or a lost outline) before the change." },
+  { id = "VA-2", expects = "The collapsed-anchor run move (EX-6) and the rebuilt-member grouping (EX-7) are shown red against PHASE-03's code (a type error or a lost outline) before the change; the rebuilt-anchor move and the empty-member cases are recorded as green guards, each with what it guards." },
   { id = "VA-3", expects = "`just gate` is run in a fresh `nix develop` and ends green with zero warnings." },
 ]
 specs        = []
@@ -152,17 +164,17 @@ exit_criteria = [
   { id = "EX-2", text = "A selection-contract property, by edit kind: after a container edit the kept item is the old anchor or, only when that has left the tree, the occupant of its place; after an unwrap, the old parent or its replacement, even when the run started at a surviving window; after a move that loses the item, `outlined-container` is nil and `selected-item` falls back to the focus." },
   { id = "EX-3", text = "The oracle never calls the re-finder under test and decides survival from structure: inputs are normalised before the edit; a container still the root survives; any other container the edit reaches survives unless its edited form is empty or `collapsible-p` (a former root that a root wrap made a child included); for an unwrap, the parent survives unless left collapsible; a container the edit does not reach survives. A surviving anchor's kept item carries its original id and windows." },
   { id = "EX-4", text = "Witnesses that the oracle catches rekeying: a scratch rule change that keeps `(w x)` but gives its holder a new id fails the property; on `(share-h () w)`, re-keying the root while changing its rule to `share-v` fails it too." },
-  { id = "EX-5", text = "Branch counts, counted as each branch is taken: anchor kept, anchor replaced, unwrap parent kept, a root wrap through `:move` that collapses the former root, a group. A run that never reaches one fails." },
+  { id = "EX-5", text = "Branch counts, counted as each branch is taken: anchor kept, anchor replaced, unwrap parent kept, a root wrap through `:move` that collapses the former root, a group, and a run move that lands under another rule and keeps its gathered container (RV-140 F-3). A run that never reaches one fails." },
   { id = "EX-6", text = "Named tests for the two branches a normal tree cannot reach: unwrapping `tabbed` in `(share-h () a (share-v () (tabbed () w)))` resolves to `w`; in `(share-h () a (share-v () (tabbed () (overlay () w x))))` the outline is on the `overlay` with its original id. The lost-outline move is covered by PHASE-04/EX-6 and the DEC-176 test." },
-  { id = "EX-7", text = "No token leaves an edit: in every result of the property's edits, run moves (`move-selection`) included, every container id is nil or one the input held." },
+  { id = "EX-7", text = "No token leaves an edit: in every result of the property's edits, run moves (`move-selection`) included, every container id is nil or one the input held; the counted retained-container run moves (EX-5) are among the results checked, in their unstamped form." },
   { id = "EX-8", text = "The exact-id witnesses (`t/tree.lisp:1535`) stay; a successful unwrap asserts the surviving parent's id." },
   { id = "EX-9", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
   { id = "VT-1", expects = "unwrap in random-edit; the selection-contract property with its structural oracle and branch counts; no token leaves an edit", test_file = "t/properties.lisp", keywords = ["random-edit", "collapsible-p", "move-selection", "outlined-container"], waived = false },
   { id = "VT-2", expects = "the two unreachable branches as named tests", test_file = "t/selection.lisp", keywords = ["(tabbed () (overlay () w x))", "(tabbed () w)"], waived = false },
-  { id = "VA-1", expects = "Negative controls, recorded in the phase notes: each EX-4 witness, applied as a scratch change, fails the property; reverting it passes." },
-  { id = "VA-2", expects = "A reviewer confirms the oracle's expected results never call `item-after-edit`, `item-in-tree`, `kept-run` or the selection resolver for the item under test (EX-3)." },
+  { id = "VA-1", expects = "Negative controls, recorded in the phase notes: each EX-4 witness, applied as a scratch change, reaches the oracle's structural-survivor branch and fails that branch's identity assertion specifically, with the no-token assertion of EX-7 disabled for the control so it cannot be what fails (RV-141 F-3); reverting the scratch change passes." },
+  { id = "VA-2", expects = "A reviewer confirms that the oracle's survival and replacement decisions are derived from the edit's operation and input structure, never from output ids, and that its expected results never call `item-after-edit`, `item-in-tree`, `kept-run` or the selection resolver for the item under test (EX-3)." },
   { id = "VA-4", expects = "`jj diff t/tree.lisp` shows the exact-id witnesses unchanged, and the successful-unwrap test asserts the surviving parent's id (EX-8)." },
   { id = "VA-3", expects = "`just gate` is run in a fresh `nix develop` and ends green with zero warnings." },
 ]
@@ -171,27 +183,27 @@ requirements = []
 
 [[phase]]
 id        = "PHASE-06"
-name      = "Carrying a kept selection across the id stamp"
-objective = "`selection-in-tree` takes the exact stamping pair (DEC-276): it carries a selection made against EDITED to STORED by position on its window's lineage, and returns every other selection as it is. `edit-through-seat-selection` passes both trees. This fixes ISS-037. The slice's closing gates run here."
+name      = "Re-check against landed SL-029; closing gates"
+objective = "After SL-029's command audit and its selection-outline correction land, rebase and re-check what the design asked to re-check before planning (design § Code impact; IMP-058's note; user ruling 2026-12-13 to plan and build earlier): the stamping pair's caller, the cell commands resolve, and what the selection outline reads. Then the slice-wide boundary check and the closing gates (POL-001, POL-002)."
 entrance_criteria = [
-  { id = "EN-1", text = "SL-029 PHASE-07 (the command audit) has landed, and this workspace is rebased onto SL-029's latest commit with `just gate` green." },
-  { id = "EN-2", text = "Re-check against the landed code, recorded in the phase notes: `edit-through-seat-selection` in `src/commands/commands.lisp` is still the only production caller of `selection-in-tree` and still holds both the tree its edit returned and the tree `edit-tree` stored; `call-with-selection` (`src/wm/seat.lisp`) still passes the stored history; SL-029's selection outline still reads no tree the selection stores (IMP-058 note; SL-029 PHASE-04 hand-back). A difference is taken to `/consult` before the phase starts." },
-  { id = "EN-3", text = "PHASE-02/EX-9 holds." },
+  { id = "EN-1", text = "SL-029 PHASE-07 (the command audit) and the correction of PHASE-04's selection-outline reasoning (RV-137 F-1) have landed (both had by `caa2fae8`), and this workspace is rebased onto SL-029's latest commit, its remaining phases included as far as they have landed, with `just gate` green." },
+  { id = "EN-2", text = "Re-check against the landed code, each with a disposition recorded in the phase notes (RV-141 F-4): (a) the cell `edit-through-seat-selection` resolves (`presented-cell` at the fork) against the design's resolved focus (DEC-261), and the cell `call-with-selection` is given; (b) the exact stamp pair: the call site still passes the tree its edit returned and the tree `edit-tree` stored, and is the only production caller; (c) the selection outline (`tier-chrome`, `outlined-items`): which tree, focus and history it reads, that it reads no tree the selection stores, and that its docstring no longer claims a committed run outlives a focus move; (d) a test, SL-029's or this slice's, that a base run goes void when the focus moves to a pin (DEC-083). The four were first recorded at plan time against `caa2fae8` (`plan.md` § Notes); this criterion re-confirms them on the code the final rebase brings, and a difference is taken to `/consult` before the phase starts." },
+  { id = "EN-3", text = "PHASE-05/EX-9 holds." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`selection-in-tree` takes (selection edited stored): nil for nil; SELECTION itself, the same object, when its tree is STORED or is not EDITED; otherwise a selection against STORED whose item is the one at the same position on its window's lineage in STORED, with window, history and extent kept." },
-  { id = "EX-2", text = "`edit-through-seat-selection` passes the edited tree and the tree `edit-tree` stored; it is the only production caller." },
-  { id = "EX-3", text = "Model tests: a real stamp of a fresh group keeps the selection on the stamped container; a stale selection comes back unchanged and void; a selection against STORED comes back `eq` when EDITED and STORED are the same tree. The existing `selection-in-tree` tests use the pair signature, each with STORED made by `stamp-ids` from EDITED." },
-  { id = "EX-4", text = "ISS-037 regression (command test): an unrelated edit voids the selection, and a no-op `unwrap` on a window leaves it void." },
+  { id = "EX-1", text = "After the rebase, PHASE-02/EX-10's `selection-in-tree` contract is unchanged and its tests pass." },
+  { id = "EX-2", text = "After the rebase, PHASE-02/EX-11 holds on the landed `edit-through-seat-selection`: it passes the edited and stored trees and is the only production caller; any rebase conflict at the call site is resolved to that." },
+  { id = "EX-3", text = "After the rebase, the PHASE-02/EX-12 stamping tests pass unchanged." },
+  { id = "EX-4", text = "After the rebase, the ISS-037 regression (PHASE-02/EX-13) passes on the landed command code." },
   { id = "EX-5", text = "Default-`eql` sequence calls on tree objects are gone from `src/model/selection.lisp` and `src/model/tree.lisp`, except `(remove nil …)`; cross-version lookups go through `same-item-p` or `item-in-tree`." },
   { id = "EX-7", text = "The slice stays inside its boundary (design § Where the boundary sits, § Out of scope): over the whole slice's diff, `selection-applies-p`'s guards (DEC-069, DEC-083), `arrived-selection` (DEC-214), the selection's cell, and the resolver's readers (`selected-item`, `selected-items`, `selected-unit`, `sibling-step`; `src/model/resize.lisp`, `src/model/direction.lisp`, `src/wm/wm.lisp`) are unchanged in behaviour, and outside L1 only `edit-through-seat-selection` changes." },
   { id = "EX-6", text = "`just lint` compiles from scratch with zero warnings (POL-001), the unit and integration suites pass, and `just perturb` ends green (POL-002)." },
 ]
 verification = [
-  { id = "VT-1", expects = "stamping-pair cases with real stamps", test_file = "t/selection.lisp", keywords = ["selection-in-tree", "stamp-ids"], waived = false },
-  { id = "VT-2", expects = "ISS-037: a no-op unwrap leaves a void selection void", test_file = "t/commands.lisp", keywords = ["unwrap", "outlined-container"], waived = false },
-  { id = "VT-3", expects = "the call site passes the pair", test_file = "src/commands/commands.lisp", keywords = ["(selection-in-tree kept new-tree"], waived = false },
-  { id = "VA-1", expects = "The ISS-037 test is shown red before the change." },
+  { id = "VT-1", expects = "stamping-pair cases still pass after the rebase", test_file = "t/selection.lisp", keywords = ["selection-in-tree", "stamp-ids"], waived = false },
+  { id = "VT-2", expects = "ISS-037 regression still passes after the rebase", test_file = "t/commands.lisp", keywords = ["unwrap", "outlined-container"], waived = false },
+  { id = "VT-3", expects = "the landed call site passes the pair", test_file = "src/commands/commands.lisp", keywords = ["(selection-in-tree kept new-tree"], waived = false },
+  { id = "VA-1", expects = "The phase notes carry EN-2's four dispositions, each with the landed file and function it was checked in." },
   { id = "VA-2", expects = "A read of `src/model/selection.lisp` and `src/model/tree.lisp` confirms EX-5 and that every `eq` left is a version check or a lookup within one tree." },
   { id = "VA-4", expects = "`jj diff --from <slice base> --stat` and a read of the changed hunks confirm EX-7: no source file outside design § Code impact changed, and the named functions' bodies are unchanged or changed only by an explicit `:test`." },
   { id = "VA-3", expects = "`just gate`, `just integration` and `just perturb` are run in a fresh `nix develop` and end green." },

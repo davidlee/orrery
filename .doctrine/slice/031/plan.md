@@ -20,7 +20,9 @@ behaviour either unchanged or changed only where the design says it changes.
 ```
 PHASE-01 identity primitives (tree.lisp)         same-item-p, item-in-tree, tree-rename, tree-group 2nd value
    │
-PHASE-02 representation (selection.lisp)         level → item; re-find code converts level → item (interim)
+PHASE-02 representation + stamping pair         level → item; selection-in-tree(edited, stored); ISS-037
+                                                 (one argument added in commands.lisp; interim level → item
+                                                 in selection-after-edit / -after-unwrap only)
    │
 PHASE-03 container edits: keep or replacement    item-after-edit; kept-run; unwrap; old arithmetic removed
    │
@@ -28,7 +30,8 @@ PHASE-04 movement and fresh containers           tree-gather token; edit-run, re
    │
 PHASE-05 selection-contract property             random-edit unwrap; structural oracle; branch counts
    │
-PHASE-06 stamping pair + ISS-037 + closing gates gated on SL-029 PHASE-07 (commands.lisp)
+PHASE-06 re-check against landed SL-029         gated on SL-029 PHASE-07 + its outline correction;
+         + boundary check + closing gates        rebase, four dispositions, POL-001, POL-002
 ```
 
 ## Sequencing & Rationale
@@ -38,14 +41,21 @@ later phase uses to cross a tree version. They are additive. `tree-group`'s
 second value is additive too: its first value is unchanged, so its callers
 stay as they are until PHASE-04 uses the second.
 
-**Representation before the rules (PHASE-02).** Changing the slot forces every
-construction to store an item. The re-find code that still computes a level
-(`selection-after-edit`, `selection-after-unwrap`, `selection-in-tree`)
-converts its level to the item at that place on the lineage, for one phase
-only. That keeps behaviour, ISS-037 included, exactly as it is, so the whole
-existing suite proves the representation swap on its own. The interim lines
-are deleted in PHASE-03 and PHASE-06. Merging PHASE-02 into PHASE-03 would save
-those few lines but lose the clean "nothing changed" checkpoint.
+**Representation and the stamping pair together (PHASE-02).** Changing the
+slot forces every construction to store an item. Today's `selection-in-tree`
+copies a level into *any* tree. A void selection that a no-op edit hands back
+(ISS-037) can carry a level that does not fit the stored tree, for example
+after an unrelated edit collapsed an ancestor. Such a level cannot be stored
+as an item on the lineage (RV-141 F-1). So the exact stamping pair (DEC-276)
+lands with the representation. It refuses every selection not made against
+the edited tree, which also fixes ISS-037. The cost is one added argument at
+the single call site in `src/commands/commands.lisp`, a file SL-029 is still
+changing. The user chose this over an interim policy or waiting (RV-141 F-1,
+option A, 2026-12-13).
+
+`selection-after-edit` and `selection-after-unwrap` still compute a level for
+one phase, and convert it to the item at that place. Their levels always fit
+the new lineage. The phase notes record why, and PHASE-03 deletes both.
 
 **The two re-find rules, one per phase (PHASE-03, PHASE-04).** They match
 DEC-277's two promises. Container edits (keep the item or its replacement)
@@ -60,26 +70,29 @@ The named tests in PHASE-03 and PHASE-04 are each written red first. The
 property is the generated check across all edit kinds. Its oracle must never
 call the code under test (RV-136 F-7), so a reviewer checks that by reading.
 
-**The stamp last (PHASE-06).** This is the only phase that touches code SL-029
-is still changing. Its call site, `edit-through-seat-selection`, still reads
-`presented-cell` at the fork point, and SL-029's PHASE-07 (the command audit)
-may change it. PHASE-06 therefore enters only after PHASE-07 has landed and
-this workspace has been rebased onto it. Its entry criteria hold the re-check
-the design asks for before planning (design § Code impact; IMP-058's note):
+**The landed-code re-check last (PHASE-06).** The design asked for a re-check
+against SL-029's landed code before `/plan`. The user ruled on 2026-12-13 to
+plan now, against SL-029's committed tip, and to build PHASE-01 to PHASE-05
+while SL-029 finishes. The re-check is split accordingly:
 
-- the call site still holds both trees;
-- `call-with-selection` still passes the stored history;
-- SL-029's outline still reads no tree the selection stores.
+- **At plan time (done).** The fork and SL-029's PHASE-04 hand-back. The
+  selection outline is drawn in the presented cell's tiles tier, not in
+  `focused-cell`, and it reads the plan's tree, not the tree the selection
+  stores. So IMP-058's constraint holds. SL-029's stated reason for that
+  choice was wrong: a focus move voids the selection by DEC-083. SL-029 is
+  correcting it at its post-PHASE-07 checkpoint.
+- **PHASE-06 (pending).** The landed code. The phase enters only after
+  SL-029's PHASE-07 and that correction have landed and this workspace has
+  been rebased onto them. Its entry criterion records four dispositions:
+  - the cell the command resolves (`presented-cell` at the fork, against
+    DEC-261's resolved focus);
+  - the exact stamp pair at the call site;
+  - the tree, focus and history the outline reads;
+  - a test that a base run goes void when the focus moves to a pin.
 
-SL-029's PHASE-04 hand-back draws the selection outline in the presented
-cell's tiles tier, not in `focused-cell`. That outline reads the plan's tree,
-not the tree the selection stores, so IMP-058's constraint holds. SL-029's
-reasoning for that choice was wrong: a focus move voids the selection by
-DEC-083. SL-029 corrects that itself, at its post-PHASE-07 checkpoint.
-
-PHASE-01 to PHASE-05 touch none of SL-029's files except small, disjoint parts
-of `src/model/tree.lisp`, `t/span-commands.lisp` and `t/properties.lisp`. So
-they can run while SL-029 finishes.
+PHASE-01 to PHASE-05 touch SL-029's files only in small, disjoint places:
+`src/model/tree.lisp`, `t/span-commands.lisp`, `t/properties.lisp`, and the one
+argument in `src/commands/commands.lisp`. Rebase after each SL-029 run.
 
 ## Notes
 
@@ -95,6 +108,23 @@ they can run while SL-029 finishes.
   SL-029 added code: `tree.lisp` about +9 after `:265`, `commands.lisp` +13
   to +60, `wm.lisp` `outlined-items` +14. The criteria cite symbols, or
   "former :NNN", rather than trusting line numbers.
+- **SL-029 re-check at plan time, against `caa2fae8`** (SL-029 at PHASE-10,
+  with PHASE-07 and the outline correction `c55057fa` landed). These are the
+  first records of PHASE-06/EN-2's four dispositions:
+  - (a) `edit-through-seat-selection` resolves `focused-cell`, which is
+    DEC-261's resolved focus. `call-with-selection` is given that cell.
+  - (b) The call site still holds both the tree its edit returned and the
+    tree `edit-tree` stored. It is the only caller of `selection-in-tree`.
+    PHASE-02 adds the one argument.
+  - (c) `tier-chrome` gives the outline to the tiles tier of the keyboard's
+    cell. It reads that tier's plan tree, with the keyboard window and the
+    seat's stored history, and no tree the selection stores. The docstring
+    now says a selection applies only under the focus it was made in.
+  - (d) `a-run-selected-in-the-base-is-void-and-unoutlined-once-a-pin-has-the-keyboard`
+    (`t/tiers.lisp`).
+  SL-029 also changed `sibling-step` (it now takes OWNED; it still reads
+  through the resolver) and removed `other-layer-window` from `tree.lisp`,
+  which moves later lines up by 12. Neither touches a design site.
 - **Commitment ledger**: `commitment-ledger.toml`, extracted from all seven
   sections. RV-136's routed findings are all routed to `review`, none to
   `demonstrate`, `probe` or `control`, so they add no review rows.

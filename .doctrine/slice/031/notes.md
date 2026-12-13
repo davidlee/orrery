@@ -217,9 +217,14 @@ and the user's own assent was recorded for each act, never Codex's.
 
 ### Open
 
-- Before `/plan`: re-check the design against SL-029's landed
-  `src/wm/seat.lisp` and `src/commands/commands.lisp`, and SL-029 PHASE-04's
-  hand-back (IMP-058 note).
+- SL-029 re-check, split by the user's ruling of 2026-12-13 (replies "yes, go
+  ahead" and "and yes"): plan against SL-029's committed tip and build
+  PHASE-01 to PHASE-05 before SL-029 lands. The fork and the PHASE-04 hand-back
+  were checked at plan time (`plan.md` § Sequencing). The landed-code check is
+  PHASE-06/EN-1 and EN-2.
+- RV-141 F-1, option A (user, 2026-12-13): the stamping pair lands in PHASE-02,
+  adding one argument at the call site in `src/commands/commands.lisp` while
+  SL-029 is still changing that file. Resolve any conflict at the rebase.
 - Count the pure tests that keep a container selection across an edit (they
   move to the `stamped` fixture).
 - IMP-058 status `started`; IDE-028 (lifetime) and IMP-093 (forest) follow.
