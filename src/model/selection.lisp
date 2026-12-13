@@ -270,41 +270,52 @@ NEW-SELECTION is nil without a FOCUS."
                                     new-tree focus history))))
         (values tree selection))))
 
-(defun release-run (edited tree anchor ungroup)
+(defun release-run (edited tree anchor token ungroup)
   "EDITED, TREE with the run gathered about ANCHOR (TREE-GATHER) and edited, with
-the gathering container dissolved by UNGROUP. The container the run left has its
-params as in TREE again: only its gathering had refitted them."
+the gathered container, the one TOKEN names (FIND-CONTAINER), dissolved by
+UNGROUP. The container the run left, ANCHOR's parent in TREE, has its params as
+in TREE again when it is not the one UNGROUP left in place: only its gathering
+had refitted them. TOKEN's life ends here: a container UNGROUP keeps, as
+SETTLE-RUN may, comes back with id nil, for the cell to mint (DEC-087)."
   (let* ((from (second (lineage tree anchor)))
-         (home (third (lineage edited anchor)))
-         (restored (if (equal (container-id from) (container-id home))
+         (gathered (find-container edited token))
+         (home (second (lineage edited gathered)))
+         (restored (if (same-item-p from home)
                        edited
-                       (with-params-of edited from))))
-    (values (funcall ungroup restored (second (lineage restored anchor))))))
+                       (with-params-of edited from)))
+         (released (funcall ungroup restored (find-container restored token))))
+    (values (tree-rename released token nil))))
 
 (defun edit-run (selection tree focus history fn
                  &optional (ungroup #'tree-unwrap-spread))
   "Apply FN, (tree item) -> (values tree stop), to what SELECTION covers in TREE,
 given FOCUS and HISTORY, as one item: its SELECTED-UNIT, else its run, gathered
 in a temporary container (TREE-GATHER), which UNGROUP, (tree container) -> tree,
-then dissolves. Returns (values new-tree new-selection stop): the run found
-again in NEW-TREE and FN's STOP. TREE and SELECTION themselves when FN changes
-nothing, as without an item, when FN is not called."
+then dissolves (RELEASE-RUN). Returns (values new-tree new-selection stop): the
+selection kept by ITEM-IN-TREE, nil when the edit took the anchor, and FN's
+STOP. TREE and SELECTION themselves when FN changes nothing, as without an item,
+when FN is not called."
   (let ((items (selected-items selection tree focus history))
         (anchor (selected-item selection tree focus history))
         (unit (selected-unit selection tree focus history)))
     (if (null items)
         (values tree selection nil)
-        (let ((start (if unit tree (tree-gather tree anchor items))))
+        (multiple-value-bind (start token)
+            (if unit (values tree nil) (tree-gather tree anchor items))
           (multiple-value-bind (edited stop)
-              (funcall fn start (or unit (second (lineage start anchor))))
+              (funcall fn start (or unit (find-container start token)))
             (if (eq edited start)
                 (values tree selection stop)
-                (let ((new-tree (if unit
-                                    edited
-                                    (release-run edited tree anchor ungroup))))
+                (let* ((new-tree (if unit
+                                     edited
+                                     (release-run edited tree anchor token
+                                                  ungroup)))
+                       (kept (item-in-tree new-tree anchor)))
                   (values new-tree
-                          (selection-of anchor new-tree focus history
-                                        (run-end anchor items))
+                          (and kept
+                               (selection-of
+                                kept new-tree focus history
+                                (item-in-tree new-tree (run-end anchor items))))
                           stop))))))))
 
 (defun selection-in-tree (selection edited stored)
@@ -400,17 +411,25 @@ a single window arriving alone stands for no run."
 (defun group-selection (selection tree focus history rule)
   "Group the items SELECTION's run covers in TREE under RULE, given FOCUS and
 HISTORY: (values new-tree kept), KEPT the selection standing for the new
-container, with extent 0. (values tree selection), the same objects, when the
-run holds fewer than two items or is already grouped."
+container, with extent 0, or, when normalisation dissolved it, for the anchor
+kept by ITEM-IN-TREE, or nothing. (values tree selection), the same objects,
+when the run holds fewer than two items or is already grouped."
   (let ((items (selected-items selection tree focus history)))
     (if (rest items)
-        (let* ((member (first items))   ; a run is contiguous: any member will do
-               (grouped (tree-group tree member items rule)))
+        (multiple-value-bind (grouped group)
+            ;; a run is contiguous: any member will do
+            (tree-group tree (first items) items rule)
           (if (eq grouped tree)
               (values tree selection)
               (values grouped
-                      (selection-of (second (lineage grouped member)) grouped
-                                    focus history))))
+                      (if group
+                          (selection-of group grouped focus history)
+                          (let ((anchor (item-in-tree
+                                         grouped
+                                         (selected-item selection tree focus
+                                                        history))))
+                            (and anchor
+                                 (selection-of anchor grouped focus history)))))))
         (values tree selection))))
 
 ;;; The sibling step

@@ -686,10 +686,16 @@ CONTAINER is FROM with children gathered into one, or one spread out."
 (defun tree-gather (tree anchor items)
   "TREE with ITEMS, siblings with ANCHOR among them, in one new container of rule
 OVERLAY in ANCHOR's place (TREE-GROUP), their container refitted (RULE-REFITTED).
-OVERLAY is not transparent, so no normalise dissolves the container."
-  (let ((from (second (lineage tree anchor))))
-    (replant-with (cddr (lineage (tree-group tree anchor items 'overlay) anchor))
-                  (lambda (container) (rule-refitted container from)))))
+OVERLAY is not transparent, so no normalise dissolves the container. Returns
+\(values tree token): TOKEN, a fresh symbol, names the gathered container in the
+returned tree until RELEASE-RUN takes the name away again."
+  (let ((from (second (lineage tree anchor)))
+        (token (make-symbol "GATHER")))
+    (multiple-value-bind (grouped group)
+        (tree-group tree anchor items 'overlay :id token)
+      (values (replant-with (rest (lineage grouped group))
+                            (lambda (container) (rule-refitted container from)))
+              token))))
 
 (defun spread-weight (container weight)
   "CONTAINER with its children's weights scaled, exactly, so that together they
@@ -733,10 +739,10 @@ Returns (values tree stop) as TREE-UNWRAP."
         (tree-unwrap tree container))))
 
 (defun with-params-of (tree container)
-  "TREE with the params of its container that has CONTAINER's id made CONTAINER's:
-TREE itself when none has, as when CONTAINER has no id."
-  (let ((found (and (container-id container)
-                    (find-container tree (container-id container)))))
+  "TREE with the params of its container that is CONTAINER, an item of another
+version of TREE, made CONTAINER's (ITEM-IN-TREE, one cross-version lookup): TREE
+itself when TREE holds no such container, as when CONTAINER has no id."
+  (let ((found (item-in-tree tree container)))
     (if found
         (replant-with (lineage tree found)
                       (lambda (old)

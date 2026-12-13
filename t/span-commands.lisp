@@ -603,7 +603,14 @@ registered with river."
     (run-command wm #'span-forward)
     (run-command wm #'move-up)
     (is (equal '(share-v () (share-h () a b) c) (cell-form wm)))
-    (is (equal '(a b) (wm-run wm)))))
+    (is (equal '(a b) (wm-run wm)))
+    (let* ((tree (cell-tree (presented-cell wm)))
+           (kept (child-item (first (container-children tree))))
+           (ids (tree-ids tree)))
+      (is (eq 'share-h (container-rule kept)) "fixture: the run's container")
+      (is (integerp (container-id kept)) "the WM's minter gave the id")
+      (is (= 1 (count (container-id kept) ids :test #'equal))
+          "no other container has it"))))
 
 (test a-run-leaving-a-master-stack-in-a-cell-restores-its-left-count
   (let ((wm (started (history-wm '(share-h () (master-stack (:left-max 2) a b c d e) x)

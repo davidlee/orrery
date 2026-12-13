@@ -186,3 +186,128 @@ anchor, covers in TREE under HISTORY."
           "the selection lands on the window the anchor held")
       (is (orrery.model::selection-applies-p kept new-tree 'b history))
       (is (= 0 (selection-level kept new-tree 'b history))))))
+
+;;; Moving or grouping a run whose anchor or members normalisation changes
+;;; (SL-031 PHASE-04)
+
+(defun applies-p (kept tree window history)
+  "True when KEPT, the selection an edit kept, still stands in TREE."
+  (orrery.model::selection-applies-p kept tree window history))
+
+(test moving-a-run-whose-anchor-normalisation-dissolves-drops-the-outline
+  (let* ((tree (stamped '(share-h () (share-v () b) c a)))
+         (history (mru-raise nil 'b))
+         (anchor (second (lineage tree 'b)))
+         (selection (selection-at 'b 1 tree history 1)))
+    (is (eq 'share-v (container-rule anchor)) "fixture: the anchor is share-v")
+    (is (equal (list anchor 'c) (selected-items selection tree 'b history))
+        "fixture: the run is the share-v and c")
+    (multiple-value-bind (new kept)
+        (move-selection selection tree 'b history :right)
+      (is (not (eq tree new)) "the run moved")
+      (is (null (item-in-tree new anchor)) "fixture: the anchor is gone")
+      (is (null kept) "the movement rule keeps nothing")
+      (is (null (orrery.model::outlined-container kept new 'b history)))
+      (is (not (applies-p kept new 'b history))
+          "the outline dropped with the anchor (DEC-176)"))))
+
+(test moving-a-run-whose-anchor-is-rebuilt-keeps-the-anchor-selected
+  (let* ((tree (stamped '(share-h () (tabbed () (share-v () b) x) c a)))
+         (history (mru-raise nil 'b))
+         (anchor (third (lineage tree 'b)))
+         (selection (selection-at 'b 2 tree history 1)))
+    (is (eq 'tabbed (container-rule anchor)) "fixture: the anchor is tabbed")
+    (is (equal (list anchor 'c) (selected-items selection tree 'b history))
+        "fixture: the run is the tabbed and c")
+    (multiple-value-bind (new kept)
+        (move-selection selection tree 'b history :right)
+      (is (equal '(share-h () a (tabbed () b x) c) (tree-form new))
+          "the run moved and the gathering container is dissolved")
+      (let ((rebuilt (item-in-tree new anchor)))
+        (is (and rebuilt (not (eq rebuilt anchor)))
+            "fixture: the anchor was rebuilt under its id")
+        (is (applies-p kept new 'b history))
+        (is (same-item-p anchor (orrery.model::outlined-container
+                                 kept new 'b history))
+            "the selection stands for the container with the anchor's id")))))
+
+(test grouping-a-run-whose-member-is-rebuilt-outlines-the-new-group
+  (let* ((tree (stamped '(share-h () (tabbed () (share-v () b) x) c a)))
+         (history (mru-raise nil 'b))
+         (tabs (third (lineage tree 'b)))
+         (selection (selection-at 'b 2 tree history 1)))
+    (is (eq 'tabbed (container-rule tabs)) "fixture: the member is tabbed")
+    (multiple-value-bind (new kept)
+        (group-selection selection tree 'b history 'overlay)
+      (is (not (eq tree new)) "fixture: the run was grouped")
+      (is (applies-p kept new 'b history))
+      (let ((group (orrery.model::outlined-container kept new 'b history)))
+        (is (eq 'overlay (and group (container-rule group)))
+            "the selection stands for the new group")
+        (is (and group (not (same-item-p tabs group))))
+        (is (and group (member 'c (item-windows group)))
+            "the group holds c")))))
+
+(defparameter *tabs-beside-an-empty-container*
+  '(share-h () (tabbed () b x) (overlay ()) a))
+
+(defun tabs-over-empty ()
+  "The stamped tree, its tabbed, and the selection of that tabbed extended over
+the empty overlay beside it, focus b, and the history: all as values."
+  (let* ((tree (stamped *tabs-beside-an-empty-container*))
+         (history (mru-raise nil 'b))
+         (tabs (second (lineage tree 'b)))
+         (selection (selection-at 'b 1 tree history 1)))
+    (assert (eq 'tabbed (container-rule tabs)))
+    (values tree tabs selection history)))
+
+(test moving-a-run-with-an-empty-member-keeps-the-anchor-selected
+  (multiple-value-bind (tree tabs selection history) (tabs-over-empty)
+    (multiple-value-bind (new kept)
+        (move-selection selection tree 'b history :right)
+      (is (not (eq tree new)) "fixture: the run moved")
+      (is (applies-p kept new 'b history))
+      (is (same-item-p tabs (orrery.model::outlined-container
+                             kept new 'b history))))))
+
+(test grouping-a-run-with-an-empty-member-outlines-the-new-group-not-the-anchor
+  (multiple-value-bind (tree tabs selection history) (tabs-over-empty)
+    (multiple-value-bind (new kept)
+        (group-selection selection tree 'b history 'overlay)
+      (is (not (eq tree new)) "fixture: the run was grouped")
+      (is (applies-p kept new 'b history))
+      (let ((group (orrery.model::outlined-container kept new 'b history)))
+        (is (and group (not (same-item-p tabs group)))
+            "the new group, not the tabbed that holds the same windows")
+        (is (eq 'overlay (and group (container-rule group))))
+        (is (and group (member tabs (mapcar #'child-item
+                                            (container-children group))
+                               :test #'same-item-p))
+            "the group holds the tabbed")))))
+
+(test a-one-tile-grow-right-that-collapses-the-selected-container-drops-the-outline
+  (let* ((tree (stamped '(share-h () (share-v () (tabbed () b x)) a)))
+         (history (mru-raise nil 'b))
+         (selection (selection-at 'b 2 tree history))
+         (selected (selected-item selection tree 'b history)))
+    (is (eq 'share-v (container-rule selected)) "fixture: share-v is selected")
+    (multiple-value-bind (new kept)
+        (resize-selection selection tree 'b history :right 1/10)
+      (is (not (eq tree new)) "the resize changed the tree")
+      (is (null (item-in-tree new selected)) "fixture: the container collapsed")
+      (is (null kept) "the movement rule keeps nothing")
+      (is (null (orrery.model::outlined-container kept new 'b history)))
+      (is (not (applies-p kept new 'b history))))))
+
+(test a-run-kept-under-another-rule-carries-no-token-in-its-tree
+  (let* ((tree (stamped '(share-h () a b c)))
+         (history (mru-raise nil 'a))
+         (selection (selection-at 'a 0 tree history 1)))
+    (multiple-value-bind (new kept)
+        (move-selection selection tree 'a history :top)
+      (is (equal '(share-v () (share-h () a b) c) (tree-form new))
+          "fixture: the run stayed together under the left rule")
+      (is (applies-p kept new 'a history))
+      (is (every (lambda (id) (typep id '(or null integer)))
+                 (tree-ids new))
+          "no gather token reached the tree"))))
