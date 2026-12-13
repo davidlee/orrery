@@ -537,10 +537,10 @@ as on the WM thread."
             (is (equal keys (remove-duplicates keys :test #'equal))
                 "a chrome key appears twice in the desired chrome")))))))
 
-(test a-run-selected-in-the-base-keeps-its-outline-while-a-pin-has-the-keyboard
-  ;; RV-137 F-1: a committed run outlives a focus move to a pin — TAKE-FOCUS
-  ;; ends the gesture, not the selection — so the base's tiles tier still draws
-  ;; it: the outline is drawn in the cell it was made in.
+(test a-run-selected-in-the-base-is-void-and-unoutlined-once-a-pin-has-the-keyboard
+  ;; A selection applies only under the focus and history it was made in
+  ;; (DEC-083), and moving the focus stores a new history, so a run selected in
+  ;; the base is void once the keyboard moves to a pin: no tier draws it.
   (let ((style (barred-style :selection-width 3 :selection-colour #x83a598ff)))
     (with-saved-style
       (setf *style* style)
@@ -552,39 +552,24 @@ as on the WM thread."
                (p (pinned-window wm)))
           (run-command-as wm seat #'start-span)
           (run-command wm #'span-forward)
-          (is (= 2 (length (selected-items (seat-selection seat) (cell-tree base)
-                                           (seat-focus seat base wm)
-                                           (seat-stored-history seat))))
-              "fixture: the selection is not a run of two base tiles")
-          (take-focus seat p wm)
-          (arranged wm)
-          ;; The run is committed in the base: the seat's selection still stands
-          ;; for it there while the keyboard is on the pin.
-          (setf (seat-selection seat)
-                (selection-of a (cell-tree base) a (seat-stored-history seat) b))
-          (let* ((tiers (wm-tiers wm))
-                 (chrome (tier-chromes-of wm))
-                 (all (apply #'append chrome))
-                 (outlining (loop for tier in tiers
-                                  for items in chrome
-                                  when (find :selection items
-                                             :key (lambda (item)
-                                                    (chrome-key-kind
-                                                     (chrome-item-key item))))
-                                    collect tier)))
-            (is (= 8 (count-if (lambda (item)
-                                 (eq :selection
-                                     (chrome-key-kind (chrome-item-key item))))
-                               all))
-                "the run's two outlines, four strips each, are not drawn")
-            (is (= 1 (length outlining))
-                "the selection outline is drawn in ~D tiers" (length outlining))
-            (when (first outlining)
-              (is (eq :tiled (tier-layer (first outlining)))
-                  "the selection outline is drawn by a floats tier")
-              (is (eq base (tier-cell (first outlining)))
-                  "the selection outline is drawn by a tier of the pin's cell"))
-            (is (ring-painted-in-p all p (ring-focus-colours style))
+          (flet ((selection-strips ()
+                   (count-if (lambda (item)
+                               (eq :selection (chrome-key-kind (chrome-item-key item))))
+                             (apply #'append (tier-chromes-of wm)))))
+            (arranged wm)
+            (is (= 8 (selection-strips))
+                "fixture: the run's two outlines, four strips each, are not drawn")
+            (take-focus seat p wm)
+            (arranged wm)
+            (is (= 1 (length (selected-items (seat-selection seat) (cell-tree base)
+                                             (seat-focus seat base wm)
+                                             (seat-stored-history seat))))
+                "the base's run still stands for two tiles with the keyboard on the pin")
+            (is (zerop (selection-strips))
+                "~D selection strips are drawn with the keyboard on the pin"
+                (selection-strips))
+            (is (ring-painted-in-p (apply #'append (tier-chromes-of wm)) p
+                                   (ring-focus-colours style))
                 "the pin's ring is not painted in the focused colour")))))))
 
 (test a-one-cell-display-splits-chrome-as-tier-chrome-does
