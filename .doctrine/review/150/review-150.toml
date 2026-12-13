@@ -1,0 +1,231 @@
+id    = 150
+slug  = "sl-031-phase-03-code-review-keep-the-item-or-its-replacement"
+title = "SL-031 PHASE-03 code review: keep the item or its replacement"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-review"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Repairs F-1..F-8 checked by the orchestrator: gate 14647/14647, lint 0; each test-integrity fix shown to fail under its mutant; F-9 tolerated."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-031"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "kept-run's membership check is not exercised; lost-member test passes on a nil kept"
+detail = "t/selection.lisp kept-run-that-loses-a-member-keeps-the-anchor-only removes the run's far end, so new-end misses and the fallback runs whatever set-exclusive-or does (mutant without the set-exclusive-or check: selection suite 339/339). The focus 'a is the kept anchor, so a kept-run returning nil also passes (void resolves to focus). Fix: remove the middle member, and use a focus that is not the kept item, or assert the selection applies."
+disposition = "fix-now"
+response = "Rewritten: focus b, anchor m, run m..e, d removed (ends survive); asserts the anchor alone, extent 0, applies. Mutant without set-exclusive-or: this test fails."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Rewritten: focus b, anchor m, run m..e, d removed (ends survive); asserts the anchor alone, extent 0, applies. Mutant without set-exclusive-or: this test fails."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "run-edge resize test passes on a nil kept selection"
+detail = "t/span.lisp resize-selection-at-a-run-edge-lands-on-the-collapsed-anchors-replacement asserts (eq 'b (selected-item kept ...)); the replacement is the focus b, so a void/nil kept resolves to b too (mutant kept-run -> nil: span suite 41/41). Fix: assert the kept selection applies in NEW-TREE (non-nil, level 0)."
+disposition = "fix-now"
+response = "Asserts selection-applies-p and level 0. Mutant kept-run -> nil: this test fails."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Asserts selection-applies-p and level 0. Mutant kept-run -> nil: this test fails."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "item-after-edit's same-item-p identity step is untested against eq"
+detail = "Mutant :test #'eq at item-after-edit's find: selection suite 339/339. Add a direct test: old stamped (h () (p () (a () w y))), new (h () (q () (a' () w y))) with a' a fresh object carrying a's id: the rule gives a', the eq variant gives q."
+disposition = "fix-now"
+response = "Added item-after-edit-finds-the-item-rebuilt-under-its-id-below-a-new-parent. Mutant :test #'eq: exactly this test fails."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added item-after-edit-finds-the-item-rebuilt-under-its-id-below-a-new-parent. Mutant :test #'eq: exactly this test fails."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "'on FOCUS's lineage only' untested for the item itself"
+detail = "Mutant: first branch replaced by whole-tree item-in-tree: 339/339. Add: old stamped (h () (a () w x) y), anchor a; new (h () (a () x) (b () w) y) with a keeping its id off w's lineage: the rule gives b, not a."
+disposition = "fix-now"
+response = "Added item-after-edit-ignores-the-item-kept-off-the-focus-lineage. Mutant whole-tree item-in-tree: exactly this test fails."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added item-after-edit-ignores-the-item-kept-off-the-focus-lineage. Mutant whole-tree item-in-tree: exactly this test fails."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "unwrap-selection docstring inaccurate"
+detail = "'select the parent of the anchor's container' reads as the grandparent; STOP may now be :absent from unwrap-containers, not only TREE-UNWRAP's reason."
+disposition = "fix-now"
+response = "unwrap-selection docstring: the anchor's parent or what took its place; STOP may be :ABSENT."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "unwrap-selection docstring: the anchor's parent or what took its place; STOP may be :ABSENT."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "unwrap-selection derives the anchor's parent by hand"
+detail = "(second (lineage tree (selected-item ...))) duplicates selected-lineage, which the phase sheet named; use (second (selected-lineage selection tree focus history))."
+disposition = "fix-now"
+response = "Parent is (second (selected-lineage selection tree focus history))."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Parent is (second (selected-lineage selection tree focus history))."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "weak kept assertion in the rebuilt-later-member unwrap test"
+detail = "t/selection.lisp unwrap-containers-unwraps-a-stamped-later-member-rebuilt-by-normalisation asserts only (not (null kept)); a stale selection passes. Assert the selected item is the parent (the root) by id."
+disposition = "fix-now"
+response = "Asserts the kept item has the root's id and the selection applies."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Asserts the kept item has the root's id and the selection applies."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "two stamped fixtures lack an is-ids fixture check"
+detail = "unwrap-selection-from-a-window-anchor-selects-the-parents-replacement and the span run-edge test: add is-ids so the id assertions cannot compare nil to nil."
+disposition = "fix-now"
+response = "is-ids fixture checks added to both tests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "is-ids fixture checks added to both tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "fixture-shaped edits built inline from internals"
+detail = "kept-run-stays-a-run-when-its-stamped-middle-is-rebuilt builds a child rebuild from replace-children/reitem; (lambda (c) (container-with-rule c other)) appears twice. A fixture if PHASE-04/05 repeat it."
+disposition = "tolerated"
+response = "One-off; forward note to PHASE-04/05 sheets: add a fixture if the child-rebuild or container-with-rule lambda recurs."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "One-off; forward note to PHASE-04/05 sheets: add a fixture if the child-rebuild or container-with-rule lambda recurs."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

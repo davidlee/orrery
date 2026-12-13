@@ -295,6 +295,7 @@ One line per phase: commit, gate, oracle, review, repairs.
 
 - PHASE-01: `79b88f40`; gate 14569/14569, lint 0; oracle PASS (after repair); RV-148 F-1,F-2,F-4..F-6 fix-now, F-3 escalated; NC same-item-p equal→eq red.
 - PHASE-02: `fa6583fa`; gate 14587/14587, lint 0; oracle 26/26 PASS; RV-149 F-5 fix-now, F-1/F-4 tolerated, F-2/F-3 escalated; NC stale-rebind → 5 red; VA-4 red recorded in notes.
+- PHASE-03: `8473414a`; gate 14647/14647, lint 0; oracle 22/22 PASS; RV-150 F-1..F-8 fix-now (test integrity, docstring, `selected-lineage`), F-9 tolerated, concluded; NC identity step removed → 5 red; EN-2 six tests by probe; D1 (DEC-073 test to `stamped`).
 
 ## Open (for the user)
 
