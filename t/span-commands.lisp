@@ -73,7 +73,7 @@ sibling order."
 (test a-run-does-not-start-while-a-float-has-the-focus
   (let* ((*style* (bare-float-style))
          (wm (layered-wm '(:a))))
-    (take-focus (wm-seat wm) (presented-cell wm) (window-in wm :f))
+    (take-focus (wm-seat wm) (window-in wm :f) wm)
     (is-true (run-command wm #'orrery.commands::float-focused-p)
              "fixture: a float has the focus")
     (started wm)
@@ -241,10 +241,9 @@ sibling order."
 
 (test a-click-that-moves-focus-ends-the-mode-and-returns-to-root
   (let* ((wm (started (history-wm *sibling-form* 'a)))
-         (seat (wm-seat wm))
-         (cell (presented-cell wm)))
+         (seat (wm-seat wm)))
     (run-command wm #'span-forward)
-    (user-focus seat cell 'd)
+    (user-focus seat 'd wm)
     (is (not (seat-selecting-p seat)))
     (is (eq '*root-keymap* (seat-keymap seat)))
     (run-command wm #'group-span 'share-v)

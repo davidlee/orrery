@@ -2092,7 +2092,7 @@ focused after a selection made on a tile."
            (floating (floating-form cell))
            (selection (seat-selection seat)))
       (is-true selection "fixture: a selection is made")
-      (take-focus seat cell (window-in wm :f))
+      (take-focus seat (window-in wm :f) wm)
       (is-true (run-command wm #'orrery.commands::float-focused-p)
                "fixture: a float has the focus")
       (let ((history (history-names wm)))

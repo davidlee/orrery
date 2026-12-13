@@ -62,6 +62,15 @@ that the last ends as the most recent; return SEAT."
 what SWITCH-WINDOW starts."
   (start-switch (window-occurrences windows cell)))
 
+(defun switch-offered-occurrences (seat)
+  "The occurrences SEAT's pending switch offers, in order, or NIL without one."
+  (let ((switch (seat-switch seat)))
+    (and switch (orrery.model::pending-switch-snapshot switch))))
+
+(defun switch-offerings (seat)
+  "The windows SEAT's pending switch offers, in order, or NIL without one."
+  (mapcar #'occurrence-window (switch-offered-occurrences seat)))
+
 (defparameter *float-box* '(1/4 1/4 1/2 1/2)
   "The box tests float their windows in, as the fixtures take it: (x y width
 height), fractions of the padded area.")
@@ -217,6 +226,27 @@ PINNED-CELL."
   "Register WINDOWS with WM after those its fixture registered; return WM."
   (apply #'register-windows wm (append (wm-windows wm) windows)))
 
+(defun cross-tier-switcher-wm ()
+  "A WM for the switcher across tiers: base A and B, a context \"web\" holding D,
+and a pinned cell floating P and B. The primary seat's base focus is A, the pin
+remembers P and B, and D is the most recent occurrence in the unshown web cell.
+The switcher therefore offers A, B (once, from the pin) and P, with A first;
+FOCUS-LAST takes B in the pin."
+  (destructuring-bind (a b d p) (adopted-windows :a :b :d :p)
+    (let* ((wm (make-pinned-wm
+                :tree (list 'share-h nil a b)
+                :focus (list a b)
+                :contexts (list (list :tree (list 'share-h nil d)
+                                      :focus (list d) :name "web"))
+                :pinned (floats-in-box p b)
+                :pinned-focus (list p b)
+                :area '(0 0 100 100)))
+           (seat (first (wm-seats wm)))
+           (web (context-cell (find-context wm "web"))))
+      (register-also wm d)
+      (focus-in-order seat web (list d))
+      wm)))
+
 (defun proxied-window (node)
   "An adopted window whose proxy is a river_window_v1 object connected to
 nothing, NODE its node: river's event handlers dispatch on the proxy's class."
@@ -252,8 +282,45 @@ registered with the WM."
     (apply #'register-windows wm (append tiles (mapcar #'first floating)))))
 
 (defun primary-focus (wm)
-  "The window the primary seat of WM has in focus in its current cell, or NIL."
-  (seat-focus (first (wm-seats wm)) (presented-cell wm)))
+  "The window the primary seat of WM has the keyboard on, or NIL: its
+KEYBOARD-FOCUS, in the pinned cell as readily as in the current one."
+  (keyboard-focus (first (wm-seats wm)) wm))
+
+(defun keyboard-focus-tier (wm)
+  "The tier of WM's composed display that holds the primary seat's
+KEYBOARD-FOCUS window in its cell, or NIL."
+  (multiple-value-bind (window cell) (keyboard-focus (primary-seat wm) wm)
+    (and window cell
+         (find-if (lambda (tier)
+                    (and (eq cell (tier-cell tier))
+                         (member window (tier-windows tier) :test #'eq)))
+                  (wm-tiers wm)))))
+
+(defun is-keyboard-focus-drawn (wm &optional (note "the primary seat's keyboard focus"))
+  "Check that the primary seat's KEYBOARD-FOCUS window is placed and visible in
+its cell's tier plan, read through WM-TIERS. NOTE says which step this follows."
+  (multiple-value-bind (window cell) (keyboard-focus (primary-seat wm) wm)
+    (is-true window "~A: there is no keyboard focus" note)
+    (when window
+      (let ((tier (keyboard-focus-tier wm)))
+        (is-true tier "~A: ~A is not held by its cell's tier"
+                 note (window-proxy window))
+        (when tier
+          (let ((placement (plan-placement (tier-plan tier) window)))
+            (is-true placement "~A: ~A is not placed in the ~A tier plan"
+                     note (window-proxy window) (tier-layer tier))
+            (is-true (and placement (placement-visible-p placement))
+                     "~A: ~A is placed but hidden in the ~A tier plan"
+                     note (window-proxy window) (tier-layer tier))))))
+    (values window cell)))
+
+(defun shown-tier-plan (wm cell layer)
+  "The plan CELL's LAYER draws in WM's composed display, or NIL."
+  (let ((tier (find-if (lambda (tier)
+                         (and (eq cell (tier-cell tier))
+                              (eq layer (tier-layer tier))))
+                       (wm-tiers wm))))
+    (and tier (tier-plan tier))))
 
 (defun layered-wm (focus &key (tiles '(:a :b :c)) (floats '(:f :g :h)))
   "A FLOATABLE-WM of the windows named TILES, tiled, and FLOATS, floating in that

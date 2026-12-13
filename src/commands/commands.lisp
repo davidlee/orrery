@@ -80,7 +80,7 @@ order for a float. Does nothing without a focus in its layer."
               (target (neighbour (layer-windows (cell-tree cell)
                                                 (cell-floating cell) layer)
                                  window direction :wrap t)))
-    (take-focus (current-seat) cell target)))
+    (take-focus (current-seat) target)))
 
 ;;; Families of commands: one command of no arguments per value, so a key can
 ;;; bind each.
@@ -161,10 +161,36 @@ seat focused there before, when there is one."
               (window (previous-window (current-seat) cell)))
     (funcall function cell window)))
 
+(defun switch-occurrences (seat &optional (wm *wm*))
+  "The occurrences SEAT's switcher offers, most recent first: those whose cell is
+the one the display shows their window in, so the pinned cell and the current
+one both contribute and a window in both appears once. SHOWING-CELL reads what
+a cell holds, not its plan, so a folded or zoomed window is held and the first
+branch offers it. The fallback keeps the occurrences of a window no shown cell
+holds, in the cells it is remembered in, when the display shows one of them, as
+today. The seat's present KEYBOARD-FOCUS comes first, since after a fallback it
+may not be the most recent."
+  (let* ((occurrences
+           (remove-if-not (lambda (occurrence)
+                            (let* ((window (occurrence-window occurrence))
+                                   (shown (showing-cell window wm)))
+                              (if shown
+                                  (eq (occurrence-cell occurrence) shown)
+                                  (member (occurrence-cell occurrence)
+                                          (shown-cells wm) :test #'eq))))
+                          (seat-history seat)))
+         (focus (keyboard-focus seat wm))
+         (first (find focus occurrences :key #'occurrence-window :test #'eq)))
+    (if first
+        (cons first (remove first occurrences :test #'equal))
+        occurrences)))
+
 (defcommand focus-last ()
-  "Focus the current seat's previously focused window, if it has one."
-  (call-with-previous-window
-   (lambda (cell window) (take-focus (current-seat) cell window))))
+  "Focus the current seat's previously focused window, if it has one: the second
+window SWITCH-WINDOW would offer."
+  (when-let* ((seat (current-seat))
+              (occurrence (second (switch-occurrences seat))))
+    (take-focus seat (occurrence-window occurrence))))
 
 (defcommand swap-last ()
   "Swap the focused window with the current seat's previous window, as
@@ -191,11 +217,11 @@ selection's run."
   "The keymap SWITCH-WINDOW enters, by name.")
 
 (defcommand switch-window ()
-  "Start a pending switch on the current seat at its previous window, and
-enter *SWITCHER-KEYMAP*. Does nothing with fewer than two windows."
+  "Start a pending switch on the current seat at its previous window, over the
+windows the shown cells draw, and enter *SWITCHER-KEYMAP*. Does nothing with
+fewer than two windows."
   (when-let* ((seat (current-seat))
-              (switch (start-switch (history-in (seat-history seat)
-                                                (presented-cell)))))
+              (switch (start-switch (switch-occurrences seat))))
     (enter-mode seat +switch-window-keymap+ switch)))
 
 (setf (entered-keymap 'switch-window) +switch-window-keymap+)
@@ -224,7 +250,7 @@ or when that layer is empty. Leaves a pending switch alone."
               (target (other-layer-window (cell-tree cell) (cell-floating cell)
                                           (seat-focus-history seat cell)
                                           window)))
-    (take-focus seat cell target)))
+    (take-focus seat target)))
 
 (defcommand close-window ()
   "Ask river to close every window selected. Nothing with the root selected:
@@ -296,7 +322,7 @@ SIBLING-STEP holds every decision."
           (call-with-selection #'sibling-step seat cell
                                (seat-focus-history seat cell) direction)
         (when sibling
-          (take-focus seat cell window)
+          (take-focus seat window)
           ;; TAKE-FOCUS replaced the focus and the stored history: read them now.
           (setf (seat-selection seat)
                 (selection-of sibling (cell-tree cell) window
@@ -522,7 +548,7 @@ the window a press on its strip would focus."
   (when-let* ((window (focused-window))
               (cell (showing-cell window))
               (target (neighbour-on side cell (list window))))
-    (take-focus (current-seat) cell target)))
+    (take-focus (current-seat) target)))
 
 (defun move (side)
   "Move the selection, a run as one item, towards SIDE in the tree: it steps
@@ -811,7 +837,7 @@ sequence (interim until PHASE-10). Discards a pending switch, as a click does."
 it does nothing."
   (when-let ((seat (current-seat)))
     (switch-to-context *wm* context)
-    (user-focus seat (context-cell context) window)))
+    (user-focus seat window)))
 
 ;;; Raise or run (IMP-071)
 

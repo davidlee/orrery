@@ -317,6 +317,7 @@ mailbox and gate locks."))
    ;; seats and their focus
    #:make-seat #:seat-proxy #:seat-keymap #:seat-removed-p #:current-seat
    #:seat-history #:seat-focus #:call-with-selection #:seat-focus-history #:take-focus #:user-focus
+   #:active-cell #:keyboard-focus #:primary-seat
    #:click-focus #:seat-drag
    #:previous-window #:remember-window #:request-close
    #:*root-keymap* #:mark-seat-removed #:forget-sent-focus

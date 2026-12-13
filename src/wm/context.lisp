@@ -213,27 +213,36 @@ tiles is not held."
   (loop for layer in (cell-layers wm cell)
         append (cell-layer-windows cell layer)))
 
-(defun display-tiers (wm)
-  "The display's tiers, bottom to top: the SHOWN-CELLS', in order, each with the
-plan its layer draws and the windows it holds."
-  (mapcan (lambda (cell) (cell-tiers wm cell)) (shown-cells wm)))
+(defun display-tiers (wm &optional (cells (shown-cells wm)))
+  "The tiers CELLS give in WM, bottom to top: theirs in order, each with the plan
+its layer draws and the windows it holds. The SHOWN-CELLS' by default."
+  (mapcan (lambda (cell) (cell-tiers wm cell)) cells))
 
-(defun owned-windows-by-cell (wm)
-  "The windows each of WM's shown cells owns on display, one list per cell in
-SHOWN-CELLS order: those its tiers hold less those a tier above it holds, the
-calculation composition makes (COVERING-WINDOWS). ARRANGE gives a cell its list
-as REPLAN's :OWNED, so SHOW-ZOOM shows no zoom for a window a higher tier holds,
-whether or not the higher plan draws it. Reads the display's tiers and what
-covers them once, however many cells the display shows."
-  (let* ((tiers (display-tiers wm))
+(defun owned-windows (wm cell)
+  "The windows CELL owns on WM's display: those its tiers hold less those the
+tiers of every cell above it hold, the calculation composition makes
+\(COVERING-WINDOWS). A cell the display does not show is reckoned as if
+presented, below the pinned cell. Reads no plan, so a higher tier whose plan is
+empty still wins the windows it holds: the one rule ARRANGE gives REPLAN as
+:OWNED, so SHOW-ZOOM shows no zoom for a window a higher tier holds, and
+SEAT-FOCUS-HISTORY reads to leave out a window CELL does not own."
+  (let* ((shown (shown-cells wm))
+         (cells (if (member cell shown :test #'eq)
+                    shown
+                    (cons cell (rest shown))))
+         (tiers (display-tiers wm cells))
          (above (covering-windows tiers)))
-    (mapcar (lambda (cell)
-              (loop for tier in tiers
-                    for covered in above
-                    when (eq cell (tier-cell tier))
-                      append (set-difference (tier-windows tier) covered
-                                             :test #'eq)))
-            (shown-cells wm))))
+    (loop for tier in tiers
+          for covered in above
+          when (eq cell (tier-cell tier))
+            append (set-difference (tier-windows tier) covered :test #'eq))))
+
+(defun overlay-cell-p (wm cell)
+  "True when CELL is the cell of a context outside the sequence, an overlay:
+the kind of cell whose having no focus of its own leaves the keyboard in the
+base."
+  (let ((context (cell-context wm cell)))
+    (and context (not (eq :sequence (context-role context))))))
 
 (defun shown-cells (&optional (wm *wm*))
   "The cells on display, bottom to top: the presented cell, then the pinned
@@ -316,9 +325,12 @@ settle each seat on the incoming cell. The one way a context becomes current."
   (let ((cell (context-cell context)))
     (dolist (seat (wm-seats wm))
       (end-gesture seat)
-      (let ((window (seat-focus seat cell)))
-        (when window
-          (setf (seat-focus seat cell) window))))))
+      ;; A seat whose keyboard is in an overlay stays there: raising the
+      ;; incoming window would take it from a pin the user focused.
+      (unless (overlay-cell-p wm (active-cell seat wm))
+        (let ((window (seat-focus seat cell wm)))
+          (when window
+            (setf (seat-focus seat cell) window)))))))
 
 (defun switch-to-context (wm context)
   "Make CONTEXT current unless it already is, then tidy. Sends no request and
@@ -366,13 +378,14 @@ otherwise refuse and return NIL, so the caller changes nothing."
          (refuse "orrery: ~A is not an adopted, open window of this WM." window)
          nil)))
 
-(defun entry-position (context cell seat)
-  "The tree position for a window entering CELL for SEAT: CONTEXT's policy, the
-most recent tile SEAT focused there, and CELL's hint, which is taken. The
-anchor is that tile, the focused one or the one focused before a float, so a
-hint on it applies while a float has the focus."
+(defun entry-position (context cell seat &optional (wm *wm*))
+  "The tree position for a window entering CELL for SEAT on WM: CONTEXT's
+policy, the most recent tile SEAT focused there, and CELL's hint, which is
+taken. The anchor is that tile, the focused one or the one focused before a
+float, so a hint on it applies while a float has the focus."
   (policy-position (context-policy context)
-                   (recent-tile (seat-focus-history seat cell) (cell-tree cell))
+                   (recent-tile (seat-focus-history seat cell wm)
+                                (cell-tree cell))
                    (take-hint cell)))
 
 (defun window-arrived (wm seat window context &key (focus t))
@@ -409,7 +422,7 @@ when it placed any."
          (entering (remove-if (lambda (window) (cell-holds-window-p cell window))
                               windows)))
     (when entering
-      (let ((tree-position (entry-position context cell seat)))
+      (let ((tree-position (entry-position context cell seat wm)))
         (edit-tree cell
                    (lambda (tree)
                      (tree-insert-run tree (mapcar #'child entering) tree-position))))
@@ -459,7 +472,7 @@ True when it changed the cell."
                            windows)))
             (when (and floating (check-tiles-drawn context))
               (dolist (window floating)
-                (unfloat-window cell window (entry-position context cell seat)))
+                (unfloat-window cell window (entry-position context cell seat wm)))
               (changed)))))))
 
 (defun attach-to-context (wm seat windows context)
@@ -588,7 +601,7 @@ return NIL, the last with a refusal."
                                                       items))
                          held)))
              (ordered (recent-first arriving
-                                    (seat-focus-history seat source-cell)))
+                                    (seat-focus-history seat source-cell wm)))
              (departing (edited-tree
                          source-cell
                          (lambda (tree)
@@ -596,7 +609,7 @@ return NIL, the last with a refusal."
              (destination-tree
                (if children
                    (let ((position (entry-position destination
-                                                   destination-cell seat)))
+                                                   destination-cell seat wm)))
                      (edited-tree
                       destination-cell
                       (lambda (tree)

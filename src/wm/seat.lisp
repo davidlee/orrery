@@ -2,9 +2,10 @@
 
 ;;; Seats: river keyboards, their keymaps and their focus histories. Focus is
 ;;; per seat, each an MRU list of occurrences: one window in one cell
-;;; (DEC-008, DEC-095). A seat does not know which cell is current. Each reader
-;;; that depends on it takes the cell as an argument and passes it on unread.
-;;; See design § Seats, reconciliation and dispatch and § Focus.
+;;; (DEC-008, DEC-095). A seat knows the cell it last took the focus in; every
+;;; other reader that depends on which cell is current takes the cell as an
+;;; argument and passes it on unread. See design § Seats, reconciliation and
+;;; dispatch and § Focus.
 
 (defstruct (seat (:constructor make-seat (proxy)))
   "A river seat and what orrery knows about it."
@@ -25,6 +26,8 @@
                                               ; or :RESTORED after a restore (sends at once)
   (sent-cursor-theme nil)                     ; the theme last sent set_xcursor_theme, or NIL
   (bindings (make-hash-table :test 'equalp))  ; designator -> binding object
+  (%active-cell nil)                          ; the cell it last took the focus
+                                              ; in; read with ACTIVE-CELL
   (%focus-history '() :type list)             ; occurrences; read with SEAT-HISTORY
   ;; the seat selection, or NIL; opaque here (src/model/selection.lisp); read
   ;; with SEAT-SELECTION
@@ -74,14 +77,50 @@ ends it (LEAVE-MODE)."
 NIL. For identity checks only (DEC-083): compare it with EQ."
   (and seat (seat-%focus-history seat)))
 
-(defun seat-focus-history (seat cell)
-  "The windows SEAT has focused in CELL, most recent first; '() when SEAT is
-NIL. What the plan and the commands read."
-  (history-windows (seat-history seat) cell))
+(defun seat-focus-history (seat cell &optional (wm *wm*))
+  "The windows SEAT has focused in CELL that CELL owns, most recent first; '()
+when SEAT is NIL, and unfiltered when WM is NIL or CELL is no cell of WM. A
+window a cell of WM holds is left out when CELL does not own it, whether a
+shown cell above holds it or no tier of CELL holds it, so it is never CELL's
+focus, its fallback after a departure, or what its layout opens. A window no
+cell holds any more is a stale occurrence and stays, as it does today. The
+stored history keeps everything, so unpinning brings the old order back
+\(design § Focus)."
+  (let ((windows (history-windows (seat-history seat) cell)))
+    (if (and wm (member cell (context-cells wm) :test #'eq))
+        (let ((owned (owned-windows wm cell)))
+          (remove-if (lambda (window)
+                       (and (window-cells wm window)
+                            (not (member window owned :test #'eq))))
+                     windows))
+        windows)))
 
-(defun seat-focus (seat cell)
-  "The window SEAT has in focus in CELL, or NIL, as when SEAT is NIL."
-  (first (seat-focus-history seat cell)))
+(defun seat-focus (seat cell &optional (wm *wm*))
+  "The window SEAT has in focus in CELL, or NIL, as when SEAT is NIL. WM, the
+seat's by default, is what SEAT-FOCUS-HISTORY filters CELL's windows by."
+  (first (seat-focus-history seat cell wm)))
+
+(defun active-cell (seat &optional (wm *wm*))
+  "The shown cell that has SEAT's keyboard: the one it last took the focus in, or
+the presented cell when that one is not shown; NIL when SEAT is NIL."
+  (when seat
+    (let ((cell (seat-%active-cell seat)))
+      (if (member cell (shown-cells wm) :test #'eq)
+          cell
+          (presented-cell wm)))))
+
+(defun keyboard-focus (seat &optional (wm *wm*))
+  "SEAT's focus and the cell it is in, as (values window cell): the focus in its
+ACTIVE-CELL, else, when that cell is an overlay's and has none, the focus in the
+presented cell. So a pin the seat focused keeps the keyboard, and a pin it did
+not leaves it in the base (design § Focus). NIL and NIL when SEAT is NIL."
+  (when seat
+    (let* ((presented (presented-cell wm))
+           (cell (active-cell seat wm))
+           (window (seat-focus seat cell wm)))
+      (if (or window (not (overlay-cell-p wm cell)))
+          (values window cell)
+          (values (seat-focus seat presented wm) presented)))))
 
 (defun call-with-selection (function seat cell &rest arguments)
   "Call FUNCTION with what the model resolves a selection from, SEAT's in CELL:
@@ -96,30 +135,38 @@ ARGUMENTS. Return its values. Without a SEAT all but the tree are NIL."
 
 (defun (setf seat-focus) (window seat cell)
   "Give SEAT the focus on WINDOW in CELL: raise the occurrence in the stored
-history. While a switch is pending, SEAT-FOCUS still reads its candidate.
-Returns WINDOW."
-  (setf (seat-%focus-history seat)
+history, and record CELL as the cell it last took the focus in. While a switch
+is pending, SEAT-FOCUS still reads its candidate. Returns WINDOW."
+  (setf (seat-%active-cell seat) cell
+        (seat-%focus-history seat)
         (mru-raise (seat-%focus-history seat) (occurrence cell window)))
   window)
 
-(defun take-focus (seat cell window)
-  "Focus WINDOW for SEAT in CELL as the user asked: (SETF SEAT-FOCUS), then
-FORGET-SENT-FOCUS, so SEND-FOCUS sends it even when it is unchanged."
-  (setf (seat-focus seat cell) window)
-  (forget-sent-focus seat))
+(defun take-focus (seat window &optional (wm *wm*))
+  "Focus WINDOW for SEAT as the user asked, in the cell of WM that shows it
+\(SHOWING-CELL): (SETF SEAT-FOCUS), then FORGET-SENT-FOCUS, so SEND-FOCUS sends
+it even when it is unchanged. A window no shown cell holds changes nothing.
+Moving the keyboard to a cell other than SEAT's ACTIVE-CELL ends its gesture, a
+pending switch or a span being selected, as switching context does."
+  (let ((cell (and wm window (showing-cell window wm))))
+    (when cell
+      (unless (eq cell (active-cell seat wm))
+        (end-gesture seat))
+      (setf (seat-focus seat cell) window)
+      (forget-sent-focus seat))))
 
-(defun user-focus (seat cell window)
-  "Focus WINDOW for SEAT in CELL as the user chose it directly: END-GESTURE,
-then TAKE-FOCUS."
+(defun user-focus (seat window &optional (wm *wm*))
+  "Focus WINDOW for SEAT as the user chose it directly: END-GESTURE, then
+TAKE-FOCUS in WM's display."
   (end-gesture seat)
-  (take-focus seat cell window))
+  (take-focus seat window wm))
 
-(defun click-focus (seat window)
-  "Focus WINDOW for SEAT when a shown cell holds it, tiled or floating, by
+(defun click-focus (seat window &optional (wm *wm*))
+  "Focus WINDOW for SEAT when a shown cell of WM holds it, tiled or floating, by
 USER-FOCUS. Otherwise nothing (DEC-020)."
-  (let ((cell (showing-cell window)))
-    (when (and cell (not (seat-removed-p seat)))
-      (user-focus seat cell window))))
+  (when (and (not (seat-removed-p seat))
+             (showing-cell window wm))
+    (user-focus seat window wm)))
 
 ;;; A press on a strip. River hit tests the frame it has on screen, so a press
 ;;; names a shell surface of that frame and nothing else: the live table is what
@@ -153,7 +200,7 @@ current one and one that no longer holds its window give no focus action."
     (when (and activation
                (eq cell (strip-activation-cell activation))
                (strip-activation-holds-p activation cell))
-      (click-focus seat (strip-activation-window activation)))))
+      (click-focus seat (strip-activation-window activation) wm))))
 
 (defun press-strips (wm)
   "Act on the shell surface interactions river reported since the last manage
@@ -184,12 +231,17 @@ Returns OCCURRENCES."
 (defun forget-occurrences (wm predicate)
   "Drop the occurrences PREDICATE accepts from every seat in WM, removed seats
 included, and from each pending switch. A seat whose focus went falls back to
-the next window of its own history in that cell."
+the next window of its own history in that cell; one that remembers nothing
+more in its ACTIVE-CELL forgets that cell, so the keyboard returns to the base
+and the next window to be pinned does not take it (design § Focus)."
   (dolist (seat (wm-seats wm))
     (setf (seat-%focus-history seat)
           (history-drop (seat-%focus-history seat) predicate))
     (when (seat-switch seat)
-      (setf (seat-gesture seat) (switch-drop (seat-switch seat) predicate)))))
+      (setf (seat-gesture seat) (switch-drop (seat-switch seat) predicate)))
+    (let ((cell (seat-%active-cell seat)))
+      (when (and cell (null (seat-focus-history seat cell wm)))
+        (setf (seat-%active-cell seat) nil)))))
 
 (defun mark-seat-removed (seat)
   "Record that river removed SEAT: no keymap, no gesture, no drag and no
@@ -237,24 +289,24 @@ reconciled (DEC-007). No cancel is sent: the eat flag goes with river's seat."
     (setf (wm-seats wm) (nreverse live))))
 
 (defun send-focus (wm)
-  "Tell river the focus of each seat whose focus in the current cell differs
-from what was last sent to it: focus_window for a window, clear_focus when the
-seat has none. The manage sequence runs this last, so a command's focus change,
+  "Tell river the focus (KEYBOARD-FOCUS) of each seat whose window differs from
+what was last sent to it: focus_window for a window, clear_focus when the seat
+has none, so river's keyboard is on the pin when orrery's is. The manage
+sequence runs this last, so a command's focus change,
 the fallback after a closed window and an emptied cell are all sent (DEC-008).
 Unchanged focus is not sent again: in the manage sequence that gives a layer
 surface non-exclusive focus, a focus_window would take the keyboard back from
 it. A seat that has never had a focus has NIL in both and sends nothing.
 SENT-FOCUS is written after the request succeeds: focus_window is idempotent, so
 a failed send is tried again."
-  (let ((cell (presented-cell wm)))
-    (dolist (seat (wm-seats wm))
-      (let ((focus (seat-focus seat cell)))
-        (unless (eq focus (seat-sent-focus seat))
-          (if focus
-              (river-seat-v1-focus-window (seat-proxy seat)
-                                          (window-proxy focus))
-              (river-seat-v1-clear-focus (seat-proxy seat)))
-          (setf (seat-sent-focus seat) focus))))))
+  (dolist (seat (wm-seats wm))
+    (let ((focus (keyboard-focus seat wm)))
+      (unless (eq focus (seat-sent-focus seat))
+        (if focus
+            (river-seat-v1-focus-window (seat-proxy seat)
+                                        (window-proxy focus))
+            (river-seat-v1-clear-focus (seat-proxy seat)))
+        (setf (seat-sent-focus seat) focus)))))
 
 (defun forget-sent-focus (seat)
   "Make the next SEND-FOCUS send SEAT's focus, whatever was last sent: river

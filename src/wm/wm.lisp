@@ -514,7 +514,7 @@ context included."
 area focus-history style camera), the style being *STYLE*'s current value and
 the camera CELL's (see CELL-CAMERA). The only place they are chosen."
   (values (wm-area wm)
-          (seat-focus-history (primary-seat wm) cell)
+          (seat-focus-history (primary-seat wm) cell wm)
           *style*
           (cell-camera cell)))
 
@@ -578,13 +578,11 @@ marks and client requests resolve to for the windows its tiers own; then, for
 each tier of the display, propose each of its plan's windows' size and tell its
 client of the zoom it is now in, when that changed, recording it once sent.
 Every shown cell is replanned, an empty one too, so no stale plan is drawn."
-  (let ((output (laid-out-output wm))
-        (owned (owned-windows-by-cell wm)))
-    (loop for cell in (shown-cells wm)
-          for owns in owned
-          do (multiple-value-call #'replan cell (plan-inputs wm cell)
-               :zoom (wm-zoom-inputs wm)
-               :owned owns))
+  (let ((output (laid-out-output wm)))
+    (dolist (cell (shown-cells wm))
+      (multiple-value-call #'replan cell (plan-inputs wm cell)
+        :zoom (wm-zoom-inputs wm)
+        :owned (owned-windows wm cell)))
     (dolist (tier (wm-tiers wm))
       (let ((plan (tier-plan tier)))
         (send-operations wm (arrange-operations plan))
@@ -664,7 +662,7 @@ plan's tree, so an edit the plan has not caught up with draws none."
   (let* ((cell (presented-cell wm))
          (plan (cell-plan cell))
          (seat (primary-seat wm))
-         (focused (seat-focus seat cell)))
+         (focused (seat-focus seat cell wm)))
     (desired-chrome plan #'window-size #'window-label focused
                     (outlined-items seat (plan-tree plan) focused)
                     :cell cell
@@ -686,7 +684,7 @@ The chrome functions are in chrome.lisp. Records the cells drawn in
 RENDERED-CELLS."
   (let* ((cell (presented-cell wm))
          (plan (cell-plan cell))
-         (focused (seat-focus (primary-seat wm) cell)))
+         (focused (keyboard-focus (primary-seat wm) wm)))
     (send-operations wm (display-render-operations (wm-tiers wm)
                                                    (live-windows wm)
                                                    #'window-size))

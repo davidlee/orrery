@@ -108,7 +108,7 @@ the control socket, can never start one: it is refused."
       (multiple-value-bind (window cell plan position) (drag-start-site wm seat)
         (multiple-value-bind (kind edges)
             (site-drag plan window position request)
-          (click-focus seat window)
+          (click-focus seat window wm)
           (when kind
             (setf (seat-drag seat)
                   (make-drag :kind kind :cell cell :window window :start position
