@@ -17,6 +17,11 @@ act = "conclude"
 role = "raiser"
 note = "Verified all nine responder dispositions against the rebased checkpoint 9eea8107 and current SL-031 code, phase records, and tests. The unit suite passed 14726 checks, with a 6.1 s budget warning. Replayed the nil-collapse, identity-move and unsigned-extent controls and contested F-3 on a surviving dropped-kept control and the production move trace."
 
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Completed checkpoint verification of all nine RV-151 dispositions. On the F-3 repair e9b64add, the renamed production-path test passed 5/5, rejected a discarded kept selection on applicability, and rejected a revived container on level and selected item."
+
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-031"
 
@@ -70,7 +75,7 @@ note = "The applicability assertion rejects a nil kept selection. Replayed the n
 
 [[finding]]
 id = "F-3"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "a-selection-that-no-longer-applies-stays-void-through-a-move (t/selection.lisp:764) cannot see a nil or identity result"
 detail = "Source: seat pi thread 3, unverified. edit-keeping-selection (t/fixtures/selections.lisp:5) resolves selected-item (void -> the window) and re-selects it, so KEPT is a fresh level-0 applying selection, not a void one. Both assertions (outlined-container nil; selected-item eq the window) pass when edit-through-selection returns (values new-tree nil); nothing asserts the move changed the tree. The message at :769 ('fixture: applies') states the opposite of the fact. Fix: assert (not (selection-applies-p ...)) on the right object and that the tree changed."
@@ -101,6 +106,11 @@ disposition = "fix-now"
 response = """
 Contest upheld on both claims. (a) Reproduced in kind: the test ran through edit-keeping-selection (t/fixtures/selections.lisp:5), which re-selects the resolved item, so a dropped kept selection was invisible. (b) Confirmed: production move-selection on the void selection moves w and returns a fresh level-0 selection of w that applies to the moved tree (edit-run keeps by item-in-tree; design § The resolver: a void selection resolves to the focus). The old title ("stays void") was wrong. Fixed in e9b64add: the test is renamed a-move-through-a-void-selection-moves-the-window-and-selects-it (t/selection.lisp:772), calls move-selection directly, and asserts: the fixture selection does not apply; the window moved ((y w)); the kept selection applies to the moved tree; level 0; selected item w. Mutant runs (.doctrine/state/slice/031/rt.sh with f3-*.lisp, gitignored): real code PASS 5/5; move-selection discarding kept, (values tree nil stop): FAIL on "a selection is kept, made against the moved tree"; move-selection reviving the kept selection on w's container: FAIL on level and selected item; tree-move identity: FAIL on the move and kept checks. Host gate nix develop -c just gate: 14726/14726, lint 0. Fixture unchanged (still used by selections-through-edits).
 """
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Independently replayed e9b64add on the current workspace. The renamed test calls production move-selection and passed all five checks. A wrapper preserving the moved tree while discarding kept failed only applicability. A wrapper selecting the moved window’s parent kept applicability and the moved tree but failed both level 0 and selected item w."
 
 [[finding]]
 id = "F-4"
