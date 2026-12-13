@@ -73,7 +73,8 @@ no shown cell holds. NIL when SEAT is NIL or nothing is pending, else the
 history it stored. Leaves the switch in place: the caller ends it (LEAVE-MODE)."
   (when (and seat (seat-switch seat))
     (let ((candidate (pending-candidate seat wm)))
-      (setf (seat-%focus-history seat) (seat-history seat wm))
+      (setf (seat-%focus-history seat)
+            (effective-history (seat-%focus-history seat) candidate))
       (when (and wm candidate)
         (setf (seat-%active-cell seat) (occurrence-cell candidate)))
       (seat-%focus-history seat))))
@@ -111,7 +112,7 @@ cell holds any more is a stale occurrence and stays, as it does today. The
 stored history keeps everything, so unpinning brings the old order back
 \(design § Focus)."
   (let ((windows (history-windows (seat-history seat wm) cell)))
-    (if (and wm (member cell (context-cells wm) :test #'eq))
+    (if (and wm (cell-context wm cell))
         (let ((owned (owned-windows wm cell)))
           (remove-if (lambda (window)
                        (and (window-cells wm window)
