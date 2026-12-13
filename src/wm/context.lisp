@@ -206,11 +206,34 @@ the windows it holds."
                            :windows (cell-layer-windows cell layer))))
 
 (defun held-windows (wm cell)
-  "The windows CELL's tiers hold, bottom to top: what composition, ARRANGE's
-:OWNED and SHOWING-CELL read. Reads no plan, so a tile in a context that draws
-no tiles is not held."
+  "The windows CELL's tiers hold, bottom to top: what SHOWING-CELL reads to
+answer which cell holds a window. Composition reads each tier's own windows
+(CELL-TIERS), not this. Reads no plan, so a tile in a context that draws no
+tiles is not held."
   (loop for layer in (cell-layers wm cell)
         append (cell-layer-windows cell layer)))
+
+(defun display-tiers (wm)
+  "The display's tiers, bottom to top: the SHOWN-CELLS', in order, each with the
+plan its layer draws and the windows it holds."
+  (mapcan (lambda (cell) (cell-tiers wm cell)) (shown-cells wm)))
+
+(defun owned-windows-by-cell (wm)
+  "The windows each of WM's shown cells owns on display, one list per cell in
+SHOWN-CELLS order: those its tiers hold less those a tier above it holds, the
+calculation composition makes (COVERING-WINDOWS). ARRANGE gives a cell its list
+as REPLAN's :OWNED, so SHOW-ZOOM shows no zoom for a window a higher tier holds,
+whether or not the higher plan draws it. Reads the display's tiers and what
+covers them once, however many cells the display shows."
+  (let* ((tiers (display-tiers wm))
+         (above (covering-windows tiers)))
+    (mapcar (lambda (cell)
+              (loop for tier in tiers
+                    for covered in above
+                    when (eq cell (tier-cell tier))
+                      append (set-difference (tier-windows tier) covered
+                                             :test #'eq)))
+            (shown-cells wm))))
 
 (defun shown-cells (&optional (wm *wm*))
   "The cells on display, bottom to top: the presented cell, then the pinned
@@ -221,8 +244,7 @@ context's cell."
 (defun wm-tiers (wm)
   "The display of WM, bottom to top: the SHOWN-CELLS' tiers composed, each plan
 less the windows a higher tier holds. Composed when read, never stored."
-  (compose-display (mapcan (lambda (cell) (cell-tiers wm cell))
-                           (shown-cells wm))))
+  (compose-display (display-tiers wm)))
 
 (defun check-sequence-member (wm context)
   "Signal an error unless CONTEXT is one of WM's sequence: the shared precondition

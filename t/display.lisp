@@ -182,6 +182,25 @@
     (is (equal '(b d) (mapcar #'second (calls-named :hide operations)))
         "the display did not hide the live windows no tier places")))
 
+;;; Which windows a higher tier holds (SL-029 PHASE-12, DEC-271)
+
+(test covering-windows-answers-what-is-owned-above-each-tier
+  (let* ((lower (tiled-plan '((a 0 0 10 10))))
+         (empty-middle (make-plan))
+         (topmost (tiled-plan '((c 0 0 10 10))))
+         (tiers (list (make-tier :cell :lower :layer :tiled
+                                               :plan lower :windows '(a))
+                      (make-tier :cell :middle :layer :floating
+                                               :plan empty-middle :windows '(b))
+                      (make-tier :cell :top :layer :floating
+                                               :plan topmost :windows '(c))))
+         (covering (covering-windows tiers)))
+    (is (null (plan-windows empty-middle))
+        "fixture: the middle tier's plan is not empty")
+    (is (equal '((b c) (c) ()) covering)
+        "covering-windows did not answer every tier above each tier: ~S"
+        covering)))
+
 ;;; Which zoom a tier may show
 
 (test show-zoom-shows-only-a-subject-the-cells-tiers-own
@@ -201,3 +220,17 @@
         "the tile's zoom did not stand when only the float's was unowned")
     (is (null (plan-zoom-of float-excluded 'f))
         "the unowned float's zoom was shown")))
+
+(test show-zoom-shows-no-tile-zoom-for-a-tiles-subject-owned-elsewhere
+  (let* ((plan (two-zoom-plan :shown-p nil))
+         (shown (show-zoom plan #'no-requests *output-rect*))
+         (tile-excluded (show-zoom plan #'no-requests *output-rect*
+                                   (lambda (window) (not (eq window 'a))))))
+    (is (eq :maximized (plan-zoom-of shown 'a))
+        "fixture: the tile resolves no maximised zoom")
+    (is (null (plan-zoom-of tile-excluded 'a))
+        "the tile zoomed for a subject no tier of its cell owns")
+    (is (eq :maximized (plan-zoom-of tile-excluded 'f))
+        "the float's zoom did not stand when the tile's subject was unowned")
+    (is-true (placement-visible-p (plan-placement tile-excluded 'b))
+             "the unowned tile's zoom hid the cell's other tiles")))

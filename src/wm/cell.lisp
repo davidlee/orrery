@@ -273,7 +273,7 @@ fullscreen window covers. The constructor takes both and neither changes."
 EVALUATE-CELL computes it from the focus history HISTORY and the camera CAMERA,
 shown with SHOW-ZOOM when :zoom, a ZOOM-INPUTS, is given (the zoom its active
 window's marks and client requests resolve to); the rule plan otherwise. When
-:owned is given, a list of the windows CELL's tiers hold, SHOW-ZOOM shows no
+:owned is given, a list of the windows CELL's tiers own, SHOW-ZOOM shows no
 zoom for a subject outside it. The stored plan is emptied first, so a condition
 that escapes evaluation leaves it empty. Then, when the plan has a camera, it
 is stored in the cell: a failed evaluation answers the empty plan, whose camera

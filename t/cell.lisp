@@ -635,6 +635,26 @@ the cell."
       (is-plan '((a 0 0 25 50) (b 25 0 25 50) (c 50 0 25 50) (d 75 0 25 50))
                (run-command wm #'fresh-plan) "fresh-plan did not default to *wm*"))))
 
+(test a-fresh-plan-shows-no-zoom-where-the-stored-plan-shows-one
+  ;; A drag holds a fresh plan of the state it leaves (DRAG-START), not the plan
+  ;; ARRANGE stored: ARRANGE stores the zoom a maximised tile shows, the fresh
+  ;; plan shows none, so a drag moves the tiles that zoom hides (SL-029
+  ;; PHASE-12, EX-1). Real windows, as ARRANGE records each window's informed
+  ;; zoom.
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (make-test-wm :tree (list 'share-h nil a b) :focus (list a)
+                               :area '(0 0 100 50)))
+             (cell (presented-cell wm)))
+        (mark-in-cell cell a :maximized :on)
+        (arranged wm)
+        (is (eq :maximized (plan-zoom-of (cell-plan cell) a))
+            "fixture: ARRANGE stored no zoom for the maximised tile")
+        (is (null (plan-zooms (fresh-plan wm cell)))
+            "the fresh plan shows the zoom: a drag would start with the tiles hidden")
+        (is (eq :maximized (plan-zoom-of (cell-plan cell) a))
+            "fresh-plan stored its plan")))))
+
 (test fresh-plan-off-the-wm-thread-names-call-in-wm
   (let ((text (error-text #'fresh-plan (wm-on-another-thread))))
     (is (and text (search "call-in-wm" text))

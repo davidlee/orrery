@@ -97,6 +97,93 @@
                      (arranged wm) :test #'equal)
                "arrange did not tell the pinned cell's maximised float"))))
 
+;;; Zoom across tiers (SL-029 PHASE-12, DEC-271)
+
+(test a-maximised-and-pinned-window-keeps-the-zoom-its-client-requests
+  ;; The client's own request counts in both tiers, so the pin keeps the zoom
+  ;; the base must not take (design § Zoom: "the pinned occurrence decides").
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                 :pinned (floats-in-box a)
+                                 :pinned-focus (list a)
+                                 :area '(0 0 100 100)))
+             (base (presented-cell wm))
+             (pinned (pinned-cell wm)))
+        (setf (window-maximize-requested-p a) t)
+        (let ((requests (arranged wm)))
+          (is (null (plan-zoom-of (cell-plan base) a))
+              "the base zoomed for a window the pinned cell holds")
+          (is-true (placement-visible-p (plan-placement (cell-plan base) b))
+                   "the base's other tile was hidden by a zoom for the pinned window")
+          (is (eq :maximized (plan-zoom-of (cell-plan pinned) a))
+              "the pinned cell lost the zoom its own client requests")
+          (is (equal (list (list :inform-maximized (window-proxy a)))
+                     (zoom-calls requests))
+              "the client was not told once, and only, that it is maximised: ~S"
+              (zoom-calls requests)))
+        (is (null (zoom-calls (arranged wm)))
+            "a further arrange un-maximised the pinned window its client keeps asking for")))))
+
+(test a-window-maximised-and-pinned-leaves-the-base-unzoomed
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                 :pinned '() :area '(0 0 100 100)))
+             (base (presented-cell wm))
+             (pinned (pinned-cell wm)))
+        (register-also wm a b)
+        (mark-in-cell base a :maximized :on)
+        (is (equal (list (list :inform-maximized (window-proxy a)))
+                   (zoom-calls (arranged wm)))
+            "the maximised base window's client was not told it is maximised")
+        (is (eq :maximized (plan-zoom-of (cell-plan base) a))
+            "fixture: the base does not zoom for its maximised tile")
+        ;; the pin appears, the window staying where it was in the base
+        (add-floats pinned (floats-in-box a))
+        (let ((requests (arranged wm)))
+          (is (null (plan-zoom-of (cell-plan base) a))
+              "the base zoomed for a window the pinned cell holds")
+          (is-true (placement-visible-p (plan-placement (cell-plan base) b))
+                   "the base's other tile was hidden by a zoom for the pinned window")
+          (is (equal (list (list :inform-unmaximized (window-proxy a)))
+                     (zoom-calls requests))
+              "the client was not told once that it is no longer maximised: ~S"
+              (zoom-calls requests)))
+        (detach-from-context wm (list a) (pinned-context wm))
+        (is (equal (list (list :inform-maximized (window-proxy a)))
+                   (zoom-calls (arranged wm)))
+            "the client was not told once that it is maximised again")
+        (is (eq :maximized (plan-zoom-of (cell-plan base) a))
+            "the base zoom did not return when the window was unpinned")
+        (is (null (zoom-calls (arranged wm)))
+            "a further arrange told the client of the zoom again")))))
+
+(test a-window-maximised-and-pinned-shows-no-base-zoom-when-the-pinned-cell-fails
+  (with-zero-style
+    (with-rules ((boom))
+      (destructuring-bind (a b tile) (adopted-windows :a :b :tile)
+        (let* ((wm (make-pinned-wm :tree (list 'share-h nil a b) :focus (list a)
+                                   :pinned (floats-in-box a)
+                                   :area '(0 0 100 100)))
+               (base (presented-cell wm))
+               (pinned (pinned-cell wm)))
+          (register-also wm tile)
+          (edit-tree pinned (lambda (tree) (tree-insert tree tile :last)))
+          (mark-in-cell base a :maximized :on)
+          (edit-tree pinned (lambda (tree) (tree-set-rule tree :root boom)))
+          (with-rule-functions
+              ((boom (lambda (&rest arguments)
+                       (declare (ignore arguments))
+                       (error "orrery-test-pinned-cell-boom"))))
+            (let ((warnings (calls-named :warning (arranged wm))))
+              (is (= 1 (length warnings))
+                  "the pinned cell's evaluation did not fail: ~S" warnings))
+            (is (null (plan-zoom-of (cell-plan base) a))
+                "the base zoomed for a window the pinned tier still holds, though its plan is empty")
+            (is-true (placement-visible-p (plan-placement (cell-plan base) b))
+                     "the base's other tile was hidden by a zoom for the pinned window")))))))
+
 ;;; What render draws
 
 (test render-hides-a-window-in-no-tier-and-shows-windows-in-a-tier
@@ -133,6 +220,32 @@
         (let ((requests (rendered wm)))
           (is-true (find (list :hide (window-proxy tile)) requests :test #'equal)
                    "the tile in the pinned cell was not hidden"))))))
+
+(test a-maximised-tile-in-the-pinned-cell-leaves-every-pin-drawn
+  ;; A maximised tile in the pinned cell leaves every pin of that cell drawn
+  ;; (SL-029 PHASE-12). The covered tile itself is
+  ;; a-tile-in-the-pinned-cell-is-hidden-and-still-stored-in-its-plan; that
+  ;; LAYER-PLAN does not carry a cell's zoom into a tier that does not hold its
+  ;; subject is layer-plan-keeps-each-layers-own-zoom in T/DISPLAY.LISP.
+  (with-zero-style
+    (destructuring-bind (a p q) (adopted-windows :a :p :q)
+      (let* ((wm (make-pinned-wm :tree (list 'share-h nil a) :focus (list a)
+                                 :pinned (floats-in-box p q)
+                                 :pinned-focus (list p q)
+                                 :area '(0 0 100 100)))
+             (cell (pinned-cell wm)))
+        (edit-tree cell (lambda (tree) (tree-insert tree a :last)))
+        (mark-in-cell cell a :maximized :on)
+        (arranged wm)
+        (is (eq :on (getf (window-marks (cell-tree cell) a) :maximized))
+            "fixture: the tile in the pinned cell is not marked maximised")
+        (let ((requests (rendered wm)))
+          (dolist (pin (list p q))
+            (is-true (find (list :show (window-proxy pin)) requests :test #'equal)
+                     "the pin ~S was not drawn beside the maximised tile"
+                     (window-proxy pin))
+            (is-false (find (list :hide (window-proxy pin)) requests :test #'equal)
+                      "the maximised tile hid the pin ~S" (window-proxy pin))))))))
 
 (test a-pinned-window-stays-drawn-across-a-context-switch
   (with-zero-style

@@ -1306,7 +1306,7 @@ while it is the active occurrence."
   "PLAN, a rule plan, with each of its ZOOM-SUBJECTS applied in turn by
 SHOW-SUBJECT-ZOOM: PLAN itself when it shows none. REQUESTED-P answers whether
 a window's client requests a zoom; OUTPUT-RECT is the whole output. OWNS-P
-answers whether a window is one the cell's tiers hold: a subject it does not
+answers whether a window is one the cell's tiers own: a subject it does not
 own shows no zoom, while the plan's other subject still does. Applying a
 float's zoom after the tile's keeps the tiles, containers and bars as the
 tile's zoom left them."

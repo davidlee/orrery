@@ -48,20 +48,26 @@ it holds the zoom's subject. Every other slot is kept."
                                          (of-layer-p (car zoom)))
                                        (plan-zooms plan))))))
 
+(defun covering-windows (tiers)
+  "For each of TIERS, bottom to top, the windows the tiers above it hold: one
+list per tier, the topmost tier's empty. Ownership is by a tier's WINDOWS,
+never by what its plan draws, so a higher tier whose plan is empty still wins
+the windows it holds. The one calculation composition and the zoom's ownership
+make (ARRANGE's :OWNED), so drawing and zooming cannot disagree."
+  (loop for higher on tiers
+        collect (loop for tier in (rest higher)
+                      append (tier-windows tier))))
+
 (defun compose-display (tiers)
   "TIERS, bottom to top, each with a new plan less the windows every higher
-tier holds; the cell, layer and windows are kept, and a plan with nothing
-omitted is the plan itself. Omission is by the higher tier's WINDOWS, never by
-what its plan draws, so a higher tier whose plan is empty still wins the window
-it holds."
-  (loop for (tier . higher) on tiers
+tier holds (COVERING-WINDOWS); the cell, layer and windows are kept, and a plan
+with nothing omitted is the plan itself."
+  (loop for tier in tiers
+        for covered in (covering-windows tiers)
         collect (make-tier :cell (tier-cell tier)
                            :layer (tier-layer tier)
                            :windows (tier-windows tier)
-                           :plan (plan-without
-                                  (tier-plan tier)
-                                  (loop for other in higher
-                                        append (tier-windows other))))))
+                           :plan (plan-without (tier-plan tier) covered))))
 
 (defun display-render-operations (tiers live size-of)
   "Operations that put TIERS, bottom to top, on screen: each tier's plan in
