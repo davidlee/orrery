@@ -130,7 +130,7 @@ exit_criteria = [
   { id = "EX-14", text = "A display of one cell renders what one plan rendered before the phase: the existing render and `wm-rendered-cell` tests (e.g. `t/cell.lisp:726-730`, `t/context.lisp:290-300`) change only to read `wm-rendered-cells`, and each change is listed in the phase notes." },
 ]
 verification = [
-  { id = "VT-1", expects = "pure display tests: layer split, composition, render operations, ownership of the zoom", test_file = "t/display.lisp", keywords = ["layer-plan", "compose-display", "make-tier"], waived = false },
+  { id = "VT-1", expects = "pure display tests: layer split, composition, render operations, ownership of the zoom", test_file = "t/display.lisp", keywords = ["layer-plan", "compose-display", "a-tier"], waived = false },
   { id = "VT-2", expects = "the display file exists with its three functions", test_file = "src/model/display.lisp", keywords = ["defstruct tier", "defun layer-plan", "defun compose-display"], patterns = ["^\\(defun compose-display"], waived = false },
   { id = "VT-3", expects = "WM tests of drawing two cells", test_file = "t/tiers.lisp", keywords = ["pinned-context", "shown-cells"], waived = false },
   { id = "VT-4", expects = "the WM draws the display", test_file = "src/wm/wm.lisp", keywords = ["wm-tiers", "wm-rendered-cells"], waived = false },

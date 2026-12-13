@@ -268,6 +268,7 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-08 · `minted-context` (src/wm/context.lisp) is the one context minter: `add-context`, `make-overlay-context` and restore's `blank-sequence-context` use it · RV-145 F-3; DEC-085's id-then-cell order kept; design-named symbols kept · decided
 - PHASE-08 · restore helpers of t/restore.lisp moved to t/fixtures/restore.lisp, with `restored-wm` and the pinned-tile fixture `restored-pinned-tile-wm` (checkpoint 3 / RV-142 F-18) · STD-003 · decided
 - PHASE-08 · RV-145 F-1 (report assumes every pinned tile matched), F-2 (demotion spells the slots) tolerated · see RV-145 responses · decided
+- CHARTER-I · PHASE-03 VT-1 keyword `make-tier` → `a-tier` (plan.toml) · RV-142 F-15 (`f7b57a1d`) replaced the 12 `make-tier` sites with the `a-tier` fixture (t/fixtures/plans.lisp); t/display.lisp still tests layer split, composition, render operations and zoom ownership (12 tests); verify-vt PASS for every phase but PHASE-09 · decided
 
 ## Phase notes
 
