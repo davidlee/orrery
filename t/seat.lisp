@@ -1824,25 +1824,41 @@ press on ROLE, after the focus already sent is read."
 
 (test closing-a-focused-pin-focuses-the-next-remembered-pin-then-the-base
   (with-zero-style
-    (destructuring-bind (a p q) (adopted-windows :a :p :q)
-      (let* ((wm (make-pinned-wm
+    (with-test-root ((test-keymap))
+      (let* ((a (proxied-window :a-node))
+             (p (proxied-window :p-node))
+             (q (proxied-window :q-node))
+             (wm (make-pinned-wm
                   :tree (list 'share-h nil a) :focus (list a)
                   :pinned (floats-in-box p q) :pinned-focus (list p q)
                   :area '(0 0 100 100)))
              (seat (first (wm-seats wm)))
              (base (presented-cell wm))
              (pinned (pinned-cell wm)))
+        (register-also wm a)
         (take-focus seat q wm)
         (arranged wm)
         (is-keyboard-focus-drawn wm "with the newest pin focused")
-        (forget-windows wm (list q))
-        (arranged wm)
+        (report-closed-through-river wm q)
+        (let ((sent (manage-sent wm)))
+          (is (not (member q (cell-windows pinned)))
+              "the closed pin stayed in the pinned cell")
+          (is (equal (list (list :focus (seat-proxy seat) (window-proxy p)))
+                     (calls-named :focus sent))
+              "river was not told to focus the next remembered pin: ~S"
+              (calls-named :focus sent)))
         (multiple-value-bind (window cell) (keyboard-focus seat wm)
           (is (eq p window) "the next remembered pin did not take the keyboard")
           (is (eq pinned cell) "the keyboard left the pinned cell too soon"))
         (is-keyboard-focus-drawn wm "after the first pin went")
-        (forget-windows wm (list p))
-        (arranged wm)
+        (report-closed-through-river wm p)
+        (let ((sent (manage-sent wm)))
+          (is (null (cell-windows pinned))
+              "the closed last pin stayed in the pinned cell")
+          (is (equal (list (list :focus (seat-proxy seat) (window-proxy a)))
+                     (calls-named :focus sent))
+              "river was not told to focus the base window: ~S"
+              (calls-named :focus sent)))
         (multiple-value-bind (window cell) (keyboard-focus seat wm)
           (is (eq a window) "the keyboard did not return to the base")
           (is (eq base cell) "the keyboard stayed in the pinned cell"))
@@ -2140,6 +2156,36 @@ press on ROLE, after the focus already sent is read."
         (is (null (focus-sent wm))
             "take-focus sent focus for a window no shown cell holds")))))
 
+(test user-focus-on-a-window-no-shown-cell-holds-keeps-the-gesture
+  (with-zero-style
+    (destructuring-bind (a b x p) (adopted-windows :a :b :x :p)
+      (let* ((wm (make-pinned-wm
+                  :tree (list 'share-h nil a b) :focus (list a b)
+                  :contexts (list (list :tree (list 'share-h nil x)
+                                        :focus (list x) :name "web"))
+                  :pinned (floats-in-box p) :area '(0 0 100 100)))
+             (seat (first (wm-seats wm)))
+             (base (presented-cell wm))
+             (history (progn (focus-sent wm) (seat-stored-history seat))))
+        (setf (seat-keymap seat) '*test-release-keymap*
+              (seat-gesture seat) (start-switch (history-in (seat-history seat)
+                                                             base)))
+        (let ((switch (seat-switch seat)))
+          (is-true switch "fixture: no switch is pending")
+          (focus-sent wm)
+          (let ((before (multiple-value-list (keyboard-focus seat wm))))
+            (user-focus seat x wm)
+            (is (eq switch (seat-switch seat))
+                "user-focus on a window no shown cell holds discarded the pending switch")
+            (is (eq '*test-release-keymap* (seat-keymap seat))
+                "user-focus on a window no shown cell holds left the switcher's mode")
+            (is (eq history (seat-stored-history seat))
+                "user-focus wrote the history for a window no shown cell holds")
+            (is (equal before (multiple-value-list (keyboard-focus seat wm)))
+                "user-focus moved the keyboard to a window it cannot show")
+            (is (null (focus-sent wm))
+                "user-focus sent focus for a window no shown cell holds")))))))
+
 (test take-focus-moving-to-another-cell-ends-a-pending-switch
   (with-zero-style
     (destructuring-bind (a b p) (adopted-windows :a :b :p)
@@ -2266,3 +2312,24 @@ press on ROLE, after the focus already sent is read."
         (is (eq b window)
             "focus-last did not take the second window the switcher would offer")
         (is (eq pinned cell) "focus-last left the keyboard in the base")))))
+
+(test focus-last-skips-a-pinned-tile-and-a-background-window-no-shown-cell-can-show
+  (with-zero-style
+    (destructuring-bind (a b p tile x) (adopted-windows :a :b :p :tile :x)
+      (let* ((wm (make-pinned-wm
+                  :tree (list 'share-h nil a b) :focus (list a b)
+                  :contexts (list (list :tree (list 'share-h nil x)
+                                        :focus (list x) :name "web"))
+                  :pinned (floats-in-box p) :area '(0 0 100 100)))
+             (seat (first (wm-seats wm)))
+             (pinned (pinned-cell wm)))
+        (register-also wm tile)
+        (edit-tree pinned (lambda (tree) (tree-insert tree tile :last)))
+        (setf (seat-focus seat pinned) tile)
+        (arranged wm)
+        (run-command wm #'focus-last)
+        (multiple-value-bind (window cell) (keyboard-focus seat wm)
+          (is (eq a window)
+              "focus-last did not take the base window before the focused one")
+          (is (eq (presented-cell wm) cell)
+              "focus-last left the keyboard out of the base"))))))

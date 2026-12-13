@@ -125,6 +125,45 @@
         (is (null (zoom-calls (arranged wm)))
             "a further arrange un-maximised the pinned window its client keeps asking for")))))
 
+(test a-client-requested-pin-zoom-stays-only-while-that-window-is-the-most-recent-pin
+  ;; PHASE-12 EX-2: a client's own request counts in both tiers, so it stays
+  ;; while that window is the most recent pin and ends when another is.
+  (with-zero-style
+    (destructuring-bind (a c) (adopted-windows :a :c)
+      (let* ((wm (make-pinned-wm :pinned (floats-in-box a c)
+                                 :pinned-focus (list c a)
+                                 :area '(0 0 100 100)))
+             (seat (first (wm-seats wm)))
+             (pinned (pinned-cell wm)))
+        (setf (window-maximize-requested-p a) t)
+        (let ((requests (arranged wm)))
+          (is (eq :maximized (plan-zoom-of (cell-plan pinned) a))
+              "the most recent pin lost the zoom its client requests")
+          (is (equal (list (list :inform-maximized (window-proxy a)))
+                     (zoom-calls requests))
+              "the client was not told once that it is maximised: ~S"
+              (zoom-calls requests)))
+        (take-focus seat c wm)
+        (let ((requests (arranged wm)))
+          (is (null (plan-zoom-of (cell-plan pinned) a))
+              "a client-requested zoom stayed when a stopped being the most recent pin")
+          (is-true (placement-visible-p (plan-placement (cell-plan pinned) a))
+                   "the no-longer-most-recent pin was not drawn as an ordinary float")
+          (is (equal (list (list :inform-unmaximized (window-proxy a)))
+                     (zoom-calls requests))
+              "the client was not told once that it is no longer maximised: ~S"
+              (zoom-calls requests)))
+        (take-focus seat a wm)
+        (let ((requests (arranged wm)))
+          (is (eq :maximized (plan-zoom-of (cell-plan pinned) a))
+              "the refocused pin did not take up the zoom its client requests")
+          (is (equal (list (list :inform-maximized (window-proxy a)))
+                     (zoom-calls requests))
+              "the client was not told once that it is maximised again: ~S"
+              (zoom-calls requests)))
+        (is (null (zoom-calls (arranged wm)))
+            "a further arrange told the client of the zoom again")))))
+
 (test a-window-maximised-and-pinned-leaves-the-base-unzoomed
   (with-zero-style
     (destructuring-bind (a b) (adopted-windows :a :b)

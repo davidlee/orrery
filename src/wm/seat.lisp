@@ -157,15 +157,16 @@ pending switch or a span being selected, as switching context does."
 
 (defun user-focus (seat window &optional (wm *wm*))
   "Focus WINDOW for SEAT as the user chose it directly: END-GESTURE, then
-TAKE-FOCUS in WM's display."
-  (end-gesture seat)
-  (take-focus seat window wm))
+TAKE-FOCUS in WM's display. A window no shown cell of WM holds changes nothing,
+its gesture included (design § Focus)."
+  (when (and wm window (showing-cell window wm))
+    (end-gesture seat)
+    (take-focus seat window wm)))
 
 (defun click-focus (seat window &optional (wm *wm*))
   "Focus WINDOW for SEAT when a shown cell of WM holds it, tiled or floating, by
-USER-FOCUS. Otherwise nothing (DEC-020)."
-  (when (and (not (seat-removed-p seat))
-             (showing-cell window wm))
+USER-FOCUS. A removed seat changes nothing (DEC-020)."
+  (unless (seat-removed-p seat)
     (user-focus seat window wm)))
 
 ;;; A press on a strip. River hit tests the frame it has on screen, so a press

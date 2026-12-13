@@ -196,41 +196,44 @@ or :FLOATING alone for a cell no context of WM holds."
   "The windows CELL holds in LAYER, as LAYER-WINDOWS answers them."
   (layer-windows (cell-tree cell) (cell-floating cell) layer))
 
-(defun cell-tiers (wm cell)
+(defun cell-tiers (wm cell &key (plans t))
   "The tiers CELL gives, bottom to top, each with the plan its layer draws and
-the windows it holds."
+the windows it holds. PLANS NIL builds membership-only tiers whose plan is NIL,
+for a reader that wants only the windows."
   (loop for layer in (cell-layers wm cell)
         collect (make-tier :cell cell
                            :layer layer
-                           :plan (layer-plan (cell-plan cell) layer)
+                           :plan (and plans (layer-plan (cell-plan cell) layer))
                            :windows (cell-layer-windows cell layer))))
 
 (defun held-windows (wm cell)
   "The windows CELL's tiers hold, bottom to top: what SHOWING-CELL reads to
 answer which cell holds a window. Composition reads each tier's own windows
-(CELL-TIERS), not this. Reads no plan, so a tile in a context that draws no
+(CELL-TIERS), not this. Builds no plan, so a tile in a context that draws no
 tiles is not held."
-  (loop for layer in (cell-layers wm cell)
-        append (cell-layer-windows cell layer)))
+  (loop for tier in (cell-tiers wm cell :plans nil)
+        append (tier-windows tier)))
 
-(defun display-tiers (wm &optional (cells (shown-cells wm)))
+(defun display-tiers (wm &optional (cells (shown-cells wm)) (plans t))
   "The tiers CELLS give in WM, bottom to top: theirs in order, each with the plan
-its layer draws and the windows it holds. The SHOWN-CELLS' by default."
-  (mapcan (lambda (cell) (cell-tiers wm cell)) cells))
+its layer draws and the windows it holds. The SHOWN-CELLS' by default. PLANS is
+as CELL-TIERS takes it."
+  (mapcan (lambda (cell) (cell-tiers wm cell :plans plans)) cells))
 
 (defun owned-windows (wm cell)
   "The windows CELL owns on WM's display: those its tiers hold less those the
 tiers of every cell above it hold, the calculation composition makes
 \(COVERING-WINDOWS). A cell the display does not show is reckoned as if
-presented, below the pinned cell. Reads no plan, so a higher tier whose plan is
-empty still wins the windows it holds: the one rule ARRANGE gives REPLAN as
-:OWNED, so SHOW-ZOOM shows no zoom for a window a higher tier holds, and
-SEAT-FOCUS-HISTORY reads to leave out a window CELL does not own."
+presented, below the pinned cell. Builds membership-only tiers and reads no
+plan, so a higher tier whose plan is empty still wins the windows it holds: the
+one rule ARRANGE gives REPLAN as :OWNED, so SHOW-ZOOM shows no zoom for a window
+a higher tier holds, and SEAT-FOCUS-HISTORY reads to leave out a window CELL
+does not own."
   (let* ((shown (shown-cells wm))
          (cells (if (member cell shown :test #'eq)
                     shown
                     (cons cell (rest shown))))
-         (tiers (display-tiers wm cells))
+         (tiers (display-tiers wm cells nil))
          (above (covering-windows tiers)))
     (loop for tier in tiers
           for covered in above
