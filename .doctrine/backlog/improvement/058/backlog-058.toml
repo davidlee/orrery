@@ -5,10 +5,10 @@ id = 58
 slug = "selection-names-its-container-by-id-so-it-survives-tree-edits"
 title = "Selection names its container by id, so it survives tree edits"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "started"
+resolution = ""
 created = "2026-12-05"
-updated = "2026-12-10"
+updated = "2026-12-13"
 tags = ["area:focus", "next", "scope:post-v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
