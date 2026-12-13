@@ -152,12 +152,27 @@ numbers as of 00dcb041, before SL-029 lands):
   container and drops the id. `selection-at` (`t/selection.lisp:20-23`) builds
   via `selection-of`; `t/span.lisp:154` asks the resolver.
 
-**Governance owed at reconcile (inq-7, user "yes" 2026-12-13):** notes on
-DEC-064 (DEC-275 replaces the representation; private-to-one-resolver stands),
-DEC-073 (DEC-277 replaces the mechanism; behaviour stands) and RSK-011
-(residual restated by DEC-276/277); edit CPT-005 (names an anchor item, DEC-275);
-REV to SPEC-002 § container edits through a selection. Not revised: DEC-214,
-DEC-069's A→B→A note.
+**Governance owed at reconcile (inq-7, user "yes" 2026-12-13; refined with
+Codex's points, relayed by the user the same day):**
+
+- DEC-064 note: DEC-275 replaces the representation; the private,
+  one-resolver rule stands.
+- DEC-073 note: DEC-277 replaces the mechanism; landing on the replacement
+  stands.
+- DEC-176 note: its "level policy for container edits" consequence is replaced
+  by DEC-277; movement's same-item rule stands.
+- RSK-011 note and the SPEC-002 REV (§ container edits through a selection):
+  keep two things apart: re-finding an item after an edit (DEC-277), and
+  carrying an already-kept item across the exact stamping pair (DEC-276).
+- CPT-005 edit, and PRD-002's glossary (`selection`, `seat selection`,
+  `selection's window`, lines ~151-153): define the generic selection by its
+  kind; distinguish the seat selection's anchor item (DEC-275) from the focused
+  window its validity guard checks. DEC-079 (the source of the old wording)
+  gets a pointer to the revised definition.
+- Pre-existing drift: DEC-164 (root wrap) says "DEC-159's level rule holds";
+  DEC-159 is superseded by DEC-176. A note pointing to DEC-176, keeping the wrap
+  behaviour.
+- Not revised: DEC-214, DEC-069's A→B→A note.
 
 **Working convention this session:** Codex sat in as a reviewer; the user
 relayed its replies. Its points were checked against the code before adoption,
