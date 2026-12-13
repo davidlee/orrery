@@ -166,7 +166,7 @@ and cut the `@id` back out of the picked line (IDE-009, the tree on demand).
 | `load` | turns the source's JSON into items | tree |
 | `rows` | replaces the order and the fuzzy ranking | tree |
 | `first` | the row selected first | tree |
-| `keys` | handlers by chord; each returns the item to select, or nil | tree (enter, left, right) |
+| `keys` | handlers by chord; each returns the item to select, or nil | tree (enter, left, right, tab, shift+tab) |
 
 `lookup` replaces the window kind's special case in `onOpen`. Tree rows get
 a `depth` (indent) and a `caret`. `load` drops the context's own line and
@@ -204,3 +204,21 @@ its context badges through `lookup`. Not yet tried: the command from orrery
 - One context only. Every context's tree as a top level would need a fan-out
   of `tree <context>` calls, or an `all-trees` config query to prototype it.
 - The context's own line (camera, floats) is dropped, not shown as a header.
+
+### Tree: Tab steps between containers (2026-12-13)
+
+At the user's direction, in the tree, Tab selects the next container row down
+and Shift+Tab the previous one up. Both wrap, and both stay put when there is
+no other container. This is plain vertical order, not sibling order. A
+sibling cycle was tried first. It could not cycle: Tab from a window inside a
+container landed on a window one level up, and that window's parent, the
+root, has no siblings. The user then chose vertical order.
+
+- A kind's `keys` now come before the defaults for any chord. A handler that
+  returns nil falls through to the default: Enter picks, and Tab cycles the
+  order. So the window and context kinds keep their Tab.
+- `capture_keys` gains `shift+tab`. noctalia matches it against the
+  `ISO_Left_Tab` keysym Shift+Tab produces (checked with `wtype -M shift -k Tab`).
+- **Verified** on the tree snapshot: Tab from the focused window goes to the
+  next container below it. Shift+Tab twice goes up through its container to
+  the root. Shift+Tab on the root wraps to the last container.
