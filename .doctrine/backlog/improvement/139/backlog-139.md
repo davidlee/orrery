@@ -121,3 +121,24 @@ orrery (they need the config loaded in the live session).
 - No previews yet; see CHR-035.
 
 2026-12-13: at the user's direction, `Super+Shift+j` in the config now runs `pick-window-panel` instead of `pick-window` (the noctalia dmenu one).
+
+### Context picker and order toggle (2026-12-13)
+
+- `Super+j` now runs `pick-context-panel` instead of `pick-context`, at the
+  user's direction.
+- **Orders.** A kind may list orders, each a numeric field sorted smallest
+  first. Tab cycles them, and the plugin data directory keeps the choice per
+  kind (`orders.json`). An order whose field the source doesn't serve is
+  skipped. Contexts have "In sequence" (`position`) and "Most recent"
+  (`recency`). Most recent starts on row 2, the context used before the
+  current one, like alt-tab. Fuzzy matches tie-break by the current order.
+- **Recency.** A config query, `contexts-with-recency`, adds the field. It
+  reaches `orrery.wm::wm-contexts` (already most recent first) and
+  `orrery.commands::context-item`. Promotion candidate: a `recency` field on
+  `contexts` itself.
+- **Verified** with a fake three-context source and `true` as the action,
+  driving keys with `wtype` and checking screenshots. Tab toggles the order
+  and the selection, and the order survives close and reopen.
+- **Dev-loop gotcha.** noctalia reloads `.luau` edits live, but manifest edits
+  (here `capture_keys`) need `noctalia msg config-reload`. Until then Tab
+  went to the host and moved focus out of the search box.
