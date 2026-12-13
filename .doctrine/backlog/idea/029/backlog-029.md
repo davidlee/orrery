@@ -72,3 +72,70 @@ A plugin-owned layer-shell surface, "shown and hidden by id"
 better than a persistent panel. Check its keyboard interactivity and
 placement options before choosing. The IMP-139 prototype (`orrery/picker`)
 is the natural home for this entry.
+
+## Prototype: a `keys` panel in `orrery/picker` (2026-12-13)
+
+The user chose a panel, not a `[[layer]]`. orrery opens and closes a panel
+itself with `noctalia msg`. A layer can be shown only by its own plugin, so it
+would need a relay service. Revisit the layer if the panel's pointer area
+gets in the way: a layer can be `click_through` and on the `focused` output.
+
+In the user's config, outside the repo:
+
+| file | what |
+|---|---|
+| `~/.config/orrery/noctalia/picker/plugin.toml` | a second `[[panel]]`, `keys`: `keyboard_focus = "none"`, `dismiss_on_outside_click = false`, `height = "content"`, `position = "bottom_center"`, 960 px wide |
+| `~/.config/orrery/noctalia/picker/keys.luau` | the panel, about 60 lines: a header (name, exit rule, cancel keys) and one row per target (keys, command, summary) in fixed-width columns |
+| `~/.config/orrery/init.lisp` | `*key-help-modes*`, `key-help-json`, `show-key-help`, and the wraps on `enter-mode` and `leave-mode` |
+
+**Contract.** The panel context is `{"name", "exit", "binds": [{"keys",
+"command", "summary"}], "cancel"}`. Binds group the keys by target, in the
+order first bound. The summary is the docstring's first sentence on one line.
+A lambda target has no command, and the panel shows `λ`. `cancel` lists
+`*cancel-keys*` when the keymap injects them.
+
+**Hook.** orrery has no mode-change hook, so the config wraps `enter-mode` and
+`leave-mode` with `sb-int:encapsulate`. After the outermost change, the panel
+shows the seat's mode if it is in `*key-help-modes*`, and closes otherwise.
+The panel is only messaged when the shown mode changes. The `leave-mode` that
+`enter-mode` nests is not synced alone, so a mode-to-mode switch sends one
+`panel-open`, not a close then an open. `*key-help-modes*` defaults to
+`resize-mode`, `shape-mode`, `selection-mode` and `shell-mode`. The switcher and
+passthrough modes stay out.
+
+**noctalia findings.**
+
+- `panel-open` on an open panel replaces its context in place; no close is
+  needed between modes.
+- A `ui.label`'s `width` is ignored in a row. A `ui.row({ width = px }, {
+  label })` holds it. This is likely the fix for IMP-139's badge column too.
+
+**Verified.**
+
+- In SBCL (the system plus this config section, without starting orrery),
+  `key-help-json` for all four modes is valid JSON (`jq`). resize-mode has 17
+  binds, shell-mode 11, and shell-mode's grouped keys (`Super+c`, `c`) share
+  a row.
+- With `show-key-help` swapped for a recorder, on a bare seat: enter
+  resize-mode, enter shape-mode, leave gave exactly three syncs
+  (`RESIZE-MODE SHAPE-MODE *ROOT-KEYMAP*`).
+- The panel, opened by hand with the real resize-mode JSON, showed aligned
+  columns (screenshot). `panel-close` closed it. Opening it with a second
+  mode replaced the first.
+- `luau-analyze` is clean apart from noctalia's globals.
+- Not yet run in the live session: it goes live once the user evaluates the
+  config section in SLY. Untested: whether the terminal keeps keyboard focus
+  while the panel is up (documented for `none`), and whether the panel takes
+  the pointer over its area.
+
+**Gaps it marks.**
+
+- A mode-change hook (an extension point) in place of the two wraps.
+- `json-object` is reached in `orrery.model`. This is the same gap as IMP-139's
+  request JSON: a JSON writer the config can use.
+- Each change spawns a `noctalia msg`. Two in quick succession may arrive out
+  of order; IMP-008's feed would remove the race.
+- `defkeymap` takes no docstring, so the header has no description of the
+  mode.
+- A query (`orrery --json keymap NAME`) would serve this JSON to any client
+  (IMP-083).
