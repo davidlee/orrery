@@ -1,0 +1,55 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 34
+slug = "float-reattach-heuristic"
+title = "Where a float goes when it re-attaches: a positional heuristic for rejoining the tree"
+kind = "idea"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-13"
+updated = "2026-12-13"
+tags = ["area:input", "area:plan", "scope:post-v1"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "REQ-016"
+
+[[relation]]
+label = "related"
+target = "IMP-091"
+
+[[relation]]
+label = "related"
+target = "IMP-092"
+
+[[relation]]
+label = "related"
+target = "IMP-093"
+
+[[relation]]
+label = "related"
+target = "IMP-094"
+
+[[relation]]
+label = "related"
+target = "IDE-011"
+
+[[relation]]
+label = "related"
+target = "IMP-114"
+
+[[relation]]
+label = "related"
+target = "IDE-017"
