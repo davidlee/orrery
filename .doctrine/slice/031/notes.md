@@ -312,3 +312,5 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-04 · `with-params-of` rebuilt on `item-in-tree` (RV-151 F-7 forward note), name kept · one cross-version lookup; behaviour unchanged · decided
 - PHASE-04 · `applies-p` test helper and `tabs-over-empty` kept local to `t/span.lisp` (one file uses them) · STD-003 asks `t/fixtures/` for shared support · decided
 - PHASE-04 · RV-152 F-3 (`release-run` has no path for a gathered container FN removed) tolerated · design rules the miss out; PHASE-05's property covers run moves · decided
+- seat · INCIDENT: at 23:14 `main`/`stable` were set to the base merge `a6a05795` (a promote, not by this run). The seat's 23:47 rebase of that merge (onto SL-029 `531a3a9f`) rewrote it to `875c885a`, and jj carried both bookmarks along: local `main`/`stable` now include SL-029 `6616bd11`/`531a3a9f`, which the promote did not. Not pushed (origin at `4769a65b`). Seat no longer rebases the base merge; restoring the bookmarks is the user's call · escalated
+- seat · SL-029 closed (`2d2af19e`, `7d8c62af`, doctrine only, not on main); not merged in while the bookmark question is open · deferred
