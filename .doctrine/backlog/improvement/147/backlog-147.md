@@ -120,3 +120,27 @@ Two fixes, found by trying:
 the action and no `delete`: the focused window previewed on open, Up
 previewed the window above it, and Up onto a container cleared the pane and
 removed the file.
+
+### Deferred: container and context previews (2026-12-13)
+
+The user wants container rows in the tree picker to preview too, and asked
+whether SL-031 (selection names its item by id) bears on it. It doesn't:
+container ids are already stable (DEC-085), and a preview needs an image, not
+a selection. SL-031 bears on IDE-031 (the picker selects containers), which
+needs a command that takes a container designator.
+
+Nothing captures a container as a unit; river's sources are per window, with
+no layout. A preview of several windows needs one of:
+
+- **crop**: capture the output (`grim -o` / `-g`) and crop to the box on
+  screen. On-screen only, which suits the tree picker (current context) and
+  shows tabbed and accordion containers as they look. Needs each container's
+  box, which `orrery --json tree` doesn't serve (IMP-146, IMP-073).
+- **compose**: lay out the windows' own captures in the panel. Works off
+  screen, but draws a layout.
+
+The context picker's full-screen preview faces the same choice: the current
+context is on screen and can be cropped, but river doesn't draw the other
+contexts. At the user's direction, container and context previews are deferred
+together, to be decided as one: crop or compose, and where the boxes come
+from.
