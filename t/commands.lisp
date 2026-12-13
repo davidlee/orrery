@@ -2521,3 +2521,225 @@ context's otherwise."
                 "the keyboard is not in the base"))
           (is (eq base (active-cell seat wm))
               "active-cell is not the base"))))))
+
+;;; The focus and its cell, and the pin (SL-029 PHASE-07, CHR-032, DEC-264):
+;;; what acts on the focus or the selection reads FOCUSED-CELL, the cell the
+;;; keyboard is really in, so a pin is acted on in the pinned cell and never
+;;; through the base's own selection; what acts on the presented cell's layout
+;;; still reads PRESENTED-CELL.
+
+;;; focused-window and focused-cell
+
+(test the-focused-pin-is-the-focus-and-the-pinned-cell-is-its-cell
+  (let* ((wm (pinned-base-wm))
+         (pin (pinned-window wm))
+         (pinned (pinned-context wm)))
+    (multiple-value-bind (window cell) (keyboard-focus (wm-seat wm) wm)
+      (is (eq pin window) "fixture: the pin has the keyboard")
+      (is (eq (context-cell pinned) cell) "fixture: the keyboard is in the pinned cell"))
+    (let ((*wm* wm))
+      (is (eq pin (orrery.commands::focused-window))
+          "focused-window did not answer the pin")
+      (is (eq (context-cell pinned) (orrery.commands::focused-cell))
+          "focused-cell did not answer the pinned cell the keyboard is in"))))
+
+(test a-focused-tile-is-the-focus-and-the-presented-cell-is-its-cell
+  (let* ((wm (pinned-base-wm))
+         (a (window-in wm 'a)))
+    (take-focus (wm-seat wm) a wm)
+    (let ((*wm* wm))
+      (is (eq a (orrery.commands::focused-window))
+          "focused-window did not answer the tile")
+      (is (eq (presented-cell wm) (orrery.commands::focused-cell))
+          "focused-cell did not answer the base cell the keyboard is in")
+      (is (not (eq (pinned-cell wm) (orrery.commands::focused-cell)))
+          "focused-cell answered the pinned cell for a tile in the base"))))
+
+;;; The pin is a float: the commands that would edit a tree, or act on the base's
+;;; selection, leave both cells alone (EX-2).
+
+(test a-close-with-a-pin-focused-closes-the-pin-and-no-tile-behind-it
+  ;; the base's own focus stands behind the pin, and it is not what closes
+  (is (equal '(p) (closes-asked (pinned-base-wm)))
+      "close-window did not close the pin alone"))
+
+(test no-edit-or-selection-command-touches-a-tree-or-the-base-while-a-pin-has-the-focus
+  (dolist (command '(move-left group-right select-parent start-span span-forward
+                     span-backward cancel-span))
+    (let ((wm (pinned-base-wm)))
+      (is (eq (pinned-window wm) (primary-focus wm))
+          "fixture: the pin has the keyboard")
+      (is-shown-state-kept wm (shown-state wm) command))))
+
+;;; A run committed in the base is not the pin's selection (EX-2).
+
+(test a-close-with-a-run-selected-in-the-base-closes-the-pin-alone
+  (let ((wm (committed-run-behind-pin-wm)))
+    (is (eq 'p (focused-name wm)) "fixture: the pin has the keyboard")
+    (is (equal '(p) (closes-asked wm))
+        "close-window took the base's run, not the pin")))
+
+(test a-run-behind-a-focused-pin-leaves-both-cells-alone
+  (dolist (case '((span-forward) (group-span share-h) (set-rule overlay)))
+    (destructuring-bind (command &rest arguments) case
+      (let ((wm (committed-run-behind-pin-wm)))
+        (is (eq 'p (focused-name wm)) "fixture: the pin has the keyboard")
+        (apply #'is-shown-state-kept wm (shown-state wm) command arguments)))))
+
+;;; A pin is a float of the pinned cell: what acts on it acts there, and what
+;;; acts on a layout's root acts on the base's (EX-2, EX-9).
+
+(test a-maximize-with-a-pin-focused-marks-the-pin-and-not-the-tile-behind-it
+  (let* ((wm (pinned-base-wm))
+         (pin (pinned-window wm))
+         (a (window-in wm 'a)))
+    (is (equal '(nil) (marks-in-cells wm pin :maximized))
+        "fixture: the pin is not maximised")
+    (run-command wm #'toggle-maximized)
+    (is (equal '(:on) (marks-in-cells wm pin :maximized))
+        "the pin was not maximised in the cell that holds it")
+    (is (equal '(nil) (marks-in-cells wm a :maximized))
+        "the tile behind the pin was maximised instead")))
+
+(test a-resize-key-with-a-pin-focused-writes-the-pins-box-and-not-the-base
+  ;; EX-9: a pin's box belongs to the window, and the key edits the cell that
+  ;; shows it
+  (let* ((*resize-step* 1/10)
+         (wm (pinned-base-wm))
+         (pinned (pinned-cell wm))
+         (pin (pinned-window wm))
+         (box (window-form (fresh-plan wm pinned) pin))
+         (tree (cell-tree (presented-cell wm)))
+         (floats (floating-input (presented-cell wm))))
+    (is-true box "fixture: the pinned cell's plan places the pin")
+    (run-command wm #'grow-left)
+    (let ((after (window-form (fresh-plan wm pinned) pin)))
+      (is (< (first after) (first box)) "the pin's left edge did not move left")
+      (is (= (+ (first after) (third after)) (+ (first box) (third box)))
+          "the pin's right edge moved too")
+      (is (> (third after) (third box)) "the pin did not grow"))
+    (is (eq tree (cell-tree (presented-cell wm)))
+        "the key edited the base cell's tree instead")
+    (is (equalp floats (floating-input (presented-cell wm)))
+        "the key wrote a box in the base cell")))
+
+(test focus-right-with-a-pin-focused-moves-among-the-pins-not-into-the-base
+  (let* ((wm (pinned-base-wm
+              :pins (list (list 'p '(1/4 1/4 1/4 1/4))
+                          (list 'q '(1/2 1/4 1/4 1/4)))
+              :pinned-focus '(p)))
+         (pinned (pinned-cell wm)))
+    (is (eq 'p (focused-name wm)) "fixture: p has the keyboard in the pin")
+    (run-command wm #'focus-right)
+    (is (eq 'q (focused-name wm)) "the keyboard did not reach q, the pin to its right")
+    (is (eq pinned (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
+        "the keyboard did not stay in the pinned cell")))
+
+(test a-root-rule-command-with-a-pin-focused-changes-the-bases-root
+  ;; the root a command names is the presented cell's: no pin lives in one
+  (let ((*rules* *cycle-rules*))
+    (let* ((wm (pinned-base-wm))
+           (base (presented-cell wm))
+           (pinned (cell-tree (pinned-cell wm))))
+      (run-command wm #'cycle-root-rule)
+      (is (eq 'share-v (container-rule (cell-tree base)))
+          "cycle-root-rule did not step the base's root rule")
+      (is (eq pinned (cell-tree (pinned-cell wm)))
+          "cycle-root-rule edited the pinned cell's tree"))
+    (let* ((wm (pinned-base-wm))
+           (base (presented-cell wm))
+           (pinned (cell-tree (pinned-cell wm))))
+      (run-command wm (lambda () (set-rule 'overlay :root)))
+      (is (eq 'overlay (container-rule (cell-tree base)))
+          "set-rule :root did not set the base's root rule")
+      (is (eq pinned (cell-tree (pinned-cell wm)))
+          "set-rule :root edited the pinned cell's tree"))))
+
+;;; A window a higher tier holds is passed over: the base never takes the
+;;; keyboard to it, for that would hand it to the pin (EX-3).
+
+(defun covered-tile-wm ()
+  "A WM whose base tiles a, b and c, b's place held by its pin, focused on a."
+  (pinned-base-wm :pins (list (list 'b *float-box*)) :pinned-focus nil))
+
+(test directional-and-layer-focus-pass-over-a-covered-tile
+  (let* ((wm (covered-tile-wm))
+         (base (presented-cell wm))
+         (b (window-in wm 'b)))
+    (is (null (member b (orrery.wm:owned-windows wm base)))
+        "fixture: the base still owns b")
+    (run-command wm #'focus-right)
+    (is (eq 'c (focused-name wm)) "focus-right stopped on the covered b")
+    (is (eq base (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
+        "focus-right left the base for the pin"))
+  (let ((wm (covered-tile-wm)))
+    (run-command wm #'focus-next)
+    (is (eq 'c (focused-name wm)) "focus-next visited the covered b"))
+  (let ((wm (covered-tile-wm)))
+    (run-command wm #'focus-next-sibling)
+    (is (eq 'c (focused-name wm)) "focus-next-sibling stopped on the covered b"))
+  (let ((wm (covered-tile-wm)))
+    (take-focus (wm-seat wm) (window-in wm 'c) wm)
+    (run-command wm #'focus-previous)
+    (is (eq 'a (focused-name wm)) "focus-previous visited the covered b"))
+  (let ((wm (covered-tile-wm)))
+    (take-focus (wm-seat wm) (window-in wm 'c) wm)
+    (run-command wm #'focus-left)
+    (is (eq 'a (focused-name wm)) "focus-left stopped on the covered b")
+    (is (eq (presented-cell wm) (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
+        "focus-left left the base for the pin")))
+
+(test group-towards-a-covered-neighbour-groups-with-the-one-beyond-it
+  (let* ((wm (covered-tile-wm))
+         (a (window-in wm 'a))
+         (b (window-in wm 'b))
+         (c (window-in wm 'c))
+         (base (presented-cell wm)))
+    (is (null (member b (orrery.wm:owned-windows wm base)))
+        "fixture: the base still owns b")
+    (run-command wm #'group-right)
+    (let* ((children (mapcar #'child-item
+                             (container-children (cell-tree base))))
+           (group (find-if #'container-p children)))
+      (is-true group "group-right made no container: it took the covered b as partner")
+      (when group
+        (is (= 2 (length (tree-windows group)))
+            "the new container holds ~D windows" (length (tree-windows group)))
+        (is-true (member a (tree-windows group)) "a is not in the new container")
+        (is-true (member c (tree-windows group)) "c is not in the new container")
+        (is-false (member b (tree-windows group))
+                  "the covered b was grouped in")
+        (is-true (member b children) "b left the root, where it lies")))))
+
+(test directional-focus-into-a-folded-group-opens-it-on-a-window-the-base-owns
+  ;; the strip's active child is the covered b; the base opens it on d instead,
+  ;; and when every window under it is covered the group is passed over
+  (let ((*style* (barred-style :title-bars t)))
+    (let* ((wm (pinned-base-wm :form '(share-h () a (tabbed () b d) c)
+                               :pins (list (list 'b *float-box*))
+                               :pinned-focus nil))
+           (base (presented-cell wm))
+           (b (window-in wm 'b)))
+      (is (null (member b (orrery.wm:owned-windows wm base)))
+          "fixture: the base still owns b")
+      (run-command wm #'focus-right)
+      (is (eq 'd (focused-name wm))
+          "the group did not open on d, the first window under it the base owns")
+      (is (eq base (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
+          "the keyboard left the base for the pin")))
+  (let ((*style* (barred-style :title-bars t)))
+    (let* ((wm (pinned-base-wm :form '(share-h () a (tabbed () b d) c)
+                               :pins (list (list 'b *float-box*)
+                                           (list 'd *float-box*))
+                               :pinned-focus nil))
+           (base (presented-cell wm))
+           (owned (orrery.wm:owned-windows wm (presented-cell wm))))
+      (is (null (member (window-in wm 'b) owned))
+          "fixture: the base still owns b")
+      (is (null (member (window-in wm 'd) owned))
+          "fixture: the base still owns d")
+      (run-command wm #'focus-right)
+      (is (eq 'c (focused-name wm))
+          "focus-right did not pass over the group whose windows are all covered")
+      (is (eq base (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
+          "the keyboard left the base for the pin"))))

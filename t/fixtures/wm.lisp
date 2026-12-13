@@ -222,6 +222,76 @@ PINNED-CELL."
   "The one window WM's pinned context holds, tiled or floating."
   (first (cell-windows (pinned-cell wm))))
 
+(defun pinned-base-wm (&key (form '(share-h () a b c))
+                            (pins (list (list 'p *float-box*)))
+                            base-focus
+                            (pinned-focus (mapcar #'first pins))
+                            (area '(0 0 1000 600)))
+  "A WM over AREA whose presented cell holds the tree literal FORM, whose one
+seat focused there on BASE-FOCUS, the first window of FORM's order by default,
+and whose pinned context floats PINS, each (NAME BOX): a window FORM also names
+stands in both cells, so its pin covers its tile. The seat then focuses
+PINNED-FOCUS, names, by default every pin, the last of which has the keyboard;
+NIL leaves the keyboard where BASE-FOCUS put it. Return the WM."
+  (let* ((order (tree-windows (tree-of form)))
+         (names (remove-duplicates (append order (mapcar #'first pins)
+                                           pinned-focus)
+                                   :from-end t))
+         (windows (apply #'windows-by-name names))
+         (wm (make-pinned-wm
+              :tree (sublis windows form)
+              :focus (list (cdr (assoc (or base-focus (first order)) windows)))
+              :pinned (sublis windows pins)
+              :pinned-focus (sublis windows pinned-focus)
+              :area area)))
+    (apply #'register-windows wm (mapcar #'cdr windows))))
+
+(defun shown-state (wm)
+  "What a command must leave as it was while a pin has the keyboard: the trees of
+WM's two shown cells, its seat's selection and keymap, and the base cell's
+floating input, as a list. The pin's own box is not in it: a move acts on the pin."
+  (let ((seat (first (wm-seats wm))))
+    (list (cell-tree (presented-cell wm)) (cell-tree (pinned-cell wm))
+          (seat-selection seat) (seat-keymap seat)
+          (floating-input (presented-cell wm)))))
+
+(defun is-shown-state-kept (wm state command &rest arguments)
+  "Check COMMAND, a symbol naming a command, called with ARGUMENTS on WM, leaves
+every part of STATE as SHOWN-STATE read it before."
+  (apply #'run-command wm (symbol-function command) arguments)
+  (is (eq (first state) (cell-tree (presented-cell wm)))
+      "~S edited the base cell's tree" command)
+  (is (eq (second state) (cell-tree (pinned-cell wm)))
+      "~S edited the pinned cell's tree" command)
+  (is (eq (third state) (seat-selection (first (wm-seats wm))))
+      "~S changed the seat's selection" command)
+  (is (eq (fourth state) (seat-keymap (first (wm-seats wm))))
+      "~S entered or left a mode" command)
+  (is (equalp (fifth state) (floating-input (presented-cell wm)))
+      "~S edited the base cell's floats" command))
+
+(defun committed-run-behind-pin-wm (&key (form '(share-h () a b c))
+                                         (pins (list (list 'p *float-box*)))
+                                         (run '(b c)))
+  "A PINNED-BASE-WM whose seat made a run of RUN, names, in the base cell —
+checked there — and then took the keyboard to the first pin, so the run stands
+committed behind it."
+  (let* ((wm (pinned-base-wm :form form :pins pins :pinned-focus nil))
+         (seat (first (wm-seats wm)))
+         (base (presented-cell wm)))
+    (take-focus seat (window-in wm (first run)) wm)
+    (run-command wm #'start-span)
+    (dotimes (i (1- (length run)))
+      (run-command wm #'span-forward))
+    (is (equal run (mapcar #'window-proxy
+                           (selected-windows (seat-selection seat)
+                                             (cell-tree base)
+                                             (seat-focus seat base)
+                                             (seat-stored-history seat))))
+        "fixture: the seat has not a run of ~S in the base" run)
+    (take-focus seat (pinned-window wm) wm)
+    wm))
+
 (defun register-also (wm &rest windows)
   "Register WINDOWS with WM after those its fixture registered; return WM."
   (apply #'register-windows wm (append (wm-windows wm) windows)))

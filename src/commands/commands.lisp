@@ -1,7 +1,7 @@
 (in-package #:orrery.commands)
 
 ;;; Commands: functions of no arguments that act on the current seat's selected
-;;; item in the current cell (its focused window, or the container its selection
+;;; item in the focused cell (its focused window, or the container its selection
 ;;; outlines), and the default root keymap that binds them.
 ;;; The directional functions (focus, move, split, group) take a side; each
 ;;; has four commands, one per side, for keys. Placement is decided in the
@@ -25,9 +25,15 @@ invoking seat's most recently focused window (the first child when it focused
 none there), or :last, at the end. See ENTRY-PREDECESSOR.")
 
 (defun focused-window ()
-  "The current seat's focused window in the current cell, or nil, as without a
-seat."
-  (seat-focus (current-seat) (presented-cell)))
+  "The window the current seat's keyboard is on, or nil, as without a seat: the
+pin as readily as a tile (KEYBOARD-FOCUS)."
+  (nth-value 0 (keyboard-focus (current-seat))))
+
+(defun focused-cell ()
+  "The cell the current seat's keyboard is in, or the presented cell without a
+seat: where the focus and the selection are (KEYBOARD-FOCUS)."
+  (or (nth-value 1 (keyboard-focus (current-seat)))
+      (presented-cell)))
 
 (defun float-focused-p (&optional (cell (showing-cell (focused-window))))
   "True when the current seat's focus, effective while a switch previews, has an
@@ -36,13 +42,14 @@ Reads the cell, never the plan."
   (and cell (floating-entry (cell-floating cell) (focused-window))))
 
 (defun selected-run ()
-  "The items the current seat's selection covers in the current cell: its run,
+  "The items the current seat's selection covers in the focused cell: its run,
 the outlined container or the focused window."
-  (call-with-selection #'selected-items (current-seat) (presented-cell)))
+  (call-with-selection #'selected-items (current-seat) (focused-cell)))
 
 (defun selected-run-windows ()
-  "The windows of the items the current seat's selection covers (SELECTED-RUN)."
-  (call-with-selection #'selected-windows (current-seat) (presented-cell)))
+  "The windows of the items the current seat's selection covers in the focused
+cell (SELECTED-RUN)."
+  (call-with-selection #'selected-windows (current-seat) (focused-cell)))
 
 (defun edit-focused-window (function &rest arguments)
   "When a window is focused, edit the tree of the cell that shows it to
@@ -73,12 +80,14 @@ listed. Below the root (ROOT-P false), root-only rules are not offered."
 (defun focus-in-layer-order (direction)
   "Focus the window DIRECTION (:next or :previous) of the focused one in its
 layer's order, wrapping: the tree's order for a tile, the floating list's stored
-order for a float. Does nothing without a focus in its layer."
+order for a float, less the windows the focused cell does not own. Does nothing
+without a focus in its layer."
   (when-let* ((window (focused-window))
               (cell (showing-cell window))
               (layer (window-layer (cell-floating cell) window))
-              (target (neighbour (layer-windows (cell-tree cell)
-                                                (cell-floating cell) layer)
+              (owned (owned-windows *wm* cell))
+              (target (neighbour (owned-only (cell-layer-windows cell layer)
+                                             owned)
                                  window direction :wrap t)))
     (take-focus (current-seat) target)))
 
@@ -256,11 +265,11 @@ or when that layer is empty. Leaves a pending switch alone."
     (take-focus seat target)))
 
 (defcommand close-window ()
-  "Ask river to close every window selected. Nothing with the root selected:
-that would close every window of the context."
-  (unless (eq (cell-tree (presented-cell))
+  "Ask river to close every window selected in the focused cell. Nothing with
+that cell's root selected: that would close every window of the context."
+  (unless (eq (cell-tree (focused-cell))
               (call-with-selection #'selected-unit (current-seat)
-                                   (presented-cell)))
+                                   (focused-cell)))
     (mapc #'request-close (selected-run-windows))))
 
 (defun toggle-zoom (zoom)
@@ -293,12 +302,12 @@ tile or its box."
 
 (defun change-selection (function &rest arguments)
   "Store in the current seat the selection FUNCTION returns from what
-CALL-WITH-SELECTION gives it, passing ARGUMENTS on. Does nothing without a
-seat. Nothing while a float has the focus."
+CALL-WITH-SELECTION gives it in the focused cell, passing ARGUMENTS on. Does
+nothing without a seat. Nothing while a float has the focus."
   (unless (float-focused-p)
     (when-let ((seat (current-seat)))
       (setf (seat-selection seat)
-            (apply #'call-with-selection function seat (presented-cell)
+            (apply #'call-with-selection function seat (focused-cell)
                    arguments)))))
 
 (defcommand select-parent ()
@@ -312,24 +321,27 @@ otherwise select one level below the selection, stopping at the focused window."
   (change-selection #'lower-selection))
 
 (defun focus-sibling (direction)
-  "Focus the DIRECTION sibling of the current seat's selected item and select
-it. Nothing without a focus, at the root, or for an only child. Nothing while a
+  "Focus the DIRECTION sibling of the current seat's selected item in the focused
+cell and select it, passing over a sibling whose windows the cell does not own.
+Nothing without a focus, at the root, or for an only child. Nothing while a
 float has the focus: that test comes before END-GESTURE, which otherwise goes
 first, as for CLICK-FOCUS.
 SIBLING-STEP holds every decision."
   (unless (float-focused-p)
     (when-let ((seat (current-seat))
-               (cell (presented-cell)))
+               (cell (focused-cell)))
       (end-gesture seat)
-      (multiple-value-bind (sibling window)
-          (call-with-selection #'sibling-step seat cell
-                               (seat-focus-history seat cell) direction)
-        (when sibling
-          (take-focus seat window)
-          ;; TAKE-FOCUS replaced the focus and the stored history: read them now.
-          (setf (seat-selection seat)
-                (selection-of sibling (cell-tree cell) window
-                              (seat-stored-history seat))))))))
+      (let* ((owned (owned-windows *wm* cell))
+             (history (owned-only (seat-focus-history seat cell) owned)))
+        (multiple-value-bind (sibling window)
+            (call-with-selection #'sibling-step seat cell history direction
+                                 owned)
+          (when sibling
+            (take-focus seat window)
+            ;; TAKE-FOCUS replaced the focus and the stored history: read them now.
+            (setf (seat-selection seat)
+                  (selection-of sibling (cell-tree cell) window
+                                (seat-stored-history seat)))))))))
 
 (define-command-family (direction (focus-next-sibling :next)
                                   (focus-previous-sibling :previous))
@@ -339,14 +351,14 @@ A container sibling is outlined, with the focus on its most recent window."
   (focus-sibling direction))
 
 (defun edit-through-seat-selection (edit)
-  "Edit the current cell's tree by EDIT, a function of what CALL-WITH-SELECTION
+  "Edit the focused cell's tree by EDIT, a function of what CALL-WITH-SELECTION
 gives it that returns (values new-tree kept-selection result). The new tree goes
 to the cell; the kept selection, standing against the tree the cell stored
 \(RSK-011), to the seat; RESULT is returned. Nothing while a float has the
 focus."
   (unless (float-focused-p)
     (let ((seat (current-seat))
-          (cell (presented-cell)))
+          (cell (focused-cell)))
       (multiple-value-bind (new-tree kept result)
           (call-with-selection edit seat cell)
         (let ((tree (edit-tree cell (constantly new-tree))))
@@ -376,16 +388,21 @@ it (DEC-158, DEC-176). Return FUNCTION's second value, or nil without an item."
                (lambda (tree item) (apply function tree item arguments))))))
 
 (defun edit-target-container (fn target)
-  "Apply FN to the container TARGET names and whether it is the current cell's
-root. TARGET is :selection, for the container the current seat's selection stands
-for (EDIT-SELECTED-CONTAINER), or :root or a window, for what EDIT-CONTAINER
-takes it to name (DEC-020): that edit voids the selection."
-  (let* ((cell (presented-cell))
-         (root (cell-tree cell))
+  "Apply FN to the container TARGET names and whether it is that cell's root.
+TARGET is :selection, for the container the current seat's selection stands for
+in the focused cell (EDIT-SELECTED-CONTAINER); or :root, for the presented
+cell's root, or a window, for the root-relative container EDIT-CONTAINER takes
+it to name (DEC-020) in the cell that shows the window, an edit that voids the
+selection. Nothing when no shown cell holds a window TARGET."
+  (let* ((cell (cond ((eq :selection target) (focused-cell))
+                     ((eq :root target) (presented-cell))
+                     (t (showing-cell target))))
+         (root (and cell (cell-tree cell)))
          (edit (lambda (container) (funcall fn container (eq container root)))))
     (if (eq :selection target)
         (edit-selected-container edit)
-        (edit-tree cell (lambda (tree) (edit-container tree target edit))))))
+        (when cell
+          (edit-tree cell (lambda (tree) (edit-container tree target edit)))))))
 
 (defun set-rule (rule &optional (target :selection))
   "Set the rule of a container to RULE, so the container takes the layout RULE
@@ -535,14 +552,21 @@ manage sequence. An invalid value signals here, and nothing is changed."
     (call-in-wm-if-running #'update)))
 
 ;;; The directional functions: each takes a side, :left, :right, :top or
-;;; :bottom, and acts in the current cell.
+;;; :bottom, and acts in the cell of the focus.
 
 (defun neighbour-on (side cell windows)
-  "The window on SIDE of WINDOWS, in their layer, in CELL's fresh plan, and the
-folded container it was reached through, if any (PLAN-NEIGHBOUR); NIL without
-WINDOWS."
+  "The window on SIDE of WINDOWS, in their layer, in CELL's fresh plan less the
+windows CELL does not own, and the folded container it was reached through, if
+any (PLAN-NEIGHBOUR); NIL without WINDOWS, and for a window CELL does not own.
+A folded container answers the first window under it CELL owns
+\(STRIP-FOCUS-WINDOW), and is passed over when it holds none."
   (when windows
-    (plan-neighbour (fresh-plan *wm* cell) windows side :into-folds t)))
+    (let* ((owned (owned-windows *wm* cell))
+           (plan (owned-plan (fresh-plan *wm* cell) owned)))
+      (multiple-value-bind (window folded)
+          (plan-neighbour plan windows side :into-folds t)
+        (values (if folded (strip-focus-window window folded owned) window)
+                folded)))))
 
 (defun focus (side)
   "Focus the window on SIDE of the focused one in the fresh plan of the cell
@@ -571,33 +595,34 @@ says so, as a refusal; the others are silent, so a held key does not speak."
                    (lambda (selection tree focus history)
                      (move-selection selection tree focus history side
                                      :history (seat-focus-history (current-seat)
-                                                                  (presented-cell))
+                                                                  (focused-cell))
                                      :entry-policy *entry-policy*)))))
         (when (eq :root-only (second stop))
           (refuse-root-only (third stop)))
         stop)))
 
 (defun split (side)
-  "Hint that the current cell's next new window goes on SIDE of the focused
+  "Hint that the focused cell's next new window goes on SIDE of the focused
 window, if that window still has the primary seat's focus when the new one
 arrives. Nothing while a float has the focus."
   (unless (float-focused-p)
     (when-let ((window (focused-window)))
-      (set-hint (presented-cell) window side))))
+      (set-hint (focused-cell) window side))))
 
 (defun group (side &optional (rule (side-rule side)))
-  "Put the selection, a run as one item, and its neighbour on SIDE in the fresh
-plan into a new container of RULE, in the order they lie on SIDE. A neighbour in
-a container that is folded, or shows one child at a time, brings the whole
-container (GROUP-PARTNER). RULE defaults to share-h for
+  "Put the selection, a run as one item, and its neighbour on SIDE in the focused
+cell's fresh plan into a new container of RULE, in the order they lie on SIDE. A
+neighbour in a container that is folded, or shows one child at a time, brings
+the whole container (GROUP-PARTNER). RULE defaults to share-h for
 :left and :right, share-v for :top and :bottom; a root-only rule is refused,
 with a warning, since the new container is never the root. Nothing changes
 without a neighbour, or when it is a folded container that holds the
 selection."
-  (let ((windows (selected-run-windows)))
+  (let* ((cell (focused-cell))
+         (windows (selected-run-windows)))
     (multiple-value-bind (window folded)
-        (neighbour-on side (presented-cell) windows)
-      (let ((partner (group-partner (cell-tree (presented-cell)) window folded
+        (neighbour-on side cell windows)
+      (let ((partner (group-partner (cell-tree cell) window folded
                                     windows)))
         (unless (or (null partner) (root-only-refused-p rule nil))
           (edit-selected-item
@@ -669,7 +694,7 @@ run stay."
     (destructuring-bind (&optional item &rest others) (selected-run)
       (let ((container (and (null others) (container-p item) item)))
         (unless (root-only-refused-p rule (eq container
-                                              (cell-tree (presented-cell))))
+                                              (cell-tree (focused-cell))))
           (if container
               (set-rule rule)
               (edit-through-seat-selection
@@ -878,11 +903,11 @@ current one, if there is one."
   (to-adjacent direction #'switch-context))
 
 (defun run-to-adjacent (direction function)
-  "Call FUNCTION with the items the current seat's selection covers, then the
-adjacent context DIRECTION of the current one, if there are items, none of them
-the root, and a context."
+  "Call FUNCTION with the items the current seat's selection covers in the
+focused cell, then the adjacent context DIRECTION of the current one, if there
+are items, none of them the cell's root, and a context."
   (when-let ((items (selected-run)))
-    (unless (eq (first items) (cell-tree (presented-cell)))
+    (unless (eq (first items) (cell-tree (focused-cell)))
       (to-adjacent direction function items))))
 
 (defun one-window-p (items)
@@ -900,10 +925,11 @@ Either way, the windows that arrived."
                              (current-context))))
 
 (defun carry-items (items context)
-  "Move ITEMS to CONTEXT, follow them there with the focus on the window that
-was focused, and keep a moved container or run selected (DEC-214)."
+  "Move ITEMS to CONTEXT from the cell that holds the focus, follow them there
+with the focus on the window that was focused, and keep a moved container or run
+selected (DEC-214)."
   (let* ((focus (focused-window))
-         (source-cell (presented-cell))
+         (source-cell (focused-cell))
          (arrived (move-items items context)))
     (unless (cell-holds-window-p source-cell focus)
       (focus-in-context focus context)

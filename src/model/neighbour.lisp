@@ -48,16 +48,15 @@ centre is nearest FROM's; nil when there are none."
     (car best)))
 
 (defun folded-answer (plan bars items answer)
-  "The container whose folded strip is where ANSWER, a candidate of PLAN's
-picture, was found, BARS being its placed bars and ITEMS its items: nil for a
-window the picture shows itself, and for a stripped leaf, whose strip names the
-leaf."
+  "The container whose bar stands where ANSWER, a candidate of PLAN's picture,
+was found (BAR-DESTINATION), BARS being its placed bars and ITEMS its items: nil
+for a window the
+picture shows itself, and for a stripped leaf, whose strip names the leaf."
   (unless (assoc answer items :test #'eq)
     (loop for placed in bars
           for bar = (placed-bar-bar placed)
-          for subject = (bar-subject bar)
-          when (and (container-p subject) (eq answer (bar-window plan bar)))
-            return subject)))
+          when (eq answer (bar-destination plan bar))
+            return (bar-subject bar))))
 
 (defun group-partner (tree window folded windows)
   "The item WINDOW, the neighbour of WINDOWS found through FOLDED, if any

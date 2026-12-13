@@ -234,3 +234,29 @@
         "the float's zoom did not stand when the tile's subject was unowned")
     (is-true (placement-visible-p (plan-placement tile-excluded 'b))
              "the unowned tile's zoom hid the cell's other tiles")))
+
+;;; The plan a cell aims at is what it owns (SL-029 PHASE-07, EX-3).
+;;; OWNED-PLAN keeps a window entry only for a window the cell owns, and a bar
+;;; only where an owned window lies under its subject: a covered window's place
+;;; is no candidate, and neither is a folded group with nothing left under it.
+
+(test owned-plan-drops-covered-windows-and-groups-with-nothing-left-under-them
+  (let* ((plan (split-layer-plan))
+         (tab (find :tab (plan-bars plan) :key #'bar-kind)))
+    (is-true tab "fixture: the tab group publishes a tab bar")
+    ;; a covered window's entry goes; the group it lies in keeps its bar
+    (let ((owned (owned-plan plan (list 'a 'b))))
+      (is (equal '(a b) (mapcar #'car (plan-windows owned)))
+          "the covered window's entry stayed, or an owned one went")
+      (is-true (find tab (plan-bars owned) :test #'eq)
+               "the bar of a group with an owned window under it went"))
+    ;; a group with no owned window under it is no candidate at all
+    (let ((owned (owned-plan plan (list 'a))))
+      (is (equal '(a) (mapcar #'car (plan-windows owned)))
+          "a covered window's entry stayed")
+      (is (null (find (bar-subject tab) (plan-bars owned)
+                      :key #'bar-subject :test #'eq))
+          "the bar of a group with no owned window under it stayed"))
+    ;; with nothing to drop the plan itself answers
+    (is (eq plan (owned-plan plan (mapcar #'car (plan-windows plan))))
+        "a plan with nothing to drop came back as a copy")))

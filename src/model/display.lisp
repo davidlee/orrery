@@ -40,6 +40,25 @@ removed: no window entry and no bar."
           plan
           (plan-with plan :windows entries :bars bars)))))
 
+(defun owned-only (windows owned)
+  "The windows of WINDOWS that OWNED holds, in WINDOWS' order."
+  (remove-if-not (lambda (window) (member window owned :test #'eq)) windows))
+
+(defun owned-plan (plan owned)
+  "PLAN less the windows OWNED does not hold: each entry for a window not in
+OWNED, and each bar whose subject is a container with no window of OWNED under
+it (ITEM-WINDOWS). Every other slot is kept, and PLAN itself when nothing is
+removed: no window entry and no bar."
+  (let ((covered (remove-if (lambda (window) (member window owned :test #'eq))
+                            (mapcar #'car (plan-windows plan))))
+        (empty (loop for bar in (plan-bars plan)
+                     for subject = (bar-subject bar)
+                     when (and (container-p subject)
+                               (null (intersection (item-windows subject) owned
+                                                   :test #'eq)))
+                       collect subject)))
+    (plan-without plan (append covered empty))))
+
 (defun layer-plan (plan layer)
   "PLAN restricted to LAYER: :TILED keeps the tiled entries, every container and
 every bar; :FLOATING keeps the floating entries and no container or bar. Each

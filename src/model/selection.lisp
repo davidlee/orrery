@@ -408,14 +408,23 @@ run holds fewer than two items or is already grouped."
 
 ;;; The sibling step
 
-(defun sibling-step (selection tree focus history windows direction)
+(defun sibling-step (selection tree focus history windows direction
+                     &optional (owned (item-windows tree)))
   "The DIRECTION sibling of the item SELECTION stands for in TREE, and the
 window to focus in it: (values sibling window). SELECTION applies under FOCUS
 and HISTORY, the seat's stored history; WINDOWS, the windows the seat has
-focused in the cell, most recent first, pick the window. Nil when there is no
-selected item, it is the root or an only child, or the sibling holds no
-window."
-  (let* ((item (selected-item selection tree focus history))
-         (sibling (and item (tree-sibling tree item direction)))
-         (window (and sibling (recent-window sibling windows))))
-    (and window (values sibling window))))
+focused in the cell, most recent first, pick a sibling's window (RECENT-WINDOW),
+resolved against OWNED, the windows the cell owns (every window of TREE by
+default), as a strip's press is (STRIP-FOCUS-WINDOW). A sibling holding no window
+of OWNED is passed over, the step going on round the siblings in DIRECTION. Nil
+when there is no selected item, it is the root or an only child, or no sibling
+holds a window of OWNED."
+  (let ((item (selected-item selection tree focus history)))
+    (when item
+      (loop for sibling = (tree-sibling tree item direction)
+              then (tree-sibling tree sibling direction)
+            until (or (null sibling) (eq sibling item))
+            do (let ((window (strip-focus-window (recent-window sibling windows)
+                                                 sibling owned)))
+                 (when (member window owned :test #'eq)
+                   (return (values sibling window))))))))

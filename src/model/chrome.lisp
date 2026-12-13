@@ -414,15 +414,28 @@ frame. Else it shows only when its placement does."
   (loop for (window rect) in (plan-item-frames plan bars)
         collect (cons window rect)))
 
+(defun bar-destination (plan bar)
+  "The window BAR of PLAN stands for as a destination of a directional move, when
+its subject is a container: a folded strip's (BAR-WINDOW), or another bar's
+active window when that window has no entry of its own, its active child being
+covered. NIL for any other bar."
+  (let ((subject (bar-subject bar)))
+    (when (container-p subject)
+      (if (eq :strip (bar-kind bar))
+          (bar-window plan bar)
+          (let ((window (active-window subject plan)))
+            (and window
+                 (null (assoc window (plan-windows plan) :test #'eq))
+                 window))))))
+
 (defun folded-container-rects (plan bars)
-  "The (window . rect) entries a folded container adds to PLAN's items: for each
-placed strip of BARS whose subject is a container, the window that strip stands
-for (BAR-WINDOW) in the box the strip is painted in. An entry is a destination
-only, so it joins neither PLAN-ITEM-RECTS nor PLAN-ITEM-FRAMES: nothing draws
-it, nothing hit-tests it, and no direction is measured from it."
+  "The (window . rect) entries a container's bar adds to PLAN's items: for each
+placed bar of BARS that stands for a window (BAR-DESTINATION), that window in the
+box the bar is painted in. An entry is a destination only, so it joins neither
+PLAN-ITEM-RECTS nor PLAN-ITEM-FRAMES: nothing draws it, nothing hit-tests it, and
+no direction is measured from it."
   (loop for placed in bars
-        for bar = (placed-bar-bar placed)
-        for window = (and (container-p (bar-subject bar)) (bar-window plan bar))
+        for window = (bar-destination plan (placed-bar-bar placed))
         when window
           collect (cons window (box-rect (placed-bar-box placed)))))
 
