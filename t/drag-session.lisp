@@ -104,13 +104,38 @@ return SEAT's drag, which must have started."
                  (manage-sent wm)
                  (rendered wm))))
         (zoom-a :on)
-        (is (plan-zoom (cell-plan (presented-cell wm))) "the plan shows no zoom")
+        (is (plan-zooms (cell-plan (presented-cell wm))) "the plan shows a zoom")
         (dolist (command (list #'drag-resize #'drag-under-pointer))
           (is (null (calls-named :op-start-pointer (grab-sent wm seat command)))
               "~S started under a zoom" command)
           (is (null (seat-drag seat))))
         (zoom-a :off)
         (is (drag-p (grabbed wm seat)) "with the zoom ended the press does not start")))))
+
+(test a-drawn-float-over-a-maximised-tile-cannot-be-dragged
+  ;; SL-029 PHASE-14 (design.md 421-424): a maximised tile persists under a
+  ;; focused float, so the float is drawn; the plan still shows a zoom, and no
+  ;; drag starts, the drawn float included.
+  (with-drag-session
+    (let* ((wm (wm-with-output
+                (grab-ready-wm :floating *middle-float* :focus '(f a))
+                :out 1000 600))
+           (seat (first (wm-seats wm)))
+           (a (window-in wm 'a))
+           (f (window-in wm 'f)))
+      (mark-in-cell (presented-cell wm) a :maximized :on)
+      (let ((*wm* wm))
+        (manage-sent wm)
+        (rendered wm))
+      (let ((plan (cell-plan (presented-cell wm))))
+        (is (eq :maximized (plan-zoom-of plan a))
+            "fixture: the tile's zoom persists under the float")
+        (is-true (placement-visible-p (plan-placement plan f))
+                 "fixture: the float is drawn"))
+      (dolist (command (list #'drag-resize #'drag-under-pointer))
+        (is (null (calls-named :op-start-pointer (grab-sent wm seat command)))
+            "~S started on a drawn float under a zoom" command)
+        (is (null (seat-drag seat)))))))
 
 (test a-start-is-refused-while-another-seats-drag-runs
   ;; EX-2 guard 3: one drag at a time in the WM.

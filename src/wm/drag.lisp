@@ -59,7 +59,7 @@ rendered cell is not the current one, the stored plan is stale or shows a zoom
         (let ((plan (cell-plan cell)))
           (when (and (plan-current-p plan (cell-tree cell) (floating-input cell)
                                      area history style camera)
-                     (null (plan-zoom plan)))
+                     (null (plan-zooms plan)))
             (let ((window (hit-tile plan position)))
               (when window
                 (values window cell plan position)))))))))

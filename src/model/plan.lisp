@@ -39,9 +39,10 @@ shared bar and its children's bars, in child order, before the bars inside
 those children (see BAR). TREE: the tree EVALUATE was given. FLOATING: ((child .
 box) ...), the floating input the plan was shown with. STYLE: the style the
 plan was evaluated with. AREA: the rect it was evaluated in. HISTORY: the
-focus history that picked each container's active child. ZOOM: (window .
-zoom), or nil when no zoom is shown; a rule plan from EVALUATE always has
-nil, a shown plan names the window that shows a zoom. CAMERA: the camera its
+focus history that picked each container's active child. ZOOMS: an alist
+((window . zoom) ...) of the zooms the plan shows, at most one per layer, the
+tiles' first, or nil when it shows none; a rule plan from EVALUATE always has
+nil, a shown plan names each window that shows a zoom. CAMERA: the camera its
 tiles and container entries are shown from, nil in a rule plan from EVALUATE
 and in the empty plan. `(make-plan)` is the empty plan: no entries, no tree,
 no floating input, no style, no area and no history, so it is current for no
@@ -56,7 +57,7 @@ or a shown plan loses it."
   (style nil :read-only t)
   (area nil :read-only t)
   (history nil :read-only t)
-  (zoom nil :read-only t)
+  (zooms '() :read-only t)
   (camera nil :read-only t))
 
 (defun plan-with (plan &rest changes)
@@ -72,7 +73,7 @@ The one place, with PLAN, that names the plan's slots for a copy."
                        :style (plan-style plan)
                        :area (plan-area plan)
                        :history (plan-history plan)
-                       :zoom (plan-zoom plan)
+                       :zooms (plan-zooms plan)
                        :camera (plan-camera plan)))))
 
 ;;; The bars a plan publishes
@@ -103,8 +104,7 @@ kept."
 
 (defun plan-zoom-of (plan window)
   "The zoom PLAN shows WINDOW in, or nil."
-  (let ((zoom (plan-zoom plan)))
-    (and zoom (eq window (car zoom)) (cdr zoom))))
+  (cdr (assoc window (plan-zooms plan) :test #'eq)))
 
 (defun zoom-ending-operations (window zoom)
   "The operations that end ZOOM, the zoom WINDOW's client was informed it is in:
@@ -184,13 +184,24 @@ slots for a copy."
 REQUESTED-P."
   (ecase mark ((nil) requested-p) (:on t) (:off nil)))
 
+(defun zoom-on-p (window marks requested-p zoom)
+  "Whether ZOOM, one of a plan's zooms, is on for WINDOW's occurrence with
+MARKS: MARKED-P over its mark, a zoom-mark, and whether its client REQUESTED-P
+asks for it."
+  (marked-p (getf marks zoom) (funcall requested-p window zoom)))
+
 (defun occurrence-zoom (window marks requested-p)
   "The zoom WINDOW shows, with an occurrence's MARKS, while it is active: each
-dimension resolved by MARKED-P from its mark and (REQUESTED-P WINDOW zoom),
+dimension resolved by ZOOM-ON-P from its mark and (REQUESTED-P WINDOW zoom),
 then combined by REQUESTED-ZOOM."
-  (flet ((on-p (zoom)
-           (marked-p (getf marks zoom) (funcall requested-p window zoom))))
-    (requested-zoom (on-p :fullscreen) (on-p :maximized))))
+  (requested-zoom (zoom-on-p window marks requested-p :fullscreen)
+                  (zoom-on-p window marks requested-p :maximized)))
+
+(defun tile-maximised-zoom (window marks requested-p)
+  "The zoom a tile WINDOW shows while it is not the active occurrence:
+:maximized when its maximised dimension is on, whatever its fullscreen says;
+nil otherwise."
+  (and (zoom-on-p window marks requested-p :maximized) :maximized))
 
 ;;; Invalid rule results
 
@@ -277,6 +288,14 @@ when CONTAINER has no entry in PLAN."
              (item (child-item child)))
         (if (container-p item) (active-leaf item plan) child)))))
 
+(defun recent-entry-window (plan &optional (predicate (constantly t)))
+  "The most recent window of PLAN's history that PLAN shows, an entry of
+PLAN-PLACEMENT, and that satisfies PREDICATE; nil when none does. A window the
+plan does not show, or one PREDICATE refuses, is skipped."
+  (loop for window in (plan-history plan)
+        when (and (plan-placement plan window) (funcall predicate window))
+          return window))
+
 (defun active-occurrence (plan)
   "The child whose zoom PLAN shows, or nil when PLAN has no window: the child
 of the first window of PLAN's history with an entry in it, whichever layer
@@ -284,15 +303,13 @@ holds it; else the tree's active leaf; else the child of the topmost float,
 the last window entry, since floats follow the tiles. Reads no container entry
 but through ACTIVE-LEAF, so it answers for a plan of an empty tree. It reads
 PLAN-TREE: a hand-built plan with no tree has no tiled occurrence."
-  (let ((floats (mapcar #'car (plan-floating plan))))
-    (flet ((occurrence-of (window)
+  (let* ((floats (mapcar #'car (plan-floating plan)))
+         (window (recent-entry-window plan)))
+    (or (and window
              (or (tree-child (plan-tree plan) window)
-                 (floating-entry floats window))))
-      (or (loop for window in (plan-history plan)
-                when (plan-placement plan window)
-                  return (occurrence-of window))
-          (active-leaf (plan-tree plan) plan)
-          (floating-entry floats (car (first (last (plan-windows plan)))))))))
+                 (floating-entry floats window)))
+        (active-leaf (plan-tree plan) plan)
+        (floating-entry floats (car (first (last (plan-windows plan))))))))
 
 ;;; Leaf step
 
@@ -1209,11 +1226,21 @@ The zoom's subject is placed by the caller before this is asked. Container
 entries and bars are of the :tiled layer."
   (or (eq zoom :fullscreen) (eq layer subject-layer)))
 
-(defun show-zoom (plan requested-p output-rect)
-  "PLAN, a rule plan, with the zoom of its active occurrence applied, a tile or
-a float. REQUESTED-P answers whether a window's client requests a zoom.
-OUTPUT-RECT is the whole output. PLAN itself when its active occurrence shows
-no zoom, or when it has no window.
+(defun subject-tile (plan)
+  "The tiles' subject in PLAN, as a window: the most recent window of its
+history that PLAN shows and that is a tile, else its tree's active leaf; nil
+when PLAN has no tile. A float is not in the tree, so it is never the tiles'
+subject."
+  (or (recent-entry-window plan
+                           (lambda (window)
+                             (tree-child (plan-tree plan) window)))
+      (let ((child (active-leaf (plan-tree plan) plan)))
+        (and child (child-item child)))))
+
+(defun show-subject-zoom (plan window zoom output-rect)
+  "PLAN with WINDOW's ZOOM applied: WINDOW placed by it, every entry ZOOM hides
+hidden, a tile's maximised title bar published, and (WINDOW . ZOOM) recorded in
+PLAN-ZOOMS after the zooms already there. OUTPUT-RECT is the whole output.
 
 A zoom hides by layer. A maximised tile hides the other tiles, every container
 entry, and every bar but the one title carved from the padded maximised tile,
@@ -1222,40 +1249,69 @@ it. A maximised float hides the other floats and keeps every tile entry,
 container entry and bar, publishing none of its own: a float draws no bar. A
 fullscreen window, of either layer, hides every other entry, every container
 entry and every bar."
+  (let* ((style (plan-style plan))
+         (layer (plan-layer plan window))
+         (tiled (eq layer :tiled))
+         (maximised (eq zoom :maximized))
+         (tiles-hidden (zoom-hides-p zoom layer :tiled))
+         (padded (and maximised (padded-area (plan-area plan) style)))
+         (title (and maximised tiled (maximised-title plan window)))
+         (bar (and title (maximised-title-bar window title padded style))))
+    (plan-with plan
+               :windows (loop for (entry-window . placed)
+                                 in (plan-windows plan)
+                               collect (cons entry-window
+                                             (cond ((eq entry-window window)
+                                                    (zoom-placement
+                                                     zoom padded output-rect
+                                                     style bar))
+                                                   ((zoom-hides-p
+                                                     zoom layer
+                                                     (plan-layer plan entry-window))
+                                                    (hidden-placement placed))
+                                                   (t placed))))
+               :containers (if tiles-hidden
+                               (mapcar #'hidden-entry (plan-containers plan))
+                               (plan-containers plan))
+               :bars (if tiles-hidden
+                         (and bar (list bar))
+                         (plan-bars plan))
+               :zooms (append (plan-zooms plan) (list (cons window zoom))))))
+
+(defun zoom-subjects (plan requested-p)
+  "The zooms PLAN shows, ((window . zoom) ...), the tiles' first; REQUESTED-P
+answers whether a window's client requests a zoom. The zoom starts from the
+plan's active occurrence, a tile or a float, which shows the zoom it resolves
+to (OCCURRENCE-ZOOM). One more zoom persists: while the active occurrence is a
+float showing no zoom or a maximised one, the tiles' subject (SUBJECT-TILE)
+shows the maximised zoom it resolves to, whatever its fullscreen says. No other
+zoom persists: a maximised float or a fullscreen window shows its zoom only
+while it is the active occurrence."
   (let* ((child (active-occurrence plan))
          (window (and child (child-item child)))
          (zoom (and window (occurrence-zoom window (child-marks child)
                                             requested-p)))
-         (style (plan-style plan))
-         (layer (and window (plan-layer plan window)))
-         (tiled (eq layer :tiled))
-         (maximised (eq zoom :maximized))
-         (tiles-hidden (and zoom (zoom-hides-p zoom layer :tiled)))
-         (padded (and maximised (padded-area (plan-area plan) style)))
-         (title (and maximised tiled (maximised-title plan window)))
-         (bar (and title (maximised-title-bar window title padded style))))
-    (if (null zoom)
-        plan
-        (plan-with plan
-                   :windows (loop for (entry-window . placed)
-                                     in (plan-windows plan)
-                                   collect (cons entry-window
-                                                 (cond ((eq entry-window window)
-                                                        (zoom-placement
-                                                         zoom padded output-rect
-                                                         style bar))
-                                                       ((zoom-hides-p
-                                                         zoom layer
-                                                         (plan-layer plan entry-window))
-                                                        (hidden-placement placed))
-                                                       (t placed))))
-                   :containers (if tiles-hidden
-                                   (mapcar #'hidden-entry (plan-containers plan))
-                                   (plan-containers plan))
-                   :bars (if tiles-hidden
-                             (and bar (list bar))
-                             (plan-bars plan))
-                   :zoom (cons window zoom)))))
+         (tile (and window
+                    (eq :floating (plan-layer plan window))
+                    (not (eq zoom :fullscreen))
+                    (subject-tile plan)))
+         (tile-zoom (and tile
+                         (tile-maximised-zoom
+                          tile (child-marks (tree-child (plan-tree plan) tile))
+                          requested-p))))
+    (append (and tile-zoom (list (cons tile tile-zoom)))
+            (and zoom (list (cons window zoom))))))
+
+(defun show-zoom (plan requested-p output-rect)
+  "PLAN, a rule plan, with each of its ZOOM-SUBJECTS applied in turn by
+SHOW-SUBJECT-ZOOM: PLAN itself when it shows none. REQUESTED-P answers whether
+a window's client requests a zoom; OUTPUT-RECT is the whole output. Applying a
+float's zoom after the tile's keeps the tiles, containers and bars as the
+tile's zoom left them."
+  (reduce (lambda (shown subject)
+            (show-subject-zoom shown (car subject) (cdr subject) output-rect))
+          (zoom-subjects plan requested-p)
+          :initial-value plan))
 
 ;;; Operations
 

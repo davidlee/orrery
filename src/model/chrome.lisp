@@ -257,14 +257,21 @@ shows, so a child bar hangs on the entry that holds it."
           (when (inside-p subject (container-entry-container entry))
             (setf deepest entry))))))
 
+(defun maximised-title-p (plan bar)
+  "Whether BAR is the maximised title a tile's zoom has PLAN draw: a :title bar
+whose subject the plan shows :maximized. The maximised title is the tile's
+alone, since a float draws no bar."
+  (and (eq :title (bar-kind bar))
+       (eq :maximized (plan-zoom-of plan (bar-subject bar)))))
+
 (defun bar-shown-p (plan bar)
   "Whether PLAN draws BAR: the entry BAR-ENTRY finds is visible, or there is
-none. A zoom hides every container entry, and so every bar but the title it
-publishes for the zoomed window."
+none. A zoom hides every container entry, and so every bar but the maximised
+title it publishes for the zoomed tile."
   (let ((entry (bar-entry plan bar)))
     (or (null entry)
         (container-entry-visible-p entry)
-        (eq (bar-subject bar) (car (plan-zoom plan))))))
+        (maximised-title-p plan bar))))
 
 (defun visible-entries (plan)
   "PLAN's visible container entries, in plan order."
@@ -623,10 +630,10 @@ items: per window, per layer, the strips of its border box. A tile's strips are
 cut to its own tile, the room its gap share gives, and by the tab bars BARS, so
 that no shadow reaches a neighbour or paints over a bar; a float's are whole.
 SIZE-OF maps a window to the (values width height) its client reports. None
-when PLAN has no style, its style has no float shadow, or PLAN shows a zoom:
-under any zoom every other entry is hidden, so no window casts one."
+when PLAN has no style, its style has no float shadow, or PLAN shows any
+zoom."
   (let ((style (plan-style plan)))
-    (when (and style (style-float-shadow style) (null (plan-zoom plan)))
+    (when (and style (style-float-shadow style) (null (plan-zooms plan)))
       (let ((bar-boxes (mapcar #'placed-bar-box bars)))
         (loop for (window . placed) in (plan-windows plan)
               for rect = (placement-rect placed)
@@ -741,11 +748,10 @@ otherwise."
 
 (defun bar-subject-active-p (plan bar)
   "Whether BAR's subject is the active child of its parent layout in PLAN: its
-own flag, or the window a maximised plan draws, which is the layout the zoom
+own flag, or the maximised title the plan draws, which is the layout the zoom
 flattened, so its title stays active while the seat's focus is elsewhere."
   (or (bar-active-p bar)
-      (and (eq :title (bar-kind bar))
-           (eq (bar-subject bar) (car (plan-zoom plan))))))
+      (maximised-title-p plan bar)))
 
 (defun state-colours (state style)
   "STYLE's (fill text) bar pair for STATE: :focused, :active or :inactive. The

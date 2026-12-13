@@ -57,7 +57,7 @@
     (let* ((a (adopted-window :a :a-node))
            (wm (zoom-wm (list a (adopted-window :b :b-node)))))
       (is (null (zoom-calls (arranged wm))))
-      (is (null (plan-zoom (shown-plan wm)))))))
+      (is (null (plan-zooms (shown-plan wm)))))))
 
 (test a-request-for-a-window-that-is-not-active-is-not-shown-until-it-is
   (with-zero-style
@@ -128,7 +128,7 @@
         ;; exit_fullscreen wants the tiled size in the same manage sequence.
         (is (member '(:propose-dimensions :a 50 50) requests :test #'equal)))
       (is (null (window-informed-zoom a)))
-      (is (null (plan-zoom (shown-plan wm)))))))
+      (is (null (plan-zooms (shown-plan wm)))))))
 
 (test arrange-ends-a-maximised-zoom-the-client-no-longer-asks-for
   (with-zero-style
@@ -490,7 +490,7 @@ returns to a maximise still marked.")
       (run-command wm #'toggle-fullscreen)
       (is (equal '(:off nil) (current-marks wm a)))
       (is (equal (fullscreen-end a) (zoom-calls (arranged wm))))
-      (is (null (plan-zoom (shown-plan wm))))
+      (is (null (plan-zooms (shown-plan wm))))
       (is-true (window-fullscreen-requested-p a) "the client's request stays"))))
 
 (test a-toggle-changes-only-the-focused-occurrences-marks
@@ -554,7 +554,7 @@ returns to a maximise still marked.")
           (is (eq :fullscreen (plan-zoom-of (shown-plan wm) b)))
           (step-switch seat :next)
           (is (equal (fullscreen-end b) (zoom-calls (arranged wm))))
-          (is (null (plan-zoom (shown-plan wm))))
+          (is (null (plan-zooms (shown-plan wm))))
           (is (eq a (seat-focus seat (presented-cell wm)))))))))
 
 (test cancelling-a-switch-restores-the-zoom-the-preview-ended
@@ -597,7 +597,7 @@ returns to a maximise still marked.")
         (requests-sent *adoption-requests* (lambda () (orrery.wm::adopt-new-windows wm)))
         (is (eq new (primary-focus wm)) "the new window took the focus")
         (is (equal (fullscreen-end a) (zoom-calls (arranged wm))))
-        (is (null (plan-zoom (shown-plan wm)))))
+        (is (null (plan-zooms (shown-plan wm)))))
       (setf (seat-focus (first (wm-seats wm)) (presented-cell wm)) a)
       (is (equal (fullscreen-start a :out) (zoom-calls (arranged wm)))))))
 
@@ -670,7 +670,7 @@ returns to a maximise still marked.")
          (lone (evaluated-plan '(share-h () a) :area *wide-area* :style style))
          (shown (show-in-output floated)))
     (is (equal (window-form lone 'a) (window-form shown 'f)))
-    (is (equal '(f . :maximized) (plan-zoom shown)))))
+    (is (eq :maximized (plan-zoom-of shown 'f)))))
 
 (test a-fullscreen-float-takes-the-output-rect-and-every-other-entry-is-hidden
   (let* ((plan (marked-plan '(share-h () a b) '()
@@ -679,20 +679,27 @@ returns to a maximise still marked.")
          (shown (show-in-output plan)))
     (is (equal (rect-form *output-rect*) (rect-form (placement-rect (plan-placement shown 'f)))))
     (is-true (placement-visible-p (plan-placement shown 'f)))
-    (is (equal '(f . :fullscreen) (plan-zoom shown)))
+    (is (eq :fullscreen (plan-zoom-of shown 'f)))
     (is-false (some (lambda (window) (placement-visible-p (plan-placement shown window)))
                     '(a b g)))
     (is (plan-containers shown) "fixture: the plan has container entries")
     (is-false (some #'container-entry-visible-p (plan-containers shown)))))
 
-(test a-float-with-the-focus-and-no-zoom-over-a-maximised-tile-shows-no-zoom
+(test a-float-with-the-focus-over-a-maximised-tile-keeps-the-tiles-zoom
+  ;; SL-029 PHASE-14: the float's focus does not end the tile's maximised zoom;
+  ;; the float shows none of its own and keeps the rule plan's placement.
   (let* ((style (padded-style))
-         (plan (layered-plan :history '(f a) :tile-marks '(:maximized :on) :style style))
+         (plan (layered-plan :history '(f a) :tile-marks '(:maximized :on)
+                             :style style))
          (alone (evaluated-plan '(share-h () a) :area *wide-area* :style style))
          (shown (show-in-output plan)))
-    (is (eq plan shown))
-    (is (null (plan-zoom shown)))
-    (is (equal (window-form alone 'a) (window-form shown 'a)) "a keeps its tile")
+    (is (eq :maximized (plan-zoom-of shown 'a)))
+    (is (equal (window-form alone 'a) (window-form shown 'a))
+        "a has the maximised placement")
+    (is (null (plan-zoom-of shown 'f)))
+    (is (null (differing-slots (plan-placement plan 'f)
+                               (plan-placement shown 'f)))
+        "f keeps the placement the rule plan gave it")
     (is (placement-visible-p (plan-placement shown 'f)))))
 
 (test a-maximised-tile-with-the-focus-leaves-the-floats-drawn
@@ -816,6 +823,34 @@ adopted :A, :B and :F; B is NIL unless EXTRA-TILES tiles :b."
         (is (member (window-proxy b) hidden) "b, the other tile, is hidden")
         (is (not (member (window-proxy f) hidden)) "f, the float, is not"))
       (is (eq :maximized (plan-zoom-of (shown-plan wm) a)))
+      (is (null (plan-zoom-of (shown-plan wm) f))))))
+
+(test a-maximised-tile-stays-maximised-when-a-float-takes-the-focus
+  ;; SL-029: the float's focus neither ends the tile's maximised zoom nor tells
+  ;; the tile's client anything: nothing is sent to it.
+  (with-zero-style
+    (multiple-value-bind (wm a f) (floating-zoom-wm :focus '(:f :a))
+      (run-command wm #'toggle-maximized)
+      (arranged wm)
+      (is (eq :maximized (plan-zoom-of (shown-plan wm) a))
+          "fixture: the tile is maximised and focused")
+      (is (null (command-warnings wm #'focus-window f)))
+      (is (eq f (primary-focus wm)) "fixture: the float has the focus")
+      (is (equal '() (zoom-calls (arranged wm)))
+          "nothing is sent to the tile's client")
+      (is (eq :maximized (plan-zoom-of (shown-plan wm) a))))))
+
+(test a-maximised-floats-zoom-ends-when-a-tile-takes-the-focus
+  ;; the float's zoom shows only while it is the active occurrence
+  (with-zero-style
+    (multiple-value-bind (wm a f) (floating-zoom-wm)
+      (run-command wm #'toggle-maximized)
+      (is (equal `((:inform-maximized ,(window-proxy f)))
+                 (zoom-calls (arranged wm)))
+          "fixture: the float is maximised and focused")
+      (is (null (command-warnings wm #'focus-window a)))
+      (is (equal `((:inform-unmaximized ,(window-proxy f)))
+                 (zoom-calls (arranged wm))))
       (is (null (plan-zoom-of (shown-plan wm) f))))))
 
 (test a-clients-fullscreen-request-clears-the-mark-on-a-tiled-occurrence-and-on-a-floating-one

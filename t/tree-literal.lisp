@@ -195,11 +195,11 @@ visibility, active child and the reserve its shared tab bar publishes."
 
 (defun plan-literal (plan)
   "PLAN as a full literal: (:windows W :containers C :style S), in plan order,
-then :zoom (window . zoom) when PLAN shows one."
+then :zooms ((window . zoom) ...) when PLAN shows any."
   (list* :windows (windows-literal plan)
          :containers (container-entry-forms plan)
          :style (plan-style plan)
-         (when (plan-zoom plan) (list :zoom (plan-zoom plan)))))
+         (when (plan-zooms plan) (list :zooms (plan-zooms plan)))))
 
 (defun container-entry-and-bar (form id)
   "The container entry of the container form FORM, over a fresh empty container
@@ -224,7 +224,7 @@ are the entry's rect; the active child is a child of weight 1."
 PLAN-LITERAL, so operations tests need no evaluation. A part the literal leaves
 out is empty (the style nil). The container of the n-th container entry has the
 id n, from 1."
-  (destructuring-bind (&key windows containers style zoom)
+  (destructuring-bind (&key windows containers style zooms)
       (if (full-literal-p form) form (list :windows form))
     (let ((entries '()) (bars '()))
       (loop for container-form in containers
@@ -239,7 +239,7 @@ id n, from 1."
        :containers (nreverse entries)
        :bars (nreverse bars)
        :style style
-       :zoom zoom))))
+       :zooms zooms))))
 
 (defun plan-difference (expected-form actual-form)
   "NIL when the two lists of entries are equal, else (INDEX KEY EXPECTED-ENTRY

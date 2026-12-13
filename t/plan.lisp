@@ -784,7 +784,7 @@ bar frames it, else its placement."
 
 (test plan-slots-have-no-writers
   (dolist (writer '((setf plan-windows) (setf plan-containers) (setf plan-style)
-                    (setf plan-area) (setf plan-history) (setf plan-zoom)
+                    (setf plan-area) (setf plan-history) (setf plan-zooms)
                     (setf container-entry-container) (setf container-entry-rect)
                     (setf container-entry-content)
                     (setf container-entry-visible-p) (setf container-entry-active)))
@@ -802,7 +802,8 @@ bar frames it, else its placement."
                                           (rect 0 0 10 8) t)))
          (plan (make-plan :bars bars)))
     (is (eq bars (plan-bars plan)))
-    (is (eq bars (plan-bars (orrery.model::plan-with plan :zoom '(a . :maximized)))))))
+    (is (eq bars (plan-bars (orrery.model::plan-with
+                             plan :zooms '((a . :maximized))))))))
 
 (test plan-from-literal-and-plan-literal-are-inverse
   (let* ((style (make-style))
@@ -817,7 +818,7 @@ bar frames it, else its placement."
     (is (equal literal (plan-literal plan)))
     (is (equal '((a 0 0 50 50))
                (windows-literal (plan-from-literal '((a 0 0 50 50))))))
-    (let ((shown (append literal '(:zoom (a . :fullscreen)))))
+    (let ((shown (append literal '(:zooms ((a . :fullscreen))))))
       (is (equal shown (plan-literal (plan-from-literal shown)))))))
 
 ;;; Container entries
@@ -1898,10 +1899,10 @@ rebuilt: the same children, each box a fresh equal rect."
 
 (test plan-with-keeps-the-tree-and-the-floating-input
   (multiple-value-bind (plan tree) (plan-with-floating)
-    (let ((zoomed (orrery.model::plan-with plan :zoom '(a . :maximized))))
+    (let ((zoomed (orrery.model::plan-with plan :zooms '((a . :maximized)))))
       (is (eq tree (plan-tree zoomed)))
       (is (eq (plan-floating plan) (plan-floating zoomed)))
-      (is (equal '(:zoom) (differing-slots plan zoomed))))
+      (is (equal '(:zooms) (differing-slots plan zoomed))))
     (is (equal '(:floating) (differing-slots plan (orrery.model::plan-with plan :floating '()))))
     (is (equal '(:tree) (differing-slots plan (orrery.model::plan-with plan :tree nil))))))
 
@@ -2281,9 +2282,9 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
 (test a-rule-plan-shows-no-zoom
   (let ((plan (marked-plan '(share-h () a b) '((a :maximized :on))
                            :history '(a))))
-    (is (null (plan-zoom plan)))
+    (is (null (plan-zooms plan)))
     (is (null (plan-zoom-of plan 'a)))
-    (is (null (plan-zoom (make-plan))))
+    (is (null (plan-zooms (make-plan))))
     (is (null (plan-zoom-of (make-plan) 'a)))))
 
 ;;; Hidden copies
@@ -2357,7 +2358,6 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
     (is (equal (placement-form (plan-placement alone 'a))
                (placement-form (plan-placement shown 'a))))
     (is (placement-visible-p (plan-placement shown 'a)))
-    (is (equal '(a . :maximized) (plan-zoom shown)))
     (is (eq :maximized (plan-zoom-of shown 'a)))
     (is (null (plan-zoom-of shown 'b)))))
 
@@ -2404,7 +2404,6 @@ requests it, the toggle pressed, and the zoom it shows afterwards.")
     (is (equal (rect-form *output-rect*)
                (rect-form (placement-rect (plan-placement shown 'a)))))
     (is (placement-visible-p (plan-placement shown 'a)))
-    (is (equal '(a . :fullscreen) (plan-zoom shown)))
     (is (eq :fullscreen (plan-zoom-of shown 'a)))
     (is (null (plan-zoom-of shown 'b)))))
 
@@ -2460,7 +2459,7 @@ maximised."
   ;; bars with the maximal title a maximised plan publishes (SL-024)
   (multiple-value-bind (plan shown) (rule-and-shown-plans)
     (is (null (set-difference (differing-slots plan shown)
-                              '(:windows :containers :zoom :bars))))
+                              '(:windows :containers :zooms :bars))))
     (is (eq (plan-style plan) (plan-style shown)))))
 
 (test show-zoom-does-not-touch-the-rule-plan
@@ -2469,7 +2468,7 @@ maximised."
          (before (plan-literal plan)))
     (show-in-output plan)
     (is (equal before (plan-literal plan)))
-    (is (null (plan-zoom plan)))))
+    (is (null (plan-zooms plan)))))
 
 ;;; show-zoom: by layer (SL-029). A zoom hides its subject's layer only: a
 ;;; maximised tile keeps every float, a maximised float keeps every tile,
@@ -2521,7 +2520,7 @@ maximised."
   (multiple-value-bind (plan shown)
       (rule-and-shown-plans :marks '((b :fullscreen :on))
                             :floating (floats-in-box 'f))
-    (is (equal '(b . :fullscreen) (plan-zoom shown)))
+    (is (eq :fullscreen (plan-zoom-of shown 'b)))
     (dolist (hidden '(a c f))
       (is (null (differing-slots (hidden-placement (plan-placement plan hidden))
                                  (plan-placement shown hidden)))
@@ -2530,6 +2529,131 @@ maximised."
     (is-false (some #'container-entry-visible-p (plan-containers shown)))
     (is-true (plan-bars plan) "fixture: the rule plan publishes a bar")
     (is (null (plan-bars shown)))))
+
+;;; show-zoom: the tiles' zoom persists (SL-029 PHASE-14). While the active
+;;; occurrence is a float showing no zoom or a maximised one, the tiles' subject
+;;; shows its maximised zoom, whatever its fullscreen says; the float's own
+;;; fullscreen is never shown then, and a fullscreen float is the only subject.
+
+(test a-maximised-tile-stays-maximised-under-a-focused-float
+  ;; the padded style makes a rect laid out anywhere but the padded area and the
+  ;; leaf step differ, and b, the other tile, keeps a's rule placement from
+  ;; being a maximised one: the lone tile's placement is that
+  ;; (a-maximized-window-fills-the-rect-of-a-sole-tiled-window)
+  (let ((style (padded-style)))
+    (multiple-value-bind (plan shown)
+        (rule-and-shown-plans :form '(share-h () a b) :style style
+                              :marks '((a :maximized :on)) :history '(f a)
+                              :floating (floats-in-box 'f))
+      (let ((alone (evaluated-plan '(share-h () a) :area *wide-area*
+                                   :style style)))
+        (is (eq :maximized (plan-zoom-of shown 'a)))
+        (is (equal (placement-form (plan-placement alone 'a))
+                   (placement-form (plan-placement shown 'a)))
+            "a has the maximised placement"))
+      (is (null (differing-slots (plan-placement plan 'f)
+                                 (plan-placement shown 'f)))
+          "f keeps the placement the rule plan gave it")
+      (is-true (placement-visible-p (plan-placement shown 'f)))
+      (is (null (plan-zoom-of shown 'f))))))
+
+(test a-focused-tile-beneath-a-maximised-float-shows-no-float-zoom
+  (multiple-value-bind (plan shown)
+      (rule-and-shown-plans :form '(share-h () a) :marks '() :history '(a f)
+                            :floating (floats-in-box '(f :maximized :on)))
+    (is (null (plan-zoom-of shown 'f)))
+    (is (null (differing-slots (plan-placement plan 'f)
+                               (plan-placement shown 'f)))
+        "f keeps the placement the rule plan gave it")
+    (is-true (placement-visible-p (plan-placement shown 'f)))))
+
+(test a-fullscreen-tile-beneath-a-focused-float-fullscreen-falls-back-to-its-maximised-mark
+  (let ((style (padded-style)))
+    (multiple-value-bind (plan shown)
+        (rule-and-shown-plans :form '(share-h () a b) :style style
+                              :marks '((a :fullscreen :on :maximized :on))
+                              :history '(f a) :floating (floats-in-box 'f))
+      (let ((alone (evaluated-plan '(share-h () a) :area *wide-area*
+                                   :style style)))
+        (is (eq :maximized (plan-zoom-of shown 'a)))
+        (is (equal (placement-form (plan-placement alone 'a))
+                   (placement-form (plan-placement shown 'a)))
+            "maximised, not fullscreen"))
+      (is (null (differing-slots (plan-placement plan 'f)
+                                 (plan-placement shown 'f)))
+          "f keeps the placement the rule plan gave it")
+      (is-true (placement-visible-p (plan-placement shown 'f)))
+      (is (null (plan-zoom-of shown 'f))))))
+
+(test a-fullscreen-tile-beneath-a-focused-float-fullscreen-falls-back-to-a-requested-maximised
+  (let* ((style (padded-style))
+         (plan (marked-plan '(share-h () a b) '((a :fullscreen :on))
+                            :history '(f a) :area *wide-area* :style style
+                            :floating (floats-in-box 'f)))
+         (shown (show-in-output plan (requesting '(a . :maximized))))
+         (alone (evaluated-plan '(share-h () a) :area *wide-area* :style style)))
+    (is (eq :maximized (plan-zoom-of shown 'a)))
+    (is (equal (placement-form (plan-placement alone 'a))
+               (placement-form (plan-placement shown 'a)))
+        "maximised, not fullscreen")
+    (is-true (placement-visible-p (plan-placement shown 'f)))))
+
+(test a-fullscreen-tile-beneath-a-focused-float-fullscreen-falls-back-to-no-zoom-when-it-has-none
+  (multiple-value-bind (plan shown)
+      (rule-and-shown-plans :form '(share-h () a) :marks '((a :fullscreen :on))
+                            :history '(f a) :floating (floats-in-box 'f))
+    (is (null (plan-zoom-of shown 'a)))
+    (is (null (differing-slots (plan-placement plan 'a)
+                               (plan-placement shown 'a)))
+        "a keeps its ordinary rule placement")
+    (is-true (placement-visible-p (plan-placement shown 'f)))))
+
+(test a-fullscreen-tile-with-the-focus-still-shows-fullscreen
+  (multiple-value-bind (plan shown)
+      (rule-and-shown-plans :form '(share-h () a) :marks '((a :fullscreen :on))
+                            :history '(a f) :floating (floats-in-box 'f))
+    (is (eq :fullscreen (plan-zoom-of shown 'a)))
+    (is (equal (rect-form *output-rect*)
+               (rect-form (placement-rect (plan-placement shown 'a)))))
+    (is (null (differing-slots (hidden-placement (plan-placement plan 'f))
+                               (plan-placement shown 'f)))
+        "the fullscreen tile hides the float")))
+
+(test a-cell-that-remembers-no-window-shows-its-active-leafs-zoom-fullscreen-included
+  (multiple-value-bind (plan shown)
+      (rule-and-shown-plans :form '(share-h () a) :marks '((a :fullscreen :on))
+                            :history '() :floating (floats-in-box 'f))
+    (is (null (plan-history plan)) "fixture: the cell remembers no window")
+    (is (eq :fullscreen (plan-zoom-of shown 'a)))
+    (is (equal (rect-form *output-rect*)
+               (rect-form (placement-rect (plan-placement shown 'a)))))
+    (is-false (placement-visible-p (plan-placement shown 'f))
+              "fullscreen hides the float")))
+
+(test a-maximised-float-above-a-maximised-tile-shows-both-zooms
+  (let ((shown (nth-value 1
+                  (rule-and-shown-plans :form '(share-h () a)
+                                        :marks '((a :maximized :on))
+                                        :history '(f a)
+                                        :floating (floats-in-box
+                                                   '(f :maximized :on))))))
+    (is (= 2 (length (plan-zooms shown))))
+    (is (eq :maximized (plan-zoom-of shown 'a)))
+    (is (eq :maximized (plan-zoom-of shown 'f)))))
+
+(test a-fullscreen-float-in-focus-shows-only-its-own-zoom-over-a-maximised-tile
+  ;; only a float showing no zoom or a maximised one lets the tiles' zoom
+  ;; persist: a fullscreen float is the only subject, and hides the tile.
+  (multiple-value-bind (plan shown)
+      (rule-and-shown-plans :form '(share-h () a b)
+                            :marks '((a :maximized :on)) :history '(f a)
+                            :floating (floats-in-box '(f :fullscreen :on)))
+    (is (= 1 (length (plan-zooms shown))))
+    (is (eq :fullscreen (plan-zoom-of shown 'f)))
+    (is (null (plan-zoom-of shown 'a)))
+    (is (null (differing-slots (hidden-placement (plan-placement plan 'a))
+                               (plan-placement shown 'a)))
+        "the fullscreen float hides the maximised tile")))
 
 ;;; The shown plan under the pointer and the stale-plan check
 
@@ -2613,7 +2737,7 @@ active window, showing ZOOM."
          (style (padded-style))
          (plan (evaluate tree area (list 'b) style))
          (shown (show-in-output plan)))
-    (is (eq 'b (car (plan-zoom shown))) "fixture: the plan shows a zoom")
+    (is (eq :maximized (plan-zoom-of shown 'b)) "fixture: the plan shows a zoom")
     (is-true (plan-current-p shown tree '() (rect 0 0 1000 600) (list 'b) style nil))
     (is-false (plan-current-p shown tree '() area (list 'a) style nil))
     (is-false (plan-current-p shown tree '() (rect 0 0 999 600) (list 'b) style nil))))

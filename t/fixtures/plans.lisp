@@ -173,7 +173,7 @@ shows ZOOM, (window . zoom), when given."
               (mapcar (lambda (window) (list window *float-box*)) floating))
    :history history
    :style style
-   :zoom zoom))
+   :zooms (and zoom (list zoom))))
 
 (defun gap-point (plan window)
   "A point (x . y) on the right edge of WINDOW's tile in PLAN, at its middle

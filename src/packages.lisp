@@ -124,7 +124,7 @@ caller-owned memory, shared memory, and statx."))
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window
-   #:same-tiles-p #:hit-tile #:plan-zoom #:plan-zoom-of #:show-zoom #:zoom-operations
+   #:same-tiles-p #:hit-tile #:plan-zooms #:plan-zoom-of #:show-zoom #:zoom-operations
    #:active-occurrence
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-content
