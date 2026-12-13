@@ -76,7 +76,7 @@ caller-owned memory, shared memory, and statx."))
    #:child #:child-item #:child-weight #:child-marks #:tree-child
    #:zoom #:zoom-mark #:marks #:with-mark #:tree-set-marks #:toggled-marks
    #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
-   #:find-container #:stamp-ids
+   #:find-container #:same-item-p #:item-in-tree #:stamp-ids
    #:policy-position #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items

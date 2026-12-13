@@ -1214,6 +1214,121 @@ result literal, or :UNCHANGED for the very tree it was given."
     (is-tree '(outer () ((share-v () a b) 2) (left () p q)) result)
     (is (eq (nested-item tree 2) (nested-item result 1)))))
 
+;;; tree-rename and tree-group's group (design § Naming the fresh container):
+;;; the function that makes a container names it
+
+(defun uninterned-token-ids (tree)
+  "The uninterned symbols among TREE's container ids: the token TREE-GROUP names
+its new container with, when one is left in the tree."
+  (let ((tokens '()))
+    (labels ((walk (form)
+               (when (consp form)
+                 (let ((id (first form)))
+                   (when (and (symbolp id) (null (symbol-package id)))
+                     (push id tokens)))
+                 (mapc #'walk (rest form)))))
+      (walk (id-form tree)))
+    tokens))
+
+(defun in-tree-p (tree item)
+  "True when ITEM is an object of TREE."
+  (eq tree (car (last (lineage tree item)))))
+
+(test tree-rename-gives-a-container-a-new-id
+  (let ((tree (stamped '(share-h () a (share-v (:ratio 2/3) b c)))))
+    (multiple-value-bind (result container) (orrery.model::tree-rename tree 2 "x")
+      (is (not (eq tree result)))
+      (is (equal "x" (container-id container)))
+      (is (eq container (find-container result "x")))
+      (is (null (find-container result 2)) "the old id survived the rename")
+      ;; CONTAINER is the object as it stands in the returned tree
+      (is (in-tree-p result container))
+      (is (eq container (item-in-tree result container)))
+      ;; nothing else of it changed
+      (is-tree '(share-v (:ratio 2/3) b c) container)
+      (is-ids '(1 a ("x" b c)) result))))
+
+(test tree-rename-of-an-unknown-id-answers-the-tree-and-nil
+  (let ((tree (stamped '(share-h () a (share-v () b c)))))
+    (dolist (id (list 99 "absent"))
+      (multiple-value-bind (result container)
+          (orrery.model::tree-rename tree id "x")
+        (is (eq tree result) "renaming id ~S changed the tree" id)
+        (is (null container) "renaming id ~S answered a container" id)))))
+
+(test tree-group-answers-the-group-it-made
+  (let ((tree (tree-of '(share-h () a b c))))
+    (multiple-value-bind (result group) (tree-group tree 'b '(a b) 'share-v)
+      (is-tree '(share-h () ((share-v () a b) 2) c) result)
+      (is (container-p group))
+      (is (null (container-id group)) "a group with no id asked for took one")
+      ;; GROUP is the object of the returned tree, holding the members
+      (is (in-tree-p result group))
+      (is (eq group (tree-container-of result 'a)))
+      (is (equal '(a b) (mapcar #'child-item (container-children group)))))))
+
+(test tree-group-carries-the-id-it-is-given
+  (let ((tree (stamped '(share-h () a b c))))
+    (multiple-value-bind (result group)
+        (tree-group tree 'b '(a b) 'share-v :id "g")
+      (is (equal "g" (container-id group)))
+      (is (eq group (find-container result "g")))
+      (is (in-tree-p result group))
+      (is-tree '(share-v () a b) group)
+      (is-ids '(1 ("g" a b) c) result))))
+
+(test tree-group-names-its-group-when-normalisation-collapses-its-parent
+  ;; the group's parent, the transparent share-v, is left with the group alone
+  ;; and collapses into it: the group takes its place.
+  (let ((tree (stamped '(share-h () a (share-v () b c) d))))
+    (multiple-value-bind (result group)
+        (tree-group tree 'b '(b c) 'overlay :id "g")
+      (is-tree '(share-h () a (overlay () b c) d) result)
+      (is (container-p group))
+      (is (equal "g" (container-id group)))
+      (is (eq group (find-container result "g")))
+      (is (in-tree-p result group))
+      (is (equal '(b c) (mapcar #'child-item (container-children group)))))))
+
+(test tree-group-answers-no-group-when-the-tree-is-unchanged
+  (with-rules ((tr :transparent-p t))
+    ;; already grouped: a transparent container over exactly its children
+    (let ((tree (tree-of `(share-h () a (,tr () b c)))))
+      (multiple-value-bind (result group) (tree-group tree 'b '(b c) tr)
+        (is (eq tree result))
+        (is (null group)))))
+  ;; the anchor is absent
+  (let ((tree (tree-of '(share-h () a b))))
+    (multiple-value-bind (result group)
+        (tree-group tree 'absent '(absent a) 'share-v :id "g")
+      (is (eq tree result))
+      (is (null group)))))
+
+(test tree-group-answers-no-group-when-normalisation-dissolves-it
+  ;; a transparent rule left with one member: normalisation prunes the empty
+  ;; member, then collapses the group into the survivor, so no group survives
+  (with-rules ((tr :transparent-p t))
+    (let* ((tree (tree-of `(share-h () (,tr ()) a b)))
+           (empty (child-item (first (container-children tree)))))
+      (multiple-value-bind (result group)
+          (tree-group tree 'a (list 'a empty) tr :id "g")
+        (is (not (eq tree result)) "grouping changed nothing")
+        (is-tree '(share-h () (a 2) b) result)
+        (is (null group) "a dissolved group was answered")))))
+
+(test tree-group-leaves-no-token-id-in-the-tree
+  (flet ((check (result)
+           (is (null (uninterned-token-ids result))
+               "a token id survived in ~S" (tree-form result))))
+    (check (tree-group (tree-of '(share-h () a b c)) 'b '(a b) 'share-v))
+    (check (tree-group (tree-of '(share-h () a b c)) 'b '(a b) 'share-v :id "g"))
+    (check (tree-group (stamped '(share-h () a b c) (counting-minter))
+                       'b '(a b) 'share-v))
+    (with-rules ((tr :transparent-p t))
+      (let* ((tree (tree-of `(share-h () (,tr ()) a b)))
+             (empty (child-item (first (container-children tree)))))
+        (check (tree-group tree 'a (list 'a empty) tr :id "g"))))))
+
 ;;; tree-unwrap: a container's children take its place (IMP-121)
 
 (test tree-unwrap-splices-weighted-children-in-order-among-their-new-siblings
@@ -1434,6 +1549,107 @@ under :first-in-focused with FOCUSED focused."
 
 (test find-container-gives-nil-for-an-unknown-id
   (is (null (find-container (stamped '(share-h () a (share-v () b))) 99))))
+
+;;; identity across versions: same-item-p, item-in-tree (design § The two new
+;;; functions): asking "the same item?" of two items of different versions
+
+(test same-item-p-follows-the-design-table
+  (flet ((check (expected a b)
+           (is (eql expected (and (same-item-p a b) t)) "~S vs ~S" a b)))
+    (let ((here (container 'share-h :id (copy-seq "g")))
+          (there (container 'share-v :id (copy-seq "g")))
+          (plain (container 'share-h))
+          (other (container 'share-v)))
+      ;; the same object is the same item, an unstamped container included
+      (check t here here)
+      (check t plain plain)
+      ;; containers with the same id are the same item, compared with EQUAL
+      (check t here there)
+      (is (not (eq (container-id here) (container-id there))))
+      (check t (container 'share-h :id 7) (container 'share-v :id 7))
+      ;; a container with a nil id is never another container
+      (check nil here plain)
+      (check nil plain other)
+      ;; the same window is itself, two windows never match
+      (check t 'a 'a)
+      (check nil 'a 'b)
+      ;; and a window is never a container
+      (check nil 'a plain)
+      (check nil plain 'a))))
+
+(test same-item-p-follows-the-ids-across-a-rebuild
+  ;; unstamped: the rebuilt container is another object with a nil id, so it is
+  ;; not the same item (DEC-084)
+  (let* ((unstamped (tree-of '(share-h () a (share-v () b c))))
+         (column (second (lineage unstamped 'b)))
+         (rebuilt (orrery.model::replace-children
+                   column (list (child 'b 2) (child 'c)))))
+    (is (not (eq column rebuilt)) "the rebuild shared the container")
+    (is (not (same-item-p column rebuilt))
+        "two unstamped containers are not the same item"))
+  ;; stamped: the rebuilt container carries the id, so it is
+  (let* ((mint (counting-minter))
+         (tree (stamped '(share-h () a (share-v () b c)) mint))
+         (column (find-container tree 2))
+         (rebuilt (orrery.model::replace-children
+                   column (list (child 'b 2) (child 'c))))
+         (edited (orrery.model::replant (lineage tree column) rebuilt)))
+    (is (not (eq column rebuilt)) "the rebuild shared the container")
+    (is (same-item-p column rebuilt))
+    (is (not (eq column (find-container edited 2))))
+    (is (same-item-p column (find-container edited 2)))))
+
+(test item-in-tree-finds-the-exact-object-in-an-unstamped-tree
+  (let* ((tree (tree-of '(share-h () a (share-v () b c))))
+         (column (second (lineage tree 'b))))
+    (is (eq 'a (item-in-tree tree 'a)))
+    (is (eq column (item-in-tree tree column)))
+    (is (null (item-in-tree tree 'absent)))
+    ;; a container built again to the same shape is not the tree's object, and
+    ;; with no id it cannot be found
+    (is (null (item-in-tree
+               tree (container 'share-v :children (list (child 'b)
+                                                       (child 'c))))))))
+
+(test item-in-tree-finds-a-stamped-rebuilt-container-by-its-id
+  ;; three children, so removing one leaves the container standing rather than
+  ;; collapsing it
+  (let* ((mint (counting-minter))
+         (before (stamped '(share-h () a (share-v () b c d)) mint))
+         (column (find-container before 2))
+         (after (stamp-ids (tree-remove-windows before '(d)) mint))
+         (rebuilt (find-container after 2)))
+    (is (container-p rebuilt) "the edit dissolved the container it rebuilt")
+    (is (not (eq column rebuilt)) "the edit shared the container it rebuilt")
+    (is (eq column (item-in-tree before column)))
+    ;; the column of the old version is found in the new one by its id
+    (is (eq rebuilt (item-in-tree after column)))
+    (is (null (item-in-tree after 'd)))))
+
+(test item-in-tree-misses-an-unstamped-rebuilt-container
+  (let* ((tree (tree-of '(share-h () a (share-v () b c d))))
+         (column (second (lineage tree 'b)))
+         (after (tree-remove-windows tree '(d)))
+         (rebuilt (second (lineage after 'b))))
+    (is (container-p rebuilt) "the edit dissolved the container it rebuilt")
+    (is (eq 'share-v (container-rule rebuilt)))
+    (is (not (eq column rebuilt)))
+    (is (eq column (item-in-tree tree column)))
+    (is (null (item-in-tree after column))
+        "an unstamped container was found across a rebuild")))
+
+(test item-in-tree-misses-in-a-tree-stamped-by-the-same-minter
+  ;; one minter for both trees, as a cell has, so the ids do not collide: two
+  ;; fresh minters would both start at 1 (t/fixtures/ids.lisp)
+  (let* ((mint (counting-minter))
+         (left (stamped '(share-h () a (share-v () b c)) mint))
+         (right (stamped '(share-h () a (share-v () b c)) mint))
+         (column (find-container left 2)))
+    (is-ids '(1 a (2 b c)) left)
+    (is-ids '(3 a (4 b c)) right)
+    (is (null (item-in-tree right column))
+        "an item of one tree was answered for another")
+    (is (not (same-item-p column (find-container right 4))))))
 
 ;;; ids: identity across edits (design § Identity across edits)
 

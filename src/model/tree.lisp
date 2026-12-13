@@ -154,7 +154,7 @@ marks; CHILD itself when ITEM is unchanged."
 
 (defun with-item (children child item)
   "CHILDREN with their member CHILD holding ITEM, at CHILD's weight."
-  (substitute (reitem child item) child children))
+  (substitute (reitem child item) child children :test #'eq))
 
 (defun place-child (children new container-position)
   "CHILDREN with NEW, not a member, placed at CONTAINER-POSITION: :first or
@@ -163,7 +163,7 @@ marks; CHILD itself when ITEM is unchanged."
                    (ecase container-position
                      (:first 0) (:last (length children)))
                    (destructuring-bind (side sibling) container-position
-                     (+ (position sibling children)
+                     (+ (position sibling children :test #'eq)
                         (ecase side (:before 0) (:after 1)))))))
     (append (subseq children 0 index) (list new) (nthcdr index children))))
 
@@ -173,7 +173,7 @@ position PLACE-CHILD takes, or (:swap C) to exchange places with the member C.
 CHILD keeps its weight."
   (if (and (consp container-position) (eq (first container-position) :swap))
       (swap-members children child (second container-position))
-      (place-child (remove child children) child container-position)))
+      (place-child (remove child children :test #'eq) child container-position)))
 
 (defun swap-position (children child direction)
   "The position that exchanges CHILD, a member, with its DIRECTION neighbour
@@ -195,7 +195,8 @@ not windows, but the type does not exclude them."
   "WINDOW and the containers holding it, innermost first: (WINDOW parent …
 TREE). Nil when WINDOW is not in TREE, and for :root. Any tail is the lineage
 of the container it starts with. Each window must occur once in TREE
-\(REQ-025 criterion 4); with duplicates the first depth-first match wins."
+\(REQ-025 criterion 4); with duplicates the first depth-first match wins.
+WINDOW, any item, must be an object of TREE."
   (labels ((walk (item path)
              (cond ((eq item window) (cons item path))
                    ((container-p item)
@@ -221,7 +222,7 @@ to it. LINEAGE's first item is not the root."
       (replant (cons parent above)
                (replace-children parent
                                  (substitute (funcall fn child) child
-                                             children))))))
+                                             children :test #'eq))))))
 
 (defun climb-answer (lineage question &rest arguments)
   "The first answer up LINEAGE, (X G . above): each G's QUESTION handler is
@@ -284,6 +285,34 @@ window, or nil for a window not in TREE. A type error for nil."
         tree
         (some (lambda (child) (find-container (child-item child) id))
               (container-children tree)))))
+
+(defun same-item-p (a b)
+  "True when A and B are the same item across tree versions: the same object,
+or containers with the same id. Two different containers with nil ids are
+never the same."
+  (or (eq a b)
+      (and (container-p a)
+           (container-p b)
+           (container-id a)
+           (equal (container-id a) (container-id b)))))
+
+(defun item-in-tree (tree item)
+  "The item of TREE that is ITEM, an item of TREE or of another version of it:
+ITEM itself when TREE holds it; else, for a container with an id, TREE's
+container with that id; nil otherwise."
+  (cond ((lineage tree item) item)
+        ((and (container-p item) (container-id item))
+         (find-container tree (container-id item)))))
+
+(defun tree-rename (tree id new-id)
+  "TREE with the container whose id is ID given NEW-ID: (values tree container),
+CONTAINER as it stands in the returned tree; TREE and nil when no container
+has ID."
+  (let ((found (find-container tree id)))
+    (if found
+        (let ((renamed (rebuild-container found :id new-id)))
+          (values (replant (lineage tree found) renamed) renamed))
+        (values tree nil))))
 
 (defun tree-equal-p (left right)
   "True when LEFT and RIGHT are equal tree values: the same rule, EQUAL params,
@@ -403,7 +432,8 @@ is absent or FUNCTION returns the child."
                (lambda (container old)
                  (replace-children container
                                    (substitute (funcall function old) old
-                                               (container-children container))))))
+                                               (container-children container)
+                                               :test #'eq)))))
 
 (defun reorder-window (tree item container-position-fn)
   "TREE with the child holding ITEM moved within its container to the
@@ -466,28 +496,29 @@ nil when ITEM is the root or absent."
   "WINDOW's child in TREE, or nil when WINDOW is not in TREE."
   (find-child (sibling-children tree window) window))
 
-(defun group-children (children anchor-child member-children rule)
+(defun group-children (children anchor-child member-children rule &key id)
   "CHILDREN with their member ANCHOR-CHILD replaced by a child holding a
 container of RULE over MEMBER-CHILDREN, in order, and the other member children
 of CHILDREN removed. ANCHOR-CHILD is one of MEMBER-CHILDREN and one of
 CHILDREN. The group takes the summed weight of the siblings (the member
 children that were in CHILDREN). Inside, siblings keep their weights when
 there are two or more; every other member has weight 1. Members keep their
-marks; the group child has none. The group has no params."
+marks; the group child has none. The group has no params and takes ID as its
+id (nil by default)."
   (let* ((siblings (remove-if-not (lambda (member-child)
-                                    (member member-child children))
+                                    (member member-child children :test #'eq))
                                   member-children))
          (inside (mapcar (lambda (member-child)
                            (if (and (rest siblings)
-                                    (member member-child siblings))
+                                    (member member-child siblings :test #'eq))
                                member-child
                                (fresh-child member-child)))
                          member-children))
-         (group (child (container rule :children inside)
+         (group (child (container rule :id id :children inside)
                        (reduce #'+ siblings :key #'child-weight))))
     (loop for candidate in children
           if (eq candidate anchor-child) collect group
-          else unless (member candidate siblings) collect candidate)))
+          else unless (member candidate siblings :test #'eq) collect candidate)))
 
 (defun resolve-position (tree tree-position)
   "TREE-POSITION as TREE-INSERT places by it in TREE: (:before OTHER), (:after
@@ -574,13 +605,17 @@ container holding the group's anchor."
                 (every #'eq members
                        (mapcar #'child-item (container-children parent)))))))
 
-(defun tree-group (tree anchor members rule)
+(defun tree-group (tree anchor members rule &key id)
   "TREE with ANCHOR, a window or a container, replaced by a new container of
 RULE (no params) holding MEMBERS, items of the tree in order that include ANCHOR
 once; the other members move there from where they were, keeping their marks (see
 GROUP-CHILDREN for weights). A caller's mistake (MEMBERS without ANCHOR or with a
 repeat) is an error. Members not in TREE are ignored. TREE itself when ANCHOR is
-absent or the edit would change nothing (see ALREADY-GROUPED-P)."
+absent or the edit would change nothing (see ALREADY-GROUPED-P).
+
+Returns (values tree group): GROUP, the new container as it stands in the
+returned tree, its id ID (nil by default, for the cell to mint, DEC-087); nil
+when TREE is returned unchanged or normalisation dissolved the new container."
   (check-type anchor tree-window)
   (unless (and (= 1 (count anchor members :test #'eq))
                (= (length members)
@@ -592,32 +627,36 @@ absent or the edit would change nothing (see ALREADY-GROUPED-P)."
          (parent (second lineage)))
     (if (or (null lineage)
             (already-grouped-p members rule parent (null (cddr lineage))))
-        tree
-        (let* ((others (remove-if (lambda (window)
+        (values tree nil)
+        (let* ((token (make-symbol "GROUP"))
+               (others (remove-if (lambda (window)
                                     (find-child (container-children parent) window))
                                   members))
-               (removed (reduce #'remove-item others :initial-value tree)))
-          (normalise
-           (replant-with (rest (lineage removed anchor))
-                         (lambda (container)
-                           (let ((children (container-children container)))
-                             (replace-children
-                              container
-                              (group-children
-                               children (find-child children anchor)
-                               (mapcar (lambda (window)
-                                         (or (find-child children window)
-                                             (fresh-child
-                                              (tree-child tree window))))
-                                       members)
-                               rule))))))))))
+               (removed (reduce #'remove-item others :initial-value tree))
+               (normalised
+                 (normalise
+                  (replant-with (rest (lineage removed anchor))
+                                (lambda (container)
+                                  (let ((children (container-children container)))
+                                    (replace-children
+                                     container
+                                     (group-children
+                                      children (find-child children anchor)
+                                      (mapcar (lambda (window)
+                                                (or (find-child children window)
+                                                    (fresh-child
+                                                     (tree-child tree window))))
+                                              members)
+                                      rule :id token))))))))
+          (tree-rename normalised token id)))))
 
 (defun container-unwrapped (container child-container &optional
                             (children (container-children child-container)))
   "CONTAINER with CHILDREN, by default CHILD-CONTAINER's, in place of its child
 holding CHILD-CONTAINER."
   (let* ((siblings (container-children container))
-         (index (position child-container siblings :key #'child-item)))
+         (index (position child-container siblings :key #'child-item
+                                                  :test #'eq)))
     (replace-children container
                       (append (subseq siblings 0 index) children
                               (nthcdr (1+ index) siblings)))))
@@ -860,7 +899,7 @@ itself when WINDOW is absent or the marks are unchanged."
 (defun floating-input-entry (floating window)
   "WINDOW's entry, (child . box), in FLOATING, a floating input, or NIL when it
 does not float."
-  (assoc window floating :key #'child-item))
+  (assoc window floating :key #'child-item :test #'eq))
 
 (defun window-layer (floating window)
   "WINDOW's layer: :floating when FLOATING, a floating list, holds an entry for
