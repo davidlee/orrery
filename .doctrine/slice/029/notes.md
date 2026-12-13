@@ -119,6 +119,14 @@ window changes tiers, and chrome under fullscreen against a real river.
   commit test without `*wm*`), fixture refactor ($0.007), RV-135 repairs
   ($0.02). `read` oracle and `judgement` review (RV-135, 9 findings: one major,
   a commit test that could not fail) in parallel. Phase total about $0.25.
+- 2026-12-13 · PHASE-04 · Quotient: `research` recon and breakdown ($0.04);
+  `implement` red tests (hit the 60-request ceiling, continued; $0.13; bent
+  three test names to carry VT keywords, P2 expected a keyboard-less base tile
+  raised), green (ceiling, continued; $0.11; added a raise fallback to satisfy
+  P2: removed by the orchestrator), RV-137 repairs (ceiling, continued;
+  $0.11). `judgement` review RV-137 (7 findings; F-1 major: the suggested
+  selection cell hides a committed run's outline) and two `read` oracles (the
+  first hit the ceiling unanswered). Phase total about $0.6.
 
 ## Implementation run
 
@@ -210,6 +218,11 @@ One line per envelope decision: phase · what · why · tier
 - PHASE-13 · `effective-history (history candidate)` raises the candidate even when HISTORY lacks it; `effective-history-candidate-missing-from-history` replaced by a NIL-candidate test and an absent-candidate test · a window pinned while it is the candidate has no pinned occurrence yet (EX-1) · decided
 - PHASE-13 · `active-cell` answers the candidate's cell during a switch, so `take-focus` in another cell ends the switch (new test, RV-135 F-5) · design § The switcher: "`active-cell` answers that cell" · decided
 - PHASE-13 · RV-135 F-2 tolerated (T6 builds a stale state directly); F-3 → PHASE-11 forward note · see RV-135 responses · decided
+
+- PHASE-04 · the selection outline's cell is the PRESENTED cell (its tiles tier, read with that cell's own `seat-focus`), not the keyboard-focus cell the seat suggested · RV-137 F-1: a committed run outlives a focus move to a pin (`take-focus` ends the gesture, not the selection; PHASE-07 EX-2), and the pinned cell draws no tiles, so the suggestion would hide a live run's outline. Does not read the selection's stored tree (IMP-058) · decided (reported to the user)
+- PHASE-04 · `raise-operations (tiers chrome window cell)`: CHROME is each tier's desired items, parallel to TIERS, so a tier's stack raises only its own chrome; only the tier `tier-focus` names gets the focused raise. pi's fallback raising a keyboard-less cell's most recent tile was removed and P2 corrected · design: "a tier is given the focus only when it holds the focused window" · decided
+- PHASE-04 · RV-137 F-2 (outlines from below a fullscreen tier are raised above it; inherited from the one-cell rule) → reconcile note, with IMP-128 · deferred
+- PHASE-04 · RV-137 F-4 tolerated: `raise-follows-the-desired-chrome-order` (t/chrome-applier.lisp) now builds a plan holding B, hidden; a planless focus is no longer expressible since `tier-focus` needs membership · decided
 
 ## Phase notes
 
@@ -547,3 +560,36 @@ but for the WM passed through.
   fails T2, T4; `active-cell` ignoring the candidate fails T2, T3 and the
   F-5 take-focus test.
 - RV-135 done: F-1, F-4..F-9 fixed; F-2 tolerated; F-3 follow-up (PHASE-11).
+
+### PHASE-04 (source `18931a74`)
+
+Chrome and stacking by tier (DEC-260). `raise-operations (tiers chrome window
+cell)` appends each tier's `stack-operations (plan desired focused)` (today's
+order within a tier: focused tile, frames, unfocused tiled rings, containers,
+bars, focused tiled ring, floats with their rings) bottom to top, then
+`outline-operations` once; both read `raises-of-kinds`. `tier-focus (tier window
+cell)` (display.lisp) is the one focus rule for chrome and raise.
+`plan-fullscreen-p` (plan.lisp) is the one fullscreen predicate, for PHASE-06
+too. `tier-chrome (wm tiers window cell)` (wm.lisp): `desired-chrome` per tier
+plan; focus by `tier-focus` of the primary seat's `keyboard-focus` (RV-133 F-7);
+selection to the presented cell's tiles tier; swap drag to its cell's tiles
+tier; nothing above the first fullscreen tier. `wm-desired-chrome` joins it;
+`render` reads tiers and the keyboard pair once. Shadows follow from per-tier
+plans (EX-4). Test helpers shared by t/chrome.lisp and t/tiers.lisp moved to
+t/fixtures/chrome.lisp; `one-cell-display`/`one-cell-raise` in
+t/fixtures/plans.lisp, tied to `tier-chrome` by a test.
+
+- Selection cell: the presented cell, not the suggested keyboard-focus cell
+  (see Autonomy log). design.md:363 gets that wording at reconcile.
+- Gate 13931/13931, lint 0; integration 1104/1104 (fresh `nix develop`, after
+  the repairs; also green before them).
+- VA-1: t/chrome.lisp's old raise tests changed only in their helpers
+  (`raised`, `final-colour-at`), plus helpers moved to fixtures; t/plan.lisp
+  call sites only; t/chrome-applier.lisp one fixture (RV-137 F-4).
+- Negative controls, each restored byte-identical (sha1 checked):
+  `plan-fullscreen-p` answering NIL fails the fullscreen pin-chrome test and
+  P4; `tier-focus` giving every tier the window fails the shared-tab-bar test
+  (RV-134 F-11) and P6; the keyboard-cell selection rule fails the
+  run-outlives-pin-focus test.
+- RV-137 done: F-1, F-3, F-5..F-7 fixed; F-2 deferred (reconcile, IMP-128);
+  F-4 tolerated.
