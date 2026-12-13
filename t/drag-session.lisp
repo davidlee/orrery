@@ -937,3 +937,377 @@ third, the tile being (250 150 500 300)."
       (drop-sent wm seat *over-b*)
       (is (equal '(share-h () b a) (proxy-form wm))
           "fixture: beyond the float the same drop swaps"))))
+
+;;; The pointer across tiers (SL-029 PHASE-06, design § The consumers). DRAG-START-SITE
+;;; walks the composed tiers of WM's display top down — the base cell's, then the
+;;; pinned context's — and takes the cell and plan of the tier it hits, so a press
+;;; on a pin moves the pin and a press beside it reaches the tile beneath. The
+;;; displays are PINNED-GRAB-WM's: MAKE-PINNED-WM's base and pinned cells, stored
+;;; by one MANAGE and drawn by one RENDER.
+
+(test a-press-on-a-pin-gives-it-the-keyboard-and-a-press-on-a-base-tile-takes-it-back
+  ;; EX-6, EN-2: the keyboard is the PINNED CONTEXT's to give, and a pin keeps the
+  ;; history of its own cell when the keyboard leaves it.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm :pinned-focus '(p)))
+           (seat (first (wm-seats wm)))
+           (base (presented-cell wm))
+           (pinned (pinned-cell wm))
+           (pin (pinned-window-in wm 'p)))
+      (is (equal (list (window-in wm 'a) base)
+                 (multiple-value-list (keyboard-focus seat wm)))
+          "fixture: the base's a holds the keyboard")
+      (press-and-release-sent wm seat *grab-point*)
+      (is (equal (list pin pinned)
+                 (multiple-value-list (keyboard-focus seat wm)))
+          "a press on the pin left the keyboard in the base")
+      (press-and-release-sent wm seat '(100 . 300))
+      (is (equal (list (window-in wm 'a) base)
+                 (multiple-value-list (keyboard-focus seat wm)))
+          "a press on the base tile did not take the keyboard back")
+      (is (equal '(p) (run-command wm #'seat-history-names seat pinned))
+          "the pin's history in its own cell was lost"))))
+
+(test a-press-on-a-pin-focuses-it-when-the-base-cells-evaluation-fails
+  ;; EX-6: a cell whose evaluation fails draws nothing for that pass, and the
+  ;; keyboard stays where it is; a press on a pin above it still focuses the pin.
+  (with-drag-session
+    (with-rules ((boom))
+      (let* ((wm (pinned-grab-wm :pinned-focus '(p)))
+             (seat (first (wm-seats wm)))
+             (pinned (pinned-cell wm))
+             (pin (pinned-window-in wm 'p)))
+        (edit-tree (presented-cell wm)
+                   (lambda (tree) (tree-set-rule tree :root boom)))
+        (with-rule-functions
+            ((boom (lambda (&rest arguments)
+                     (declare (ignore arguments))
+                     (error "orrery-test-base-cell-boom"))))
+          (is-true (calls-named :warning (manage-after-posting wm))
+                   "fixture: the base cell's evaluation did not fail")
+          (press-and-release-sent wm seat *grab-point*)
+          (is (equal (list pin pinned)
+                     (multiple-value-list (keyboard-focus seat wm)))
+              "a press on the pin focused nothing while the base failed"))))))
+
+(test a-drag-begun-on-a-pin-moves-it-and-one-begun-beside-it-reaches-the-base-tile
+  ;; EX-1, EX-6: the site is the tier hit, top down, with that tier's cell and plan.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm))
+           (seat (first (wm-seats wm)))
+           (base (presented-cell wm))
+           (pinned (pinned-cell wm))
+           (pin (pinned-window-in wm 'p)))
+      (is (equal '(250 150 500 300) (window-form (cell-plan pinned) pin))
+          "fixture: the pin is drawn mid-cell, over the divider of a and b")
+      (let ((drag (grabbed wm seat #'drag-under-pointer)))
+        (is (drag-p drag) "a press on the pin started nothing")
+        (when (drag-p drag)
+          (is (eq :move (drag-kind drag)) "the pin's press is not a move")
+          (is (eq pin (drag-window drag)))
+          (is (eq pinned (drag-cell drag))
+              "the drag's cell is not the pinned cell's")))
+      (let ((sent (moved-sent wm seat '(550 . 350))))
+        (is (equal '(350 200 500 300) (window-form (cell-plan pinned) pin))
+            "the pin did not follow the pointer")
+        (is (null (calls-named :op-end sent)) "the move ended on its first step"))
+      (manage-after-posting wm (lambda () (drag-finish seat)))
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (let ((drag (grabbed wm seat #'drag-under-pointer)))
+        (is (drag-p drag) "a press beside the pin started nothing")
+        (when (drag-p drag)
+          (is (eq base (drag-cell drag)) "the drag's cell is not the base's")
+          (is (eq (window-in wm 'a) (drag-window drag))
+              "the drag is not on the base tile beneath")
+          (is (eq :swap (drag-kind drag))))))))
+
+(test a-drag-starts-ordinarily-when-the-pinned-cell-is-empty
+  ;; RV-131 F-9/F-19: an empty pinned cell is replanned by ARRANGE, so its stored
+  ;; plan is current and holds nothing: an ordinary base drag still starts.
+  (with-drag-session
+    (let* ((wm (grab-ready-wm))          ; MAKE-TEST-WM: nothing pinned
+           (seat (first (wm-seats wm))))
+      (is (null (cell-windows (pinned-cell wm))) "fixture: something is pinned")
+      (is-true (plan-current-p (cell-plan (pinned-cell wm))
+                               (cell-tree (pinned-cell wm))
+                               (floating-input (pinned-cell wm))
+                               (wm-area wm) '() *style*
+                               (cell-camera (pinned-cell wm)))
+               "fixture: the empty pinned cell's stored plan is not current")
+      (let ((drag (grabbed wm seat)))
+        (is (drag-p drag) "an ordinary base drag did not start")
+        (when (drag-p drag)
+          (is (eq (presented-cell wm) (drag-cell drag)))
+          (is (eq :resize (drag-kind drag)))
+          (is (eq (window-in wm 'a) (drag-window drag))))))))
+
+(test a-drag-starts-only-when-every-tier-it-looks-through-is-as-render-drew-it
+  ;; EX-1 (VT-2): drag-start-site answers NIL unless WM-RENDERED-CELLS equals
+  ;; SHOWN-CELLS, and unless the stored plan of every tier it looks through, from
+  ;; the top down to the one it hits, is current. A pinned-context tier is looked
+  ;; through even when the press falls past it to the base.
+  (flet ((stale-pin (wm pin)
+           ;; The pin's box in the pinned cell moves with no ARRANGE after it.
+           (setf (floating-box (pinned-cell wm) pin) (rect 0 0 1/5 1/5))
+           wm))
+    (with-drag-session
+      ;; A display RENDER did not draw, though it holds the pressed cell.
+      (let* ((wm (pinned-grab-wm))
+             (seat (first (wm-seats wm))))
+        (setf (wm-rendered-cells wm) (reverse (shown-cells wm)))
+        (is (null (calls-named :op-start-pointer (grab-sent wm seat)))
+            "a press started on a display render did not draw")
+        (is (null (seat-drag seat))))
+      ;; The pinned plan is stale, with the press over the pin.
+      (let* ((wm (pinned-grab-wm))
+             (seat (first (wm-seats wm))))
+        (stale-pin wm (pinned-window-in wm 'p))
+        (is (null (calls-named :op-start-pointer (grab-sent wm seat)))
+            "a press over a stale pin started a drag")
+        (is (null (seat-drag seat))))
+      ;; The pinned plan is stale, with the press falling through to the base.
+      (let* ((wm (pinned-grab-wm))
+             (seat (first (wm-seats wm))))
+        (stale-pin wm (pinned-window-in wm 'p))
+        (setf (seat-pointer-position seat) '(100 . 300))
+        (is (null (calls-named :op-start-pointer (grab-sent wm seat)))
+            "a press started while a tier it looked through was stale")
+        (is (null (seat-drag seat)))
+        (is (drag-p (grabbed wm seat)) "the next sequence does not start")))))
+
+;;; A swap drag over a display (SL-029 PHASE-06): a covered tile's place is no
+;;; target, whether a pin or a float covers it, and the outline and the drop read
+;;; the one answer. In PINNED-GRAB-WM's 1000 by 600 base, three tiles are 333
+;;; wide and the pin is drawn at (250 150 500 300).
+
+(defun swap-outline-roles (wm)
+  "The role, :grabbed or :target, of each swap outline WM's desired chrome
+holds, in order."
+  (swap-roles (run-command wm #'orrery.wm::wm-desired-chrome wm)))
+
+(test a-swap-between-base-tiles-survives-an-arrange-that-draws-a-tile-a-pin-holds
+  ;; EX-4, RV-134 F-5: a swap drag of two ordinary tiles is live while a third,
+  ;; covered tile changes what its plan's tiles are, and it lands.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm :form '(share-h () a b c)
+                               :pinned (floats-in-box 'c)))
+           (seat (first (wm-seats wm)))
+           (base (presented-cell wm)))
+      (is (eq (pinned-cell wm) (showing-cell (pinned-window-in wm 'c) wm))
+          "fixture: c is drawn in the pinned cell")
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no swap drag")
+      (is (null (calls-named :op-end (manage-after-posting wm)))
+          "ARRANGE over the covered tile ended the drag")
+      (is (drag-p (seat-drag seat)) "the drag is no longer running")
+      (let ((sent (drop-sent wm seat '(450 . 50))))  ; over b, above the pin
+        (is (equal '(share-h () b a c) (proxy-form wm))
+            "the drop did not swap the two ordinary tiles")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent)))
+        (is (eq :ending (seat-drag seat))))
+      (is (eq base (presented-cell wm))))))
+
+(test a-swap-over-a-pin-a-float-or-a-covered-tiles-place-outlines-no-target
+  ;; EX-3, EX-6, T10: the outline and the drop share DRAG-TARGET, and neither
+  ;; names a window the user cannot see.
+  (with-drag-session
+    (dolist (row (list (list :note "a pin"
+                             :form '(share-h () a b)
+                             :pinned (floats-in-box 'p)
+                             :start '(100 . 300) :drop '(600 . 300))
+                       (list :note "a base float"
+                             :form '(share-h () a b)
+                             :pinned nil
+                             :floating (floats-in-box 'f)
+                             :start '(100 . 300) :drop '(600 . 300))
+                       (list :note "a covered tile's place"
+                             :form '(share-h () a b c)
+                             :pinned (floats-in-box 'c)
+                             :start '(100 . 300) :drop '(900 . 300))))
+      (destructuring-bind (&key note form pinned floating start drop) row
+        (let* ((wm (pinned-grab-wm :form form :pinned pinned :floating floating))
+               (seat (first (wm-seats wm)))
+               (before (proxy-form wm)))
+          (setf (seat-pointer-position seat) start)
+          (is (drag-p (grabbed wm seat #'drag-under-pointer)) "~A: no swap drag" note)
+          (manage-after-posting
+           wm (lambda ()
+                (multiple-value-call #'drag-step seat
+                  (total-motion-to (seat-drag seat) drop))))
+          (is (drag-p (seat-drag seat)) "~A: the drag ended on its step" note)
+          (is (not (member :target (swap-outline-roles wm)))
+              "~A: the outline named a target" note)
+          (is (= 4 (count :grabbed (swap-outline-roles wm)))
+              "~A: the grabbed window lost its outline" note)
+          (let ((sent (manage-after-posting wm (lambda () (drag-finish seat)))))
+            (is (equal before (proxy-form wm)) "~A: the drop swapped" note)
+            (is (equal '((:op-end :seat)) (calls-named :op-end sent))
+                "~A: the drop sent no op_end" note)
+            (is (null (swap-outline-roles wm))
+                "~A: an outline outlived the drag" note)))))))
+
+(test no-drag-starts-while-a-shown-cell-shows-a-fullscreen-window
+  ;; EX-2: no drag starts while any shown cell shows a fullscreen window, the
+  ;; base's press included. A-DRAWN-FLOAT-OVER-A-MAXIMISED-TILE-CANNOT-BE-DRAGGED
+  ;; guards the zoomed cell's own refusal.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm :pinned-focus '(p)))
+           (seat (first (wm-seats wm)))
+           (pin (pinned-window-in wm 'p)))
+      (mark-in-cell (pinned-cell wm) pin :fullscreen :on)
+      (manage-after-posting wm)
+      (is-true (plan-fullscreen-p (cell-plan (pinned-cell wm)))
+               "fixture: the pinned plan shows no fullscreen window")
+      (setf (seat-pointer-position seat) '(100 . 300))
+      (dolist (command (list #'drag-resize #'drag-under-pointer))
+        (is (null (calls-named :op-start-pointer (grab-sent wm seat command)))
+            "~S started while a shown cell showed a fullscreen window" command)
+        (is (null (seat-drag seat)))))))
+
+(test a-drag-begun-on-a-pin-above-a-maximised-base-window-moves-the-pin
+  ;; EX-2: the zoom is the hit cell's, so a base showing a zoom starts nothing,
+  ;; while the pin drawn above it is a site and moves.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm))
+           (seat (first (wm-seats wm)))
+           (base (presented-cell wm))
+           (pinned (pinned-cell wm))
+           (pin (pinned-window-in wm 'p)))
+      (mark-in-cell base (window-in wm 'a) :maximized :on)
+      (manage-after-posting wm)
+      (is-true (plan-zooms (cell-plan base)) "fixture: the base shows no zoom")
+      (setf (seat-pointer-position seat) '(50 . 300))
+      (is (null (calls-named :op-start-pointer (grab-sent wm seat #'drag-under-pointer)))
+          "a drag started in a cell showing a zoom")
+      (is (null (seat-drag seat)))
+      (setf (seat-pointer-position seat) *grab-point*)  ; over the pin
+      (let ((before (window-form (cell-plan pinned) pin))
+            (drag (grabbed wm seat #'drag-under-pointer)))
+        (is (drag-p drag) "a press on the pin above a maximised window started nothing")
+        (when (drag-p drag)
+          (is (eq :move (drag-kind drag)))
+          (is (eq pinned (drag-cell drag))))
+        (let ((sent (moved-sent wm seat '(550 . 350))))
+          (is (not (equal before (window-form (cell-plan pinned) pin)))
+              "the pin did not move")
+          (is (null (calls-named :op-end sent))))))))
+
+(test write-float-box-writes-a-pin-through-the-cell-it-is-given
+  ;; EX-4: a float box belongs to the window, not to the cell (src/wm/wm.lisp
+  ;; FLOATING-BOX), and the plan inputs' area and style are the WM's and the
+  ;; style variable's, so giving WRITE-FLOAT-BOX the pinned cell is observable in
+  ;; what it writes: the pin's box, and no tile of either cell.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm))
+           (base (presented-cell wm))
+           (pinned (pinned-cell wm))
+           (pin (pinned-window-in wm 'p))
+           (a-before (window-form (cell-plan base) (window-in wm 'a))))
+      (is (equal '(250 150 500 300) (window-form (cell-plan pinned) pin)))
+      (let ((*wm* wm))
+        (orrery.wm::write-float-box
+         wm pinned pin (floating-box pinned pin)
+         (lambda (box area style)
+           (declare (ignore box area style))
+           (rect 1/5 1/4 1/2 1/2))))
+      (manage-after-posting wm)
+      (is (equalp (rect 1/5 1/4 1/2 1/2) (floating-box pinned pin))
+          "the pinned cell's write did not reach the window's box")
+      (is (equal '(200 150 500 300) (window-form (cell-plan pinned) pin))
+          "the pinned plan did not follow the written box")
+      (is (equal a-before (window-form (cell-plan base) (window-in wm 'a)))
+          "the write moved a base tile"))))
+
+;;; A press on a strip across tiers (EX-5). A strip is drawn from a cell and
+;;; stands for a window of it, which a pin may cover. The press opens its subject
+;;; on the first window under it that the cell still owns, and on the window the
+;;; strip names when every one is covered. A cell outside the sequence draws the
+;;; floats layer alone and bars come from tiles, so no strip can be drawn from
+;;; the pinned cell: the acceptance of a press from that shown, non-presented
+;;; cell is read through the resolver with that cell's own windows.
+
+(defparameter *a-strip-subject* '(share-h () a (tabbed () d b c))
+  "A base cell with one window a and a tab group: the group is the subject of
+the strip the tests below press, and b, d and c are its windows in tree order.")
+
+(defun the-tab-group (cell)
+  "The tab group of CELL, whose tree is *A-STRIP-SUBJECT*: the subject a strip
+over its windows names."
+  (child-item (second (container-children (cell-tree cell)))))
+
+(test strip-focus-window-answers-the-window-a-strips-press-focuses
+  ;; EX-5, the one rule: the strip's window while the cell owns it; else the
+  ;; first window under the subject in tree order that the cell owns; else the
+  ;; window itself, the pin.
+  (let* ((base (tree-of *a-strip-subject*))
+         (subject (child-item (second (container-children base))))
+         (d (child-item (first (container-children subject))))
+         (b (child-item (second (container-children subject))))
+         (c (child-item (third (container-children subject)))))
+    (is (eq 'a (orrery.model::strip-focus-window 'a 'a '(a)))
+        "a window the cell owns is not what its strip focuses")
+    (is (eq d (orrery.model::strip-focus-window c subject (list d b)))
+        "the strip did not open on the first window under it in tree order")
+    (is (eq b (orrery.model::strip-focus-window c subject (list b)))
+        "the strip did not open on the only window under it the cell owns")
+    (is (eq c (orrery.model::strip-focus-window c subject '()))
+        "with every window covered the strip did not keep its own window")))
+
+(test a-press-on-a-strip-of-a-covered-window-opens-it-on-the-first-window-under-it-not-covered
+  ;; EX-5, EX-6: c's place is held by the pin, so the group opens on d, the first
+  ;; of its windows in tree order that the base still owns -- not on b, which the
+  ;; base's own history (c b d, less the covered c) would open it on.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm :form *a-strip-subject*
+                               :pinned (floats-in-box 'c)
+                               :focus '(d b c)))
+           (base (presented-cell wm))
+           (c (window-in wm 'c)))
+      (is (not (member c (orrery.wm::owned-windows wm base)))
+          "fixture: the base still owns c")
+      (is (eq 'b (first (run-command wm #'seat-history-names
+                                     (first (wm-seats wm)) base)))
+          "fixture: the base's own history would open the group on b")
+      (a-live-surface wm (list :bar :child 'c) :strip-role
+                      (a-strip-item c (the-tab-group base) base))
+      (is (equal '((:focus :seat d)) (pressed-strip wm :strip-role))
+          "the strip did not open on the first window under it not covered")
+      (is (eq 'd (focused-name wm))))))
+
+(test a-press-on-a-strip-whose-windows-are-all-covered-focuses-the-pin
+  ;; EX-5, EX-6: every window under the strip is covered, so the press keeps the
+  ;; window the strip names, and the keyboard goes to the pin's cell.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm :form *a-strip-subject*
+                               :pinned (floats-in-box 'd 'b 'c)
+                               :pinned-focus '(c b d)
+                               :focus '(d b c)))
+           (base (presented-cell wm))
+           (pinned (pinned-cell wm))
+           (c (window-in wm 'c)))
+      (is (notany (lambda (window) (member window (orrery.wm::owned-windows wm base)))
+                  (list c (window-in wm 'b) (window-in wm 'd)))
+          "fixture: the base still owns a window under the strip")
+      (a-live-surface wm (list :bar :child 'c) :strip-role
+                      (a-strip-item c (the-tab-group base) base))
+      (is (equal '((:focus :seat c)) (pressed-strip wm :strip-role))
+          "the strip did not focus the pin when every window under it was covered")
+      (is (equal (list c pinned)
+                 (multiple-value-list
+                  (keyboard-focus (first (wm-seats wm)) wm)))
+          "the keyboard did not reach the pin in the pinned cell"))))
+
+(test a-press-from-a-shown-cell-that-is-not-presented-resolves-by-that-cells-windows
+  ;; EX-5: PRESS-STRIP accepts an activation whose cell is any shown cell. No
+  ;; strip can exist in the pinned cell, so the guard is read through the
+  ;; resolver with that cell's own windows: its pin is in them, so its press
+  ;; keeps the pin.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm :pinned-focus '(p)))
+           (pinned (pinned-cell wm))
+           (pin (pinned-window-in wm 'p)))
+      (is (member pin (orrery.wm::owned-windows wm pinned))
+          "fixture: the pinned cell does not own its pin")
+      (is (eq pin (orrery.model::strip-focus-window
+                   pin pin (orrery.wm::owned-windows wm pinned)))
+          "the pinned cell's own windows do not answer its pin"))))

@@ -1126,6 +1126,16 @@ between it and its tile's edge is drawn by nothing, and hits nothing."
 (declaim (ftype (function (t) list) placed-bars)
          (ftype (function (t t) list) plan-item-frames))
 
+(defun plan-hit-rects (plan)
+  "The rects HIT-TILE hits PLAN's items in, in plan order: (window rect) for each
+visible window, rect being the window's shown frame (PLAN-ITEM-FRAMES) grown by
+the rings STYLE draws around it (HIT-RECT)."
+  (let ((style (plan-style plan)))
+    (loop for (window frame nil visible-p) in (plan-item-frames
+                                               plan (placed-bars plan))
+          when visible-p
+            collect (list window (hit-rect frame style)))))
+
 (defun hit-tile (plan point)
   "The window under POINT, (x . y), in PLAN, or nil: the visible float whose
 HIT-RECT holds POINT that is last in plan order, the topmost; else, of the
@@ -1138,13 +1148,10 @@ placement is clipped to it, and river's hit test follows the clip (QUE-011), so
 the part clipped away takes no press. Never on a shadow, which lies outside.
 Hidden entries never hit."
   (let ((focused (first (plan-history plan)))
-        (style (plan-style plan))
         (floats '())                   ; reversed: the first is the topmost
         (tiles '()))                   ; reversed: the first is the earliest
-    (loop for (window rect nil visible-p) in (plan-item-frames
-                                              plan (placed-bars plan))
-          for drawn = (hit-rect rect style)
-          when (and visible-p (rect-holds-point-p drawn point))
+    (loop for (window drawn) in (plan-hit-rects plan)
+          when (rect-holds-point-p drawn point)
             do (if (eq :floating (plan-layer plan window))
                    (push window floats)
                    (push window tiles)))

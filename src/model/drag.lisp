@@ -71,17 +71,29 @@ its window is in that tree."
                                  style camera)
                  (lineage tree (drag-window drag))))))))
 
-(defun drag-target (drag)
-  "The window HIT-TILE finds in DRAG's plan at DRAG's point, unless it is the
-grabbed window or a float: NIL for a gap, no window, the grabbed window, a
-float, a point outside the plan, or a drag that is no swap. A move targets nothing and a float is never a target. The one reading the
+(defun drag-target (drag &optional above)
+  "The window HIT-TILE finds at DRAG's point, unless it is the grabbed window or
+a float: NIL for a gap, no window, the grabbed window, a float, a point outside
+the plan, or a drag that is no swap. A move targets nothing and a float is never
+a target. ABOVE is a list of composed tiers over the drag's tiles tier: a point
+in a hit rect of one of their plans (PLAN-HIT-RECTS) is no target, and the plan
+is read less every window they hold (PLAN-WITHOUT), so a tile drawn nowhere is
+none either. With ABOVE NIL it answers as it does alone. The one reading the
 outlines and the drop share."
   (when (eq :swap (drag-kind drag))
-    (let* ((plan (drag-plan drag))
-           (target (hit-tile plan (drag-point drag))))
-      (unless (or (eq target (drag-window drag))
-                  (and target (eq :floating (plan-layer plan target))))
-        target))))
+    (let ((point (drag-point drag)))
+      (when (notany (lambda (tier)
+                      (some (lambda (rect)
+                              (rect-holds-point-p (second rect) point))
+                            (plan-hit-rects (tier-plan tier))))
+                    above)
+        (let* ((plan (plan-without (drag-plan drag)
+                                   (loop for tier in above
+                                         append (tier-windows tier))))
+               (target (hit-tile plan point)))
+          (unless (or (eq target (drag-window drag))
+                      (and target (eq :floating (plan-layer plan target))))
+            target))))))
 
 ;;; Choosing the edges at the grab
 

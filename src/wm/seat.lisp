@@ -219,17 +219,25 @@ the strip stale."
          (inside-p subject (cell-tree cell)))))
 
 (defun press-strip (wm seat role)
-  "Act on a press river reported on ROLE for SEAT: focus the window the strip
-names, by CLICK-FOCUS. An item taking no press, one whose cell is no longer the
-current one and one that no longer holds its window give no focus action."
+  "Act on a press river reported on ROLE for SEAT: focus, by CLICK-FOCUS, the
+window STRIP-FOCUS-WINDOW answers for the strip's window and subject among its
+cell's windows (OWNED-WINDOWS), so a strip over windows a higher tier covers
+opens the cell on the first of them not covered, and keeps its own window when
+every one is. An item taking no press, one whose cell is not one of SHOWN-CELLS
+and one that no longer holds its window give no focus action."
   (let* ((chrome-surface (named-chrome-surface wm role))
          (activation (and chrome-surface
-                          (chrome-item-activation (chrome-surface-item chrome-surface))))
-         (cell (presented-cell wm)))
-    (when (and activation
-               (eq cell (strip-activation-cell activation))
+                          (chrome-item-activation
+                           (chrome-surface-item chrome-surface))))
+         (cell (and activation (strip-activation-cell activation))))
+    (when (and cell
+               (member cell (shown-cells wm) :test #'eq)
                (strip-activation-holds-p activation cell))
-      (click-focus seat (strip-activation-window activation) wm))))
+      (click-focus seat
+                   (strip-focus-window (strip-activation-window activation)
+                                       (strip-activation-subject activation)
+                                       (owned-windows wm cell))
+                   wm))))
 
 (defun press-strips (wm)
   "Act on the shell surface interactions river reported since the last manage

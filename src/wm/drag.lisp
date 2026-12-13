@@ -9,28 +9,31 @@
 ;;; What the session reads
 
 (defun drag-live-in-p (wm drag)
-  "True when DRAG may still act in WM: its cell is the current one, the WM is
+  "True when DRAG may still act in WM: its cell is one of SHOWN-CELLS, the WM is
 unlocked, its window is open, and its kind's premise holds (DRAG-LIVE-P): a
 move needs its float still in the cell's floating input, while a resize and a
 swap need the cell to hold the tree the drag last wrote, the floating input its
 plan was shown with, and the plan inputs, the cell's camera among them, that
-its plan was evaluated with. A :swap drag also needs the cell's stored plan to
-give the tiles its plan gave: its outlines and its drop may act only on what
-the user saw."
-  (let ((cell (presented-cell wm)))
-    (multiple-value-bind (area history style camera) (plan-inputs wm)
-      (and (drag-live-p drag
-                        :cell cell
-                        :tree (cell-tree cell)
-                        :floating (floating-input cell)
-                        :area area
-                        :history history
-                        :style style
-                        :camera camera
-                        :locked-p (wm-locked-p wm)
-                        :window-closed-p (window-closed-p (drag-window drag)))
-           (or (not (eq :swap (drag-kind drag)))
-               (same-tiles-p (drag-plan drag) (cell-plan cell)))))))
+its plan was evaluated with, read by PLAN-INPUTS of the drag's own cell and not
+the presented one. A :swap drag also needs the cell's stored plan to give the
+tiles its plan gave: its outlines and its drop may act only on what the user
+saw."
+  (let ((cell (drag-cell drag)))
+    (and (member cell (shown-cells wm) :test #'eq)
+         (multiple-value-bind (area history style camera) (plan-inputs wm cell)
+           (and (drag-live-p drag
+                             :cell cell
+                             :tree (cell-tree cell)
+                             :floating (floating-input cell)
+                             :area area
+                             :history history
+                             :style style
+                             :camera camera
+                             :locked-p (wm-locked-p wm)
+                             :window-closed-p (window-closed-p
+                                               (drag-window drag)))
+                (or (not (eq :swap (drag-kind drag)))
+                    (same-tiles-p (drag-plan drag) (cell-plan cell))))))))
 
 (defun drag-running-p (seat)
   "True when SEAT's slot holds a running drag, a DRAG value: not NIL and not
@@ -45,24 +48,37 @@ the user saw."
               drag)))
         (wm-seats wm)))
 
+(defun cell-plan-current-p (wm cell)
+  "True when CELL's stored plan was evaluated and shown from CELL as it is now:
+its tree, floating list, area, focus history, style and camera, the inputs
+PLAN-INPUTS answers for CELL."
+  (multiple-value-bind (area history style camera) (plan-inputs wm cell)
+    (plan-current-p (cell-plan cell) (cell-tree cell) (floating-input cell)
+                    area history style camera)))
+
 (defun drag-start-site (wm seat)
   "Where a press of SEAT could start a drag in WM: (values WINDOW CELL PLAN
-POSITION), the window whose visible tile holds SEAT's pointer in the current
-cell's plan, which RENDER last drew and which is current for the cell's tree,
-floating list and camera. NIL when the seat has no pointer position, the
-current cell is not among the cells render drew, the stored plan is stale or
-shows a zoom (QUE-009: no drag under a zoom), or no tile is under the pointer."
-  (let ((cell (presented-cell wm))
-        (position (seat-pointer-position seat)))
-    (when (and position (member cell (wm-rendered-cells wm) :test #'eq))
-      (multiple-value-bind (area history style camera) (plan-inputs wm)
-        (let ((plan (cell-plan cell)))
-          (when (and (plan-current-p plan (cell-tree cell) (floating-input cell)
-                                     area history style camera)
-                     (null (plan-zooms plan)))
-            (let ((window (hit-tile plan position)))
-              (when window
-                (values window cell plan position)))))))))
+POSITION) of the topmost tier of the display whose plan's HIT-TILE holds SEAT's
+pointer, walking WM's tiers top down. NIL when the seat has no pointer position;
+when WM-RENDERED-CELLS is not SHOWN-CELLS, the display RENDER drew being
+another; when a shown cell's stored plan shows a fullscreen window; when a tier
+looked through, the one hit included, has a stale stored plan
+(CELL-PLAN-CURRENT-P); when the cell whose tier was hit shows a zoom (QUE-009:
+no drag under a zoom); or when no tile is under the pointer."
+  (let ((position (seat-pointer-position seat)))
+    (when (and position
+               (equal (wm-rendered-cells wm) (shown-cells wm))
+               (notany (lambda (cell) (plan-fullscreen-p (cell-plan cell)))
+                       (shown-cells wm)))
+      (loop for tier in (reverse (wm-tiers wm))
+            for cell = (tier-cell tier)
+            do (unless (cell-plan-current-p wm cell)
+                 (return nil))
+               (let* ((plan (tier-plan tier))
+                      (window (hit-tile plan position)))
+                 (when window
+                   (return (unless (plan-zooms (cell-plan cell))
+                             (values window cell plan position)))))))))
 
 ;;; Starting
 
@@ -92,7 +108,8 @@ runs (*PRESS*): set the seat's slot to the fresh drag, then send river
 op_start_pointer for it, as SEND-FOCUS writes state before its request. Every
 guard must hold, else NIL and nothing sent: the press is a button, the WM is
 unlocked, SEAT's slot is NIL and no seat of the WM holds a running drag, and
-SEAT's pointer is over a window of the current rendered plan. What the site
+SEAT's pointer is over a window a tier of the display draws, as
+DRAG-START-SITE finds it. What the site
 gives the gesture is SITE-DRAG's. The press is a press on that window, so it
 takes the focus, as a click does, whether or not a drag follows it: a float
 comes to the front, since floats stack by focus recency, and a press the gesture
@@ -175,14 +192,17 @@ replace an op_end river is still to apply."
 any running drag ends, so river is sent op_end and the slot becomes :ending;
 nothing otherwise. A resize has written its last step already, so ending needs
 no liveness check (C-150); a swap drops only when it is live against the plan of
-the tree as it is now, onto a target that is open, exchanging the two with
-TREE-SWAP-ITEMS. Focus stays where it was."
+the tree as it is now, onto a target that is open, DRAG-TARGET's read with the
+tiers above the drag's tiles tier, the ones the outlines are read with, and none
+the user cannot see, exchanging the two with TREE-SWAP-ITEMS. Focus stays where
+it was."
   (let ((drag (seat-drag seat)))
     (when (drag-p drag)
       (when (and (eq :swap (drag-kind drag))
                  (drag-live-in-p *wm* drag)
                  (same-tiles-p (drag-plan drag) (fresh-plan)))
-        (let ((target (drag-target drag)))
+        (let ((target (drag-target drag (tiers-above (wm-tiers *wm*)
+                                                     (drag-cell drag) :tiled))))
           (when (and target (not (window-closed-p target)))
             (edit-tree (drag-cell drag)
                        (lambda (tree)

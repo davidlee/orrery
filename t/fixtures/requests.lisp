@@ -220,3 +220,12 @@ first."
   (let ((*wm* wm))
     (requests-sent requests
                    (lambda () (rwm:river-output-v1-removed (output-proxy output))))))
+
+(defun pressed-strip (wm role &key (seat (first (wm-seats wm))))
+  "The focus requests one PRESS-STRIPS of WM makes, its only seat's recorded
+press on ROLE, after the focus already sent is read."
+  (focus-sent wm)
+  (setf (seat-shell-interaction seat) role)
+  (let ((*wm* wm))
+    (press-strips wm))
+  (focus-sent wm))

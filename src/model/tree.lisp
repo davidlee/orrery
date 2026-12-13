@@ -263,6 +263,15 @@ nil."
 is a container."
   (if (container-p item) (tree-windows item) (list item)))
 
+(defun strip-focus-window (window subject owned)
+  "The window a strip's press focuses: WINDOW when OWNED holds it; else the first
+window under SUBJECT, in tree order, that OWNED holds; else WINDOW itself, the
+pin, when a higher tier covers every window under the strip."
+  (or (and (member window owned :test #'eq) window)
+      (find-if (lambda (other) (member other owned :test #'eq))
+               (item-windows subject))
+      window))
+
 (defun tree-container-of (tree target)
   "The container TARGET names in TREE: TREE for :root, the container holding a
 window, or nil for a window not in TREE. A type error for nil."

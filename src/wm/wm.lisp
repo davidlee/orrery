@@ -521,9 +521,10 @@ the camera CELL's (see CELL-CAMERA). The only place they are chosen."
 (defun write-float-box (wm cell window box function)
   "Set WINDOW's float box in CELL to (FUNCTION BOX AREA STYLE): BOX is the box
 the edit starts from, and AREA and STYLE are the rendered ones the edit is
-displayed with, so an edit a clamp held back leaves no blind zone. The one writer
-both a moving and a resizing of a float's box go through."
-  (multiple-value-bind (area history style) (plan-inputs wm)
+displayed with, read by PLAN-INPUTS of CELL, so an edit a clamp held back leaves
+no blind zone. The one writer both a moving and a resizing of a float's box go
+through."
+  (multiple-value-bind (area history style) (plan-inputs wm cell)
     (declare (ignore history))
     (setf (floating-box cell window) (funcall function box area style))))
 
@@ -662,8 +663,9 @@ selection outline only by the PRESENTED cell's tiles tier, whose tree the
 outlines are read against and whose own focus (SEAT-FOCUS) they are read with,
 a committed run outliving a focus move to a pin, since TAKE-FOCUS ends the
 gesture and not the selection, so it is drawn in the cell it was made in; the
-swap drag only by the tiles tier of the drag's cell; and strips whose press
-carries the tier's cell. No tier above one whose plan shows a fullscreen window
+swap drag only by the tiles tier of the drag's cell, read against the tiers
+above it, whose windows it may not target; and strips whose press carries the
+tier's cell. No tier above one whose plan shows a fullscreen window
 asks for anything: river draws that window over every other, so its chrome
 would stay on screen without it. WINDOW and CELL are the pair the primary
 seat's KEYBOARD-FOCUS answers."
@@ -671,7 +673,8 @@ seat's KEYBOARD-FOCUS answers."
         (presented (presented-cell wm))
         (drag (running-swap-drag wm))
         (covered nil))
-    (loop for tier in tiers
+    (loop for tail on tiers
+          for tier = (first tail)
           collect (prog1
                       (unless covered
                         (let ((plan (tier-plan tier))
@@ -684,6 +687,7 @@ seat's KEYBOARD-FOCUS answers."
                                 (outlined-items seat (plan-tree plan)
                                                 (seat-focus seat that-cell wm)))
                            :cell that-cell
+                           :above (rest tail)
                            :drag (and tiles-p drag
                                       (eq (drag-cell drag) that-cell)
                                       drag))))

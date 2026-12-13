@@ -1586,26 +1586,6 @@ a mode with a pending switch over that history: it previews b, and that is sent.
 ;;; focus the strip stands for. A press on any other chrome resolves to no
 ;;; press at all.
 
-(defun a-strip-item (window subject cell &key (key (list :bar :child window)))
-  "A folded strip item of WINDOW inside SUBJECT, drawn from CELL."
-  (make-chrome-item :key key :origin (list :screen 0 0) :width 10 :height 10
-                    :picture '()
-                    :activation (make-strip-activation :window window
-                                                       :subject subject :cell cell)))
-
-(defun a-live-surface (wm key role item)
-  "WM's live chrome table holding a surface of ROLE showing ITEM under KEY."
-  (setf (gethash key (wm-chrome wm))
-        (make-chrome-surface :role role :item item :surface :surface)))
-
-(defun pressed-strip (wm role &key (seat (first (wm-seats wm))))
-  "The focus requests one PRESS-STRIPS of WM makes, its only seat's recorded
-press on ROLE, after the focus already sent is read."
-  (focus-sent wm)
-  (setf (seat-shell-interaction seat) role)
-  (let ((*wm* wm))
-    (press-strips wm))
-  (focus-sent wm))
 
 (test a-press-on-a-live-strip-focuses-the-window-it-stands-for
   (let* ((wm (click-wm))                        ; a b c, focused on c

@@ -75,7 +75,8 @@ caller-owned memory, shared memory, and statx."))
    #:container-children
    #:child #:child-item #:child-weight #:child-marks #:tree-child
    #:zoom #:zoom-mark #:marks #:with-mark #:tree-set-marks #:toggled-marks
-   #:tree-windows #:inside-p #:tree-container-of #:find-container #:stamp-ids
+   #:tree-windows #:strip-focus-window #:inside-p #:tree-container-of
+   #:find-container #:stamp-ids
    #:policy-position #:new-window-policy #:recent-tile
    #:hint #:hint-target #:hint-side
    #:tree-insert #:tree-remove-windows #:tree-swap #:tree-swap-items
@@ -124,12 +125,13 @@ caller-owned memory, shared memory, and statx."))
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window
-   #:same-tiles-p #:hit-tile #:plan-zooms #:plan-zoom-of #:plan-fullscreen-p
+   #:same-tiles-p #:hit-tile #:plan-hit-rects #:plan-zooms #:plan-zoom-of
+   #:plan-fullscreen-p
    #:show-zoom #:zoom-operations
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
    #:tier #:make-tier #:tier-cell #:tier-layer #:tier-plan #:tier-windows
-   #:plan-without #:layer-plan #:compose-display #:covering-windows
+   #:plan-without #:layer-plan #:compose-display #:covering-windows #:tiers-above
    #:tier-focus #:display-render-operations
    #:container-entry #:container-entry-container #:container-entry-rect
    #:container-entry-content

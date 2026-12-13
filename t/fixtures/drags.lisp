@@ -163,3 +163,77 @@ so a test needs no manager of its own to deliver one."
 proxy, posts to WM, built with A-RIVER-MANAGER: the handler dispatches on the
 proxy it is handed, not on WM's own."
   (posted-by-river wm (lambda () (funcall handler (a-river-manager)))))
+
+;;; The pointer across tiers (SL-029 PHASE-06): a hand-built display, the
+;;; geometry HIT-TILE hits an item in, and a drag pointed where it is.
+
+(defun a-tier (plan &key (cell :cell) (layer :tiled) windows)
+  "One tier of a hand-built display, bottom to top: CELL and LAYER drawing PLAN
+and holding WINDOWS, the windows PLAN places by default."
+  (make-tier :cell cell :layer layer :plan plan
+             :windows (or windows (mapcar #'car (plan-windows plan)))))
+
+(defun item-frame (plan window)
+  "The rect PLAN frames WINDOW in: the frame HIT-TILE grows by the style's rings
+to hit the window in."
+  (second (assoc window (orrery.model::plan-item-frames plan (placed-bars plan)))))
+
+(defun a-ring-only-point (plan window)
+  "A point outside WINDOW's frame in PLAN and inside the rect HIT-TILE hits it
+in: the ring band alone."
+  (let ((frame (item-frame plan window)))
+    (cons (1- (rect-x frame))
+          (+ (rect-y frame) (floor (rect-height frame) 2)))))
+
+(defun a-swap-drag-to (plan point &key (window 'a) (start '(10 . 10)))
+  "A :swap drag of WINDOW in PLAN whose pointer has moved from START to POINT,
+\(x . y)."
+  (drag-moved-to (make-drag :kind :swap :window window :start start :plan plan)
+                 point))
+
+;;; A WM of a base cell and a pinned cell drawn together, as MAKE-PINNED-WM
+;;; builds it: the display the drag session's pointer crosses.
+
+(defun pinned-grab-wm (&key (form '(share-h () a b)) (pinned (floats-in-box 'p))
+                            pinned-focus floating (focus '(a))
+                            (seats (list (make-seat :seat))) (point *grab-point*))
+  "A WM over 1000 by 600 whose base cell holds the tree literal FORM, by default
+a share-h of a and b, focused on the windows of FOCUS, most recent last, and
+whose pinned context floats PINNED, each (NAME BOX [MARKS]) as MAKE-TEST-WM's
+:FLOATING takes them but with the window a NAME: by default p mid-cell, focusing
+PINNED-FOCUS. FLOATING is GRAB-READY-WM's. Its plans are stored by one MANAGE
+and drawn by one RENDER, so a press can start a drag; each seat of SEATS points
+at POINT, (x . y). Run under WITH-DRAG-SESSION."
+  (let* ((names (remove-duplicates
+                 (append (tree-windows (tree-of form))
+                         (mapcar #'first pinned)
+                         (mapcar #'first floating))))
+         (windows (apply #'windows-by-name names))
+         (wm (make-pinned-wm :tree (sublis windows form)
+                             :floating (sublis windows floating)
+                             :focus (sublis windows focus)
+                             :pinned (sublis windows pinned)
+                             :pinned-focus (sublis windows pinned-focus)
+                             :seats seats :area '(0 0 1000 600))))
+    (apply #'register-windows wm (mapcar #'cdr windows))
+    ;; The pinned cell ends focused; give the base the keyboard, as a display
+    ;; with nothing pressed starts.
+    (focus-in-order (first seats) (presented-cell wm) (sublis windows focus))
+    (dolist (seat seats)
+      (setf (seat-pointer-position seat) point))
+    (let ((*wm* wm))
+      (manage-sent wm)
+      (rendered wm))
+    wm))
+
+(defun pinned-window-in (wm name)
+  "The window of WM's pinned cell whose proxy is NAME."
+  (find name (cell-windows (pinned-cell wm)) :key #'window-proxy))
+
+(defun press-and-release-sent (wm seat point &optional (command #'drag-under-pointer))
+  "The requests one MANAGE of WM sends when SEAT's press of *GRAB-BUTTON* at
+POINT, (x . y), starts COMMAND's drag and SEAT releases it in that sequence: a
+click, which takes the focus of what it presses."
+  (setf (seat-pointer-position seat) point)
+  (manage-after-posting wm (press-work seat *grab-button* command)
+                        (lambda () (drag-finish seat))))

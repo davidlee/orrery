@@ -79,6 +79,14 @@ with nothing omitted is the plan itself."
                            :windows (tier-windows tier)
                            :plan (plan-without (tier-plan tier) covered))))
 
+(defun tiers-above (tiers cell layer)
+  "The tiers of TIERS, bottom to top, above the one of CELL and LAYER, the first
+such tier being left out; NIL when TIERS holds no tier of CELL and LAYER."
+  (rest (member-if (lambda (tier)
+                     (and (eq cell (tier-cell tier))
+                          (eq layer (tier-layer tier))))
+                   tiers)))
+
 (defun display-render-operations (tiers live size-of)
   "Operations that put TIERS, bottom to top, on screen: each tier's plan in
 order, then a :hide for each window of LIVE no tier's plan places. SIZE-OF maps

@@ -416,3 +416,93 @@ grabbed at POINT, by the total delta DX DY."
     (is-false (same-tiles-p with (plan-with-float '((a 0 0 10 10) (b 10 0 10 10)
                                                     (f 13 2 5 5))))
               "a float's rect changed")))
+
+;;; The pointer across tiers (SL-029 PHASE-06, design § The consumers): a higher
+;;; tier's windows are hit where they are drawn, frame and rings included, and a
+;;; tile a higher tier holds is no target at all. The swap outline and the drop
+;;; both read DRAG-TARGET with the tiers above the drag's tiles tier.
+
+(defparameter *higher-tier-tiles* '((p 200 100 100 100))
+  "The tiles of a higher tier in the tests below: one window p, (200 100) 100 by
+100, whose ring band lies over the tiles of the tier below.")
+
+(test drag-target-answers-none-in-a-higher-tiers-hit-rect
+  ;; VT-1: the higher-tier hit rects, the ring band included.
+  (let* ((style (ringed-style))
+         (base (tiled-plan '((a 0 0 100 600) (b 100 0 400 600)) :style style))
+         (pin (tiled-plan *higher-tier-tiles* :style style))
+         (tiers (list (a-tier base :cell :base :layer :tiled)
+                      (a-tier pin :cell :pin :layer :floating)))
+         (above (orrery.model::tiers-above tiers :base :tiled))
+         (frame (item-frame pin 'p))
+         (hits (orrery.model::hit-rect frame style))
+         (band (a-ring-only-point pin 'p)))
+    (is (equal (list (second tiers)) above)
+        "tiers-above did not answer the tiers above the base's tiles tier")
+    (is (plusp (- (rect-x frame) (rect-x hits)))
+        "fixture: the style draws no ring outside the frame")
+    (is (not (orrery.model::rect-holds-point-p frame band))
+        "fixture: the band point is outside the frame")
+    (is (eq 'p (hit-tile pin band)) "fixture: the band point is in p's ring")
+    (is (eq 'p (hit-tile pin '(250 . 150))) "fixture: p's frame holds its centre")
+    (is (eq 'b (drag-target (a-swap-drag-to base band)))
+        "fixture: without the higher tier the tile beneath is the target")
+    (is (eq 'b (drag-target (a-swap-drag-to base '(250 . 150))))
+        "fixture: without the higher tier the frame's point is over b")
+    (is (null (drag-target (a-swap-drag-to base band) above))
+        "a point in the higher tier's ring band was a target")
+    (is (null (drag-target (a-swap-drag-to base '(250 . 150)) above))
+        "a point in the higher tier's frame was a target")
+    (is (eq 'b (drag-target (a-swap-drag-to base '(450 . 300)) above))
+        "a point outside every higher rect lost its target")))
+
+(test drag-target-answers-none-over-a-tiles-place-a-higher-tier-covers
+  ;; A tile a higher tier holds is drawn nowhere, so its base place is no
+  ;; target, wherever its pin floats.
+  (let* ((base (tiled-plan '((a 0 0 100 600) (b 100 0 100 600) (c 200 0 200 600))))
+         (pin (tiled-plan '((b 600 400 100 100)))) ; the pin floats elsewhere
+         (tiers (list (a-tier base :cell :base :layer :tiled)
+                      (a-tier pin :cell :pin :layer :floating)))
+         (above (orrery.model::tiers-above tiers :base :tiled))
+         (covered '(150 . 300))
+         (drawn '(250 . 300)))
+    (is (eq 'b (hit-tile base covered)) "fixture: the point is over b's base tile")
+    (is (null (hit-tile pin covered)) "fixture: the pin floats elsewhere")
+    (is (eq 'b (drag-target (a-swap-drag-to base covered)))
+        "fixture: without the higher tier b is the target")
+    (is (null (drag-target (a-swap-drag-to base covered) above))
+        "the place of a tile a higher tier holds was a target")
+    (is (eq 'c (drag-target (a-swap-drag-to base drawn) above))
+        "a tile no higher tier holds lost its target")))
+
+(test drag-target-with-no-higher-tier-answers-what-it-answers-alone
+  ;; PHASE-06 T3: ABOVE NIL is today's rule. A-SWAP-DRAG-HAS-NO-TARGET-OVER-A-
+  ;; FLOAT-WITH-A-TILE-BENEATH-OR-NOT and the drop tests in t/drag-session.lisp
+  ;; guard the one-argument answer.
+  (let* ((plan (plan-with-float))
+         (over-b (a-swap-drag-to plan '(11 . 4) :start '(0 . 0)))
+         (over-float (a-swap-drag-to plan '(14 . 4) :start '(0 . 0))))
+    (is (eq 'b (drag-target over-b)) "fixture: b is the target under the point")
+    (is (eq 'b (drag-target over-b nil)) "ABOVE NIL lost the target")
+    (is (null (drag-target over-float)) "fixture: a float is no target")
+    (is (null (drag-target over-float nil)) "ABOVE NIL made a float a target")))
+
+(test plan-hit-rects-and-hit-tile-agree-on-the-ring-band
+  ;; PHASE-06 T-geom: one geometry, shared: the rects are the frames HIT-TILE
+  ;; grows by the style's rings.
+  (let* ((style (ringed-style))
+         (plan (tiled-plan '((a 0 0 10 10) (b 10 0 10 10) (h 40 0 10 10 :hidden))
+                           :style style))
+         (rects (orrery.model::plan-hit-rects plan))
+         (band (a-ring-only-point plan 'a))
+         (drawn (second (assoc 'a rects))))
+    (is (equal '(a b) (mapcar #'first rects))
+        "the rects are not the visible items hit-tile considers")
+    (is (equalp (orrery.model::hit-rect (item-frame plan 'a) style) drawn)
+        "the rect is not the item's frame grown by the rings")
+    (is (not (orrery.model::rect-holds-point-p (item-frame plan 'a) band))
+        "fixture: the band point is outside the frame")
+    (is (orrery.model::rect-holds-point-p drawn band) "the ring band is outside the rect")
+    (is (eq 'a (hit-tile plan band)) "hit-tile does not answer the rect's window")
+    (is (null (hit-tile plan (cons (1- (rect-x drawn)) (cdr band))))
+        "hit-tile answers a point outside the rect")))
