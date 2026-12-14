@@ -76,7 +76,7 @@ The plan's negative controls for routed findings (F-2 `control`; F-5, F-11..F-15
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · implemented (9/9 phases + post-run repairs), pre-audit · head b78cd6fc · SL-030
+fresh-as-of: 2026-12-15 · closed (audit RV-172, reconcile REV-035) · SL-030
 
 ### Produced
 
@@ -109,7 +109,11 @@ fresh-as-of: 2026-12-15 · implemented (9/9 phases + post-run repairs), pre-audi
 
 - ASM-006 validated, PHASE-01/05/06/07/08 VH-1 passed: § User verification
   (2026-12-15).
-- Audit RV-172 done; reconcile works from its § Reconciliation Brief.
+- Audit RV-172 done; reconcile done (outcome on RV-172; REV-035; RFC-003 and
+  DEC-263 amended directly). IMP-155 (pin/unpin promotion) raised.
+- Spec coverage for pads (claims, commands, summon focus, departures, dim):
+  no tech spec governs them beyond SPEC-001's pad tier; the user asked for a
+  `/spec-coverage-assessment` after close (handover.md).
 - Reconcile owes: RFC-003 §2.2 and §7 corrections; REQ-038 / PRD-001 wording
   (RFC-003 §6); the four 2026-12-15 rulings into `design.md`; RV-165 F-6
   (claims writer line); RV-170 F-4 (`overlay-description` duplicated).
@@ -117,7 +121,7 @@ fresh-as-of: 2026-12-15 · implemented (9/9 phases + post-run repairs), pre-audi
   candidate backlog item, not raised.
 - `gpt-6.3-astra` supersedes the CLAUDE.md "strongest" Codex tier — the
   user's to update.
-- Next: `/audit SL-030`; landing (`just promote`) is the user's.
+- Next: `/spec-coverage-assessment` for pads (handover.md); landing `3a08e5ba` (`just promote`) is the user's.
 
 ## Implementation run
 
