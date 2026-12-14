@@ -2006,6 +2006,19 @@ and none pending."
 ;;; send-to-pad (EX-2): float a tile first, then move it into the pad keeping
 ;;; the box it was lifted with; report as UNPIN does, and never show or hide.
 
+(defun no-box-send-wm (&rest arguments)
+  "A WM for a send-to-pad refusal whose output has no area, so no tile can be
+lifted: A and B tile in the current context, focused on A, with no pin or pad.
+ARGUMENTS are further MAKE-PINNED-WM keywords. Return the WM and A."
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (values (apply #'register-windows
+                   (apply #'make-pinned-wm
+                          :tree (list 'share-h nil a b)
+                          :focus (list a) :pinned '() :area '(0 0 0 0)
+                          arguments)
+                   (list a b))
+            a)))
+
 (test send-to-pad-floats-a-focused-base-tile-into-a-hidden-pad
   ;; EX-2: the tile is floated in the base, moved into the pad as a float, and
   ;; is no longer drawn; the shown pad, NIL, is unchanged.
@@ -2109,13 +2122,8 @@ and none pending."
   ;; the lift changes nothing and the send is refused rather than going on to
   ;; a move that would refuse a tile, or detach it.
   (with-zero-style
-    (destructuring-bind (a b) (adopted-windows :a :b)
+    (multiple-value-bind (wm a) (no-box-send-wm)
       (let* ((*pads* '())
-             (wm (apply #'register-windows
-                        (make-pinned-wm :tree (list 'share-h nil a b)
-                                        :focus (list a) :pinned '()
-                                        :area '(0 0 0 0))
-                        (list a b)))
              (tree (proxy-form wm))
              (overlays (wm-overlays wm)))
         (multiple-value-bind (warnings outcome)
@@ -2132,6 +2140,36 @@ and none pending."
         (let ((pad (find-context wm "notes")))
           (is-false (and pad (cell-holds-window-p (context-cell pad) a))
                     "the refused send put the tile in the pad"))))))
+
+(test send-to-pad-refuses-a-workspaces-name-as-a-pad-name
+  ;; RV-167 F-11: the pad name is checked before the lift is planned, so a
+  ;; workspace's name is refused with ensure-pad's message rather than the
+  ;; lift's, and nothing changes.
+  (with-zero-style
+    (multiple-value-bind (wm a) (no-box-send-wm :contexts '((:name "notes")))
+      (let* ((*pads* '())
+             (notes (find-context wm "notes"))
+             (cell (presented-cell wm))
+             (tree (proxy-form wm))
+             (contexts (all-contexts wm))
+             (overlays (wm-overlays wm)))
+        (is (eq :sequence (context-role notes))
+            "fixture: the name does not belong to a sequence context")
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda () (run-command wm #'send-to-pad "notes")))
+          (is (= 1 (length warnings)) "the send was not refused once: ~S" warnings)
+          (is (and warnings (search "not a pad" (first warnings)))
+              "the refusal is not the pad-name refusal: ~S" warnings)
+          (is (null outcome) "a refused send answered ~S" outcome))
+        (is (equal tree (proxy-form wm)) "the refused send changed the tree")
+        (is (eq cell (presented-cell wm)) "the refused send changed the cell")
+        (is (member a (tree-windows (cell-tree cell)))
+            "the refused send stopped the tile tiling")
+        (is (not (floating-in-p (current-context wm) a))
+            "the refused send floated the tile")
+        (is (equal contexts (all-contexts wm)) "a refused send added a context")
+        (is (equal overlays (wm-overlays wm))
+            "a refused send changed the overlays")))))
 
 ;;; show-pad, hide-pad and toggle-show-pad (EX-3).
 
@@ -2171,6 +2209,28 @@ and none pending."
             "the hide command left the seat's pointer on the pad")
         (is (null (wm-pad-summoner wm))
             "the hide command kept a summon for a late window")))))
+
+(test hide-pad-command-discards-a-seats-pad-preview
+  ;; RV-167 F-10: hiding through the command ends a seat's live preview of a
+  ;; window in the shown pad, so no switch outlives the pad it previewed.
+  (destructuring-bind (p q) (adopted-windows :p :q)
+    (let ((*pads* '()))
+      (let* ((wm (make-pad-wm :pinned '() :pads (floats-in-box p q)
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (cell (context-cell pad))
+             (seat (wm-seat wm)))
+        (summon-pad pad seat wm)
+        (focus-in-order seat cell (list p q))
+        (start-switching seat cell)
+        (is (eq cell (stored-active-cell seat))
+            "fixture: the shown pad did not take the keyboard")
+        (is (eq p (primary-focus wm))
+            "fixture: the switch does not preview a window of the shown pad")
+        (is (not (null (seat-switch seat))) "fixture: no switch is pending")
+        (run-command wm #'hide-pad)
+        (is (null (seat-switch seat))
+            "the hide command kept a preview of the pad's window")))))
 
 (test hide-pad-with-no-pad-shown-does-nothing-and-says-nothing
   ;; EX-3: nothing shown, nothing done, no word about it.

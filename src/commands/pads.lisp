@@ -158,17 +158,16 @@ pad (DEC-282). Unbound by default: bind a key through a closure,
         (if (or (null source) (null (attachable-p *wm* window)))
             (refuse "orrery: window ~A cannot go into a pad now; nothing moved."
                     (window-id window))
-            (let ((existing (find-context *wm* name)))
-              (if (and (send-float-first-p
-                        window source
-                        (and existing (pad-context-p *wm* existing) existing))
-                       (some #'null (lift-boxes *wm* (context-cell source)
-                                                (list window))))
-                  (refuse "orrery: window ~A could not be floated; nothing moved."
-                          (window-id window))
-                  (let ((pad (ensure-pad name)))
-                    (when pad
-                      (send-window-to-pad window source pad))))))))))
+            (when (check-pad-name *wm* name)
+              (let ((existing (find-context *wm* name)))
+                (if (and (send-float-first-p window source existing)
+                         (some #'null (lift-boxes *wm* (context-cell source)
+                                                  (list window))))
+                    (refuse "orrery: window ~A could not be floated; nothing moved."
+                            (window-id window))
+                    (let ((pad (ensure-pad name)))
+                      (when pad
+                        (send-window-to-pad window source pad)))))))))))
 
 (defcommand show-pad ((name string))
   "Show the pad NAME for the current seat, making the pad when there is none.

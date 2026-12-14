@@ -296,7 +296,7 @@ mailbox and gate locks."))
    #:context-new-window-policy #:context-blank-p #:context-role
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
-   #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad #:pad-context-p
+   #:check-pad-name #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner
    ;; a window claim: one-shot admission of the next matching new window, and
    ;; the callback a pad's launch registers

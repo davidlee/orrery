@@ -283,23 +283,28 @@ context's cell, then PAD's cell when PAD is given."
 ;;; WM-CURRENT-PAD and WM-PAD-SHOWN-P, and what follows is their only writer
 ;;; (design § Pads and the shown pad).
 
-(defun ensure-pad (name &optional (wm *wm*))
-  "The pad of WM named NAME, made if there is none: a context of role :PAD
-outside the sequence. Refuse, and return NIL, when NAME is not a non-empty
-string or belongs to a context that is not a pad. Both checks come before
-ADD-OVERLAY, which writes WM-OVERLAYS at once, so a refusal leaves no unnamed
-pad behind."
+(defun check-pad-name (wm name)
+  "True when NAME may name a pad of WM: a non-empty string no context of WM
+holds, or one held by a pad. Otherwise refuse with ENSURE-PAD's message and
+return NIL. Changes nothing."
   (if (not (and (stringp name) (plusp (length name))))
       (refuse "orrery: a pad's name is a non-empty string, not ~S." name)
       (let ((holder (find-context wm name)))
-        (cond ((null holder)
-               (let ((pad (add-overlay wm :pad)))
-                 (name-context wm pad name)
-                 pad))
-              ((pad-context-p wm holder) holder)
-              (t
-               (refuse "orrery: ~S is already the name of a context that is not a pad."
-                       name))))))
+        (or (null holder)
+            (pad-context-p wm holder)
+            (refuse "orrery: ~S is already the name of a context that is not a pad."
+                    name)))))
+
+(defun ensure-pad (name &optional (wm *wm*))
+  "The pad of WM named NAME, made if there is none: a context of role :PAD
+outside the sequence. Refuse, and return NIL, when CHECK-PAD-NAME refuses NAME.
+The check comes before ADD-OVERLAY, which writes WM-OVERLAYS at once, so a
+refusal leaves no unnamed pad behind."
+  (when (check-pad-name wm name)
+    (or (find-context wm name)
+        (let ((pad (add-overlay wm :pad)))
+          (name-context wm pad name)
+          pad))))
 
 ;;; Every pad operation is a departure (DEC-284): what follows is the one place
 ;;; that settles seats after one. A seat whose focus left what the display draws
