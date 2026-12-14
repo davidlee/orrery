@@ -1535,6 +1535,48 @@
       (is (not (floating-in-p pad window))
           "a window whose claim expired floated in the claimed pad"))))
 
+(test a-claim-whose-predicate-signals-is-reported-and-another-window-is-adopted-normally
+  ;; RV-167 F-2: a claim's predicate that signals counts as no match: the
+  ;; failure is reported through CALL-GUARDED, the window is adopted as any
+  ;; other, and the claim stays pending until its own deadline.
+  (let* ((wm (make-pad-wm :pads '()))
+         (pad (find-context wm "pad"))
+         (base (current-context wm))
+         (report (make-string-output-stream)))
+    (orrery.wm::add-window-claim
+     :broken (lambda (window)
+               (declare (ignore window))
+               (error "the test's predicate failed"))
+     pad '(1/4 1/4 1/2 1/2)
+     :lifetime 100 :wm wm)
+    (let ((window (arriving-window wm "editor")))
+      (let ((*error-output* report))
+        (adopt-windows wm))
+      (is (not (orrery.wm::window-new-p window))
+          "the window was left new")
+      (is (member window (cell-windows (context-cell base)))
+          "the window did not land in the current context")
+      (is (not (floating-in-p pad window))
+          "the window floated in the pad of the signalling claim")
+      (let ((text (string-trim '(#\Newline #\Space)
+                                (get-output-stream-string report))))
+        (is (search "window claim" text)
+            "the report does not name the claim: ~S" text)
+        (is (search "SIMPLE-ERROR" text)
+            "the report does not name the failure: ~S" text))
+      (is (orrery.wm::window-claim-pending-p :broken wm)
+          "the signalling predicate's claim is not pending")
+      (let ((claim (orrery.wm::window-claim-by-key :broken wm)))
+        (is (not (null claim))
+            "the claim is no longer one of the WM's claims")
+        (is (null (orrery.wm::window-claim-window claim))
+            "the claim was bound despite its signalling predicate"))
+      (adopt-windows wm :now most-positive-fixnum)
+      (is-false (orrery.wm::window-claim-pending-p :broken wm)
+                "the expired claim is still pending")
+      (is (null (orrery.wm::wm-window-claims wm))
+          "the expired claim is still one of the WM's claims"))))
+
 (test a-callback-that-signals-is-reported-and-no-claim-stays-pending
   ;; EX-4, EX-6: the callback runs through CALL-GUARDED, so a serious condition
   ;; it signals is reported and contained: the other callback runs, both windows

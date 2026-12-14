@@ -111,11 +111,15 @@ window is new, so no dead claim outlives the sequence that could clear it
   "The claim that adopts WINDOW: the one already bound to it, else the oldest
 unmatched claim whose predicate accepts it, which this binds to WINDOW before
 returning it, so a retried adoption finds the same claim and no other window
-can use it (design § Adoption with claims). NIL when no claim names it."
+can use it (design § Adoption with claims). A predicate that signals counts as
+no match and is reported. NIL when no claim names it."
   (or (find window (wm-window-claims wm) :key #'window-claim-window :test #'eq)
       (let ((claim (find-if (lambda (claim)
                               (and (null (window-claim-window claim))
-                                   (funcall (window-claim-predicate claim) window)))
+                                   (call-guarded
+                                    "a window claim's predicate"
+                                    (lambda ()
+                                      (funcall (window-claim-predicate claim) window)))))
                             (wm-window-claims wm))))
         (when claim
           (setf (window-claim-window claim) window)
