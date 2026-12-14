@@ -10,6 +10,12 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Hostile design pass over SL-030 sec-01..09: two pi attacker threads (event sequences; census and coverage) and one cold Codex Sol pass over the six probes in .doctrine/state/sl030-review-prompt.md, claims checked against src/, config/, t/. 18 findings, all dispositioned, repairs integrated (run rev 61-64) and verified by two pi threads."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-030"
@@ -270,7 +276,7 @@ note = "Verified against the repaired design (rev 63-64) by a read-only pi verif
 
 [[finding]]
 id = "F-11"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Sending a previewed window to a hidden pad can silently retarget the switch"
 detail = """
@@ -293,9 +299,14 @@ disposition = "fix-now"
 route = "probe"
 response = "Integrated (sec-04): with-pad-departures captures each candidate's window and resolved cell; the switch is discarded when it is gone, its candidate is a different window, or the window resolves to another cell or none. switch-drop's move-on is right for a close but not here. Seventh departure case added as a test (send previewed base window to a hidden pad with another base window next)."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; recorded on the user's assent ("agreed", 2026-12-14) in place of a Codex final verify."""
+
 [[finding]]
 id = "F-12"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A claim bound to a closed window can block every relaunch"
 detail = """
@@ -326,9 +337,14 @@ disposition = "fix-now"
 route = "probe"
 response = "Integrated (sec-05): a sweep at the start of every adoption, new windows or not, drops expired, closed-bound and context-gone claims; window-claim-pending-p reads the bound window's closed mark and the context's membership itself (rev 63), so a launch check before reaping or sweeping is right. Test: the close-then-relaunch case with no other window arriving."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; recorded on the user's assent ("agreed", 2026-12-14) in place of a Codex final verify."""
+
 [[finding]]
 id = "F-13"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "A claim can place a window into a context the WM no longer owns"
 detail = """
@@ -351,9 +367,14 @@ disposition = "fix-now"
 route = "probe"
 response = "Integrated (sec-05): the sweep drops a claim whose context is no longer in all-contexts; its window is then placed ordinarily. Test: a claim whose context closed before its window arrives."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; recorded on the user's assent ("agreed", 2026-12-14) in place of a Codex final verify."""
+
 [[finding]]
 id = "F-14"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Tiling a pad window can give focus to its pinned copy"
 detail = """
@@ -376,9 +397,14 @@ disposition = "fix-now"
 route = "probe"
 response = "Integrated (sec-04): toggle-floating refuses, changing nothing and naming the holder, a window that an overlay other than the keyboard's also holds; the user removes the other occurrence first. Test with the window in pad and pin."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; recorded on the user's assent ("agreed", 2026-12-14) in place of a Codex final verify."""
+
 [[finding]]
 id = "F-15"
-status = "answered"
+status = "verified"
 severity = "major"
 title = "Drag-release can swap a covered tile with the same cell stack"
 detail = """
@@ -401,9 +427,14 @@ disposition = "tolerated"
 route = "probe"
 response = "Accepted by the user 2026-12-14 and stated in sec-03 (What omission costs): a cross-overlay move in the same drain as a swap release can swap a tile the last frame showed covered; two seats, one drain, undoable result."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; recorded on the user's assent ("agreed", 2026-12-14) in place of a Codex final verify."""
+
 [[finding]]
 id = "F-16"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "Restore can install a pad its name-based commands cannot summon"
 detail = """
@@ -424,9 +455,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Integrated (sec-02, sec-08): name-context refuses to unname a pad; partitioned-contexts demotes a saved pad with no name into the sequence with a note, so its windows stay reachable. Tests in sec-09."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; recorded on the user's assent ("agreed", 2026-12-14) in place of a Codex final verify."""
+
 [[finding]]
 id = "F-17"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The single-pixel conversion gives translucent colours the wrong RGB"
 detail = """
@@ -447,9 +483,14 @@ role = "responder"
 disposition = "fix-now"
 response = "Integrated (sec-06): straight #xRRGGBBAA is premultiplied, p = round(c*a/255), each 8-bit value times #x01010101; #xFF000080 gives red and alpha #x80808080. Key test with that colour."
 
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; recorded on the user's assent ("agreed", 2026-12-14) in place of a Codex final verify."""
+
 [[finding]]
 id = "F-18"
-status = "answered"
+status = "verified"
 severity = "minor"
 title = "The REQ-017 hide test can pass after sending a close request"
 detail = """
@@ -469,6 +510,11 @@ act = "dispose"
 role = "responder"
 disposition = "fix-now"
 response = "Integrated (sec-09): the hide test requires no close request for the window and the same window re-shown with the spawn function called once."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = """Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; recorded on the user's assent ("agreed", 2026-12-14) in place of a Codex final verify."""
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
