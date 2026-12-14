@@ -322,3 +322,6 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   1112/1112; VT-1..5 PASS; ASM-006 holds for foot; both controls run; RV-160
   12 findings (8 fixed, 3 tolerated, 1 → PHASE-08); pi 4 runs ≈ $0.34; no
   Claude spawn.
+- PHASE-02 (charter B): `8dae3ce2`; gate 14921/14921 lint 0; integration
+  1112/1112; VT-3/4 PASS; VA-1 control run twice; RV-161 5 findings, all
+  fixed; pi 4 runs ≈ $0.24; no Claude spawn.

@@ -1,0 +1,144 @@
+id    = 161
+slug  = "sl-030-phase-02-code-review-pi-judgement-first-pass"
+title = "SL-030 PHASE-02 code review (pi judgement first pass)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-02 diff (src/wm/context.lisp, src/wm/seat.lisp, t/pads.lisp, t/fixtures/wm.lisp) against design 385-465, 891-901 and plan EX-4/5/6, VT-3/4; pi judgement oracle with mutation checks; repairs verified at 8dae3ce2."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+phase = "PHASE-02"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "preview rule's 'switch is gone' clause is unguarded"
+detail = "src/wm/context.lisp settle-pad-departures: deleting the candidate conjunct (keeping a captured seat's switch when it is NIL after BODY) leaves the unit suite green; no test exercises the clause."
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "8dae3ce2: test with-pad-departures-a-gone-switch-is-discarded; mutant guarding leave-mode on candidate fails it only."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "a captured preview resolving to no cell is untested"
+detail = "capture-pad-departures captures a switch whose window no shown cell holds; the settle then discards it. A mutant that skips such seats leaves the suite green."
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "8dae3ce2: test with-pad-departures-a-preview-no-cell-shows-switch-is-discarded; mutant dropping the now conjunct fails it only."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "14 raw orrery.wm::seat-%active-cell reads in t/pads.lisp, no fixture"
+detail = "STD-003 one helper per idea; active-cell masks the stale pointer under test, so a named fixture reader is wanted."
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "8dae3ce2: fixture stored-active-cell (t/fixtures/wm.lisp); no raw seat-%active-cell read left in t/."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "capture reads the candidate twice"
+detail = "capture-pad-departures binds switch/window from switch-candidate and the cell through (and candidate (occurrence-cell candidate)); one binding suffices."
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "8dae3ce2: cell via (occurrence-cell (pending-candidate ...)), car-based so NIL-safe."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "settle-pad-departures docstring awkward"
+detail = "'A seat CAPTURED names, in the alist CAPTURE-PAD-DEPARTURES returned, also ends...' is ungrammatical."
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Repaired in the PHASE-02 repair pass (pi implement)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "8dae3ce2: docstring reworded."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

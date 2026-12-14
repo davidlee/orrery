@@ -222,6 +222,37 @@ A–G as there; Codex `gpt-6.2-sol` checkpoints after C and E.
   (`declare ignore`); PHASE-02/09 drop that declaration. `ensure-pad` names
   the new pad through `name-context`, which tidies the sequence.
 
+### PHASE-02 (charter B, 2026-12-14) — completed, `8dae3ce2`
+
+- **Gates (host)**: `just gate` 14921/14921, lint 0 warnings; `just
+  integration` 1112/1112. `slice verify-vt 30`: PHASE-02 VT-3, VT-4 PASS.
+- **Shape**: `with-pad-departures` (not exported) is a thin macro over
+  `capture-pad-departures` and `settle-pad-departures`
+  (`src/wm/context.lisp`); the pointer test is `pad-departed-cell-p`. The one
+  pointer clear is `forget-active-cell` (`src/wm/seat.lisp`), called by
+  `forget-occurrences` and the pointer rule (EX-4). `move-to-context` captures
+  when either end is a pad and settles only on `:moved`/`:detached`. A
+  `declaim ftype` for `leave-mode` (mode.lisp loads after context.lisp), the
+  file set's existing idiom.
+- **Preview rule reading**: a captured preview whose window no shown cell
+  holds is discarded by any pad operation (design: "no cell resolves it").
+- **Negative control (VA-1)**: preview rule comparing cells only (no captured
+  window) fails only
+  `with-pad-departures-a-preview-whose-window-another-seat-sends-away-its-switch-is-discarded`
+  (the F-11 test); run after green and again on the final tree; restored
+  byte-identical (`cmp`).
+- **Existing tests rewritten**: none. **New**: 11 tests in `t/pads.lisp`
+  (seven design cases, a kept preview, a gone switch, an unresolved preview,
+  unchanged/refused moves); fixture `stored-active-cell`
+  (`t/fixtures/wm.lisp`).
+- **Review**: RV-161 (pi judgement, with mutation checks per case), 5
+  findings (3 minor, 2 nit), all fixed and verified; concluded.
+- **pi**: red ($0.06), green ($0.06), review ($0.08), repair ($0.04) ≈ $0.24.
+  No Claude subagent spawned.
+- **Forward (PHASE-09)**: `summon-pad` still `(declare (ignore seat))`; its
+  focus request goes after the `with-pad-departures` form returns, outside it.
+  PHASE-04's `pad-arrival` runs under the macro (internal symbol, same file).
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -230,3 +261,5 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-01 · VT-4 test's drag target moved from `(600 . 300)` (under the pin) to `*over-b*`, as the file's other swap tests use · pi's fixture asserted no swap target; test intent unchanged · decided
 - PHASE-01 · ASM-006 trace run as an `sb-int:encapsulate` in a scratch script over the integration harness, not from SLY · same temporary trace, no live session needed, not committed · decided
 - PHASE-01 · RV-160 F-3/F-9/F-10 tolerated with reasons on the ledger; F-11 (restore knows no `:pad`) forwarded to PHASE-08 · PHASE-08 owns restore · deferred
+- PHASE-02 · `with-pad-departures` placed before `summon-pad` (macro must precede its users), not after `shown-pad` as the brief said · compile order · decided
+- PHASE-02 · F-1 test drives the internal macro with a body that ends the gesture: no real pad operation empties a switch · the clause is otherwise untestable · decided
