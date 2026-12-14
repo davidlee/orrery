@@ -163,15 +163,15 @@ the run grows or shrinks as one tile, and its items share the change in
 proportion to their weights (TREE-UNWRAP-SPREAD). Where the run is not one tile,
 the item its edge belongs to moves it (RUN-EDGE-ITEM). Returns (values new-tree
 new-selection stop), as EDIT-RUN does."
-  (let* ((run (selected-items selection tree focus history))
-         (edge-item (run-edge-item tree run edge)))
-    (if edge-item
-        (let ((new-tree (tree-move-edge tree edge-item edge delta)))
-          (values new-tree
-                  (if (eq new-tree tree)
-                      selection
-                      (kept-run selection tree new-tree focus history))
-                  nil))
-        (edit-run selection tree focus history
-                  (lambda (tree item)
-                    (values (tree-move-edge tree item edge delta) nil))))))
+  (multiple-value-bind (anchor run) (resolved-run selection tree focus history)
+    (let ((edge-item (run-edge-item tree run edge)))
+      (if edge-item
+          (let ((new-tree (tree-move-edge tree edge-item edge delta)))
+            (values new-tree
+                    (if (eq new-tree tree)
+                        selection
+                        (kept-run anchor run tree new-tree focus history))
+                    nil))
+          (edit-run selection tree focus history
+                    (lambda (tree item)
+                      (values (tree-move-edge tree item edge delta) nil)))))))

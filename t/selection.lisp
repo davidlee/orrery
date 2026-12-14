@@ -1212,6 +1212,18 @@ HISTORY, its focus WINDOW."
              (edit-run selection tree 'b history
                        (lambda (tree item) (tree-to-end tree item :last))))))
 
+(test edit-run-hands-ungroup-the-container-the-run-left
+  (let* ((tree (tree-of '(share-h () a (share-v () b c d))))
+         (history (row-history 'b))
+         (selection (run-from tree 'b history 'b 'c))
+         (left nil))
+    (edit-run selection tree 'b history
+              (lambda (tree item) (tree-to-end tree item :last))
+              (lambda (tree container from)
+                (setf left from)
+                (tree-unwrap-spread tree container)))
+    (is (eq (second (lineage tree 'b)) left))))
+
 (test a-run-of-all-the-roots-children-is-the-root-and-no-item-edit-moves-it
   (let* ((tree (tree-of '(share-h () a b c d)))
          (history (row-history 'a))

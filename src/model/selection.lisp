@@ -131,36 +131,61 @@ or above; nil at level 0, when void, or without a FOCUS in TREE."
 
 ;;; The selected item, its run and the selection of an item
 
+(defun lineage-item (lineage focus)
+  "The item a selection whose SELECTED-LINEAGE is LINEAGE stands for: LINEAGE's
+first, when a container, else FOCUS (nil without one). The anchor of its run."
+  (and focus
+       (if (container-p (first lineage)) (first lineage) focus)))
+
 (defun selected-item (selection tree focus history)
   "The item SELECTION stands for in TREE: the outlined container, else FOCUS
 (nil without one). The anchor of its run."
-  (or (outlined-container selection tree focus history) focus))
+  (lineage-item (selected-lineage selection tree focus history) focus))
 
 (defun sibling-items (tree item)
   "The items of the container holding ITEM in TREE, in order, ITEM among them;
 nil when none holds it."
   (mapcar #'child-item (sibling-children tree item)))
 
+(defun run-items (tree anchor extent)
+  "The run of siblings in TREE from ANCHOR over EXTENT, the signed count of
+siblings to its far end, in sibling order: (ANCHOR) when EXTENT is 0, nil
+without an ANCHOR."
+  (cond ((null anchor) '())
+        ((zerop extent) (list anchor))
+        (t (let* ((items (sibling-items tree anchor))
+                  (from (position anchor items :test #'eq))
+                  (to (+ from extent)))
+             (subseq items (min from to) (1+ (max from to)))))))
+
+(defun resolved-run (selection tree focus history)
+  "SELECTION resolved once in TREE, given FOCUS and HISTORY, for a caller that
+needs more than one of its readings: (values anchor run lineage), its item
+\(SELECTED-ITEM), its run (SELECTED-ITEMS) and that item's lineage
+\(SELECTED-LINEAGE)."
+  (let* ((lineage (selected-lineage selection tree focus history))
+         (anchor (lineage-item lineage focus)))
+    (values anchor
+            (run-items tree anchor (selection-extent selection tree focus history))
+            lineage)))
+
 (defun selected-items (selection tree focus history)
   "The run of siblings SELECTION stands for in TREE, given FOCUS and HISTORY,
 in sibling order: one item when its extent is 0, nil when there is no item."
-  (let ((item (selected-item selection tree focus history))
-        (extent (selection-extent selection tree focus history)))
-    (cond ((null item) '())
-          ((zerop extent) (list item))
-          (t (let* ((items (sibling-items tree item))
-                    (from (position item items :test #'eq))
-                    (to (+ from extent)))
-               (subseq items (min from to) (1+ (max from to))))))))
+  (nth-value 1 (resolved-run selection tree focus history)))
+
+(defun run-unit (tree run)
+  "The one item RUN, siblings in TREE, acts as: its item, or, for a run of all
+its container's children, that container. Nil for any other run and for none."
+  (cond ((null (rest run)) (first run))
+        ((equal run (sibling-items tree (first run)))
+         (second (lineage tree (first run))))))
 
 (defun selected-unit (selection tree focus history)
   "The one item SELECTION acts as in TREE, given FOCUS and HISTORY: its item, or,
-for a run of all its container's children, that container. Nil for any other run
-and without an item."
-  (let ((items (selected-items selection tree focus history)))
-    (cond ((null (rest items)) (first items))
-          ((equal items (sibling-items tree (first items)))
-           (second (lineage tree (first items)))))))
+for a run of all its container's children, that container (RUN-UNIT). Nil for
+any other run and without an item."
+  (run-unit tree (selected-items selection tree focus history)))
 
 (defun selected-windows (selection tree focus history)
   "The windows of every item SELECTION covers in TREE, given FOCUS and HISTORY,
@@ -220,13 +245,12 @@ when FOCUS is not in NEW-TREE."
 
 ;;; Keeping a run through a container edit
 
-(defun kept-run (selection tree new-tree focus history)
-  "The selection to keep when an edit of the container holding SELECTION's run
-took TREE to NEW-TREE: the run, when the same items lie between its ends
-there; else its anchor, or what took the anchor's place (ITEM-AFTER-EDIT)."
-  (let* ((run (selected-items selection tree focus history))
-         (anchor (selected-item selection tree focus history))
-         (new-anchor (item-in-tree new-tree anchor))
+(defun kept-run (anchor run tree new-tree focus history)
+  "The selection to keep, naming FOCUS under HISTORY, when an edit of the
+container holding RUN, a selection's run from ANCHOR (RESOLVED-RUN), took TREE
+to NEW-TREE: the run, when the same items lie between its ends there; else its
+anchor, or what took the anchor's place (ITEM-AFTER-EDIT)."
+  (let* ((new-anchor (item-in-tree new-tree anchor))
          (new-end (item-in-tree new-tree (run-end anchor run)))
          (kept (and new-anchor new-end
                     (selection-of new-anchor new-tree focus history new-end))))
@@ -247,76 +271,83 @@ the item, or what took its place (ITEM-AFTER-EDIT), in NEW-TREE under
 HISTORY, naming FOCUS; a run of several keeps KEPT-RUN's. TREE and SELECTION
 unchanged when the resolver gives nil or PREDICATE matches nothing;
 NEW-SELECTION is nil without a FOCUS."
-  (let* ((run-p (rest (selected-items selection tree focus history)))
-         (lineage (selected-lineage selection tree focus history))
-         (lineage (if run-p (rest lineage) lineage))
-         (target (and lineage
-                      (if predicate
-                          (member-if (lambda (item)
-                                       (and (container-p item)
-                                            (funcall predicate item)))
-                                     lineage)
-                          (if (container-p (first lineage))
-                              lineage
-                              (rest lineage))))))
-    (if target
-        (let ((new-tree (edit-lineage target fn)))
-          (values new-tree
-                  (if run-p
-                      (kept-run selection tree new-tree focus history)
-                      (selection-of (item-after-edit
-                                     (selected-item selection tree focus history)
-                                     tree new-tree focus)
-                                    new-tree focus history))))
-        (values tree selection))))
+  (multiple-value-bind (anchor run lineage)
+      (resolved-run selection tree focus history)
+    (let* ((lineage (if (rest run) (rest lineage) lineage))
+           (target (and lineage
+                        (if predicate
+                            (member-if (lambda (item)
+                                         (and (container-p item)
+                                              (funcall predicate item)))
+                                       lineage)
+                            (if (container-p (first lineage))
+                                lineage
+                                (rest lineage))))))
+      (if target
+          (let ((new-tree (edit-lineage target fn)))
+            (values new-tree
+                    (if (rest run)
+                        (kept-run anchor run tree new-tree focus history)
+                        (selection-of (item-after-edit anchor tree new-tree focus)
+                                      new-tree focus history))))
+          (values tree selection)))))
 
-(defun release-run (edited tree anchor token ungroup)
-  "EDITED, TREE with the run gathered about ANCHOR (TREE-GATHER) and edited, with
-the gathered container, the one TOKEN names (FIND-CONTAINER), dissolved by
-UNGROUP. The container the run left, ANCHOR's parent in TREE, has its params as
-in TREE again when it is not the one UNGROUP left in place: only its gathering
-had refitted them. TOKEN's life ends here: a container UNGROUP keeps, as
-SETTLE-RUN may, comes back with id nil, for the cell to mint (DEC-087)."
-  (let* ((from (second (lineage tree anchor)))
-         (gathered (find-container edited token))
+(defun unwrap-run (tree container from)
+  "TREE with CONTAINER, the temporary one a run moved in, dissolved into its
+parent (TREE-UNWRAP-SPREAD), wherever the run came FROM: EDIT-RUN's default
+UNGROUP."
+  (declare (ignore from))
+  (tree-unwrap-spread tree container))
+
+(defun release-run (edited from token ungroup)
+  "EDITED, a tree with a run gathered (TREE-GATHER) out of FROM, its container
+before the gathering, and edited, with the gathered container, the one TOKEN
+names (FIND-CONTAINER), dissolved by UNGROUP, which is told FROM. FROM has its
+params as before the gathering again when it is not the container UNGROUP left
+in place: only the gathering had refitted them. TOKEN's life ends here: a
+container UNGROUP keeps, as SETTLE-RUN may, comes back with id nil, for the cell
+to mint (DEC-087)."
+  (let* ((gathered (find-container edited token))
          (home (second (lineage edited gathered)))
          (restored (if (same-item-p from home)
                        edited
                        (with-params-of edited from)))
-         (released (funcall ungroup restored (find-container restored token))))
+         (released (funcall ungroup restored (find-container restored token)
+                            from)))
     (values (tree-rename released token nil))))
 
 (defun edit-run (selection tree focus history fn
-                 &optional (ungroup #'tree-unwrap-spread))
+                 &optional (ungroup #'unwrap-run))
   "Apply FN, (tree item) -> (values tree stop), to what SELECTION covers in TREE,
-given FOCUS and HISTORY, as one item: its SELECTED-UNIT, else its run, gathered
-in a temporary container (TREE-GATHER), which UNGROUP, (tree container) -> tree,
-then dissolves (RELEASE-RUN). Returns (values new-tree new-selection stop): the
-selection kept by ITEM-IN-TREE, nil when the edit took the anchor, and FN's
-STOP. TREE and SELECTION themselves when FN changes nothing, as without an item,
+given FOCUS and HISTORY, as one item: its unit (RUN-UNIT), else its run, gathered
+in a temporary container (TREE-GATHER), which UNGROUP, (tree container from) ->
+tree, FROM being the container the run left, then dissolves (RELEASE-RUN).
+Returns (values new-tree new-selection stop): the selection kept by
+ITEM-IN-TREE, nil when the edit took the anchor, and FN's STOP. TREE and SELECTION themselves when FN changes nothing, as without an item,
 when FN is not called."
-  (let ((items (selected-items selection tree focus history))
-        (anchor (selected-item selection tree focus history))
-        (unit (selected-unit selection tree focus history)))
+  (multiple-value-bind (anchor items lineage)
+      (resolved-run selection tree focus history)
     (if (null items)
         (values tree selection nil)
-        (multiple-value-bind (start token)
-            (if unit (values tree nil) (tree-gather tree anchor items))
-          (multiple-value-bind (edited stop)
-              (funcall fn start (or unit (find-container start token)))
-            (if (eq edited start)
-                (values tree selection stop)
-                (let* ((new-tree (if unit
-                                     edited
-                                     (release-run edited tree anchor token
-                                                  ungroup)))
-                       (kept (item-in-tree new-tree anchor)))
-                  (values new-tree
-                          (and kept
-                               (selection-of
-                                kept new-tree focus history
-                                (item-in-tree new-tree (run-end anchor items))))
-                          stop))))))))
+        (let ((unit (run-unit tree items)))
+          (multiple-value-bind (start token)
+              (if unit (values tree nil) (tree-gather tree anchor items))
+            (multiple-value-bind (edited stop)
+                (funcall fn start (or unit (find-container start token)))
+              (if (eq edited start)
+                  (values tree selection stop)
+                  (let* ((new-tree (if unit
+                                       edited
+                                       (release-run edited (second lineage)
+                                                    token ungroup)))
+                         (kept (item-in-tree new-tree anchor)))
+                    (values new-tree
+                            (and kept
+                                 (selection-of
+                                  kept new-tree focus history
+                                  (item-in-tree new-tree
+                                                (run-end anchor items))))
+                            stop)))))))))
 
 (defun selection-in-tree (selection edited stored)
   "SELECTION carried from EDITED, a tree an edit through it returned, to
@@ -360,20 +391,20 @@ container changes nothing. Returns (values new-tree new-selection stop), STOP
 being TREE-UNWRAP's reason, or :ABSENT for a container no longer in the tree,
 when an unwrap stops. TREE and SELECTION are unchanged on a stop and when no
 container is covered."
-  (let ((containers (remove-if-not #'container-p
-                                   (selected-items selection tree focus history))))
-    (if containers
-        (multiple-value-bind (unwrapped stop) (unwrap-containers tree containers)
-          (if stop
-              (values tree selection stop)
-              (values unwrapped
-                      (selection-of (item-after-edit
-                                     (second (selected-lineage
-                                              selection tree focus history))
-                                     tree unwrapped focus)
-                                    unwrapped focus history)
-                      nil)))
-        (values tree selection nil))))
+  (multiple-value-bind (anchor run lineage)
+      (resolved-run selection tree focus history)
+    (declare (ignore anchor))
+    (let ((containers (remove-if-not #'container-p run)))
+      (if containers
+          (multiple-value-bind (unwrapped stop) (unwrap-containers tree containers)
+            (if stop
+                (values tree selection stop)
+                (values unwrapped
+                        (selection-of (item-after-edit (second lineage)
+                                                       tree unwrapped focus)
+                                      unwrapped focus history)
+                        nil)))
+          (values tree selection nil)))))
 
 (defun arrived-run-end (tree item windows)
   "The furthest sibling of ITEM in TREE, contiguous with it, whose windows are
@@ -414,7 +445,7 @@ HISTORY: (values new-tree kept), KEPT the selection standing for the new
 container, with extent 0, or, when normalisation dissolved it, for the anchor
 kept by ITEM-IN-TREE, or nothing. (values tree selection), the same objects,
 when the run holds fewer than two items or is already grouped."
-  (let ((items (selected-items selection tree focus history)))
+  (multiple-value-bind (anchor items) (resolved-run selection tree focus history)
     (if (rest items)
         (multiple-value-bind (grouped group)
             ;; a run is contiguous: any member will do
@@ -424,12 +455,9 @@ when the run holds fewer than two items or is already grouped."
               (values grouped
                       (if group
                           (selection-of group grouped focus history)
-                          (let ((anchor (item-in-tree
-                                         grouped
-                                         (selected-item selection tree focus
-                                                        history))))
-                            (and anchor
-                                 (selection-of anchor grouped focus history)))))))
+                          (let ((kept (item-in-tree grouped anchor)))
+                            (and kept
+                                 (selection-of kept grouped focus history)))))))
         (values tree selection))))
 
 ;;; The sibling step
