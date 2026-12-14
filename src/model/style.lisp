@@ -21,7 +21,7 @@
                        tab-focused tab-active tab-inactive
                        bar-focused bar-active bar-inactive bar-border
                        font-family font-size selection-width
-                       selection-colour float-offset float-margin
+                       selection-colour pad-dim float-offset float-margin
                        float-shadow inner-border outer-border
                        container-border nested-gap))
                   (:copier nil))
@@ -44,6 +44,7 @@ the style and must not be modified."
   (font-size 0 :read-only t)
   (selection-width 0 :read-only t)
   (selection-colour 0 :read-only t)
+  (pad-dim 0 :read-only t)
   (float-offset '(16 16) :read-only t)
   (float-margin 32 :read-only t)
   (float-shadow '((3 6) #x00000014) :read-only t)
@@ -185,18 +186,20 @@ window. Signals an error on an invalid value."
                      bar-focused bar-active bar-inactive
                      (bar-border 0)
                      font-family (font-size 0) (selection-width 0)
-                     (selection-colour 0) (float-offset '(16 16))
+                     (selection-colour 0) (pad-dim #x00000033)
+                     (float-offset '(16 16))
                      (float-margin 32) (float-shadow '((3 6) "#00000014"))
                      inner-border outer-border container-border nested-gap)
   "A style; with no arguments, the zero style: no gap, padding, rings or
-chrome, and the float values at their defaults. PADDING is (top right bottom
+chrome, and the float values and the pad dim at their defaults. PADDING is (top right bottom
 left); RINGS are `ring`s, innermost first, reserved before unreserved; each
 TAB-* and BAR-* is nil or (fill text) colour designators, the TAB-* pairs for a
 shared tab bar and the BAR-* pairs for a title or folded strip, independent of
 each other; BAR-BORDER is the one colour of the border a bar draws inside
 its box, over its fill, and wants to read on every face, so it is not a pair;
 TITLE-BARS gives every visible tiled window an ordinary title. SELECTION-* are the selection
-outline's width in pixels and its colour. FLOAT-OFFSET is the two integers a
+outline's width in pixels and its colour. PAD-DIM is the colour of the wash
+under a shown pad's windows. FLOAT-OFFSET is the two integers a
 new float's box is offset by; FLOAT-MARGIN is how much of a clamped float stays
 inside the area; FLOAT-SHADOW is nil or (offsets colour) for the strips cast
 below a float. INNER-BORDER is nil or the border drawn inside the box a
@@ -226,6 +229,7 @@ value."
                (checked-count :font-size font-size)
                (checked-count :selection-width selection-width)
                (checked-colour :selection-colour selection-colour)
+               (checked-colour :pad-dim pad-dim)
                (checked-float-offset float-offset)
                (checked-count :float-margin float-margin)
                (checked-float-shadow float-shadow)
@@ -255,6 +259,7 @@ replaced. Checked as by `make-style`; an unknown keyword signals an error."
                        :font-size (style-font-size style)
                        :selection-width (style-selection-width style)
                        :selection-colour (style-selection-colour style)
+                       :pad-dim (style-pad-dim style)
                        :float-offset (style-float-offset style)
                        :float-margin (style-float-margin style)
                        :float-shadow (style-float-shadow style)

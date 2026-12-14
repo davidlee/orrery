@@ -111,6 +111,12 @@ kept."
 other, so no tier above that plan's draws chrome."
   (some (lambda (zoom) (eq :fullscreen (cdr zoom))) (plan-zooms plan)))
 
+(defun plan-places-visible-window-p (plan)
+  "True when PLAN places at least one window visibly: some entry of
+PLAN-WINDOWS has a visible placement."
+  (some (lambda (entry) (placement-visible-p (cdr entry)))
+        (plan-windows plan)))
+
 (defun zoom-ending-operations (window zoom)
   "The operations that end ZOOM, the zoom WINDOW's client was informed it is in:
 None when it was informed of no zoom."

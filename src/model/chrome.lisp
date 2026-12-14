@@ -86,13 +86,30 @@ at INDEX of those it outlines, EDGE one of :top :bottom :left :right."
 :right; ROLE is :grabbed or :target."
   (list :swap role edge))
 
+(defun pad-dim-key ()
+  "The key of the pad dim: one per display."
+  (list :pad-dim))
+
 (defun chrome-key-kind (key)
-  "KEY's kind: :ring, :shadow, :frame, :container, :bar, :selection or :swap."
+  "KEY's kind: :ring, :shadow, :frame, :container, :bar, :selection, :swap or
+:pad-dim."
   (first key))
 
 (defun chrome-key-window (key)
   "The window of the ring or shadow key KEY."
   (second key))
+
+(defun pad-dim-item (rect colour)
+  "The chrome item of the pad dim over RECT in COLOUR: one fill covering RECT,
+at its screen origin, taking no press."
+  (let ((width (rect-width rect))
+        (height (rect-height rect)))
+    (make-chrome-item
+     :key (pad-dim-key)
+     :origin (list :screen (rect-x rect) (rect-y rect))
+     :width width :height height
+     :picture (list (list :fill 0 0 width height colour))
+     :activation nil)))
 
 ;;; Boxes: integer (x y width height) lists, in screen or item coordinates.
 
@@ -1046,16 +1063,17 @@ accepts, in desired order."
           collect (list :raise-chrome key)))
 
 (defun stack-operations (plan desired focused)
-  "Raise one tier's windows and chrome, by layer, bottom to top: FOCUSED's tile
-when PLAN places it visible and tiled, then the frames, the unfocused tiled
-rings, the container borders, the bars and the focused tiled ring, then each
-visible float of PLAN bottom to top, its own ring strips in desired order and
-then the float itself, so a rear float's ring stays below a front float's
-client. DESIRED is the tier's own chrome, whose strips are raised by key. This
-lets the bars own their seams under unfocused rings while the focus ring can
-overlay neighbouring bars."
+  "Raise one tier's windows and chrome, by layer, bottom to top: first the dim,
+when the tier asks for one, then FOCUSED's tile when PLAN places it visible and
+tiled, then the frames, the unfocused tiled rings, the container borders, the
+bars and the focused tiled ring, then each visible float of PLAN bottom to top,
+its own ring strips in desired order and then the float itself, so a rear
+float's ring stays below a front float's client. DESIRED is the tier's own
+chrome, whose strips are raised by key. This lets the bars own their seams
+under unfocused rings while the focus ring can overlay neighbouring bars."
   (let ((placed (and focused (plan-placement plan focused))))
-    (append (when (and placed
+    (append (raises-of-kinds desired '(:pad-dim))
+            (when (and placed
                        (placement-visible-p placed)
                        (eq :tiled (plan-layer plan focused)))
               (list (list :top focused)))

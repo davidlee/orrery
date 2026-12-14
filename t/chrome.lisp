@@ -3480,3 +3480,266 @@ does."
                operations)
         "an outline raise names something other than the selection: ~S"
         operations)))
+
+;;; The pad dim (SL-030 PHASE-06): the style key's item and where it stacks.
+;;; Each test builds its own style with its own :pad-dim colour (STD-001).
+
+(test pad-dim-key-is-one-key-kind-and-its-item-fills-the-rect
+  (let* ((colour #x11223344)
+         (key (pad-dim-key))
+         (item (pad-dim-item (rect 5 7 100 80) colour)))
+    (is (equal '(:pad-dim) key))
+    (is (eq :pad-dim (chrome-key-kind key)))
+    (is (equal '(:screen 5 7) (chrome-item-origin item)))
+    (is (= 100 (chrome-item-width item)))
+    (is (= 80 (chrome-item-height item)))
+    (is (equal (list (list :fill 0 0 100 80 colour))
+               (chrome-item-picture item)))
+    (is (null (chrome-item-activation item)))))
+
+(test a-shown-pad-with-a-visible-float-asks-for-one-pad-dim-item-at-the-output
+  (let* ((colour #x11223344)
+         (style (test-style :pad-dim colour)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a p) (adopted-windows :a :p)
+        (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
+          (declare (ignore seat))
+          (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
+          (arranged wm)
+          (let* ((tiers (wm-tiers wm))
+                 (chrome (tier-chromes-of wm))
+                 (pad-cell (context-cell pad))
+                 (index (position pad-cell tiers :key #'tier-cell :test #'eq))
+                 (output-rect (orrery.wm::output-rect (orrery.wm::laid-out-output wm))))
+            (is (integerp index) "fixture: no tier for the pad's cell")
+            (when (integerp index)
+              (let* ((pad-chrome (nth index chrome))
+                     (dim-items (chrome-of-kind :pad-dim pad-chrome)))
+                (is (= 1 (length dim-items))
+                    "the pad tier asks for ~D pad dim items" (length dim-items))
+                (when dim-items
+                  (let ((item (first dim-items)))
+                    (is (eq item (first pad-chrome))
+                        "the pad dim is not first in the pad tier's chrome")
+                    (is (equal (list :screen (rect-x output-rect)
+                                     (rect-y output-rect))
+                               (chrome-item-origin item))
+                        "the pad dim is not at the output's origin")
+                    (is (= (rect-width output-rect) (chrome-item-width item))
+                        "the pad dim is not the output's width")
+                    (is (= (rect-height output-rect) (chrome-item-height item))
+                        "the pad dim is not the output's height")
+                    (is (equal (list (list :fill 0 0
+                                           (rect-width output-rect)
+                                           (rect-height output-rect)
+                                           colour))
+                               (chrome-item-picture item))
+                        "the pad dim is not one fill in the style's colour"))))
+              (loop for tier in tiers
+                    for items in chrome
+                    unless (eq pad-cell (tier-cell tier))
+                      do (is (null (chrome-of-kind :pad-dim items))
+                             "a non-pad tier asks for a pad dim")))))))))
+
+(test an-empty-shown-pad-asks-for-no-pad-dim
+  (let ((style (test-style :pad-dim #x11223344)))
+    (with-saved-style
+      (setf *style* style)
+      (multiple-value-bind (wm pad seat) (base-pad-wm nil '())
+        (declare (ignore seat))
+        (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
+        (arranged wm)
+        (is (null (plan-windows (cell-plan (context-cell pad))))
+            "fixture: the empty pad places a window")
+        (is (null (chrome-of-kind :pad-dim (apply #'append (tier-chromes-of wm))))
+            "the empty shown pad asks for a pad dim")))))
+
+(test a-pad-window-placed-but-invisible-asks-for-no-pad-dim
+  ;; RV-156 F-4: a float too small for its style's gap has a placement in the
+  ;; plan but no area, so placement-visible-p is false and no dim is asked for.
+  (let* ((colour #x11223344)
+         (style (test-style :inner-gap 30 :pad-dim colour))
+         (tiny-box '(0 0 1/50 1/50)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (p) (adopted-windows :p)
+        (let* ((wm (make-pad-wm :pinned '()
+                                :pads (list (list p tiny-box nil))
+                                :area '(0 0 1000 600)))
+               (pad (find-context wm "pad"))
+               (seat (wm-seat wm)))
+          (summon-pad pad seat wm)
+          (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
+          (arranged wm)
+          (let ((placement (plan-placement (cell-plan (context-cell pad)) p)))
+            (is (not (null placement))
+                "fixture: the pad's window is not in the pad's plan")
+            (is (and placement (not (placement-visible-p placement)))
+                "fixture: the pad's window is visible")
+            (is (null (chrome-of-kind :pad-dim
+                                      (apply #'append (tier-chromes-of wm))))
+                "a pad whose only window is placed but invisible asks for a pad dim")))))))
+
+(test a-shown-pad-above-a-fullscreen-window-asks-for-no-pad-dim
+  (let* ((colour #x11223344)
+         (style (test-style :pad-dim colour)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (a p) (adopted-windows :a :p)
+        (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                                :pinned '() :pads (floats-in-box p)
+                                :area '(0 0 1000 600)))
+               (pad (find-context wm "pad"))
+               (seat (wm-seat wm))
+               (base (presented-cell wm)))
+          (summon-pad pad seat wm)
+          (mark-in-cell base a :fullscreen :on)
+          (arranged wm)
+          (let* ((tiers (wm-tiers wm))
+                 (base-tiles (find-if (lambda (tier)
+                                        (and (eq base (tier-cell tier))
+                                             (eq :tiled (tier-layer tier))))
+                                      tiers))
+                 (pad-tier (find (context-cell pad) tiers
+                                 :key #'tier-cell :test #'eq)))
+            (is-true base-tiles "fixture: the base has no tiles tier")
+            (is-true pad-tier "fixture: no tier for the pad's cell")
+            (is-true (plan-fullscreen-p (tier-plan base-tiles))
+                     "fixture: the lower tier's plan is not fullscreen")
+            (is-true (placement-visible-p (plan-placement (tier-plan pad-tier) p))
+                     "fixture: the pad's window is not placed visibly")
+            (is (null (chrome-of-kind :pad-dim
+                                      (apply #'append (tier-chromes-of wm))))
+                "a shown pad above a fullscreen window asks for a pad dim")))))))
+
+(test a-hidden-pad-holding-a-visible-window-asks-for-no-pad-dim
+  (let* ((colour #x11223344)
+         (style (test-style :pad-dim colour)))
+    (with-saved-style
+      (setf *style* style)
+      (destructuring-bind (p) (adopted-windows :p)
+        (let* ((wm (make-pad-wm :pinned '() :pads (floats-in-box p)
+                                :area '(0 0 1000 600)))
+               (pad (find-context wm "pad")))
+          (is (null (shown-pad wm)) "fixture: the pad is shown")
+          (is (floating-in-p pad p) "fixture: the pad does not hold its window")
+          (is-true (placement-visible-p
+                    (plan-placement (fresh-plan wm (context-cell pad)) p))
+                   "fixture: the hidden pad's window is not visibly placed")
+          (arranged wm)
+          (is (null (chrome-of-kind :pad-dim
+                                    (apply #'append (tier-chromes-of wm))))
+              "a hidden pad holding a visible window asks for a pad dim"))))))
+
+(test a-pad-dim-raises-after-the-pin-and-before-pad-rings-and-outline
+  ;; EX-4: over a display of base tiles, base floats, pin and pad, the pad dim
+  ;; raises after every base and pin operation, before the pad's first float
+  ;; ring and top, and before every selection and swap outline raise.
+  (let* ((colour #x11223344)
+         (style (test-style :pad-dim colour :inner-gap 10
+                            :rings '((1 #xff0000ff #x00ff00ff))
+                            :selection-width 3
+                            :selection-colour *outline-colour*))
+         (base (evaluated-plan '(share-h () a (tabbed () b c))
+                               :history '(a b) :style style
+                               :floating (floats-in-box 'e)))
+         (pin (evaluated-plan '(share-h () q) :history '(q) :style style
+                              :floating (floats-in-box 'd)))
+         (pad (evaluated-plan '(share-h ()) :history '(p) :style style
+                              :floating (floats-in-box 'p)))
+         (tiers (compose-display
+                 (list (a-tier (layer-plan base :tiled) :cell base)
+                       (a-tier (layer-plan base :floating) :cell base
+                               :layer :floating)
+                       (a-tier (layer-plan pin :floating) :cell pin
+                               :layer :floating)
+                       (a-tier (layer-plan pad :floating) :cell pad
+                               :layer :floating))))
+         (base-tiles (first tiers))
+         (base-floats (second tiers))
+         (pin-tier (third tiers))
+         (pad-tier (fourth tiers))
+         (base-tiles-items
+          (desired-chrome (tier-plan base-tiles)
+                          (reported-sizes (tier-plan base-tiles))
+                          #'title-of 'a
+                          (list (the-container (tier-plan base-tiles)))
+                          :above (rest tiers)
+                          :drag (swap-drag-at '(700 . 300) :style style)))
+         (base-floats-items
+          (desired-chrome (tier-plan base-floats)
+                          (reported-sizes (tier-plan base-floats))
+                          #'title-of nil nil))
+         (pin-items
+          (desired-chrome (tier-plan pin-tier)
+                          (reported-sizes (tier-plan pin-tier))
+                          #'title-of 'd nil))
+         (pad-items
+          (cons (pad-dim-item (rect 0 0 1000 600) colour)
+                (desired-chrome (tier-plan pad-tier)
+                                (reported-sizes (tier-plan pad-tier))
+                                #'title-of 'p nil)))
+         (operations (raise-operations
+                      tiers
+                      (list base-tiles-items base-floats-items
+                            pin-items pad-items)
+                      'a base))
+         (dim (position '(:raise-chrome (:pad-dim)) operations :test #'equal))
+         (base-float-top (position '(:top e) operations :test #'equal))
+         (pin-top (position '(:top d) operations :test #'equal))
+         (pad-ring-top (position '(:raise-chrome (:ring p :top))
+                                 operations :test #'equal))
+         (pad-top (position '(:top p) operations :test #'equal))
+         (outlines (loop for operation in operations
+                         for index from 0
+                         when (outline-operation-p operation) collect index)))
+    (is (integerp dim) "no pad dim raise in ~S" operations)
+    (is (integerp base-float-top) "fixture: the base float is not raised")
+    (is (integerp pin-top) "fixture: the pin float is not raised")
+    (is (integerp pad-ring-top) "fixture: the pad float's ring is not raised")
+    (is (integerp pad-top) "fixture: the pad float is not raised")
+    (when (every #'integerp (list dim base-float-top pin-top pad-ring-top pad-top))
+      (is (< base-float-top dim) "the pad dim is raised before the base's stack")
+      (is (< pin-top dim) "the pad dim is raised before the pin's stack")
+      (is (= (1+ pin-top) dim)
+          "the pad dim is not raised first, right after the pin's stack")
+      (is (< dim pad-ring-top) "the pad dim is raised after a pad float ring")
+      (is (< dim pad-top) "the pad dim is raised after the pad float"))
+    (is (not (null outlines)) "fixture: no selection or swap outline is raised")
+    (is (some (lambda (operation)
+                (and (eq :raise-chrome (first operation))
+                     (eq :selection (chrome-key-kind (second operation)))))
+              operations)
+        "fixture: no selection outline is raised")
+    (is (some (lambda (operation)
+                (and (eq :raise-chrome (first operation))
+                     (eq :swap (chrome-key-kind (second operation)))))
+              operations)
+        "fixture: no swap outline is raised")
+    (when (integerp dim)
+      (is (every (lambda (index) (< dim index)) outlines)
+          "an outline is raised below the pad dim: ~S" outlines))))
+
+(test stack-operations-raises-a-pad-dim-item-first-in-its-tier
+  (let* ((colour #x11223344)
+         (style (test-style :pad-dim colour
+                            :rings '((1 #xff0000ff #x00ff00ff))))
+         (plan (evaluated-plan '(share-h ()) :history '(p) :style style
+                               :floating (floats-in-box 'p)))
+         (floats (layer-plan plan :floating))
+         (dim (pad-dim-item (rect 0 0 1000 600) colour))
+         (desired (append (desired-chrome floats (reported-sizes floats)
+                                          #'title-of 'p nil)
+                          (list dim)))
+         (operations (stack-operations floats desired 'p)))
+    (is (= 1 (length (chrome-of-kind :pad-dim desired)))
+        "fixture: the desired chrome holds no pad dim")
+    (is (equal (list (list :raise-chrome '(:pad-dim))
+                     (list :raise-chrome '(:ring p :top))
+                     (list :raise-chrome '(:ring p :bottom))
+                     (list :raise-chrome '(:ring p :left))
+                     (list :raise-chrome '(:ring p :right))
+                     (list :top 'p))
+               operations)
+        "the pad dim is not raised first in its tier")))

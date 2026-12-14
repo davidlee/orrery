@@ -44,17 +44,27 @@ an index into the observed request record, sends REQUEST on PROXY."
           (member proxy (requested-proxies request bracket)))
         (render-brackets (nthcdr start (observed-requests)))))
 
+(defun live-pad-dim-surface ()
+  "The live chrome surface of the running WM whose item is keyed (:pad-dim),
+read on the WM thread, or NIL."
+  (in-wm (find '(:pad-dim)
+               (orrery.wm::live-chrome-surfaces *wm*)
+               :key (lambda (surface)
+                      (chrome-item-key (chrome-surface-item surface)))
+               :test #'equal)))
+
 (test toggle-show-pad-launches-hides-and-shows-a-real-terminal
   ;; REQ-017's three criteria: toggling an absent pad launches its command and
   ;; shows the window that arrives; toggling again hides it without closing it;
   ;; and it is shown in whichever context is current.
   (with-saved-values (*pads*)
     (setf *pads* '())
-    (with-session ()
+    (with-session (nil (test-style :pad-dim #x11223344))
       (load-init-file (merge-pathnames "orrery/init.lisp" *pads-config-home*))
       (is (= 1 (length *pads*)) "the fixture init file defined no pad: ~S" *pads*)
       (with-observer
-        (with-request-observer (rwm:river-window-v1 rwm:river-node-v1)
+        (with-request-observer (rwm:river-window-v1 rwm:river-node-v1
+                                com.andrewsoutar.cl-wayland-client:wl-surface)
           (spawn-windows 1)
           (let ((tree (in-wm (proxy-form *wm*)))
                 (pad "scratch")
@@ -78,6 +88,16 @@ an index into the observed request record, sends REQUEST on PROXY."
                       "the arrival did not take the definition's box")
                   (is (equal tree (in-wm (proxy-form *wm*)))
                       "the launch changed the workspace's tree")
+                  (let* ((chrome (wait-for #'live-pad-dim-surface))
+                         (surface (and chrome (chrome-surface-surface chrome))))
+                    (is-true chrome "the pad dim has no live chrome surface after the show")
+                    (is-true surface "the pad dim's chrome surface has no wl_surface")
+                    (is-true (wait-for
+                              (lambda ()
+                                (rendered-request-p
+                                 'com.andrewsoutar.cl-wayland-client:wl-surface-attach
+                                 surface start)))
+                             "the showing render did not attach the pad dim's surface"))
                   ;; (2) shown: the toggle hides it, closing nothing.
                   (let ((start (length (observed-requests))))
                     (in-wm (toggle-show-pad pad))
@@ -85,6 +105,8 @@ an index into the observed request record, sends REQUEST on PROXY."
                                          (rendered-request-p
                                           'rwm:river-window-v1-hide proxy start)))
                              "the hiding render did not hide the pad's window"))
+                  (is-true (wait-for (lambda () (null (live-pad-dim-surface))))
+                           "the pad dim stayed live after the hide")
                   (is (null (in-wm (shown-pad))) "the second toggle did not hide the pad")
                   (is (member window (in-wm (wm-windows *wm*)))
                       "hiding the pad closed its window")

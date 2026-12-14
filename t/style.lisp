@@ -564,3 +564,24 @@ differs from the defaults in the shadow only."
   (let* ((ring (make-ring :width 4 :reserved-p nil))
          (style (test-style :rings (list ring))))
     (is (equal (list ring) (style-rings style)))))
+
+;;; The pad dim colour (SL-030 PHASE-06): checked like every chrome colour and
+;;; carried by style-with. No test reads the shipped default.
+
+(test pad-dim-colour-is-checked-and-carried-by-make-style-and-style-with
+  (let ((bad-colours (list "#12" -1 'red nil))
+        (good "#11223344"))
+    (dolist (bad bad-colours)
+      (signals error (make-style :pad-dim bad)))
+    (let* ((base (make-style :inner-gap 3))
+           (with (style-with base :pad-dim good))
+           (made (make-style :pad-dim good)))
+      (dolist (bad bad-colours)
+        (signals error (style-with base :pad-dim bad)))
+      (is (eql #x11223344 (style-pad-dim made)))
+      (is (eql #x11223344 (style-pad-dim with)))
+      (is (eql 3 (style-inner-gap with))
+          "style-with :pad-dim lost the base's other slots")
+      (is (eql #x11223344
+               (style-pad-dim (style-with with :inner-gap 7)))
+          "an unrelated style-with lost the pad dim colour"))))

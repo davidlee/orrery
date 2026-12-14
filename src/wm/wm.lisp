@@ -690,6 +690,16 @@ selection stands for, unless that is one window and the seat is not selecting."
               (container-p (first items)))
       items)))
 
+(defun pad-dim-chrome (plan output)
+  "The pad dim the shown pad's tier asks for, whose composed plan is PLAN, as a
+list: one item over OUTPUT in PLAN's style's :PAD-DIM colour while PLAN places
+a visible window, else NIL; NIL too without OUTPUT, an output with no area,
+or a style."
+  (let ((style (plan-style plan))
+        (rect (and output (output-rect output))))
+    (when (and rect (has-area-p rect) style (plan-places-visible-window-p plan))
+      (list (pad-dim-item rect (style-pad-dim style))))))
+
 (defun tier-chrome (wm tiers window cell)
   "The chrome each of TIERS asks for, one list per tier, parallel to TIERS and
 read bottom to top: DESIRED-CHROME of the tier's own plan, given the focus only
@@ -702,33 +712,42 @@ above it, whose windows it may not target; and strips whose press carries the
 tier's cell. Only the drawn tiers of TIERS (DRAWN-TIERS) ask for anything: no
 tier above one whose plan shows a fullscreen window does, since river draws
 that window over every other and its chrome would stay on screen without it.
-WINDOW and CELL are the pair the primary seat's KEYBOARD-FOCUS answers."
-  (let ((seat (primary-seat wm))
-        (drag (running-swap-drag wm))
-        (drawn (drawn-tiers tiers)))
+The tier of the shown pad also asks for the pad dim, first in its list, while
+it is drawn and its plan places a visible window where the output and style
+are known. WINDOW and CELL are the pair the primary seat's KEYBOARD-FOCUS
+answers."
+  (let* ((seat (primary-seat wm))
+         (drag (running-swap-drag wm))
+         (drawn (drawn-tiers tiers))
+         (pad (shown-pad wm))
+         (pad-cell (and pad (context-cell pad)))
+         (output (laid-out-output wm)))
     (loop for tail on tiers
           for tier = (first tail)
           collect (when (member tier drawn :test #'eq)
                     (let ((plan (tier-plan tier))
                           (tiles-p (eq :tiled (tier-layer tier)))
                           (that-cell (tier-cell tier)))
-                      (desired-chrome
-                       plan #'window-size #'window-label
-                       (tier-focus tier window cell)
-                       (and tiles-p (eq cell that-cell)
-                            (outlined-items seat (plan-tree plan) window))
-                       :cell that-cell
-                       :above (rest tail)
-                       :drag (and tiles-p drag
-                                  (eq (drag-cell drag) that-cell)
-                                  drag)))))))
+                      (append
+                       (and (eq that-cell pad-cell) (pad-dim-chrome plan output))
+                       (desired-chrome
+                        plan #'window-size #'window-label
+                        (tier-focus tier window cell)
+                        (and tiles-p (eq cell that-cell)
+                             (outlined-items seat (plan-tree plan) window))
+                        :cell that-cell
+                        :above (rest tail)
+                        :drag (and tiles-p drag
+                                   (eq (drag-cell drag) that-cell)
+                                   drag))))))))
 
 (defun wm-desired-chrome (wm)
   "The chrome the display asks for: TIER-CHROME of WM's tiers, joined bottom to
 top. The focus rings go to the tier holding the window the primary seat's
 keyboard focus names, the selection outline (DEC-008, DEC-081) to the tiles
 tier of the keyboard's cell alone, the running swap drag's outlines to the tiles tier of
-the drag's cell, and a tier above one showing a fullscreen window draws none."
+the drag's cell, a tier above one showing a fullscreen window draws none, and
+the shown pad's tier begins with the pad dim while it draws a window."
   (multiple-value-bind (window cell) (keyboard-focus (primary-seat wm) wm)
     (apply #'append (tier-chrome wm (wm-tiers wm) window cell))))
 

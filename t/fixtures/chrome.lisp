@@ -4,7 +4,7 @@
 (in-package #:orrery/tests)
 
 (defun chrome-of-kind (kind items)
-  "The ITEMS whose key is of KIND, :ring or :bar."
+  "The ITEMS whose key is of KIND, such as :ring, :bar or :pad-dim."
   (remove-if-not (lambda (item)
                    (eq kind (chrome-key-kind (chrome-item-key item))))
                  items))

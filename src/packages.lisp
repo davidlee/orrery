@@ -45,8 +45,8 @@ caller-owned memory, shared memory, and statx."))
    #:style-tab-active #:style-tab-inactive #:style-bar-focused
    #:style-bar-active #:style-bar-inactive #:style-bar-border
    #:style-font-family #:style-font-size
-   #:style-selection-width #:style-selection-colour #:style-float-offset
-   #:style-float-margin #:style-float-shadow
+   #:style-selection-width #:style-selection-colour #:style-pad-dim
+   #:style-float-offset #:style-float-margin #:style-float-shadow
    #:colour #:gap-shares #:reserved-width #:rings-width #:style-with
    #:style-inner-border #:style-outer-border #:style-container-border
    #:style-nested-gap
@@ -126,7 +126,7 @@ caller-owned memory, shared memory, and statx."))
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
    #:show-floating #:floating-order #:show-camera #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-hit-rects #:plan-zooms #:plan-zoom-of
-   #:plan-fullscreen-p
+   #:plan-fullscreen-p #:plan-places-visible-window-p
    #:show-zoom #:zoom-operations
    #:active-occurrence
    ;; the display: tiers composed from the cells' plans
@@ -148,7 +148,7 @@ caller-owned memory, shared memory, and statx."))
    #:chrome-item #:chrome-item-key #:chrome-item-origin #:chrome-item-width
    #:chrome-item-height #:chrome-item-picture #:chrome-item-activation
    #:chrome-key-kind #:chrome-key-window #:shadow-key #:shadow-strip-rects
-   #:shadow-strips #:swap-key #:desired-chrome
+   #:shadow-strips #:swap-key #:pad-dim-key #:pad-dim-item #:desired-chrome
    #:strip-activation #:make-strip-activation #:strip-activation-window
    #:strip-activation-subject #:strip-activation-cell
    #:same-strip-activation-p
