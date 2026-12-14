@@ -11,3 +11,8 @@ Evidence 2026-12-14 (river source, relayed by the user): the river half holds an
 
 
 Evidence 2026-12-14 (SL-030 PHASE-01 EX-9, client half, foot only per user ruling): headless river (WLR_BACKENDS=headless, the integration harness `with-headless-river` + `with-orrery`), a temporary `sb-int:encapsulate` trace on `orrery.wm::adopt-new-windows` printing each new, unclosed window's `window-app-id` before adoption (not committed). `foot --app-id pad-term sh -c "sleep 30"` was adopted with `app-id="pad-term" title="foot"` on its first adoption pass: foot sets its app-id before its first commit. Other launchers stay the user's to check (VH-1) when they define those pads.
+Evidence 2026-12-15 (user, live session, SL-030 PHASE-01 VH-1): with pads
+defined in the user's config for Spotify (`spotify`), 1Password (`1password`),
+Signal (`signal-desktop`), Fastmail (`fastmail`) and Discord (`discord`), each
+app landed in its pad on the first toggle. The user confirmed the list (RV-172
+F-7). The client half holds for the user's launchers.

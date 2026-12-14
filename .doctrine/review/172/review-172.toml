@@ -10,6 +10,21 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Conformance audit of SL-030 on the main copy, source tip 3a08e5ba. Examined:
+code against design.md (dr-01a271d0 rev 82) and the 2026-12-15 user rulings;
+the commitment ledger (deferred rows and variances); slice conformance, with
+the registry checked complete against git diff def8e48b..bc249bfd; the
+autonomy log's deferred items (RV-165 F-6, RV-170 F-4); the user VHs. Evidence:
+just gate 15644/15644 lint 0, just integration 1142/1142, just perturb pass,
+slice verify-vt 30 all pass, doctrine check gate green, and user live checks
+for five VH-1s.
+"""
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-030"
@@ -186,7 +201,7 @@ note = "Brief entry written in RV-172 ## Reconciliation Brief."
 
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "User verification (VH-1) outstanding for PHASE-01 (ASM-006), 05, 06, 07, 08"
 detail = """
@@ -194,10 +209,23 @@ Expected: each phase's VH criterion verified by the user, or consciously carried
 Observed: all five open. PHASE-01 VH-1: ASM-006 held for foot only; the user's launcher list unconfirmed. PHASE-05: live toggle launch/hide/show over another workspace. PHASE-06: dim below the pad, pad and ring above it, click on dimmed window reaches it. PHASE-07: dim covers output at expected tint via single-pixel buffer (no log line names the buffer kind: RV-169 F-5 tolerated; EX-5 verified unattended by grim pixel sampling). PHASE-08: restart with a pad holding a window; window restored hidden in the pad; toggle shows it focused.
 The user promoted and configured spotify/1password/signal/fastmail/discord/free pads on 2026-12-15, so the live evidence is now cheap.
 """
+disposition = "aligned"
+response = "The user checked all five live on 2026-12-15 (promoted build, pads for spotify/1password/signal/fastmail/discord): PHASE-01 VH-1 (each app claimed on its first toggle; ASM-006 settled validated), PHASE-05, 06, 07, 08 VH-1 all pass. Recorded in notes.md § User verification (2026-12-15)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "aligned"
+response = "The user checked all five live on 2026-12-15 (promoted build, pads for spotify/1password/signal/fastmail/discord): PHASE-01 VH-1 (each app claimed on its first toggle; ASM-006 settled validated), PHASE-05, 06, 07, 08 VH-1 all pass. Recorded in notes.md § User verification (2026-12-15)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "The user's reply in session, item by item; ASM-006 settled; notes updated."
 
 [[finding]]
 id = "F-8"

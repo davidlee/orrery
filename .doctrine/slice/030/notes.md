@@ -107,8 +107,9 @@ fresh-as-of: 2026-12-15 · implemented (9/9 phases + post-run repairs), pre-audi
 
 ### Open
 
-- ASM-006 — held for foot; the user's launcher list is PHASE-01 VH-1.
-- User VH-1 for PHASE-05, 06, 07, 08 — instructions in each phase record.
+- ASM-006 validated, PHASE-01/05/06/07/08 VH-1 passed: § User verification
+  (2026-12-15).
+- Audit RV-172 done; reconcile works from its § Reconciliation Brief.
 - Reconcile owes: RFC-003 §2.2 and §7 corrections; REQ-038 / PRD-001 wording
   (RFC-003 §6); the four 2026-12-15 rulings into `design.md`; RV-165 F-6
   (claims writer line); RV-170 F-4 (`overlay-description` duplicated).
@@ -717,3 +718,21 @@ lint 0; integration 1142/1142; perturb all pass; `verify-vt 30` 26/26 PASS.
 - **pi**: repair 1 $0.01, repair 2 $0.03, repair 3 $0.01, review $0.13
   (request ceiling, answer complete), fixes $0.06; ≈ $0.24 total. No Claude
   subagent.
+
+### User verification (2026-12-15)
+
+The user checked each VH-1 live, on the promoted build, with pads for
+Spotify, 1Password, Signal, Fastmail and Discord in their config. Recorded
+under RV-172 F-7.
+
+- PHASE-01 VH-1 — each app landed in its pad on the first toggle. ASM-006 is
+  validated (evidence on the record).
+- PHASE-05 VH-1 — a toggle launches into an empty pad, the next hides it, and
+  another shows it over a different workspace: pass.
+- PHASE-06 VH-1 — the desktop below is dimmed, the pad window and its ring sit
+  above the dim, and a click on a dimmed window reaches it: pass.
+- PHASE-07 VH-1 — the dim covers the whole output at the expected tint: pass.
+  No log line names the buffer kind (RV-169 F-5, tolerated). The single-pixel
+  path stays as recorded unattended.
+- PHASE-08 VH-1 — after a restart, a pad's window is restored hidden in its
+  pad, and toggling shows it focused: pass.
