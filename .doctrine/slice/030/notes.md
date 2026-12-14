@@ -575,7 +575,7 @@ Read these before phase-planning PHASE-06, PHASE-07 and PHASE-08.
 - **VH-1 (user, open)**: no restart. With a pad shown and a window in it, the
   dim covers the whole output at 20% black. No log line names the buffer kind
   (RV-169 F-5, tolerated); read it in the REPL instead:
-  `(orrery::call-in-wm (lambda () (let ((s (find '(:pad-dim) (orrery.wm::live-chrome-surfaces orrery:*wm*) :key (lambda (s) (orrery.model:chrome-item-key (orrery.wm::chrome-surface-item s))) :test #'equal))) (and s (orrery.wm::chrome-surface-viewport s)))))`
+  `(orrery.session:call-in-wm (lambda () (let ((s (find '(:pad-dim) (orrery.wm::live-chrome-surfaces orrery.wm:*wm*) :key (lambda (s) (orrery.model:chrome-item-key (orrery.wm::chrome-surface-item s))) :test #'equal))) (and s (orrery.wm::chrome-surface-viewport s)))))`
   — a `WP-VIEWPORT` means the single-pixel path.
 
 ## Autonomy log
