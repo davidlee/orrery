@@ -5,10 +5,10 @@ id = 38
 slug = "anchor-names-the-seat-selections-stored-item-dec-275-selection-code-but-prd-002-reserves-it-for-a"
 title = "'Anchor' names the seat selection's stored item (DEC-275, selection code), but PRD-002 reserves it for a group's anchor"
 kind = "issue"
-status = "triaged"
-resolution = ""
+status = "resolved"
+resolution = "fixed"
 created = "2026-12-13"
-updated = "2026-12-13"
+updated = "2026-12-14"
 tags = []
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
@@ -24,3 +24,7 @@ triggers = []                   # watched source globs: { globs, note? }
 [[relation]]
 label = "related"
 target = "DEC-280"
+
+[[relation]]
+label = "related"
+target = "REV-033"

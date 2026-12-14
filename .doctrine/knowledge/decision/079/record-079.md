@@ -12,3 +12,5 @@ Derived names: style keys :selection-width and :selection-colour; chrome key (:s
 
 
 Note 2026-12-14 (SL-031 reconcile, RV-155 F-7; user reply "yes"): PRD-002's *seat selection* and *selection's window* are revised by REV-032: the seat selection stands for a stored item (DEC-275), and its window is the focus it applies under. The terms stand.
+
+Note 2026-12-14 (ISS-038, REV-033; DEC-280, user reply "lock it"): the reason "'anchor' is taken" no longer holds. PRD-002's group term is now *incumbent*, and *anchor* is the seat selection's: the item it stores (DEC-275), from which its run extends (DEC-251). The terms here stand; *selection's window* is still not the anchor, which may be a container.

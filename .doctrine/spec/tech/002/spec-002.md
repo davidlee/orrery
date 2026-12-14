@@ -171,7 +171,7 @@ The cell calls these pure edits through `edit-tree`, or, for a move between two 
 | `container-rotated`, `container-mirrored`, `container-equalised` | Container functions: rotate the children one place (the far end wraps round), reverse them, or set every child's weight to 1. `rule-mirrored` mirrors as the container's rule says: its `mirror` trait, else `container-mirrored`. |
 | `tree-set-rule`, `tree-set-param` | Set the container's rule symbol, or a param in the current rule's entry. A rule change keeps every rule's entry, so a rule finds its params intact when the container returns to it. `tree-set-rule` applies `container-with-rule`. |
 | `left-max-adjusted` | A master-stack with its visible left count moved by a delta, clamped to the stack and stored as `:left-max` (`:all` at the top); the container itself when the count does not move. The `adjust-left-max` command applies it to the nearest master-stack at or above the selection's container (DEC-208). |
-| `tree-group` | Replace the anchor's place with a container holding the members in the supplied order. Move the other members there from their former containers. |
+| `tree-group` | Replace the incumbent's place with a container holding the members in the supplied order; the incumbent is one of them (PRD-002). Move the other members there from their former containers. |
 | `tree-move` | Take one directional step within, into or out of a container. |
 | `tree-move-edge` | Move an edge in the nearest container that can answer for it. |
 
@@ -201,7 +201,7 @@ A beside insertion asks the target window's container for a container
 position. If it gets `nil`, it groups the two windows under `share-h` or
 `share-v` for that side.
 
-A group takes the sum of the weights of members that were in the anchor's
+A group takes the sum of the weights of members that were in the incumbent's
 container. If at least two members came from that container, they keep their
 weights inside the group. All other members get weight 1. A
 single-member transparent group is a no-op. Regrouping all children of a

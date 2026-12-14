@@ -7,7 +7,7 @@ title = "group-children's child-struct parameters are anchor-child and member-ch
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-05"
-updated = "2026-12-05"
+updated = "2026-12-14"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

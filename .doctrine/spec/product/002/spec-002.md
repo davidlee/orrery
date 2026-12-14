@@ -112,7 +112,7 @@ They follow that design and are reconciled when SL-005 closes.
 | tree position, container position | Where a child goes. A *tree position* names windows. A *container position* names children of one container, and a rule handler returns one. |
 | edit target | What a container-level edit names: `:root`, or a window, which stands for the container that holds it. |
 | group | To make a new container around windows that are already in the tree. The new container is also called a group. *Wrap* is a group of one window. |
-| anchor | The member of a group whose place the group takes. |
+| incumbent | The member of a group whose place the group takes: the group is inserted at its slot, and it becomes one of the group's members (DEC-280). |
 | insertion hint | `(target side)`: a pending, one-time request that the next new window go on that side of the target window. It is stored on the cell. |
 | arrangement | How the user has grouped and ordered windows: the layout trees of all cells, plus the floating windows. It holds no geometry. |
 | layout | What the user sees when rules are applied. User-facing text may say "a tiling layout" for a container under the tile rule. Code and designs say *rule*. |
@@ -144,6 +144,7 @@ They follow that design and are reconciled when SL-005 closes.
 | selection | A marker on a cell's layout, held outside the tree and naming a window (CPT-005). Each has a kind, which fixes its owner, what it stands for and what happens when it stops applying. |
 | seat selection | The kind each seat has, one per seat. It stands for one item, its focused window or one of that window's ancestor containers, stored as that item and not as a level (DEC-275). Container-level commands act on it. When it no longer applies, it is the focused window. Unqualified, in command and user text, *the selection* means this. |
 | selection's window | The window a selection names. A seat selection applies only while its window is the seat's focus, and it stands for its stored item. |
+| anchor | The item a seat selection stores (DEC-275). When the selection covers a run of several siblings, the run extends from its anchor (DEC-251). Not a group's member: that is its *incumbent*. |
 
 **Geometry and the plan**
 

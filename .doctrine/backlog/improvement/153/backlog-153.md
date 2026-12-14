@@ -17,3 +17,7 @@ No glossary entry governs this sense. The code already names the thing:
 `recent-tile`, "the most recent tile". Proposal: say *recent tile* in the
 docstrings and test names, and add notes to DEC-183 and DEC-190. Small, docs
 only; no symbol or behaviour change.
+
+Also (found during ISS-038's rename, 2026-12-14): `t/tree.lisp`
+`first-in-focused-with-no-anchor-falls-back-to-first` and
+`first-in-focused-gives-way-to-a-hint-on-the-anchor` use the placement sense.

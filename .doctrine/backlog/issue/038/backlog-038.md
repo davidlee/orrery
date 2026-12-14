@@ -83,3 +83,24 @@ The user chose **incumbent** (the item holding the slot the group takes),
 unused in the repo, so the rename is sed-safe. Code: `tree-group`'s INCUMBENT,
 `group-children`'s `incumbent-child`. DEC-280 records the alternatives
 (site, nucleus, seed, locus, spot, point). Read "site" above as "incumbent".
+
+## Outcome (2026-12-14)
+
+Fixed by renaming the group sense (DEC-280), not the selection's.
+
+- **Specs (REV-033, approved by the user's "yes", applied by hand):**
+  PRD-002's glossary entry *anchor* became *incumbent*, and a new *anchor* row
+  (the seat selection's stored item) follows *selection's window*. SPEC-002's
+  `tree-group` row and weights paragraph say *incumbent*.
+- **Code:** `src/model/tree.lisp` (`group-children`'s `incumbent-child`,
+  `tree-group` and `tree-gather`'s INCUMBENT, `already-grouped-p`'s docstring),
+  `src/model/side.lisp` (`side-ordered`). `edit-run`'s docstring says the
+  run's anchor is the gathered group's incumbent. Tests: `t/tree.lisp` (group
+  tests, `check-group`, `grouped-forms`), `t/properties.lisp`
+  (`group-windows`, `apply-group`, `cross-container-group-p`).
+- **Notes:** DEC-026, DEC-078, DEC-079.
+- **Left:** placement's "anchor" goes to IMP-153 (two more test names
+  recorded there). `t/properties.lisp`'s other "anchor" uses are the selection
+  sense and stand.
+
+Gate green (14727 checks, lint 0 warnings).
