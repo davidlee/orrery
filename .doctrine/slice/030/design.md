@@ -387,7 +387,10 @@ primary seat's history, which is what the plan's history is built from.
 DEC-263's departure rule says a seat whose focus leaves what is drawn falls back
 within the base. It listed closes, moves, pins and unpins. DEC-284 adds every
 pad operation: summon, hide, replace (a summon while another pad is shown),
-send, and a claimed arrival (§ Spawning into a pad).
+send, and a claimed arrival (§ Spawning into a pad). Detaching a window from a
+pad (`detach-window`) is not a pad operation: it runs no departures, and a
+preview of the window resolves as for any removal (user ruling, 2026-12-15;
+RV-164 F-5).
 
 Without the rule, two things go wrong. Once a hidden pad leaves the shown
 cells, `active-cell` already falls back to the presented cell. But the stored
@@ -479,11 +482,13 @@ test for the pinned cell (`src/commands/commands.lisp`). They widen:
 | today | becomes | used by |
 |---|---|---|
 | `keyboard-on-pin-p`: the focused cell is the pinned cell | `keyboard-on-overlay-p`: the focused cell is an overlay cell (`overlay-cell-p`) | `toggle-floating` |
-| `with-pin-focus`: give the keyboard back to a pin that BODY took it from, when any shown cell still shows it | `with-overlay-focus`: give it back only when the window still resolves (`showing-cell`) to the **same** overlay cell it was focused in | `attach-window`, `detach-window`, `move-window`, the attach families |
+| `with-pin-focus`: give the keyboard back to a pin that BODY took it from, when any shown cell still shows it | `with-overlay-focus`: give it back when the window still resolves (`showing-cell`) to the **same** overlay cell it was focused in, or to a cell that is not an overlay: the keyboard follows the window into the base, never into another overlay | `attach-window`, `detach-window`, `move-window`, the attach families |
 
 The same-overlay test matters once there are two overlays. Today's helper
 asks only whether some shown cell still shows the window, so after a move it
 could follow the window into a different tier and take the keyboard there.
+Following the window out of an overlay into the base is wanted: an unpinned
+window the base presents keeps the keyboard (user ruling, 2026-12-15).
 
 So `toggle-floating` on a pad window moves it into the current context, tiles
 it there and focuses it, as on a pin (DEC-278). A pad shows no tree, so a tile
@@ -539,7 +544,7 @@ generic, not pad-specific, so window rules (IMP-033) can reuse it.
   (window nil))                 ; the window it matched, once matched
 ```
 
-The WM gains `wm-window-claims`, oldest first, written only by `wm.lisp`. The
+The WM gains `wm-window-claims`, oldest first, written only by `src/wm/claims.lisp`. The
 exported surface:
 
 ```lisp
@@ -595,7 +600,10 @@ Then, for each new window that no cell holds yet:
 1. Find the window's claim: one already bound to this window, or else the
    **oldest** unmatched claim whose predicate accepts it. Bind it to the window
    first, so a retried adoption finds the same claim and no other window can
-   use it.
+   use it. A predicate that signals counts as no match: the condition is
+   reported through `call-guarded`, naming the claim's context, and the claim
+   stays pending until it matches or expires (user ruling, 2026-12-15; RV-167
+   F-2).
 2. With a claim: give the window the claim's box (`(setf floating-box)`; a
    box belongs to the window), then append a new child for it to the claimed
    context's cell (`add-floating`, which requires the box). There is no seat
@@ -858,7 +866,7 @@ reads the default box or the user's config (STD-001). `*pads*` and
 | `send-to-pad NAME` | float the focused window first when it is a tile, then move it from the context that shows it into pad NAME (`move-to-context`), as `pin` does. Reports `:moved` or `:detached` as `unpin` does (DEC-255). Never shows or hides a pad (DEC-282) |
 | `show-pad NAME` | summon pad NAME for the current seat (`summon-pad`). When the pad is empty and has a definition, also launch into it (below) |
 | `hide-pad` | hide the shown pad, keeping it current (`(setf pad-shown-p) nil`). Nothing when no pad is shown |
-| `toggle-show-pad NAME` | `hide-pad` when NAME is the shown pad (`shown-pad`); otherwise `show-pad NAME`, which replaces any other shown pad |
+| `toggle-show-pad NAME` | `hide-pad` when NAME is the shown pad (`shown-pad`), unless that pad is empty, defined and has no claim pending: then `show-pad NAME`, which launches again (`pad-relaunchable-p`; user ruling, 2026-12-15, RV-167 F-3). Otherwise `show-pad NAME`, which replaces any other shown pad |
 
 Launching into an empty pad: unless a claim under the pad is pending
 (`window-claim-pending-p`), register one (`add-window-claim`, keyed by the
@@ -869,14 +877,16 @@ summoned before the launch, so the dim and the shown state are in place when
 the window arrives.
 
 `show-pad` launches as well as `toggle-show-pad`. That way the toggle is
-exactly `hide-pad` or `show-pad`, and summoning an empty pad by name behaves
+`hide-pad` or `show-pad`, one press retries a failed or expired launch, and summoning an empty pad by name behaves
 the same whichever command did it. DEC-287 names the toggle; making `show-pad`
 share the launch is this design's choice.
 
 ```mermaid
 flowchart TD
   T[toggle-show-pad NAME] --> Q{NAME is shown-pad?}
-  Q -- yes --> H[hide-pad]
+  Q -- yes --> RL{empty, defined, no claim pending?}
+  RL -- yes --> S
+  RL -- no --> H[hide-pad]
   Q -- no --> S[show-pad NAME]
   S --> E[ensure-pad NAME]
   E --> SU[summon-pad pad seat]
@@ -1026,6 +1036,7 @@ windows, not a new empty one.
 | `t/tiers.lisp` | the stack with and without a shown pad, in place of the exact-two assertions |
 | `t/pads.lisp` (new) | pads, the shown pad, summon focus, departures, claims, the pad commands |
 | `t/restart-state.lisp`, `t/restore.lisp` | partition and install keep pads; focus history in a pad survives; the existing `partitioned-contexts` tests destructure the new `(sequence pin pads notes)` |
+| test support: `t/commands.lisp`, `t/drag-session.lisp`, `t/headless.lisp`, `t/plan.lisp`, `t/shutdown.lisp`, `t/style.lisp`, `t/fixtures/{chrome,plans,requests,restore}.lisp`, `t/fixtures/config-homes/pads/orrery/init.lisp` | tests and fixtures the phases rewrote or extended (per phase in `notes.md`) |
 | `t/chrome.lisp`, `t/chrome-applier.lisp` | the dim item, when it is made, where it stacks; the dim's single-pixel buffer and colour |
 
 ### Key tests

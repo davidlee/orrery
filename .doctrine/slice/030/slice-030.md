@@ -40,11 +40,11 @@ settled the shape in DEC-278 and DEC-279 and DEC-281 to DEC-288.
    reads. The exported primitives are setters and a query (`ensure-pad`,
    `summon-pad`, `(setf pad-shown-p)`, `shown-pad`), with a toggle composed
    over them (DEC-282).
-2. **Commands in the shipped config** (`config/commands.lisp`, unbound, beside
-   `pin`/`unpin`): `send-to-pad`, `show-pad`, `hide-pad`, `toggle-show-pad`
-   (DEC-286). Sending never writes the slot; `toggle-show-pad B` with A shown
+2. **Commands in `src/commands/pads.lisp`**, unbound: `send-to-pad`,
+   `show-pad`, `hide-pad`, `toggle-show-pad` (DEC-289, superseding DEC-286). Sending never writes the slot; `toggle-show-pad B` with A shown
    shows B. `show-pad` launches a defined empty pad, and the toggle is
-   `hide-pad` or `show-pad`. Pad definitions (`define-pad`) and bindings are
+   `hide-pad` or `show-pad`, relaunching a shown empty defined pad with no
+   claim pending. Pad definitions (`define-pad`) and bindings are
    the user's config.
 3. **A pad tier in the composed plan**, ordered
    `tiles < own floats < pinned < pad`; a hidden pad is left out of the shown
@@ -56,8 +56,8 @@ settled the shape in DEC-278 and DEC-279 and DEC-281 to DEC-288.
    seat to the base (DEC-284, extending DEC-263); `toggle-floating` on a pad
    window tiles it into the current context, as on a pin (DEC-278), and is
    refused for a window another overlay also holds; the
-   pin-only focus helpers become overlay-wide, restoring focus only within the
-   same overlay; `move-to-context` runs the pad departures on a pad move that
+   pin-only focus helpers become overlay-wide, restoring focus within the same
+   overlay, or following the window into the base; `move-to-context` runs the pad departures on a pad move that
    happened; `focus-window` refuses a window only a hidden pad holds.
 5. **The dim** (user, 2026-12-14): a styleable `:pad-dim` (default 20% black)
    under the pad's windows and over every lower tier, while the pad draws a

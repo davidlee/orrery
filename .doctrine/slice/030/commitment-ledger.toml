@@ -5601,3 +5601,139 @@ basis = "RV-157 F-1, verified against src/wm/context.lisp:223-238"
 phase = "plan"
 retires = false
 successor = ""
+
+# ----------------------------------------------------------------------
+# reconcile 2026-12-15 (RV-172): successors and new rows for the user rulings
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-359"
+kind = "explicit"
+source = { section = "sec-04", heading = "Command helpers: pin becomes overlay" }
+quote = '''
+| `with-pin-focus`: give the keyboard back to a pin that BODY took it from, when any shown cell still shows it | `with-overlay-focus`: give it back when the window still resolves (`showing-cell`) to the **same** overlay cell it was focused in, or to a cell that is not an overlay: the keyboard follows the window into the base, never into another overlay |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "with-overlay-focus: same overlay cell or a non-overlay cell (8d06049a, bc249bfd)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "added at reconcile (RV-172); verified by post-run repair tests"
+
+[[commitment]]
+id = "C-360"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+The WM gains `wm-window-claims`, oldest first, written only by `src/wm/claims.lisp`.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "claims.lisp is the only writer of wm-window-claims"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "added at reconcile (RV-172); verified by post-run repair tests"
+
+[[commitment]]
+id = "C-361"
+kind = "explicit"
+source = { section = "sec-07", heading = "The four commands" }
+quote = '''
+| `toggle-show-pad NAME` | `hide-pad` when NAME is the shown pad (`shown-pad`), unless that pad is empty, defined and has no claim pending: then `show-pad NAME`, which launches again (`pad-relaunchable-p`; user ruling, 2026-12-15, RV-167 F-3). Otherwise `show-pad NAME`, which replaces any other shown pad |'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle-show-pad with pad-relaunchable-p (4bd35aa0, bc249bfd)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "added at reconcile (RV-172); verified by post-run repair tests"
+
+[[commitment]]
+id = "C-362"
+kind = "explicit"
+source = { section = "sec-07", heading = "The four commands" }
+quote = '''
+`show-pad` launches as well as `toggle-show-pad`. That way the toggle is
+`hide-pad` or `show-pad`, one press retries a failed or expired launch, and summoning an empty pad by name behaves
+the same whichever command did it. DEC-287 names the toggle; making `show-pad`
+share the launch is this design's choice.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "show-pad launches; one press retries (4bd35aa0)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "added at reconcile (RV-172); verified by post-run repair tests"
+
+[[commitment]]
+id = "C-363"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+Detaching a window from a
+pad (`detach-window`) is not a pad operation: it runs no departures, and a
+preview of the window resolves as for any removal (user ruling, 2026-12-15;
+RV-164 F-5).'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "detach-window runs no departures; keyboard per with-overlay-focus (8d06049a)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "added at reconcile (RV-172); verified by post-run repair tests"
+
+[[commitment]]
+id = "C-364"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+A predicate that signals counts as no match: the condition is
+   reported through `call-guarded`, naming the claim's context, and the claim
+   stays pending until it matches or expires (user ruling, 2026-12-15; RV-167
+   F-2).'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "claim predicate guarded via call-guarded; claim stays pending (2532846f, bc249bfd)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "added at reconcile (RV-172); verified by post-run repair tests"
+
+[[variance]]
+commitment = "C-81"
+class = "intent"
+change = "the toggle hides the shown pad unless it is empty, defined and has no claim pending; then it shows (relaunches). The sec-02 sentence stands as the general rule; the exception is stated in sec-07 (C-361)"
+basis = "user rulings 2026-12-15 (notes.md § User rulings); RV-172 reconcile edit to design.md, agreed by the user 2026-12-15; design run dr-01a271d0 stays locked at rev 82, so section fingerprints are unchanged"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-142"
+class = "intent"
+change = "the keyboard is given back when the window resolves to the same overlay cell or to a non-overlay cell: it follows into the base"
+basis = "user rulings 2026-12-15 (notes.md § User rulings); RV-172 reconcile edit to design.md, agreed by the user 2026-12-15; design run dr-01a271d0 stays locked at rev 82, so section fingerprints are unchanged"
+phase = "reconcile"
+retires = true
+successor = "C-359"
+
+[[variance]]
+commitment = "C-152"
+class = "intent"
+change = "claims.lisp, not wm.lisp, is the only writer of wm-window-claims (RV-165 F-6, RV-172 F-3)"
+basis = "user rulings 2026-12-15 (notes.md § User rulings); RV-172 reconcile edit to design.md, agreed by the user 2026-12-15; design run dr-01a271d0 stays locked at rev 82, so section fingerprints are unchanged"
+phase = "reconcile"
+retires = true
+successor = "C-360"
+
+[[variance]]
+commitment = "C-219"
+class = "intent"
+change = "toggle-show-pad relaunches a shown empty defined pad with no claim pending instead of hiding it (RV-167 F-3 ruling (b))"
+basis = "user rulings 2026-12-15 (notes.md § User rulings); RV-172 reconcile edit to design.md, agreed by the user 2026-12-15; design run dr-01a271d0 stays locked at rev 82, so section fingerprints are unchanged"
+phase = "reconcile"
+retires = true
+successor = "C-361"
+
+[[variance]]
+commitment = "C-222"
+class = "intent"
+change = "the toggle is no longer exactly hide-pad or show-pad by name alone; one press retries (RV-167 F-3)"
+basis = "user rulings 2026-12-15 (notes.md § User rulings); RV-172 reconcile edit to design.md, agreed by the user 2026-12-15; design run dr-01a271d0 stays locked at rev 82, so section fingerprints are unchanged"
+phase = "reconcile"
+retires = true
+successor = "C-362"

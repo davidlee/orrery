@@ -51,11 +51,6 @@ intent = "design-target"
 note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 
 [[selector]]
-selector = "config/commands.lisp"
-intent = "design-target"
-note = "design 2026-12-14: code-impact section (§ Verification and impact)"
-
-[[selector]]
 selector = "src/session/session.lisp"
 intent = "design-target"
 note = "design 2026-12-14: code-impact section (§ Verification and impact)"
@@ -139,6 +134,81 @@ note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 selector = "t/chrome-applier.lisp"
 intent = "design-target"
 note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "src/commands/pads.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: named in design § Code impact"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: named in design § Code impact"
+
+[[selector]]
+selector = "t/layers.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: named in design § Code impact"
+
+[[selector]]
+selector = "t/pads-headless.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: named in design § Code impact"
+
+[[selector]]
+selector = "t/commands.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/drag-session.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/headless.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/plan.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/shutdown.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/style.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/fixtures/chrome.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/fixtures/plans.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/fixtures/requests.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/fixtures/restore.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
+
+[[selector]]
+selector = "t/fixtures/config-homes/pads/orrery/init.lisp"
+intent = "design-target"
+note = "reconcile RV-172 F-6: test support the phases rewrote or extended (design § Code impact, notes.md per phase)"
 
 [[relation]]
 label = "fulfils"
