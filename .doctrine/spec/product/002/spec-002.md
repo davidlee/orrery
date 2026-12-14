@@ -145,6 +145,7 @@ They follow that design and are reconciled when SL-005 closes.
 | seat selection | The kind each seat has, one per seat. It stands for one item, its focused window or one of that window's ancestor containers, stored as that item and not as a level (DEC-275). Container-level commands act on it. When it no longer applies, it is the focused window. Unqualified, in command and user text, *the selection* means this. |
 | selection's window | The window a selection names. A seat selection applies only while its window is the seat's focus, and it stands for its stored item. |
 | anchor | The item a seat selection stores (DEC-275). When the selection covers a run of several siblings, the run extends from its anchor (DEC-251). Not a group's member: that is its *incumbent*. |
+| run | The contiguous siblings a seat selection covers: its anchor, and the siblings from it to the run's far end, on either side (DEC-251). A run of one is the anchor alone. Item commands act on a run as one item, and container edits act on the container holding a run of several. Raising the selection drops its run. |
 
 **Geometry and the plan**
 
