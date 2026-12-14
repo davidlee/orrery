@@ -534,6 +534,50 @@ Read these before phase-planning PHASE-06, PHASE-07 and PHASE-08.
   window and its ring are above the dim, and a click on a dimmed window reaches
   it.
 
+### PHASE-07 (charter F, 2026-12-14) — completed bar VH-1, `def8d587`
+
+- **Gates (host)**: `just gate` 15540/15540, lint 0 warnings; `just
+  integration` 1142/1142. `slice verify-vt 30`: PHASE-07 VT-1 PASS.
+- **EX-5 (live, unattended, holds)**: headless river 0.6 offers
+  `wp_viewporter`, `wp_single_pixel_buffer_manager_v1` and
+  `zwlr_screencopy_manager_v1` (wayland-info). Capture
+  (`.doctrine/state/slice/030/ex5-capture.lisp`, sampler `ex5-sample.py`):
+  a tiled foot, the fixture pad "scratch" (foot, box 1/4 1/4 1/2 1/2) shown
+  under a style with `:pad-dim #x00000033`, `grim -t ppm` with the pad shown
+  and hidden, 1280x720. The dim's chrome surface held a `wp-viewport` and its
+  buffer no pool (single-pixel path). Pixels: everywhere outside the pad box,
+  corners and edges included (e.g. (64,36), (1216,684)), shown (18,19,26) vs
+  hidden (22,24,32), ratios 0.818/0.792/0.812 = round(0.8 c), 20% black
+  composited; inside the pad box (640,360) equal (22,24,32), ratio 1.0. A
+  64x24 map is dimmed everywhere but the pad's 1/4..3/4 rectangle. So river
+  scales the one pixel to the full output. The look by eye stays the user's
+  (VH-1).
+- **Shape**: two optional WM globals (`wm-viewporter`,
+  `wm-single-pixel-buffers`) bound in `connect`, destroyed by
+  `release-global` at teardown; `single-pixel-item-p` (the one check: key
+  kind `:pad-dim` and both globals) read by `prepare-buffer`
+  (`prepare-single-pixel-buffer` / `prepare-shared-buffer`, the old body
+  unchanged) and `give-chrome-role` (viewport in the new `chrome-surface`
+  slot); `emit-buffer` sets the destination before the attach;
+  `destroy-chrome-surface` destroys the viewport before the surface;
+  `premultiplied-rgba` (`src/model/style.lisp`, half up).
+- **Negative control** (none named by the plan; restored byte-identical,
+  `cmp`): `single-pixel-item-p` without the key-kind check fails only the
+  ring-keeps-wl-shm and bar-gets-no-viewport tests.
+- **Existing tests rewritten**: none. **New**: 10 in
+  `t/chrome-applier.lisp`, 1 in `t/shutdown.lisp`; `t/headless.lisp`
+  observes the viewporter, viewport and single-pixel manager and allows their
+  destroys after stop.
+- **Review**: RV-169 (pi judgement), 7 findings: F-1/F-2/F-3/F-6/F-7 fixed,
+  F-4/F-5 tolerated; concluded.
+- **pi**: red ($0.13), green ($0.09), review ($0.06) ≈ $0.28. No Claude
+  subagent spawned.
+- **VH-1 (user, open)**: no restart. With a pad shown and a window in it, the
+  dim covers the whole output at 20% black. No log line names the buffer kind
+  (RV-169 F-5, tolerated); read it in the REPL instead:
+  `(orrery::call-in-wm (lambda () (let ((s (find '(:pad-dim) (orrery.wm::live-chrome-surfaces orrery:*wm*) :key (lambda (s) (orrery.model:chrome-item-key (orrery.wm::chrome-surface-item s))) :test #'equal))) (and s (orrery.wm::chrome-surface-viewport s)))))`
+  — a `WP-VIEWPORT` means the single-pixel path.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -571,3 +615,7 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - checkpoint 2 · RV-167 F-3 (retry needs two presses; design says "the next toggle") not fixed · one-press retry changes design-stated toggle dispatch · escalated
 - PHASE-06 · `:pad-dim`'s default lives in `make-style` (like the float defaults), not in `default-style` · one place for the default; the perturb row still overrides it · decided
 - PHASE-06 · RV-168 F-2 (facade exports no `style-pad-dim`) tolerated · the facade exports no float-* reader either; the design names none · decided
+- PHASE-07 · EX-5 checked unattended in headless river with `grim` (screencopy offered) and pixel numbers; holds, so the single-pixel path stays and the phase is completed bar VH-1 · charter's unattended attempt; numbers match 20% black over the full output · decided
+- PHASE-07 · `premultiplied-rgba` lives in `src/model/style.lisp` beside `colour` · pure colour arithmetic, tested without a compositor · decided
+- PHASE-07 · RV-169 F-5 (no log line naming the buffer kind, PHASE-07 VH-1's wording) tolerated · a log line is a behaviour no EX names; the kind is readable in the WM (REPL form in the phase notes) · decided (flagged for the user)
+- PHASE-07 · `t/headless.lisp` observes the three new interfaces and allows their destroys after stop · the teardown check would otherwise not see the new globals' release · decided

@@ -1,0 +1,185 @@
+id    = 169
+slug  = "phase-07-single-pixel-dim-buffer-pi-judgement-review"
+title = "PHASE-07 single-pixel dim buffer — pi judgement review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of the PHASE-07 diff against design § The buffer and PHASE-07 EX-1..EX-6; fixes verified by the sub-orchestrator (gate 15540/15540, integration 1142/1142)"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+phase = "PHASE-07"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "binding and release of the two globals untested"
+detail = "src/session/session.lisp connect/release-global: a wrong global name or a missing teardown entry passes every test by falling back to wl_shm."
+disposition = "fix-now"
+response = "t/shutdown.lisp single-pixel-globals-are-bound-and-released (headless river): both slots hold the protocol classes and each global's destroy is sent once at teardown; t/headless.lisp observes the viewporter, viewport and single-pixel manager and allows their destroys after stop."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "t/shutdown.lisp single-pixel-globals-are-bound-and-released (headless river): both slots hold the protocol classes and each global's destroy is sent once at teardown; t/headless.lisp observes the viewporter, viewport and single-pixel manager and allows their destroys after stop."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "viewport condition not tested with one global bound"
+detail = "t/chrome-applier.lisp give-chrome-role cases: no :pad-dim case with exactly one global bound."
+disposition = "fix-now"
+response = "viewporter-only and manager-only cases added; each asks for no viewport."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "viewporter-only and manager-only cases added; each asks for no viewport."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "rounding tests do not separate round-half-up from truncation"
+detail = "premultiplied-rgba tests: every case truncates and rounds alike."
+disposition = "fix-now"
+response = "#x01000080 → (#x01010101 0 0 #x80808080): 128/255 rounds up to 1, truncation gives 0."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "#x01000080 → (#x01010101 0 0 #x80808080): 128/255 rounds up to 1, truncation gives 0."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "single-pixel buffer not pushed through retire/release paths"
+detail = "only free-buffer is tested directly with a single-pixel buffer."
+disposition = "tolerated"
+response = "Every retire/release/destroy path reaches the buffer only through free-buffer, whose releasing forms skip empty slots (reviewer confirmed no other reader of pool/fd/pointer/size); the live EX-5 run drew, hid and tore down a single-pixel dim."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Every retire/release/destroy path reaches the buffer only through free-buffer, whose releasing forms skip empty slots (reviewer confirmed no other reader of pool/fd/pointer/size); the live EX-5 run drew, hid and tore down a single-pixel dim."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "no log line names the buffer kind (PHASE-07 VH-1)"
+detail = "prepare-single-pixel-buffer logs nothing; VH-1 expects a log line naming the buffer kind."
+disposition = "tolerated"
+response = "A log line is a behaviour no EX names. The buffer kind is observable in the WM: the dim's chrome-surface has a viewport and its buffer no pool (recorded in the EX-5 evidence); VH-1's note for the user says how to read it in the REPL."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "A log line is a behaviour no EX names. The buffer kind is observable in the WM: the dim's chrome-surface has a viewport and its buffer no pool (recorded in the EX-5 evidence); VH-1's note for the user says how to read it in the REPL."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "with-single-pixel-globals cannot clear a bound slot"
+detail = "t/chrome-applier.lisp helper sets a slot only when its keyword is non-nil."
+disposition = "fix-now"
+response = "The helper now sets both slots from its keywords."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The helper now sets both slots from its keywords."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "free-buffer docstring omits single-pixel buffers"
+detail = "src/wm/chrome.lisp free-buffer docstring."
+disposition = "fix-now"
+response = "Docstring: an empty slot is skipped, so a single-pixel buffer destroys its wl_buffer alone."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring: an empty slot is skipped, so a single-pixel buffer destroys its wl_buffer alone."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
