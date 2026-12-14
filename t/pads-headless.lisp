@@ -1,9 +1,10 @@
 (in-package #:orrery/tests)
 
-;;; REQ-017 against a real terminal (SL-030 PHASE-05, EX-7): a pad defined in a
-;;; fixture config home, toggled through the commands while orrery runs against
-;;; a headless river. The WM thread sees only global values, so the test saves
-;;; *PADS*, sets it empty, and loads the config home's init file.
+;;; REQ-017 against a real foot terminal (SL-030 PHASE-05, EX-7): a pad
+;;; defined in a fixture config home, whose init file calls define-pad, toggled
+;;; through the commands while orrery runs against a headless river. The WM
+;;; thread sees only global values, so the test saves *PADS*, sets it empty,
+;;; and loads the config home's init file.
 
 (def-suite* pads-headless :in :integration)
 
