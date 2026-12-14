@@ -288,6 +288,41 @@ A–G as there; Codex `gpt-6.2-sol` checkpoints after C and E.
   window cell)` and compares with `keyboard-focus`; reuse `front-float` /
   `summon-target` rather than re-deriving.
 
+### PHASE-03 (charter C, 2026-12-14) — completed, `ace0a511`
+
+- **Gates (host)**: `just gate` 15072/15072, lint 0 warnings; `just
+  integration` 1112/1112. `slice verify-vt 30`: PHASE-03 VT-1..3 PASS. VA-1:
+  `grep -rn 'keyboard-on-pin-p\|with-pin-focus' src config t` empty.
+- **Shape** (`src/commands/commands.lisp`): `keyboard-on-overlay-p`,
+  `with-overlay-focus` (captures window and cell; gives back only when
+  `showing-cell` is the same cell), `other-overlay-holding`,
+  `overlay-description` ("the pinned context" / `pad "NAME"`). F-14 refusal:
+  "window ~A is also in ~A; nothing changed." `overlay-context-p`
+  (`src/wm/context.lisp`, exported) states the overlay-role test once;
+  `overlay-cell-p` uses it.
+- **Negative control (F-14)**: `toggle-floating` without the other-overlay
+  refusal (`also` bound to NIL) fails only
+  `toggle-floating-refuses-a-window-a-pad-and-the-pin-also-holds` and
+  `toggle-floating-refuses-a-window-the-pin-and-a-hidden-pad-both-hold`; run
+  after green and on the final tree; restored byte-identical (`cmp`).
+- **Existing test rewritten**: `t/commands.lisp`
+  `move-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-alone`.
+  It expected the keyboard to stay on the unpinned window in the base; under
+  EX-1 (give back only to the same overlay cell, design § Focus "it could
+  follow the window into a different tier") it now ends on the base's own
+  focus. **User-visible change** — see Autonomy log.
+- **Hand fix**: pi's green moved `take-focus` outside the `move-window` guard
+  in `toggle-floating` (a refused move would still take focus); restored.
+- **New**: 11 tests in `t/pads.lisp` (one written by the sub-orchestrator:
+  attach to the current context, the case that exercises the give-back);
+  fixture `base-pad-wm` (`t/fixtures/wm.lisp`).
+- **Review**: RV-163 (pi judgement), 10 findings: 7 fixed, F-6/F-7/F-10
+  tolerated; concluded.
+- **pi**: red ($0.07), green ($0.06), review ($0.05), repair ($0.05) ≈ $0.23.
+  No Claude subagent spawned.
+- **Forward**: PHASE-05's commands use `overlay-context-p` and
+  `with-overlay-focus`, not role compares.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -301,3 +336,6 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-09 · `summon-pad` with a NIL seat makes no request and records NIL in `wm-pad-summoner` · design silent; `pad-arrival` needs a live seat anyway · decided
 - PHASE-09 · two PHASE-02 departure tests rewritten so a second seat summons · the summon's own focus request ends its seat's gesture (design § Focus); test intent kept · decided
 - PHASE-09 · `history-positions` exported from orrery.model · `front-float` in orrery.wm reads it · decided
+- PHASE-03 · rewrote `move-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-alone`: an unpinned window the base also tiles no longer keeps the keyboard · EX-1 and design § Focus state the same-overlay-cell rule; no DEC governs the old outcome; reversible · decided (flagged for the user)
+- PHASE-03 · `overlay-context-p` added in `src/wm/context.lisp` (outside the phase sheet's one-file scope) · RV-163 F-5, removes a third copy of the role test · decided
+- PHASE-03 · F-14 refusal applies to any other overlay holding the window, a hidden pad included · design text "an overlay other than the one the keyboard is in also holds"; mirror test uses a hidden pad (the shown-pad mirror is unreachable) · decided

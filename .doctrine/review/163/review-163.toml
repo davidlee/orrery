@@ -1,0 +1,264 @@
+id    = 163
+slug  = "sl-030-phase-03-code-review-pi-judgement-first-pass"
+title = "SL-030 PHASE-03 code review (pi judgement first pass)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-03 diff against design 474-511 and EX-1..EX-5; pi judgement first pass; repairs verified on host gate 15072/0, integration 1112/0; F-14 control fails only the two refusal tests; VA-1 grep empty."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "F-14 tested from the pad side only"
+detail = "An implementation refusing only pinned windows passes. Mirror: keyboard in the pin, the window also in a (hidden) pad: refused naming the pad."
+disposition = "fix-now"
+response = "Mirror test: keyboard in the pin, a hidden pad also holds the window; refusal names the pad (design: any other overlay)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Mirror test: keyboard in the pin, a hidden pad also holds the window; refusal names the pad (design: any other overlay)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "toggle-floating-refuses-a-window-the-pin-and-a-hidden-pad-both-hold; control fails it (host)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "toggle-floating on a pad window the current context also holds is untested"
+detail = "move-window answers :detached; the pad float drops; pins have :tiled/:floating tests (t/commands.lisp ~3083), pads none."
+disposition = "fix-now"
+response = "Test toggle-floating on a pad window the current context also tiles."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Test toggle-floating on a pad window the current context also tiles."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "toggle-floating-on-a-pad-window-the-current-context-also-tiles green."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "detach-window from a pad is untested"
+detail = "design lists detach-window among with-overlay-focus callers."
+disposition = "fix-now"
+response = "Test detach-window from a pad keeps the keyboard in the pad."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Test detach-window from a pad keeps the keyboard in the pad."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "detach-window-of-a-pad-window-from-another-context-keeps-the-keyboard-in-the-pad green."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "pad branch of overlay-description untested"
+detail = "Only 'the pinned context' is asserted."
+disposition = "fix-now"
+response = "Covered by F-1's test asserting the pad's name; ~S quoting kept (names a string)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Covered by F-1's test asserting the pad's name; ~S quoting kept (names a string)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "pad name asserted in F-1's test."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "third copy of the overlay-role test"
+detail = "commands.lisp other-overlay-holding repeats (not (eq :sequence (context-role ...))) from context.lisp overlay-cell-p and window filters."
+disposition = "fix-now"
+response = "overlay-context-p in context.lisp, used by overlay-cell-p and other-overlay-holding."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "overlay-context-p in context.lisp, used by overlay-cell-p and other-overlay-holding."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "overlay-context-p exported, used by overlay-cell-p and other-overlay-holding."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "other-overlay-holding mixes WM read and keyboard context"
+detail = "Suggest a wm-level overlay-contexts-holding."
+disposition = "tolerated"
+response = "One command-layer caller; with overlay-context-p the helper is a find-if over window-contexts."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "One command-layer caller; with overlay-context-p the helper is a find-if over window-contexts."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "tolerated."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "keyboard-on-overlay-p passes *wm* explicitly"
+detail = "neighbours default it."
+disposition = "tolerated"
+response = "overlay-cell-p takes WM as a required argument; the call must pass it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "overlay-cell-p takes WM as a required argument; the call must pass it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "tolerated."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "rewritten unpin test compares live seat-focus"
+detail = "Snapshot the base focus before the command."
+disposition = "fix-now"
+response = "Snapshot the base focus before the command."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Snapshot the base focus before the command."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "snapshot before the command."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "base-pad-wm :focus (NIL) when BASE is NIL; docstring hard to parse"
+detail = "t/fixtures/wm.lisp base-pad-wm."
+disposition = "fix-now"
+response = "(and base ...) and a plainer docstring."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "(and base ...) and a plainer docstring."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "fixed."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "two inline make-pad-wm builds repeat base-pad-wm"
+detail = "t/pads.lisp attach/focus-window tests."
+disposition = "tolerated"
+response = "Two tests with extra contexts; a fixture key for two callers is not worth it yet."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Two tests with extra contexts; a fixture key for two callers is not worth it yet."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "tolerated."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
