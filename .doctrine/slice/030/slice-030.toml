@@ -17,8 +17,8 @@ note = "pad slot: slot state, visibility flag input, second floats-only tier, fo
 
 [[selector]]
 selector = "src/model/plan.lisp"
-intent = "scope-relevant"
-note = "pad slot: slot state, visibility flag input, second floats-only tier, focus on summon, save/restore"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 
 [[selector]]
 selector = "src/model/display.lisp"
@@ -27,8 +27,8 @@ note = "pad slot: the tier record carries no visible-p; compose-display subtract
 
 [[selector]]
 selector = "src/model/restart-state.lisp"
-intent = "scope-relevant"
-note = "pad slot: slot state, visibility flag input, second floats-only tier, focus on summon, save/restore"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 
 [[selector]]
 selector = "t/**"
@@ -37,33 +37,108 @@ note = "pad slot: slot state, visibility flag input, second floats-only tier, fo
 
 [[selector]]
 selector = "src/model/chrome.lisp"
-intent = "scope-relevant"
-note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 
 [[selector]]
 selector = "src/model/style.lisp"
-intent = "scope-relevant"
-note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 
 [[selector]]
 selector = "src/commands/commands.lisp"
-intent = "scope-relevant"
-note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 
 [[selector]]
 selector = "config/commands.lisp"
-intent = "scope-relevant"
-note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 
 [[selector]]
 selector = "src/session/session.lisp"
-intent = "scope-relevant"
-note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
-note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "src/wm/context.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "src/wm/wm.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "src/wm/claims.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "src/wm/drag.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "src/wm/chrome.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "src/wm/restore.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "orrery.asd"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "t/fixtures/wm.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "t/tiers.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "t/pads.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "t/restart-state.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "t/restore.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "t/chrome.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
+
+[[selector]]
+selector = "t/chrome-applier.lisp"
+intent = "design-target"
+note = "design 2026-12-14: code-impact section (§ Verification and impact)"
 
 [[relation]]
 label = "fulfils"
