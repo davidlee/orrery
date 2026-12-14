@@ -76,7 +76,7 @@ The plan's negative controls for routed findings (F-2 `control`; F-5, F-11..F-15
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-14 · design locked (run dr-01a271d0, rev 67; RV-156 concluded) · head b806f91a · SL-030
+fresh-as-of: 2026-12-14 · planned, ready (design relocked rev 82; RV-156, RV-157..159 concluded) · head 1a3aa8aa · SL-030
 
 ### Produced
 
@@ -95,6 +95,11 @@ fresh-as-of: 2026-12-14 · design locked (run dr-01a271d0, rev 67; RV-156 conclu
   61-64; F-9, F-15 tolerated (user). Design locked rev 67 (user "agreed").
 - IMP-154 — single-pixel buffers for all one-fill chrome (from F-1).
 - Scope objectives 4/5/6/7 reconciled with the RV-156 repairs.
+- Plan: `plan.toml` (9 phases, order 01 02 09 03 04 05 06 07 08), `plan.md`,
+  `commitment-ledger.toml` (358 rows, 25 retired). Plan reviews RV-157
+  (commitments), RV-158 (sequencing), pi.
+- DEC-289 supersedes DEC-286 (pad commands into src); design reopened at
+  inq-15, RV-159, relocked rev 82.
 
 ### Learned
 
@@ -120,13 +125,19 @@ fresh-as-of: 2026-12-14 · design locked (run dr-01a271d0, rev 67; RV-156 conclu
   leaves; pad departures must capture the window, not only its cell (F-11).
 - An adoption-time signal wedges every manage sequence (window stays new);
   config-supplied inputs to adoption are checked at registration (F-5).
+- `config/` in the repo is an untracked symlink to `~/.config/orrery`: nothing
+  in it ships or is testable (RV-158 F-1). `pin`/`unpin` live there.
+- Keys run functions of no arguments; a command with a parameter is bound
+  through a closure (RV-159 F-2).
+- The F-2 negative control fails only the hidden-pad test (RV-157 F-1).
 
 ### Open
 
 - ASM-006 client half — live spawn-and-log in phase 1.
 - DEC-288 live checks (viewport scaling; press-through) — the dim phase; shm
   fallback + backlog only for a scaling/buffer failure.
-- /plan: negative controls from RV-156 — F-2 (`control`), F-5, F-11..F-15
-  (`probe`); read them on the ledger.
+- Next: `/phase-plan` PHASE-01, then `/execute`.
+- `pin`/`unpin` live only in the user's config, untested (DEC-289
+  consequence) — candidate backlog item, not yet raised.
 - Reconcile owes: RFC-003 §2.2 (send fills the slot) and §7 (toggle-floating,
   QUE-016 ownership) corrections; REQ-038 / PRD-001 wording per RFC-003 §6.
