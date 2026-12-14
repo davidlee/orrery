@@ -691,3 +691,18 @@ relaunch on a shown empty pad); unpin keyboard now lands on the base's focus
 (PHASE-03, per EX-1 and design l. 487: accept, or amend); VH-1 for PHASE-05,
 06, 07, 08 (instructions in each phase record above). Deferred items for
 `/audit` → `/reconcile` are in the Autonomy log. Landing is the user's.
+
+### User rulings on the run's escalations (2026-12-15)
+
+- **RV-164 F-5** — direct `detach-window` from a pad is not a pad operation;
+  it does not run DEC-284's departures. Behaviour stays as built. Reconcile:
+  state it in the design's list of pad operations.
+- **RV-167 F-2** — option (a): a claim `:match` that signals counts as no
+  match, reported through `call-guarded`; the claim expires normally.
+  Supersedes RV-165 F-7's deferral. Implemented as a post-run repair;
+  reconcile records it in the design (claims).
+- **Unpin keyboard (PHASE-03)** — amend: the keyboard should follow the
+  unpinned window into the base when the base presents it. Do not reopen or
+  relock the design now: carry the amendment to `/reconcile`, with the code
+  change (`with-overlay-focus`) as a post-run repair.
+- **RV-167 F-3** — pending; the user asked for detail.
