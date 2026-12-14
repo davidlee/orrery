@@ -80,13 +80,6 @@ leave this one covering the arrival (F-14)."
                (and (not (eq context here)) (overlay-context-p context)))
              (window-contexts *wm* window))))
 
-(defun overlay-description (context)
-  "What a refusal calls the overlay CONTEXT: the pinned context, or a pad by
-its name."
-  (if (eq :pinned (context-role context))
-      "the pinned context"
-      (format nil "pad ~S" (context-name context))))
-
 (defun float-focused-p (&optional (cell (showing-cell (focused-window))))
   "True when the current seat's focus, effective while a switch previews, has an
 entry in the floating list of CELL, by default the cell that shows the focus.

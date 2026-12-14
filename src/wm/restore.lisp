@@ -140,8 +140,7 @@ saved state with none (MINTED-CONTEXT). Nothing is written."
   "Say one line for each overlay in OVERLAYS whose cell trees windows, hidden,
 each window as WINDOW-LABEL then its restored id from MATCHED,
 \((window . facts) ...); nothing when the cell trees none. The pin's line names
-the pinned context; a pad's line names the pad. It neither moves nor refuses
-them."
+the overlay as OVERLAY-DESCRIPTION does. It neither moves nor refuses them."
   (dolist (overlay overlays)
     (let ((windows (tree-windows (cell-tree (context-cell overlay)))))
       (when windows
@@ -151,9 +150,7 @@ them."
                                            (window-label window)
                                            (window-facts-id facts)))))
           (say-guarded "restart state: ~A holds ~D tile~:P, hidden: ~{~A~^, ~}"
-                       (if (eq :pinned (context-role overlay))
-                           "the pinned context"
-                           (format nil "the pad ~S" (context-name overlay)))
+                       (overlay-description overlay)
                        (length windows) tiles))))))
 
 (defun build-restore (wm saved)

@@ -308,7 +308,7 @@ mailbox and gate locks."))
    #:check-sequence-member #:sequence-context-p #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
-   #:overlay-context-p #:overlay-cell-p
+   #:overlay-context-p #:overlay-cell-p #:overlay-description
    #:shown-cells #:display-cells #:wm-tiers
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context

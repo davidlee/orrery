@@ -196,6 +196,13 @@ false for an overlay, which no sequence operation takes."
 one of the pads (DEC-257)."
   (not (eq :sequence (context-role context))))
 
+(defun overlay-description (context)
+  "What a message calls the overlay CONTEXT: the pinned context, or a pad by
+its name."
+  (if (eq :pinned (context-role context))
+      "the pinned context"
+      (format nil "pad ~S" (context-name context))))
+
 (defun context-layers (context)
   "The layers CONTEXT draws, bottom to top: :TILED then :FLOATING for a context
 of the sequence, :FLOATING alone otherwise (DEC-257). The one place that says
