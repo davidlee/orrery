@@ -59,7 +59,7 @@ The relayed list said three; two arrived.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-14 · design drafting (run dr-01a271d0, rev 35) · SL-030
+fresh-as-of: 2026-12-14 · design reviewing (run dr-01a271d0, rev 60, RV-156) · head 21d916ef · SL-030
 
 ### Produced
 
@@ -71,6 +71,9 @@ fresh-as-of: 2026-12-14 · design drafting (run dr-01a271d0, rev 35) · SL-030
 - SL-032 (persist the shown pad) cut out, `needs` SL-030.
 - Scope rewritten to the decisions; selectors added (chrome, style, commands,
   config, session, packages).
+- `design.md`: nine sections (run rev 57); 23 design-target selectors; scope
+  objectives 1/2/4/6 updated for the confirmed draft choices; RV-156 opened.
+- `.doctrine/state/sl030-review-prompt.md` — hostile-pass brief (six probes).
 
 ### Learned
 
@@ -83,15 +86,20 @@ fresh-as-of: 2026-12-14 · design drafting (run dr-01a271d0, rev 35) · SL-030
 - Placing then moving a new window writes focus and the workspace's insertion
   hint — hence direct admission (DEC-287).
 - River offers single-pixel-buffer and viewporter; orrery binds neither (DEC-288).
+- Dim feasibility (pi, 2026-12-14, spot-verified): feasible-with-work; both
+  protocol systems generate from XML on the search path; channels
+  premultiplied u32 (20% black = a `#x33333333`); `wl_surface.damage` unchanged
+  under a viewport. Unverified: river scaling the viewport on a WM surface.
+- Notes' IMP-128 row had contradicted DEC-271 (maximise hides own tier only);
+  corrected.
 - River half of ASM-006 verified from source; the client half is phase 1's.
 
 ### Open
 
 - ASM-006 client half — live spawn-and-log in phase 1.
-- DEC-288 feasibility (1×1 buffer + viewport in orrery's binding generator and
-  chrome path): a read-only brief was handed to the user's pi agent; shm
-  fallback + backlog if hairy.
-- Drafting obligations above (claim admission result and ordering; end-to-end
-  tests for DEC-284/285).
+- DEC-288 live checks (viewport scaling; press-through) — the dim phase; shm
+  fallback + backlog only for a scaling/buffer failure.
+- Review: `review.passes` runbook step, section attestations sec-01..09,
+  RV-156 disposition, design acceptance.
 - Reconcile owes: RFC-003 §2.2 (send fills the slot) and §7 (toggle-floating,
   QUE-016 ownership) corrections; REQ-038 / PRD-001 wording per RFC-003 §6.
