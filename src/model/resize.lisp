@@ -170,7 +170,8 @@ new-selection stop), as EDIT-RUN does."
             (values new-tree
                     (if (eq new-tree tree)
                         selection
-                        (kept-run anchor run tree new-tree focus history))
+                        (kept-run-selection anchor run tree new-tree focus
+                                            history))
                     nil))
           (edit-run selection tree focus history
                     (lambda (tree item)

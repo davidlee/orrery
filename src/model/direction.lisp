@@ -333,13 +333,12 @@ STOP when nothing has a place for WINDOW; a type error when WINDOW is nil or
 dissolved where its parent has FROM's rule, as it has when the run never left
 it, and where that rule may not be below the root; elsewhere kept, as a
 container of that rule. EDIT-RUN's UNGROUP for MOVE-SELECTION."
-  (destructuring-bind (container parent &rest above) (lineage tree container)
-    (declare (ignore above))
-    (let ((rule (container-rule from)))
-      (if (or (eq rule (container-rule parent)) (rule-root-only-p rule))
-          (tree-unwrap-spread tree container)
-          (edit-lineage (lineage tree container)
-                        (lambda (run) (container-with-rule run rule)))))))
+  (let ((parent (second (lineage tree container)))
+        (rule (container-rule from)))
+    (if (or (eq rule (container-rule parent)) (rule-root-only-p rule))
+        (tree-unwrap-spread tree container)
+        (edit-lineage (lineage tree container)
+                      (lambda (run) (container-with-rule run rule))))))
 
 (defun move-selection (selection tree focus history side &rest inputs)
   "Move what SELECTION covers in TREE, given FOCUS and HISTORY, one step towards
