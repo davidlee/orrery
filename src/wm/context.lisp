@@ -352,15 +352,43 @@ window survives where it was is kept. Returns NIL."
                          (eq cell now))
               (leave-mode seat))))))))
 
+(defun front-float (cell wm)
+  "The window of the float CELL draws on top: the last of FLOATING-ORDER over
+CELL's floating input, ordered by the primary seat's history, the one CELL's plan
+is built from (PLAN-INPUTS). NIL when CELL floats nothing (design § Focus,
+DEC-283)."
+  (let ((front (car (last (floating-order
+                           (floating-input cell)
+                           (history-positions
+                            (nth-value 1 (plan-inputs wm cell))))))))
+    (and front (child-item (car front)))))
+
+(defun summon-target (pad seat wm)
+  "The window a summon of PAD gives the keyboard to SEAT, or NIL: the first of
+SEAT's stored history in PAD's cell that PAD floats now, else PAD's front float
+\(FRONT-FLOAT), else nothing, an empty pad making no request (design § Focus,
+DEC-283). Stored history, not SEAT-HISTORY: a pending switch's window is only
+previewed."
+  (let* ((cell (context-cell pad))
+         (floating (floating-input cell)))
+    (or (find-if (lambda (window) (floating-input-entry floating window))
+                 (history-windows (seat-stored-history seat) cell))
+        (front-float cell wm))))
+
 (defun summon-pad (pad seat &optional (wm *wm*))
   "Make PAD WM's current pad and show it, and return PAD, running the pad
-departures over the display the summon leaves (design § Focus, DEC-284).
-Summoning the pad already shown shows it again. SEAT is accepted and unused: a
-summon's focus request is its own step (design § Focus)."
-  (declare (ignore seat))
+departures over the display the summon leaves (design § Focus, DEC-284). After
+them, focus PAD's window for SEAT, one request for that seat only, and record
+the seat and where its keyboard then is in WM-PAD-SUMMONER (DEC-283).
+Summoning the pad already shown focuses it again."
   (with-pad-departures (wm)
     (setf (wm-current-pad wm) pad
           (wm-pad-shown-p wm) t))
+  (let ((target (and seat (summon-target pad seat wm))))
+    (when target
+      (user-focus seat target wm))
+    (setf (wm-pad-summoner wm)
+          (and seat (multiple-value-call #'list seat (keyboard-focus seat wm)))))
   pad)
 
 (defun pad-shown-p (&optional (wm *wm*))
@@ -369,10 +397,13 @@ summon's focus request is its own step (design § Focus)."
 
 (defun (setf pad-shown-p) (shown-p &optional (wm *wm*))
   "Show WM's current pad when SHOWN-P is true, without a focus request, or hide
-it, keeping it current; either way run the pad departures over the display the
-write leaves (DEC-284). Showing with no current pad is refused."
+it, keeping it current and clearing WM-PAD-SUMMONER; either way run the pad
+departures over the display the write leaves (DEC-284, DEC-283). Showing with no
+current pad is refused."
   (if (or (not shown-p) (wm-current-pad wm))
       (with-pad-departures (wm)
+        (unless shown-p
+          (setf (wm-pad-summoner wm) nil))
         (setf (wm-pad-shown-p wm) (and shown-p t)))
       (refuse "orrery: no pad is current; nothing to show.")))
 

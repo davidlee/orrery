@@ -9,6 +9,23 @@
   (loop for (window box marks) in specs
         collect (cons (child window 1 marks) (apply #'rect box))))
 
+(defun floating-input-windows (floating)
+  "The windows of FLOATING, a floating input ((child . box) ...), in its order:
+stored order for the input a plan is shown from, stacking order for what
+FLOATING-ORDER answers."
+  (mapcar (lambda (entry) (child-item (car entry))) floating))
+
+(defun floating-order-windows (floating positions)
+  "The windows FLOATING-ORDER puts FLOATING, a floating input, in: bottom to top,
+so the last is the float drawn on top, the front float."
+  (floating-input-windows (floating-order floating positions)))
+
+(defun drawn-floats (plan)
+  "The windows PLAN draws as floats, bottom to top: the order they stack in."
+  (let ((floats (floating-input-windows (plan-floating plan))))
+    (remove-if-not (lambda (window) (member window floats :test #'eq))
+                   (mapcar #'car (plan-windows plan)))))
+
 (defun evaluated-plan (form &key history (area *tile*) (style (make-style)) floating)
   "The plan EVALUATE builds in AREA, with STYLE, from FORM: a tree, or a tree
 literal that is stamped first, so its containers have ids. With FLOATING, specs

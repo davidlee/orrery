@@ -1035,20 +1035,24 @@ a step the position clamp holds back moves nothing."
         (side-offset side (side-extent tile side) share)
       (moved-box box area style dx dy))))
 
+(defun floating-order (floating positions)
+  "FLOATING, ((child . box) ...), bottom to top: by focus recency in POSITIONS
+\(HISTORY-POSITIONS), least recent first; never-focused entries first in stored
+order; the sort stable. A new list; FLOATING is unchanged."
+  (stable-sort (copy-list floating) #'>
+               :key (lambda (entry)
+                      (or (and positions
+                               (gethash (child-item (car entry)) positions))
+                          most-positive-fixnum))))
+
 (defun show-floating (plan floating)
   "PLAN with one window entry per floating entry of FLOATING, ((child . box)
-...) appended after the tiles, bottom to top, and FLOATING recorded. Each float
-is placed by FLOATING-TILE in PLAN's area with PLAN's style, always visible; it
-is ordered by focus recency in PLAN's history, least recent first, never-focused
-entries first in stored order and the sort stable. Signals unsendable-float when
-a float's tile cannot be sent. An empty FLOATING changes no entry."
-  (let* ((positions (history-positions (plan-history plan)))
-         (ordered (stable-sort
-                   (copy-list floating) #'>
-                   :key (lambda (entry)
-                          (or (and positions
-                                   (gethash (child-item (car entry)) positions))
-                              most-positive-fixnum))))
+...) appended after the tiles, bottom to top in FLOATING-ORDER, and FLOATING
+recorded. Each float is placed by FLOATING-TILE in PLAN's area with PLAN's
+style, always visible. Signals unsendable-float when a float's tile cannot be
+sent. An empty FLOATING changes no entry."
+  (let* ((ordered (floating-order floating
+                                  (history-positions (plan-history plan))))
          (entries (loop for (child . box) in ordered
                         for tile = (floating-tile box (plan-area plan)
                                                   (plan-style plan))

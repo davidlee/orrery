@@ -3318,6 +3318,57 @@ SHARE of its own extent in AREA with STYLE, as (x y width height)."
                          'f))
         "the same box in an ordinary area is sendable")))
 
+;;; floating-order (SL-030 PHASE-09): the sort SHOW-FLOATING stacks its floats
+;;; by, named so that a pad's summon can pick the float that is drawn on top
+;;; without reading a plan (design § Focus, "What a summon focuses").
+
+(test floating-order-ranks-the-least-recently-focused-float-first
+  ;; g was focused before f, so g stacks below f: least recent first, the front
+  ;; float last.
+  (let* ((floating (boxed-floating-input (floats-in-box 'f 'g)))
+         (positions (history-positions '(a f g b))))
+    (is (equal '(g f) (floating-order-windows floating positions))
+        "floating-order did not put the less recently focused float first")
+    (is (eq 'f (car (last (floating-order-windows floating positions))))
+        "floating-order did not put the most recently focused float last")))
+
+(test floating-order-puts-the-never-focused-floats-first-in-their-stored-order
+  ;; f2 was focused after f4, so f4 is the less recent of the two; the sort is
+  ;; stable, so the never-focused floats keep the order they are stored in.
+  (let ((positions (history-positions '(f2 a f4))))
+    (is (equal '(f1 f3 f4 f2)
+               (floating-order-windows
+                (boxed-floating-input (floats-in-box 'f1 'f2 'f3 'f4)) positions))
+        "the never-focused floats did not come first in their stored order")
+    (is (equal '(f3 f1 f4 f2)
+               (floating-order-windows
+                (boxed-floating-input (floats-in-box 'f4 'f3 'f2 'f1)) positions))
+        "the sort is not stable among floats of equal recency")))
+
+(test floating-order-answers-a-new-list-and-leaves-its-input-in-stored-order
+  (let* ((floating (boxed-floating-input (floats-in-box 'f 'g)))
+         (ordered (floating-order floating
+                                  (history-positions '(f g)))))
+    (is-false (eq floating ordered) "floating-order answered its own input list")
+    (is (equal '(g f) (floating-input-windows ordered))
+        "floating-order did not order the list it answered")
+    (is (equal '(f g) (floating-input-windows floating))
+        "floating-order reordered its input")))
+
+(test show-floating-draws-the-floats-in-floating-order
+  ;; A summon focuses the float show-floating draws on top, so both read one
+  ;; order: the plan's float entries come out as floating-order sorts them.
+  (let* ((style (worked-float-style))
+         (history '(f4 a f2))
+         (plan (evaluate (stamped '(share-h () a b)) *wide-area* history style))
+         (floating (boxed-floating-input (floats-in-box 'f1 'f2 'f3 'f4)))
+         (positions (history-positions (plan-history plan)))
+         (shown (show-floating plan floating)))
+    (is (equal (floating-order-windows floating positions) (drawn-floats shown))
+        "show-floating does not draw its floats in floating-order's order")
+    (is (eq 'f4 (car (last (drawn-floats shown))))
+        "fixture: the most recently focused float is not the one drawn on top")))
+
 ;;; lifted-box and leaf-outset (SL-016 PHASE-05). The first box of a window
 ;;; that floats is its tile, moved by the float offset, as fractions of the
 ;;; padded area; placing it again gives the moved tile back.

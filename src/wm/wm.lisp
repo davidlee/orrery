@@ -143,6 +143,11 @@ only by context.lisp and restore.")
                 :documentation "True while WM's current pad is drawn: the pad
 that is current and shown (SHOWN-PAD). True only with a CURRENT-PAD. Written
 only by context.lisp and restore.")
+   (pad-summoner :initform nil :accessor wm-pad-summoner
+                 :documentation "The last summon: (SEAT WINDOW CELL), the seat
+that asked and both values of KEYBOARD-FOCUS read after the summon settled,
+WINDOW NIL while its keyboard is on none; NIL before any summon and after a
+hide. Written only by context.lisp and restore.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")

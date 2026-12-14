@@ -124,7 +124,7 @@ caller-owned memory, shared memory, and statx."))
    #:lifted-box #:lift-placement #:floating-tile #:moved-box
    #:resized-tile #:resized-box #:stretched-box #:nudged-box #:side-extent
    #:side-offset #:float-room #:float-min-tile #:+float-min-side+
-   #:show-floating #:show-camera #:unsendable-float #:unsendable-float-window
+   #:show-floating #:floating-order #:show-camera #:unsendable-float #:unsendable-float-window
    #:same-tiles-p #:hit-tile #:plan-hit-rects #:plan-zooms #:plan-zoom-of
    #:plan-fullscreen-p
    #:show-zoom #:zoom-operations
@@ -174,7 +174,7 @@ caller-owned memory, shared memory, and statx."))
    #:invalid-exit-rule #:invalid-exit-rule-designator
    ;; focus history
    #:occurrence #:occurrence-cell #:occurrence-window
-   #:history-in #:history-windows #:history-append #:history-drop
+   #:history-in #:history-windows #:history-positions #:history-append #:history-drop
    #:recent-first
    ;; mode decisions
    #:leaves-on-command-p #:leaves-on-unbound-p #:released-p
@@ -295,7 +295,7 @@ mailbox and gate locks."))
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
-   #:wm-current-pad #:wm-pad-shown-p
+   #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner
    #:check-sequence-member #:sequence-context-p #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
