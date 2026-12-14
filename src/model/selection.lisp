@@ -326,7 +326,8 @@ to mint (DEC-087)."
                  &optional (ungroup #'unwrap-run))
   "Apply FN, (tree item) -> (values tree stop), to what SELECTION covers in TREE,
 given FOCUS and HISTORY, as one item: its unit (RUN-UNIT), else its run, gathered
-in a temporary container (TREE-GATHER), which UNGROUP, (tree container from) ->
+in a temporary container (TREE-GATHER) whose incumbent is the run's anchor
+\(DEC-280), which UNGROUP, (tree container from) ->
 tree, FROM being the container the run left, then dissolves (RELEASE-RUN).
 Returns (values new-tree new-selection stop): the selection found again
 \(REFOUND-SELECTION), nil when the edit took the anchor, and FN's STOP. TREE

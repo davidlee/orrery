@@ -966,17 +966,17 @@
   (is (eq 'share-v (side-rule :top)))
   (is (eq 'share-v (side-rule :bottom))))
 
-(test side-ordered-puts-the-item-before-the-anchor-on-the-near-sides
+(test side-ordered-puts-the-item-before-the-incumbent-on-the-near-sides
   (dolist (side '(:left :top))
-    (is (equal '(item anchor) (side-ordered side 'item 'anchor))))
+    (is (equal '(item incumbent) (side-ordered side 'item 'incumbent))))
   (dolist (side '(:right :bottom))
-    (is (equal '(anchor item) (side-ordered side 'item 'anchor)))))
+    (is (equal '(incumbent item) (side-ordered side 'item 'incumbent)))))
 
 ;;; group-children: the shared core of the hint and tree-group
 
-(defun grouped-forms (children anchor members rule)
-  "The child forms of (GROUP-CHILDREN CHILDREN ANCHOR MEMBERS RULE)."
-  (mapcar #'child-form (group-children children anchor members rule)))
+(defun grouped-forms (children incumbent members rule)
+  "The child forms of (GROUP-CHILDREN CHILDREN INCUMBENT MEMBERS RULE)."
+  (mapcar #'child-form (group-children children incumbent members rule)))
 
 (test group-children-siblings-keep-their-weights-and-the-group-takes-their-sum
   ;; weights table, row 1
@@ -994,8 +994,8 @@
                               (side-ordered :top (child 'new) target)
                               'share-v)))))
 
-(test group-children-a-member-from-elsewhere-has-weight-one-and-the-anchor-too
-  ;; weights table, row 3: the anchor is the only sibling, so it drops to 1
+(test group-children-a-member-from-elsewhere-has-weight-one-and-the-incumbent-too
+  ;; weights table, row 3: the incumbent is the only sibling, so it drops to 1
   (let* ((children (children-of-weights 'a 2 'b 1))
          (a (first children)))
     (is (equal '(((share-v () a x) 2) b)
@@ -1008,7 +1008,7 @@
     (is (equal '(((share-v () (a 2) b x) 3) c)
                (grouped-forms children a (list a b (child 'x)) 'share-v)))))
 
-(test group-children-an-anchor-alone-keeps-its-weight-in-the-parent-only
+(test group-children-an-incumbent-alone-keeps-its-weight-in-the-parent-only
   ;; weights table, row 5
   (let* ((children (children-of-weights 'a 2 'b 1))
          (a (first children)))
@@ -1021,11 +1021,11 @@
     (is (equal '(((share-v () a x) 2) b)
                (grouped-forms children a (list a (child 'x 5)) 'share-v)))))
 
-(test group-children-takes-the-anchors-place-and-leaves-the-rest-as-they-were
+(test group-children-takes-the-incumbents-place-and-leaves-the-rest-as-they-were
   (let* ((children (children-of-weights 'a 1 'b 1 'c 1 'd 1))
          (b (second children)) (d (fourth children))
          (result (group-children children d (list d b) 'share-v)))
-    ;; the anchor's place: d's, with b gone
+    ;; the incumbent's place: d's, with b gone
     (is (equal '(a c ((share-v () d b) 2)) (mapcar #'child-form result)))
     (is (eq (first children) (first result)))
     (is (eq (third children) (second result)))
@@ -1136,14 +1136,14 @@
      :unchanged)
     ((share-h () a b) a (a b) share-h
      (share-h () ((share-h () a b) 2))))
-  "The design's table of tree-group: (FORM ANCHOR MEMBERS RULE EXPECTED), EXPECTED
-a result literal or :UNCHANGED for the input itself.")
+  "The design's table of tree-group: (FORM INCUMBENT MEMBERS RULE EXPECTED),
+EXPECTED a result literal or :UNCHANGED for the input itself.")
 
-(defun check-group (form anchor members rule expected)
-  "Check (TREE-GROUP (TREE-OF FORM) ANCHOR MEMBERS RULE) against EXPECTED: a
+(defun check-group (form incumbent members rule expected)
+  "Check (TREE-GROUP (TREE-OF FORM) INCUMBENT MEMBERS RULE) against EXPECTED: a
 result literal, or :UNCHANGED for the very tree it was given."
   (let* ((tree (tree-of form))
-         (result (tree-group tree anchor members rule)))
+         (result (tree-group tree incumbent members rule)))
     (if (eq expected :unchanged)
         (is (eq tree result) "grouping ~S in ~S under ~S gave ~S, not its input"
             members form rule (tree-form result))
@@ -1155,7 +1155,7 @@ result literal, or :UNCHANGED for the very tree it was given."
   (dolist (row *tree-group-rows*)
     (apply #'check-group row)))
 
-(test tree-group-of-an-absent-anchor-is-unchanged
+(test tree-group-of-an-absent-incumbent-is-unchanged
   (check-group '(share-h () a b) 'absent '(absent a) 'share-v :unchanged)
   (check-group '(share-h () a b) 'absent '(absent) 'overlay :unchanged))
 
@@ -1171,16 +1171,17 @@ result literal, or :UNCHANGED for the very tree it was given."
   ;; one member left under a transparent rule: nothing to wrap
   (check-group '(share-h () a b) 'a '(a absent) 'share-v :unchanged))
 
-(test tree-group-signals-a-type-error-for-nil-and-for-root-as-the-anchor
+(test tree-group-signals-a-type-error-for-nil-and-for-root-as-the-incumbent
   (let ((tree (named-tree :flat-row)))
-    (dolist (anchor (list nil :root))
-      (signals type-error (tree-group tree anchor (list anchor 'a) 'share-v)))))
+    (dolist (incumbent (list nil :root))
+      (signals type-error
+          (tree-group tree incumbent (list incumbent 'a) 'share-v)))))
 
-(test tree-group-signals-an-error-for-members-without-the-anchor
+(test tree-group-signals-an-error-for-members-without-the-incumbent
   (let ((tree (named-tree :flat-row)))
     (signals simple-error (tree-group tree 'b '(a c) 'share-v))
     (signals simple-error (tree-group tree 'b '() 'share-v))
-    ;; checked before the anchor is looked for
+    ;; checked before the incumbent is looked for
     (signals simple-error (tree-group tree 'absent '(a b) 'share-v))))
 
 (test tree-group-signals-an-error-for-a-repeated-member
@@ -1199,7 +1200,7 @@ result literal, or :UNCHANGED for the very tree it was given."
 (test tree-group-keeps-the-weights-of-siblings-and-the-groups-place
   (check-group '(share-h () (a 2) b c) 'a '(a b) 'share-v
                '(share-h () ((share-v () (a 2) b) 3) c))
-  ;; a member from another container: the anchor drops to weight 1, the
+  ;; a member from another container: the incumbent drops to weight 1, the
   ;; emptied column collapses into its remaining window
   (check-group '(share-h () (a 2) (share-v () b c) d) 'a '(a b) 'share-h
                '(share-h () ((share-h () a b) 2) c d)))
@@ -1297,7 +1298,7 @@ its new container with, when one is left in the tree."
       (multiple-value-bind (result group) (tree-group tree 'b '(b c) tr)
         (is (eq tree result))
         (is (null group)))))
-  ;; the anchor is absent
+  ;; the incumbent is absent
   (let ((tree (tree-of '(share-h () a b))))
     (multiple-value-bind (result group)
         (tree-group tree 'absent '(absent a) 'share-v :id "g")

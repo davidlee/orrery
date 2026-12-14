@@ -416,13 +416,14 @@ cell's hint. The only way a property sees the WM."
 
 (defun group-windows (tree edit)
   "Two values for the group EDIT, (:GROUP :NTH INDEX OTHERS AT RULE), applied to
-TREE: its anchor, the window at INDEX (see NTH-WINDOW; nil when TREE has none),
-and the members: the anchor placed at AT (modulo) among OTHERS, drawn into the
-windows of TREE (an integer is an index, any other member is itself), each once."
+TREE: its incumbent, the window at INDEX (see NTH-WINDOW; nil when TREE has
+none), and the members: the incumbent placed at AT (modulo) among OTHERS, drawn
+into the windows of TREE (an integer is an index, any other member is itself),
+each once."
   (destructuring-bind (index others at rule) (cddr edit)
     (declare (ignore rule))
-    (let* ((anchor (nth-window tree index))
-           (others (remove anchor
+    (let* ((incumbent (nth-window tree index))
+           (others (remove incumbent
                            (remove-duplicates
                             (remove nil (mapcar (lambda (other)
                                                   (if (integerp other)
@@ -431,15 +432,16 @@ windows of TREE (an integer is an index, any other member is itself), each once.
                                                 others))
                             :from-end t)))
            (place (mod at (1+ (length others)))))
-      (values anchor
-              (append (subseq others 0 place) (list anchor) (nthcdr place others))))))
+      (values incumbent
+              (append (subseq others 0 place) (list incumbent)
+                      (nthcdr place others))))))
 
 (defun apply-group (tree edit)
   "TREE with the group EDIT, (:GROUP :NTH INDEX OTHERS AT RULE), applied (see
-GROUP-WINDOWS); TREE itself when it has no window to anchor the group."
-  (multiple-value-bind (anchor members) (group-windows tree edit)
-    (if anchor
-        (tree-group tree anchor members (sixth edit))
+GROUP-WINDOWS); TREE itself when it has no window to be the group's incumbent."
+  (multiple-value-bind (incumbent members) (group-windows tree edit)
+    (if incumbent
+        (tree-group tree incumbent members (sixth edit))
         tree)))
 
 (defun step-wm (wm edit)
@@ -1919,12 +1921,13 @@ with HISTORY or hidden though its rounded rect has area."
 
 (defun cross-container-group-p (tree edit)
   "True when the group EDIT, applied to TREE, has a member held by a container
-other than the anchor's."
-  (multiple-value-bind (anchor members) (group-windows tree edit)
-    (and anchor
+other than the incumbent's."
+  (multiple-value-bind (incumbent members) (group-windows tree edit)
+    (and incumbent
          (some (lambda (member)
                  (let ((holder (tree-container-of tree member)))
-                   (and holder (not (eq holder (tree-container-of tree anchor))))))
+                   (and holder
+                        (not (eq holder (tree-container-of tree incumbent))))))
                members))))
 
 (defun adopt-hint-outcomes (before after)

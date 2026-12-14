@@ -496,10 +496,10 @@ nil when ITEM is the root or absent."
   "WINDOW's child in TREE, or nil when WINDOW is not in TREE."
   (find-child (sibling-children tree window) window))
 
-(defun group-children (children anchor-child member-children rule &key id)
-  "CHILDREN with their member ANCHOR-CHILD replaced by a child holding a
+(defun group-children (children incumbent-child member-children rule &key id)
+  "CHILDREN with their member INCUMBENT-CHILD replaced by a child holding a
 container of RULE over MEMBER-CHILDREN, in order, and the other member children
-of CHILDREN removed. ANCHOR-CHILD is one of MEMBER-CHILDREN and one of
+of CHILDREN removed. INCUMBENT-CHILD is one of MEMBER-CHILDREN and one of
 CHILDREN. The group takes the summed weight of the siblings (the member
 children that were in CHILDREN). Inside, siblings keep their weights when
 there are two or more; every other member has weight 1. Members keep their
@@ -517,7 +517,7 @@ id (nil by default)."
          (group (child (container rule :id id :children inside)
                        (reduce #'+ siblings :key #'child-weight))))
     (loop for candidate in children
-          if (eq candidate anchor-child) collect group
+          if (eq candidate incumbent-child) collect group
           else unless (member candidate siblings :test #'eq) collect candidate)))
 
 (defun resolve-position (tree tree-position)
@@ -596,7 +596,7 @@ ignored."
 nothing. That needs a transparent RULE (see RULE-TRAITS) and either a single
 member, or MEMBERS being exactly PARENT's children, in order, with PARENT a
 container of RULE that is not the root (PARENT-IS-ROOT-P false). PARENT is the
-container holding the group's anchor."
+container holding the group's incumbent."
   (and (rule-traits-transparent-p (rule-traits rule))
        (or (null (rest members))
            (and (not parent-is-root-p)
@@ -605,25 +605,26 @@ container holding the group's anchor."
                 (every #'eq members
                        (mapcar #'child-item (container-children parent)))))))
 
-(defun tree-group (tree anchor members rule &key id)
-  "TREE with ANCHOR, a window or a container, replaced by a new container of
-RULE (no params) holding MEMBERS, items of the tree in order that include ANCHOR
-once; the other members move there from where they were, keeping their marks (see
-GROUP-CHILDREN for weights). A caller's mistake (MEMBERS without ANCHOR or with a
-repeat) is an error. Members not in TREE are ignored. TREE itself when ANCHOR is
-absent or the edit would change nothing (see ALREADY-GROUPED-P).
+(defun tree-group (tree incumbent members rule &key id)
+  "TREE with INCUMBENT, a window or a container, replaced by a new container of
+RULE (no params) holding MEMBERS, items of the tree in order that include
+INCUMBENT once: the group takes the incumbent's place (DEC-280). The other
+members move there from where they were, keeping their marks (see
+GROUP-CHILDREN for weights). A caller's mistake (MEMBERS without INCUMBENT or
+with a repeat) is an error. Members not in TREE are ignored. TREE itself when
+INCUMBENT is absent or the edit would change nothing (see ALREADY-GROUPED-P).
 
 Returns (values tree group): GROUP, the new container as it stands in the
 returned tree, its id ID (nil by default, for the cell to mint, DEC-087); nil
 when TREE is returned unchanged or normalisation dissolved the new container."
-  (check-type anchor tree-window)
-  (unless (and (= 1 (count anchor members :test #'eq))
+  (check-type incumbent tree-window)
+  (unless (and (= 1 (count incumbent members :test #'eq))
                (= (length members)
                   (length (remove-duplicates members :test #'eq))))
-    (error "Group members must hold the anchor once and no item twice: ~S"
+    (error "Group members must hold the incumbent once and no item twice: ~S"
            members))
   (let* ((members (remove-if-not (lambda (window) (lineage tree window)) members))
-         (lineage (lineage tree anchor))
+         (lineage (lineage tree incumbent))
          (parent (second lineage)))
     (if (or (null lineage)
             (already-grouped-p members rule parent (null (cddr lineage))))
@@ -635,13 +636,13 @@ when TREE is returned unchanged or normalisation dissolved the new container."
                (removed (reduce #'remove-item others :initial-value tree))
                (normalised
                  (normalise
-                  (replant-with (rest (lineage removed anchor))
+                  (replant-with (rest (lineage removed incumbent))
                                 (lambda (container)
                                   (let ((children (container-children container)))
                                     (replace-children
                                      container
                                      (group-children
-                                      children (find-child children anchor)
+                                      children (find-child children incumbent)
                                       (mapcar (lambda (window)
                                                 (or (find-child children window)
                                                     (fresh-child
@@ -683,16 +684,17 @@ CONTAINER is FROM with children gathered into one, or one spread out."
   (let ((refit (rule-traits-refit (rule-traits (container-rule container)))))
     (if refit (funcall refit container from) container)))
 
-(defun tree-gather (tree anchor items)
-  "TREE with ITEMS, siblings with ANCHOR among them, in one new container of rule
-OVERLAY in ANCHOR's place (TREE-GROUP), their container refitted (RULE-REFITTED).
+(defun tree-gather (tree incumbent items)
+  "TREE with ITEMS, siblings with INCUMBENT among them, in one new container of
+rule OVERLAY in INCUMBENT's place (TREE-GROUP), their container refitted
+\(RULE-REFITTED).
 OVERLAY is not transparent, so no normalise dissolves the container. Returns
 \(values tree token): TOKEN, a fresh symbol, names the gathered container in the
 returned tree until RELEASE-RUN takes the name away again."
-  (let ((from (second (lineage tree anchor)))
+  (let ((from (second (lineage tree incumbent)))
         (token (make-symbol "GATHER")))
     (multiple-value-bind (grouped group)
-        (tree-group tree anchor items 'overlay :id token)
+        (tree-group tree incumbent items 'overlay :id token)
       (values (replant-with (rest (lineage grouped group))
                             (lambda (container) (rule-refitted container from)))
               token))))

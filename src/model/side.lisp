@@ -36,9 +36,9 @@ AXIS-STEP says; for a rule with no axis, :next for :right and :bottom and
 :right, share-v for :top and :bottom."
   (ecase side ((:left :right) 'share-h) ((:top :bottom) 'share-v)))
 
-(defun side-ordered (side item anchor)
-  "ITEM and ANCHOR in the order they take in a container made on SIDE of
-ANCHOR: ITEM first for :left and :top."
+(defun side-ordered (side item incumbent)
+  "ITEM and INCUMBENT in the order they take in a container made on SIDE of
+INCUMBENT: ITEM first for :left and :top."
   (ecase side
-    ((:left :top) (list item anchor))
-    ((:right :bottom) (list anchor item))))
+    ((:left :top) (list item incumbent))
+    ((:right :bottom) (list incumbent item))))
