@@ -52,3 +52,36 @@ audit, follow-up). SL-031's boundary kept `direction.lisp` unchanged (design
 § Where the boundary sits), so the fix was outside its scope. The scope was
 widened from `move-selection` alone to all of `edit-run` on 2026-12-14, after
 `edit-run` was reread.
+
+## Outcome (2026-12-14)
+
+Done as a small task; behaviour unchanged.
+
+- **One resolver call.** `resolved-run` (`src/model/selection.lisp`) resolves a
+  selection once and answers `(values anchor run lineage)`. The pure pieces it
+  composes: `lineage-item` (the item a lineage stands for), `run-items` (the
+  run from an anchor over an extent), `run-unit` (the one item a run acts as).
+  `selected-item`, `selected-items` and `selected-unit` stay as the exported
+  single-reading wrappers.
+- **Callers resolve once:** `edit-run`, `edit-through-selection`,
+  `group-selection`, `unwrap-selection`, `resize-selection`. `kept-run` now
+  takes the resolved `anchor` and `run`, not a selection.
+- **The callback stops resolving.** UNGROUP is now `(tree container from)`:
+  `release-run` takes FROM, the container the run left (the resolved lineage's
+  second), and hands it on. `settle-run` takes FROM and reads its rule, so
+  `move-selection` passes `#'settle-run` directly. The default UNGROUP is
+  `unwrap-run`.
+- **Test:** `edit-run-hands-ungroup-the-container-the-run-left`
+  (`t/selection.lisp`), red on arity, then green.
+
+Left as is:
+- `resize-selection` resolves once for `run-edge-item`, and `edit-run`
+  resolves again on its fallback path. Removing that needs an `edit-run` entry
+  that takes a resolved run; not worth the extra surface now.
+- `close-window` (`src/commands/commands.lisp`) reads `selected-unit` and
+  `selected-run-windows` through two `call-with-selection` calls.
+- `extended-selection` reads `selected-item` and `selection-extent`: one
+  lineage walk, two cheap identity checks.
+
+Gate: `just gate` green (14727 checks, lint 0 warnings). The unit suite runs
+6.1 s against its 5 s budget (IMP-087); this was the same before the change.

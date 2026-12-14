@@ -41,3 +41,34 @@ Options:
 
 Option 1 matches DEC-079 and CHR-008. Found in SL-031 reconcile (RV-155 F-7,
 REV-032).
+
+## Direction (2026-12-14): rename the group sense instead
+
+The user agreed in principle to the reverse of option 2: the seat selection
+keeps *anchor*, and the group sense is renamed *site* (the member whose place
+the group takes; "the insertion site", as Emacs's point is where text goes in).
+
+Why: *anchor* is the conventional term for the fixed end of a selection that
+grows from it (the anchor/head pair in editors). The group member is only the
+place the group is made. The census (2026-12-14, a pi `read` run, spot-checked)
+also showed the group sense is about a third of the size:
+
+| | rename selection sense (option 1) | rename group sense (this direction) |
+|---|---|---|
+| code | `selection.lisp` 36, `commands.lisp` 3 docstrings | `tree.lisp` about 21 (`group-children`, `tree-group`, `tree-gather`, `already-grouped-p`), `side.lisp` 5 |
+| tests | about 140 lines | about 30 (`t/tree.lisp`, `t/properties.lisp` `apply-group`) |
+| specs | none | PRD-002 glossary (line 115), tech spec-002 (lines 174, 204), one REV |
+| decisions | notes on DEC-251, 275, 276, 277 | notes on DEC-026, DEC-078 (title names `anchor-child`), DEC-079 (its "'anchor' is taken" reverses); one mention each in DEC-063, DEC-024 |
+
+No exported symbol changes either way; only parameter names (`tree-group`'s
+`anchor`, `group-children`'s `anchor-child` → `site-child`).
+
+Where the senses meet, `edit-run` passes the selection's anchor to
+`tree-gather`: the run's anchor becomes the group's site. One docstring says so.
+
+A third sense, placement's "anchor tile" (DEC-183, DEC-190, `tree.lisp`
+insertion-hint and `policy-position` docstrings, `context.lisp:389`), is split
+out to IMP-153. Closed slices' notes and reviews stay as written (historical).
+
+Sequencing: IMP-149 first (it is ready, and this rename barely touches its
+functions); this one needs a REV for PRD-002 and tech spec-002.

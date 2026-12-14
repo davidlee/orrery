@@ -127,3 +127,8 @@ Kept per `quotient help leash`. Tune later briefs from these.
   A delegate sees only its cwd: clone a third-party source into a sibling
   directory and make it the cwd. Its claim about the installed version was
   wrong because the checkout was stale, so check `--version` first.
+- 2026-12-14, "anchor" sense census via `read` (19 requests, $0.02, 30 s):
+  one batched-grep brief with a fixed sense legend and a 60-line cap answered
+  in one run. Sense calls near a boundary were wrong: it filed the placement
+  docstrings in `tree.lisp:455-469` under the group sense. Spot-check every
+  classification that the decision depends on.
