@@ -54,24 +54,28 @@ settled the shape in DEC-278 and DEC-279 and DEC-281 to DEC-288.
    the front float (DEC-283); a workspace switch keeps focus on a shown pad
    window (DEC-253); a pad operation that takes a seat's tier away returns that
    seat to the base (DEC-284, extending DEC-263); `toggle-floating` on a pad
-   window tiles it into the current context, as on a pin (DEC-278); the
+   window tiles it into the current context, as on a pin (DEC-278), and is
+   refused for a window another overlay also holds; the
    pin-only focus helpers become overlay-wide, restoring focus only within the
    same overlay; `move-to-context` runs the pad departures on a pad move that
    happened; `focus-window` refuses a window only a hidden pad holds.
 5. **The dim** (user, 2026-12-14): a styleable `:pad-dim` (default 20% black)
    under the pad's windows and over every lower tier, while the pad draws a
-   window; a single-pixel buffer scaled by a viewport, shm as the fallback
-   (DEC-288).
+   window; a single-pixel buffer scaled by a viewport, for the dim only, shm
+   as the fallback (DEC-288; the general one-fill path is IMP-154).
 6. **REQ-017's acceptance**: toggling a pad whose window is absent spawns its
    command and shows the window when it appears, through a one-shot window
    claim that admits the window straight into the pad (DEC-287, ASM-006),
-   oldest claim first when two match, pending until adoption completes and
-   released when its window closes first;
+   oldest claim first when two match, its box checked when it is made,
+   pending until adoption completes and released when its window closes first
+   or its context goes; a late window takes the keyboard only if the
+   summoner's has not moved;
    toggling again hides it without closing it; the pad window is shown in
    whichever context is current.
 7. **Restore keeps pads**, as the last phase: `partitioned-contexts` keeps every
-   `:pad`, restore installs them beside the pin, and pad focus history survives
-   (DEC-285). Saving the slot and the flag is SL-032.
+   named `:pad` and finds the pin by role, restore installs them beside the
+   pin, and pad focus history survives (DEC-285). A nameless saved pad is
+   demoted to a workspace; a pad cannot be unnamed. Saving the slot and the flag is SL-032.
 
 ## Non-Goals
 

@@ -57,9 +57,26 @@ The relayed list said three; two arrived.
   a summoned pad, then pad hide — no snap-back. DEC-285: the first summon after
   a restart uses the restored pad history.
 
+## Review passes (2026-12-14)
+
+One hostile pass, RV-156 (two pi threads, then a cold Codex Sol pass); findings
+and dispositions are on the ledger. A further pass is not needed before
+planning: every finding was repaired or accepted and the repairs were verified
+against the code by two pi threads. What one would probe, if run:
+
+- the claim sweep and `window-claim-pending-p` together, as one state machine
+  (bound / unmatched / expired / closed / context gone) — the area with the
+  most repairs;
+- the summoner's keyboard check against multi-seat sequences;
+- `partitioned-contexts`' new shape against every restore repair path
+  (DEC-262).
+
+The plan's negative controls for routed findings (F-2 `control`; F-5, F-11..F-15
+`probe`) live on RV-156 and `/plan` reads them there.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-14 · design reviewing (run dr-01a271d0, rev 60, RV-156) · head 21d916ef · SL-030
+fresh-as-of: 2026-12-14 · design locked (run dr-01a271d0, rev 67; RV-156 concluded) · head b806f91a · SL-030
 
 ### Produced
 
@@ -74,6 +91,10 @@ fresh-as-of: 2026-12-14 · design reviewing (run dr-01a271d0, rev 60, RV-156) ·
 - `design.md`: nine sections (run rev 57); 23 design-target selectors; scope
   objectives 1/2/4/6 updated for the confirmed draft choices; RV-156 opened.
 - `.doctrine/state/sl030-review-prompt.md` — hostile-pass brief (six probes).
+- RV-156: 18 findings (pi ×2, Codex Sol), all verified; repairs in run rev
+  61-64; F-9, F-15 tolerated (user). Design locked rev 67 (user "agreed").
+- IMP-154 — single-pixel buffers for all one-fill chrome (from F-1).
+- Scope objectives 4/5/6/7 reconciled with the RV-156 repairs.
 
 ### Learned
 
@@ -93,13 +114,19 @@ fresh-as-of: 2026-12-14 · design reviewing (run dr-01a271d0, rev 60, RV-156) ·
 - Notes' IMP-128 row had contradicted DEC-271 (maximise hides own tier only);
   corrected.
 - River half of ASM-006 verified from source; the client half is phase 1's.
+- Every ring/frame/outline strip is one fill (`rect-outline`), so a
+  picture-keyed single-pixel branch would have moved all chrome (RV-156 F-1).
+- `switch-drop` moves a switch on to the next window when its candidate
+  leaves; pad departures must capture the window, not only its cell (F-11).
+- An adoption-time signal wedges every manage sequence (window stays new);
+  config-supplied inputs to adoption are checked at registration (F-5).
 
 ### Open
 
 - ASM-006 client half — live spawn-and-log in phase 1.
 - DEC-288 live checks (viewport scaling; press-through) — the dim phase; shm
   fallback + backlog only for a scaling/buffer failure.
-- Review: `review.passes` runbook step, section attestations sec-01..09,
-  RV-156 disposition, design acceptance.
+- /plan: negative controls from RV-156 — F-2 (`control`), F-5, F-11..F-15
+  (`probe`); read them on the ledger.
 - Reconcile owes: RFC-003 §2.2 (send fills the slot) and §7 (toggle-floating,
   QUE-016 ownership) corrections; REQ-038 / PRD-001 wording per RFC-003 §6.
