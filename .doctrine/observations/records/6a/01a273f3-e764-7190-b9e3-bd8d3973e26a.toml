@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a273f3-e764-7190-b9e3-bd8d3973e26a"
+recorded_at = "2026-12-14T09:48:14.052484075Z"
+kind = "friction"
+summary = "pi red test misused with-session's argument list; only integration caught it"
+detail = "SL-030 PHASE-06: pi wrote (with-session nil (test-style ...)), which reads as an empty argument list plus a body, so the rest of the real-foot test ran outside the session. just test and lint passed (integration is not loaded); pi cannot run integration, so the host run is the only check of headless test edits."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

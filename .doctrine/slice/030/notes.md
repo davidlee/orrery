@@ -672,3 +672,22 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-08 · install-restore clears the three pad fields without `with-pad-departures` (RV-170 F-2) · startup install replaces every cell; `active-cell` revalidates against `shown-cells`; design lists install's writes without departures · decided
 - PHASE-08 · RV-170 F-4 (`report-overlay-tiles` repeats `overlay-description`, which lives in orrery.commands above orrery.wm) not moved · outside the phase's files · deferred (audit)
 - PHASE-08 · `cell-forms` fixture reads `wm-contexts` (sequence) only (RV-170 F-3) · with pads restored it returned overlay cells against its docstring · decided
+
+## Implementation run — seat summary (2026-12-14)
+
+All 9 phases `completed` (PHASE-05/06/07/08 bar their user VH-1) in the main
+copy, `def8e48b..63ddf44c`; halted before `/audit` (user ruling). Final tree:
+gate 15621/15621, lint 0; integration 1142/1142; perturb all pass (POL-002);
+`verify-vt 30` passes every phase's VTs. EX-5 held live (single-pixel dim,
+20% black composited; DEC-288 fallback not needed). Reviews: per-phase
+RV-160..163, 165, 166, 168..170; checkpoints RV-164 and RV-167 (Codex
+`gpt-6.2-sol`). No Sonnet/Opus spawns below the seat; pi about $3 all told.
+
+Open for the user: RV-164 F-5 (detach-window from a pad and DEC-284
+departures); RV-167 F-2 (a signalling `:match` stalls adoption until the claim
+expires; recommended: treat as no-match, reported via `call-guarded`); RV-167
+F-3 (retry takes two presses vs the design's "next toggle": reword, or
+relaunch on a shown empty pad); unpin keyboard now lands on the base's focus
+(PHASE-03, per EX-1 and design l. 487: accept, or amend); VH-1 for PHASE-05,
+06, 07, 08 (instructions in each phase record above). Deferred items for
+`/audit` → `/reconcile` are in the Autonomy log. Landing is the user's.
