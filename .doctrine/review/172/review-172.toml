@@ -1,0 +1,230 @@
+id    = 172
+slug  = "sl-030-audit-conformance-reconciliation"
+title = "SL-030 audit: conformance reconciliation"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "reconciliation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Design states pre-ruling behaviour for four 2026-12-15 user rulings; code follows the rulings"
+detail = """
+Expected: design.md (locked, dr-01a271d0 rev 82) states what the code does.
+Observed: four user rulings (notes.md § User rulings, 2026-12-15) changed behaviour or settled scope after lock; the design was deliberately not reopened.
+1. RV-164 F-5 — direct `detach-window` from a pad is not a pad operation and runs no DEC-284 departures. Design § pad operations list is silent; must say so.
+2. RV-167 F-2 — a claim `:match` that signals counts as no match, reported via `call-guarded` naming the claim's context; the claim expires normally (2532846f, bc249bfd). Design § The claim / § Adoption with claims (~l. 570, 608) guard callbacks only.
+3. RV-167 F-3 — `toggle-show-pad NAME` launches instead of hiding when NAME is the shown pad, empty, defined, with no claim pending (`pad-relaunchable-p`, 4bd35aa0). Design command table l. 861 and "the toggle is exactly hide-pad or show-pad" (l. 871-872), plus the flowchart (l. 878) and key test l. 1083 say otherwise.
+4. Unpin keyboard — `with-overlay-focus` gives the keyboard back when the window's showing cell is the same overlay cell or not an overlay cell, so it follows into the base (8d06049a). Design § Command helpers table and "same-overlay test" paragraph (~l. 480-487) state same-overlay-cell only. PHASE-03 EX-1 states the same; plan criteria are immutable, so this is a design-text reconcile only.
+Evidence: code read (src/commands/pads.lisp toggle-show-pad, src/wm/claims.lisp, src/commands/commands.lisp with-overlay-focus); tests named in notes.md § Post-run repairs; gate green.
+"""
+disposition = "design-wrong"
+response = "Code follows four user rulings (2026-12-15); the design was deliberately left locked. Reconcile edits design.md: pad-operations list (detach), § The claim / § Adoption with claims (predicate guard), command table l. 861 + l. 871-872 + flowchart + key test l. 1083 (one-press relaunch), § Command helpers + same-overlay paragraph (keyboard follows into the base). see RV-172 ## Reconciliation Brief, per-slice F-1."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Code follows four user rulings (2026-12-15); the design was deliberately left locked. Reconcile edits design.md: pad-operations list (detach), § The claim / § Adoption with claims (predicate guard), command table l. 861 + l. 871-872 + flowchart + key test l. 1083 (one-press relaunch), § Command helpers + same-overlay paragraph (keyboard follows into the base). see RV-172 ## Reconciliation Brief, per-slice F-1."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written in RV-172 ## Reconciliation Brief."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Commitment ledger records no intent variance for the 2026-12-15 rulings"
+detail = """
+Expected (lib:reference/commitment-ledger.md § Variances): a change to what must be true is an `intent` variance whose basis cites the user's act.
+Observed: commitment-ledger.toml has 26 variances, all from design rev 82 (DEC-289) or RV-157; none for RV-167 F-2 (predicate guard), RV-167 F-3 (one-press relaunch; quotes at design l. 861/871 and key test l. 1083), or the unpin keyboard amendment (design ~l. 484-487). RV-164 F-5 adds a statement, not a change, so it needs a new row at refresh rather than a variance.
+"""
+disposition = "design-wrong"
+response = "Append intent variances (basis: user rulings 2026-12-15 in notes.md) for the rows quoting design l. 861/871 and l. 484-487 and the claim-guard passage; refresh the ledger after the design edit (add a row for the detach statement). see RV-172 ## Reconciliation Brief, per-slice F-2."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Append intent variances (basis: user rulings 2026-12-15 in notes.md) for the rows quoting design l. 861/871 and l. 484-487 and the claim-guard passage; refresh the ledger after the design edit (add a row for the detach statement). see RV-172 ## Reconciliation Brief, per-slice F-2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written in RV-172 ## Reconciliation Brief."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "Design says only wm.lisp writes wm-window-claims; claims.lisp is the only writer (RV-165 F-6)"
+detail = """
+Expected: design § The claim matches the code-impact table, which puts the claim surface in src/wm/claims.lisp.
+Observed: § The claim says wm-window-claims is written only by wm.lisp. Code: claims.lisp is the sole writer (wm.lisp's slot docstring says so). PHASE-04 EX-1 repeats the slip; plan criteria are immutable, so the design text is the fix.
+"""
+disposition = "design-wrong"
+response = "Design § The claim: claims.lisp is the only writer of wm-window-claims. PHASE-04 EX-1 stays as written (immutable); the design is the reconciled truth. see RV-172 ## Reconciliation Brief, per-slice F-3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Design § The claim: claims.lisp is the only writer of wm-window-claims. PHASE-04 EX-1 stays as written (immutable); the design is the reconciled truth. see RV-172 ## Reconciliation Brief, per-slice F-3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written in RV-172 ## Reconciliation Brief."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Design § Reconcile owes (C-100, C-317..C-320, C-358) is not yet written into scope, RFC-003, SPEC-001, PRD-002, DEC-263"
+detail = """
+Expected: at reconcile, the governance and scope text the design lists under § Reconcile owes (design l. 1138-1148) is written.
+Observed: commitment-ledger rows C-100, C-317, C-318, C-319, C-320, C-358 are verdict `deferred`, note `reconcile`, satisfied_by []. Items: SL-030 objective 2 (commands in src, unbound; config holds definitions and bindings, DEC-289); SL-030 objective 3 and RFC-003 §6 ("drawn once, in the topmost tier that holds it; its cell plan keeps it"); RFC-003 §2.2 (sending does not fill the slot, DEC-282), §2.5 (summon focus settled, DEC-283), §7 (toggle-floating on a pad, DEC-278); SPEC-001 and PRD-002 glossary (pad tier); DEC-263 (pad departures, DEC-284). notes.md also names REQ-038 / PRD-001 wording alongside RFC-003 §6 (design l. 316: REQ-038's one entry per occurrence holds for the cell plan).
+"""
+disposition = "design-wrong"
+response = "Governance/spec writes owed by design § Reconcile owes; reconcile writes slice-030.md objectives directly and RFC-003, SPEC-001, PRD-002 glossary, DEC-263 (and REQ-038/PRD-001 if wording is wrong) through REVs. see RV-172 ## Reconciliation Brief, per-slice F-4 and governance F-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Governance/spec writes owed by design § Reconcile owes; reconcile writes slice-030.md objectives directly and RFC-003, SPEC-001, PRD-002 glossary, DEC-263 (and REQ-038/PRD-001 if wording is wrong) through REVs. see RV-172 ## Reconciliation Brief, per-slice F-4 and governance F-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written in RV-172 ## Reconciliation Brief."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "overlay-description and report-overlay-tiles name an overlay twice (RV-170 F-4)"
+detail = """
+Expected: one statement of how a message names an overlay (DRY; project style).
+Observed: src/commands/commands.lisp overlay-description and src/wm/restore.lisp report-overlay-tiles each open-code "the pinned context" / pad-by-name. RV-170 tolerated it because overlay-description sat in orrery.commands, above orrery.wm.
+"""
+disposition = "fix-now"
+response = """Fixed in 3a08e5ba: overlay-description moved to src/wm/context.lisp beside overlay-context-p, exported from orrery.wm; commands.lisp's copy removed; report-overlay-tiles calls it (a pad's restore line now reads 'pad "x"', as refusals do). just gate 15644/15644 lint 0; just integration 1142/1142 on the final tree."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """Fixed in 3a08e5ba: overlay-description moved to src/wm/context.lisp beside overlay-context-p, exported from orrery.wm; commands.lisp's copy removed; report-overlay-tiles calls it (a pad's restore line now reads 'pad "x"', as refusals do). just gate 15644/15644 lint 0; just integration 1142/1142 on the final tree."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read 3a08e5ba: one definition, both callers use it; no test asserted the old 'the pad' wording (grep t/). Gate and integration green after the change."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Selector registry misses code-impact paths and keeps config/commands.lisp (stale after DEC-289)"
+detail = """
+Expected: `doctrine slice conformance 30` shows no undeclared/undelivered paths the design's code-impact table accounts for.
+Observed (conformance, registry complete — the recorded set equals git diff def8e48b..bc249bfd minus .doctrine, 37 paths):
+- undelivered: config/commands.lisp — DEC-289 moved the commands into src; the user's config is not the slice's surface. Stale selector.
+- undeclared yet named in design § Code impact: src/commands/pads.lisp, scripts/perturb-defaults.lisp, t/layers.lisp, t/pads-headless.lisp (via the orrery.asd row).
+- undeclared test support, covered by scope-relevant t/** only: t/commands.lisp, t/drag-session.lisp, t/fixtures/{chrome,plans,requests,restore}.lisp, t/fixtures/config-homes/pads/orrery/init.lisp, t/headless.lisp, t/plan.lisp, t/shutdown.lisp, t/style.lisp. Each traced to a phase record (rewritten tests and fixtures are listed per phase in notes.md); no scope creep found.
+"""
+disposition = "design-wrong"
+response = "Selector registry: rm config/commands.lisp; add design-target src/commands/pads.lisp, scripts/perturb-defaults.lisp, t/layers.lisp, t/pads-headless.lisp; add the traced test-support paths as design-target with a note. design.md § Code impact mirrors it (add the test-support rows). see RV-172 ## Reconciliation Brief, per-slice F-6."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Selector registry: rm config/commands.lisp; add design-target src/commands/pads.lisp, scripts/perturb-defaults.lisp, t/layers.lisp, t/pads-headless.lisp; add the traced test-support paths as design-target with a note. design.md § Code impact mirrors it (add the test-support rows). see RV-172 ## Reconciliation Brief, per-slice F-6."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Brief entry written in RV-172 ## Reconciliation Brief."
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "User verification (VH-1) outstanding for PHASE-01 (ASM-006), 05, 06, 07, 08"
+detail = """
+Expected: each phase's VH criterion verified by the user, or consciously carried.
+Observed: all five open. PHASE-01 VH-1: ASM-006 held for foot only; the user's launcher list unconfirmed. PHASE-05: live toggle launch/hide/show over another workspace. PHASE-06: dim below the pad, pad and ring above it, click on dimmed window reaches it. PHASE-07: dim covers output at expected tint via single-pixel buffer (no log line names the buffer kind: RV-169 F-5 tolerated; EX-5 verified unattended by grim pixel sampling). PHASE-08: restart with a pad holding a window; window restored hidden in the pad; toggle shows it focused.
+The user promoted and configured spotify/1password/signal/fastmail/discord/free pads on 2026-12-15, so the live evidence is now cheap.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "pin/unpin live only in the user's config, untested (DEC-289)"
+detail = """
+Expected: commands orrery relies on (send-to-pad's "as unpin does" contract, EX-2) have a tested home in src.
+Observed: `pin` and `unpin` are defined in the user's ~/.config/orrery/commands.lisp and bound in init.lisp; nothing in src or t covers them. Harvest names it a candidate backlog item, not raised.
+"""
+disposition = "follow-up"
+response = "Code, not governance: promotion of pin/unpin from config into src with tests is owned future work, IMP-155."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Code, not governance: promotion of pin/unpin from config into src with tests is owned future work, IMP-155."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "IMP-155 created and linked (references SL-030, originates_from)."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
