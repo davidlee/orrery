@@ -325,3 +325,7 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 - PHASE-02 (charter B): `8dae3ce2`; gate 14921/14921 lint 0; integration
   1112/1112; VT-3/4 PASS; VA-1 control run twice; RV-161 5 findings, all
   fixed; pi 4 runs ≈ $0.24; no Claude spawn.
+- PHASE-09 (charter C): `bed1d6bc`; gate 14987/14987 lint 0; integration
+  1112/1112; VT-1..3 PASS; three mutation controls run; RV-162 8 findings
+  (6 fixed, 2 tolerated); 2 existing tests rewritten (second seat summons);
+  pi 6 runs ≈ $0.29; no Claude spawn.

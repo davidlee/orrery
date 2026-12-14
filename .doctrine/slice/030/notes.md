@@ -253,6 +253,41 @@ A–G as there; Codex `gpt-6.2-sol` checkpoints after C and E.
   focus request goes after the `with-pad-departures` form returns, outside it.
   PHASE-04's `pad-arrival` runs under the macro (internal symbol, same file).
 
+### PHASE-09 (charter C, 2026-12-14) — completed, `bed1d6bc`
+
+- **Gates (host)**: `just gate` 14987/14987, lint 0 warnings; `just
+  integration` 1112/1112. `slice verify-vt 30`: PHASE-09 VT-1..3 PASS.
+- **Shape**: `floating-order` (`src/model/plan.lisp`, exported) is
+  `show-floating`'s sort; `history-positions` now exported (orrery.wm reads
+  it). `front-float (cell wm)` and `summon-target (pad seat wm)` in
+  `context.lisp`; `summon-pad` requests focus after `with-pad-departures`
+  returns, then records `wm-pad-summoner` = `(seat window cell)` from
+  `keyboard-focus`; a NIL seat makes no request and records NIL. Hide clears
+  the field inside its departures; show leaves it.
+- **Controls** (each restored byte-identical, `cmp`): front float taken as the
+  first of `floating-order` fails the two front-float tests; summoner
+  recorded before the request fails
+  `wm-pad-summoner-records-the-seat-and-where-the-summon-left-its-keyboard`;
+  `summon-target` reading `seat-history` fails only
+  `summon-focuses-the-stored-history-not-a-pending-preview` (RV-162 F-1).
+- **Existing tests rewritten**: two PHASE-02 departure tests now have a second
+  seat summon, since the summon's own `user-focus` ends the summoning seat's
+  gesture (design § Focus):
+  `with-pad-departures-a-pin-window-the-summoned-pad-takes-clears-the-pointer`,
+  `with-pad-departures-an-unrelated-preview-is-kept`. No draw-order test
+  changed.
+- **New**: 4 tests in `t/plan.lisp`, 15 in `t/pads.lisp`; fixtures
+  `floating-input-windows`, `floating-order-windows`, `drawn-floats`
+  (`t/fixtures/plans.lisp`).
+- **Review**: RV-162 (pi judgement), 8 findings: 6 fixed, F-3/F-4 tolerated;
+  concluded.
+- **pi**: red ($0.10), green ($0.07, request ceiling, tree complete), review
+  ($0.05), repair ($0.05 + $0.02, request ceiling twice, tree complete) ≈
+  $0.29. No Claude subagent spawned.
+- **Forward (PHASE-04)**: `pad-arrival` reads `wm-pad-summoner` as `(seat
+  window cell)` and compares with `keyboard-focus`; reuse `front-float` /
+  `summon-target` rather than re-deriving.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -263,3 +298,6 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-01 · RV-160 F-3/F-9/F-10 tolerated with reasons on the ledger; F-11 (restore knows no `:pad`) forwarded to PHASE-08 · PHASE-08 owns restore · deferred
 - PHASE-02 · `with-pad-departures` placed before `summon-pad` (macro must precede its users), not after `shown-pad` as the brief said · compile order · decided
 - PHASE-02 · F-1 test drives the internal macro with a body that ends the gesture: no real pad operation empties a switch · the clause is otherwise untestable · decided
+- PHASE-09 · `summon-pad` with a NIL seat makes no request and records NIL in `wm-pad-summoner` · design silent; `pad-arrival` needs a live seat anyway · decided
+- PHASE-09 · two PHASE-02 departure tests rewritten so a second seat summons · the summon's own focus request ends its seat's gesture (design § Focus); test intent kept · decided
+- PHASE-09 · `history-positions` exported from orrery.model · `front-float` in orrery.wm reads it · decided

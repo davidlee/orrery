@@ -1,0 +1,216 @@
+id    = 162
+slug  = "sl-030-phase-09-code-review-pi-judgement-first-pass"
+title = "SL-030 PHASE-09 code review (pi judgement first pass)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-09 diff (floating-order, wm-pad-summoner, summon focus, hide clears) against design § Focus and plan EX-1..EX-4; pi judgement first pass; repairs verified on host gate 14987/0 and integration 1112/0; mutation checks for F-1 and two controls."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+phase = "PHASE-09"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "summon-target's stored-history read is untested"
+detail = "No test summons from a seat with a pending switch; replacing seat-stored-history with seat-history in summon-target (context.lisp) passes every test. Design § Focus names this hazard. Fix: a seat previews pad float Q while its stored latest pad float is P; summon gives P and ends the switch."
+disposition = "fix-now"
+response = "pi repair adds a pending-preview summon test, with a seat-history mutation check."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "pi repair adds a pending-preview summon test, with a seat-history mutation check."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "summon-focuses-the-stored-history-not-a-pending-preview; seat-history mutation fails only it (host)."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "a second summon replacing wm-pad-summoner is untested"
+detail = "wm-pad-summoner is one slot each summon overwrites; PHASE-04's late-arrival cases lean on it. Fix: summon A then B; the field names B's summon."
+disposition = "fix-now"
+response = "pi repair adds a two-summon replacement test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "pi repair adds a two-summon replacement test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "wm-pad-summoner-is-replaced-by-the-next-summon green on host."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "request after the departures pinned only as after the field writes"
+detail = "A request inside the macro after the writes would pass every test; not a plausible wrong implementation."
+disposition = "tolerated"
+response = "No plausible implementation puts the request inside the macro after the writes; the docstring and the forward note state the order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "No plausible implementation puts the request inside the macro after the writes; the docstring and the forward note state the order."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "tolerated with reason."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "wm-pad-summoner docstring names restore as a writer it does not have yet"
+detail = "install-restore writes it in PHASE-08; same as wm-pad-shown-p today."
+disposition = "tolerated"
+response = "Matches wm-current-pad / wm-pad-shown-p, whose restore writer is PHASE-08's (design § Install keeps every pad)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Matches wm-current-pad / wm-pad-shown-p, whose restore writer is PHASE-08's (design § Install keeps every pad)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "tolerated with reason."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "pad tests re-derive the front float"
+detail = "t/pads.lisp summon-focuses tests recompute floating-order over plan-inputs verbatim; assert the fixture's literal window instead."
+disposition = "fix-now"
+response = "Tests assert the fixture's literal front float."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Tests assert the fixture's literal front float."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "tests assert literal q."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "front-float and summon-target argument order differs"
+detail = "front-float (wm cell) puts WM first, summon-target (pad seat wm) last; neighbours take WM last."
+disposition = "fix-now"
+response = "front-float takes (cell wm)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "front-float takes (cell wm)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "front-float (cell wm)."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "summon-target and front-float read two views of the floating list"
+detail = "cell-floating/floating-entry beside floating-input/child-item."
+disposition = "fix-now"
+response = "One view of the floating list in both helpers."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "One view of the floating list in both helpers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "both helpers read floating-input."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "stale FUNCALL comment; qualified history-positions in t/plan.lisp"
+detail = "t/pads.lisp section comment says the tests use FUNCALL; t/plan.lisp uses orrery.model::history-positions though it is exported."
+disposition = "fix-now"
+response = "Comment and qualifier fixed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Comment and qualifier fixed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "comment and qualifier fixed."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
