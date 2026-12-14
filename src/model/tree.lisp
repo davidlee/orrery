@@ -452,8 +452,8 @@ child."
 
 (defstruct (hint (:constructor hint (target side)))
   "An insertion hint (DEC-025): the next new window goes on SIDE of TARGET if
-TARGET is still the anchor when it arrives: the focused tile, or the tile
-focused before a float that has the focus."
+TARGET is still the recent tile when it arrives: the focused tile, or the tile
+focused before a float that has the focus (RECENT-TILE)."
   (target nil :read-only t)
   (side nil :read-only t))
 
@@ -463,12 +463,12 @@ lists the policies, beside POLICY-POSITION, which applies them."
   '(member :first :last :after-focused :first-in-focused))
 
 (defun policy-position (policy focused &optional hint)
-  "The tree position POLICY gives a new window when FOCUSED, the anchor tile
-or NIL, is the most recent tile in focus: :first and :last as they are,
-:after-focused as (:after FOCUSED), :first-in-focused as (:first-in FOCUSED),
-or :last and :first respectively when there is no anchor. HINT, nil or a hint,
-wins when its target is FOCUSED: (:beside TARGET SIDE). A hint on any other
-window lapses."
+  "The tree position POLICY gives a new window when FOCUSED is the recent tile,
+the most recent tile in focus (RECENT-TILE), or NIL: :first and :last as they
+are, :after-focused as (:after FOCUSED), :first-in-focused as (:first-in
+FOCUSED), or :last and :first respectively when there is no recent tile. HINT,
+nil or a hint, wins when its target is FOCUSED: (:beside TARGET SIDE). A hint
+on any other window lapses."
   (if (and focused hint (eq (hint-target hint) focused))
       (list :beside focused (hint-side hint))
       (ecase policy

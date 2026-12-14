@@ -1465,7 +1465,7 @@ history FOCUS, the most recent last, and the windows f, a and b it holds."
   (let ((wm (wm-focused-on-a-float :focus '(f))))
     (is (eq :last (entry-position-in-current wm :after-focused)))))
 
-(test entry-position-without-a-seat-has-no-anchor-and-is-last
+(test entry-position-without-a-seat-has-no-recent-tile-and-is-last
   (let* ((wm (wm-focused-on-a-float))
          (context (current-context wm)))
     (setf (context-new-window-policy context) :after-focused)

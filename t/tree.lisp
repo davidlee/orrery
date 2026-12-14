@@ -1466,14 +1466,14 @@ under :first-in-focused with FOCUSED focused."
            (tree-insert (tree-of '(share-h () a (share-v () b c) d)) 'x
                         (policy-position :first-in-focused 'c))))
 
-(test first-in-focused-with-no-anchor-falls-back-to-first
+(test first-in-focused-with-no-recent-tile-falls-back-to-first
   (is (eq :first (policy-position :first-in-focused nil)))
   (is-tree '(outer () x)
            (tree-insert (tree-of '(outer ())) 'x (policy-position :first-in-focused nil)))
   (is-tree '(outer () x a b)
            (tree-insert (tree-of '(outer () a b)) 'x (policy-position :first-in-focused nil))))
 
-(test first-in-focused-gives-way-to-a-hint-on-the-anchor
+(test first-in-focused-gives-way-to-a-hint-on-the-recent-tile
   (let ((position (policy-position :first-in-focused 'b (hint 'b :right))))
     (is (equal '(:beside b :right) position))
     (is-tree '(share-h () a b x c)

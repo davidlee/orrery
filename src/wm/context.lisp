@@ -386,7 +386,7 @@ otherwise refuse and return NIL, so the caller changes nothing."
 (defun entry-position (context cell seat &optional (wm *wm*))
   "The tree position for a window entering CELL for SEAT on WM: CONTEXT's
 policy, the most recent tile SEAT focused there, and CELL's hint, which is
-taken. The anchor is that tile, the focused one or the one focused before a
+taken. That recent tile is the focused one or the one focused before a
 float, so a hint on it applies while a float has the focus."
   (policy-position (context-policy context)
                    (recent-tile (seat-focus-history seat cell wm)
