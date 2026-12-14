@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 285
+slug = "sl-030-keeps-pads-through-a-restart-but-not-which-pad-is-shown-the-slot-and-flag-persist-in-sl-032"
+title = "SL-030 keeps pads through a restart but not which pad is shown; the slot and flag persist in SL-032"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "No display state is saved today. partitioned-contexts demotes every role it does not know into the sequence, and restore.lisp:210 rebuilds wm-overlays as the pin alone, so a saved pad would become a workspace or vanish. Saving the slot and flag is a format bump with its own repair rules. The user wanted no in-slice design for it."
+choice = "SL-030, as its last phase: partitioned-contexts keeps the first :pinned and every :pad (a second :pinned and unknown roles still demote, with a note), and restore installs the pin and every pad into wm-overlays. The current pad and the shown flag are not saved: after a restart there is no current pad and nothing is shown. Saving them is SL-032, the next slice."
+alternatives = ["save slot and flag in SL-030 (format 4)", "defer all persistence, letting pads demote into the sequence"]
+rationale = "Demoting or dropping pads corrupts them and is not deferrable; forgetting which pad was shown is a smaller promise, not a wrong one."
+consequences = ["SL-030's User Impact and Summary narrow: pads and their windows survive a restart", " the shown pad does not", "no restart-state format bump in SL-030", "restore passes the restored pads to built-focus so the primary seat's pad focus history survives (the snapshot already saves it; DEC-283's most recent pad window holds after a restart)", "SL-032 needs SL-030 and carries the slot/flag save", " its repair and focus on restore"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"

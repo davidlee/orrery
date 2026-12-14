@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 279
+slug = "a-pad-is-a-named-pad-overlay-context-found-or-created-by-name-its-definition-is-config"
+title = "A pad is a named :pad overlay context, found or created by name; its definition is config"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-258 allows several pads with no WM field per pad. Contexts already carry a name unique across all contexts, find-context resolves names over all-contexts, add-overlay makes a context outside the sequence, and a named context is never blank. RFC-004's expensive-later criterion: identity lands in the save format and the config API."
+choice = "A pad is an overlay context of role :pad whose context name is its identity. One exported primitive finds the :pad context of a name or creates it (add-overlay, then name it). Pads share the context name namespace with workspaces; a clash is refused by the existing rule. A pad's definition (name, spawn command, window match) is config, in the shape of XMonad's NamedScratchpads; src knows only the name."
+alternatives = ["a pad registry on the WM", "a separate pad namespace", "pad definitions in src"]
+rationale = "No new state and no new saved field: the name is already saved with the context. One namespace keeps find-context unambiguous."
+consequences = ["a pad persists until removed; SL-030 adds no remove command", "a pad and a workspace cannot share a name", "inq-10 and inq-11 own the config definition"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"

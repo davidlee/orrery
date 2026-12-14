@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 286
+slug = "pad-state-and-primitives-in-src-exported-send-to-pad-show-pad-hide-pad-and-toggle-show-pad-in-the"
+title = "Pad state and primitives in src, exported; send-to-pad, show-pad, hide-pad and toggle-show-pad in the shipped config; pad definitions and bindings in the user's config"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-282 makes the pad primitives setters and a query, with an exported toggle. pin and unpin landed in shipped config/commands.lisp, not the user's init.lisp (SL-029). DEC-223: every orrery:: reach is a missing extension point. PRD-003: prototype, then promote."
+choice = "src exports the state and its primitives: the pad lookup by name (DEC-279), the summon setter, the shown setter and the shown-pad query. The commands send-to-pad, show-pad, hide-pad and toggle-show-pad ship unbound in config/commands.lisp beside pin and unpin. The user's config holds only pad definitions (name, spawn command, match) and key bindings. toggle-show-pad NAME hides only when NAME is the pad shown; with another pad shown, or none, it shows NAME (replacing the shown one)."
+alternatives = ["commands in the user's init.lisp (the scope's wording)", "commands in src now"]
+rationale = "Users get working commands without writing them; the commands reach only exported primitives; promotion into src stays IMP-129's call once the commands are used for real."
+consequences = ["corrects SL-030 objective 2's 'prototyped in ~/.config/orrery/init.lisp' to the shipped config at reconcile", "a test: toggle-show-pad B while A is shown shows B", "remaining orrery:: reaches in config/commands.lisp are listed as DEC-223 gaps"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"

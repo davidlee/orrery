@@ -35,6 +35,36 @@ selector = "t/**"
 intent = "scope-relevant"
 note = "pad slot: slot state, visibility flag input, second floats-only tier, focus on summon, save/restore"
 
+[[selector]]
+selector = "src/model/chrome.lisp"
+intent = "scope-relevant"
+note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+
+[[selector]]
+selector = "src/model/style.lisp"
+intent = "scope-relevant"
+note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+
+[[selector]]
+selector = "src/commands/commands.lisp"
+intent = "scope-relevant"
+note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+
+[[selector]]
+selector = "config/commands.lisp"
+intent = "scope-relevant"
+note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+
+[[selector]]
+selector = "src/session/session.lisp"
+intent = "scope-relevant"
+note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+
+[[selector]]
+selector = "src/packages.lisp"
+intent = "scope-relevant"
+note = "design 2026-12-14: pad dim chrome and style key (DEC-288), overlay-wide focus helpers and toggle-floating (DEC-278), shipped pad commands (DEC-286), protocol binding for single-pixel buffer and viewporter, exports"
+
 [[relation]]
 label = "fulfils"
 target = "IDE-015"
@@ -53,6 +83,11 @@ label = "references"
 role = "concerns"
 descriptor = "the pad half: send to a pad summon it and have it hidden without being closed"
 target = "REQ-017"
+
+[[relation]]
+label = "references"
+role = "concerns"
+target = "ASM-006"
 
 # STRUCTURAL relations are uniform `[[relation]]` rows, never a typed
 # `[relationships]` axis. Slices carry no typed STRUCTURAL

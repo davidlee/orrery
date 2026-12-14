@@ -4,11 +4,12 @@
 
 A window can be sent to a pad instead of being closed: it leaves the current
 context, floats in a pad context, and stays invisible until the pad is
-summoned, at which point it is drawn over whatever context is current and takes
-focus. Summoning a second pad replaces the first in the slot; the previous pad's
-windows are hidden, not moved, and come back intact. Toggling the same pad again
-hides it. Every named pad keeps its windows across workspace switches and across
-restarts.
+summoned, at which point it is drawn over whatever context is current, over a
+dim of everything below it, and takes focus. Summoning a second pad replaces
+the first in the slot; the previous pad's windows are hidden, not moved, and
+come back intact. Toggling the same pad again hides it; toggling an empty pad
+launches its application into it. Every named pad keeps its windows across workspace switches and across
+restarts; which pad was shown is not restored until SL-032.
 
 ## Context
 
@@ -25,45 +26,53 @@ does not move focus off a pad window that stays shown), DEC-254 (a shown pad
 does not suppress the current context's own floats), DEC-255 (`move-to-context`
 stays detach-only and says so, which is what `unpin` reads).
 
-The visibility flag is carried but always true here, as IMP-114 records: hiding
-is not closing, so the slot keeps its context. Making the flag settable and
-bindable is IMP-127, the third slice in this sequence.
+The pad's shown flag is genuinely variable here (hiding is not closing, so the
+slot keeps its context). The flags for own floats and the pin stay with
+IMP-127, the third slice in this sequence. The design inquiry of 2026-12-14
+settled the shape in DEC-278 and DEC-279 and DEC-281 to DEC-288.
 
 ## Scope & Objectives
 
-1. **The pad slot**: display state holding zero or one context, plus the
-   `visible` flag that the composed plan receives as an input. Showing a pad
-   that is already in the slot toggles its flag; showing a different one
-   replaces the slot's context, hiding the previous pad's floats without moving
-   a window.
-2. **`send-to-pad` and `show-pad` as config commands** over exported
-   primitives, prototyped in `~/.config/orrery/init.lisp` (PRD-003). Sending
-   sets the slot and leaves the flag alone (a pad is often a stash); showing
-   sets the flag. Both compose float-then-move, as `pin` does.
-3. **A second floats-only tier in the composed plan**, ordered
-   `tiles < own floats < pinned < pad`, with a window held by two shown tiers
-   drawn once in the higher one and the lower entry hidden rather than dropped
-   (REQ-038).
-4. **Focus on summon** (RFC-003 §2.5): showing a pad steals focus to it; a
-   workspace switch with a pad window focused keeps focus on that window and
-   leaves the arrival context's occurrence hidden (DEC-253).
-5. **Save and restore** the slot and the flag beside SL-029's role field and
-   pinned context.
+1. **Pads and the slot**: a pad is a named `:pad` context found or created by
+   name (DEC-279); the WM holds the current pad and whether it is shown
+   (`wm-current-pad`, `wm-pad-shown-p`). The exported primitives are setters
+   and a query, with a toggle composed over them (DEC-282).
+2. **Commands in the shipped config** (`config/commands.lisp`, unbound, beside
+   `pin`/`unpin`): `send-to-pad`, `show-pad`, `hide-pad`, `toggle-show-pad`
+   (DEC-286). Sending never writes the slot; `toggle-show-pad B` with A shown
+   shows B. Pad definitions and bindings are the user's config.
+3. **A pad tier in the composed plan**, ordered
+   `tiles < own floats < pinned < pad`; a hidden pad is left out of the shown
+   cells (DEC-281), and a window held by two shown tiers is drawn once, in the
+   topmost tier that holds it, while its cell plan keeps it.
+4. **Focus**: a summon focuses the summoning seat's most recent pad window, else
+   the front float (DEC-283); a workspace switch keeps focus on a shown pad
+   window (DEC-253); a pad operation that takes a seat's tier away returns that
+   seat to the base (DEC-284, extending DEC-263); `toggle-floating` on a pad
+   window tiles it into the current context, as on a pin (DEC-278); the
+   pin-only focus helpers become overlay-wide.
+5. **The dim** (user, 2026-12-14): a styleable `:pad-dim` (default 20% black)
+   under the pad's windows and over every lower tier, while the pad draws a
+   window; a single-pixel buffer scaled by a viewport, shm as the fallback
+   (DEC-288).
 6. **REQ-017's acceptance**: toggling a pad whose window is absent spawns its
-   command and shows the window when it appears; toggling again hides it
-   without closing it; the pad window is shown in whichever context is current.
-   The spawn half needs a command to run, which is why the pad's definition
-   belongs to the config.
+   command and shows the window when it appears, through a one-shot window
+   claim that admits the window straight into the pad (DEC-287, ASM-006);
+   toggling again hides it without closing it; the pad window is shown in
+   whichever context is current.
+7. **Restore keeps pads**, as the last phase: `partitioned-contexts` keeps every
+   `:pad`, restore installs them beside the pin, and pad focus history survives
+   (DEC-285). Saving the slot and the flag is SL-032.
 
 ## Non-Goals
 
 - Settable per-tier toggles for own floats, the pin and the pad, and their
   query/socket surface. IMP-127.
 - Distinguishing a pad's floats from the current context's on screen beyond
-  stacking order. QUE-016's remainder.
+  stacking order and the dim. QUE-016's remainder.
 - Zoom above the tiers. IMP-128.
-- `toggle-floating` on an overlay window, and sweeping a pad. IMP-114's policy
-  half, prototyped in the config.
+- Sweeping a pad. IMP-114's policy half, prototyped in the config.
+- Removing a pad; click-to-dismiss on the dim.
 - Window rules sending an app to a pad. IMP-033.
 - Pads on a second output, and where the slot state lives once there is one.
   IMP-004 and RFC-003 §2.8.
@@ -73,9 +82,9 @@ bindable is IMP-127, the third slice in this sequence.
 
 ## Summary
 
-Done means a window sent to a pad disappears, returns intact on summon, takes
-focus when it returns, is replaced by another pad without being moved, and is
-still there after a restart; and REQ-017's three acceptance criteria verify
+Done means a window sent to a pad disappears, returns intact on summon over the
+dim, takes focus when it returns, is replaced by another pad without being
+moved, and is still in its pad after a restart; and REQ-017's three acceptance criteria verify
 against the shipped config. Green means the unit and integration suites,
 `lint` with zero warnings, and the default-perturbation run (POL-002). REQ-017
 verifies only here: SL-029 delivers no toggle and nothing to spawn.

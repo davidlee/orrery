@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 282
+slug = "pad-primitives-are-setters-and-a-query-send-to-pad-never-writes-the-slot-the-toggle-is-config-sugar"
+title = "Pad primitives are setters and a query; the toggle is exported sugar over them; send-to-pad never writes the slot"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-003 section 2.2 had send-to-pad write the slot and leave the flag, so sending to pad B while pad A is shown summons B, contradicting 'sending does not show the pad' (Codex #186). DEC-279 names pads, so the slot need not remember a send destination. DEC-243 and IMP-129: a toggle is sugar over a query and a setter."
+choice = "The exported primitives are setters and a query: a setter that makes the named pad the current pad and shows it (the summon, with focus); a setter for whether the current pad is shown (hiding keeps the slot); a query for whether a named pad is the shown one. send-to-pad moves a window into the named pad and writes neither slot nor flag. A toggle is also exported (e.g. toggle-show-pad), composed from the query and the setters, so a user need not write it; the query and setters stay exported beside it. The spawn-when-absent half is inq-10's."
+alternatives = ["send-to-pad writes the slot (RFC-003 section 2.2 as written)", "send writes the slot and drops the flag when the target differs", "send writes the slot only when no pad is shown", "show-pad as a toggling primitive"]
+rationale = "Sending never changes what is drawn unless the target is the pad already shown. Setters compose into the toggle; a toggle primitive would force the config to read state first (DEC-243)."
+consequences = ["supersedes RFC-003 section 2.2's 'send-to-pad fills the slot' (user ruling 2026-12-10) for SL-030; correct the RFC at reconcile", "there is no bare 'show the pad I last sent to'; each binding names its pad", "IMP-129's pad half lands here; the floating and per-tier setters stay with IMP-129 and IMP-127", "exact names and where they live (src or shipped config) are inq-11's"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"

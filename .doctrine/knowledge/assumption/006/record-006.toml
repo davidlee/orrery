@@ -1,0 +1,30 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 6
+slug = "the-launchers-a-pad-spawns-set-their-app-id-before-first-commit-so-a-claim-can-match-at-adoption"
+title = "The launchers a pad spawns set their app-id before first commit, so a claim can match at adoption"
+record_kind = "assumption"
+status = "held"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+claim = "The applications users put in pads (terminals and the like) set their xdg app-id before their first commit, so the app-id river sends with a new window, before manage_start (river/Window.zig:540), is the final one and DEC-287's adoption-time claim matches it."
+confidence = "medium"
+basis = "design-inference"
+validation_plan = "SL-030 phase 1: spawn the intended launchers (foot and the user's pad apps) under a live river session and log the app-id seen at adoption."
+validated_by    = ""
+validated_on    = ""
+invalidated_by  = ""
+invalidated_on  = ""
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)

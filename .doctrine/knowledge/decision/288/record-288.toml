@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 288
+slug = "a-shown-pad-dims-everything-below-it-one-full-output-chrome-item-at-the-bottom-of-the-pad-tier-a"
+title = "A shown pad dims everything below it: one full-output chrome item at the bottom of the pad tier, a single-pixel buffer scaled by a viewport"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "User scope add 2026-12-14: a styleable 20% black dim under all pad windows. Chrome is derived per tier (DEC-260) and stacked by stack-operations; tier-chrome makes chrome only for drawn tiers, so a fullscreen window below suppresses higher tiers' chrome (DEC-259). River offers wp_single_pixel_buffer_manager_v1 and wp_viewporter; orrery binds neither and paints chrome into wl_shm buffers (about 32 MiB for a full 4K output)."
+choice = "One :screen chrome item, key :pad-dim, covering the output rect, with no activation (empty input region: a press passes through). It is made for the pad tier inside tier-chrome's drawn-tiers guard, only while the pad tier places a visible window, and raised first in the pad tier's stack-operations: above the pin and the current context, below the pad's windows and rings; selection and swap outlines stay above all. Its colour is the style key :pad-dim, default #00000033, through the colour validator. Its surface is a wp_single_pixel_buffer_v1 buffer in that colour with a wp_viewporter destination of the output size."
+alternatives = ["a full-size wl_shm buffer (about 32 MiB at 4K)", "dim drawn as soon as the pad is shown, empty or not", "a dim that takes a press (click to dismiss)"]
+rationale = "The dim is chrome of the pad tier, so fullscreen suppression and stacking come from the existing per-tier machinery; a single-pixel buffer avoids a 32 MiB buffer and its upload, and wlroots draws it as a solid rect."
+consequences = ["orrery binds wp_single_pixel_buffer_manager_v1 and wp_viewporter", "fallback (user, 2026-12-14): if the bindings or the surface path turn out hairy, ship the dim on a full-size wl_shm buffer and open a backlog item for the single-pixel path", "verify live: stacking order and click-through", "click-to-dismiss is out of scope"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"

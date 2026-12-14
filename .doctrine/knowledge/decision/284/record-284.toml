@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 284
+slug = "a-pad-that-stops-being-drawn-is-a-departure-under-dec-263-seats-pointed-at-it-return-to-the-base"
+title = "A pad operation is a departure under DEC-263: one pointer-reset rule and one preview rule after each"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-263 lists closes, moves, pins and unpins as departures, not a pad being hidden or replaced while it holds a seat's focus. Once the pad leaves shown-cells (DEC-281), active-cell already answers the presented cell, but the stored pointer (seat-%active-cell) still names the pad, so a later re-show would pull every such seat back; and a pending switch's candidate re-resolves through showing-cell, so a preview of a shared window can jump tiers."
+choice = "After each completed pad operation (summon, hide, replace, send, claimed arrival), against the resulting stack and before the summon's explicit focus request, run two rules for every live seat. Pointer: reset the seat's stored pointer (seat-%active-cell) to the presented cell when its cell left the shown cells, or when it names an overlay that owns no live window in the seat's committed history (OWNED-WINDOWS: membership, not plans, so a stale plan before arrange or a fullscreen window obscuring an overlay never triggers it). The history is kept, so a later explicit summon can use it. Preview: discard uncommitted (end-gesture) a pending switch whose candidate's resolved cell the operation changed or removed; a preview whose occurrence survives is kept. Only the issuing seat gets the summon's focus request (DEC-283). This replaces the pad-specific reset first recorded here, and covers a seat whose only pin window a summoned pad takes (no snap-back to the pin when the pad hides)."
+alternatives = ["leave the stored pointer (implicit fallback through active-cell only)", "change keyboard-focus's fallback test from overlay-cell-p to 'a shown cell holding the window'", "reset seats by active-cell rather than the stored pointer"]
+rationale = "Uses DEC-263's rule unchanged and the derivation that already exists; the explicit pointer reset stops a re-show from silently taking another seat's keyboard; reading the stored pointer catches a seat that is previewing elsewhere."
+consequences = ["DEC-263 gains the pad cases (note appended there)", "keyboard-focus and overlay-cell-p are unchanged", "one normalisation function serves every pad operation", "tests: hide with a focused pad window; replace with an empty pad; a seat previewing the outgoing pad; a seat previewing a pin window the incoming pad takes; a seat whose only pin window the pad takes does not snap back on hide; a fullscreen window over an overlay does not reset a pointer"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"

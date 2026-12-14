@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 278
+slug = "toggle-floating-on-a-pad-window-moves-it-into-the-current-context-as-a-tile-as-on-a-pin"
+title = "toggle-floating on a pad window moves it into the current context as a tile, as on a pin"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "RFC-003 section 7 leaves toggle-floating on a pad window to SL-030. A pad shows no tree, so a window tiled inside its own pad would vanish. DEC-266 already answers the pin case in toggle-floating's keyboard-on-pin branch."
+choice = "A pad window's toggle-floating moves it into the current context, tiles it there and focuses it, exactly as for a pin: the branch's test widens from the pinned cell to any overlay cell."
+alternatives = ["refuse, leaving the move to the transfer verbs", "tile it inside the pad (invisible)"]
+rationale = "One rule for every floats-only overlay; the pin's branch already does the work."
+consequences = ["keyboard-on-pin-p's role in toggle-floating becomes an overlay test", "SL-030 takes this out of its non-goals; RFC-003 section 7 row settled"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"

@@ -12,6 +12,7 @@ a queue, not a ranking (`RFC-003` §3.1 rules the same way).
 
 | next | inherits from SL-029/030 | home |
 |---|---|---|
+| **SL-032** — persist the shown pad | Cut from this slice 2026-12-14 (DEC-285). Inherits `wm-current-pad` / `wm-pad-shown-p` (inq-2), DEC-283's summon focus, and restore that already keeps every `:pad`. | the next slice, `needs` SL-030 |
 | **IMP-127** — each tier has a bindable visibility toggle | Carries the flag this slice leaves always true. Wants `PLACEMENT-VISIBLE-P`'s third outcome ("present but not shown"), one settable and persisted flag per tier, focus fallback when the focused tier is hidden, and the query the control socket needs (`IMP-081`, `IMP-083`). The user's ask of 2026-12-11: a hotkey each for own floats, pins and the pad. | its own slice, third in the chain |
 | **IMP-129** — setters, not toggles | The API shape for what IMP-127 binds; designed after the config prototype has been used for real. | backlog |
 | **IMP-128** — zoom above the tiers | This slice keeps `SHOW-ZOOM` hiding every other entry for both zooms (`src/model/plan.lisp:1186`), so a maximised window hides the pin and the pad. A known regression against the ruling that a maximised window keeps the overlays; record it, do not fix it here. | backlog |
@@ -23,58 +24,74 @@ a queue, not a ranking (`RFC-003` §3.1 rules the same way).
 | **IMP-122** — the stop shape | DEC-255 settled the outcome; the stop's shape lands with the implementation. `unpin` reads it. | backlog, `next` |
 | **Promotion** | `pin`, `unpin`, `send-to-pad`, `show-pad` and the pad definitions live in `~/.config/orrery/init.lisp` (PRD-003). If they prove out, promoting them into `src/` is a separate item, and each `orrery::` reach in the config marks a missing extension point (DEC-223). | backlog, when it happens |
 
+## Design triage (2026-12-14)
+
+Run `dr-01a271d0`, exploring. Concerns are the run's `inq-` nodes; this is the
+map, not the answers.
+
+- **Open questions** — pad identity (inq-1), the shown-pad state and its name
+  (inq-2), visibility by omission at `shown-cells` (inq-3), removal vs
+  `visible-p` for covered entries (inq-4), focus on summon (inq-5), hiding a
+  focused pad (inq-6, user: DEC-263 gap), the spawn half of REQ-017 (inq-10),
+  where the commands live (inq-11).
+- **Risks** — restore's repair rule demoting a `:pad` (inq-9); a hidden pad
+  still covering lower tiers if it stays in the tier list (inq-3); consumers
+  that assume two cells (inq-8).
+- **Assumptions** — DEC-253's switch half already holds via `enter-context`'s
+  overlay skip (inq-7, to test).
+- **Shaping decisions in force** — DEC-252..255, 257, 258, 263, 267, 270.
+- **Constraining governance** — ADR-002/004/005, DEC-094, DEC-194/262,
+  REQ-017, REQ-038, PRD-001/003, DEC-223, POL-001/002, STD-001..003.
+
+## Drafting obligations (2026-12-14, Codex review relayed by the user)
+
+The relayed list said three; two arrived.
+
+- **Claim admission contract (DEC-287).** Say how a claim supplies the
+  destination pad and float box *before* placement (not only a post-adoption
+  callback), and what happens when two pending predicates match one window
+  (proposal: first registered wins, or a key-ordered rule — decide in draft).
+  Phase 1 carries the live app-id check (ASM-006); the synthetic spawn fixture
+  covers retry, expiry and late arrival.
+- **End-to-end tests for the amendments.** DEC-284: two seats, pin takeover by
+  a summoned pad, then pad hide — no snap-back. DEC-285: the first summon after
+  a restart uses the restored pad history.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-14 · research · SL-030
+fresh-as-of: 2026-12-14 · design drafting (run dr-01a271d0, rev 35) · SL-030
 
 ### Produced
 
 - SL-029 (the seam and the pinned tier) — `needs` prerequisite.
-- DEC-252, DEC-253, DEC-254, DEC-255 — the four rulings these two slices
-  implement.
-- `research/` under SL-029: the pre-design round, with the code census the
-  composition leans on.
-- `research/` under SL-030: the pre-design round (resolution 2026-12-14) — two
-  read-only threads plus cross-thread findings, and a `src/model/display.lisp`
-  selector added as its one scope delta.
+- DEC-252..255 — the rulings SL-029/030 implement.
+- `research/` under SL-029 and SL-030 (pre-design rounds, 2026-12-14).
+- Design inquiry 2026-12-14: DEC-278, DEC-279, DEC-281..288 (all `shapes`
+  SL-030); ASM-006; DEC-263 extended (pointer note → DEC-284).
+- SL-032 (persist the shown pad) cut out, `needs` SL-030.
+- Scope rewritten to the decisions; selectors added (chrome, style, commands,
+  config, session, packages).
 
 ### Learned
 
-- The seam is the assumptions of two, not new machinery: `shown-cells`,
-  `owned-windows`' fallback, `partitioned-contexts`, `t/tiers.lisp`'s
-  exact-two assertion.
-- "Hidden rather than dropped" is not what `plan-without` does, and REQ-038
-  does not ask for it — reword the scope at reconcile.
-- Omit the tier at `shown-cells` rather than thread a flag into the plan;
-  pay the stale-pad-plan price once, explicitly.
-- No display state is saved today, and restore demotes any role it does not
-  know — the save half includes a partition-rule change, not just a field.
-- DEC-253's switch half may already hold via `enter-context`'s overlay skip;
-  test it before adding a mechanism.
-- "Slot" collides with struct-slot vocabulary — the code needs another name.
-- `pin`/`unpin` shipped in `config/commands.lisp`, not `src/` — the pattern to
-  copy for `send-to-pad`/`show-pad`.
-- Full findings: `research/research.md` (runtime tier, gitignored).
+- The seam is the assumptions of two (research); pi's census (DEC-284/inq-8
+  record in the run) lists every two-cell / pin-only site.
+- `arrange` replans every shown cell each pass, so omission costs no stale-plan
+  read (DEC-281).
+- Restore drops every overlay but the pin (`src/wm/restore.lisp:210`) and pad
+  focus history (`:174`) — DEC-285.
+- Placing then moving a new window writes focus and the workspace's insertion
+  hint — hence direct admission (DEC-287).
+- River offers single-pixel-buffer and viewporter; orrery binds neither (DEC-288).
+- River half of ASM-006 verified from source; the client half is phase 1's.
 
 ### Open
 
-- Whether the spawn half of REQ-017 (a pad whose window is absent spawns its
-  command) needs a primitive in `src/` or is config composition over spawn.
-  Decide in design.
-- Hiding a pad while one of its windows holds focus is a departure case DEC-263
-  does not cover; either DEC-263 gains it or the fallback test stops being
-  `overlay-cell-p`. Ask the user in design.
-- **Deferring the persistence detail** (raised 2026-12-14; becomes a design OQ).
-  Persistence splits three ways, and only the third is deferrable:
-  1. the `:pad` role in a saved context — already a field `context-facts`
-     carries; nothing to defer;
-  2. `partitioned-contexts` learning `:pad` — **not deferrable**: it demotes
-     every role it does not know, so a saved pad would come back as a sequence
-     context with its windows moved. That corrupts pads rather than forgetting
-     a slot;
-  3. the slot's context and its `visible` flag as new saved state (format 3 →
-     4) — separable. Deferred, pads return with windows intact but nothing
-     shown, which is a smaller promise, not a wrong one. Cost: narrow SL-030's
-     User Impact and Summary ("across restarts") and mint a follow-up item.
-  Cheap hedge before cutting: plan persistence as the slice's **last phase**, so
-  a cut is a phase-to-slice promotion made on evidence rather than a guess now.
+- ASM-006 client half — live spawn-and-log in phase 1.
+- DEC-288 feasibility (1×1 buffer + viewport in orrery's binding generator and
+  chrome path): a read-only brief was handed to the user's pi agent; shm
+  fallback + backlog if hairy.
+- Drafting obligations above (claim admission result and ordering; end-to-end
+  tests for DEC-284/285).
+- Reconcile owes: RFC-003 §2.2 (send fills the slot) and §7 (toggle-floating,
+  QUE-016 ownership) corrections; REQ-038 / PRD-001 wording per RFC-003 §6.

@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 287
+slug = "a-pads-spawn-is-a-one-shot-window-claim-admitting-the-matching-window-straight-into-the-pad-as-a"
+title = "A pad's spawn is a one-shot window claim admitting the matching window straight into the pad as a float"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-017: toggling a pad whose window is absent spawns its command and shows the window when it appears. adopt-new-windows places every new window in the current context with the primary seat's focus; a place-then-move path writes focus, consumes the workspace's insertion hint and edits its tree. move-to-context refuses an unadopted window. River sends a new window's initial app-id before manage_start (Window.zig:540). Floats are boxes in fractions of the padded area (floating-tile); add-floating requires a box."
+choice = "src gains a generic one-shot window claim (key, predicate, callback), exported. adopt-new-windows consults pending claims before ordinary placement; a match puts the window straight into the claimed pad's floating list with no seat, its box from the pad definition (default (1/5 1/5 3/5 3/5) of the padded area, written before add-floating), then adoption completes as usual. The matched claim is bound to its window, so a retried adoption neither inserts twice nor lets another window use it; its callback runs once, after the new mark clears. The claim records the launch; the focus request belongs to the latest summon: if the pad is still shown, the seat that last summoned it gets focus (DEC-283), otherwise nothing. Lifecycle: a synchronous launch error clears the claim; a bounded lifetime expires it while it waits for a match, so the next toggle launches again; hide and replace leave it pending. Matching happens at adoption only. The shipped toggle-show-pad (DEC-286) composes it: on an empty pad, set slot and flag, and launch unless a claim for that pad is pending. The pad definition is name, match predicate (app-id by default), box, and a spawn function defaulting to running the command; tests supply their own spawn function (STD-001)."
+alternatives = ["place in the current context, then move to the pad (after-placement hook)", "seatless staging as a tile in the current context, then float-then-move (lifted box)", "a pad-specific arrival rule in src"]
+rationale = "The current workspace's tree, insertion hint, focus and selection are untouched; a spawned pad has predictable geometry; the claim is a general extension point IMP-033 can reuse."
+consequences = ["send-to-pad of an existing window keeps float-then-move with its lifted box", "a window whose app-id arrives after adoption is not claimed and lands in the workspace", "assumption to verify live in phase 1: the intended launchers set app-id before first commit", "tests: summon A, summon B, then A arrives — A joins its pad, workspace, shown pad and focus unchanged; seat 1 launches A and hides it, seat 2 re-summons A before arrival — seat 2 gets focus; launch error and expiry each allow a relaunch"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"

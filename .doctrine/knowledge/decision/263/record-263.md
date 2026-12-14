@@ -9,3 +9,7 @@ Nothing here adds focus-on-open: `pin` and `unpin` move windows, and focus moves
 
 
 Amended 2026-12-12 (SL-029 design review, RV-122 F-1; the user agreed). The rule that a fallback lands on a *drawn* window is guaranteed for the primary seat only, because the layout follows that seat's history (`DEC-008`). A second seat still falls back per seat, through the windows it remembers, but the layout may be hiding the one it lands on.
+
+
+
+Extended 2026-12-14 (SL-030 design, user agreed): a pad that is hidden or replaced while it holds a seat's focus is a departure under this rule, resolved by its second half. DEC-284 records the mechanism.

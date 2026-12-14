@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 281
+slug = "a-hidden-pad-is-omitted-from-the-shown-cells-one-function-states-the-display-stack"
+title = "A hidden pad is omitted from the shown cells; one function states the display stack"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The pad slot carries a visible flag. It can be threaded into the plan (composition, covering and ownership all learn visibility) or applied at the tier list. arrange replans every shown cell on each pass, so a hidden cell's stale plan is never read, and DEC-094 already hides a live window no plan places. owned-windows' fallback for a cell not shown assumed two cells: (cons cell (rest shown))."
+choice = "shown-cells is (presented, pinned, pad), the pad present only while wm-pad-shown-p, all built by one display-cells function that takes the presented cell and the pad as keys. owned-windows reckons a cell not shown in its own place: a :pad cell takes the pad position (replacing a shown pad), a sequence cell replaces the presented cell and keeps the shown pad."
+alternatives = ["thread the flag into the plan (placement-visible-p)", "a visible-p slot on the tier"]
+rationale = "No change to composition, covering or the tier model; the stack order lives in one place so the fallback cannot drift from it; a hidden pad cannot cover the pin or the base floats because it is not in the tier list (RFC-003 section 2.4: the composed plan reads only the visible tiers)."
+consequences = ["a hidden pad's windows are hidden by DEC-094, with no second hide rule", "a hidden pad's plan is stale until it is shown, and replanned in the pass that shows it", "readers that act between a summon and the next arrange must check freshness (inq-8, drag-finish)"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"
