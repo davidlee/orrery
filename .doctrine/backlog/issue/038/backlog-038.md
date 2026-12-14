@@ -72,3 +72,14 @@ out to IMP-153. Closed slices' notes and reviews stay as written (historical).
 
 Sequencing: IMP-149 first (it is ready, and this rename barely touches its
 functions); this one needs a REV for PRD-002 and tech spec-002.
+
+## Word locked (2026-12-14): *incumbent*, DEC-280
+
+"Site" is out: `src/wm/drag.lisp` already has a drag site (`drag-start-site`,
+`site-drag`). Read closely, the group member is the insertion point named by
+its occupant: its slot is where the group goes (weights and the
+already-grouped check follow from its container), and it must be a member.
+The user chose **incumbent** (the item holding the slot the group takes),
+unused in the repo, so the rename is sed-safe. Code: `tree-group`'s INCUMBENT,
+`group-children`'s `incumbent-child`. DEC-280 records the alternatives
+(site, nucleus, seed, locus, spot, point). Read "site" above as "incumbent".

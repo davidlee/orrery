@@ -1,0 +1,37 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 280
+slug = "terms-a-groups-incumbent-is-the-member-whose-slot-the-group-takes-anchor-is-the-seat-selections"
+title = "Terms: a group's incumbent is the member whose slot the group takes; 'anchor' is the seat selection's"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "PRD-002 gave 'anchor' to a group's member whose place the group takes (DEC-026; DEC-078's anchor-child). SL-031 used it for the seat selection's stored item (DEC-275). A census (ISS-038) found four senses: group; selection; placement's anchor tile; chrome (already renamed origin)."
+choice = "The group sense is renamed 'incumbent': the member whose slot a group is inserted into; it becomes a member of the group. Code: tree-group's INCUMBENT; group-children's incumbent-child. 'Anchor' is the seat selection's: the fixed end of its run (DEC-251; DEC-275). Where they meet a run's anchor is the gathered group's incumbent."
+alternatives = ["rename the selection sense instead (stored item / selected item: ISS-038 option 1)", "site (taken by drag.lisp's drag site)", "nucleus or seed (suggest the group forms around or grows from it; seed collides with property-test seeds)", "locus or spot (name a position not an item)", "point (Emacs point is the moving end opposite the mark; collides where the two senses meet)"]
+rationale = "'Anchor' is the conventional term for a selection's fixed end (editors' anchor/head). The group member's only role is to locate the insertion slot (its container and index; weights and the already-grouped check follow from that container) and it must be a member; 'incumbent' names exactly the item holding the slot. It is unused in the repo; so renames are sed-safe. Renaming the group sense is about a third the size of renaming the selection sense."
+consequences = ["ISS-038 renames the group sense in tree.lisp; side.lisp and their tests", "PRD-002's glossary entry and tech spec-002 lines 174 and 204 change through one REV", "notes on DEC-026; DEC-078 and DEC-079 (its 'anchor is taken' reason reverses)", "placement's 'anchor tile' moves to 'recent tile' (IMP-153)"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "ISS-038"
+
+[[relation]]
+label = "shapes"
+target = "IMP-153"
