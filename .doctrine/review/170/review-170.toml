@@ -1,0 +1,185 @@
+id    = 170
+slug  = "phase-08-restore-keeps-pads-pi-judgement-review"
+title = "PHASE-08 restore keeps pads — pi judgement review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-08 diff (src/model/restart-state.lisp, src/wm/restore.lisp, src/wm/claims.lisp, tests) against design § Save and restore and plan EX-1..EX-4; oracle and review by pi judgement; repairs verified by host gate"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+phase = "PHASE-08"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "the nameless-pad note's wording is untested"
+detail = "Both nameless tests only check the note names the id, which the old unknown-role note also did (t/restart-state.lisp a-nameless-pad-joins-the-sequence-with-a-note)."
+disposition = "fix-now"
+response = "Model test asserts every note says 'no name'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Model test asserts every note says 'no name'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "context.lisp claims to be the only writer of the pad fields"
+detail = "src/wm/context.lisp pad section header says it is the only writer of wm-current-pad / wm-pad-shown-p; install-restore now clears them. Install also clears without with-pad-departures."
+disposition = "fix-now"
+response = "Header amended: install-restore is the one other writer, clearing them (no pad shown after a restart). Departures not run at install: the restore replaces every cell at startup and active-cell revalidates against shown-cells; the design lists install's writes without departures. Comment fixed; behaviour tolerated."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Header amended: install-restore is the one other writer, clearing them (no pad shown after a restart). Departures not run at install: the restore replaces every cell at startup and active-cell revalidates against shown-cells; the design lists install's writes without departures. Comment fixed; behaviour tolerated."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "cell-forms fixture returns restored pads' cells"
+detail = "t/fixtures/restore.lisp cell-forms removes only the pin's cell from context-cells; with pads restored it returns overlay cells against its docstring (sequence only)."
+disposition = "fix-now"
+response = "cell-forms maps over wm-contexts (the sequence) only; docstring says overlays are not included."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "cell-forms maps over wm-contexts (the sequence) only; docstring says overlays are not included."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "report-overlay-tiles duplicates overlay-description"
+detail = "src/wm/restore.lisp names an overlay as commands.lisp overlay-description does."
+disposition = "tolerated"
+response = "overlay-description lives in orrery.commands, above orrery.wm; moving it down is outside the phase's files (envelope: defer). Logged for audit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "overlay-description lives in orrery.commands, above orrery.wm; moving it down is outside the phase's files (envelope: defer). Logged for audit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "second-pinned-beside-pads test near-copies the existing demotion test"
+detail = "t/restart-state.lisp a-second-pinned-or-unknown-role-demotes-beside-the-named-pads repeats a-second-pinned-context-or-an-unknown-role-joins-the-sequence with one pad added."
+disposition = "tolerated"
+response = "EX-4 names 'a second :pinned and an unknown role are still demoted' as its own clause beside pads; a dedicated test states it. Kept."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "EX-4 names 'a second :pinned and an unknown role are still demoted' as its own clause beside pads; a dedicated test states it. Kept."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "partitioned-contexts classifies demoted roles twice"
+detail = "The dolist cond and the notes loop each branch on role; one pass recording the note with the demotion removes the second copy."
+disposition = "fix-now"
+response = "One pass: a local demote pushes the context and its note together."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "One pass: a local demote pushes the context and its note together."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "saved-sequence / saved-pin hold built contexts"
+detail = "build-restore locals are named saved-* but hold built contexts, beside built-pads."
+disposition = "fix-now"
+response = "Renamed built-sequence / built-pin; overlays bound once."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Renamed built-sequence / built-pin; overlays bound once."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -578,6 +578,56 @@ Read these before phase-planning PHASE-06, PHASE-07 and PHASE-08.
   `(orrery.session:call-in-wm (lambda () (let ((s (find '(:pad-dim) (orrery.wm::live-chrome-surfaces orrery.wm:*wm*) :key (lambda (s) (orrery.model:chrome-item-key (orrery.wm::chrome-surface-item s))) :test #'equal))) (and s (orrery.wm::chrome-surface-viewport s)))))`
   — a `WP-VIEWPORT` means the single-pixel path.
 
+### PHASE-08 (charter G, 2026-12-14) — completed bar VH-1, `e51617c6`
+
+- **Gates (host, final tree)**: `just gate` 15621/15621, lint 0 warnings;
+  `just integration` 1142/1142; `just perturb` all pass (POL-002, slice
+  close). `slice verify-vt 30`: every VT of every phase PASS (PHASE-08
+  VT-1, VT-2 included).
+- **Shape**: `partitioned-contexts` → `(values sequence pin pads notes)`, one
+  pass, a local `demote` pushing the context with its note (new note: "is a
+  pad with no name"); nameless = name NIL or `""`; reads only
+  `saved-context-role`/`-name` (no `pad-context-p`). `built-restore` slot
+  `overlays` (pin, saved or fresh, then pads); `build-restore` mints the
+  sequence, saved pin, pads, then blank base, fresh pin (unchanged order for
+  a padless file); `built-focus` over sequence + overlays;
+  `report-overlay-tiles` (pin's line text unchanged; a pad's line "the pad
+  \"term\" holds …"); `install-restore` sets `wm-overlays`, NILs the three pad
+  fields, and calls `drop-window-claims` (new, `src/wm/claims.lisp`, still
+  the only writer). `context-facts` docstring names `:PAD` (RV-160 F-11
+  closed). `src/wm/context.lisp` pad-section header names install-restore as
+  the one other writer. Restore and install touch neither single-pixel
+  global.
+- **Negative controls** (final tree, restored byte-identical, `cmp`):
+  `partitioned-contexts` keeping a nameless pad fails only
+  `a-nameless-pad-joins-the-sequence-with-a-note` and
+  `a-nameless-saved-pad-comes-back-as-a-workspace-with-a-note`; extra:
+  `built-focus` without the pads fails only
+  `summon-pad-after-restore-focuses-the-pads-most-recent-saved-window`
+  (without the history `front-float` picks the other float).
+- **Existing tests rewritten** (destructure the new values, intent kept):
+  `partitioned-contexts-keeps-the-sequence-and-the-one-pinned-context`,
+  `a-second-pinned-context-or-an-unknown-role-joins-the-sequence`,
+  `a-file-of-only-a-pinned-context-has-no-sequence`,
+  `partitioned-contexts-does-not-change-its-input` (`t/restart-state.lisp`).
+  Fixture `cell-forms` (`t/fixtures/restore.lisp`) now reads the sequence
+  only (RV-170 F-3).
+- **New**: 4 in `t/restart-state.lisp`, 6 in `t/restore.lisp` (pads come
+  back, pad before the pin, nameless pad as workspace, held pad + claim
+  cleared by install, first summon uses restored history, pad tile
+  reported).
+- **Review**: RV-170 (pi judgement + oracle: EX-1..EX-4 hold), 7 findings:
+  F-1/F-2/F-3/F-6/F-7 fixed by the sub-orchestrator, F-4/F-5 tolerated;
+  concluded.
+- **pi**: red ($0.08), green ($0.03), review ($0.06) ≈ $0.17. No Claude
+  subagent spawned.
+- **VH-1 (user, open)**: with the PHASE-05 snippet loaded, show the pad
+  "term" holding a foot (Super+t), hide it or leave it shown, then restart
+  orrery (the restart that keeps windows). Observe: no pad is shown and no
+  dim is drawn; the foot is not on any workspace; Super+t (`toggle-show-pad
+  "term"`) shows the same foot, focused, with no new launch. A claim pending
+  at the restart is dropped (accepted, design § Install keeps every pad).
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -619,3 +669,6 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-07 · `premultiplied-rgba` lives in `src/model/style.lisp` beside `colour` · pure colour arithmetic, tested without a compositor · decided
 - PHASE-07 · RV-169 F-5 (no log line naming the buffer kind, PHASE-07 VH-1's wording) tolerated · a log line is a behaviour no EX names; the kind is readable in the WM (REPL form in the phase notes) · decided (flagged for the user)
 - PHASE-07 · `t/headless.lisp` observes the three new interfaces and allows their destroys after stop · the teardown check would otherwise not see the new globals' release · decided
+- PHASE-08 · install-restore clears the three pad fields without `with-pad-departures` (RV-170 F-2) · startup install replaces every cell; `active-cell` revalidates against `shown-cells`; design lists install's writes without departures · decided
+- PHASE-08 · RV-170 F-4 (`report-overlay-tiles` repeats `overlay-description`, which lives in orrery.commands above orrery.wm) not moved · outside the phase's files · deferred (audit)
+- PHASE-08 · `cell-forms` fixture reads `wm-contexts` (sequence) only (RV-170 F-3) · with pads restored it returned overlay cells against its docstring · decided
