@@ -398,6 +398,70 @@ Read these before phase-planning PHASE-04 and PHASE-05.
   pad operation; not changed. PHASE-05 must not route detach through the
   departures without a ruling.
 
+### PHASE-05 (charter E, 2026-12-14) — completed bar VH-1, `ca41b5e4` + `2bab16e5`
+
+- **Gates (host)**: `just gate` 15383/15383, lint 0 warnings; `just
+  integration` 1126/1126 (87 s, advisory over budget), the new
+  `toggle-show-pad-launches-hides-and-shows-a-real-terminal` passes with a
+  real foot; `just perturb` all pass (with the two new rows). `slice
+  verify-vt 30`: PHASE-05 VT-1..4 PASS (delta recorded as the range
+  `d6a268e1..2bab16e5`). VA-1: oracle read the exports and keymaps; no keymap
+  in `src` binds a pad command; `facade-exports-public-api` passes.
+- **Shape** (`src/commands/pads.lisp`): `pad-definition` (BOX NIL means
+  `*default-pad-box*`, read at launch, so the default stays live),
+  `define-pad` → `define-pad*` (replaces by name), `find-pad-definition`,
+  `pad-box`, `pad-empty-p` (no attachable window), `launch-into-pad` (unless
+  pending: `add-window-claim` with a `pad-arrival` callback closing over the
+  WM, then spawn; a spawn error removes the claim and propagates),
+  `send-float-first-p`, `send-window-to-pad`. `show-pad` refuses a bad box
+  before `ensure-pad`; `toggle-show-pad` hides when NAME's context is the
+  shown pad.
+- **Negative controls** (restored byte-identical, `cmp`): `launch-into-pad`
+  without the pending check fails only
+  `toggle-show-pad-while-the-claim-is-pending-spawns-nothing` (EX-4); extra:
+  send-to-pad without the `attachable-p` preflight fails only
+  `send-to-pad-refuses-a-window-closed-before-the-reap-and-changes-nothing`
+  (F-4: the lift changed the WM and made the pad).
+- **Existing tests rewritten**: none. **New**: 22 tests in `t/pads.lisp`
+  (one, the no-box lift, written by the sub-orchestrator for RV-166 F-2), 1 in
+  `t/pads-headless.lisp` (suite `pads-headless`, registered in
+  `orrery/integration`); fixtures `recording-spawn`, `pad-command-wm`
+  (`t/fixtures/wm.lisp`); config home `t/fixtures/config-homes/pads/`.
+- **Hand fixes**: pi's perturb row was an unreadable string (format `~`
+  continuations inside a form that is `~A`-inserted, and an unescaped quote);
+  `pads` needed `:depends-on ("commands")` (the module is not serial); the
+  integration test called an unexported `focused-window` and switched with
+  `next-context` (no second context): now `switch-context "elsewhere"`;
+  messages name `window-id`, not the struct.
+- **Review**: RV-166 (pi judgement + oracle), 10 findings: F-1/F-2/F-7/F-8/F-9
+  fixed, F-3/F-4/F-5/F-6/F-10 tolerated with reasons; concluded.
+- **pi**: red ($0.11, request ceiling; continuation $0.05, request ceiling,
+  tree complete), green ($0.06), review ($0.08) ≈ $0.30. No Claude subagent
+  spawned.
+- **VH-1 (user, open)**: in a live session, no restart, evaluate in the REPL
+  (or add to `~/.config/orrery/init.lisp` and load it live):
+
+  ```lisp
+  (define-pad "term" :command "foot --app-id pad-term" :app-id "pad-term")
+  (bind "Super+t" (lambda () (toggle-show-pad "term")))
+  ```
+
+  Super+t launches foot into the pad (focused, floating at 1/5 1/5 3/5 3/5);
+  Super+t hides it; switch workspace; Super+t shows the same window again.
+  A restart before PHASE-08 demotes the pad to a workspace.
+- **Forward (checkpoint 2)**: the claim/command state machine as the user
+  meets it — *bound*: a pending claim makes a showing toggle launch nothing;
+  *unmatched*: the window lands at arrival via `pad-arrival`, focused only
+  while the summoner's keyboard is unmoved; *expired* (10 s, `add-window-claim`'s
+  default lifetime) or *spawn failed*: the next showing toggle launches again;
+  *closed before adoption*: released by the sweep; *context gone*: no verb
+  closes a pad today. REQ-017 as the user meets it: a failed or expired launch
+  leaves the pad **shown and empty** (dimmed, from PHASE-06), so the next press
+  hides it and the press after launches again — two presses to retry, not one.
+  `define-pad` requires `:app-id`/`:match` and `:command`/`:spawn` (RV-166
+  F-6, tolerated); a bad box refuses every show of that pad, not only
+  launches (F-5).
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -423,3 +487,9 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-04 · a claim stores its box as a `rect` converted from the checked list · every floating box is a rect; the list broke plan evaluation (RV-165 F-1) · decided
 - PHASE-04 · settle runs in `unwind-protect` and skips a closed window's callback · a loop that signals left adopted windows' claims unsettled (RV-165 F-2); design: a callback cannot stop the rest of the sequence · decided
 - PHASE-04 · a claim predicate that signals is not contained (RV-165 F-7) · design guards callbacks only; guarding predicates is a behaviour it does not name; PHASE-05's predicate is orrery's own · deferred (audit)
+- PHASE-05 · `pad-definition` BOX NIL means `*default-pad-box*` read at launch, not copied at definition · keeps the shipped default live and the perturb row meaningful; EX-1 "box defaults to `*default-pad-box*`" holds · decided
+- PHASE-05 · `define-pad` signals without `:app-id`/`:match` or without `:command`/`:spawn` · a default match of `(equal nil app-id)` would claim any window lacking an app id; a pad with no launcher needs no definition (RV-166 F-6) · decided (audit)
+- PHASE-05 · `show-pad` refuses a definition with a bad box on every show, before `ensure-pad` · defcommand check-then-change; EX-5 "refuses the toggle" (RV-166 F-5) · decided
+- PHASE-05 · `send-to-pad` refuses a tile no box can be lifted for, after `ensure-pad` (a named empty pad may remain) · lifting before `ensure-pad` would leave a lift behind when the name is a workspace's (RV-164 F-4); RV-166 F-2/F-3 · decided
+- PHASE-05 · `send-to-pad` warns on `:moved` as well as `:detached` · EX-2 "as `unpin` does"; the user's `unpin` warns on both · decided
+- PHASE-05 · `detach-window` untouched (RV-164 F-5 still open for the user) · escalated at checkpoint 1 · unchanged

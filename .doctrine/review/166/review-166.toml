@@ -1,0 +1,264 @@
+id    = 166
+slug  = "phase-05-pad-commands-pi-judgement-review"
+title = "PHASE-05 pad commands — pi judgement review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review + oracle of the PHASE-05 diff (src/commands/pads.lisp, t/pads.lisp, t/pads-headless.lisp, fixture config home, perturb rows, exports) against plan PHASE-05 EX-1..EX-8/VA-1, design 644-700 and 807-916, RV-164 F-4. Oracle: EX-1..EX-7 and VA-1 met."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+phase = "PHASE-05"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "send-float-first-p reads the focused window, not WINDOW"
+detail = "pads.lisp send-float-first-p decided tile-vs-float with float-focused-p (the seat's focused window), correct only because the sole caller passes focused-window."
+disposition = "fix-now"
+response = "Now (floating-entry (cell-floating (context-cell source)) window): reads WINDOW itself."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Now (floating-entry (cell-floating (context-cell source)) window): reads WINDOW itself."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "a lift that makes no box answers NIL silently"
+detail = "toggle-floating-in-context NIL made the send answer NIL with no refusal or report."
+disposition = "fix-now"
+response = "send-window-to-pad refuses ('could not be floated; nothing moved') when the lift fails, before any move. Test send-to-pad-refuses-a-tile-no-box-can-be-lifted-for (zero-area output: no box) asserts one refusal, NIL, tree unchanged, nothing floated or moved."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "send-window-to-pad refuses ('could not be floated; nothing moved') when the lift fails, before any move. Test send-to-pad-refuses-a-tile-no-box-can-be-lifted-for (zero-area output: no box) asserts one refusal, NIL, tree unchanged, nothing floated or moved."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "ensure-pad runs before the move's refusals could fire"
+detail = "send-to-pad makes the pad before send-window-to-pad; a later refusal would leave an empty pad."
+disposition = "tolerated"
+response = "move-to-context's three refusals are all pre-empted by the preflight (attachable, source from showing-context, the pad draws floats and a tile is lifted first); the remaining refusal (no box) leaves a named empty pad, which is what show-pad of that name would make anyway. Lifting before ensure-pad would instead leave a lift behind when ensure-pad refuses a workspace's name (RV-164 F-4) — the worse residue."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "move-to-context's three refusals are all pre-empted by the preflight (attachable, source from showing-context, the pad draws floats and a tile is lifted first); the remaining refusal (no box) leaves a named empty pad, which is what show-pad of that name would make anyway. Lifting before ensure-pad would instead leave a lift behind when ensure-pad refuses a workspace's name (RV-164 F-4) — the worse residue."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "send tests never separate the keyboard's cell from the showing cell"
+detail = "A source taken as (focused-context) would pass every send test."
+disposition = "tolerated"
+response = "send-to-pad sends the focused window, so its showing cell and the keyboard's cell coincide except for a window in two shown tiers (the pin and a pad), where showing-cell already resolves the top tier (PHASE-01). No case the command meets distinguishes them; recorded for audit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "send-to-pad sends the focused window, so its showing cell and the keyboard's cell coincide except for a window in two shown tiers (the pin and a pad), where showing-cell already resolves the top tier (PHASE-01). No case the command meets distinguishes them; recorded for audit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "box read twice; bad box refused even when nothing launches"
+detail = "show-pad validates pad-box then launch-into-pad reads it again; a bad box refuses a show that would not launch."
+disposition = "tolerated"
+response = "Both reads are in one WM-thread call, so the value cannot change between them. Refusing a bad definition whenever it is shown follows EX-5 and design ('a definition with a bad box refuses the toggle') and surfaces a config error at once rather than on the first empty show."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Both reads are in one WM-thread call, so the value cannot change between them. Refusing a bad definition whenever it is shown follows EX-5 and design ('a definition with a bad box refuses the toggle') and surfaces a config error at once rather than on the first empty show."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "define-pad requires a launcher"
+detail = "define-pad* signals without :command/:spawn; the design names no validation, and a match-only pad is conceivable."
+disposition = "tolerated"
+response = "Decision logged: a definition exists to launch ('only launching needs a definition'); a pad with no launcher needs no definition, since show-pad/send-to-pad find or make it by name. Requiring :app-id/:match too stops a default match of (equal nil app-id) silently claiming windows without an app id. Recorded in the autonomy log for audit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Decision logged: a definition exists to launch ('only launching needs a definition'); a pad with no launcher needs no definition, since show-pad/send-to-pad find or make it by name. Requiring :app-id/:match too stops a default match of (equal nil app-id) silently claiming windows without an app id. Recorded in the autonomy log for audit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "test helpers duplicate production lookups; one vacuous assertion"
+detail = "pad-definition-in re-implemented find-pad-definition; (is (null *pads*)) asserted its own let."
+disposition = "fix-now"
+response = "pad-definition-in removed (tests call orrery.commands::find-pad-definition); the vacuous assertion removed. pad-claim-in kept: it is the test's read of the pad's claim by name, no production twin."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "pad-definition-in removed (tests call orrery.commands::find-pad-definition); the vacuous assertion removed. pad-claim-in kept: it is the test's read of the pad's claim by name, no production twin."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "pads-headless comment and docstring slips"
+detail = "';;;;' inside a ';;;' block; pad-drawn-p's docstring claimed more than it checks."
+disposition = "fix-now"
+response = "Comment level fixed; docstring now says it asks a fresh plan of the pad's cell for a visible placement."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Comment level fixed; docstring now says it asks a fresh plan of the pad's cell for a visible placement."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "dead &optional parameters"
+detail = "pad-empty-p's WM and send-window-to-pad's SEAT optionals were never passed."
+disposition = "fix-now"
+response = "Both removed; the seat is (current-seat) inside send-window-to-pad."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both removed; the seat is (current-seat) inside send-window-to-pad."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "inconsistent package qualification; perturb reaches an internal constructor"
+detail = "orrery.wm: vs orrery.wm:: across tests; perturb uses orrery.commands::make-pad-definition."
+disposition = "tolerated"
+response = "The perturb script already reaches internals (orrery.wm::*rules*, the keymap rows); exporting make-pad-definition only for it widens the facade (EX-6 lists the exports). Qualification style left as the file has it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The perturb script already reaches internals (orrery.wm::*rules*, the keymap rows); exporting make-pad-definition only for it widens the facade (EX-6 lists the exports). Qualification style left as the file has it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator against the tree; gate 15383/15383 lint 0."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
