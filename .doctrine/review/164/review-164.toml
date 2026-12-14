@@ -1,0 +1,206 @@
+id    = 164
+slug  = "sl-030-checkpoint-1-phase-01020903-codex-sol-pi-threads"
+title = "SL-030 checkpoint 1 (PHASE-01/02/09/03) — Codex Sol + pi threads"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Checkpoint 1 over def8e48b..ace0a511 (PHASE-01/02/09/03) by Codex gpt-6.2-sol with 3 pi read threads; repairs d792dfc8 verified by Codex against code and tests (round 2). Concluded by the sub-orchestrator after Codex verified all seven findings and declined to conclude itself."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Summon focus masks the changed-cell preview regression"
+detail = """
+Correctness coverage. Design § Focus (.doctrine/slice/030/design.md:425–439,461) requires cancelling a switch whose window survives in a different tier. The test at t/pads.lisp:248–266 summons P's pad with the same seat that previews P in the pin. With the changed-cell comparison removed from src/wm/context.lisp:354–357, P remains the switch candidate, now in the pad. Independently, summon-pad still chooses the pad's only float P and calls user-focus (context.lisp:392–394), which ends the same seat's gesture unconditionally (src/wm/seat.lisp:215–221). Thus this test's final assertion still passes under that mutation. The other changed-window and missing-cell cases check different predicates. Remedy: summon from a second seat, as the neighbouring tests at t/pads.lisp:296 and :351 already do, and check that the first seat's switch is discarded while P is still owned by the incoming pad. This is a coverage repair with no design change.
+"""
+disposition = "fix-now"
+response = "Accepted: coverage repair. The changed-cell test is re-driven so a second seat summons; assert the first seat's switch is discarded while P is owned by the incoming pad. Test-only, lands before PHASE-04."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: coverage repair. The changed-cell test is re-driven so a second seat summons; assert the first seat's switch is discarded while P is owned by the incoming pad. Test-only, lands before PHASE-04."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in d792dfc8 by source replay. Seat B summons; seat A owns the pending pin preview and receives no user-focus call. The test checks P is now shown and owned by the pad, then checks A has no switch. Removing only the resolved-cell comparison leaves A’s same-window preview pending and fails that assertion."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Refused toggle move has no oracle for a focus request"
+detail = """
+Correctness coverage. The current guard at src/commands/commands.lisp:347–351 is correct, but moving TAKE-FOCUS below the COND would repeat the recorded PHASE-03 regression (.doctrine/slice/030/notes.md:314–315). Both pad refusal tests (t/pads.lisp:826–869,1012–1050) stop at the separate F-14 check. The old pin test (t/commands.lisp:3122–3141) does exercise a refused MOVE-WINDOW with a closed but unreaped float, but only asserts the same final focused window and unchanged memberships/geometry. SHOWING-CELL still resolves that occurrence; TAKE-FOCUS on it would clear SEAT-SENT-FOCUS even though KEYBOARD-FOCUS is identical (src/wm/seat.lisp:202–213,394–398). Test sketch: use a sole shown-pad float with no duplicate overlay, initialise sent focus via a manage/focus pass before marking the float closed, invoke toggle-floating before reaping, assert the MOVE-TO-CONTEXT refusal and no focus resend or reset (and no stored focus/gesture change). Share the pin setup where practical. No design change.
+"""
+disposition = "fix-now"
+response = "Accepted: coverage repair. Add a refused toggle-floating move on a shown-pad float closed before reap, asserting the refusal and no focus resend/reset and no stored focus or gesture change. Test-only, lands before PHASE-04."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: coverage repair. Add a refused toggle-floating move on a shown-pad float closed before reap, asserting the refusal and no focus resend/reset and no stored focus or gesture change. Test-only, lands before PHASE-04."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in d792dfc8. The fixture sets sent focus to P using SEND-FOCUS before marking P closed and proves the warning is from CHECK-ATTACHABLE, so it exercises the move refusal rather than F-14. Moving TAKE-FOCUS after the guard would still resolve P in the pad, reset the sent-focus slot and produce a second protocol focus request. Both are asserted, as are stored history and gesture identity."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Summon can choose a float river already closed"
+detail = """
+Correctness. DEC-283 and design § Focus (.doctrine/slice/030/design.md:352–369) select a live float and make no request if there is none. Both branches of SUMMON-TARGET read raw FLOATING-INPUT (src/wm/context.lisp:360–381), and USER-FOCUS accepts any window with a SHOWING-CELL (src/wm/seat.lisp:215–221), which is membership-only (src/wm/context.lisp:77–89,214–220). This is reachable: river marks the window closed immediately (src/river/river.lisp:58), while the WM drains commands before reaping closed windows (src/wm/wm.lisp:335–352). Source-trace reproduction: P and Q float in hidden pad A, P is the summoning seat's most recent pad focus, Q is live and unremembered. Close P, then summon A in the next drain before reap. The summon focuses and records P, not Q. Reaping drops P's occurrence and clears that seat's pointer when it remembers no other pad float, so its focus falls to the base even though Q is visible. With only closed P, the spurious request can also discard a valid base preview that an empty summon would preserve. Filter both the remembered and front-float candidates through the existing adopted/open predicate, and add a pre-reap test with a live alternative and a closed-only case. The change implements the existing live-float rule.
+"""
+disposition = "fix-now"
+response = "Accepted. Design § What a summon focuses rule 1 says 'the pad's live floats'; summon-target filters both the stored-history candidate and the front-float candidate through attachable-p. Red tests first: pre-reap closed remembered float with a live alternative, and closed-only (no request)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. Design § What a summon focuses rule 1 says 'the pad's live floats'; summon-target filters both the stored-history candidate and the front-float candidate through attachable-p. Red tests first: pre-reap closed remembered float with a live alternative, and closed-only (no request)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in d792dfc8. Both stored-history and front-float branches use ATTACHABLE-P, which rejects the closed mark immediately and requires adopted WM membership. Front-float walks the shared ordering top down until the first eligible float. The closed remembered P/live Q case catches a missing history filter, and the all-closed case catches a missing fallback filter while asserting the base switch, history, keyboard and summoner. The lower-live-candidate fallback itself is confirmed by source inspection."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "major"
+title = "Forward PHASE-05: lifting a tile before a move refusal can leave it floating"
+detail = """
+Forward / command composition. PHASE-05 EX-2 (.doctrine/slice/030/plan.toml:174) puts a float conversion ahead of MOVE-TO-CONTEXT. The existing conversion at src/wm/context.lisp:618–642 checks membership/box, mutates the source cell and clears its hint and the issuing seat's selection; it does not check attachability. The move does check attachability and returns NIL without settling (context.lisp:714–733,753–755). Concrete inference for PHASE-05: a focused base tile has a valid saved box, river marks it closed, and a send command runs during the mailbox drain before reap (src/wm/wm.lisp:335–352). Directly composing the two helpers floats it and can clear selection/hint before the move refuses. A second command in that drain can observe the failed send's edits. A failed lift also must not fall through to MOVE-TO-CONTEXT's detach-only branch when the destination already holds the window. Remedy: resolve/validate the pad and check source and window eligibility before any lift, honor the lift's success result, and reuse MOVE-TO-CONTEXT for its result and single pad settlement. A shared preflight or a prepared move can avoid copying its refusal checks. This preserves the designed order on a successful send and the refusal contract.
+"""
+disposition = "follow-up"
+response = "Forward to PHASE-05 (not reachable in today's code: no send command yet). Recorded in notes.md § Checkpoint 1 forward notes: validate pad, source and window (attachable-p) before any lift; honour the lift's result; reuse move-to-context for the move and its one settlement; no fall-through to detach-only on a failed lift."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Forward to PHASE-05 (not reachable in today's code: no send command yet). Recorded in notes.md § Checkpoint 1 forward notes: validate pad, source and window (attachable-p) before any lift; honour the lift's result; reuse move-to-context for the move and its one settlement; no fall-through to detach-only on a failed lift."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as a PHASE-05 follow-up. d792dfc8 has no send-to-pad command, and the working-copy checkpoint note at notes.md:337–345 names the phase, pre-lift pad/source/window validation, the failed-lift guard including the detach-only case, and reuse of MOVE-TO-CONTEXT for one settlement. This verifies the routing. The implementation and test belong to PHASE-05."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "Direct pad detach and detach-only move disagree on another seat’s preview"
+detail = """
+Correctness at the command boundary. Give P to both the shown pad and the pin, and let seat B, committed on the base, preview P in the pad. On seat A, DETACH-WINDOW P PAD removes the pad occurrence via DETACH-FROM-CONTEXT (src/commands/commands.lisp:882–895; src/wm/context.lisp:668–688). FORGET-OCCURRENCES keeps the switch entry because the pin still shows P (src/wm/seat.lisp:307–327); PENDING-CANDIDATE re-resolves it to the pin (:43–57), so seat B silently previews and can commit focus in the pin. WITH-OVERLAY-FOCUS only acts on the issuing seat (:61–66). In contrast, MOVE-WINDOW P PIN PAD changes the same membership via the same detach and then discards B's migrated preview because its result is :DETACHED (context.lisp:714–727,753–755). The existing detach test (t/pads.lisp:1081–1112) removes a background occurrence while the pad keeps showing P, so it does not cover this. Remedy: explicitly decide with the owner whether direct removal from a pad is a DEC-284 operation. If it is, route successful direct detach through the same capture/settle sequence once, keeping move's outer capture before any destination write. Test both commands with two seats and assert B's gesture and keyboard. Direct detach is absent from the locked design's examples at lines 385–390, so extending that behaviour needs an explicit scope decision.
+"""
+disposition = "follow-up"
+response = "Not fixed: extending DEC-284's departure rules to direct detach-window from a pad is a behaviour the locked design does not name (its pad-operation list is summon, hide, replace, send, claimed arrival). Today's outcome matches DEC-263's ordinary-removal rule (forget-occurrences re-resolves the switch). Escalated to the user as a scope decision; carried to /audit."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Not fixed: extending DEC-284's departure rules to direct detach-window from a pad is a behaviour the locked design does not name (its pad-operation list is summon, hide, replace, send, claimed arrival). Today's outcome matches DEC-263's ordinary-removal rule (forget-occurrences re-resolves the switch). Escalated to the user as a scope decision; carried to /audit."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Accepted as a user scope decision carried to audit. Replayed both paths in d792dfc8: direct detach keeps a still-resolvable candidate via FORGET-OCCURRENCES, while a pad move with result :DETACHED runs SETTLE-PAD-DEPARTURES and cancels the migrated preview. The locked design lists summon, hide, replace, send and claimed arrival. The working-copy checkpoint note at lines 350–355 records the exact divergence and leaves extending DEC-284 to direct detach with the user."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "A cross-seat preview can falsify the tolerated summon-order claim"
+detail = """
+Correctness coverage, new evidence for RV-162 F-3. Design § Focus (design.md:352–369) requires settling departures before choosing/requesting summon focus. The existing order is correct, and the prior review treated moving the request inside the macro as harmless to the fixtures. Concrete control: primary A remembers Q in the hidden pad, then previews P in the pin; P is shared with the incoming pad, which also floats Q. Seat B has no history in the pad and summons it. With current ordering the departure cancels A's migrated preview and B gets Q, via the primary-history front-float fallback (src/wm/context.lisp:360–396; src/wm/wm.lisp:525–532). If the target selection/request moves just inside WITH-PAD-DEPARTURES after its field writes, PLAN-INPUTS sees A's effective history, where P has already re-resolved into the pad and been raised (src/wm/seat.lisp:43–64,132–148). B then gets P even though A's preview is eventually cancelled. This is distinct from F-1's deletion of the changed-cell predicate. Extend F-1's two-seat case to assert B's target and the recorded summoner window/cell as well. This tests the existing design order.
+"""
+disposition = "fix-now"
+response = "Accepted: coverage repair, folded into F-1's two-seat test: also assert B's summon target and the recorded wm-pad-summoner window/cell, pinning the design order (departures settle before the target is chosen)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: coverage repair, folded into F-1's two-seat test: also assert B's summon target and the recorded wm-pad-summoner window/cell, pinning the design order (departures settle before the target is chosen)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in d792dfc8 by replaying the ordering control through PLAN-INPUTS and FLOATING-ORDER. If seat B’s target is computed after the display write but before settlement, A’s effective history raises P in the pad, ahead of Q, and B would focus P. The committed test asserts both B’s Q/pad keyboard and the recorded (B Q pad) summoner. Settlement remains before target selection."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "major"
+title = "Exported summon can install a workspace or foreign context as the shown pad"
+detail = """
+Correctness / ownership boundary. Locked design .doctrine/slice/030/design.md:154–160 requires WM-CURRENT-PAD to be NIL or a :PAD member of this WM's overlays. SUMMON-PAD is an exported setter (src/packages.lisp:297,554), and at src/wm/context.lisp:383–396 it stores its argument and sets shown before testing either role or ownership. Source-trace reproduction: an init/REPL caller passes the workspace returned by FIND-CONTEXT or a pad obtained from another WM. SHOWN-PAD now returns that object, and DISPLAY-CELLS (:257–262) adds its cell to the stack, duplicating the presented cell if it is the current workspace. Passing NIL (for example after ENSURE-PAD refused a name collision) writes current=NIL/shown=T and, with a seat, then errors at CONTEXT-CELL. The invalid state survives the call. Other context mutators check membership before writing (:170–174,520,618,675,712–713). Remedy: check context membership and :PAD role before capture or updates, with the existing refusal/error convention for invalid arguments. Add a test showing that a failed summon keeps an already-shown pad, its summoner and focus. This enforces the existing invariant rather than changing sanctioned summon behaviour.
+"""
+disposition = "fix-now"
+response = "Accepted: enforces the design § The shown pad invariant (wm-current-pad is a :pad member of wm-overlays). summon-pad signals an error before any write unless PAD is a :pad member of WM's overlays, the check-context-member convention. Red test: a refused summon keeps the shown pad, its summoner and focus."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: enforces the design § The shown pad invariant (wm-current-pad is a :pad member of wm-overlays). summon-pad signals an error before any write unless PAD is a :pad member of WM's overlays, the check-context-member convention. Red test: a refused summon keeps the shown pad, its summoner and focus."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in d792dfc8. Before capture or any mutation, CHECK-PAD-CONTEXT requires EQ membership in this WM’s overlays and role :PAD. The committed workspace/NIL cases check that the existing shown pad, visibility, summoner and keyboard survive refusal. A local pin and a foreign pad would isolate each predicate independently. Those cases are verified by source inspection."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

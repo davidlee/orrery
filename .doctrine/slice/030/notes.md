@@ -323,6 +323,37 @@ A–G as there; Codex `gpt-6.2-sol` checkpoints after C and E.
 - **Forward**: PHASE-05's commands use `overlay-context-p` and
   `with-overlay-focus`, not role compares.
 
+### Checkpoint 1 forward notes (RV-164, Codex Sol, 2026-12-14)
+
+Read these before phase-planning PHASE-04 and PHASE-05.
+
+- **PHASE-04 (`pad-arrival`)**: reuse `with-pad-departures` (the arrival runs
+  under it), `keyboard-focus`, `user-focus`, `call-guarded`, and
+  `summon-target`/`front-float` (which now pick only `attachable-p` floats,
+  F-3). Before requesting focus from `wm-pad-summoner` = `(seat window cell)`,
+  check the seat is still live and compare both recorded values (window and
+  cell) with `keyboard-focus`. Any candidate window must be `attachable-p`
+  (closed-before-reap windows are still members).
+- **PHASE-05 (send / commands), RV-164 F-4**: do not compose "lift to float"
+  then `move-to-context` naively. The float conversion
+  (`context.lisp` ~618–642) mutates the source cell, hint and the issuing
+  seat's selection without checking attachability; `move-to-context` refuses
+  (NIL, no settlement) afterwards and leaves the lift behind. Resolve and
+  validate pad, source and window (`attachable-p`) before any lift; honour the
+  lift's result; let `move-to-context` own the move, its result and its single
+  pad settlement; a failed lift must not fall through to the detach-only
+  branch. A shared preflight beats copying the refusal checks.
+- **PHASE-05**: `summon-pad` now signals an error for a non-pad or foreign
+  context (F-7); commands resolve a pad by `ensure-pad`/name first. Reuse
+  `ensure-pad`, `shown-pad`, `summon-pad`, `(setf pad-shown-p)`,
+  `move-to-context`, `overlay-context-p`, `with-overlay-focus`.
+- **Open for the user (F-5)**: direct `detach-window` from a shown pad does
+  not run DEC-284's departure rules (another seat's preview of the window
+  re-resolves to the pin, as for ordinary removal), while the equivalent
+  detach-only `move-window` cancels it. The design does not list detach as a
+  pad operation; not changed. PHASE-05 must not route detach through the
+  departures without a ruling.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -339,3 +370,7 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-03 · rewrote `move-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-alone`: an unpinned window the base also tiles no longer keeps the keyboard · EX-1 and design § Focus state the same-overlay-cell rule; no DEC governs the old outcome; reversible · decided (flagged for the user)
 - PHASE-03 · `overlay-context-p` added in `src/wm/context.lisp` (outside the phase sheet's one-file scope) · RV-163 F-5, removes a third copy of the role test · decided
 - PHASE-03 · F-14 refusal applies to any other overlay holding the window, a hidden pad included · design text "an overlay other than the one the keyboard is in also holds"; mirror test uses a hidden pad (the shown-pad mirror is unreachable) · decided
+- checkpoint 1 · RV-164 F-3/F-7 fixed before PHASE-04 (`d792dfc8`): summon skips closed floats; `summon-pad` errors on a non-pad · design rule ("live floats") and the shown-pad invariant; no behaviour the design does not name · decided
+- checkpoint 1 · `pad-context-p` replaces five open-coded `:pad` role compares in `context.lisp` · in-slice refactor, no design-named symbol renamed · decided
+- checkpoint 1 · RV-164 F-4 forwarded to PHASE-05 (send must validate before lifting) · not reachable until the send command exists · deferred
+- checkpoint 1 · RV-164 F-5 (direct `detach-window` from a pad runs no DEC-284 departures) not changed · the design's pad-operation list omits detach; extending it is a behaviour the design does not name · escalated
