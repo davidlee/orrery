@@ -92,25 +92,30 @@ launch into the pad would disturb."
   "Launch DEFINITION's application into PAD, unless a claim under PAD already
 waits for its window: claim the next window DEFINITION matches for PAD, at its
 box, with PAD-ARRIVAL as the callback, then call the spawn function. A spawn
-that signals drops the claim and lets the error out, so the next show launches
-again (DEC-287)."
+that unwinds abnormally drops its own claim and lets the condition out, so the
+next show launches again (DEC-287)."
   (unless (window-claim-pending-p pad)
-    (add-window-claim pad (pad-definition-match definition) pad
-                      (pad-box definition)
-                      :callback (let ((wm *wm*))
-                                  (lambda (window)
-                                    (pad-arrival pad window wm))))
-    (handler-bind ((error (lambda (condition)
-                            (declare (ignore condition))
-                            (remove-window-claim pad))))
-      (funcall (pad-definition-spawn definition)))))
+    (let ((claim (add-window-claim pad (pad-definition-match definition) pad
+                                   (pad-box definition)
+                                   :callback (let ((wm *wm*))
+                                               (lambda (window)
+                                                 (pad-arrival pad window wm)))))
+          (completed nil))
+      (unwind-protect
+           (progn (funcall (pad-definition-spawn definition))
+                  (setf completed t))
+        (unless completed
+          (when (eq (window-claim-by-key pad) claim)
+            (remove-window-claim pad)))))))
 
 (defun send-float-first-p (window source pad)
   "True when sending WINDOW, which SOURCE shows, into PAD must float it in SOURCE
-first: it tiles there, and PAD is another context that does not hold it yet."
+first: it tiles there, and PAD is another context that does not hold it yet.
+PAD NIL, a pad not yet made, holds nothing."
   (and (not (eq pad source))
        (not (floating-entry (cell-floating (context-cell source)) window))
-       (not (cell-holds-window-p (context-cell pad) window))))
+       (or (null pad)
+           (not (cell-holds-window-p (context-cell pad) window)))))
 
 (defun send-window-to-pad (window source pad)
   "Send WINDOW, which SOURCE shows, into PAD for the current seat: float it
@@ -153,9 +158,17 @@ pad (DEC-282). Unbound by default: bind a key through a closure,
         (if (or (null source) (null (attachable-p *wm* window)))
             (refuse "orrery: window ~A cannot go into a pad now; nothing moved."
                     (window-id window))
-            (let ((pad (ensure-pad name)))
-              (when pad
-                (send-window-to-pad window source pad))))))))
+            (let ((existing (find-context *wm* name)))
+              (if (and (send-float-first-p
+                        window source
+                        (and existing (pad-context-p *wm* existing) existing))
+                       (some #'null (lift-boxes *wm* (context-cell source)
+                                                (list window))))
+                  (refuse "orrery: window ~A could not be floated; nothing moved."
+                          (window-id window))
+                  (let ((pad (ensure-pad name)))
+                    (when pad
+                      (send-window-to-pad window source pad))))))))))
 
 (defcommand show-pad ((name string))
   "Show the pad NAME for the current seat, making the pad when there is none.

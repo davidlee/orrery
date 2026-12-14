@@ -296,12 +296,12 @@ mailbox and gate locks."))
    #:context-new-window-policy #:context-blank-p #:context-role
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
-   #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
+   #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad #:pad-context-p
    #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner
    ;; a window claim: one-shot admission of the next matching new window, and
    ;; the callback a pad's launch registers
-   #:add-window-claim #:window-claim-pending-p #:remove-window-claim
-   #:pad-arrival
+   #:add-window-claim #:window-claim-by-key #:window-claim-pending-p
+   #:remove-window-claim #:pad-arrival
    #:check-sequence-member #:sequence-context-p #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
@@ -310,7 +310,7 @@ mailbox and gate locks."))
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context
    #:detach-from-context #:move-to-context #:move-items-to-context
-   #:toggle-floating-in-context
+   #:lift-boxes #:toggle-floating-in-context
    #:last-visited-context
    #:tidy-contexts #:switch-to-context #:name-context #:swap-contexts
    #:remove-context

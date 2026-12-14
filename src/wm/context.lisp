@@ -650,6 +650,27 @@ when it placed any."
         (window-arrived wm seat window context :focus focus))
       t)))
 
+(defun cell-tile-p (cell window)
+  "True when WINDOW is a tile in CELL's tree."
+  (tree-child (cell-tree cell) window))
+
+(defun lift-boxes (wm cell windows)
+  "The box each tiled window of WINDOWS takes when floated in CELL: its existing
+floating box, or one lifted from a fresh plan of CELL for them all, NIL where
+none can be made. The plan is computed only when some box is missing, and
+nothing is written."
+  (let* ((tiled (remove-if-not (lambda (window) (cell-tile-p cell window))
+                               windows))
+         (missing (remove-if (lambda (window) (floating-box cell window))
+                             tiled))
+         (plan (and missing (fresh-plan wm cell))))
+    (mapcar (lambda (window)
+              (or (floating-box cell window)
+                  (lifted-box (lift-placement plan window)
+                              (plan-area plan)
+                              (plan-style plan))))
+            tiled)))
+
 (defun toggle-floating-in-context (wm seat windows context)
   "Float every tiled window of WINDOWS in CONTEXT's cell, or tile every floating
 one when none of them is tiled. A missing box is lifted from one plan of the
@@ -666,18 +687,10 @@ True when it changed the cell."
              (when seat
                (setf (seat-selection seat) nil))
              t)
-           (tiled-p (window) (tree-child (cell-tree cell) window)))
+           (tiled-p (window) (cell-tile-p cell window)))
       (if (some #'tiled-p windows)
-          (let* ((tiled (remove-if-not #'tiled-p windows))
-                 (missing (remove-if (lambda (window) (floating-box cell window))
-                                     tiled))
-                 (plan (and missing (fresh-plan wm cell)))
-                 (boxes (mapcar (lambda (window)
-                                  (or (floating-box cell window)
-                                      (lifted-box (lift-placement plan window)
-                                                  (plan-area plan)
-                                                  (plan-style plan))))
-                                tiled)))
+          (let ((tiled (remove-if-not #'tiled-p windows))
+                (boxes (lift-boxes wm cell windows)))
             (when (every #'identity boxes)
               (loop for window in tiled
                     for box in boxes

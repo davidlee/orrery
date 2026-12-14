@@ -46,21 +46,6 @@ claim."
                   (list claim)))
     claim))
 
-(defun window-claim-pending-p (key &optional (wm *wm*))
-  "True when a claim under KEY waits for a window: its context is still one of
-WM's, and it is unmatched and not expired, or bound to a window that has not
-closed and whose adoption has not completed. Reads the closed and new marks
-itself, so the answer is right before the next sweep (design § Adoption with
-claims, EX-5)."
-  (let ((claim (window-claim-by-key key wm)))
-    (and claim
-         (member (window-claim-context claim) (all-contexts wm) :test #'eq)
-         (let ((window (window-claim-window claim)))
-           (if window
-               (and (not (window-closed-p window))
-                    (window-new-p window))
-               (<= (get-internal-real-time) (window-claim-deadline claim)))))))
-
 (defun remove-window-claim (key &optional (wm *wm*))
   "Drop the claim under KEY, if any (design § The claim)."
   (setf (wm-window-claims wm)
@@ -68,13 +53,16 @@ claims, EX-5)."
 
 ;;; The sweep: what an adoption drops before it places anything
 
+(defun claim-expired-p (claim now)
+  "True when CLAIM is unmatched and its deadline is before NOW."
+  (and (null (window-claim-window claim))
+       (< (window-claim-deadline claim) now)))
+
 (defun expired-claims (wm now)
   "The unmatched claims of WM whose deadline is before NOW, oldest first. A pure
 reader: NOW is passed in, so a caller may state the clock and no test needs one
 \(design § Adoption with claims)."
-  (remove-if-not (lambda (claim)
-                   (and (null (window-claim-window claim))
-                        (< (window-claim-deadline claim) now)))
+  (remove-if-not (lambda (claim) (claim-expired-p claim now))
                  (wm-window-claims wm)))
 
 (defun stale-claim-p (wm claim)
@@ -87,18 +75,30 @@ longer one of WM's (F-13)."
              (window-closed-p window)
              (window-new-p window)))))
 
+(defun claim-abandoned-p (wm claim now)
+  "True when CLAIM may not be honoured in WM at NOW: expired or stale."
+  (or (claim-expired-p claim now)
+      (stale-claim-p wm claim)))
+
+(defun window-claim-pending-p (key &optional (wm *wm*))
+  "True when a claim under KEY waits for a window: not abandoned, and either
+unmatched or bound to a window whose adoption has not completed. Reads the
+closed and new marks itself, so the answer is right before the next sweep
+\(design § Adoption with claims, EX-5)."
+  (let ((claim (window-claim-by-key key wm)))
+    (and claim
+         (not (claim-abandoned-p wm claim (get-internal-real-time)))
+         (or (null (window-claim-window claim))
+             (window-new-p (window-claim-window claim))))))
+
 (defun sweep-window-claims (wm now)
-  "Drop every dead claim of WM: the expired (EXPIRED-CLAIMS) and the stale
-\(STALE-CLAIM-P), so a key can launch again. Runs at the start of every
-adoption, whether or not a window is new, so no dead claim outlives the
-sequence that could clear it (design § Adoption with claims). Returns the
-surviving claims."
-  (let ((expired (expired-claims wm now)))
-    (setf (wm-window-claims wm)
-          (remove-if (lambda (claim)
-                       (or (member claim expired :test #'eq)
-                           (stale-claim-p wm claim)))
-                     (wm-window-claims wm)))))
+  "Drop every dead claim of WM: those CLAIM-ABANDONED-P answers true for, so a
+key can launch again. Runs at the start of every adoption, whether or not a
+window is new, so no dead claim outlives the sequence that could clear it
+\(design § Adoption with claims). Returns the surviving claims."
+  (setf (wm-window-claims wm)
+        (remove-if (lambda (claim) (claim-abandoned-p wm claim now))
+                   (wm-window-claims wm))))
 
 ;;; Adoption: the claim a window takes, and what becomes of the claim
 
