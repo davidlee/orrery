@@ -1,0 +1,218 @@
+id    = 159
+slug  = "design-review-of-sl-030"
+title = "design review of SL-030"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Pass conducted: one pi hostile check of the DEC-289 revision (sec-01/02/05/07/09); six findings integrated at rev 74-75 and checked by Claude against the materialised design.md; relock authorised by the user ('just do what you gotta do to the gates to get it to relock afterwards', 2026-12-14)."
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Re-concluded after routing F-1..F-3 (review); no other change."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "ensure-pad is called by the commands but absent from every export list"
+detail = "design sec-02 said src exports 'one lookup, two setters and a query' without naming the lookup; the sec-09 packages row listed only 'the pad primitives, pad-arrival and the claim surface'. The commands in orrery.commands call ensure-pad, which must be exported from orrery.wm. (pi hostile check of the DEC-289 revision, deepseek-flash, 2026-12-14; run-20261214T050953220Z-46)"
+disposition = "fix-now"
+response = "Integrated (rev 74-75): sec-02 names the lookup (`ensure-pad`); the sec-09 packages row lists ensure-pad, summon-pad, pad-shown-p, shown-pad, exported from orrery.wm and the facade."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (rev 74-75): sec-02 names the lookup (`ensure-pad`); the sec-09 packages row lists ensure-pad, summon-pad, pad-shown-p, shown-pad, exported from orrery.wm and the facade."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "add route: review (the lock gate needs a route on severe findings)"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Integrated (rev 74-75): sec-02 names the lookup (`ensure-pad`); the sec-09 packages row lists ensure-pad, summon-pad, pad-shown-p, shown-pad, exported from orrery.wm and the facade."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Binding toggle-show-pad 'with an argument like any other command' is false"
+detail = "Keymap targets are run with no arguments (src/wm/bindings.lisp:96 funcall target); warn-unresolved-target checks only fboundp, so binding the bare symbol errors at each press. Precedent: docs/keys.md:163 binds a closure. (pi hostile check of the DEC-289 revision, deepseek-flash, 2026-12-14; run-20261214T050953220Z-46)"
+disposition = "fix-now"
+response = 'Integrated (rev 74-75): sec-07 states that a key runs a function of no arguments and shows the closure idiom `(bind "Super+t" (lambda () (toggle-show-pad "term")))`.'
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'Integrated (rev 74-75): sec-07 states that a key runs a function of no arguments and shows the closure idiom `(bind "Super+t" (lambda () (toggle-show-pad "term")))`.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "add route: review (the lock gate needs a route on severe findings)"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = 'Integrated (rev 74-75): sec-07 states that a key runs a function of no arguments and shows the closure idiom `(bind "Super+t" (lambda () (toggle-show-pad "term")))`.'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "major"
+title = "Two new shipped defaults (*pads*, the default box) have no perturbation rows"
+detail = "STD-001: a new shipped default adds a row to scripts/perturb-defaults.lisp in the same change; rows perturb variables, so a struct-slot default box cannot be perturbed. (pi hostile check of the DEC-289 revision, deepseek-flash, 2026-12-14; run-20261214T050953220Z-46)"
+disposition = "fix-now"
+response = "Integrated (rev 74-75): the default box is `*default-pad-box*`; sec-07 and the sec-09 perturb row add rows for `*pads*` and `*default-pad-box*`."
+route = "review"
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (rev 74-75): the default box is `*default-pad-box*`; sec-07 and the sec-09 perturb row add rows for `*pads*` and `*default-pad-box*`."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding.turn]]
+act = "reopen"
+role = "raiser"
+note = "add route: review (the lock gate needs a route on severe findings)"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Integrated (rev 74-75): the default box is `*default-pad-box*`; sec-07 and the sec-09 perturb row add rows for `*pads*` and `*default-pad-box*`."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "'No list of pads is exported' reads as contradicting *pads*"
+detail = "*pads* (the definitions table) is exported from orrery.commands and so from the facade. (pi hostile check of the DEC-289 revision, deepseek-flash, 2026-12-14; run-20261214T050953220Z-46)"
+disposition = "fix-now"
+response = "Integrated (rev 74-75): sec-02 says 'no list of pad contexts'; sec-07 states *pads* and *default-pad-box* are exported, as *resize-step* is."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (rev 74-75): sec-02 says 'no list of pad contexts'; sec-07 states *pads* and *default-pad-box* are exported, as *resize-step* is."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The t/layers.lisp row overclaims"
+detail = "The curated facade list holds names from below the commands; orrery.commands' exports join without curated entries. (pi hostile check of the DEC-289 revision, deepseek-flash, 2026-12-14; run-20261214T050953220Z-46)"
+disposition = "fix-now"
+response = "Integrated (rev 74-75): the row now says the curated list gains the pad primitives and the claim surface only."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (rev 74-75): the row now says the curated list gains the pad primitives and the claim surface only."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "DEC-289's consequence says pad-arrival need not be exported"
+detail = "The design exports pad-arrival from orrery.wm (the commands package needs it), not from the facade. (pi hostile check of the DEC-289 revision, deepseek-flash, 2026-12-14; run-20261214T050953220Z-46)"
+disposition = "fix-now"
+response = "DEC-289's consequences amended to 'exported from orrery.wm only, not the facade' (2026-12-14)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "DEC-289's consequences amended to 'exported from orrery.wm only, not the facade' (2026-12-14)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

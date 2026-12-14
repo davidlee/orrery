@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 289
+slug = "pad-commands-and-define-pad-live-in-src-orrerycommands-unbound-the-users-config-holds-only-pad"
+title = "Pad commands and define-pad live in src (orrery.commands), unbound; the user's config holds only pad definitions and bindings"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-14"
+updated = "2026-12-14"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-286 placed send-to-pad, show-pad, hide-pad and toggle-show-pad in config/commands.lisp beside pin and unpin, believing that file shipped with orrery. It is the user's config (config -> ~/.config/orrery, untracked). STD-001 and the project's CLAUDE.md forbid tests reading it, so REQ-017's acceptance could not verify by test against those commands."
+choice = "pad-definition, define-pad (with a table of definitions the user's config fills) and the four commands ship in src, in a new src/commands/pads.lisp in orrery.commands, unbound, as defcommands with a typed string NAME parameter. They run on the WM thread like every other src command. The user's config holds only define-pad calls and key bindings. The pad primitives and the claim surface stay exported from src as DEC-286 said."
+alternatives = ["a launch helper in src with thin defcommands in the user's config, REQ-017's command layer verified live only", "keep everything in the user's config as a prototype, tests covering only the primitives"]
+rationale = "REQ-017 verifies by test against the commands users run; the commands are composition over src primitives with nothing user-specific left in them; they join the command table and control socket like every src command."
+consequences = ["design sec-07 rewritten; sec-01; sec-02; sec-05 and sec-09 rows that said config/commands.lisp follow", "pad-arrival is exported from orrery.wm only (the commands package calls it); not from the orrery facade", "the curated facade list in t/layers.lisp gains the pad primitives and the claim surface", "*pads* and *default-pad-box* are new shipped defaults with perturbation rows (STD-001)", "a key binds a pad command through a closure; keys run functions of no arguments", "pin/unpin remain in the user's config (their placement is SL-029's and out of scope here)", "reconcile corrects SL-030 objective 2 to 'in src'"]
+decided_by = "user"
+decided_on = "2026-12-14"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = ["DEC-286"]   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-030"

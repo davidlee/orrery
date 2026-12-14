@@ -56,7 +56,7 @@ The work is in six places:
    a pad).
 5. **Dim.** One full-output chrome item under the pad's windows (§ The dim).
 6. **Commands and restore.** `send-to-pad`, `show-pad`, `hide-pad` and
-   `toggle-show-pad` ship in `config/commands.lisp`; restore keeps every pad
+   `toggle-show-pad` ship unbound in `src/commands/pads.lisp`; restore keeps every pad
    (§ Commands, § Save and restore).
 
 Nothing in composition, covering or the tier model changes. SL-029 built them
@@ -72,7 +72,7 @@ exactly two cells.
   does for a pin (DEC-278).
 - A one-shot window claim, the generic mechanism behind a pad's spawn.
 - The pad dim and its style key.
-- The four shipped commands and the pad definition they read.
+- The four pad commands and the pad definition they read, in `src`.
 - Keeping pads through a restart.
 
 ### Out of scope
@@ -95,7 +95,7 @@ exactly two cells.
 
 | authority | how it binds |
 |---|---|
-| ADR-002 | The pad fields are WM-thread state. The commands reach them through `call-in-wm`. |
+| ADR-002 | The pad fields are WM-thread state. The commands run on the WM thread, as every command does. |
 | ADR-004 | A pad's tier is derived from its cell's plan, as every tier is. Nothing stores pad geometry. |
 | ADR-005 | A pad is a context with one cell. A window in a pad is a float in that cell, not a flag on the window. |
 | DEC-252 | A pad is stored outside the sequence. Readers of membership take `all-contexts`. |
@@ -107,12 +107,13 @@ exactly two cells.
 | DEC-263 | The departure rule, which DEC-284 extends to pad operations. |
 | DEC-267, DEC-270 | The topmost tier that holds a window owns it. |
 | DEC-094 | A live window that no plan places is hidden. No second hide rule. |
-| DEC-223, PRD-003 | Shipped config reaches exported primitives. Each `orrery::` reach that remains is a recorded gap. |
+| DEC-289 | The pad commands and `define-pad` are in `src`, unbound. The user's config holds pad definitions and key bindings only. |
 | REQ-017 | Its three acceptance criteria verify in this slice. |
 | POL-001, POL-002 | Zero warnings. The default-perturbation run is green at the end. |
 | STD-001..003 | Tests supply their own pad definitions and spawn functions. Assertions state what is drawn. One pad fixture in `t/fixtures/`. |
 
-The slice's own decisions are DEC-278, DEC-279 and DEC-281 to DEC-288, and
+The slice's own decisions are DEC-278, DEC-279, DEC-281 to DEC-285 and DEC-287 to DEC-289 (DEC-289
+supersedes DEC-286), and
 ASM-006 (a pad application sets its app-id before its first commit).
 
 <!-- doctrine:section sec-02 -->
@@ -145,8 +146,8 @@ pad behind.")
 A pad is never removed in this slice. Tidying reads the sequence only
 (`tidy-contexts` over `context-sequence`), so an empty pad stays. A pad's
 definition, meaning the application it launches, how that application's window
-is recognised, and where it floats, is config (§ Commands). `src` knows a pad
-only by its name.
+is recognised, and where it floats, is the user's config, through `define-pad`
+(§ Commands). The pad primitives know a pad only by its name.
 
 ### The shown pad
 
@@ -196,9 +197,9 @@ self-loop on every state.
 
 ### The primitives
 
-`src` exports one lookup, two setters and a query (DEC-282, DEC-286). Each runs
-on the WM thread. Each setter ends with the pad normalisation of § Focus. No list of pads is
-exported; nothing needs one yet.
+`src` exports one lookup (`ensure-pad`), two setters and a query (DEC-282,
+DEC-289). Each runs on the WM thread. Each setter ends with the pad departures
+of § Focus. No list of pad contexts is exported; nothing needs one yet.
 
 ```lisp
 (defun summon-pad (pad seat &optional (wm *wm*))
@@ -217,9 +218,10 @@ it, keeping it current. Showing with no current pad is refused.")
 toggle reads.")
 ```
 
-These names do not collide with the shipped commands (`show-pad`, `hide-pad`,
-`toggle-show-pad`). The commands are `defcommand`s in the `orrery` package, so
-an exported function of the same name would be redefined by them.
+These names do not collide with the pad commands (`show-pad`, `hide-pad`,
+`toggle-show-pad`). The commands are `defcommand`s in `orrery.commands`, whose
+exports the `orrery` facade re-exports beside the primitives, so a primitive of
+the same name would clash with them.
 
 A toggle is composed from the query and the setters: hide when the named pad is
 `shown-pad`, else summon it (§ Commands). A toggling primitive would make the
@@ -641,8 +643,7 @@ context. Phase 1 checks live that the intended launchers set it in time.
 
 ### A pad's claim
 
-The shipped `toggle-show-pad` (§ Commands) registers the pad's claim when it
-launches. The claim is keyed by the pad. Its context is the pad, its box is
+`show-pad` (§ Commands) registers the pad's claim when it launches. The claim is keyed by the pad. Its context is the pad, its box is
 the pad definition's, and its callback is `pad-arrival`:
 
 ```lisp
@@ -653,8 +654,9 @@ keyboard is still on the window and cell the summon left it on, focus WINDOW
 for that seat; otherwise request nothing.")
 ```
 
-`pad-arrival` is exported, because the shipped config passes it as the
-claim's callback. The claim records the launch, and the focus belongs to the
+`pad-arrival` is exported from `orrery.wm`, for the pad commands in
+`orrery.commands`, but not from the `orrery` facade: only those commands pass
+it as a claim's callback. The claim records the launch, and the focus belongs to the
 latest summon. This
 covers the late-arrival cases:
 
@@ -804,22 +806,24 @@ its own, and switching buffers would not fix it.
 <!-- doctrine:section sec-07 -->
 ## Commands
 
-The pad commands ship unbound in `config/commands.lisp`, beside `pin` and
-`unpin` (DEC-286). They reach only exported primitives. The user's config
-holds only pad definitions and key bindings. Each command runs through
-`call-in-wm`, as `pin` does, so it is safe from a key and from SLY alike.
+The pad commands ship unbound in `src/commands/pads.lisp`, in
+`orrery.commands` (DEC-289). They are `defcommand`s, so they join the command
+table and the control socket, and run on the WM thread like every other
+command. A pad's name is a typed `string` parameter. The user's config holds
+only pad definitions and key bindings.
 
 ### A pad definition
 
-The shipped config gives the user one macro and a table it fills. A definition
-is everything `src` does not know about a pad (DEC-279, DEC-287):
+`src` gives the user's config one macro and a table it fills: `*pads*`, the
+pad definitions, empty by default. Both are exported, as `*resize-step*` is. A definition
+is everything the pad primitives do not know about a pad (DEC-279, DEC-287):
 
 ```lisp
 (defstruct pad-definition
   name            ; the pad's name: a context name
   match           ; (window) -> true for the pad's window; by default its app-id equals APP-ID
-  box             ; where its window floats, fractions of the padded area
-                  ; default (1/5 1/5 3/5 3/5)
+  box             ; where its window floats, fractions of the padded area;
+                  ; by default *DEFAULT-PAD-BOX*, (1/5 1/5 3/5 3/5)
   spawn)          ; () -> anything: launch the application; by default (SPAWN COMMAND)
 
 (defmacro define-pad (name &key app-id match box command spawn) ...)
@@ -832,12 +836,20 @@ In the user's `init.lisp`, in the style of XMonad's named scratchpads:
 (define-pad "music" :command "spotify" :app-id "spotify" :box '(1/8 1/8 3/4 3/4))
 ```
 
-The user binds `toggle-show-pad` with an argument like any other command.
+A key runs a function of no arguments, so the user binds a pad command
+through a closure, as for any command that takes an argument:
+
+```lisp
+(bind "Super+t" (lambda () (toggle-show-pad "term")))
+```
 
 A command naming a pad with no definition still works on the pad itself:
 `send-to-pad` and `show-pad` find or make the pad by name (`ensure-pad`). Only
-launching needs a definition. Tests define their own pads, with a spawn
-function that records its calls, and read no user config (STD-001).
+launching needs a definition. Tests bind `*pads*` to their own definitions,
+each with its own box and a spawn function that records its calls; no test
+reads the default box or the user's config (STD-001). `*pads*` and
+`*default-pad-box*` are shipped defaults, so each gets a row in
+`scripts/perturb-defaults.lisp`.
 
 ### The four commands
 
@@ -888,14 +900,18 @@ rules, and no macro is exported for the config to wrap.
 `show-pad` launches, but the lower-level setters do not: a config that wants
 to show a pad without launching calls `summon-pad` or `(setf pad-shown-p)`.
 
-### What the commands still reach
+### What the commands use
 
-DEC-223 makes each `orrery::` reach a missing extension point. The pad
-commands reach what `pin` already reaches: `move-to-context`,
-`toggle-floating-in-context`, `cell-context`, `current-seat` and, through `::`,
-`focused-window` and `float-focused-p`. They add no new reach: the pad
-primitives, `pad-arrival` and the claim surface are exported. The section comment above `pin`
-that lists the reaches is extended to cover the pad commands.
+The pad commands live beside the other commands, so they use what `pin` reaches
+from the user's config without reaching: `move-to-context`,
+`toggle-floating-in-context`, `cell-context`, `current-seat`,
+`focused-window` and `float-focused-p`. `pin` and `unpin` stay in the user's
+config; their placement is SL-029's, outside this slice.
+
+The `orrery` facade exports `define-pad`, `*pads*`, `*default-pad-box*` and
+the four commands, through `orrery.commands`' exports, which it re-exports
+whole; and the pad primitives and the claim surface, which `t/layers.lisp`'s
+curated facade list names. `pad-arrival` stays inside `orrery.wm`'s exports.
 
 <!-- doctrine:section sec-08 -->
 ## Save and restore
@@ -1000,11 +1016,12 @@ windows, not a new empty one.
 | `src/model/chrome.lisp` | `pad-dim-key` and the `:pad-dim` kind; the dim item; `stack-operations` raises it first |
 | `src/model/style.lisp` | the `:pad-dim` colour, default `#x00000033` |
 | `src/commands/commands.lisp` | `keyboard-on-overlay-p`, `with-overlay-focus` and their callers; `toggle-floating`'s refusal of a window another overlay holds; `focus-window`'s refusal |
-| `config/commands.lisp` | `pad-definition`, `define-pad`; `send-to-pad`, `show-pad`, `hide-pad`, `toggle-show-pad`; the reaches comment |
+| `src/commands/pads.lisp` (new) | `pad-definition`, `*pads*`, `*default-pad-box*`, `define-pad`; `send-to-pad`, `show-pad`, `hide-pad`, `toggle-show-pad` |
+| `t/layers.lisp` | the curated facade list gains the pad primitives and the claim surface (the commands' exports join it without a curated entry) |
 | `src/session/session.lisp` | bind `wp_viewporter` and `wp_single_pixel_buffer_manager_v1` (optional); release them |
-| `src/packages.lisp` | export the pad primitives, `pad-arrival` and the claim surface; export `box-problem` from the model; use the two protocol packages |
-| `orrery.asd` | the two protocol systems; `src/wm/claims.lisp` |
-| `scripts/perturb-defaults.lisp` | `:pad-dim` in the perturbed style (STD-001) |
+| `src/packages.lisp` | export the pad primitives (`ensure-pad`, `summon-pad`, `pad-shown-p`, `shown-pad`), `pad-arrival` and the claim surface from `orrery.wm`, and the primitives and claim surface (not `pad-arrival`) from `orrery`; export `pad-definition`, `*pads*`, `*default-pad-box*`, `define-pad` and the commands from `orrery.commands`; export `box-problem` from the model; use the two protocol packages |
+| `orrery.asd` | the two protocol systems; `src/wm/claims.lisp`; `src/commands/pads.lisp`; `t/pads.lisp` in `orrery/tests` and `t/pads-headless.lisp` in `orrery/integration` |
+| `scripts/perturb-defaults.lisp` | `:pad-dim` in the perturbed style; rows for `*pads*` and `*default-pad-box*` (STD-001) |
 | `t/fixtures/wm.lisp` | a pad fixture beside `make-pinned-wm` (STD-003) |
 | `t/tiers.lisp` | the stack with and without a shown pad, in place of the exact-two assertions |
 | `t/pads.lisp` (new) | pads, the shown pad, summon focus, departures, claims, the pad commands |
@@ -1081,7 +1098,7 @@ Claims and REQ-017:
 - hide, then show without focus, then the launched window arrives: no focus
   request
 - a retried adoption does not place the window twice
-- `toggle-show-pad B` while A is shown shows B (DEC-286)
+- `toggle-show-pad B` while A is shown shows B (DEC-289)
 
 The dim:
 
@@ -1111,7 +1128,7 @@ Save and restore:
   so their windows are claimed
 - the dim stacks and passes presses through, and river scales the single-pixel
   buffer (§ The dim)
-- REQ-017's three criteria against the shipped commands with a real terminal
+- REQ-017's three criteria against the pad commands with a real terminal
 
 ### Done
 
@@ -1120,8 +1137,9 @@ and the default-perturbation run green (POL-002).
 
 ### Reconcile owes
 
-- SL-030 objective 2: the commands are in the shipped config, not the user's
-  `init.lisp` (DEC-286).
+- SL-030 objective 2: the commands are in `src`, unbound, not the user's
+  `init.lisp`; the user's config holds pad definitions and bindings (DEC-289,
+  superseding DEC-286).
 - SL-030 objective 3 and RFC-003 §6: "drawn once, in the topmost tier that
   holds it; its cell plan keeps it" (§ The display).
 - RFC-003 §2.2: sending does not fill the slot (DEC-282). RFC-003 §2.5: summon

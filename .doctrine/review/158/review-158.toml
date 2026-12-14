@@ -1,0 +1,210 @@
+id    = 158
+slug  = "sl-030-plan-review-sequencing"
+title = "SL-030 plan review: sequencing"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "sequencing"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+
+[[finding]]
+id = "F-1"
+status = "open"
+severity = "blocker"
+title = """PHASE-05's unit tests cannot reach the "shipped commands""""
+detail = """
+Where: PHASE-05 VT-2 (`t/pads.lisp`), EX-4; plan.md § Notes.
+Observation: `config` in this repo is an **untracked symlink** to `/home/david/.config/orrery` (`git ls-files config` → empty; target missing in this checkout), and nothing in `src` loads `commands.lisp` — the only config load is `src/session/main.lisp:38` (`xdg-config-home "orrery/init.lisp"`). So "the shipped commands in `config/commands.lisp`" are the user's live, uncommitted config; a test that loads them reads user config (STD-001) and cannot be gated or committed. (verified in source)
+Proposed repair: move `pad-definition`, `define-pad` and the four commands into `src` (a new `src/commands/pads.lisp` in `orrery/tests`), leaving only bindings/definitions in config; or restate VT-2 as testing a fixture copy and drop the "shipped commands" claim.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "open"
+severity = "blocker"
+title = "new test files are never registered in `orrery.asd`"
+detail = """
+Where: PHASE-01 VT-1..3, PHASE-02/03/04 VT-*, PHASE-05 VT-2/VT-3.
+Observation: `orrery.asd` lists every test component explicitly (`:serial t`, `t/` module, lines 100-186 for `orrery/tests`, 188-208 for `orrery/integration`). No phase exit criterion adds `t/pads.lisp` (unit) or `t/pads-headless.lisp` (integration); PHASE-07/EX-1 only adds protocol systems. Gate stays green because the tests never load, and every VT in PHASE-01/02/04/05/06 is unreachable. (verified in source)
+Proposed repair: add `(:file "pads")` to `orrery/tests` in a PHASE-01 criterion and `(:file "pads-headless" :depends-on ("headless"))` to `orrery/integration` in a PHASE-05 criterion.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "open"
+severity = "major"
+title = "facade-export test goes red the moment pad primitives are exported"
+detail = """
+Where: PHASE-01/EX-3..EX-4, PHASE-04/EX-1 (exports); `t/layers.lisp:194-241`.
+Observation: `facade-exports-public-api` asserts `ORRERY`'s external symbols equal `*facade-exports*` plus `ORRERY.COMMANDS` externals, in **both** directions. The plan adds `ensure-pad`, `summon-pad`, `pad-shown-p`, `shown-pad`, `display-cells`, `add-window-claim`, `pad-arrival`, … from `src/packages.lisp`, and no phase mentions `t/layers.lisp`. Which package (`ORRERY` vs `ORRERY.WM`) is never stated either, yet the config commands must reach them. (verified in source; the exact package list is inference)
+Proposed repair: name the exported package in PHASE-01/EX-1 and add `*facade-exports*` updates as an exit criterion of the phase that first exports.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "open"
+severity = "major"
+title = "PHASE-01's drag test names the wrong file"
+detail = """
+Where: PHASE-01 VT-4 (`test_file = "t/drag.lisp"`).
+Observation: `drag-finish` is `src/wm/drag.lisp:190`; `t/drag.lisp` is the L1 `drag-value` suite with zero references to it, while `t/drag-session.lisp` calls it seven times and already coerces `wm-rendered-cells` (`t/drag-session.lisp:1057`). VT-4 would be filed where the fixture does not exist. (verified in source)
+Proposed repair: point VT-4 at `t/drag-session.lisp`.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "open"
+severity = "major"
+title = "mid-slice restarts silently convert pads into workspaces"
+detail = """
+Where: PHASE-05/EX-7, VH-1; PHASE-06/VH-1; PHASE-08 last.
+Observation: `partitioned-contexts` (`src/model/restart-state.lisp:507-548`) keeps only `:sequence` and one `:pinned`; any other role — including a saved `:pad` — is "unknown here" and demoted into the sequence with a note. From PHASE-05 the user's config already defines pads, so the first live restart (which PHASE-05/06 VHs require) turns the pad and its windows into a workspace, and `ensure-pad` then makes a fresh empty pad. The plan neither budgets nor forbids this. (verified in source)
+Proposed repair: move PHASE-08's partition/install ahead of PHASE-05 (its EN-1/EN-2 are satisfied by PHASE-01/02/04), or state the hazard and forbid restart-based live checks until PHASE-08.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "open"
+severity = "major"
+title = "PHASE-05's integration test cannot use the shipped commands either"
+detail = """
+Where: PHASE-05 EX-7, VT-3 (`t/pads-headless.lisp`).
+Observation: the session loads only `$XDG_CONFIG_HOME/orrery/init.lisp` (`src/session/main.lisp:38`; fixture homes under `t/fixtures/config-homes/*/orrery/init.lisp`). To exercise `toggle-show-pad` the fixture init must `load` `config/commands.lisp`, i.e. the user's config — STD-001 — and that path does not exist here. (verified in source)
+Proposed repair: same repair as finding 1 (commands in `src`), with the fixture init merely binding keys.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "open"
+severity = "minor"
+title = "PHASE-02 contradicts itself on where the summon's focus sits"
+detail = """
+Where: PHASE-02/EX-2 vs EX-4.
+Observation: EX-2 says summon "runs the departures, then makes one `user-focus` request"; EX-4 says "Summon, hide, show, replace and send run under it [`with-pad-departures`]", i.e. focus inside BODY. The pointer rule's outcome differs depending on which is true (the pad cell's ownership and the summoner's history are read after focus). (inference)
+Proposed repair: state one order (departures, then focus, outside the macro) in both criteria.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "open"
+severity = "minor"
+title = "no phase owns `src/wm/claims.lisp`'s place in the build"
+detail = """
+Where: PHASE-04/EX-1; `orrery.asd` wm module (`paint, cell, wm, chrome, seat, context, …`).
+Observation: `adopt-new-windows` (`src/wm/wm.lisp:449`) is the first caller, so `claims.lisp` must load before `wm.lisp` in a `:serial t` module; neither design's impact table nor any exit criterion says so, and `src/packages.lisp`'s export list for the claim surface is only implied. (verified in source)
+Proposed repair: add "`claims.lisp` before `wm.lisp`; package exports" to PHASE-04/EX-1.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "open"
+severity = "minor"
+title = "PHASE-05/EN-2 gates the wrong code"
+detail = """
+Where: PHASE-05/EN-2 ("the overlay-wide helpers … which `send-to-pad`'s float-first path relies on").
+Observation: the design's send path is `toggle-floating-in-context` + `move-to-context` (design § Commands, § What the commands still reach); `with-overlay-focus` is what `pin`-style commands use, not the float-first send. (inference)
+Proposed repair: replace EN-2 with PHASE-03/EX-1's helper rename as a hygiene dependency or delete it.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "open"
+severity = "minor"
+title = "PHASE-01/EX-4's writer rule is already false in PHASE-08"
+detail = """
+Where: PHASE-01/EX-4 ("Only `context.lisp` writes the fields"); PHASE-08/EX-3.
+Observation: design § The shown pad says "Only `context.lisp` **and restore** write them", and PHASE-08/EX-3 has `install-restore` (`src/wm/restore.lisp`) clear `wm-current-pad`, `wm-pad-shown-p`, `wm-pad-summoner`. (verified in design text)
+Proposed repair: write EX-4 as "`context.lisp` and restore; nothing else".
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-11"
+status = "open"
+severity = "minor"
+title = "ASM-006's live check names no observable"
+detail = """
+Where: PHASE-01/EX-9, VH-1.
+Observation: nothing logs app-id at adoption (`window-app-id` is set in `src/river/river.lisp:91`); the only reader is the query listing's `app-id` field (`src/commands/queries.lisp:54`). "Shows its app-id at adoption" is checkable only via a control-socket query or SLY after adoption — which is a different instant than adoption. (verified in source)
+Proposed repair: name the observation (query the listing's `app-id` immediately after the window is drawn) and record it on ASM-006.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding]]
+id = "F-12"
+status = "open"
+severity = "minor"
+title = "PHASE-02 is the largest single sitting and splits cleanly"
+detail = """
+Where: PHASE-02/EX-1..EX-7.
+Observation: it bundles `floating-order` extraction + behaviour-preserving refactor, the summon-focus rule, a new WM field, the two-rule departures engine plus a shared helper with `forget-occurrences`, `move-to-context` integration, and seven departure tests with a negative control. PHASE-03 by contrast is a rename plus three small refusals and could merge into PHASE-02 or PHASE-05. (inference)
+Proposed repair: split PHASE-02 into (a) `floating-order` + summon focus + `wm-pad-summoner`, (b) `with-pad-departures` + `move-to-context`; merge PHASE-03 into PHASE-05.
+
+(raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
