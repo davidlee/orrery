@@ -141,3 +141,50 @@ fresh-as-of: 2026-12-14 · planned, ready (design relocked rev 82; RV-156, RV-15
   consequence) — candidate backlog item, not yet raised.
 - Reconcile owes: RFC-003 §2.2 (send fills the slot) and §7 (toggle-floating,
   QUE-016 ownership) corrections; REQ-038 / PRD-001 wording per RFC-003 §6.
+
+## Implementation run
+
+Seat: `/super-orchestrator` (Opus), 2026-12-14, unattended. Working plan:
+`orchestration.md` (not binding; design and `plan.toml` outrank it). Charters
+A–G as there; Codex `gpt-6.2-sol` checkpoints after C and E.
+
+- **Main copy** (user ruling): `/home/david/dev/orrery`, no workspace. Other
+  sessions may write here. `jj st` before every commit; commit path-scoped
+  (`jj commit -m … <paths>`), source then `.doctrine`. Never `git
+  stash`/`checkout`, never bare `jj commit`, no rebase. `config/` is a symlink
+  to the user's `~/.config/orrery`: no worker touches it.
+- **Dirty at preflight**: only `.doctrine/slice/030/slice-030.toml` (the
+  user's `ready` flip), committed with the `started` flip.
+- **Host gate** (authoritative), repo root, always `nix develop -c …`:
+  `just gate` — baseline 14727/14727, lint 0 warnings, 20 s (the "1 fatal
+  ERROR condition" in the output is an intentional compile-failure test).
+  `just integration` — baseline 1112/1112, exit 0, 87 s ("over its 75 s
+  budget" is advisory). `just perturb` — host only. Never run a host gate and
+  a pi compile at once (shared `~/.cache/common-lisp`).
+- **pi forms** (probed 2026-12-14, cwd = repo root): `read` is read-only, has
+  `just sbcl river foot jj doctrine git`; no `nix`, no `grim`; cannot see
+  `~/.config/orrery`. `implement` writes the tree; `just test` and `just lint`
+  run there. **`just integration` (and so `perturb`) cannot run in pi**: the
+  form has no `XDG_RUNTIME_DIR`, headless river never comes up, every
+  integration test hangs to timeout. Known sandbox-only gap, not a form
+  change for tonight: workers run unit tests; the sub-orchestrator runs
+  integration and perturb on the host. A pi green is a hint; the host gate is
+  evidence.
+- **Live checks** (ASM-006, PHASE-07 EX-5 capture) are the sub-orchestrator's,
+  on the host (`grim` is on the host). foot only. No restart in any live check
+  before PHASE-08.
+- **Doctrine**: verbs run plainly from the repo root. `doctrine slice phase 30
+  PHASE-NN --status …`; `record-delta 30 PHASE-NN --commit <sha>` after each
+  `completed` flip; `slice verify-vt 30`.
+- **Environment**: auto permission mode; background tasks enabled (spawns
+  wake their parent); spawn depth unset (sub-orchestrators may spawn
+  capsule-workers).
+- **User rulings (2026-12-14)**: see `orchestration.md` § Rulings. User VHs
+  (PHASE-05/06/07/08 VH-1) stay open for the morning report. Landing (`just
+  promote`, `main`/`stable`) is the user's. Halt before `/audit`.
+
+## Autonomy log
+
+One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
+
+- preflight · integration/perturb host-only; pi runs unit tests and lint · pi form lacks `XDG_RUNTIME_DIR` · decided
