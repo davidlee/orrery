@@ -1073,6 +1073,31 @@
             (is (eq (presented-cell wm) where)
                 "the keyboard is not in the base")))))))
 
+(test move-window-of-a-shown-pad-window-into-a-base-that-holds-it-leaves-the-keyboard-with-it-in-the-base
+  ;; SL-030 user ruling (2026-12-15): the keyboard follows the window out of
+  ;; the overlay into the base.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a p) :focus (list a)
+                              :pinned '()
+                              :pads (floats-in-box p)
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (seat (wm-seat wm)))
+        (summon-pad pad seat wm)
+        (take-focus seat p wm)
+        (is (floating-in-p pad p) "fixture: the window does not float in the pad")
+        (is (eq (context-cell pad) (nth-value 1 (keyboard-focus seat wm)))
+            "fixture: the keyboard is not in the pad")
+        (run-command wm #'move-window p (current-context wm) pad)
+        (is (not (floating-in-p pad p))
+            "the window still floats in the pad")
+        (multiple-value-bind (window where) (keyboard-focus seat wm)
+          (is (eq p window)
+              "the keyboard did not follow the window out of the pad")
+          (is (eq (presented-cell wm) where)
+              "the keyboard is not in the base"))))))
+
 (test focus-window-refuses-a-window-only-a-hidden-pad-holds
   ;; EX-5: summoning the pad is the user's act; FOCUS-WINDOW refuses and the pad
   ;; stays hidden.

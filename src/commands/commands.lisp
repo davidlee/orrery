@@ -52,17 +52,23 @@ cell's or a pad's (OVERLAY-CELL-P)."
 
 (defmacro with-overlay-focus (&body body)
   "Run BODY and answer what it answers. When the keyboard was in an overlay
-before, and BODY took it away, give it back to that window when it still
-resolves to the same overlay cell: not to one BODY moved it to, which would take
-the keyboard into another tier. Never in the base: re-taking focus there would
+before, and BODY took it away, give it back to that window when its showing cell
+is still the same cell or is not an overlay cell: the keyboard follows the window
+out of an overlay into the base. Not to a different overlay, which would take the
+keyboard into another tier, and not when no shown cell holds the window. It never
+acts when the keyboard was in the base before: re-taking focus there would
 replace the stored history and void a selected run (DEC-083)."
   (let ((window (gensym "WINDOW"))
-        (cell (gensym "CELL")))
+        (cell (gensym "CELL"))
+        (showing (gensym "SHOWING")))
     `(let* ((,window (and (keyboard-on-overlay-p) (focused-window)))
             (,cell (and ,window (focused-cell))))
        (multiple-value-prog1 (progn ,@body)
          (when (and ,window (not (eq ,window (focused-window)))
-                    (eq ,cell (showing-cell ,window)))
+                    (let ((,showing (showing-cell ,window)))
+                      (and ,showing
+                           (or (eq ,cell ,showing)
+                               (not (overlay-cell-p *wm* ,showing))))))
            (take-focus (current-seat) ,window))))))
 
 (defun other-overlay-holding (window)
@@ -873,7 +879,8 @@ closed."
                                      (context context (current-context)))
   "Put WINDOW in the context CONTEXT as well: by default the focused window and
 the current context. Without a focused window it does nothing, silently. An
-overlay keeps the keyboard when it still shows the window."
+overlay keeps the keyboard when it still shows the window, and the keyboard
+follows the window out into the base when the overlay no longer does."
   (when window
     (with-contexts ((target context))
       (with-overlay-focus
@@ -888,7 +895,8 @@ overlay keeps the keyboard when it still shows the window."
   "Remove WINDOW from the context CONTEXT: by default every window selected, from
 the context that shows it, or the one the keyboard is in for a selection, else
 from the current context. An overlay keeps the keyboard when it still shows the
-window."
+window, and the keyboard follows the window out into the base when the overlay no
+longer does."
   (when-let ((windows (if window (list window) (selected-run-windows))))
     (with-contexts ((target context))
       (with-overlay-focus
@@ -902,8 +910,9 @@ window."
   "Move WINDOW from the context SOURCE to the context DESTINATION: by default
 the focused window, out of the context that shows it, into the current one; a
 window no shown cell holds falls back to the current context, which then refuses
-it. Answers what MOVE-TO-CONTEXT did, and an overlay keeps the keyboard when it
-still shows the window."
+it. Answers what MOVE-TO-CONTEXT did. An overlay keeps the keyboard when it still
+shows the window, and the keyboard follows the window out into the base when the
+overlay no longer does."
   (when window
     (with-contexts ((to destination) (from source))
       (with-overlay-focus
