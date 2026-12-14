@@ -47,7 +47,7 @@ first. Each Sonnet/Opus spawn states its reason in the hand-back.
 | F | PHASE-06, PHASE-07 | medium | the dim on `wl_shm`, then its single-pixel buffer (or DEC-288's fallback) |
 | G | PHASE-08 | medium | restore; closes with `just perturb` (POL-002) |
 
-Serial throughout: one writer in the workspace. PHASE-06/07 depend only on
+Serial throughout: one writer for the slice. PHASE-06/07 depend only on
 PHASE-01 and could run beside B–E, but they touch `src/wm/wm.lisp` and
 `src/packages.lisp` like every other phase; parallel buys little. If a
 sub-orchestrator nears its context budget after its first phase, it hands back
@@ -61,7 +61,7 @@ and the seat charters the rest.
   `nix develop -c just perturb` (every shipped default; PHASE-05 and PHASE-08,
   and PHASE-06's `perturb style`). Sub-orchestrators inherit this session's
   PATH: always the `nix develop -c` form.
-- **pi form**: probe `implement` and `read` in the workspace at preflight
+- **pi form**: probe `implement` and `read` at the repo root at preflight
   (SL-029's probe found `just`, `sbcl`, `river`, `foot`, `jj`, `doctrine`; no
   `nix`; a toolchain path that can lag the flake). A pi green is a hint; the
   host gate is evidence. Never run a host gate and a pi compile at once in the
@@ -84,33 +84,27 @@ and the seat charters the rest.
   capable", which now supersedes the "strongest" tier `gpt-6.2-astra` (listed
   as previous generation). Not used by this plan; the tiers are the user's to
   update.
-- **VCS**: jj. Commit path-scoped (`jj commit -m … <paths>`), never bare.
+- **VCS**: jj (main copy; see below). Commit path-scoped (`jj commit -m … <paths>`), never bare.
   Source per phase, then `.doctrine` separately with a useful message. Never
   `git stash`/`git checkout`.
 
-### The workspace (recommended; SL-029 precedent)
+### The main copy (user ruling, 2026-12-14: no workspace)
 
-Read `mem.pattern.jj.slice-in-own-workspace` and `mem.pattern.jj.gate-in-workspace`
-(`doctrine memory show <key>`) and SL-029's notes § Implementation run, which
-records where each doctrine verb writes from a workspace.
+The run works in the main working copy, `/home/david/dev/orrery`. Other
+sessions may write here too (memory: concurrent sessions share the working
+copy).
 
-- `jj workspace add .worktrees/sl-030 -r <@- at preflight>`; copy `.envrc`,
-  `direnv allow`, check `direnv exec .worktrees/sl-030 env | grep CL_SOURCE`
-  names the workspace.
-- Gates from the workspace root; pi `cwd` = `/home/david/dev/orrery/.worktrees/sl-030`
-  on every call; re-probe pi there.
-- Phase sheets: `doctrine slice phases 30 -p .` in the workspace; phase flips
-  with `-p .` there; `record-delta 30 PHASE-NN --commit <sha> --force` after
-  each `completed` flip (it resolves to the main copy's registry);
-  `slice verify-vt 30 -p .`.
-- Mint review/backlog ids after comparing with the main copy's highest id, or
-  mint them in the main copy.
-- Following main: between charters only, `jj rebase -b @ -d 'default@-'` after
-  checking what `default@-` is; re-gate after every rebase. Mind memory
-  "rebase carries bookmarks". Expect list-union conflicts (exports, asd
-  components, `t/fixtures/wm.lisp`, `t/layers.lisp`'s facade list).
-- Landing is the user's: hand back the line's tip; never move `main`/`stable`
-  or run `just promote` (memory: user promotes).
+- Gates from the repo root; pi `cwd` = `/home/david/dev/orrery`.
+- Doctrine verbs run plainly (no `-p .`): `doctrine slice phase 30 PHASE-NN
+  --status …`, `record-delta 30 PHASE-NN --commit <sha>` after each
+  `completed` flip, `slice verify-vt 30`.
+- Before every commit, `jj st`; commit only the paths the phase changed. Other
+  sessions' files are left alone and mentioned in the hand-back. Squash fixes
+  into your own change id, never `--into @-` (another session may have
+  committed since).
+- Another session editing a file the current phase owns is an Interrupt.
+- No rebasing: the main copy is already the line. Landing (`just promote`,
+  moving `main`/`stable`) stays the user's.
 
 ## Model use
 
@@ -137,7 +131,7 @@ Brief each with two halves: **correctness** (does the code state the design's
 rule; is any test green for the wrong reason) and **structure** (repetition,
 cohesion, coupling; *forward*: which helper the next phases should reuse).
 Tell Codex to read `quotient help leash`, run its pi threads with `cwd` = the
-workspace, verify what they claim, and record on the RV ledger as it goes
+repo root, verify what they claim, and record on the RV ledger as it goes
 (memory: Codex may exit mid-turn; resume it, and ask before resuming a thread
 the user may have open). Disposition as in SL-029: correctness repairs before
 the next phase; in-slice refactors that keep design-named symbols as the next
@@ -189,7 +183,7 @@ Design § Pads and the shown pad, § The display (sec-02, sec-03).
 | new tests never load | EX-11: `t/pads.lisp` in `orrery/tests`; VA-4 checks the run lists them |
 | facade test red | EX-11: `t/layers.lisp` curated list gains the four primitives |
 | drag test in the wrong file | VT-4 is `t/drag-session.lisp` |
-| ASM-006 checked by eye | EX-9: a temporary SLY trace on `adopt-new-windows` printing `window-app-id`, in a headless or nested river with `foot --app-id pad-term`; not committed. The sub-orchestrator does it (pi has river and foot in its form, but the trace and the judgement are the sub-orchestrator's). Other launchers: those the user named at preflight; a launcher that fails → Interrupt (it gates PHASE-04, EN-2) |
+| ASM-006 checked by eye | EX-9: a temporary SLY trace on `adopt-new-windows` printing `window-app-id`, in a headless or nested river with `foot --app-id pad-term`; not committed. The sub-orchestrator does it (pi has river and foot in its form, but the trace and the judgement are the sub-orchestrator's). foot only (user ruling); if foot fails → Interrupt (it gates PHASE-04, EN-2) |
 
 ### B · PHASE-02 — the pad departures
 
@@ -303,13 +297,19 @@ the user's (a live restart).
 All 9 phases `completed` (bar user VHs, and PHASE-07 if parked), the three
 suites and perturb green on the final tree, every rewritten existing test
 listed by phase, the negative controls run, both checkpoint RVs, the autonomy
-log, the user VHs outstanding with what each needs, and the workspace line's
-tip sha for the user to land.
+log, the user VHs outstanding with what each needs, and the tip sha for the user to land.
 
 ## Rulings
 
-- (pending) workspace, launchers for ASM-006, checkpoint count: see the
-  questions at the end of the sketch's hand-off.
+User, 2026-12-14:
+- Main copy, no workspace.
+- ASM-006 live check: foot only (`foot --app-id pad-term`). Other launchers
+  are the user's to check when they define those pads.
+- Two Codex Sol checkpoints (after charters C and E).
+- Escalation: push a notification, park the blocked phase, continue with
+  independent phases; halt before audit.
+- pi is not multimodal: no visual verification from pi beyond PNG → numbers
+  or ASCII art.
 
 ## Run log
 
@@ -317,4 +317,4 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 
 - Baseline at the sketch (2026-12-14, main copy, `@-` = SL-030 notes harvest):
   `nix develop -c just gate` green, 14727/14727, lint 0 warnings, 21 s.
-  Integration not run at sketch time; the seat baselines it in the workspace.
+  Integration not run at sketch time; the seat baselines it at preflight.
