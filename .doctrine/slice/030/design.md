@@ -338,7 +338,8 @@ said "pin" where they mean "overlay".
 
 ### What a summon focuses
 
-`summon-pad` writes the two WM fields, runs the departure rules below, then
+`summon-pad` writes the shown-pad fields (§ Pads and the shown pad, and
+`wm-pad-summoner`, § Spawning into a pad), runs the departure rules below, then
 makes one focus request, for the seat that asked and no other (DEC-283):
 
 1. The window that seat focused most recently among the pad's live floats, read
@@ -450,7 +451,11 @@ test for the pinned cell (`src/commands/commands.lisp`). They widen:
 | today | becomes | used by |
 |---|---|---|
 | `keyboard-on-pin-p`: the focused cell is the pinned cell | `keyboard-on-overlay-p`: the focused cell is an overlay cell (`overlay-cell-p`) | `toggle-floating` |
-| `with-pin-focus`: give the keyboard back to a pin that BODY took it from | `with-overlay-focus`: the same for a window of any overlay that is still shown | `attach-window`, `detach-window`, `move-window`, the attach families |
+| `with-pin-focus`: give the keyboard back to a pin that BODY took it from, when any shown cell still shows it | `with-overlay-focus`: give it back only when the window still resolves (`showing-cell`) to the **same** overlay cell it was focused in | `attach-window`, `detach-window`, `move-window`, the attach families |
+
+The same-overlay test matters once there are two overlays. Today's helper
+asks only whether some shown cell still shows the window, so after a move it
+could follow the window into a different tier and take the keyboard there.
 
 So `toggle-floating` on a pad window moves it into the current context, tiles
 it there and focuses it, as on a pin (DEC-278). A pad shows no tree, so a tile
@@ -461,6 +466,9 @@ as they keep a pin's.
 hidden pad holds is refused, as one only the pinned context holds is. The
 refusal now reads "only in a context outside the sequence". `focus-window`
 does not summon the pad: summoning is the user's act, through a pad command.
+A window that is also held by a shown cell, or by a sequence context, takes
+the ordinary path: focused where it is shown, or in the context that becomes
+current.
 
 `toggle-pinned-focus` stays pin to base. From a pad window it goes to the pin.
 It is a pin command, and the pad has its own toggle.
@@ -522,7 +530,9 @@ default.
 window that no cell holds yet:
 
 1. Drop every unmatched claim whose deadline has passed
-   (`expired-claims wm now`, with `now` passed in, so tests need no clock).
+   (`expired-claims wm now`, with `now` passed in, so tests need no clock),
+   and every claim bound to a window that closed before its adoption
+   completed, so the key can launch again.
 2. Find the window's claim: one already bound to this window, or else the
    **oldest** unmatched claim whose predicate accepts it. Bind it to the window
    first, so a retried adoption finds the same claim and no other window can
@@ -552,9 +562,17 @@ flowchart TD
 ```
 
 Two claims can match one window, for example two pads that launch the same
-application. The oldest claim wins. That is the claim whose launch happened
-first, so the first window to open is the one that launch was waiting for. The
-other claim keeps waiting.
+application. The oldest claim wins. That is an arbitration rule, not a promise
+about which launch produced the window: two indistinguishable clients can
+open in the reverse of their launch order. Pads that must reliably receive
+distinct windows need distinct predicates, such as distinct app-ids. The other
+claim keeps waiting.
+
+A claim counts as **pending** from registration until its window's adoption
+completes, so a claim bound to a window whose adoption must retry still stops
+a second launch (`window-claim-pending-p`). It stops being pending when its
+callback runs, when it expires unmatched, when its window closes before
+adoption, or when it is removed.
 
 Matching happens at adoption only, against the app-id river has sent by then.
 River sends a new window's initial app-id before `manage_start`
@@ -571,8 +589,8 @@ the pad definition's, and its callback is `pad-arrival`:
 ```lisp
 (defun pad-arrival (pad window &optional (wm *wm*))
   "Settle WINDOW's arrival in PAD as a pad operation (WITH-PAD-DEPARTURES): when
-PAD is still the shown pad, focus WINDOW for the seat that last summoned it,
-if that seat is live; otherwise request nothing.")
+PAD is still the shown pad and WM-PAD-SUMMONER is a live seat, focus WINDOW
+for that seat; otherwise request nothing.")
 ```
 
 `pad-arrival` is exported, because the shipped config passes it as the
@@ -589,9 +607,19 @@ covers the late-arrival cases:
 | hide or replace while the claim waits | the claim stays pending |
 
 "The seat that last summoned it" is state the two fields of § Pads and the
-shown pad do not hold. `summon-pad` records its seat in a third field,
-`wm-pad-summoner`, written only with the other two, and restore leaves it
-`nil`. Only `pad-arrival` reads it.
+shown pad do not hold, so the WM gains a third, `wm-pad-summoner`, written only
+with the other two:
+
+| event | `wm-pad-summoner` |
+|---|---|
+| `summon-pad` | the summoning seat |
+| hide (`(setf pad-shown-p) nil`) | `nil` |
+| show without focus (`(setf pad-shown-p) t`) | unchanged, so `nil` after a hide |
+| restore | `nil` |
+
+Clearing it on hide means a hide followed by a focus-free show cannot revive
+an earlier summon's focus request. Only `pad-arrival` reads it, and it also
+requires the seat to be live.
 
 ### `send-to-pad` keeps its own path
 
@@ -686,10 +714,13 @@ Two things the tests cannot show, checked in the phase that builds the dim:
    shell surface. The wlroots source is not available locally to confirm this
    by reading.
 
-If (2) fails, or the bindings turn out hairy, the dim ships on the `wl_shm`
-path, which needs no new code because it is today's chrome path. A backlog
-item then records the single-pixel path (DEC-288's fallback, user,
-2026-12-14).
+If (2) fails, or the bindings or buffer path turn out hairy, the dim ships on
+the `wl_shm` path, which needs no new code because it is today's chrome path.
+A backlog item then records the single-pixel path (DEC-288's fallback, user,
+2026-12-14). The fallback answers a scaling or buffer failure only. Both buffer
+paths use the same empty input region (`apply-input-region`), so if (1)'s
+press does not pass through, that is an input-region defect, investigated on
+its own, and switching buffers would not fix it.
 
 <!-- doctrine:section sec-07 -->
 ## Commands
@@ -769,9 +800,14 @@ flowchart TD
 ### Departures on a send
 
 A send is a pad operation under DEC-284. `move-to-context` runs the pad
-departure rules (§ Focus) itself whenever its source or destination is a pad,
-so `send-to-pad`, and `move-window` aimed at a pad, both get them, and no macro
-is exported for the config to wrap.
+departure rules (§ Focus) itself when its source or destination is a pad and
+the move happened, `:moved` or `:detached`. A refusal (`nil`) and a move
+within one context (`:unchanged`) change nothing, so they leave focus and
+previews alone. `send-to-pad`, and `move-window` aimed at a pad, both get the
+rules, and no macro is exported for the config to wrap.
+
+`show-pad` launches, but the lower-level setters do not: a config that wants
+to show a pad without launching calls `summon-pad` or `(setf pad-shown-p)`.
 
 ### What the commands still reach
 
@@ -908,6 +944,10 @@ Focus:
 - `toggle-floating` on a pad window tiles it into the current context and
   focuses it (DEC-278)
 - `attach-window` from a pad window keeps the keyboard on it
+- `move-window` of a pad window into the pin does not leave the keyboard
+  following it into the pin's tier
+- a refused or same-context move into a pad leaves every seat's focus and
+  preview alone
 
 Claims and REQ-017:
 
@@ -924,6 +964,12 @@ Claims and REQ-017:
 - an expired claim lets the next toggle launch again; a window arriving after
   expiry lands in the current context
 - two matching claims: the older one takes the window
+- a claim whose window must retry adoption still counts as pending, so a
+  second toggle does not launch again
+- a claim whose window closes before adoption completes is released, and the
+  next toggle launches again
+- hide, then show without focus, then the launched window arrives: no focus
+  request
 - a retried adoption does not place the window twice
 - `toggle-show-pad B` while A is shown shows B (DEC-286)
 

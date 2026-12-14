@@ -35,12 +35,17 @@ settled the shape in DEC-278 and DEC-279 and DEC-281 to DEC-288.
 
 1. **Pads and the slot**: a pad is a named `:pad` context found or created by
    name (DEC-279); the WM holds the current pad and whether it is shown
-   (`wm-current-pad`, `wm-pad-shown-p`). The exported primitives are setters
-   and a query, with a toggle composed over them (DEC-282).
+   (`wm-current-pad`, `wm-pad-shown-p`), and the seat that last summoned it
+   (`wm-pad-summoner`, cleared on hide), which a launched window's arrival
+   reads. The exported primitives are setters and a query (`ensure-pad`,
+   `summon-pad`, `(setf pad-shown-p)`, `shown-pad`), with a toggle composed
+   over them (DEC-282).
 2. **Commands in the shipped config** (`config/commands.lisp`, unbound, beside
    `pin`/`unpin`): `send-to-pad`, `show-pad`, `hide-pad`, `toggle-show-pad`
    (DEC-286). Sending never writes the slot; `toggle-show-pad B` with A shown
-   shows B. Pad definitions and bindings are the user's config.
+   shows B. `show-pad` launches a defined empty pad, and the toggle is
+   `hide-pad` or `show-pad`. Pad definitions (`define-pad`) and bindings are
+   the user's config.
 3. **A pad tier in the composed plan**, ordered
    `tiles < own floats < pinned < pad`; a hidden pad is left out of the shown
    cells (DEC-281), and a window held by two shown tiers is drawn once, in the
@@ -50,14 +55,18 @@ settled the shape in DEC-278 and DEC-279 and DEC-281 to DEC-288.
    window (DEC-253); a pad operation that takes a seat's tier away returns that
    seat to the base (DEC-284, extending DEC-263); `toggle-floating` on a pad
    window tiles it into the current context, as on a pin (DEC-278); the
-   pin-only focus helpers become overlay-wide.
+   pin-only focus helpers become overlay-wide, restoring focus only within the
+   same overlay; `move-to-context` runs the pad departures on a pad move that
+   happened; `focus-window` refuses a window only a hidden pad holds.
 5. **The dim** (user, 2026-12-14): a styleable `:pad-dim` (default 20% black)
    under the pad's windows and over every lower tier, while the pad draws a
    window; a single-pixel buffer scaled by a viewport, shm as the fallback
    (DEC-288).
 6. **REQ-017's acceptance**: toggling a pad whose window is absent spawns its
    command and shows the window when it appears, through a one-shot window
-   claim that admits the window straight into the pad (DEC-287, ASM-006);
+   claim that admits the window straight into the pad (DEC-287, ASM-006),
+   oldest claim first when two match, pending until adoption completes and
+   released when its window closes first;
    toggling again hides it without closing it; the pad window is shown in
    whichever context is current.
 7. **Restore keeps pads**, as the last phase: `partitioned-contexts` keeps every
