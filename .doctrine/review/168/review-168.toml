@@ -1,0 +1,208 @@
+id    = 168
+slug  = "phase-06-pad-dim-pi-judgement-review"
+title = "PHASE-06 pad dim — pi judgement review"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement review of the PHASE-06 diff against design § The dim and PHASE-06 EX-1..EX-7; fixes verified by the sub-orchestrator (gate 15485/15485, integration 1133/1133)"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+phase = "PHASE-06"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "stacking tests hand-build the dim item"
+detail = "t/chrome.lisp: both stacking tests cons a pad-dim-item onto desired chrome rather than going through pad-dim-chrome; magic rect repeated."
+disposition = "tolerated"
+response = "Stack-operations tests are pure tests of the raise order and build their input deliberately; tier-chrome's own placement of the dim is covered by a-shown-pad-with-a-visible-float-asks-for-one-pad-dim-item-at-the-output."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Stack-operations tests are pure tests of the raise order and build their input deliberately; tier-chrome's own placement of the dim is covered by a-shown-pad-with-a-visible-float-asks-for-one-pad-dim-item-at-the-output."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "facade lacks style-pad-dim"
+detail = "src/packages.lisp:549: the orrery facade style block does not export style-pad-dim; a config can set :pad-dim but not read it."
+disposition = "tolerated"
+response = "The facade does not export the float-* readers either; the design names no facade reader. Users set :pad-dim through make-style/style-with."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The facade does not export the float-* readers either; the design names no facade reader. Users set :pad-dim through make-style/style-with."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "nit"
+title = "make-style docstring promises a zero style"
+detail = "src/model/style.lisp:193: 'the zero style ... no chrome' while :pad-dim now defaults to #x00000033."
+disposition = "fix-now"
+response = "Docstring now says the float values and the pad dim are at their defaults."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring now says the float values and the pad dim are at their defaults."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "nit"
+title = "chrome-of-kind docstring lists only :ring and :bar"
+detail = "t/fixtures/chrome.lisp:6."
+disposition = "fix-now"
+response = "Docstring names :pad-dim."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring names :pad-dim."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "pad-dim-chrome does not guard a zero-area output"
+detail = "src/wm/wm.lisp pad-dim-chrome: laid-out-output only requires positive width; a zero-height output gives a height-0 item buffer-layout refuses each render."
+disposition = "fix-now"
+response = "pad-dim-chrome now requires (has-area-p (output-rect output))."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "pad-dim-chrome now requires (has-area-p (output-rect output))."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "stacking test asserts adjacency to the pin's last op"
+detail = "t/chrome.lisp: (= (1+ pin-top) dim) ties the test to the pin tier ending with (:top d)."
+disposition = "tolerated"
+response = "The adjacency is EX-4's 'raised first in its tier' read against this fixture, where the pin tier ends with its float's :top; the test states that fixture."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The adjacency is EX-4's 'raised first in its tier' read against this fixture, where the pin tier ends with its float's :top; the test states that fixture."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "no test of the dim's empty input region or its destroy when the pad empties while shown"
+detail = "EX-2 input region and the dim's removal when the plan stops placing a visible window are untested by name."
+disposition = "tolerated"
+response = "apply-input-region gives an empty region to every item with no activation (existing applier tests); the dim's removal is chrome-operations' general :destroy of an item no longer desired, and the real-foot test checks the hide removes the dim surface. VH-1 checks pass-through live."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "apply-input-region gives an empty region to every item with no activation (existing applier tests); the dim's removal is chrome-operations' general :destroy of an item no longer desired, and the real-foot test checks the hide removes the dim surface. VH-1 checks pass-through live."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "pad tier matched by cell only"
+detail = "src/wm/wm.lisp tier-chrome: (eq that-cell pad-cell) relies on a pad giving one :floating tier."
+disposition = "tolerated"
+response = "context-layers makes a pad cell give exactly one :floating tier (DEC-257); a second check would restate it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "context-layers makes a pad cell give exactly one :floating tier (DEC-257); a second check would restate it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

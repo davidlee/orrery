@@ -492,6 +492,48 @@ Read these before phase-planning PHASE-06, PHASE-07 and PHASE-08.
   and F-3 (retry takes two presses against the design's "next toggle"). Both
   escalated; no code changed.
 
+### PHASE-06 (charter F, 2026-12-14) — completed bar VH-1, `dcde2e96`
+
+- **Gates (host)**: `just gate` 15485/15485, lint 0 warnings; `just
+  integration` 1133/1133 (the real-foot pad test now also checks the dim's
+  surface is attached in a render bracket after the show, `rendered-request-p`
+  on its `wl_surface`, and gone after the hide); `just perturb` all pass
+  (`:pad-dim "#ff00ff66"` in the perturbed style). `slice verify-vt 30`:
+  PHASE-06 VT-1..3 PASS. VA-2: the perturbed style sets `:pad-dim`; every dim
+  test builds its own style (`#x11223344`); none asserts the default.
+- **Shape**: `style-pad-dim` (make-style default `#x00000033`, like the float
+  defaults; not in `default-style`); `pad-dim-key`, `pad-dim-item`
+  (`src/model/chrome.lisp`); `plan-places-visible-window-p`
+  (`src/model/plan.lisp`); `pad-dim-chrome` (`src/wm/wm.lisp`: output with
+  area, style, a visible placement in the composed plan), put first in the
+  shown pad's tier by `tier-chrome` inside its drawn-tiers branch;
+  `stack-operations` raises `:pad-dim` first.
+- **Negative control** (restored byte-identical, `cmp`): the dim made for the
+  pad tier outside the `drawn-tiers` branch fails only
+  `a-shown-pad-above-a-fullscreen-window-asks-for-no-pad-dim`.
+- **VH-1 stacking pre-check (unattended, numbers)**: over base tiles + base
+  floats + pin + pad, `raise-operations` puts `(:raise-chrome (:pad-dim))`
+  right after the pin's last op `(:top d)`, before the pad float's rings and
+  `(:top p)`, and before every selection and swap outline raise
+  (`a-pad-dim-raises-after-the-pin-and-before-pad-rings-and-outline`). The
+  look and the press passing through stay the user's (VH-1).
+- **Existing tests rewritten**: none. **New**: 8 in `t/chrome.lisp`, 1 in
+  `t/style.lisp`; the real-foot test in `t/pads-headless.lisp` extended (runs
+  under its own style with `:pad-dim`).
+- **Hand fixes**: pi's red test wrote `(with-session nil (test-style ...))`,
+  which reads as an empty argument list and a body, so the rest of the test
+  ran outside the session (orrery not running; lint and `just test` cannot
+  see it, integration only); fixed to `(with-session (nil (test-style ...)))`.
+  The dim's construction moved out of `tier-chrome` into `pad-dim-chrome`.
+- **Review**: RV-168 (pi judgement), 8 findings: F-3/F-4/F-5 fixed, F-1/F-2/
+  F-6/F-7/F-8 tolerated with reasons; concluded.
+- **pi**: red ($0.17), green ($0.07), review ($0.06 incl. continuation) ≈
+  $0.30. No Claude subagent spawned.
+- **VH-1 (user, open)**: no restart. With a pad shown and a window in it (the
+  PHASE-05/VH-1 snippet): the desktop below is dimmed 20% black, the pad
+  window and its ring are above the dim, and a click on a dimmed window reaches
+  it.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -527,3 +569,5 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - checkpoint 2 · RV-167 F-12/F-13 tolerated (a second lift plan and repeat name lookups per user send) · per-command cost, shape kept simple · decided
 - checkpoint 2 · RV-167 F-2 (a signalling user `:match` aborts adoption until expiry) not fixed · predicate containment policy is a behaviour the design does not name · escalated
 - checkpoint 2 · RV-167 F-3 (retry needs two presses; design says "the next toggle") not fixed · one-press retry changes design-stated toggle dispatch · escalated
+- PHASE-06 · `:pad-dim`'s default lives in `make-style` (like the float defaults), not in `default-style` · one place for the default; the perturb row still overrides it · decided
+- PHASE-06 · RV-168 F-2 (facade exports no `style-pad-dim`) tolerated · the facade exports no float-* reader either; the design names none · decided
