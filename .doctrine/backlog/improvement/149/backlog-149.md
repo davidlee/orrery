@@ -85,3 +85,30 @@ Left as is:
 
 Gate: `just gate` green (14727 checks, lint 0 warnings). The unit suite runs
 6.1 s against its 5 s budget (IMP-087); this was the same before the change.
+
+## Follow-up: improvement review (2026-12-14)
+
+A pi `judgement` review of the touched code raised F-1 to F-9. The user
+approved these dispositions:
+
+- **Applied.** F-1: `refound-selection` (find the anchor in the new tree, and
+  the run to END) replaces three copies of the same steps, in `edit-run`,
+  `group-selection` and `kept-run`. F-5: `outlined-container` reads
+  `selected-item` instead of restating `lineage-item`'s rule. F-6: the
+  `with-run` test macro (`t/selection.lisp`) replaces 19 copies of the
+  `tree-of`, `row-history`, `run-from` setup. F-7: `settle-run` reads the parent
+  without `destructuring-bind`. F-4 (part): `edit-through-selection` binds
+  `candidates` instead of shadowing `lineage`. F-9 (part): rewrapped docstrings.
+- **Added on review.** `kept-run` → `kept-run-selection`, because it returns a
+  selection, like its siblings `extended-selection` and `refound-selection`.
+  `edit-run` binds the run as `run`, not `items`.
+- **Rejected.** F-2 (reorder `resolved-run`'s values: two `ignore`s instead of
+  one). F-3 (`sibling-span` helper: the three sites share only `position`).
+  F-8 (renames `resolve-selection`, `ungroup-gathered`: `resolve-selection` is
+  a verb where the codebase names functions as noun phrases, and the claim that
+  "run" has three meanings confused what the word means with what each
+  function returns). The rest of F-4 (`run-container` around `second`:
+  `(second (lineage tree x))` is a codebase-wide idiom). The rest of F-9 (the
+  UNGROUP signature is defined only in `edit-run`'s docstring).
+
+Gate green (14727 checks, lint 0 warnings).
