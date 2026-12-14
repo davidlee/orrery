@@ -802,7 +802,9 @@ holds. A failed sample fails; so does a measurement with no sample."
     com.andrewsoutar.cl-wayland-client:wl-region
     rwm:river-window-manager-v1 rwm:river-window-v1
     rwm:river-decoration-v1 rwm:river-shell-surface-v1
-    rwm:river-node-v1 rwm:river-seat-v1 rwm:river-output-v1)
+    rwm:river-node-v1 rwm:river-seat-v1 rwm:river-output-v1
+    orrery.wm::wp-viewporter orrery.wm::wp-viewport
+    orrery.wm::wp-single-pixel-buffer-manager-v1)
   "The window manager and every interface the manage and render steps and the
 chrome send requests on: all but the xkb bindings.")
 
@@ -824,6 +826,8 @@ chrome send requests on: all but the xkb bindings.")
     com.andrewsoutar.cl-wayland-client:wl-compositor-release
     com.andrewsoutar.cl-wayland-client:wl-shm-release
     layer-shell:river-layer-shell-v1-destroy
+    orrery.wm::wp-viewporter-destroy
+    orrery.wm::wp-single-pixel-buffer-manager-v1-destroy
     xkb-bindings:river-xkb-bindings-v1-destroy
     rwm:river-window-manager-v1-destroy)
   "The requests orrery may send after the manage_finish that closes the

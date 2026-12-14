@@ -12,7 +12,9 @@
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-window-management-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-layer-shell-v1"
                "com.andrewsoutar.cl-wayland-client.protocol/stable/river-workspace-v1"
-               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1")
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/river-xkb-bindings-v1"
+               "com.andrewsoutar.cl-wayland-client.protocol/stable/viewporter/viewporter"
+               "com.andrewsoutar.cl-wayland-client.protocol/staging/single-pixel-buffer/single-pixel-buffer-v1")
   :pathname "src/"
   :serial t
   :components ((:file "packages")

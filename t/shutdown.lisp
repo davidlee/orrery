@@ -182,6 +182,23 @@ a layer-shell seat, and releases the global at teardown, after stop."
       (is (= 1 (length (requests-named 'layer-shell:river-layer-shell-v1-destroy
                                        entries)))))))
 
+(test single-pixel-globals-are-bound-and-released
+  "SL-030 PHASE-07: headless river offers wp_viewporter and
+wp_single_pixel_buffer_manager_v1; orrery binds both and destroys each at
+teardown, after stop."
+  (with-headless-river (display)
+    (let ((entries (with-quiet-stop-checked
+                     (with-orrery (display)
+                       (wait-for-seat)
+                       (is (typep (in-wm (wm-viewporter *wm*))
+                                  'orrery.wm::wp-viewporter))
+                       (is (typep (in-wm (wm-single-pixel-buffers *wm*))
+                                  'orrery.wm::wp-single-pixel-buffer-manager-v1))))))
+      (is (= 1 (length (requests-named 'orrery.wm::wp-viewporter-destroy entries))))
+      (is (= 1 (length (requests-named
+                        'orrery.wm::wp-single-pixel-buffer-manager-v1-destroy
+                        entries)))))))
+
 ;;; ISS-028: foot outlives its compositor, so a session's clients pile up
 ;;; across runs unless the river's teardown ends them.
 

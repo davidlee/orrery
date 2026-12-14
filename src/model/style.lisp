@@ -77,6 +77,20 @@ value signals an error."
           (t (bad-value 'colour designator
                         "an integer in [0, #xFFFFFFFF] or a string \"#rrggbb[aa]\"")))))
 
+(defun premultiplied-rgba (colour)
+  "COLOUR, an integer #xRRGGBBAA, as the premultiplied channels of a
+single-pixel buffer: (values r g b a), each a 32-bit integer. Each colour
+channel is scaled by alpha, rounded half up, then each 8-bit value, alpha
+included, is repeated across its 32-bit channel."
+  (flet ((premultiply (channel alpha)
+           (floor (+ (* channel alpha) 127) 255))
+         (spread (value)
+           (* value #x01010101)))
+    (let ((alpha (ldb (byte 8 0) colour)))
+      (flet ((channel (offset)
+               (spread (premultiply (ldb (byte 8 offset) colour) alpha))))
+        (values (channel 24) (channel 16) (channel 8) (spread alpha))))))
+
 (defun checked-count (slot value)
   "VALUE, which must be a non-negative integer, given for SLOT."
   (if (typep value '(integer 0))

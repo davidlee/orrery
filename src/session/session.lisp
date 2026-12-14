@@ -48,7 +48,8 @@ NIL when it is NIL."
 (defun release-global (proxy)
   "Release PROXY, a bound global, by its destructor request. wl_compositor has
 one from version 7 and wl_shm from version 2; bound at a lower version, they are
-destroyed on the client side only."
+destroyed on the client side only. wp_viewporter and
+wp_single_pixel_buffer_manager_v1 send their destroy requests."
   (flet ((release-from (since release)
            (if (version-at-least-p proxy since)
                (funcall release proxy)
@@ -56,6 +57,9 @@ destroyed on the client side only."
     (typecase proxy
       (wl-compositor (release-from 7 #'wl-compositor-release))
       (wl-shm (release-from 2 #'wl-shm-release))
+      (wp-viewporter (wp-viewporter-destroy proxy))
+      (wp-single-pixel-buffer-manager-v1
+       (wp-single-pixel-buffer-manager-v1-destroy proxy))
       (t (wayland-destroy proxy)))))
 
 (defun connect (display-name &rest wm-initargs)
@@ -90,6 +94,15 @@ WM. If a global cannot be bound, release those bound, and the connection."
                            :workspace-manager (bind "river_workspace_manager_v1"
                                                     'river-workspace-manager-v1
                                                     :if-absent nil)
+                           ;; Optional: without either, the pad dim uses
+                           ;; wl_shm rather than one pixel scaled.
+                           :viewporter (bind "wp_viewporter"
+                                             'wp-viewporter
+                                             :if-absent nil)
+                           :single-pixel-buffers
+                           (bind "wp_single_pixel_buffer_manager_v1"
+                                 'wp-single-pixel-buffer-manager-v1
+                                 :if-absent nil)
                            :compositor (bind "wl_compositor" 'wl-compositor)
                            :shm (bind "wl_shm" 'wl-shm)
                            wm-initargs)
@@ -120,7 +133,9 @@ in event handlers are skipped when *SKIP-WM-ERRORS*."
        ;; clearing *WM* even when a release fails.
        (unwind-protect
             (progn (destroy-all-chrome wm)
-                   (mapc #'release-global (remove nil (list (wm-compositor wm) (wm-shm wm)
+                   (mapc #'release-global (remove nil (list (wm-viewporter wm)
+                                                            (wm-single-pixel-buffers wm)
+                                                            (wm-compositor wm) (wm-shm wm)
                                                             (wm-layer-shell wm)
                                                             (wm-workspace-manager wm)
                                                             (wm-xkb-bindings wm)

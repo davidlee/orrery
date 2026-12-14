@@ -40,7 +40,12 @@
     (:destroy-node . rwm:river-node-v1-destroy)
     (:destroy-decoration . rwm:river-decoration-v1-destroy)
     (:destroy-shell-surface . rwm:river-shell-surface-v1-destroy)
-    (:destroy-surface . com.andrewsoutar.cl-wayland-client:wl-surface-destroy))
+    (:destroy-surface . com.andrewsoutar.cl-wayland-client:wl-surface-destroy)
+    (:get-viewport . orrery.wm::wp-viewporter-get-viewport)
+    (:set-destination . orrery.wm::wp-viewport-set-destination)
+    (:destroy-viewport . orrery.wm::wp-viewport-destroy)
+    (:create-u32-rgba-buffer .
+     orrery.wm::wp-single-pixel-buffer-manager-v1-create-u32-rgba-buffer))
   "The wl_* and river requests the applier sends, by the keyword a recording
 names them with.")
 
@@ -171,6 +176,30 @@ recorders ignore them."
   "A test WM, built as MAKE-TEST-WM builds it from MAKE-TEST-WM-KEYS, with
 stand-in globals (WITH-STAND-IN-GLOBALS)."
   (with-stand-in-globals (apply #'make-test-wm make-test-wm-keys)))
+
+(defun with-single-pixel-globals (wm &key (viewporter :viewporter)
+                                       (single-pixel-buffers :single-pixel-buffers))
+  "Set WM's viewporter and single-pixel buffer manager to stand-ins, or either
+to NIL, unbound, by its keyword."
+  (setf (orrery.wm::wm-viewporter wm) viewporter
+        (orrery.wm::wm-single-pixel-buffers wm) single-pixel-buffers)
+  wm)
+
+(defun dim-test-wm (&rest make-test-wm-keys)
+  "A CHROME-TEST-WM, built from MAKE-TEST-WM-KEYS, with stand-in viewporter and
+single-pixel-buffer globals bound."
+  (with-single-pixel-globals (apply #'chrome-test-wm make-test-wm-keys)))
+
+(defun dim-item (&optional (colour #x00000033))
+  "A 4x4 pad dim item, one fill of COLOUR."
+  (pad-dim-item (rect 0 0 4 4) colour))
+
+(defun filled-ring-item (&optional (colour #x11223344))
+  "A ring strip item with one fill of COLOUR, as a ring keeps wl_shm."
+  (let ((window (make-window :window-proxy :window-node)))
+    (make-chrome-item :key (list :ring window :top) :origin (list :screen 0 0)
+                      :width 4 :height 4
+                      :picture (list (list :fill 0 0 4 4 colour)))))
 
 (defun wm-with-chrome (&key (key (list :bar 0)) current retired unmapped
                          (role :role) node item (surface :surface))
@@ -385,7 +414,8 @@ and the item."
 
 (defparameter *constructor-results*
   (loop for keyword in '(:create-pool :create-buffer :create-surface :create-region
-                         :get-decoration :get-decoration-below :get-shell-surface :get-node)
+                         :get-decoration :get-decoration-below :get-shell-surface :get-node
+                         :get-viewport :create-u32-rgba-buffer)
         collect (cons keyword #'new-object))
   "REQUESTS-SENT results that make the applier's constructors return real
 proxies.")
@@ -1274,3 +1304,170 @@ and apply the desired chrome; the calls recorded."
                    (live-chrome-keys-of wm :shadow))
             "only the other window's shadow stays live")
         (is (null (wm-unmapped wm)) "the unmapped shadow stayed")))))
+
+;;; The pad dim's single-pixel buffer (SL-030 PHASE-07). Only a :pad-dim item,
+;;; with both wp_viewporter and wp_single_pixel_buffer_manager_v1 bound, takes
+;;; this path; every other item, or either global absent, keeps wl_shm.
+
+(test pad-dim-colour-is-premultiplied-for-single-pixel-buffers
+  (is (equal '(0 0 0 #x33333333)
+             (multiple-value-list
+              (premultiplied-rgba #x00000033))))
+  (is (equal '(#x80808080 0 0 #x80808080)
+             (multiple-value-list
+              (premultiplied-rgba #xFF000080))))
+  (is (equal '(#x40404040 #x20202020 #x10101010 #x80808080)
+             (multiple-value-list
+              (premultiplied-rgba #x80402080))))
+  ;; 1 x 128 / 255 is 0.502: rounded half up to 1, where truncation gives 0.
+  (is (equal '(#x01010101 0 0 #x80808080)
+             (multiple-value-list (premultiplied-rgba #x01000080)))))
+
+(test prepare-buffer-of-a-pad-dim-with-both-globals-uses-one-single-pixel-buffer
+  (let* ((wm (dim-test-wm))
+         (buffer nil)
+         (calls (requests-sent
+                 *applier-functions*
+                 (lambda () (setf buffer (prepare-buffer wm (dim-item #x00000033))))
+                 :results (constant-results
+                           '((:create-u32-rgba-buffer . :single-pixel-buffer))))))
+    (let ((creates (calls-named :create-u32-rgba-buffer calls)))
+      (is (= 1 (length creates)) "calls were ~S" calls)
+      (is (eq :single-pixel-buffers (second (first creates)))
+          "the manager was ~S" (first creates))
+      (is (equal '(0 0 0 #x33333333) (last (first creates) 4))
+          "the channels were ~S" (first creates))
+      (is (eq :single-pixel-buffer (buffer-proxy buffer))))
+    (is (null (calls-named :memfd-create calls)) "memfd_create was sent: ~S" calls)
+    (is (null (calls-named :mmap calls)) "mmap was sent: ~S" calls)
+    (is (null (calls-named :create-pool calls)) "a pool was made: ~S" calls)
+    (is (null (calls-named :create-buffer calls)) "a wl_shm buffer was made: ~S" calls)
+    (is (and (null (buffer-pool buffer)) (null (buffer-fd buffer))
+             (null (buffer-pointer buffer)))
+        "a single-pixel buffer holds a pool, fd or mapping: ~S" buffer)))
+
+(test prepare-buffer-of-a-pad-dim-without-both-single-pixel-globals-uses-wl-shm
+  (dolist (case '((nil nil) (:viewporter nil) (nil :single-pixel-buffers)))
+    (destructuring-bind (viewporter single-pixel-buffers) case
+      (let* ((wm (with-single-pixel-globals (chrome-test-wm)
+                    :viewporter viewporter
+                    :single-pixel-buffers single-pixel-buffers))
+             (buffer nil))
+        (unwind-protect
+             (let ((calls (requests-sent
+                           *applier-requests*
+                           (lambda () (setf buffer (prepare-buffer wm (dim-item))))
+                           :results *constructor-results*)))
+               (is (eq viewporter (orrery.wm::wm-viewporter wm)))
+               (is (eq single-pixel-buffers
+                       (orrery.wm::wm-single-pixel-buffers wm)))
+               (is (null (calls-named :create-u32-rgba-buffer calls))
+                   "~S: a dim took the single-pixel path" case)
+               (is (= 1 (length (calls-named :create-pool calls)))
+                   "~S: calls were ~S" case calls)
+               (is (= 1 (length (calls-named :create-buffer calls)))
+                   "~S: calls were ~S" case calls))
+          (release-real-buffers buffer))))))
+
+(test prepare-buffer-of-a-filled-ring-strip-keeps-wl-shm-with-single-pixel-globals
+  (let* ((wm (dim-test-wm))
+         (buffer nil))
+    (unwind-protect
+         (let ((calls (requests-sent
+                       *applier-requests*
+                       (lambda () (setf buffer (prepare-buffer wm (filled-ring-item))))
+                       :results *constructor-results*)))
+           (is (null (calls-named :create-u32-rgba-buffer calls))
+               "a ring took the single-pixel path: ~S" calls)
+           (is (= 1 (length (calls-named :create-pool calls))) "calls were ~S" calls)
+           (is (= 1 (length (calls-named :create-buffer calls))) "calls were ~S" calls))
+      (release-real-buffers buffer))))
+
+(test give-chrome-role-makes-a-single-pixel-viewport-for-a-pad-dim-surface
+  (let* ((wm (dim-test-wm))
+         (chrome (make-chrome-surface :surface :surface :item (dim-item)))
+         (calls (requests-sent
+                 *applier-functions*
+                 (lambda ()
+                   (orrery.wm::give-chrome-role wm chrome (list :screen 0 0)))
+                 :results *constructor-results*))
+         (gets (calls-named :get-viewport calls)))
+    (is (= 1 (length gets)) "calls were ~S" calls)
+    (is (eq :viewporter (second (first gets))) "the request was ~S" (first gets))
+    (is (eq :surface (fourth (first gets))) "the request was ~S" (first gets))
+    (is (eq (third (first gets))
+            (orrery.wm::chrome-surface-viewport chrome))
+        "the slot does not hold the viewport")))
+
+(test give-chrome-role-makes-no-single-pixel-viewport-without-globals-or-for-a-bar
+  (dolist (case (list (list :without-globals (dim-item) nil nil)
+                      (list :viewporter-only (dim-item) :viewporter nil)
+                      (list :manager-only (dim-item) nil :single-pixel-buffers)
+                      (list :bar-item (bar-item) :viewporter :single-pixel-buffers)))
+    (destructuring-bind (label item viewporter single-pixel-buffers) case
+      (let* ((wm (with-single-pixel-globals (chrome-test-wm)
+                    :viewporter viewporter
+                    :single-pixel-buffers single-pixel-buffers))
+             (chrome (make-chrome-surface :surface :surface :item item))
+             (calls (requests-sent
+                     *applier-functions*
+                     (lambda ()
+                       (orrery.wm::give-chrome-role wm chrome (list :screen 0 0)))
+                     :results *constructor-results*)))
+        (is (null (calls-named :get-viewport calls))
+            "~S: a viewport was made: ~S" label calls)
+        (is (null (orrery.wm::chrome-surface-viewport chrome))
+            "~S: the slot held a viewport" label)))))
+
+(test emit-buffer-sets-a-single-pixel-viewport-destination-before-attach
+  (let* ((role (make-instance 'rwm:river-shell-surface-v1))
+         (chrome (make-chrome-surface :surface :surface :role role)))
+    (setf (orrery.wm::chrome-surface-viewport chrome) :viewport)
+    (is (equal (list '(:set-destination :viewport 30 12)
+                     '(:attach :surface (:buffer :proxy) 0 0)
+                     '(:damage :surface 0 0 30 12)
+                     (list :shell-sync role)
+                     '(:commit :surface))
+               (requests-sent *applier-functions*
+                              (lambda () (emit-buffer chrome (a-buffer) 30 12)))))))
+
+(test emit-buffer-without-a-single-pixel-viewport-sets-no-destination
+  (let* ((role (make-instance 'rwm:river-shell-surface-v1))
+         (chrome (make-chrome-surface :surface :surface :role role)))
+    (is (null (orrery.wm::chrome-surface-viewport chrome)))
+    (is (equal (list '(:attach :surface (:buffer :proxy) 0 0)
+                     '(:damage :surface 0 0 30 12)
+                     (list :shell-sync role)
+                     '(:commit :surface))
+               (requests-sent *applier-functions*
+                              (lambda () (emit-buffer chrome (a-buffer) 30 12)))))))
+
+(test destroy-chrome-surface-destroys-a-pad-dim-single-pixel-viewport-before-the-surface
+  (let ((chrome (make-chrome-surface :surface :surface :item (dim-item))))
+    (setf (orrery.wm::chrome-surface-viewport chrome) :viewport)
+    (let ((calls (requests-sent *applier-functions*
+                                (lambda () (orrery.wm::destroy-chrome-surface chrome)))))
+      (is (equal '(:destroy-viewport :destroy-surface) (kinds calls))
+          "calls were ~S" calls)
+      (is (equal '((:destroy-viewport :viewport)
+                   (:destroy-surface :surface))
+                 calls))
+      (is (null (orrery.wm::chrome-surface-viewport chrome))
+          "the destroyed viewport stayed in the slot"))))
+
+(test free-buffer-of-a-pad-dim-single-pixel-buffer-destroys-only-its-wl-buffer
+  (let* ((wm (dim-test-wm))
+         (buffer nil))
+    (requests-sent *applier-requests*
+                   (lambda () (setf buffer (prepare-buffer wm (dim-item #x00000033))))
+                   :results *constructor-results*)
+    (is (and (null (buffer-pool buffer)) (null (buffer-fd buffer))
+             (null (buffer-pointer buffer)))
+        "a single-pixel buffer holds a pool, fd or mapping: ~S" buffer)
+    (let ((calls (requests-sent *applier-functions*
+                                (lambda () (orrery.wm::free-buffer buffer)))))
+      (is (equal '(:destroy-buffer) (kinds calls)) "calls were ~S" calls)
+      (is (null (calls-named :destroy-pool calls)))
+      (is (null (calls-named :munmap calls)))
+      (is (null (calls-named :close calls)))
+      (is (buffer-cleared-p buffer)))))

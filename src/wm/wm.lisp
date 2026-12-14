@@ -164,6 +164,15 @@ when river does not offer it. Bound, it lets layer surfaces show (IMP-039).")
                       :documentation "The river_workspace_manager_v1 global proxy,
 or NIL when river does not offer it. Bound, contexts show as workspaces in bars
 (IMP-062).")
+   (viewporter :initarg :viewporter :initform nil :accessor wm-viewporter
+               :documentation "The wp_viewporter global proxy, or NIL when river
+does not offer it. Bound with WM-SINGLE-PIXEL-BUFFERS, the pad dim is one pixel
+scaled.")
+   (single-pixel-buffers :initarg :single-pixel-buffers :initform nil
+                         :accessor wm-single-pixel-buffers
+                         :documentation "The wp_single_pixel_buffer_manager_v1
+global proxy, or NIL when river does not offer it. Bound with WM-VIEWPORTER, the
+pad dim is one pixel scaled.")
    (workspace-group :initform nil :accessor wm-workspace-group
                     :documentation "The published workspace group, or NIL before
 the first one is made. Written only by RECONCILE-WORKSPACES (workspaces.lisp).")

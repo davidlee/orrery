@@ -10,14 +10,16 @@
   "A wl_surface showing one chrome item. ITEM: the item it shows, what
 chrome-operations sees as live. ROLE: its river_decoration_v1 (a ring or shadow
 strip) or river_shell_surface_v1 (a tab bar or a selection outline strip). NODE: a
-shell surface's river_node_v1, else nil. BUFFER: the buffer it shows. RETIRED:
-the buffers it showed before, which river has not released yet."
-  item surface role node buffer retired)
+shell surface's river_node_v1, else nil. VIEWPORT: its wp_viewport, for the pad
+dim when both viewport protocols are bound, else nil. BUFFER: the buffer it
+shows. RETIRED: the buffers it showed before, which river has not released yet."
+  item surface role node viewport buffer retired)
 
 (defstruct buffer
-  "A wl_buffer over its own shared-memory pool. FD and POINTER: the memfd and
-its mapping of SIZE bytes. RELEASED-P: river sent release, so it no longer
-reads it. A handle slot is nil once freed."
+  "A wl_buffer over its own shared-memory pool, or a single-pixel buffer, which
+has no pool, memfd or mapping. FD and POINTER: the memfd and its mapping of
+SIZE bytes. RELEASED-P: river sent release, so it no longer reads it. A handle
+slot is nil once freed."
   proxy pool fd pointer size released-p)
 
 (defmacro releasing ((var place) &body body)
@@ -66,41 +68,79 @@ bindings expose no errno."
 
 (defun free-buffer (buffer)
   "Destroy BUFFER's wl_buffer and pool, unmap its memory and close its memfd,
-clearing each slot as it goes: a second call frees nothing twice."
+clearing each slot as it goes: a second call frees nothing twice. An empty slot
+is skipped, so a single-pixel buffer destroys its wl_buffer alone."
   (releasing (proxy (buffer-proxy buffer)) (wl-buffer-destroy proxy))
   (releasing (pool (buffer-pool buffer)) (wl-shm-pool-destroy pool))
   (releasing (address (buffer-pointer buffer)) (munmap address (buffer-size buffer)))
   (releasing (fd (buffer-fd buffer)) (%close fd)))
 
-(defun prepare-buffer (wm item)
-  "A new buffer holding ITEM's picture: check its size, allocate shared memory,
-create the wl_buffer through WM's wl_shm, paint. Sends no rendering state. On
-failure it frees what it allocated and signals."
-  (multiple-value-bind (width height stride size) (buffer-layout item)
-    (let ((buffer (make-buffer :size size)))
-      (on-failure ((free-buffer buffer))
-        (let ((fd (memfd-create "orrery-chrome" +mfd-cloexec+)))
-          (when (minusp fd) (shm-failure "memfd_create" size))
-          (setf (buffer-fd buffer) fd)
-          (when (minusp (%ftruncate fd size)) (shm-failure "ftruncate" size))
-          (let ((address (mmap (cffi:null-pointer) size (logior +prot-read+ +prot-write+)
-                               +map-shared+ fd 0)))
-            (when (map-failed-p address) (shm-failure "mmap" size))
-            (setf (buffer-pointer buffer) address))
-          (setf (buffer-pool buffer)
-                (wl-shm-create-pool (wm-shm wm) (make-instance 'wl-shm-pool) fd size))
+(defun single-pixel-item-p (wm item)
+  "True when ITEM, a chrome item, is the pad dim and WM bound both wp_viewporter
+and wp_single_pixel_buffer_manager_v1: only the dim takes a single-pixel buffer
+and a viewport. Any other item, or either global absent, keeps wl_shm."
+  (and item
+       (eq :pad-dim (chrome-key-kind (chrome-item-key item)))
+       (wm-viewporter wm)
+       (wm-single-pixel-buffers wm)
+       t))
+
+(defun prepare-shared-buffer (wm item width height stride size)
+  "A new wl_shm buffer for ITEM of the given layout: allocate shared memory,
+create the pool and wl_buffer through WM's wl_shm, paint. On failure it frees
+what it allocated and signals."
+  (let ((buffer (make-buffer :size size)))
+    (on-failure ((free-buffer buffer))
+      (let ((fd (memfd-create "orrery-chrome" +mfd-cloexec+)))
+        (when (minusp fd) (shm-failure "memfd_create" size))
+        (setf (buffer-fd buffer) fd)
+        (when (minusp (%ftruncate fd size)) (shm-failure "ftruncate" size))
+        (let ((address (mmap (cffi:null-pointer) size (logior +prot-read+ +prot-write+)
+                             +map-shared+ fd 0)))
+          (when (map-failed-p address) (shm-failure "mmap" size))
+          (setf (buffer-pointer buffer) address))
+        (setf (buffer-pool buffer)
+              (wl-shm-create-pool (wm-shm wm) (make-instance 'wl-shm-pool) fd size))
+        (setf (buffer-proxy buffer)
+              (wl-shm-pool-create-buffer (buffer-pool buffer) (make-instance 'wl-buffer)
+                                         0 width height stride :argb8888))
+        (paint (chrome-item-picture item) (buffer-pointer buffer) width height)
+        buffer))))
+
+(defun prepare-single-pixel-buffer (wm item)
+  "The pad dim's single-pixel buffer for ITEM: a wl_buffer from WM's
+wp_single_pixel_buffer_manager_v1 in the premultiplied colour of ITEM's one
+fill, with no shared memory, pool, mapping or descriptor."
+  (let ((buffer (make-buffer)))
+    (on-failure ((free-buffer buffer))
+      (destructuring-bind (kind x y width height colour)
+          (first (chrome-item-picture item))
+        (declare (ignore kind x y width height))
+        (multiple-value-bind (red green blue alpha) (premultiplied-rgba colour)
           (setf (buffer-proxy buffer)
-                (wl-shm-pool-create-buffer (buffer-pool buffer) (make-instance 'wl-buffer)
-                                           0 width height stride :argb8888))
-          (paint (chrome-item-picture item) (buffer-pointer buffer) width height)
-          buffer)))))
+                (wp-single-pixel-buffer-manager-v1-create-u32-rgba-buffer
+                 (wm-single-pixel-buffers wm) (make-instance 'wl-buffer)
+                 red green blue alpha))))
+      buffer)))
+
+(defun prepare-buffer (wm item)
+  "A new buffer holding ITEM's picture: check its size, then give the pad dim,
+when both wp_viewporter and wp_single_pixel_buffer_manager_v1 are bound, a
+single-pixel buffer; otherwise allocate shared memory, create the wl_buffer
+through WM's wl_shm and paint. Sends no rendering state. On failure it frees
+what it allocated and signals."
+  (multiple-value-bind (width height stride size) (buffer-layout item)
+    (if (single-pixel-item-p wm item)
+        (prepare-single-pixel-buffer wm item)
+        (prepare-shared-buffer wm item width height stride size))))
 
 (defun emit-buffer (chrome-surface buffer width height)
   "Show BUFFER, WIDTH by HEIGHT, on CHROME-SURFACE with the next render_finish:
-attach, damage, sync_next_commit, commit, nothing between. With BUFFER nil, a
-null attach and no damage: the surface unmaps with the frame. The only sender
-of sync_next_commit, which river requires a commit to follow. Checks its
-arguments before the first request; touches no slot."
+set the viewport destination when the surface has a viewport and BUFFER is
+non-nil, then attach, damage, sync_next_commit, commit, nothing between. With
+BUFFER nil, a null attach and no damage: the surface unmaps with the frame. The
+only sender of sync_next_commit, which river requires a commit to follow. Checks
+its arguments before the first request; touches no slot."
   (unless (and (typep width 'chrome-side) (typep height 'chrome-side))
     (error "orrery: cannot emit a chrome buffer of ~Sx~S." width height))
   (when (and buffer (null (buffer-proxy buffer)))
@@ -111,6 +151,9 @@ arguments before the first request; touches no slot."
                  (river-decoration-v1 #'river-decoration-v1-sync-next-commit)
                  (river-shell-surface-v1 #'river-shell-surface-v1-sync-next-commit))))
     (cond (buffer
+           (let ((viewport (chrome-surface-viewport chrome-surface)))
+             (when viewport
+               (wp-viewport-set-destination viewport width height)))
            (wl-surface-attach surface (buffer-proxy buffer) 0 0)
            (wl-surface-damage surface 0 0 width height))
           (t
@@ -141,10 +184,13 @@ list."
         (remove buffer (chrome-surface-retired chrome-surface))))
 
 (defun destroy-chrome-surface (chrome-surface)
-  "Destroy CHROME-SURFACE's node, role and wl_surface, then free every buffer it
-holds, current and retired, released or not: nothing can show them now."
+  "Destroy CHROME-SURFACE's node, role and viewport, then its wl_surface, then
+free every buffer it holds, current and retired, released or not: nothing can
+show them now. The viewport goes before the wl_surface it extends."
   (releasing (node (chrome-surface-node chrome-surface)) (river-node-v1-destroy node))
   (releasing (role (chrome-surface-role chrome-surface)) (wayland-destroy role))
+  (releasing (viewport (chrome-surface-viewport chrome-surface))
+    (wp-viewport-destroy viewport))
   (releasing (surface (chrome-surface-surface chrome-surface)) (wl-surface-destroy surface))
   (releasing (buffer (chrome-surface-buffer chrome-surface)) (free-buffer buffer))
   (loop for buffer = (first (chrome-surface-retired chrome-surface))
@@ -247,8 +293,9 @@ get_decoration_above or get_decoration_below. The role goes into its slot."
 (defun give-chrome-role (wm chrome-surface origin)
   "Give CHROME-SURFACE's wl_surface the role ORIGIN needs: a :window-below item
 (a shadow strip) a decoration below its window; a :screen item (a ring strip, a
-tab bar, a folded strip, a selection outline strip) a shell surface with a node.
-The last two get the input region their item asks for, set before the surface's
+tab bar, a folded strip, a selection outline strip) a shell surface with a node,
+and, for the pad dim when both viewport protocols are bound, a wp_viewport. The
+last two get the input region their item asks for, set before the surface's
 first commit: empty but for a folded strip, which takes a press. Each object
 goes into its slot as it is made."
   (let ((surface (chrome-surface-surface chrome-surface)))
@@ -263,6 +310,12 @@ goes into its slot as it is made."
          (setf (chrome-surface-role chrome-surface) role
                (chrome-surface-node chrome-surface)
                (river-shell-surface-v1-get-node role (make-instance 'river-node-v1))))
+       (let ((item (chrome-surface-item chrome-surface)))
+         (when (single-pixel-item-p wm item)
+           (setf (chrome-surface-viewport chrome-surface)
+                 (wp-viewporter-get-viewport (wm-viewporter wm)
+                                             (make-instance 'wp-viewport)
+                                             surface))))
        (apply-input-region wm chrome-surface (chrome-surface-item chrome-surface))))))
 
 (defun unmap-chrome (wm chrome-surface)
