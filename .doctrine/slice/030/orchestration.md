@@ -1,0 +1,320 @@
+# SL-030 orchestration sketch
+
+A working note for whoever drives this slice to audit. **Not a contract.** The
+design and `plan.toml` outrank it. Evolve it as the run teaches you something;
+durable lessons go to `notes.md`, not here.
+
+Written 2026-12-14 against: design **locked** (run `dr-01a271d0` revision 82,
+after a reopen for DEC-289), plan reviews RV-157/RV-158 and design pass RV-159
+concluded, slice `ready`, 0/9 phases, sheets materialised with objectives only.
+
+| | |
+|---|---|
+| plan | `plan.toml` (9 phases; array order is execution order: 01 02 09 03 04 05 06 07 08) · `plan.md` (rationale, the restart hazard, routed findings) |
+| design | `design.md` (locked; the authority for every criterion) |
+| binding rows | `commitment-ledger.toml` (358 commitments, 25 retired; proofs; variances) |
+| runtime | `phases/phase-NN.{md,toml}` (scratch, regenerable) |
+| harvest | `notes.md` (`## Implementation run` and `## Autonomy log` go here) |
+| precedent | `../029/orchestration.md` and `../029/notes.md` § Implementation run (the same machinery, run end to end on 2026-12-13) |
+
+## Shape: super-orchestrator, seven charters, mostly pi
+
+```
+seat (Opus, /super-orchestrator)          hand-backs only; escalations; morning report
+  └── sub-orchestrator (Opus)             1–2 phases; phase sheets, gates, commits, doctrine
+        ├── pi `implement` (deepseek-flash)    default: tests (red), code (green), repairs, refactors
+        ├── pi `judgement`/`review`            per-criterion oracle; first-pass review
+        ├── Sonnet capsule-worker              only after a pi task fails twice
+        └── Opus capsule-worker                only for a diagnosis two attempts missed
+  Codex gpt-6.2-sol                        two checkpoint reviews (below), via `codex:ask`;
+                                           it drives its own pi threads (`quotient help leash`)
+```
+
+The user asked for mostly-pi workers. Unlike SL-029's sketch, the verbatim
+test matrices (departure cases, claim cases, REQ-017) go to pi first, with the
+design's table pasted into the brief; Sonnet is the second resort, not the
+first. Each Sonnet/Opus spawn states its reason in the hand-back.
+
+| charter | phases | weight | why grouped |
+|---|---|---|---|
+| A | PHASE-01 | heavy | the stack every phase reads: role, fields, `display-cells`, `owned-windows`, drag check, `t/tiers.lisp` rewrites, pad fixture, test-file registration, facade exports, the ASM-006 live check |
+| B | PHASE-02 | heavy | `with-pad-departures`: two rules, a helper shared with `forget-occurrences`, seven cases, the F-11 control. The slice's subtlest logic |
+| C | PHASE-09, PHASE-03 | medium | summon focus and `floating-order` (small), then the overlay-wide helpers and F-14 (small); both sit on B |
+| — | **checkpoint 1** (Codex) | | focus core done; every later phase calls these |
+| D | PHASE-04 | heavy | the claim: new file, adoption sweep and binding, `pad-arrival`, a long case matrix, two controls |
+| E | PHASE-05 | medium-heavy | the commands in `src/commands/pads.lisp`; REQ-017 unit tests; an integration test with a real foot |
+| — | **checkpoint 2** (Codex) | | claims and commands done; REQ-017 green |
+| F | PHASE-06, PHASE-07 | medium | the dim on `wl_shm`, then its single-pixel buffer (or DEC-288's fallback) |
+| G | PHASE-08 | medium | restore; closes with `just perturb` (POL-002) |
+
+Serial throughout: one writer in the workspace. PHASE-06/07 depend only on
+PHASE-01 and could run beside B–E, but they touch `src/wm/wm.lisp` and
+`src/packages.lisp` like every other phase; parallel buys little. If a
+sub-orchestrator nears its context budget after its first phase, it hands back
+and the seat charters the rest.
+
+## Machinery (confirmed 2026-12-14 where stated; the seat re-probes at preflight)
+
+- **Host gate** (authoritative): `nix develop -c just gate` (unit tests + lint,
+  zero warnings). Baseline at the sketch's tip: see § Run log. Also
+  `nix develop -c just integration` (headless river with real foot; ~90 s) and
+  `nix develop -c just perturb` (every shipped default; PHASE-05 and PHASE-08,
+  and PHASE-06's `perturb style`). Sub-orchestrators inherit this session's
+  PATH: always the `nix develop -c` form.
+- **pi form**: probe `implement` and `read` in the workspace at preflight
+  (SL-029's probe found `just`, `sbcl`, `river`, `foot`, `jj`, `doctrine`; no
+  `nix`; a toolchain path that can lag the flake). A pi green is a hint; the
+  host gate is evidence. Never run a host gate and a pi compile at once in the
+  same tree (shared `~/.cache/common-lisp`).
+- **pi cannot see `~/.config/orrery`** (and `config/` in the repo is a symlink
+  to it). After DEC-289 no phase needs the user's config: tests bind `*pads*`
+  and the integration fixture has its own config home. Editing the user's
+  config is out of envelope (Interrupt).
+- **pi is not multimodal** (user, 2026-12-14; memory). Expect no visual
+  verification from pi beyond turning a PNG into numbers or ASCII art. Brief
+  chrome and stacking as operation lists, and the dim's live check as sampled
+  pixel values (below). Any eyes-on judgement of a screenshot is the
+  sub-orchestrator's (Opus reads images) or the user's VH, never a pi verdict.
+- **Background tasks**: `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS` unset, so spawns
+  run in the background and wake the parent. Tell each charter.
+- **Spawn depth**: `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` unset; the default
+  lets sub-orchestrators spawn capsule-workers.
+- **Codex**: `codex debug models` (2026-12-14) lists `gpt-6.2-sol` (the
+  "strong" tier; used here) and a new `gpt-6.3-astra` described as "most
+  capable", which now supersedes the "strongest" tier `gpt-6.2-astra` (listed
+  as previous generation). Not used by this plan; the tiers are the user's to
+  update.
+- **VCS**: jj. Commit path-scoped (`jj commit -m … <paths>`), never bare.
+  Source per phase, then `.doctrine` separately with a useful message. Never
+  `git stash`/`git checkout`.
+
+### The workspace (recommended; SL-029 precedent)
+
+Read `mem.pattern.jj.slice-in-own-workspace` and `mem.pattern.jj.gate-in-workspace`
+(`doctrine memory show <key>`) and SL-029's notes § Implementation run, which
+records where each doctrine verb writes from a workspace.
+
+- `jj workspace add .worktrees/sl-030 -r <@- at preflight>`; copy `.envrc`,
+  `direnv allow`, check `direnv exec .worktrees/sl-030 env | grep CL_SOURCE`
+  names the workspace.
+- Gates from the workspace root; pi `cwd` = `/home/david/dev/orrery/.worktrees/sl-030`
+  on every call; re-probe pi there.
+- Phase sheets: `doctrine slice phases 30 -p .` in the workspace; phase flips
+  with `-p .` there; `record-delta 30 PHASE-NN --commit <sha> --force` after
+  each `completed` flip (it resolves to the main copy's registry);
+  `slice verify-vt 30 -p .`.
+- Mint review/backlog ids after comparing with the main copy's highest id, or
+  mint them in the main copy.
+- Following main: between charters only, `jj rebase -b @ -d 'default@-'` after
+  checking what `default@-` is; re-gate after every rebase. Mind memory
+  "rebase carries bookmarks". Expect list-union conflicts (exports, asd
+  components, `t/fixtures/wm.lisp`, `t/layers.lisp`'s facade list).
+- Landing is the user's: hand back the line's tip; never move `main`/`stable`
+  or run `just promote` (memory: user promotes).
+
+## Model use
+
+| who | does | does not |
+|---|---|---|
+| pi `implement` | red tests, green code, repairs, test-file and export bookkeeping | judge its own diff; touch `.doctrine/**` or the user's config |
+| pi `judgement`/`review` | per-phase oracle (every EX/VT/VA, pass/fail with the command run); first-pass review | raise ledger findings (the sub-orchestrator does) |
+| Sonnet `capsule-worker` | a pi task that failed twice | design choices |
+| Opus `capsule-worker` | a failure two attempts missed; contested findings | routine work |
+| Codex `gpt-6.2-sol` | the two checkpoints, each over its own pi threads | anything a pi review can do |
+
+## Checkpoint reviews
+
+Per-phase review catches a phase that misreads the design; the checkpoints
+look across phases, where pi copies the patterns it finds. The audit's usual
+slice-wide refactoring review still runs.
+
+| after | reviewer | why there |
+|---|---|---|
+| charter C | Codex Sol + 2–3 pi threads | departures, summon focus and the overlay helpers are the logic every later phase calls (`pad-arrival`, the commands). Probe the departure state machine against multi-seat sequences, the summoner, and whether the pointer/preview rules duplicate `forget-occurrences` |
+| charter E | Codex Sol + 2–3 pi threads | the claim and the commands: one state machine (bound / unmatched / expired / closed / context gone, RV-156's most-repaired area) and REQ-017 as the user meets it |
+
+Brief each with two halves: **correctness** (does the code state the design's
+rule; is any test green for the wrong reason) and **structure** (repetition,
+cohesion, coupling; *forward*: which helper the next phases should reuse).
+Tell Codex to read `quotient help leash`, run its pi threads with `cwd` = the
+workspace, verify what they claim, and record on the RV ledger as it goes
+(memory: Codex may exit mid-turn; resume it, and ask before resuming a thread
+the user may have open). Disposition as in SL-029: correctness repairs before
+the next phase; in-slice refactors that keep design-named symbols as the next
+charter's first commit; renames of design-named symbols deferred to audit;
+forward notes into the next phase sheets.
+
+## Per-phase loop (inside a charter)
+
+1. **Phase sheet** via `/phase-plan`: tasks; reading list as **design line
+   spans**; the ledger rows whose `satisfied_by` names the phase
+   (`grep -n 'PHASE-NN/' commitment-ledger.toml`), quotes copied in; STOP
+   conditions.
+2. Flip `in_progress`.
+3. **Red**: pi writes tests; the sub-orchestrator watches them fail for the
+   right reason.
+4. **Green**: pi implements from pasted spans, named files and test names.
+5. **Gate**: the sub-orchestrator runs `nix develop -c just gate` itself; also
+   `just integration` for every phase here (each touches `arrange`, render,
+   adoption, focus or chrome).
+6. **Verify**: one pi oracle over every EX/VT/VA; then `doctrine slice verify-vt 30 -p .`.
+7. **Review**: one pi `review` of the diff against the design span; findings
+   on a fresh RV ledger.
+8. **Repair** with a fresh pi worker; gate again; flip `completed`;
+   `record-delta`; notes and autonomy log; commit source, then `.doctrine`.
+
+**Negative controls** (break the rule, watch the named test fail, restore
+byte-identical; record each in the phase notes):
+
+| phase | control |
+|---|---|
+| PHASE-01 | `owned-windows`' old fallback `(cons cell (rest shown))` fails the hidden-pad test only (VA-1; RV-157 F-1); `drag-finish` without the rendered-cells check drops in the summon drain |
+| PHASE-02 | the preview rule comparing cells only fails the F-11 test (VA-1) |
+| PHASE-03 | `toggle-floating` without the other-overlay refusal fails the F-14 test |
+| PHASE-04 | the sweep moved inside the new-window loop fails F-12; the context-membership drop removed fails F-13 (VA-1) |
+| PHASE-05 | `show-pad` without the pending check launches twice (EX-4) |
+| PHASE-06 | `tier-chrome` without the `drawn-tiers` condition dims above a fullscreen window |
+| PHASE-08 | `partitioned-contexts` keeping a nameless pad fails the demotion test |
+
+## Phases: what each needs and how it goes wrong
+
+### A · PHASE-01 — pads, the shown pad, the display stack
+
+Design § Pads and the shown pad, § The display (sec-02, sec-03).
+
+| risk | catch |
+|---|---|
+| `t/tiers.lisp` rewrites beyond the exact-two assertions | EX-7; list each rewrite in phase notes |
+| `summon-pad` grows focus or departures early | objective: fields only; PHASE-02/09 own the rest |
+| new tests never load | EX-11: `t/pads.lisp` in `orrery/tests`; VA-4 checks the run lists them |
+| facade test red | EX-11: `t/layers.lisp` curated list gains the four primitives |
+| drag test in the wrong file | VT-4 is `t/drag-session.lisp` |
+| ASM-006 checked by eye | EX-9: a temporary SLY trace on `adopt-new-windows` printing `window-app-id`, in a headless or nested river with `foot --app-id pad-term`; not committed. The sub-orchestrator does it (pi has river and foot in its form, but the trace and the judgement are the sub-orchestrator's). Other launchers: those the user named at preflight; a launcher that fails → Interrupt (it gates PHASE-04, EN-2) |
+
+### B · PHASE-02 — the pad departures
+
+Design § Focus, "Every pad operation is a departure" and its case table.
+
+| risk | catch |
+|---|---|
+| pointer-clear logic duplicated beside `forget-occurrences` | EX-4: one helper, both callers; review asks for it |
+| switch moved on instead of discarded (F-11) | EX-5 case; VA-1 control |
+| focus request inside the macro | EX-4: summon's request after the macro returns (PHASE-09) |
+| `move-to-context` runs departures on `:unchanged` / NIL | EX-6 test |
+
+### C1 · PHASE-09 — summon focus and the summoner
+
+Small. `floating-order` must be the one ordering `show-floating` uses: pure
+tests in `t/plan.lisp`. The summoner records both values of `keyboard-focus`
+after the summon settles. Hide clears it; a focus-free show leaves it alone.
+
+### C2 · PHASE-03 — overlay-wide helpers
+
+`keyboard-on-pin-p` and `with-pin-focus` disappear (VA-1 greps). The F-14
+refusal names the other overlay and changes nothing. `focus-window`'s message
+is "only in a context outside the sequence".
+
+**Checkpoint 1 after this charter.**
+
+### D · PHASE-04 — window claims
+
+New `src/wm/claims.lisp`. Design § Spawning into a pad (sec-05).
+
+| risk | catch |
+|---|---|
+| sweep only on new windows (F-12) | EX-3 test with no other window arriving; VA-1 control |
+| claim into a dead context (F-13) | EX-3, EX-6; control |
+| a bad box wedges adoption (F-5) | EX-2: `add-window-claim` signals before storing |
+| callbacks run before new marks clear, or unguarded | EX-4: after the loop, `call-guarded`, claims removed first |
+| tests read the ten-second default | EX-1: every test passes its own lifetime |
+| `pad-arrival` exported from the facade | EX-7: `orrery.wm` only |
+| retry adopts twice | EX-6 test |
+
+### E · PHASE-05 — the pad commands and REQ-017
+
+New `src/commands/pads.lisp` in `orrery.commands` (DEC-289). Design § Commands.
+
+| risk | catch |
+|---|---|
+| a test reads `*pads*`' or the box's default | each test binds `*pads*`; perturb rows for `*pads*` and `*default-pad-box*` (EX-1, VT-4); `just perturb` |
+| second launch while a claim is pending | EX-4 test; control |
+| hide sends a close request (F-18) | EX-4 test asserts no close request |
+| commands bound by default | EX-6: no keymap in `src` binds them |
+| integration test loads the user's config | EX-7: a fixture config home under `t/fixtures/config-homes/` defines its own pad |
+
+`VH-1` is the user's (a live session with their own `define-pad` and a closure
+binding). Unattended: finish everything else, leave `VH-1` open, list it in
+the morning report with the snippet the user needs. **No restart** in any live
+check before PHASE-08: a restart demotes a pad to a workspace (`plan.md`).
+
+**Checkpoint 2 after this charter.**
+
+### F1 · PHASE-06 — the dim (`wl_shm`)
+
+Pure chrome: the item, `tier-chrome`'s two conditions, `stack-operations`
+raising `:pad-dim` first. Each dim test builds its own style. The `:pad-dim`
+default is never asserted (STD-001). `VH-1` is the user's; its stacking half
+can be pre-checked unattended (below).
+
+### F2 · PHASE-07 — the single-pixel buffer
+
+Bindings for two protocols, two optional globals, `prepare-buffer`'s branch by
+key kind, premultiplied colour (pure tests with `#xFF000080`), the viewport's
+life in `give-chrome-role`, `emit-buffer`, `destroy-chrome-surface`.
+
+EX-5 decides between this path and DEC-288's fallback, and needs river to
+show it scales the buffer. **Unattended attempt** (numbers, not
+eyes): in a headless river (integration env), show a pad with a window and
+capture the output with `grim` (present on the host; check river offers
+screencopy). A pi worker may write the sampling script, which reads pixel
+values of the dimmed area and of the undimmed pad window (or renders a coarse
+ASCII map); the sub-orchestrator judges the numbers and may look at the PNG
+itself. The expected value is the composited 20% black over the full output.
+If the capture works and the numbers match, EX-5 holds; record the numbers. If capture is not possible or is
+inconclusive, finish PHASE-07 green with the single-pixel path in place, keep
+the phase `in_progress`, and escalate: the fallback decision is then the user's
+(`VH-1`). PHASE-08 does not depend on PHASE-07: continue.
+
+### G · PHASE-08 — restore keeps pads
+
+`partitioned-contexts` returns `(values sequence pin pads notes)`; the pin
+found by role. Every caller destructures the new values (`t/restart-state.lisp`
+tests included). Install empties claims and leaves the three fields NIL.
+Closes with gate, integration and `just perturb` green (POL-002). `VH-1` is
+the user's (a live restart).
+
+## Autonomy envelope (beyond `/super-orchestrator`'s defaults)
+
+- **Decide, log, continue**: phase sheet content; a VT's path or keywords; test
+  helpers in `t/fixtures/`; a design symbol or line slip; the `t/layers.lisp`
+  facade list; `orrery.asd` component order.
+- **Defer** (`doctrine backlog new` or an Autonomy log line for `/audit`):
+  anything outside the phase's files; the governance edits in design § Reconcile
+  owes; a backlog item for `pin`/`unpin` living only in the user's config, if
+  the user has not raised it.
+- **Interrupt**: editing the user's config; any default keybinding; a
+  behaviour or struct change the design does not name; relaxing a negative
+  control; a launcher failing ASM-006; PHASE-07's fallback when the live check
+  is inconclusive; a phase failing twice; anything touching DEC-285's ordering
+  (restore stays last).
+
+## Hand to `/audit` with
+
+All 9 phases `completed` (bar user VHs, and PHASE-07 if parked), the three
+suites and perturb green on the final tree, every rewritten existing test
+listed by phase, the negative controls run, both checkpoint RVs, the autonomy
+log, the user VHs outstanding with what each needs, and the workspace line's
+tip sha for the user to land.
+
+## Rulings
+
+- (pending) workspace, launchers for ASM-006, checkpoint count: see the
+  questions at the end of the sketch's hand-off.
+
+## Run log
+
+One line per phase: commit, gate, oracle, review, repairs, pi cost.
+
+- Baseline at the sketch (2026-12-14, main copy, `@-` = SL-030 notes harvest):
+  `nix develop -c just gate` green, 14727/14727, lint 0 warnings, 21 s.
+  Integration not run at sketch time; the seat baselines it in the workspace.
