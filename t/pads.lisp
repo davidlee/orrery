@@ -793,3 +793,320 @@
           (is (= 1 (times-drawn requests p))
               "the window in the pad and in the arriving context was drawn ~D times"
               (times-drawn requests p)))))))
+
+;;; Command helpers: pin becomes overlay (design § Command helpers: pin becomes
+;;; overlay). A pad's cell is an overlay cell, as the pinned cell is, so
+;;; TOGGLE-FLOATING on a pad window moves it into the current context, tiles it
+;;; there and focuses it (DEC-278), and the attach, detach and move commands
+;;; keep a pad's keyboard as they keep a pin's.
+
+(test toggle-floating-on-a-shown-pads-float-tiles-it-in-the-current-context
+  ;; EX-2: a pad shows no tree, so a tile in the pad would be invisible.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
+        (let ((cell (presented-cell wm))
+              (pad-cell (context-cell pad)))
+          (is (eq p (nth-value 0 (keyboard-focus seat wm)))
+              "fixture: the pad's float does not have the keyboard")
+          (is (eq pad-cell (nth-value 1 (keyboard-focus seat wm)))
+              "fixture: the keyboard is not in the pad")
+          (run-command wm #'toggle-floating)
+          (is (not (cell-holds-window-p pad-cell p))
+              "the toggled window still floats in the pad")
+          (is (member p (tree-windows (cell-tree cell)))
+              "the toggled window is not tiled in the current context")
+          (is (not (floating-in-p (current-context wm) p))
+              "the toggled window floats in the current context")
+          (multiple-value-bind (window where) (keyboard-focus seat wm)
+            (is (eq p window) "the keyboard left the window that moved")
+            (is (eq cell where)
+                "the keyboard is not in the presented cell")))))))
+
+(test toggle-floating-refuses-a-window-a-pad-and-the-pin-also-holds
+  ;; F-14, EX-1: moving the pad's occurrence into the current context would
+  ;; leave the pin holding the window above the base, so the new tile would not
+  ;; be drawn and the keyboard would go to the pin. The toggle refuses, says
+  ;; which overlay holds it, and changes nothing.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (multiple-value-bind (wm pad seat)
+          (base-pad-wm (list a) (list p) :pin (list p))
+        ;; Arrange first: a render of a live plan states what is drawn.
+        (arranged wm)
+        (let* ((base (current-context wm))
+               (pad-cell (context-cell pad))
+               (drawn (rendered wm))
+               (before (context-state wm)))
+          (is (floating-in-p pad p) "fixture: the pad does not float the window")
+          (is (floating-in-p (pinned-context wm) p)
+              "fixture: the pin does not float the window")
+          (is (eq pad-cell (nth-value 1 (keyboard-focus seat wm)))
+              "fixture: the keyboard is not in the pad")
+          (is (= 1 (times-drawn drawn p))
+              "fixture: the pad's float is not drawn once")
+          (multiple-value-bind (warnings result)
+              (warnings-from (lambda () (run-command wm #'toggle-floating)))
+            (declare (ignore result))
+            (is (= 1 (length warnings))
+                "the toggle did not refuse once: ~S" warnings)
+            (when warnings
+              (is (search "the pinned context" (first warnings))
+                  "the refusal does not name the overlay that holds it: ~S"
+                  warnings)))
+          (is (floating-in-p pad p)
+              "the refusal took the window out of the pad")
+          (is (floating-in-p (pinned-context wm) p)
+              "the refusal took the window out of the pin")
+          (is (not (cell-holds-window-p (context-cell base) p))
+              "the refusal put the window in the current context")
+          (multiple-value-bind (window where) (keyboard-focus seat wm)
+            (is (eq p window) "the refusal moved the keyboard off the window")
+            (is (eq pad-cell where) "the refusal moved the keyboard out of the pad"))
+          (is (equal drawn (rendered wm))
+              "the refusal changed what is drawn")
+          (is (equal before (context-state wm))
+              "the refusal changed the WM"))))))
+
+(test attach-window-to-the-current-context-keeps-the-keyboard-on-the-pads-window
+  ;; EX-4: the window now floats in the pad and tiles in the current context;
+  ;; the pad tier draws it, so the keyboard goes back to it in the pad.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
+        (is (eq p (keyboard-focus seat wm)) "fixture: the keyboard is not on the pad's window")
+        (run-command wm #'attach-window)
+        (is (member p (cell-windows (presented-cell wm)))
+            "the window was not attached to the current context")
+        (is (floating-in-p pad p) "the attached window left the pad")
+        (multiple-value-bind (window where) (keyboard-focus seat wm)
+          (is (eq p window)
+              "attaching the pad's window moved the keyboard off it")
+          (is (eq (context-cell pad) where)
+              "attaching the pad's window moved the keyboard out of the pad"))))))
+
+(test attach-window-from-a-shown-pad-keeps-the-keyboard-in-the-pad
+  ;; EX-4: attaching a pad's window to another context remembers it there; the
+  ;; pad keeps the keyboard, as a pin does.
+  (with-zero-style
+    (destructuring-bind (a p b) (adopted-windows :a :p :b)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                              :pinned '()
+                              :contexts (list (list :tree (list 'share-h nil b)
+                                                    :name "web"))
+                              :pads (floats-in-box p)
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (web (find-context wm "web"))
+             (seat (wm-seat wm)))
+        (summon-pad pad seat wm)
+        (take-focus seat p wm)
+        (is (eq (context-cell pad) (nth-value 1 (keyboard-focus seat wm)))
+            "fixture: the keyboard is not in the pad")
+        (run-command wm #'attach-window p web)
+        (is (member p (cell-windows (context-cell web)))
+            "the window was not attached to the other context")
+        (is (floating-in-p pad p) "the attached window left the pad")
+        (multiple-value-bind (window where) (keyboard-focus seat wm)
+          (is (eq p window)
+              "attaching the pad's window moved the keyboard off it")
+          (is (eq (context-cell pad) where)
+              "attaching the pad's window moved the keyboard out of the pad"))))))
+
+(test move-window-of-a-pad-window-into-the-pin-leaves-the-keyboard-in-the-base
+  ;; EX-4: the keyboard is the base's, not the pin's, once the pad's window has
+  ;; gone to the pin.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
+        (let ((pinned (pinned-cell wm)))
+          (is (null (cell-windows pinned)) "fixture: the pin holds a window")
+          (is (eq (context-cell pad) (nth-value 1 (keyboard-focus seat wm)))
+              "fixture: the keyboard is not in the pad")
+          (is (eq :moved (run-command wm #'move-window p
+                                      (pinned-context wm) pad))
+              "fixture: the window did not move into the pin")
+          (is (member p (cell-windows pinned))
+              "the pin does not hold the window that moved")
+          (multiple-value-bind (window where) (keyboard-focus seat wm)
+            (is (not (eq pinned where))
+                "the keyboard followed the window into the pinned cell")
+            (is (eq a window)
+                "the keyboard did not stay with the base's focus")
+            (is (eq (presented-cell wm) where)
+                "the keyboard is not in the base")))))))
+
+(test focus-window-refuses-a-window-only-a-hidden-pad-holds
+  ;; EX-5: summoning the pad is the user's act; FOCUS-WINDOW refuses and the pad
+  ;; stays hidden.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (multiple-value-bind (wm pad seat)
+          (base-pad-wm (list a) (list p) :shown nil)
+        (let ((base (presented-cell wm))
+              (before (context-state wm)))
+          (is (null (shown-pad wm)) "fixture: the pad is shown")
+          (is (null (showing-cell p wm)) "fixture: a shown cell shows the window")
+          (multiple-value-bind (warnings result)
+              (warnings-from (lambda () (run-command wm #'focus-window p)))
+            (declare (ignore result))
+            (is (= 1 (length warnings))
+                "focus-window did not refuse once: ~S" warnings)
+            (when warnings
+              (is (search "only in a context outside the sequence"
+                          (first warnings))
+                  "the refusal does not say the window is only outside it: ~S"
+                  warnings)))
+          (is (floating-in-p pad p)
+              "the refusal took the window out of the hidden pad")
+          (is (null (shown-pad wm)) "focus-window summoned the pad")
+          (is (null (wm-current-pad wm)) "focus-window made the pad current")
+          (multiple-value-bind (window where) (keyboard-focus seat wm)
+            (is (eq a window) "focus-window moved the keyboard")
+            (is (eq base where) "focus-window moved the keyboard's cell"))
+          (is (equal before (context-state wm))
+              "the refusal changed the WM"))))))
+
+(test focus-window-focuses-a-window-a-hidden-pad-and-a-sequence-context-hold
+  ;; EX-5: the hidden pad does not hide the window from the ordinary path.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                              :pinned '()
+                              :contexts (list (list :tree (list 'share-h nil p)
+                                                    :name "web"))
+                              :pads (floats-in-box p)
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (web (find-context wm "web"))
+             (seat (wm-seat wm)))
+        (is (null (shown-pad wm)) "fixture: the pad is shown")
+        (is (null (showing-cell p wm)) "fixture: a shown cell shows the window")
+        (run-command wm #'focus-window p)
+        (is (eq web (current-context wm))
+            "the context that holds the window did not become current")
+        (is (null (shown-pad wm)) "focus-window summoned the pad")
+        (is (floating-in-p pad p)
+            "focus-window moved the window out of the hidden pad")
+        (multiple-value-bind (window where) (keyboard-focus seat wm)
+          (is (eq p window) "focus-window did not focus the window")
+          (is (eq (context-cell web) where)
+              "the keyboard is not in the context that holds the window"))))))
+
+(test toggle-pinned-focus-from-a-pad-window-goes-to-the-pin
+  ;; EX-5: it is a pin command, and the pad has its own toggle.
+  (with-zero-style
+    (destructuring-bind (a p q) (adopted-windows :a :p :q)
+      (multiple-value-bind (wm pad seat)
+          (base-pad-wm (list a) (list p) :pin (list q))
+        (let ((pinned (pinned-cell wm)))
+          (is (eq (context-cell pad) (nth-value 1 (keyboard-focus seat wm)))
+              "fixture: the keyboard is not in the pad")
+          (run-command wm #'toggle-pinned-focus)
+          (multiple-value-bind (window where) (keyboard-focus seat wm)
+            (is (eq q window)
+                "toggle-pinned-focus did not focus the pin's window")
+            (is (eq pinned where)
+                "the keyboard is not in the pinned cell")))))))
+
+(test toggle-floating-refuses-a-window-the-pin-and-a-hidden-pad-both-hold
+  ;; F-1, F-4: the mirror of the refusal above, with the keyboard in the pin
+  ;; and the window in a pad that is not shown. The refusal names the pad, by
+  ;; the name the fixture gave it, and changes nothing.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (multiple-value-bind (wm pad seat)
+          (base-pad-wm (list a) (list p) :pin (list p) :shown nil)
+        (let ((base (current-context wm))
+              (pinned (pinned-cell wm)))
+          (is (null (shown-pad wm)) "fixture: the pad is shown")
+          (take-focus seat p wm)
+          (is (eq pinned (nth-value 1 (keyboard-focus seat wm)))
+              "fixture: the keyboard is not in the pin")
+          (is (floating-in-p (pinned-context wm) p)
+              "fixture: the pin does not float the window")
+          (is (floating-in-p pad p)
+              "fixture: the hidden pad does not float the window")
+          (let ((before (context-state wm))
+                (focus (multiple-value-list (keyboard-focus seat wm))))
+            (multiple-value-bind (warnings result)
+                (warnings-from (lambda () (run-command wm #'toggle-floating)))
+              (declare (ignore result))
+              (is (= 1 (length warnings))
+                  "the toggle did not refuse once: ~S" warnings)
+              (when warnings
+                (is (search "pad \"pad\"" (first warnings))
+                    "the refusal does not name the pad that holds it: ~S"
+                    warnings)))
+            (is (floating-in-p (pinned-context wm) p)
+                "the refusal took the window out of the pin")
+            (is (floating-in-p pad p)
+                "the refusal took the window out of the hidden pad")
+            (is (not (cell-holds-window-p (context-cell base) p))
+                "the refusal put the window in the current context")
+            (is (equal focus (multiple-value-list (keyboard-focus seat wm)))
+                "the refusal moved the keyboard")
+            (is (equal before (context-state wm))
+                "the refusal changed the WM")))))))
+
+(test toggle-floating-on-a-pad-window-the-current-context-also-tiles
+  ;; F-2: MOVE-WINDOW answers :DETACHED when the current context already holds
+  ;; the window, so the pad's float drops and the base's tile stays. The
+  ;; toggle then focuses the window where the base shows it, as on a pin.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (multiple-value-bind (wm pad seat) (base-pad-wm (list a p) (list p))
+        (let ((cell (presented-cell wm))
+              (pad-cell (context-cell pad)))
+          (is (floating-in-p pad p) "fixture: the pad does not float it")
+          (is (member p (tree-windows (cell-tree cell)))
+              "fixture: the current context does not tile the window")
+          (is (eq pad-cell (nth-value 1 (keyboard-focus seat wm)))
+              "fixture: the keyboard is not in the pad")
+          (multiple-value-bind (warnings result)
+              (warnings-from (lambda () (run-command wm #'toggle-floating)))
+            (declare (ignore result))
+            (is (null warnings) "the toggle warned: ~S" warnings))
+          (is (not (floating-in-p pad p))
+              "the toggled window still floats in the pad")
+          (is (member p (tree-windows (cell-tree cell)))
+              "the toggled window is no longer tiled in the current context")
+          (is (not (floating-in-p (current-context wm) p))
+              "the toggled window floats in the current context")
+          (multiple-value-bind (window where) (keyboard-focus seat wm)
+            (is (eq p window) "the keyboard left the window that moved")
+            (is (eq cell where)
+                "the keyboard is not in the presented cell")))))))
+
+(test detach-window-of-a-pad-window-from-another-context-keeps-the-keyboard-in-the-pad
+  ;; F-3: DETACH-WINDOW from a sequence context that also holds the window
+  ;; does not take the keyboard out of the pad, which still shows it.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                              :pinned '()
+                              :contexts (list (list :tree (list 'share-h nil p)
+                                                    :name "web"))
+                              :pads (floats-in-box p)
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (web (find-context wm "web"))
+             (seat (wm-seat wm)))
+        (summon-pad pad seat wm)
+        (take-focus seat p wm)
+        (is (member p (cell-windows (context-cell web)))
+            "fixture: the other context does not hold the window")
+        (is (eq (context-cell pad) (nth-value 1 (keyboard-focus seat wm)))
+            "fixture: the keyboard is not in the pad")
+        (multiple-value-bind (warnings result)
+            (warnings-from (lambda () (run-command wm #'detach-window p web)))
+          (declare (ignore result))
+          (is (null warnings) "detach-window warned: ~S" warnings))
+        (is (not (cell-holds-window-p (context-cell web) p))
+            "detach-window left the window in the other context")
+        (is (floating-in-p pad p)
+            "detach-window took the window out of the pad")
+        (multiple-value-bind (window where) (keyboard-focus seat wm)
+          (is (eq p window) "detach-window moved the keyboard off the window")
+          (is (eq (context-cell pad) where)
+              "detach-window moved the keyboard out of the pad"))))))

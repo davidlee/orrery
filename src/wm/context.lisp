@@ -178,6 +178,11 @@ outside it: the shared precondition of every operation taking a context."
 false for an overlay, which no sequence operation takes."
   (and (member context (wm-contexts wm) :test #'eq) t))
 
+(defun overlay-context-p (context)
+  "True when CONTEXT is outside the sequence, an overlay: the pinned context or
+one of the pads (DEC-257)."
+  (not (eq :sequence (context-role context))))
+
 (defun context-layers (context)
   "The layers CONTEXT draws, bottom to top: :TILED then :FLOATING for a context
 of the sequence, :FLOATING alone otherwise (DEC-257). The one place that says
@@ -247,7 +252,7 @@ does not own."
 the kind of cell whose having no focus of its own leaves the keyboard in the
 base."
   (let ((context (cell-context wm cell)))
-    (and context (not (eq :sequence (context-role context))))))
+    (and context (overlay-context-p context))))
 
 (defun display-cells (wm &key (presented (presented-cell wm))
                               (pad (and (wm-pad-shown-p wm) (wm-current-pad wm))))

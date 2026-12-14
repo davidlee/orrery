@@ -3029,7 +3029,8 @@ context's otherwise."
          (pin (pinned-window wm))
          (base (presented-cell wm))
          (tree (cell-tree base))
-         (floats (floating-input base)))
+         (floats (floating-input base))
+         (kept (seat-focus (wm-seat wm) base wm)))
     (is (eq pin (primary-focus wm)) "fixture: the pin has not the keyboard")
     (multiple-value-bind (warnings outcome)
         (warnings-from (lambda () (run-command wm #'move-window)))
@@ -3041,9 +3042,15 @@ context's otherwise."
     (is (eq tree (cell-tree base)) "the move edited the base's tree")
     (is (equalp floats (floating-input base)) "the move edited the base's floats")
     (is-true (tree-child (cell-tree base) pin) "the base's tile of the pin went")
-    (is (eq pin (primary-focus wm)) "the unpinned window lost the keyboard")
-    (is (eq base (nth-value 1 (keyboard-focus (wm-seat wm) wm)))
-        "the keyboard is not in the base, which shows the window")))
+    ;; SL-030 design § Focus: the keyboard goes back only to the overlay cell it
+    ;; was focused in, so it does not follow the window into the base's tier;
+    ;; the departure leaves it on the base's own focus, the one it had before.
+    (multiple-value-bind (window cell) (keyboard-focus (wm-seat wm) wm)
+      (is (eq base cell) "the keyboard is not in the base after the unpin")
+      (is (eq kept window)
+          "the keyboard did not end on the base's own focus")
+      (is (not (eq pin window))
+          "the keyboard followed the unpinned window into the base"))))
 
 (test detach-window-with-a-pin-focused-unpins-it-and-warns-that-no-context-holds-it
   (let* ((wm (pin-next-wm))

@@ -249,6 +249,26 @@ Every window of every context of the WM is registered, once each."
                                                  (all-contexts wm)))
                                  :test #'eq))))
 
+(defun base-pad-wm (base pad &key pin (shown t))
+  "A WM for a command on a pad's window. BASE, a list of windows, tiles in the
+current context, the first of them focused; PAD, a list, floats in its pad, a
+context named \"pad\" outside the sequence; PIN, a list, floats in the pinned
+context, nothing by default. SHOWN summons the pad and leaves the primary
+seat's keyboard on the last of PAD, the pad's front float. The output is 100 by
+100. Return the WM, the pad context and the primary seat."
+  (let* ((wm (make-pad-wm :tree (and base (list* 'share-h nil base))
+                          :focus (and base (list (first base)))
+                          :pinned (apply #'floats-in-box pin)
+                          :pads (apply #'floats-in-box pad)
+                          :area '(0 0 100 100)))
+         (context (find-context wm "pad"))
+         (seat (wm-seat wm)))
+    (when shown
+      (summon-pad context seat wm)
+      (when pad
+        (take-focus seat (car (last pad)) wm)))
+    (values wm context seat)))
+
 (defun floating-in-p (context window)
   "True when WINDOW floats in CONTEXT's cell, rather than tiling there or absent."
   (and (floating-entry (cell-floating (context-cell context)) window) t))
