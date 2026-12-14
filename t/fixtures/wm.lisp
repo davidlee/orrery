@@ -919,3 +919,44 @@ ENTER-MODE as a key press does; return SEAT."
 return WM."
   (start-switching (wm-seat wm) (presented-cell wm))
   wm)
+
+;;; Window claims (SL-030): a window river announced and orrery has not adopted
+;;; yet, the predicate that claims it, the box it took, and the pad's claim.
+
+(defun arriving-window (wm app-id &key proxy node)
+  "A window river announced to WM: new, in no cell, at the end of WM's windows,
+whose app id is APP-ID, a string. PROXY and NODE name it, by default keywords
+made from APP-ID and how many windows WM already had, so one test may announce
+several for one app id."
+  (let* ((count (length (wm-windows wm)))
+         (window (make-window (or proxy (intern (format nil "~A-PROXY-~D" app-id count)
+                                                :keyword))
+                              (or node (intern (format nil "~A-NODE-~D" app-id count)
+                                               :keyword)))))
+    (setf (orrery.wm::window-app-id window) app-id)
+    (setf (wm-windows wm) (append (wm-windows wm) (list window)))
+    window))
+
+(defun app-id-p (app-id)
+  "A window claim's predicate: true of the window whose app id is APP-ID, a
+string."
+  (lambda (window) (equal app-id (orrery.wm::window-app-id window))))
+
+(defun floating-box-form (context window)
+  "WINDOW's floating box in CONTEXT's cell as (x y width height), or NIL when it
+has none. A box is a rect, as every other writer of WINDOW-FLOATING-BOX stores
+(SL-030 F-1): a list is not a box, so reading one's slots here fails the test
+that stored it rather than passing the list through."
+  (let ((box (floating-box (context-cell context) window)))
+    (and box (rect-form box))))
+
+(defun pad-arrival-claim (pad wm
+                          &key (app-id "notes") (box *float-box*) (lifetime 100))
+  "Claim in WM, for PAD, the next window whose app id is APP-ID, floating at BOX in
+PAD's cell, with PAD-ARRIVAL as its callback: what SHOW-PAD registers when it
+launches the pad (design § A pad's claim). The claim is keyed by PAD. Return
+it."
+  (orrery.wm::add-window-claim
+   pad (app-id-p app-id) pad box
+   :callback (lambda (window) (orrery.wm::pad-arrival pad window wm))
+   :lifetime lifetime :wm wm))

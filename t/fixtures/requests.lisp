@@ -241,3 +241,15 @@ press on ROLE, after the focus already sent is read."
   (let ((*wm* wm))
     (press-strips wm))
   (focus-sent wm))
+
+(defun adopt-windows (wm &key now signals)
+  "The requests one ADOPT-NEW-WINDOWS of WM sends, oldest first, as REQUESTS-SENT
+records them; SIGNALS makes requests fail, as there. NOW, when given, is the
+adoption's clock, so a claim's deadline is the test's, not the machine's
+\(design § Adoption with claims)."
+  (requests-sent *adoption-requests*
+                 (lambda ()
+                   (if now
+                       (orrery.wm::adopt-new-windows wm :now now)
+                       (orrery.wm::adopt-new-windows wm)))
+                 :signals signals))

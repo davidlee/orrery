@@ -230,6 +230,8 @@ caller-owned memory, shared memory, and statx."))
    ;; restart state
    #:+restart-state-format+ #:+restart-state-max-bytes+
    #:+restart-state-max-depth+ #:restart-state-fits-p
+   ;; the box check a window claim makes of a box from user config
+   #:box-problem
    #:context-facts #:make-context-facts #:context-facts-p
    #:context-facts-id #:context-facts-role #:context-facts-ordinal
    #:context-facts-name #:context-facts-policy #:context-facts-visited-p
@@ -296,6 +298,10 @@ mailbox and gate locks."))
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
    #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    #:wm-current-pad #:wm-pad-shown-p #:wm-pad-summoner
+   ;; a window claim: one-shot admission of the next matching new window, and
+   ;; the callback a pad's launch registers
+   #:add-window-claim #:window-claim-pending-p #:remove-window-claim
+   #:pad-arrival
    #:check-sequence-member #:sequence-context-p #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
@@ -552,6 +558,7 @@ mailbox and gate locks."))
    ;; contexts
    #:current-context #:find-context #:context-new-window-policy #:pinned-context
    #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
+   #:add-window-claim #:window-claim-pending-p #:remove-window-claim
    .
    ;; every name the commands layer exports: a command is defined, exported
    ;; from its layer, and so is in the facade

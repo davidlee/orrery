@@ -61,6 +61,7 @@
                              (:file "chrome")
                              (:file "seat")
                              (:file "context")
+                             (:file "claims")
                              (:file "workspaces")
                              (:file "mode")
                              (:file "bindings")

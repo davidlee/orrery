@@ -440,6 +440,28 @@ current pad is refused."
 reads."
   (and (pad-shown-p wm) (wm-current-pad wm)))
 
+(defun pad-arrival (pad window &optional (wm *wm*))
+  "Settle WINDOW's arrival in PAD as a pad operation (WITH-PAD-DEPARTURES): when
+PAD is still the shown pad, WM-PAD-SUMMONER's seat is live, and that seat's
+keyboard is still on the window and cell the summon left it on, focus WINDOW
+for that seat; otherwise request nothing. The claim records the launch and the
+focus belongs to the latest summon, so a late window takes no keyboard the user
+has moved or hidden away (design § A pad's claim, DEC-283). Returns NIL."
+  (with-pad-departures (wm)
+    (let* ((summoner (wm-pad-summoner wm))
+           (seat (first summoner))
+           (summoned-window (second summoner))
+           (summoned-cell (third summoner)))
+      (when (and (eq pad (shown-pad wm))
+                 (member seat (live-seats wm) :test #'eq)
+                 (multiple-value-bind (focused where) (keyboard-focus seat wm)
+                   (and (eq summoned-window focused)
+                        (eq summoned-cell where)))
+                 (attachable-p wm window)
+                 (cell-holds-window-p (context-cell pad) window))
+        (user-focus seat window wm))))
+  nil)
+
 (defun wm-tiers (wm)
   "The display of WM, bottom to top: the SHOWN-CELLS' tiers composed, each plan
 less the windows a higher tier holds. Composed when read, never stored."

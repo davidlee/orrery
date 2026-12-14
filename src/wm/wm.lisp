@@ -148,6 +148,9 @@ only by context.lisp and restore.")
 that asked and both values of KEYBOARD-FOCUS read after the summon settled,
 WINDOW NIL while its keyboard is on none; NIL before any summon and after a
 hide. Written only by context.lisp and restore.")
+   (window-claims :initform '() :accessor wm-window-claims
+                  :documentation "The pending window claims, oldest first
+\(design § The claim). Written only by claims.lisp.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
@@ -282,6 +285,13 @@ send is not repeated."
 (declaim (ftype (function (t t) t) call-guarded))
 (declaim (ftype (function (t) t) publish-state))
 (declaim (ftype (function (t) t) settle-restore))
+
+;; The window claims (claims.lisp) are defined after this file too, and
+;; ADOPT-NEW-WINDOWS is their only caller.
+(declaim (ftype (function (t t) t) sweep-window-claims))
+(declaim (ftype (function (t t) t) window-claim-for))
+(declaim (ftype (function (t t) t) admit-claimed-window))
+(declaim (ftype (function (t) t) settle-adopted-claims))
 
 ;;; A stop takes two manage sequences (design § Stopping). An eat request lives
 ;;; on river's seat, and river makes every seat inert at stop, dropping requests
@@ -459,27 +469,40 @@ where the saved state put it."
    (window-proxy window)
    (if *client-maximize* '(:fullscreen :maximize) '(:fullscreen))))
 
-(defun adopt-new-windows (wm)
+(defun adopt-new-windows (wm &key (now (get-internal-real-time)))
   "Adopt each window river announced and did not close since the last manage
-sequence: place it in the current context unless a cell already holds it, then
-greet it, then clear its new mark, last. A placement that signals leaves the
-window marked new and in no cell, so the next sequence resumes the adoption and
-gives it one context. Reads QUIET-ADOPTION-P once, at its start: a quiet
+sequence: place it in the current context, or in the context and at the box of
+the window claim that names it, unless a cell already holds it; then greet it,
+then clear its new mark, last. A placement that signals leaves the window marked
+new and in no cell, so the next sequence resumes the adoption and gives it one
+context. The sweep of the dead claims runs first, on every call, and each claim
+whose window is adopted is removed and its callback called once, guarded,
+however the loop ends: a window adopted before a later one failed is still
+settled (design § Adoption with claims, DEC-287). NOW is the clock the sweep
+reads, so a test states it. Reads QUIET-ADOPTION-P once, at its start: a quiet
 adoption places windows without taking the focus (design § Applying a restore,
 step 10). The flag is cleared once the loop returns, so a failure before or
 during an adoption leaves the next adoption quiet."
+  (sweep-window-claims wm now)
   (let ((quiet (wm-quiet-adoption-p wm)))
-    (dolist (window (wm-windows wm))
-      (when (and (window-new-p window)
-                 (not (window-closed-p window)))
-        ;; A resumed adoption after a failed placement must not place it twice,
-        ;; even when the current context moved in between.
-        (unless (window-contexts wm window)
-          (place-in-context wm (primary-seat wm) (list window) (current-context wm)
-                            :focus (not quiet)))
-        (greet-window window)
-        (setf (window-new-p window) nil)))
-    (setf (wm-quiet-adoption-p wm) nil)))
+    (unwind-protect
+         (progn
+           (dolist (window (wm-windows wm))
+             (when (and (window-new-p window)
+                        (not (window-closed-p window)))
+               ;; A resumed adoption after a failed placement must not place it
+               ;; twice, even when the current context moved in between.
+               (unless (window-contexts wm window)
+                 (let ((claim (window-claim-for wm window)))
+                   (if claim
+                       (admit-claimed-window claim window)
+                       (place-in-context wm (primary-seat wm) (list window)
+                                         (current-context wm)
+                                         :focus (not quiet)))))
+               (greet-window window)
+               (setf (window-new-p window) nil)))
+           (setf (wm-quiet-adoption-p wm) nil))
+      (settle-adopted-claims wm))))
 
 ;;; Client state: what a client asked for, and what it was told.
 

@@ -199,7 +199,8 @@ reference in a higher layer's file, and files directly under src/, are not."
     unbind defkeymap *root-keymap* parse-key invalid-key enter-keymap
     leave-keymap *cancel-keys* entered-keymap current-context find-context
     pinned-context context-new-window-policy ensure-pad summon-pad pad-shown-p
-    shown-pad share-h run-h share-v master-stack overlay
+    shown-pad add-window-claim window-claim-pending-p remove-window-claim
+    share-h run-h share-v master-stack overlay
     tabbed accordion placement rect rect-x rect-y rect-width rect-height
     split-weighted rule-traits make-rule-traits rule-traits-axis
     rule-traits-transparent-p rule-traits-move-edge rule-traits-step

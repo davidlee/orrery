@@ -1247,3 +1247,633 @@
           (is (eq p window) "detach-window moved the keyboard off the window")
           (is (eq (context-cell pad) where)
               "detach-window moved the keyboard out of the pad"))))))
+
+;;; Window claims (SL-030 PHASE-04, design § The claim): a one-shot promise that
+;;; the next new window a predicate accepts goes to a named context as a float,
+;;; at a box, with a callback once it is adopted. ADOPT-NEW-WINDOWS sweeps the
+;;; dead claims first, then binds the oldest claim that matches, and calls the
+;;; callbacks once the new marks are cleared.
+
+(test add-window-claim-refuses-a-bad-box-and-replaces-nothing
+  ;; F-5, F-3: the box comes from user config, so it is checked when the claim
+  ;; is made; a missing box is refused too. An unchecked one would fail inside
+  ;; adoption, and every manage sequence would retry the same failure. A
+  ;; refused box stores nothing, and leaves whatever the key already held.
+  (let* ((wm (make-pad-wm :pads '()))
+         (pad (find-context wm "pad"))
+         (other (ensure-pad "other" wm))
+         (box '(1/4 1/4 1/2 1/2))
+         (bad-boxes (list nil '(0 0 0 1/2) '(0 0 1/2) :box))
+         (refuse (lambda (bad)
+                   (signals error
+                     (orrery.wm::add-window-claim :notes (app-id-p "notes") other bad
+                                                  :lifetime 100 :wm wm)))))
+    (dolist (bad bad-boxes)
+      (funcall refuse bad)
+      (is-false (orrery.wm::window-claim-pending-p :notes wm)
+                "a claim with box ~S was left pending" bad)
+      (is (null (orrery.wm::wm-window-claims wm))
+          "a claim with box ~S was stored" bad))
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad box
+                                 :lifetime 100 :wm wm)
+    (dolist (bad bad-boxes)
+      (funcall refuse bad)
+      (is-true (orrery.wm::window-claim-pending-p :notes wm)
+               "a claim with box ~S dropped the good claim" bad)
+      (is (= 1 (length (orrery.wm::wm-window-claims wm)))
+          "a claim with box ~S left ~D claims under the key" bad
+          (length (orrery.wm::wm-window-claims wm)))
+      (let ((claim (orrery.wm::window-claim-by-key :notes wm)))
+        (is (eq pad (orrery.wm::window-claim-context claim))
+            "a claim with box ~S moved the good claim's context" bad)
+        (is (equalp box (rect-form (orrery.wm::window-claim-box claim)))
+            "a claim with box ~S changed the good claim's box" bad)))))
+
+(test add-window-claim-replaces-the-claim-under-the-same-key
+  ;; One claim per key: the newer one's context and box are in force, and it is
+  ;; the one at the end of the list.
+  (let* ((wm (make-pad-wm :pads '()))
+         (replaced (find-context wm "pad"))
+         (replacement (ensure-pad "replacement" wm))
+         (replaced-box '(1/4 1/4 1/2 1/2))
+         (replacement-box '(0 0 1/3 1/3)))
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") replaced replaced-box
+                                 :lifetime 100 :wm wm)
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") replacement replacement-box
+                                 :lifetime 100 :wm wm)
+    (is (= 1 (length (orrery.wm::wm-window-claims wm)))
+        "the WM holds ~D claims under one key"
+        (length (orrery.wm::wm-window-claims wm)))
+    (let ((window (arriving-window wm "notes")))
+      (adopt-windows wm)
+      (is (floating-in-p replacement window)
+          "the window went to the context of the claim that was replaced")
+      (is (not (floating-in-p replaced window))
+          "the replaced claim's pad holds the window")
+      (is (equalp replacement-box (floating-box-form replacement window))
+          "the window took the replaced claim's box")
+      (is-false (orrery.wm::window-claim-pending-p :notes wm)
+                "the claim is still pending after its window arrived"))))
+
+(test box-problem-is-exported-from-the-model
+  ;; EX-2: the claim checks the box with the restart-state reader's check, so
+  ;; the wm side can see it.
+  (is (eq :external (nth-value 1 (find-symbol "BOX-PROBLEM" :orrery.model)))
+      "orrery.model does not export box-problem, which a claim checks its box with"))
+
+(test a-claimed-window-floats-in-the-claimed-context-at-the-claims-box-leaving-the-workspace-alone
+  ;; EX-4: no seat, no focus, no tree edit, no hint taken: the window goes
+  ;; straight to the claimed context as a float, and the workspace is as it was.
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (make-pad-wm :tree (list 'share-h nil a b) :focus (list a)
+                            :pads '() :area '(0 0 100 100)
+                            :seats (list (make-seat :one) (make-seat :two))))
+           (pad (find-context wm "pad"))
+           (cell (presented-cell wm))
+           (one (first (wm-seats wm)))
+           (two (second (wm-seats wm)))
+           (box '(1/5 1/5 3/5 3/5)))
+      (take-focus two b wm)
+      (set-hint cell b :bottom)
+      (orrery.wm::add-window-claim :notes (app-id-p "notes") pad box
+                                   :lifetime 100 :wm wm)
+      (let ((tree (cell-tree cell))
+            (hint (cell-hint cell))
+            (focus (list (multiple-value-list (keyboard-focus one wm))
+                         (multiple-value-list (keyboard-focus two wm)))))
+        (focus-sent wm)
+        (let ((window (arriving-window wm "notes")))
+          (adopt-windows wm)
+          (is (not (orrery.wm::window-new-p window))
+              "the claimed window is still new")
+          (is (floating-in-p pad window)
+              "the claimed window does not float in the claimed pad")
+          (is (equalp box (floating-box-form pad window))
+              "the claimed window did not take the claim's box")
+          (is (not (cell-holds-window-p cell window))
+              "the claimed window was placed in the current context")
+          (is (eq tree (cell-tree cell))
+              "adopting a claimed window changed the current context's tree")
+          (is (eq hint (cell-hint cell))
+              "adopting a claimed window took the insertion hint")
+          (is (equal focus (list (multiple-value-list (keyboard-focus one wm))
+                                 (multiple-value-list (keyboard-focus two wm))))
+              "adopting a claimed window moved a seat's focus")
+          (is (null (focus-sent wm))
+              "adopting a claimed window sent a focus request"))))))
+
+(test a-claimed-windows-box-is-a-rect-and-the-claimed-cells-plan-floats-it
+  ;; F-1: every other writer of WINDOW-FLOATING-BOX stores a rect, so the claim
+  ;; must too; a list stores fine and then makes the claimed cell's plan warn
+  ;; and drop the float.
+  (let* ((wm (make-pad-wm :pads '() :area '(0 0 100 100)))
+         (pad (find-context wm "pad"))
+         (box '(1/4 1/4 1/2 1/2)))
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad box
+                                 :lifetime 100 :wm wm)
+    (let ((window (arriving-window wm "notes")))
+      (adopt-windows wm)
+      (let ((stored (floating-box (context-cell pad) window)))
+        (is (typep stored 'rect)
+            "the claim stored ~S as its window's box, not a rect" stored)
+        (is (equalp box (floating-box-form pad window))
+            "the rect the claim stored is not the box it was given"))
+      (multiple-value-bind (warnings plan)
+          (warnings-from (lambda () (fresh-plan wm (context-cell pad))))
+        (is (null warnings) "the claimed cell's plan warned: ~S" warnings)
+        (is (equal (list window)
+                   (floating-input-windows (plan-floating plan)))
+            "the claimed cell's plan floats ~S, not just its claimed window"
+            (floating-input-windows (plan-floating plan)))))))
+
+(test a-claim-already-bound-to-a-window-takes-it-even-though-its-predicate-refuses-it
+  ;; F-4: the binding names the window, not the predicate, so a retried
+  ;; adoption finds the same claim and the window goes where that claim says.
+  (let* ((wm (make-pad-wm :pads '() :area '(0 0 100 100)))
+         (pad (find-context wm "pad"))
+         (base (current-context wm))
+         (box '(1/5 1/5 3/5 3/5)))
+    (let* ((claim (orrery.wm::add-window-claim :notes (constantly nil) pad box
+                                               :lifetime 100 :wm wm))
+           (window (arriving-window wm "notes")))
+      (setf (orrery.wm::window-claim-window claim) window)
+      (adopt-windows wm)
+      (is (not (orrery.wm::window-new-p window)) "the bound window is still new")
+      (is (floating-in-p pad window)
+          "the bound window did not float in its claim's context")
+      (is (equalp box (floating-box-form pad window))
+          "the bound window did not take its claim's box")
+      (is (not (cell-holds-window-p (context-cell base) window))
+          "the bound window was placed in the current context")
+      (is (null (orrery.wm::wm-window-claims wm))
+          "the settled claim is still one of the WM's claims"))))
+
+(test the-older-claim-of-two-matching-claims-takes-the-window-and-the-younger-waits
+  ;; EX-6: two pads that launch the same application. The older claim wins; that
+  ;; is arbitration, not a promise about which launch opened the window.
+  (let* ((wm (make-pad-wm :pads '()))
+         (older (find-context wm "pad"))
+         (younger (ensure-pad "younger" wm))
+         (older-box '(0 0 1/2 1/2))
+         (younger-box '(1/2 1/2 1/2 1/2)))
+    (orrery.wm::add-window-claim :older (constantly t) older older-box
+                                 :lifetime 100 :wm wm)
+    (orrery.wm::add-window-claim :younger (constantly t) younger younger-box
+                                 :lifetime 100 :wm wm)
+    (let ((window (arriving-window wm "notes")))
+      (adopt-windows wm)
+      (is (floating-in-p older window)
+          "the younger claim took the window")
+      (is (not (floating-in-p younger window))
+          "the younger claim's pad holds the window too")
+      (is (equalp older-box (floating-box-form older window))
+          "the window did not take the older claim's box")
+      (is-false (orrery.wm::window-claim-pending-p :older wm)
+                "the older claim still waits after its window arrived")
+      (is-true (orrery.wm::window-claim-pending-p :younger wm)
+               "the younger claim stopped waiting for a window it did not take"))))
+
+(test window-claim-pending-p-holds-through-a-retried-adoption-and-the-retry-places-the-window-once
+  ;; EX-5, EX-6: a claim bound to a window whose adoption must retry is still
+  ;; pending, so a second launch is refused; the retry finds the same claim and
+  ;; leaves the window in the claimed cell once.
+  (let* ((wm (make-pad-wm :pads '()))
+         (pad (find-context wm "pad"))
+         (base (current-context wm))
+         (ran '()))
+    (orrery.wm::add-window-claim
+     :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+     :callback (lambda (window) (push window ran))
+     :lifetime 100 :wm wm)
+    (let ((window (arriving-window wm "notes")))
+      (adopt-windows wm :signals '(:set-tiled))
+      (is (orrery.wm::window-new-p window)
+          "fixture: the adoption did not fail, so nothing retries")
+      (is-true (orrery.wm::window-claim-pending-p :notes wm)
+               "the claim stopped being pending while its adoption retried")
+      (is (null ran) "the claim's callback ran before its window was adopted")
+      (adopt-windows wm)
+      (is (not (orrery.wm::window-new-p window)) "the retry left the window new")
+      (is (= 1 (count window (cell-windows (context-cell pad))))
+          "the window floats in the claimed pad ~D times"
+          (count window (cell-windows (context-cell pad))))
+      (is (not (cell-holds-window-p (context-cell base) window))
+          "the retried window was also placed in the current context")
+      (is (equal (list window) ran) "the callback ran ~D times" (length ran))
+      (is-false (orrery.wm::window-claim-pending-p :notes wm)
+                "the claim is still pending after its adoption completed")
+      (is (null (orrery.wm::wm-window-claims wm))
+          "the adopted claim is still one of the WM's claims"))))
+
+(test a-claim-whose-window-closes-before-adoption-is-released-by-the-next-sweep
+  ;; F-12, EX-3: river closes the window before its adoption completes and the
+  ;; reap drops it, with no other window arriving. The claim must not outlive
+  ;; the sequence that could clear it: an adoption with no new window sweeps.
+  (let* ((wm (make-pad-wm :pads '()))
+         (pad (find-context wm "pad"))
+         (ran '()))
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+                                 :callback (lambda (window) (push window ran))
+                                 :lifetime 100 :wm wm)
+    (let ((window (arriving-window wm "notes")))
+      (adopt-windows wm :signals '(:set-tiled))
+      (is (orrery.wm::window-new-p window) "fixture: the adoption did not fail")
+      (is (= 1 (length (orrery.wm::wm-window-claims wm)))
+          "fixture: the failed adoption left no claim to sweep")
+      (setf (window-closed-p window) t)
+      (setf (wm-windows wm) (remove window (wm-windows wm)))
+      (is-false (orrery.wm::window-claim-pending-p :notes wm)
+                "a claim bound to a closed window is still pending")
+      (adopt-windows wm)
+      (is (null (orrery.wm::wm-window-claims wm))
+          "an adoption with no new window left the dead claim in the WM")
+      (is (null ran) "a released claim's callback ran"))))
+
+(test a-claim-whose-context-closed-is-dropped-and-the-window-lands-in-the-current-context
+  ;; F-13, EX-3: the context was closed after the claim was made, so the claim
+  ;; is dropped and the window, if it comes, is placed as any other.
+  (let* ((wm (make-pad-wm :contexts (list (list :name "web")) :pads '()))
+         (web (find-context wm "web"))
+         (base (current-context wm))
+         (ran '()))
+    (orrery.wm::add-window-claim
+     :notes (app-id-p "notes") web '(1/4 1/4 1/2 1/2)
+     :callback (lambda (window) (push window ran))
+     :lifetime 100 :wm wm)
+    (remove-context wm web)
+    (is (null (find-context wm "web")) "fixture: the context is still one of the WM's")
+    (let ((window (arriving-window wm "notes")))
+      (adopt-windows wm)
+      (is (member window (cell-windows (context-cell base)))
+          "the window did not land in the current context")
+      (is (null (rest (window-contexts wm window)))
+          "the window is in ~D contexts" (length (window-contexts wm window)))
+      (is (null ran) "a dropped claim's callback ran")
+      (is (null (orrery.wm::wm-window-claims wm))
+          "the claim whose context closed is still one of the WM's claims")
+      (is-false (orrery.wm::window-claim-pending-p :notes wm)
+                "a claim whose context closed is still pending"))))
+
+(test an-expired-claim-drops-and-a-later-window-lands-in-the-current-context
+  ;; EX-6: no window matched before the deadline. No test reads a clock: NOW far
+  ;; past any deadline is what the test passes.
+  (let* ((wm (make-pad-wm :pads '()))
+         (pad (find-context wm "pad"))
+         (base (current-context wm))
+         (later most-positive-fixnum))
+    (orrery.wm::add-window-claim :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+                                 :lifetime 1 :wm wm)
+    (adopt-windows wm :now later)
+    (is-false (orrery.wm::window-claim-pending-p :notes wm)
+              "an expired claim is still pending")
+    (is (null (orrery.wm::wm-window-claims wm))
+        "the expired claim is still one of the WM's claims")
+    (let ((window (arriving-window wm "notes")))
+      (adopt-windows wm :now later)
+      (is (member window (cell-windows (context-cell base)))
+          "a window whose claim expired did not land in the current context")
+      (is (not (floating-in-p pad window))
+          "a window whose claim expired floated in the claimed pad"))))
+
+(test a-callback-that-signals-is-reported-and-no-claim-stays-pending
+  ;; EX-4, EX-6: the callback runs through CALL-GUARDED, so a serious condition
+  ;; it signals is reported and contained: the other callback runs, both windows
+  ;; stay adopted, and neither claim is left pending.
+  (let* ((wm (make-pad-wm :pads '()))
+         (first-pad (find-context wm "pad"))
+         (second-pad (ensure-pad "second" wm))
+         (ran '())
+         (report (make-string-output-stream)))
+    (orrery.wm::add-window-claim
+     :first (app-id-p "first") first-pad '(0 0 1/2 1/2)
+     :callback (lambda (window)
+                 (declare (ignore window))
+                 (error "the test's callback failed"))
+     :lifetime 100 :wm wm)
+    (orrery.wm::add-window-claim
+     :second (app-id-p "second") second-pad '(1/2 1/2 1/2 1/2)
+     :callback (lambda (window) (push window ran))
+     :lifetime 100 :wm wm)
+    (let ((one (arriving-window wm "first"))
+          (two (arriving-window wm "second")))
+      (let ((*error-output* report))
+        (adopt-windows wm))
+      (is (not (orrery.wm::window-new-p one))
+          "the signalling callback's window was left new")
+      (is (not (orrery.wm::window-new-p two))
+          "the window whose callback did not signal was left new")
+      (is (floating-in-p first-pad one)
+          "the first window is not in its claimed pad")
+      (is (floating-in-p second-pad two)
+          "the second window is not in its claimed pad")
+      (is (equal (list two) ran)
+          "a signalling callback stopped the other callbacks: ~S" ran)
+      (is-false (orrery.wm::window-claim-pending-p :first wm)
+                "the signalling callback's claim is still pending")
+      (is-false (orrery.wm::window-claim-pending-p :second wm)
+                "the second claim is still pending")
+      (is (null (orrery.wm::wm-window-claims wm))
+          "a claim is still one of the WM's claims")
+      (let ((text (string-trim '(#\Newline #\Space)
+                                (get-output-stream-string report))))
+        (is (null (find #\Newline text))
+            "the failure was reported more than once: ~S" text)
+        (is (search "window claim" text)
+            "the report does not name the claim's callback: ~S" text)
+        (is (search "SIMPLE-ERROR" text)
+            "the report does not name the failure: ~S" text))
+      ;; The report is asked for once more after the stream was read, so a
+      ;; second report from any later step is caught: there is none.
+      (let ((*error-output* report))
+        (adopt-windows wm))
+      (is (string= "" (get-output-stream-string report))
+          "a second adoption reported the contained failure again"))))
+
+(test two-claim-callbacks-each-see-both-claims-settled-and-both-windows-adopted
+  ;; F-5: the claims are removed before any callback runs, so no callback can
+  ;; see a claim pending -- its own or the other's -- or the other window new.
+  (let* ((wm (make-pad-wm :pads '()))
+         (first-pad (find-context wm "pad"))
+         (second-pad (ensure-pad "second" wm))
+         (seen '()))
+    (let ((one (arriving-window wm "first"))
+          (two (arriving-window wm "second")))
+      (flet ((record (name other)
+               (push (list name
+                           (orrery.wm::window-claim-pending-p :first wm)
+                           (orrery.wm::window-claim-pending-p :second wm)
+                           (orrery.wm::wm-window-claims wm)
+                           (orrery.wm::window-new-p other))
+                     seen)))
+        (orrery.wm::add-window-claim
+         :first (app-id-p "first") first-pad '(0 0 1/2 1/2)
+         :callback (lambda (window) (declare (ignore window)) (record 'first two))
+         :lifetime 100 :wm wm)
+        (orrery.wm::add-window-claim
+         :second (app-id-p "second") second-pad '(1/2 1/2 1/2 1/2)
+         :callback (lambda (window) (declare (ignore window)) (record 'second one))
+         :lifetime 100 :wm wm)
+        (adopt-windows wm)
+        (is (floating-in-p first-pad one)
+            "the first window is not in its claimed pad")
+        (is (floating-in-p second-pad two)
+            "the second window is not in its claimed pad")
+        (is (equal (list (list 'second nil nil nil nil)
+                         (list 'first nil nil nil nil))
+                   seen)
+            "the callbacks saw ~S" seen)))))
+
+(test a-settling-of-adopted-claims-runs-when-the-loop-signals
+  ;; F-2: a window later in the loop fails its greet. The claim of the window
+  ;; already adopted is still settled, however the loop ends: it is removed and
+  ;; its callback runs once, and the failed window stays new for a retry.
+  (let* ((wm (make-pad-wm :pads '() :area '(0 0 100 100)))
+         (pad (find-context wm "pad"))
+         (ran '()))
+    (orrery.wm::add-window-claim
+     :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+     :callback (lambda (window) (push window ran))
+     :lifetime 100 :wm wm)
+    (let ((claimed (arriving-window wm "notes"))
+          (unclaimed (arriving-window wm "other")))
+      (let ((requests (adopt-windows wm :signals '((:set-tiled 2)))))
+        (is-true (find :error requests :key #'car)
+                 "fixture: the second window's greet did not fail: ~S" requests)
+        (is (not (orrery.wm::window-new-p claimed))
+            "the claimed window was left new by a later window's failure")
+        (is (floating-in-p pad claimed)
+            "the claimed window is not in its claimed pad")
+        (is (equal (list claimed) ran)
+            "the settled claim's callback ran ~D times with ~S"
+            (length ran) ran)
+        (is-false (orrery.wm::window-claim-pending-p :notes wm)
+                  "the settled claim is still pending")
+        (is (null (orrery.wm::wm-window-claims wm))
+            "the settled claim is still one of the WM's claims")
+        (is-true (orrery.wm::window-new-p unclaimed)
+                 "the window whose greet failed is no longer new")))))
+
+(test a-settled-claim-whose-window-closed-gets-no-callback
+  ;; F-2: a window adopted and then closed before its claim settled is gone; its
+  ;; claim goes with it, and its callback is not called for a window that no
+  ;; longer exists.
+  (let* ((wm (make-pad-wm :pads '()))
+         (pad (find-context wm "pad"))
+         (ran '())
+         (claim (orrery.wm::add-window-claim
+                 :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+                 :callback (lambda (window) (push window ran))
+                 :lifetime 100 :wm wm))
+         (window (arriving-window wm "notes")))
+    (setf (orrery.wm::window-claim-window claim) window)
+    (setf (orrery.wm::window-new-p window) nil)
+    (setf (window-closed-p window) t)
+    (adopt-windows wm)
+    (is (null ran) "a callback ran for a window that closed before it settled")
+    (is (null (orrery.wm::wm-window-claims wm))
+        "the settled claim of a closed window is still one of the WM's claims")))
+
+(test every-claim-callback-runs-once-after-the-loop-and-sees-its-window-adopted
+  ;; EX-4: the callbacks run after the new marks clear, so none can make a
+  ;; window be adopted twice, and each sees its window adopted and placed.
+  (let* ((wm (make-pad-wm :pads '()))
+         (pad (find-context wm "pad"))
+         (seen '()))
+    (orrery.wm::add-window-claim
+     :notes (app-id-p "notes") pad '(1/4 1/4 1/2 1/2)
+     :callback (lambda (window)
+                 (push (list window
+                             (orrery.wm::window-new-p window)
+                             (floating-in-p pad window))
+                       seen))
+     :lifetime 100 :wm wm)
+    (let ((window (arriving-window wm "notes")))
+      (adopt-windows wm)
+      (adopt-windows wm)
+      (is (equal (list (list window nil t)) seen)
+          "the callbacks saw ~S" seen))))
+
+;;; Pad arrival (SL-030 PHASE-04, design § A pad's claim): the claim's callback.
+;;; It gives the arrival the summoning seat's keyboard only while the pad is
+;;; still shown, the seat is live, and its keyboard is on the window and cell the
+;;; summon left it on. Each case below is one row of the design's table.
+
+(test pad-arrival-under-another-shown-pad-stays-hidden-when-the-window-arrives
+  ;; Row 1: summon A (empty, so it launches), summon B, then A's window arrives:
+  ;; it joins A, hidden; B stays shown; no seat's focus changes.
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                            :pads '() :area '(0 0 100 100)))
+           (pad (find-context wm "pad"))
+           (other (ensure-pad "other" wm))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (summon-pad pad seat wm)
+      (summon-pad other seat wm)
+      (is (eq other (shown-pad wm)) "fixture: the second pad is not the shown one")
+      (pad-arrival-claim pad wm)
+      (focus-sent wm)
+      (let ((window (arriving-window wm "notes")))
+        (adopt-windows wm)
+        (is (floating-in-p pad window)
+            "the late window did not join the pad that launched")
+        (is (eq other (shown-pad wm))
+            "the arriving window changed the shown pad")
+        (is (null (showing-cell window wm))
+            "the window of a pad that is not shown is shown")
+        (multiple-value-bind (focused where) (keyboard-focus seat wm)
+          (is (eq a focused) "the late window took the keyboard")
+          (is (eq cell where) "the late window moved the keyboard's cell"))
+        (is (null (focus-sent wm))
+            "the late window sent a focus request")))))
+
+(test pad-arrival-requests-nothing-when-the-window-arrives-after-a-base-window-took-the-keyboard
+  ;; Row 2: the user has moved on. The window joins the shown pad, and the base
+  ;; window keeps the keyboard.
+  (destructuring-bind (a b) (adopted-windows :a :b)
+    (let* ((wm (make-pad-wm :tree (list 'share-h nil a b) :focus (list a)
+                            :pads '() :area '(0 0 100 100)))
+           (pad (find-context wm "pad"))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (summon-pad pad seat wm)
+      (is (equal (list seat a cell) (wm-pad-summoner wm))
+          "fixture: the empty pad's summon recorded another keyboard")
+      (take-focus seat b wm)
+      (pad-arrival-claim pad wm)
+      (focus-sent wm)
+      (let ((window (arriving-window wm "notes")))
+        (adopt-windows wm)
+        (is-true (pad-shown-p wm) "the arriving window hid its pad")
+        (is (member window (owned-windows wm (context-cell pad)))
+            "the late window did not join the shown pad")
+        (multiple-value-bind (focused where) (keyboard-focus seat wm)
+          (is (eq b focused)
+              "the late window took the keyboard from the base window")
+          (is (eq cell where) "the late window moved the keyboard's cell"))
+        (is (null (focus-sent wm)) "the late window sent a focus request")))))
+
+(test pad-arrival-focuses-the-arrival-for-the-seat-that-summoned-last
+  ;; Row 3: seat 1 summons the empty pad and hides it; seat 2 summons it before
+  ;; the window opens, so seat 2, and only seat 2, gets the focus.
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                            :pads '() :area '(0 0 100 100)
+                            :seats (list (make-seat :one) (make-seat :two))))
+           (pad (find-context wm "pad"))
+           (cell (context-cell pad))
+           (one (first (wm-seats wm)))
+           (two (second (wm-seats wm)))
+           (base (presented-cell wm)))
+      (focus-in-order two base (list a))
+      (summon-pad pad one wm)
+      (setf (pad-shown-p wm) nil)
+      (is (null (wm-pad-summoner wm)) "fixture: the hide kept the summon")
+      (summon-pad pad two wm)
+      (is (equal (list two a base) (wm-pad-summoner wm))
+          "fixture: the second summon recorded another keyboard")
+      (pad-arrival-claim pad wm)
+      (focus-sent wm)
+      (let ((window (arriving-window wm "notes")))
+        (adopt-windows wm)
+        (multiple-value-bind (focused where) (keyboard-focus two wm)
+          (is (eq window focused)
+              "the seat that summoned last did not get the arrival")
+          (is (eq cell where) "the arriving window's focus is not in the pad"))
+        (multiple-value-bind (focused where) (keyboard-focus one wm)
+          (is (eq a focused) "the arrival moved the other seat's keyboard")
+          (is (eq base where) "the arrival moved the other seat's keyboard's cell"))
+        (is (equal (list (list :focus :two (window-proxy window)))
+                   (focus-sent wm))
+            "the arrival sent focus requests other than the summoning seat's")))))
+
+(test pad-arrival-requests-nothing-when-the-window-arrives-after-a-hide-and-a-focus-free-show
+  ;; Row: hide, then show without a focus request. The hide cleared the recorded
+  ;; summon, so the show cannot revive it.
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                            :pads '() :area '(0 0 100 100)))
+           (pad (find-context wm "pad"))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (summon-pad pad seat wm)
+      (setf (pad-shown-p wm) nil)
+      (is-true (setf (pad-shown-p wm) t) "fixture: the pad is not shown again")
+      (is (null (wm-pad-summoner wm))
+          "fixture: a focus-free show revived a summon")
+      (pad-arrival-claim pad wm)
+      (focus-sent wm)
+      (let ((window (arriving-window wm "notes")))
+        (adopt-windows wm)
+        (is (floating-in-p pad window) "the late window did not join the pad")
+        (multiple-value-bind (focused where) (keyboard-focus seat wm)
+          (is (eq a focused)
+              "a focus-free show let the arrival take the keyboard")
+          (is (eq cell where) "the arrival moved the keyboard's cell"))
+        (is (null (focus-sent wm)) "the arrival sent a focus request")))))
+
+(test pad-arrival-claim-stays-pending-through-a-hide-and-a-replacing-summon
+  ;; Design's table: hide or replace while the claim waits leaves it pending.
+  (let* ((wm (make-pad-wm :pads '()))
+         (pad (find-context wm "pad"))
+         (other (ensure-pad "other" wm))
+         (seat (wm-seat wm)))
+    (summon-pad pad seat wm)
+    (pad-arrival-claim pad wm)
+    (is-true (orrery.wm::window-claim-pending-p pad wm)
+             "fixture: the claim is not pending")
+    (setf (pad-shown-p wm) nil)
+    (is-true (orrery.wm::window-claim-pending-p pad wm)
+             "hiding the pad dropped its waiting claim")
+    (summon-pad other seat wm)
+    (is-true (orrery.wm::window-claim-pending-p pad wm)
+             "summoning another pad dropped the waiting claim")))
+
+(test pad-arrival-requests-nothing-when-the-summoner-is-no-longer-live-as-the-window-arrives
+  ;; A summoning seat river removed gets no focus request.
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                            :pads '() :area '(0 0 100 100)))
+           (pad (find-context wm "pad"))
+           (seat (wm-seat wm))
+           (cell (presented-cell wm)))
+      (summon-pad pad seat wm)
+      (focus-sent wm)
+      (setf (orrery.wm::seat-removed-p seat) t)
+      (is (null (orrery.wm::live-seats wm)) "fixture: the seat is still live")
+      (pad-arrival-claim pad wm)
+      (let ((window (arriving-window wm "notes")))
+        (adopt-windows wm)
+        (is (floating-in-p pad window) "the late window did not join the pad")
+        (multiple-value-bind (focused where) (keyboard-focus seat wm)
+          (is (eq a focused)
+              "a removed seat's keyboard moved for the arrival")
+          (is (eq cell where) "the arrival moved a removed seat's cell"))
+        (is (null (focus-sent wm))
+            "a removed seat got a focus request for the arrival")))))
+
+(test pad-arrival-focuses-the-arrival-for-the-seat-that-summoned-an-empty-pad
+  ;; The positive case: summon an empty pad, nothing moves, and the arrival
+  ;; takes the summoning seat's keyboard in the pad.
+  (destructuring-bind (a) (adopted-windows :a)
+    (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                            :pads '() :area '(0 0 100 100)))
+           (pad (find-context wm "pad"))
+           (cell (context-cell pad))
+           (seat (wm-seat wm))
+           (base (presented-cell wm)))
+      (is (null (cell-windows (context-cell pad))) "fixture: the pad holds a window")
+      (summon-pad pad seat wm)
+      (is (equal (list seat a base) (wm-pad-summoner wm))
+          "fixture: the empty pad's summon moved the keyboard")
+      (pad-arrival-claim pad wm)
+      (focus-sent wm)
+      (let ((window (arriving-window wm "notes")))
+        (adopt-windows wm)
+        (multiple-value-bind (focused where) (keyboard-focus seat wm)
+          (is (eq window focused)
+              "the arrival did not take the summoning seat's keyboard")
+          (is (eq cell where) "the arrival's focus is not in the pad"))
+        (is (equal (list (list :focus (seat-proxy seat) (window-proxy window)))
+                   (focus-sent wm))
+            "the arrival did not send the one focus request for that seat")))))
