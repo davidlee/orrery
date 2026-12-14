@@ -323,6 +323,50 @@ A–G as there; Codex `gpt-6.2-sol` checkpoints after C and E.
 - **Forward**: PHASE-05's commands use `overlay-context-p` and
   `with-overlay-focus`, not role compares.
 
+### PHASE-04 (charter D, 2026-12-14) — completed, `33c1f285`
+
+- **Gates (host)**: `just gate` 15259/15259, lint 0 warnings (unit 6.2 s, over
+  its 5 s advisory budget; the 35 new tests take 0.01 s, so not this phase's);
+  `just integration` 1112/1112. `slice verify-vt 30`: PHASE-04 VT-1..3 PASS.
+- **Shape** (`src/wm/claims.lisp`): `window-claim` (design struct; its box is
+  stored as a `rect`, converted from the checked list), `add-window-claim`,
+  `window-claim-pending-p`, `remove-window-claim`, `window-claim-by-key`,
+  `expired-claims (wm now)`, `stale-claim-p`, `sweep-window-claims`,
+  `window-claim-for` (bound, else oldest match, binds), `admit-claimed-window`,
+  `settle-adopted-claims` (remove all, then each callback through
+  `call-guarded`; a closed window's claim gets no callback).
+  `adopt-new-windows (wm &key now)` sweeps first and settles in an
+  `unwind-protect` cleanup, so a loop that signals still settles the windows it
+  adopted. `pad-arrival` (`context.lisp`, after `shown-pad`): one
+  `with-pad-departures`, `user-focus` inside the four-condition `when`
+  (guard read by hand).
+- **Negative controls (VA-1)**, each run after green and again on the final
+  tree, restored byte-identical (`cmp`): sweep moved inside the new-window loop
+  fails `a-claim-whose-window-closes-before-adoption-is-released-by-the-next-sweep`
+  (and the expired-claim test); the context-membership drop removed from
+  `stale-claim-p` fails only
+  `a-claim-whose-context-closed-is-dropped-and-the-window-lands-in-the-current-context`.
+  Extra: `window-claim-for` without its bound branch fails only
+  `a-claim-already-bound-to-a-window-takes-it-even-though-its-predicate-refuses-it`.
+- **F-13 test** uses a removed sequence context: `remove-context` refuses a
+  pad, and no verb closes a pad today; the claim is generic.
+- **Existing tests rewritten**: none. **New**: 23 tests in `t/pads.lisp`;
+  fixtures `arriving-window`, `app-id-p`, `floating-box-form` (requires a
+  rect), `pad-arrival-claim` (`t/fixtures/wm.lisp`), `adopt-windows`
+  (`t/fixtures/requests.lisp`).
+- **Review**: RV-165 (pi judgement), 7 findings: F-1 (blocker, list box where
+  a rect is required: a claimed cell's plan failed to evaluate) and F-2..F-5
+  fixed; F-6 design line slip; F-7 (unguarded predicate) deferred; concluded.
+- **pi**: red ($0.13, request ceiling, tree complete; one `&optional`+`&key`
+  fixture fixed by hand), green ($0.06), review ($0.13), repair ($0.04) ≈
+  $0.36. No Claude subagent spawned.
+- **Forward (PHASE-05)**: `show-pad` registers `(add-window-claim pad
+  predicate pad box :callback (lambda (w) (pad-arrival pad w)))`, keyed by the
+  pad; check `window-claim-pending-p pad` before launching; on a synchronous
+  spawn failure `remove-window-claim pad`. `add-window-claim` signals on a bad
+  or NIL box before storing, so validate/launch order: claim first, then spawn.
+  Its box argument is the config list `(x y w h)`; it stores a rect.
+
 ### Checkpoint 1 forward notes (RV-164, Codex Sol, 2026-12-14)
 
 Read these before phase-planning PHASE-04 and PHASE-05.
@@ -374,3 +418,8 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - checkpoint 1 · `pad-context-p` replaces five open-coded `:pad` role compares in `context.lisp` · in-slice refactor, no design-named symbol renamed · decided
 - checkpoint 1 · RV-164 F-4 forwarded to PHASE-05 (send must validate before lifting) · not reachable until the send command exists · deferred
 - checkpoint 1 · RV-164 F-5 (direct `detach-window` from a pad runs no DEC-284 departures) not changed · the design's pad-operation list omits detach; extending it is a behaviour the design does not name · escalated
+- PHASE-04 · `adopt-new-windows` gains `&key now` · test seam for the sweep's clock; design passes `now` to `expired-claims` · decided
+- PHASE-04 · claims.lisp is the only writer of `wm-window-claims` (design § The claim and EX-1 say wm.lisp) · the design's code-impact table puts the claim surface in claims.lisp; line slip for reconcile (RV-165 F-6) · decided
+- PHASE-04 · a claim stores its box as a `rect` converted from the checked list · every floating box is a rect; the list broke plan evaluation (RV-165 F-1) · decided
+- PHASE-04 · settle runs in `unwind-protect` and skips a closed window's callback · a loop that signals left adopted windows' claims unsettled (RV-165 F-2); design: a callback cannot stop the rest of the sequence · decided
+- PHASE-04 · a claim predicate that signals is not contained (RV-165 F-7) · design guards callbacks only; guarding predicates is a behaviour it does not name; PHASE-05's predicate is orrery's own · deferred (audit)

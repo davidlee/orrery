@@ -1,0 +1,192 @@
+id    = 165
+slug  = "phase-04-window-claims-and-pad-arrival-code-review-pi-judgement"
+title = "PHASE-04 window claims and pad-arrival: code review (pi judgement)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-04 diff (claims.lisp, adopt-new-windows, pad-arrival, exports, t/pads.lisp claim and arrival tests) against design 513-692 and PHASE-04 EX-1..EX-7; pi judgement oracle + findings; repairs verified on host."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+phase = "PHASE-04"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "blocker"
+title = "A claim stores its box as a list where a window's floating box must be a rect"
+detail = "admit-claimed-window puts the claim's (x y w h) list into window-floating-box; every other writer stores a rect (restore.lisp, box-of-tile) and the plan reader (scale-rect) reads rect slots, so evaluating the claimed cell signals and yields an empty plan. Verified by reading restart-state.lisp encode/decode: lists are the saved form only. Tests passed because floating-box-form accepts either shape and no test plans the claimed cell."
+disposition = "fix-now"
+response = "add-window-claim stores (apply #'rect box) after box-problem accepts the list; floating-box-form requires a rect; new test a-claimed-windows-box-is-a-rect-and-the-claimed-cells-plan-floats-it (red: TYPE-ERROR expected RECT from fresh-plan)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "add-window-claim stores (apply #'rect box) after box-problem accepts the list; floating-box-form requires a rect; new test a-claimed-windows-box-is-a-rect-and-the-claimed-cells-plan-floats-it (red: TYPE-ERROR expected RECT from fresh-plan)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator on the host: code read, gate 15259/15259, lint 0, integration 1112/1112."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "An adoption that signals midway leaves already-adopted windows' claims unsettled"
+detail = "settle-adopted-claims is a plain trailing call in adopt-new-windows; if a later window's placement or greet signals, claims whose window was adopted in that pass stay in wm-window-claims, callbacks unrun, while window-claim-pending-p reports NIL, so a relaunch replaces the claim and the callback never runs."
+disposition = "fix-now"
+response = "adopt-new-windows wraps the loop in unwind-protect with settle-adopted-claims as cleanup; settle removes, without a callback, a claim whose window closed. Tests a-settling-of-adopted-claims-runs-when-the-loop-signals, a-settled-claim-whose-window-closed-gets-no-callback (both red first)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "adopt-new-windows wraps the loop in unwind-protect with settle-adopted-claims as cleanup; settle removes, without a callback, a claim whose window closed. Tests a-settling-of-adopted-claims-runs-when-the-loop-signals, a-settled-claim-whose-window-closed-gets-no-callback (both red first)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator on the host: code read, gate 15259/15259, lint 0, integration 1112/1112."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Bad-box test does not show an existing claim under the key survives"
+detail = "Starts from an empty list, so remove-then-validate passes. Register a good claim first and assert it survives the refused one."
+disposition = "fix-now"
+response = "add-window-claim-refuses-a-bad-box-and-replaces-nothing registers a good claim first and asserts it survives each refusal."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "add-window-claim-refuses-a-bad-box-and-replaces-nothing registers a good claim first and asserts it survives each refusal."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator on the host: code read, gate 15259/15259, lint 0, integration 1112/1112."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Retry test does not exercise the already-bound branch of window-claim-for"
+detail = "The retried window is already in the pad's cell, so window-contexts skips placement whatever the lookup does. Bind a claim to a window in no cell and adopt."
+disposition = "fix-now"
+response = "New test a-claim-already-bound-to-a-window-takes-it-even-though-its-predicate-refuses-it; mutation (bound branch removed) fails it, run on host."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New test a-claim-already-bound-to-a-window-takes-it-even-though-its-predicate-refuses-it; mutation (bound branch removed) fails it, run on host."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator on the host: code read, gate 15259/15259, lint 0, integration 1112/1112."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Callback ordering (after the loop, claims removed first) is unobserved"
+detail = "Mutations calling settle inside the loop, or calling callbacks before removal, pass. One test whose callbacks record both keys' pending-p and the other window's new mark."
+disposition = "fix-now"
+response = "New test two-claim-callbacks-each-see-both-claims-settled-and-both-windows-adopted."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New test two-claim-callbacks-each-see-both-claims-settled-and-both-windows-adopted."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator on the host: code read, gate 15259/15259, lint 0, integration 1112/1112."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Design and EX-1 say wm-window-claims is written only by wm.lisp; claims.lisp writes it"
+detail = "Design § The claim vs the code-impact table (claim surface in claims.lisp). Code follows the table; a design line slip for reconcile."
+disposition = "design-wrong"
+response = "Code follows the design's code-impact table (claim surface in claims.lisp, the only writer; wm.lisp's slot docstring says so). Design § The claim and PHASE-04/EX-1 'written only by wm.lisp' is a line slip for reconcile; logged in the autonomy log."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Code follows the design's code-impact table (claim surface in claims.lisp, the only writer; wm.lisp's slot docstring says so). Design § The claim and PHASE-04/EX-1 'written only by wm.lisp' is a line slip for reconcile; logged in the autonomy log."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator on the host: code read, gate 15259/15259, lint 0, integration 1112/1112."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "A claim predicate that signals is not contained"
+detail = "window-claim-for calls the predicate unguarded; a signalling predicate aborts every adoption that sees the window. Design prescribes containment for callbacks only; open question rather than a defect."
+disposition = "follow-up"
+response = "Design prescribes containment for callbacks only; guarding predicates is a behaviour the design does not name. PHASE-05's pad predicate is orrery's own app-id compare. Deferred to audit via the autonomy log."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Design prescribes containment for callbacks only; guarding predicates is a behaviour the design does not name. PHASE-05's pad predicate is orrery's own app-id compare. Deferred to audit via the autonomy log."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked by the sub-orchestrator on the host: code read, gate 15259/15259, lint 0, integration 1112/1112."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

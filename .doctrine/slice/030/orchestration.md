@@ -334,3 +334,4 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   findings (7 fixed, 3 tolerated); 1 existing test rewritten (unpin keeps no
   base focus); pi 4 runs ≈ $0.23; no Claude spawn.
 - Checkpoint 1 (after charter C): RV-164, Codex `gpt-6.2-sol` + 3 pi read threads ($0.07); 7 findings (3 MAJOR, 4 minor): 5 fixed in `d792dfc8` (pi implement, $0.11, red-first), F-4 forwarded to PHASE-05, F-5 escalated (detach-window from a pad, scope); gate 15111/15111 lint 0; integration 1112/1112; all verified by Codex; concluded. No Claude spawn.
+- PHASE-04 (charter D): `33c1f285`; gate 15259/15259 lint 0; integration 1112/1112; VT-1..3 PASS; F-12/F-13 controls run twice (plus a bound-branch mutation); RV-165 7 findings (5 fixed incl. a blocker: claim box stored as a list), F-6 design slip, F-7 deferred; no existing test rewritten; pi 4 runs ≈ $0.36; no Claude spawn.
