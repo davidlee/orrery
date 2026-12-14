@@ -318,3 +318,7 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 - Baseline at the sketch (2026-12-14, main copy, `@-` = SL-030 notes harvest):
   `nix develop -c just gate` green, 14727/14727, lint 0 warnings, 21 s.
   Integration not run at sketch time; the seat baselines it at preflight.
+- PHASE-01 (charter A): `14466d99`; gate 14849/14849 lint 0; integration
+  1112/1112; VT-1..5 PASS; ASM-006 holds for foot; both controls run; RV-160
+  12 findings (8 fixed, 3 tolerated, 1 → PHASE-08); pi 4 runs ≈ $0.34; no
+  Claude spawn.

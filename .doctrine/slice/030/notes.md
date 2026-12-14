@@ -183,8 +183,50 @@ A–G as there; Codex `gpt-6.2-sol` checkpoints after C and E.
   (PHASE-05/06/07/08 VH-1) stay open for the morning report. Landing (`just
   promote`, `main`/`stable`) is the user's. Halt before `/audit`.
 
+### PHASE-01 (charter A, 2026-12-14) — completed, `14466d99`
+
+- **Gates (host)**: `just gate` 14849/14849, lint 0 warnings; `just
+  integration` 1112/1112 (86.7 s, advisory over budget). `slice verify-vt 30`:
+  VT-1..VT-5 PASS.
+- **ASM-006 (EX-9)**: holds for foot. Headless river via the integration
+  harness (`with-headless-river`/`with-orrery`), a temporary
+  `sb-int:encapsulate` trace on `orrery.wm::adopt-new-windows` printing each
+  new window's `window-app-id` (script in the session scratchpad, not
+  committed): `foot --app-id pad-term` adopted with `app-id="pad-term"` on its
+  first pass. Recorded on ASM-006 (body). VH-1 (the user confirms the launcher
+  list) stays open.
+- **Negative controls** (each restored byte-identical, `cmp`):
+  `owned-windows`' fallback set back to `(cons cell (rest shown))` fails only
+  `a-hidden-pad-owns-its-floats-above-the-current-context-and-the-pin` (VA-1);
+  `drag-finish` without `display-as-rendered-p` fails only
+  `a-swap-drag-released-after-a-summon-pad-in-the-same-drain-is-abandoned`
+  ("the drop swapped after a summon-pad"). Both re-run on the final tests.
+- **Existing tests rewritten**: one —
+  `t/tiers.lisp` `shown-cells-are-the-current-cell-then-the-pinned-cell` →
+  `display-cells-states-the-current-cell-the-pinned-cell-and-a-shown-pad`
+  (EX-7). No other existing assertion changed.
+- **New**: `t/pads.lisp` (12 tests), 7 drawn tests in `t/tiers.lisp`, 1 in
+  `t/drag-session.lisp`; fixture `make-pad-wm` (`t/fixtures/wm.lisp`);
+  `times-drawn`/`drawn-p`/`hidden-p` in `t/fixtures/requests.lisp` (for
+  PHASE-04/05's drawn assertions); `display-as-rendered-p` in
+  `src/wm/drag.lisp` (one statement of the rendered-stack rule).
+- **Review**: RV-160 (pi judgement), 12 findings: 8 fixed, 3 tolerated (F-3,
+  F-9, F-10), F-11 forwarded to PHASE-08: `src/model/restart-state.lisp`
+  role docs and `partitioned-contexts` know no `:pad`, so a saved pad is
+  demoted until PHASE-08.
+- **pi**: red (implement, $0.11), green (implement, $0.08, stopped at the
+  60-request ceiling with the tree complete; host gate found one fixture
+  defect, fixed by hand), review (judgement, $0.12), repair (implement,
+  $0.03). No Claude subagent spawned.
+- **Forward (PHASE-02/09)**: `summon-pad` takes SEAT and ignores it
+  (`declare ignore`); PHASE-02/09 drop that declaration. `ensure-pad` names
+  the new pad through `name-context`, which tidies the sequence.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
 
 - preflight · integration/perturb host-only; pi runs unit tests and lint · pi form lacks `XDG_RUNTIME_DIR` · decided
+- PHASE-01 · VT-4 test's drag target moved from `(600 . 300)` (under the pin) to `*over-b*`, as the file's other swap tests use · pi's fixture asserted no swap target; test intent unchanged · decided
+- PHASE-01 · ASM-006 trace run as an `sb-int:encapsulate` in a scratch script over the integration harness, not from SLY · same temporary trace, no live session needed, not committed · decided
+- PHASE-01 · RV-160 F-3/F-9/F-10 tolerated with reasons on the ledger; F-11 (restore knows no `:pad`) forwarded to PHASE-08 · PHASE-08 owns restore · deferred

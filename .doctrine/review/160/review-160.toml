@@ -1,0 +1,312 @@
+id    = 160
+slug  = "sl-030-phase-01-code-review-pi-judgement-first-pass"
+title = "SL-030 PHASE-01 code review (pi judgement first pass)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement (deepseek-flash) first pass over the PHASE-01 src/t diff against plan.toml PHASE-01 and design lines 120-342; findings adjudicated by the sub-orchestrator; 8 fixed by a pi repair run, 3 tolerated, 1 forwarded to PHASE-08."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "rendered-stack check written twice"
+detail = "drag.lisp: (equal (wm-rendered-cells wm) (shown-cells wm)) appears in drag-start-site and now drag-finish; extract one predicate both call."
+disposition = "fix-now"
+response = "Extract one predicate for the rendered-stack rule, called by drag-start-site and drag-finish."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Extract one predicate for the rendered-stack rule, called by drag-start-site and drag-finish."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in the diff; gate 14849/14849, lint 0; F-1's predicate re-checked by the drag negative control."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "EX-5 'drawn again, unchanged' asserts only drawn-p"
+detail = "t/tiers.lisp a-shown-pad-is-drawn-again-after-switching-away-and-back never compares the pad window's placement before and after."
+disposition = "fix-now"
+response = "Assert the pad window's placement is equal before and after the switch away and back."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Assert the pad window's placement is equal before and after the switch away and back."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in the diff; gate 14849/14849, lint 0; F-1's predicate re-checked by the drag negative control."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "EX-6/VT-5 covered case reads as tautological"
+detail = "t/pads.lisp an-empty-pad-is-shown-even-under-a-fullscreen-window marks the fullscreen in the presented cell with an empty pad; reviewer wants a pad float covered."
+disposition = "tolerated"
+response = "Design § The shown pad: shown 'holds for a pad a fullscreen window below covers' — the fullscreen window is in a lower tier, which is what the test builds (presented cell). The clause is a stack fact; the test states it. Not a misreading to fix."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Design § The shown pad: shown 'holds for a pad a fullscreen window below covers' — the fullscreen window is in a lower tier, which is what the test builds (presented cell). The clause is a stack fact; the test states it. Not a misreading to fix."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted (see response)."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "'without moving them' check is vacuous"
+detail = "t/tiers.lisp summon-pad-hides-the-previous-pads-windows-without-moving-them asserts no :set-position, which a window in no plan never gets; compare the floating entry before and after."
+disposition = "fix-now"
+response = "Compare the previous pad's floating entry before and after the second summon."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Compare the previous pad's floating entry before and after the second summon."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in the diff; gate 14849/14849, lint 0; F-1's predicate re-checked by the drag negative control."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "make-pad-wm leaves other contexts' windows unregistered"
+detail = "t/fixtures/wm.lisp make-pad-wm registers presented, pinned and pad windows only; a window of a further context (tiers.lisp switch test) is not in wm-windows: a WM that cannot exist; later claim/focus phases read wm-windows."
+disposition = "fix-now"
+response = "make-pad-wm registers every context's windows (all-contexts), once each."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "make-pad-wm registers every context's windows (all-contexts), once each."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in the diff; gate 14849/14849, lint 0; F-1's predicate re-checked by the drag negative control."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "drag test cites EX-9"
+detail = "t/drag-session.lisp VT-4 comment cites EX-9 (ASM-006); the drag criterion is EX-6."
+disposition = "fix-now"
+response = "Cite EX-6."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Cite EX-6."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in the diff; gate 14849/14849, lint 0; F-1's predicate re-checked by the drag negative control."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "ensure-pad test pins overlay order"
+detail = "t/pads.lisp asserts (equal (list pinned pad) (wm-overlays wm)); the design states no overlay order."
+disposition = "fix-now"
+response = "Assert membership and one pad, not overlay order."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Assert membership and one pad, not overlay order."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in the diff; gate 14849/14849, lint 0; F-1's predicate re-checked by the drag negative control."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "ensure-pad used as lookup in fixture-built tests"
+detail = """t/pads.lisp calls (ensure-pad "pad" wm) to read back the fixture's pad; reads as creation under test. Use find-context."""
+disposition = "fix-now"
+response = "Read the fixture's pad back with find-context."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Read the fixture's pad back with find-context."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in the diff; gate 14849/14849, lint 0; F-1's predicate re-checked by the drag negative control."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "pad-shown-p and shown-pad state one conjunction twice"
+detail = "context.lisp pad-shown-p (and current shown), shown-pad (and shown current)."
+disposition = "tolerated"
+response = "pad-shown-p answers the boolean, shown-pad the pad; shown-pad is defined over pad-shown-p already. Cosmetic."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "pad-shown-p answers the boolean, shown-pad the pad; shown-pad is defined over pad-shown-p already. Cosmetic."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted (see response)."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "pad cells take the shipped default rule"
+detail = "ensure-pad -> add-overlay -> make-cell takes (first *rules*); pad tests bind no *rules* (STD-001)."
+disposition = "tolerated"
+response = "Same construction as make-pinned-wm's pinned cell (initialize-contexts -> add-overlay -> make-cell); no pad test asserts the root rule, and POL-002's perturb run covers the default. Pre-existing pattern, not a PHASE-01 regression."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Same construction as make-pinned-wm's pinned cell (initialize-contexts -> add-overlay -> make-cell); no pad test asserts the root rule, and POL-002's perturb run covers the default. Pre-existing pattern, not a PHASE-01 regression."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted (see response)."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "nit"
+title = "restart-state knows no :pad role"
+detail = "src/model/restart-state.lisp role docs and partitioned-contexts know :sequence/:pinned only; a saved pad is demoted until PHASE-08."
+disposition = "follow-up"
+response = "PHASE-08 owns restore keeping pads (partitioned-contexts, role docs); forward note in PHASE-08's sheet."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "PHASE-08 owns restore keeping pads (partitioned-contexts, role docs); forward note in PHASE-08's sheet."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Disposition accepted (see response)."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "nit"
+title = "render helpers re-implement window-requests"
+detail = "t/fixtures/requests.lisp times-drawn/drawn-p/hidden-p hard-code :show/:hide instead of using window-requests/calls-named."
+disposition = "fix-now"
+response = "Express the three render helpers over window-requests."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Express the three render helpers over window-requests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair read in the diff; gate 14849/14849, lint 0; F-1's predicate re-checked by the drag negative control."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
