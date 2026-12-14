@@ -51,6 +51,11 @@ claim."
   (setf (wm-window-claims wm)
         (remove key (wm-window-claims wm) :key #'window-claim-key :test #'equal)))
 
+(defun drop-window-claims (wm)
+  "Drop every claim of WM (design § Install keeps every pad: a claim made during
+the startup hold is dropped with the rest)."
+  (setf (wm-window-claims wm) nil))
+
 ;;; The sweep: what an adoption drops before it places anything
 
 (defun claim-expired-p (claim now)

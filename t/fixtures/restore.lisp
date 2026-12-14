@@ -140,13 +140,13 @@ order: (id ordinal name policy visited-p)."
 (defun cell-forms (wm windows)
   "The cell of each context of WM's sequence, in its most recently used order, as
 data: (tree floating), the tree as DETAILED-TREE-FORM gives it, the floating list
-as FLOATING-LIST-FORM, each of WINDOWS written as its river identifier. The pinned
-context, outside the sequence, is not one."
+as FLOATING-LIST-FORM, each of WINDOWS written as its river identifier. An
+overlay, the pin or a pad, is outside the sequence and not one."
   (mapcar (lambda (cell)
             (named-by-identifier windows
                                  (list (detailed-tree-form (cell-tree cell))
                                        (floating-list-form (cell-floating cell)))))
-          (remove (context-cell (pinned-context wm)) (context-cells wm))))
+          (mapcar #'context-cell (orrery.wm::wm-contexts wm))))
 
 (defun focus-pairs (wm)
   "The primary seat's stored history as (context-id . identifier), most recent

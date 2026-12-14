@@ -1890,6 +1890,196 @@ SAVED-STATE-NAMED."
         (is (some (lambda (line) (search "cxs" line)) lines)
             "no line names the unknown role's context: ~S" report)))))
 
+(test install-restore-keeps-every-named-pad-with-its-pin-and-windows
+  ;; design § Install keeps every pad: the pin first, then the pads in file
+  ;; order, each with its name, id and window, and no pad shown after a restart
+  (multiple-value-bind (wm windows)
+      (restored-wm
+       (saved-state-named
+        (list (context-literal :id "cxa" :ordinal 1
+                               :tree (container-literal "ka2" '("a")))
+              (context-literal :id "cxp" :role :pinned :ordinal 0
+                               :tree (container-literal "kp2" '())
+                               :floating (entries-named "p"))
+              (context-literal :id "cxt" :role :pad :name "term" :ordinal 0
+                               :floating (entries-named "w"))
+              (context-literal :id "cxn" :role :pad :name "notes" :ordinal 0
+                               :floating (entries-named "n")))
+        (list "a" (list "p" :box '(1/4 1/4 1/2 1/2))
+                   (list "w" :box '(1/4 1/4 1/2 1/2))
+                   (list "n" :box '(1/4 1/4 1/2 1/2))))
+       '("a" "p" "w" "n"))
+    (destructuring-bind (a p w n) windows
+      (declare (ignore a))
+      (let ((pin (pinned-context wm))
+            (term (find-context wm "term"))
+            (notes (find-context wm "notes")))
+        (is (eq :pinned (context-role pin)))
+        (is (equal "cxp" (context-id pin)))
+        (is (floating-in-p pin p) "the pin did not keep its window")
+        (is (eq :pad (context-role term)) "the term pad is not a :pad context")
+        (is (equal "cxt" (context-id term)))
+        (is (floating-in-p term w) "the term pad lost its window")
+        (is (eq :pad (context-role notes)) "the notes pad is not a :pad context")
+        (is (equal "cxn" (context-id notes)))
+        (is (floating-in-p notes n) "the notes pad lost its window")
+        (is (equal '("cxp" "cxt" "cxn")
+                   (mapcar #'context-id (orrery.wm::wm-overlays wm)))
+            "the overlays are not the pin then the pads in file order")
+        (is (member term (orrery.wm::wm-overlays wm) :test #'eq))
+        (is (member notes (orrery.wm::wm-overlays wm) :test #'eq))
+        (is (null (orrery.wm::wm-current-pad wm))
+            "a pad is current after a restore")
+        (is (null (orrery.wm::wm-pad-shown-p wm))
+            "a pad is shown after a restore")
+        (is (null (orrery.wm::wm-pad-summoner wm))
+            "a pad summoner survived the restore")
+        (is (null (shown-pad wm)) "shown-pad answered a pad after a restore")))))
+
+(test a-file-listing-a-pad-before-the-pin-restores-the-pin-by-id
+  (multiple-value-bind (wm windows)
+      (restored-wm
+       (saved-state-named
+        (list (context-literal :id "cxt" :role :pad :name "term" :ordinal 0
+                               :floating (entries-named "w"))
+              (context-literal :id "cxp" :role :pinned :ordinal 0
+                               :tree (container-literal "kp2" '())
+                               :floating (entries-named "p"))
+              (context-literal :id "cxa" :ordinal 1
+                               :tree (container-literal "ka2" '("a"))))
+        (list "a" (list "p" :box '(1/4 1/4 1/2 1/2))
+                   (list "w" :box '(1/4 1/4 1/2 1/2))))
+       '("a" "p" "w"))
+    (destructuring-bind (a p w) windows
+      (declare (ignore a))
+      (let ((pin (pinned-context wm))
+            (term (find-context wm "term")))
+        (is (equal "cxp" (context-id pin))
+            "the restored pin is not the :pinned context")
+        (is (eq :pinned (context-role pin)))
+        (is (floating-in-p pin p) "the pin lost its window")
+        (is (eq :pad (context-role term))
+            "the pad before the pin did not come back as a pad")
+        (is (equal "cxt" (context-id term)))
+        (is (floating-in-p term w) "the pad lost its window")
+        (is (member term (orrery.wm::wm-overlays wm) :test #'eq))
+        (is (equal "cxa" (context-id (current-context wm))))))))
+
+(test a-nameless-saved-pad-comes-back-as-a-workspace-with-a-note
+  (multiple-value-bind (wm windows report)
+      (restored-wm
+       (saved-state-named
+        (list (context-literal :id "cxa" :ordinal 1
+                               :tree (container-literal "ka2" '("a")))
+              (context-literal :id "cxp" :role :pinned :ordinal 0
+                               :tree (container-literal "kp2" '()))
+              (context-literal :id "cxn" :role :pad :name nil :ordinal 0
+                               :tree (container-literal "kn2" '("n"))))
+        '("a" "n"))
+       '("a" "n"))
+    (destructuring-bind (a n) windows
+      (declare (ignore a))
+      (is (equal '(("cxa" 1 nil nil t) ("cxn" 2 nil nil t))
+                 (restored-contexts wm))
+          "the nameless pad did not join the sequence with a fresh ordinal")
+      (is (eq :sequence (context-role (context-by-id wm "cxn")))
+          "the nameless pad is not a workspace")
+      (is (cell-holds-window-p (context-cell (context-by-id wm "cxn")) n)
+          "the nameless pad lost its window")
+      (let ((lines (restart-lines report)))
+        (is (= 1 (length lines))
+            "the nameless pad's report is not one line: ~S" report)
+        (is (some (lambda (line) (search "cxn" line)) lines)
+            "no report line names the nameless pad: ~S" report)))))
+
+(test install-restore-clears-a-held-pad-and-the-wm-window-claims
+  ;; EX-3: a pad summoned and a claim made during the startup hold are dropped
+  ;; when the hold releases and INSTALL-RESTORE applies the restore
+  (with-restore (wm (a) calls :held-p t) (one-context-state "a")
+    (let* ((pad (ensure-pad "held" wm))
+           (seat (first (wm-seats wm))))
+      (summon-pad pad seat wm)
+      (orrery.wm::add-window-claim :held (app-id-p "held") pad
+                                   '(1/4 1/4 1/2 1/2)
+                                   :lifetime 100 :wm wm)
+      (is (eq pad (orrery.wm::wm-current-pad wm))
+          "fixture: the pad is not current before the release")
+      (is-true (orrery.wm::wm-pad-shown-p wm)
+               "fixture: the pad is not shown before the release")
+      (is (not (null (orrery.wm::wm-pad-summoner wm)))
+          "fixture: no pad summoner before the release")
+      (is (= 1 (length (orrery.wm::wm-window-claims wm)))
+          "fixture: the claim was not made before the release")
+      (setf (wm-held-p wm) nil)
+      (settled wm)
+      (is (null (orrery.wm::wm-current-pad wm))
+          "install-restore kept the current pad from the hold")
+      (is (null (orrery.wm::wm-pad-shown-p wm))
+          "install-restore kept the pad shown after the hold")
+      (is (null (orrery.wm::wm-pad-summoner wm))
+          "install-restore kept the pad summoner from the hold")
+      (is (null (orrery.wm::wm-window-claims wm))
+          "install-restore kept a window claim made during the hold"))))
+
+(test summon-pad-after-restore-focuses-the-pads-most-recent-saved-window
+  ;; DEC-283: the primary seat's history in a pad survives the restore, so the
+  ;; first SUMMON-PAD focuses P, not Q, which front-float would choose without
+  ;; that history
+  (with-manage-config
+    (multiple-value-bind (wm windows)
+        (restored-wm
+         (saved-state-named
+          (list (context-literal :id "cxa" :ordinal 1
+                                 :tree (container-literal "ka2" '("a")))
+                (context-literal :id "cxp" :role :pinned :ordinal 0
+                                 :tree (container-literal "kp2" '()))
+                (context-literal :id "cxt" :role :pad :name "term" :ordinal 0
+                                 :floating (entries-named "p" "q")))
+          (list "a" (list "p" :box '(1/4 1/4 1/2 1/2))
+                     (list "q" :box '(1/4 1/4 1/2 1/2)))
+          :focus '(("cxt" . "p") ("cxa" . "a")))
+         '("a" "p" "q"))
+      (destructuring-bind (a p q) windows
+        (declare (ignore a))
+        (let* ((pad (find-context wm "term"))
+               (seat (first (wm-seats wm))))
+          (is (eq :pad (context-role pad))
+              "fixture: the restored pad is not a pad")
+          (when (eq :pad (context-role pad))
+            (is (floating-in-p pad p) "fixture: the pad does not float P")
+            (is (floating-in-p pad q) "fixture: the pad does not float Q")
+            (summon-pad pad seat wm)
+            (multiple-value-bind (window cell) (keyboard-focus seat wm)
+              (is (eq p window)
+                  "the first summon did not focus the pad's most recent saved window")
+              (is (eq (context-cell pad) cell)
+                  "the first summon left the keyboard outside the pad"))))))))
+
+(test a-restored-pad-treeing-a-tile-is-reported-naming-the-pad
+  ;; DEC-257: an overlay draws no tiles, so a pad's tile is held hidden and the
+  ;; restore's report says so, naming the pad
+  (multiple-value-bind (wm windows report)
+      (restored-wm
+       (saved-state-named
+        (list (context-literal :id "cxa" :ordinal 1
+                               :tree (container-literal "ka2" '("a")))
+              (context-literal :id "cxp" :role :pinned :ordinal 0
+                               :tree (container-literal "kp2" '()))
+              (context-literal :id "cxt" :role :pad :name "term" :ordinal 0
+                               :tree (container-literal "kt2" '("w"))))
+        '("a" "w"))
+       '("a" "w"))
+    (destructuring-bind (a w) windows
+      (declare (ignore a w))
+      (let ((pad (find-context wm "term")))
+        (is (eq :pad (context-role pad)) "the pad is not a :pad context")
+        (is (member pad (orrery.wm::wm-overlays wm) :test #'eq))
+        (let ((lines (restart-lines report)))
+          (is (some (lambda (line)
+                      (and (search "term" line) (search "tile" line)))
+                    lines)
+              "no report line names the pad holding a tile: ~S" report))))))
+
 (test the-base-s-focus-history-keeps-a-pinned-window-s-earlier-occurrence
   (with-manage-config
     ;; checkpoint 2 F-12: the saved history is restored whole, pins included, and

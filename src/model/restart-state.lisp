@@ -28,8 +28,9 @@ and a reader the file's own size."
 
 (defstruct (context-facts (:copier nil))
   "Facts that mean the same in a snapshot and in a saved state: the context's
-ID, its ROLE (:SEQUENCE, or :PINNED outside the sequence), its ORDINAL, NAME (a
-string or nil), new-window POLICY (nil or a NEW-WINDOW-POLICY) and VISITED-P."
+ID, its ROLE (:SEQUENCE, or :PINNED or :PAD outside the sequence), its ORDINAL,
+NAME (a string or nil), new-window POLICY (nil or a NEW-WINDOW-POLICY) and
+VISITED-P."
   (id nil :read-only t)
   (role :sequence :read-only t)
   (ordinal 1 :read-only t)
@@ -505,31 +506,40 @@ sequence; ids and names stay unique across the whole file."
                  (values (nreverse contexts) nil))))))
 
 (defun partitioned-contexts (contexts)
-  "CONTEXTS, saved-contexts in file order, split by role: (values sequence
-overlays notes). The first of role :PINNED is the one overlay kept. A later one,
-or one of a role not known here, joins the end of the sequence with a fresh
-ordinal. NOTES says so for each, naming its id. The genuine sequence contexts
-keep their order and come first; it does not touch CONTEXTS."
+  "CONTEXTS, saved-contexts in file order, split by role: (values sequence pin
+pads notes). PIN is the first context of role :PINNED, wherever it sits in the
+file, or NIL. PADS is every context of role :PAD whose NAME is a non-empty
+string, in file order. A later :PINNED, a :PAD whose name is NIL or empty (a
+pad is found only by its name, so a nameless one could never be reached), or a
+context of any other role joins the end of the sequence with a fresh ordinal;
+NOTES says so for each, naming its id. The genuine sequence contexts keep their
+order and come first, then the demoted ones in file order. Does not touch
+CONTEXTS."
   (let ((sequence '())
-        (overlays '())
+        (pin nil)
+        (pads '())
         (demoted '())
         (notes '()))
-    (dolist (context contexts)
-      (let ((role (saved-context-role context)))
-        (cond ((eq role :sequence)
-               (push context sequence))
-              ((and (eq role :pinned) (null overlays))
-               (setf overlays (list context)))
-              (t
-               (push context demoted)
-               (push (if (eq role :pinned)
-                         (format nil "the context ~A is a second pinned context; ~
-it joins the sequence"
-                                 (saved-context-id context))
-                         (format nil "the context ~A has the role ~S, unknown ~
-here; it joins the sequence"
-                                 (saved-context-id context) role))
-                     notes)))))
+    (flet ((demote (context control &rest arguments)
+             (push context demoted)
+             (push (format nil "the context ~A ~?; it joins the sequence"
+                           (saved-context-id context) control arguments)
+                   notes)))
+      (dolist (context contexts)
+        (let ((role (saved-context-role context))
+              (name (saved-context-name context)))
+          (cond ((eq role :sequence)
+                 (push context sequence))
+                ((and (eq role :pinned) (null pin))
+                 (setf pin context))
+                ((eq role :pinned)
+                 (demote context "is a second pinned context"))
+                ((and (eq role :pad) (stringp name) (plusp (length name)))
+                 (push context pads))
+                ((eq role :pad)
+                 (demote context "is a pad with no name"))
+                (t
+                 (demote context "has the role ~S, unknown here" role))))))
     (let* ((sequence (nreverse sequence))
            (ordinal (reduce #'max sequence :key #'saved-context-ordinal
                             :initial-value 0)))
@@ -544,7 +554,8 @@ here; it joins the sequence"
                                      :visited-p (saved-context-visited-p context)
                                      :tree (saved-context-tree context)
                                      :floating (saved-context-floating context))))
-              overlays
+              pin
+              (nreverse pads)
               (nreverse notes)))))
 
 (defun focus-problem (focus)

@@ -52,15 +52,16 @@ names one would fail in every arrange."
                       (not (special-operator-p symbol)))
              symbol)))))
 
-(defstruct (built-restore (:constructor make-built-restore (contexts matched focus pinned)))
+(defstruct (built-restore (:constructor make-built-restore (contexts matched focus overlays)))
   "What BUILD-RESTORE made, for INSTALL-RESTORE to write: the CONTEXTS to
 install in saved order, the MATCHED windows as ((window . window-facts) ...) in
-saved order, the FOCUS as occurrences, most recent first, and the PINNED
-context, outside the sequence."
+saved order, the FOCUS as occurrences, most recent first, and the OVERLAYS,
+outside the sequence: the pin (the saved one or a fresh empty one) first, then
+the pads in file order."
   (contexts nil :read-only t)
   (matched nil :read-only t)
   (focus nil :read-only t)
-  (pinned nil :read-only t))
+  (overlays nil :read-only t))
 
 (defun restore-index (wm)
   "A table from the identifier river gave each of WM's windows to the window:
@@ -118,9 +119,9 @@ reported."
 
 (defun built-focus (saved contexts resolve-window)
   "SAVED's focus, ((context-id . identifier) ...), as occurrences in the built
-contexts CONTEXTS, the sequence and the pinned context included, in saved
-order. An entry naming a context that was not built, a window that did not
-match, or a window that context's cell does not hold is dropped."
+contexts CONTEXTS: the sequence, the pin and the pads, in saved order. An entry
+naming a context that was not built, a window that did not match, or a window
+that context's cell does not hold is dropped."
   (loop for (context-id . identifier) in (saved-state-focus saved)
         for context = (find context-id contexts :key #'context-id :test #'equal)
         for cell = (and context (context-cell context))
@@ -135,55 +136,61 @@ saved state with none (MINTED-CONTEXT). Nothing is written."
     (setf (context-visited-p context) t)
     context))
 
-(defun report-pinned-tiles (pinned matched)
-  "Say one line naming the windows PINNED's cell trees, hidden, each as
-WINDOW-LABEL then its restored id from MATCHED, ((window . facts) ...); nothing
-when the cell trees none. It neither moves nor refuses them."
-  (let ((windows (tree-windows (cell-tree (context-cell pinned)))))
-    (when windows
-      (say-guarded "restart state: the pinned context holds ~D tile~:P, hidden: ~
-~{~A~^, ~}"
-                   (length windows)
-                   (loop for window in windows
-                         for facts = (cdr (assoc window matched :test #'eq))
-                         collect (format nil "~A (~A)"
-                                         (window-label window)
-                                         (window-facts-id facts)))))))
+(defun report-overlay-tiles (overlays matched)
+  "Say one line for each overlay in OVERLAYS whose cell trees windows, hidden,
+each window as WINDOW-LABEL then its restored id from MATCHED,
+\((window . facts) ...); nothing when the cell trees none. The pin's line names
+the pinned context; a pad's line names the pad. It neither moves nor refuses
+them."
+  (dolist (overlay overlays)
+    (let ((windows (tree-windows (cell-tree (context-cell overlay)))))
+      (when windows
+        (let ((tiles (loop for window in windows
+                           for facts = (cdr (assoc window matched :test #'eq))
+                           collect (format nil "~A (~A)"
+                                           (window-label window)
+                                           (window-facts-id facts)))))
+          (say-guarded "restart state: ~A holds ~D tile~:P, hidden: ~{~A~^, ~}"
+                       (if (eq :pinned (context-role overlay))
+                           "the pinned context"
+                           (format nil "the pad ~S" (context-name overlay)))
+                       (length windows) tiles))))))
 
 (defun build-restore (wm saved)
   "Build what SAVED, a saved state, asks of WM, as a built-restore: its contexts
 and their cells, the windows it matched by identifier, its focus as occurrences
-in the sequence and the pin, and the pinned context itself, the saved one or a
-fresh, empty one from WM's minter. SAVED's contexts are split by
-PARTITIONED-CONTEXTS, whose notes are reported, and a file with no sequence
-context gets a blank, visited one. Never NIL: it signals instead, and writes
-nothing but the minter, so a build that fails installs nothing. Says as it builds
-which rules fell back, once how many saved windows did not come back, and once
-which windows the pinned context holds hidden."
+in the sequence, the pin and the pads, and its overlays: the pin, the saved one
+or a fresh, empty one from WM's minter, then the pads in file order. SAVED's
+contexts are split by PARTITIONED-CONTEXTS, whose notes are reported, and a
+file with no sequence context gets a blank, visited one. Never NIL: it signals
+instead, and writes nothing but the minter, so a build that fails installs
+nothing. Says as it builds which rules fell back, once how many saved windows
+did not come back, and once per overlay which windows it holds hidden."
   (let* ((index (restore-index wm))
          (resolve-window (lambda (identifier) (gethash identifier index)))
          (facts (saved-state-windows saved))
          (matched (matched-windows facts index)))
     (report-unmatched-windows (- (length facts) (length matched)))
-    (multiple-value-bind (sequence overlays notes)
+    (multiple-value-bind (sequence pin pads notes)
         (partitioned-contexts (saved-state-contexts saved))
       (dolist (note notes)
         (say-guarded "restart state: ~A" note))
-      ;; minted in this order: the saved contexts, then a blank base when the
-      ;; file has none, then an empty pinned context when it has none
+      ;; minted in this order: the sequence, the saved pin, the pads, then a
+      ;; blank base when there is no sequence, then a fresh pin when there is
+      ;; none
       (flet ((build (saved-context)
                (build-saved-context wm saved-context resolve-window)))
-        (let* ((saved-sequence (mapcar #'build sequence))
-               (saved-pinned (mapcar #'build overlays))
-               (contexts (or saved-sequence (list (blank-sequence-context wm))))
-               (pinned (or (first saved-pinned)
-                           (make-overlay-context wm :pinned))))
-          (report-pinned-tiles pinned matched)
+        (let* ((built-sequence (mapcar #'build sequence))
+               (built-pin (and pin (build pin)))
+               (built-pads (mapcar #'build pads))
+               (contexts (or built-sequence (list (blank-sequence-context wm))))
+               (overlays (cons (or built-pin (make-overlay-context wm :pinned))
+                               built-pads)))
+          (report-overlay-tiles overlays matched)
           (make-built-restore contexts matched
-                              (built-focus saved
-                                           (append contexts (list pinned))
+                              (built-focus saved (append contexts overlays)
                                            resolve-window)
-                              pinned))))))
+                              overlays))))))
 
 (defun install-restore (wm built)
   "Write BUILT, a built-restore, into WM, in the design's steps 5 to 10 (design
@@ -204,10 +211,16 @@ the rest of the process."
                    (window-maximize-requested-p window)
                    (window-facts-maximize-requested-p facts)))
     ;; 6. the built contexts replace the constructed ones, which hold nothing:
-    ;; nothing has been adopted. The pinned context is the saved one, or a
-    ;; fresh, empty one when the file had none.
+    ;; nothing has been adopted. The overlays are the pin, the saved one or a
+    ;; fresh, empty one when the file had none, then the pads. No pad is current,
+    ;; shown or has a summoner, and claims made during the hold are dropped
+    ;; (design § Install keeps every pad).
     (setf (wm-contexts wm) (built-restore-contexts built)
-          (wm-overlays wm) (list (built-restore-pinned built)))
+          (wm-overlays wm) (built-restore-overlays built)
+          (wm-current-pad wm) nil
+          (wm-pad-shown-p wm) nil
+          (wm-pad-summoner wm) nil)
+    (drop-window-claims wm)
     ;; 7. the primary seat's history is the mapped focus; with no live seat the
     ;; mapped focus is discarded. Every live seat's sent focus then names no
     ;; window and is not NIL, so SEND-FOCUS states the restored focus, or

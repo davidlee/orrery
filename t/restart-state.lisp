@@ -1190,12 +1190,13 @@ back as data, as the codec reads it, not scanned for its print."
   (let ((contexts (saved-contexts-of
                    (context-literal :id "cx1" :ordinal 1)
                    (context-literal :id "cx2" :role :pinned :ordinal 0))))
-    (multiple-value-bind (sequence overlays notes) (partitioned-contexts contexts)
+    (multiple-value-bind (sequence pin pads notes) (partitioned-contexts contexts)
       (is (equal '("cx1") (mapcar #'saved-context-id sequence))
           "the sequence is not the sequence contexts as given")
-      (is (equal '("cx2") (mapcar #'saved-context-id overlays))
+      (is (equal "cx2" (and (saved-context-p pin) (saved-context-id pin)))
           "the first pinned context is not the one overlay kept")
-      (is (eq :pinned (saved-context-role (first overlays))))
+      (is (eq :pinned (and (saved-context-p pin) (saved-context-role pin))))
+      (is (null pads) "a file with no pads answered ~S" pads)
       (is (null notes) "a sound file was noted: ~S" notes))))
 
 (test a-second-pinned-context-or-an-unknown-role-joins-the-sequence
@@ -1204,7 +1205,7 @@ back as data, as the codec reads it, not scanned for its print."
                    (context-literal :id "cx2" :role :pinned :ordinal 0)
                    (context-literal :id "cx3" :role :pinned :ordinal 0)
                    (context-literal :id "cx4" :role :scratch :ordinal 0))))
-    (multiple-value-bind (sequence overlays notes) (partitioned-contexts contexts)
+    (multiple-value-bind (sequence pin pads notes) (partitioned-contexts contexts)
       (is (equal '("cx1" "cx3" "cx4") (mapcar #'saved-context-id sequence))
           "the genuine sequence does not come first, or a demoted context is out of file order")
       (is (equal '(1 2 3) (mapcar #'saved-context-ordinal sequence))
@@ -1213,8 +1214,9 @@ back as data, as the codec reads it, not scanned for its print."
           "a demoted context is not a sequence context")
       (is (eq :sequence (saved-context-role (third sequence)))
           "a demoted context is not a sequence context")
-      (is (equal '("cx2") (mapcar #'saved-context-id overlays))
+      (is (equal "cx2" (and (saved-context-p pin) (saved-context-id pin)))
           "the overlay kept is not the first pinned context")
+      (is (null pads) "a file with no :pad contexts answered ~S" pads)
       (is (= 2 (length notes)) "one note per demoted context: ~S" notes)
       (is (note-mentions-p "cx3" notes) "notes: ~S" notes)
       (is (note-mentions-p "cx4" notes) "notes: ~S" notes)
@@ -1223,7 +1225,7 @@ back as data, as the codec reads it, not scanned for its print."
           "the kept overlay was noted: ~S" notes)))
   ;; a demoted context's ordinal is the greatest sequence one plus one, and on
   ;; from there, whatever the saved ordinals were
-  (multiple-value-bind (sequence overlays notes)
+  (multiple-value-bind (sequence pin pads notes)
       (partitioned-contexts
        (saved-contexts-of (context-literal :id "cy1" :ordinal 2)
                           (context-literal :id "cy2" :ordinal 5)
@@ -1232,16 +1234,18 @@ back as data, as the codec reads it, not scanned for its print."
     (is (equal '("cy1" "cy2" "cy4") (mapcar #'saved-context-id sequence)))
     (is (equal '(2 5 6) (mapcar #'saved-context-ordinal sequence))
         "a demoted context's ordinal is not the greatest sequence ordinal plus one")
-    (is (equal '("cy3") (mapcar #'saved-context-id overlays))
+    (is (equal "cy3" (and (saved-context-p pin) (saved-context-id pin)))
         "the second pinned context was kept as the overlay")
+    (is (null pads) "a file with no :pad contexts answered ~S" pads)
     (is (= 1 (length notes)) "notes: ~S" notes)))
 
 (test a-file-of-only-a-pinned-context-has-no-sequence
-  (multiple-value-bind (sequence overlays notes)
+  (multiple-value-bind (sequence pin pads notes)
       (partitioned-contexts
        (saved-contexts-of (context-literal :id "cx1" :role :pinned :ordinal 0)))
     (is (null sequence) "a file of only a pinned context answered a sequence")
-    (is (equal '("cx1") (mapcar #'saved-context-id overlays)))
+    (is (equal "cx1" (and (saved-context-p pin) (saved-context-id pin))))
+    (is (null pads) "a file with no :pad contexts answered ~S" pads)
     (is (null notes))))
 
 (test partitioned-contexts-does-not-change-its-input
@@ -1250,8 +1254,8 @@ back as data, as the codec reads it, not scanned for its print."
                     (context-literal :id "cx2" :role :pinned :ordinal 0)
                     (context-literal :id "cx3" :role :pinned :ordinal 0)))
          (before (mapcar #'saved-context-form contexts)))
-    (multiple-value-bind (sequence overlays notes) (partitioned-contexts contexts)
-      (declare (ignore overlays notes))
+    (multiple-value-bind (sequence pin pads notes) (partitioned-contexts contexts)
+      (declare (ignore pin pads notes))
       (is (equal before (mapcar #'saved-context-form contexts))
           "the input's contexts changed")
       (is (equal '("cx1" "cx2" "cx3") (mapcar #'saved-context-id contexts))
@@ -1260,6 +1264,98 @@ back as data, as the codec reads it, not scanned for its print."
           "a demoted context was written back into the input")
       (is (not (member (third sequence) contexts :test #'eq))
           "the demoted context is one of the input's, not a new one"))))
+
+(test partitioned-contexts-keeps-every-named-pad-in-file-order
+  ;; a named :pad is an overlay, kept apart from the pin, in file order
+  (let ((contexts (saved-contexts-of
+                   (context-literal :id "cx1" :ordinal 1)
+                   (context-literal :id "cp1" :role :pad :name "term" :ordinal 0)
+                   (context-literal :id "cxp" :role :pinned :ordinal 0)
+                   (context-literal :id "cp2" :role :pad :name "notes" :ordinal 0))))
+    (multiple-value-bind (sequence pin pads notes) (partitioned-contexts contexts)
+      (is (equal '("cx1") (mapcar #'saved-context-id sequence))
+          "the sequence includes a pad or the pin")
+      (is (equal "cxp" (and (saved-context-p pin) (saved-context-id pin)))
+          "the pin was not found by its role")
+      (is (equal '("cp1" "cp2")
+                 (mapcar #'saved-context-id pads))
+          "the pads are not every named pad, in file order")
+      (is (equal '("term" "notes")
+                 (mapcar #'saved-context-name pads))
+          "the pads lost their names")
+      (is (null notes) "a file with named pads was noted: ~S" notes))))
+
+(test a-pad-listed-before-the-pin-leaves-the-pin-found-by-role
+  ;; a hand-edited file may list a pad before the pin: the pin is still the
+  ;; :pinned context, wherever it sits
+  (let ((contexts (saved-contexts-of
+                   (context-literal :id "cp1" :role :pad :name "term" :ordinal 0)
+                   (context-literal :id "cxp" :role :pinned :ordinal 0)
+                   (context-literal :id "cx1" :ordinal 1))))
+    (multiple-value-bind (sequence pin pads notes) (partitioned-contexts contexts)
+      (is (equal "cxp" (and (saved-context-p pin) (saved-context-id pin)))
+          "the pin is not the :pinned context")
+      (is (eq :pinned (and (saved-context-p pin) (saved-context-role pin)))
+          "the pin is not the :pinned context")
+      (is (equal '("cp1")
+                 (mapcar #'saved-context-id pads))
+          "the pad before the pin did not come back as a pad")
+      (is (equal '("cx1") (mapcar #'saved-context-id sequence))
+          "the sequence includes the pad or the pin")
+      (is (null notes) "a sound file was noted: ~S" notes))))
+
+(test a-nameless-pad-joins-the-sequence-with-a-note
+  ;; a :pad with no name (nil or "") cannot be found by name, so it is demoted
+  ;; to a sequence context, keeps its tree and gets a note each
+  (let* ((tree-n (container-literal "kn2" '("n")))
+         (tree-z (container-literal "kz2" '("z")))
+         (contexts (saved-contexts-of
+                    (context-literal :id "cx1" :ordinal 1)
+                    (context-literal :id "cxn" :role :pad :name nil :ordinal 0
+                                     :tree tree-n)
+                    (context-literal :id "cxz" :role :pad :name "" :ordinal 0
+                                     :tree tree-z))))
+    (multiple-value-bind (sequence pin pads notes) (partitioned-contexts contexts)
+      (is (null pin) "a file with no pinned context answered a pin")
+      (is (equal '("cx1" "cxn" "cxz") (mapcar #'saved-context-id sequence))
+          "a nameless pad did not join the end of the sequence in file order")
+      (is (equal '(1 2 3) (mapcar #'saved-context-ordinal sequence))
+          "a demoted nameless pad's ordinal is not fresh")
+      (is (eq :sequence (saved-context-role (second sequence)))
+          "the nil-name pad is not a sequence context")
+      (is (eq :sequence (saved-context-role (third sequence)))
+          "the empty-name pad is not a sequence context")
+      (is (equal tree-n (saved-context-tree (second sequence)))
+          "the nil-name pad lost its tree")
+      (is (equal tree-z (saved-context-tree (third sequence)))
+          "the empty-name pad lost its tree")
+      (is (null pads) "a nameless pad was kept as a pad: ~S" pads)
+      (is (= 2 (length notes)) "one note per nameless pad: ~S" notes)
+      (is (note-mentions-p "cxn" notes) "notes: ~S" notes)
+      (is (note-mentions-p "cxz" notes) "notes: ~S" notes)
+      (is (every (lambda (note) (search "no name" note)) notes)
+          "a note does not say the pad has no name: ~S" notes)
+      (is (not (note-mentions-p "cx1" notes)) "notes: ~S" notes))))
+
+(test a-second-pinned-or-unknown-role-demotes-beside-the-named-pads
+  (let ((contexts (saved-contexts-of
+                   (context-literal :id "cx1" :ordinal 1)
+                   (context-literal :id "cp1" :role :pad :name "term" :ordinal 0)
+                   (context-literal :id "cx2" :role :pinned :ordinal 0)
+                   (context-literal :id "cx3" :role :pinned :ordinal 0)
+                   (context-literal :id "cx4" :role :scratch :ordinal 0))))
+    (multiple-value-bind (sequence pin pads notes) (partitioned-contexts contexts)
+      (is (equal '("cx1" "cx3" "cx4") (mapcar #'saved-context-id sequence))
+          "the genuine sequence is not first, or the demoted contexts are out of order")
+      (is (equal "cx2" (and (saved-context-p pin) (saved-context-id pin)))
+          "the pin is not the first pinned context")
+      (is (equal '("cp1")
+                 (mapcar #'saved-context-id pads))
+          "the named pad beside the demoted contexts was not kept")
+      (is (= 2 (length notes)) "one note per demoted context: ~S" notes)
+      (is (note-mentions-p "cx3" notes) "notes: ~S" notes)
+      (is (note-mentions-p "cx4" notes) "notes: ~S" notes)
+      (is (not (note-mentions-p "cp1" notes)) "the named pad was noted: ~S" notes))))
 
 (test the-restart-state-format-is-three
   ;; a format 2 file is reported and discarded, so the first start after the
