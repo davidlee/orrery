@@ -21,3 +21,13 @@ only; no symbol or behaviour change.
 Also (found during ISS-038's rename, 2026-12-14): `t/tree.lisp`
 `first-in-focused-with-no-anchor-falls-back-to-first` and
 `first-in-focused-gives-way-to-a-hint-on-the-anchor` use the placement sense.
+
+## Outcome (2026-12-14)
+
+Done. "Recent tile" replaces "anchor" in the `hint` struct and
+`policy-position` docstrings (`src/model/tree.lisp`), `entry-position`
+(`src/wm/context.lisp`), the test names in `t/context.lisp` and `t/tree.lisp`,
+and `t/focus-history.lisp`'s section comment and message. Dated notes on
+DEC-183 and DEC-190; their titles stay as written. No symbol or behaviour
+change. Gate green (14727 checks, lint 0 warnings). After this, "anchor" in
+`src/` means only the seat selection's (DEC-280).
