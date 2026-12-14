@@ -705,4 +705,7 @@ relaunch on a shown empty pad); unpin keyboard now lands on the base's focus
   unpinned window into the base when the base presents it. Do not reopen or
   relock the design now: carry the amendment to `/reconcile`, with the code
   change (`with-overlay-focus`) as a post-run repair.
-- **RV-167 F-3** — pending; the user asked for detail.
+- **RV-167 F-3** — option (b): `toggle-show-pad NAME` launches instead of
+  hiding when NAME is the shown pad, it is empty, has a definition and has no
+  pending claim; one press retries. Implemented as a post-run repair;
+  reconcile adds the exception to the command table (design l. 861, 871).
