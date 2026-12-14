@@ -10,13 +10,19 @@ raiser    = "sequencing"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Repairs integrated in plan.toml / plan.md and checked by Claude against the revised plan, with an independent script cross-check of the commitment ledger (no unsatisfied or unproven exits, no dangling criteria, quotes intact); RV-158 F-1/F-6 resolved by the design relock (DEC-289, RV-159)."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-030"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "blocker"
 title = """PHASE-05's unit tests cannot reach the "shipped commands""""
 detail = """
@@ -25,14 +31,26 @@ Observation: `config` in this repo is an **untracked symlink** to `/home/david/.
 Proposed repair: move `pad-definition`, `define-pad` and the four commands into `src` (a new `src/commands/pads.lisp` in `orrery/tests`), leaving only bindings/definitions in config; or restate VT-2 as testing a fixture copy and drop the "shipped commands" claim.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "design-wrong"
+response = "Confirmed: config is an untracked symlink to ~/.config/orrery. User ruled (2026-12-14): commands and define-pad move into src, unbound. Design reopened and relocked (run rev 82) with DEC-289 superseding DEC-286 (RV-159). PHASE-05 rewritten against src/commands/pads.lisp; tests bind *pads*."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Confirmed: config is an untracked symlink to ~/.config/orrery. User ruled (2026-12-14): commands and define-pad move into src, unbound. Design reopened and relocked (run rev 82) with DEC-289 superseding DEC-286 (RV-159). PHASE-05 rewritten against src/commands/pads.lisp; tests bind *pads*."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "blocker"
 title = "new test files are never registered in `orrery.asd`"
 detail = """
@@ -41,14 +59,26 @@ Observation: `orrery.asd` lists every test component explicitly (`:serial t`, `t
 Proposed repair: add `(:file "pads")` to `orrery/tests` in a PHASE-01 criterion and `(:file "pads-headless" :depends-on ("headless"))` to `orrery/integration` in a PHASE-05 criterion.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-01/EX-11 registers t/pads.lisp in orrery/tests; PHASE-04/EX-1 claims.lisp; PHASE-05/EX-1 src/commands/pads.lisp and EX-7 t/pads-headless.lisp in orrery/integration."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-11 registers t/pads.lisp in orrery/tests; PHASE-04/EX-1 claims.lisp; PHASE-05/EX-1 src/commands/pads.lisp and EX-7 t/pads-headless.lisp in orrery/integration."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "major"
 title = "facade-export test goes red the moment pad primitives are exported"
 detail = """
@@ -57,14 +87,26 @@ Observation: `facade-exports-public-api` asserts `ORRERY`'s external symbols equ
 Proposed repair: name the exported package in PHASE-01/EX-1 and add `*facade-exports*` updates as an exit criterion of the phase that first exports.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-01/EX-11 and PHASE-04/EX-1 name the packages (orrery.wm and the facade) and update t/layers.lisp's curated facade list; PHASE-05/EX-6 notes the commands join via orrery.commands without curated entries."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-11 and PHASE-04/EX-1 name the packages (orrery.wm and the facade) and update t/layers.lisp's curated facade list; PHASE-05/EX-6 notes the commands join via orrery.commands without curated entries."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-01's drag test names the wrong file"
 detail = """
@@ -73,14 +115,26 @@ Observation: `drag-finish` is `src/wm/drag.lisp:190`; `t/drag.lisp` is the L1 `d
 Proposed repair: point VT-4 at `t/drag-session.lisp`.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-01/VT-4 now targets t/drag-session.lisp."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/VT-4 now targets t/drag-session.lisp."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "major"
 title = "mid-slice restarts silently convert pads into workspaces"
 detail = """
@@ -89,14 +143,26 @@ Observation: `partitioned-contexts` (`src/model/restart-state.lisp:507-548`) kee
 Proposed repair: move PHASE-08's partition/install ahead of PHASE-05 (its EN-1/EN-2 are satisfied by PHASE-01/02/04), or state the hazard and forbid restart-based live checks until PHASE-08.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "tolerated"
+response = "Restore stays last (DEC-285, binding). plan.md states the hazard; PHASE-05/VH-1 and PHASE-06/VH-1 exclude restarts. Windows stay reachable as a demoted workspace; only the pad is lost until PHASE-08."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Restore stays last (DEC-285, binding). plan.md states the hazard; PHASE-05/VH-1 and PHASE-06/VH-1 exclude restarts. Windows stay reachable as a demoted workspace; only the pad is lost until PHASE-08."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-05's integration test cannot use the shipped commands either"
 detail = """
@@ -105,14 +171,26 @@ Observation: the session loads only `$XDG_CONFIG_HOME/orrery/init.lisp` (`src/se
 Proposed repair: same repair as finding 1 (commands in `src`), with the fixture init merely binding keys.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "design-wrong"
+response = "Same root as F-1; resolved by DEC-289: the integration fixture config home defines its own pad and the commands are in src."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = "Same root as F-1; resolved by DEC-289: the integration fixture config home defines its own pad and the commands are in src."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-02 contradicts itself on where the summon's focus sits"
 detail = """
@@ -121,14 +199,26 @@ Observation: EX-2 says summon "runs the departures, then makes one `user-focus` 
 Proposed repair: state one order (departures, then focus, outside the macro) in both criteria.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-02/EX-4 states the order: field writes under with-pad-departures; the summon's focus request after the macro returns (PHASE-09/EX-2)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-4 states the order: field writes under with-pad-departures; the summon's focus request after the macro returns (PHASE-09/EX-2)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "no phase owns `src/wm/claims.lisp`'s place in the build"
 detail = """
@@ -137,14 +227,26 @@ Observation: `adopt-new-windows` (`src/wm/wm.lisp:449`) is the first caller, so 
 Proposed repair: add "`claims.lisp` before `wm.lisp`; package exports" to PHASE-04/EX-1.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-04/EX-1 adds claims.lisp registration and exports; load order within the serial module is left to the phase sheet (ASDF compiles in one compilation unit)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-1 adds claims.lisp registration and exports; load order within the serial module is left to the phase sheet (ASDF compiles in one compilation unit)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-9"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-05/EN-2 gates the wrong code"
 detail = """
@@ -153,14 +255,26 @@ Observation: the design's send path is `toggle-floating-in-context` + `move-to-c
 Proposed repair: replace EN-2 with PHASE-03/EX-1's helper rename as a hygiene dependency or delete it.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-05/EN-2 now cites PHASE-02/EX-6 (move departures) and PHASE-09/EX-2 (summon focus)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EN-2 now cites PHASE-02/EX-6 (move departures) and PHASE-09/EX-2 (summon focus)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-01/EX-4's writer rule is already false in PHASE-08"
 detail = """
@@ -169,14 +283,26 @@ Observation: design § The shown pad says "Only `context.lisp` **and restore** w
 Proposed repair: write EX-4 as "`context.lisp` and restore; nothing else".
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "Duplicate of RV-157 F-9; fixed in PHASE-01/EX-4."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Duplicate of RV-157 F-9; fixed in PHASE-01/EX-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-11"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "ASM-006's live check names no observable"
 detail = """
@@ -185,14 +311,26 @@ Observation: nothing logs app-id at adoption (`window-app-id` is set in `src/riv
 Proposed repair: name the observation (query the listing's `app-id` immediately after the window is drawn) and record it on ASM-006.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-01/EX-9 names the observable: a temporary SLY trace on adopt-new-windows printing each new window's window-app-id, not committed."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-9 names the observable: a temporary SLY trace on adopt-new-windows printing each new window's window-app-id, not committed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-12"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-02 is the largest single sitting and splits cleanly"
 detail = """
@@ -201,9 +339,21 @@ Observation: it bundles `floating-order` extraction + behaviour-preserving refac
 Proposed repair: split PHASE-02 into (a) `floating-order` + summon focus + `wm-pad-summoner`, (b) `with-pad-departures` + `move-to-context`; merge PHASE-03 into PHASE-05.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-02 split: departures stay in PHASE-02; floating-order, summon focus, summoner and DEC-253 move to new PHASE-09. PHASE-03 kept separate: it is a coherent unit (overlay helpers plus F-14), small but not trivially mergeable."
 
 [[finding.turn]]
 act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02 split: departures stay in PHASE-02; floating-order, summon focus, summoner and DEC-253 move to new PHASE-09. PHASE-03 kept separate: it is a coherent unit (overlay helpers plus F-14), small but not trivially mergeable."
+
+[[finding.turn]]
+act = "verify"
 role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.

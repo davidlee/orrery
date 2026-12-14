@@ -38,21 +38,24 @@ entrance_criteria = [
 exit_criteria = [
   { id = "EX-1", text = "`ensure-pad` returns the pad of a name, making it once as a context of role `:pad` in `wm-overlays`; it refuses, returning NIL with `wm-overlays` unchanged, a name that is not a non-empty string or that a non-pad context holds. `context-layers` gives a pad `(:floating)` and `overlay-cell-p` is true of its cell, with no change to either. A pad is never removed: an empty pad survives `tidy-contexts`." },
   { id = "EX-2", text = "`name-context` refuses to remove a pad's name (NIL), and still refuses a name another context holds." },
-  { id = "EX-3", text = "`display-cells` lists presented, pinned, then the pad when one is given; `shown-cells` is `display-cells` of the WM as it stands, so a hidden pad is absent. `owned-windows` reckons a cell that is not shown by `display-cells` with `:pad` for a pad's cell and `:presented` for a sequence cell. Two tests (RV-156 F-2, negative control): a background workspace cell does not own a window the shown pad also holds; a hidden pad owns its floats even when the presented cell and the pin also hold them. The old fallback `(cons cell (rest shown))` fails both — the first because it omits the shown pad, the second because it puts the pin above the pad; the phase notes record that both were run red against it." },
-  { id = "EX-4", text = "`summon-pad` makes a pad current and shown and returns it; `(setf pad-shown-p)` shows the current pad or hides it keeping it current, and refuses to show with no current pad, returning NIL and changing nothing (the design leaves the refusal's form open; this matches `ensure-pad`'s); `pad-shown-p` and `shown-pad` read them. Sending (`move-to-context` into a pad) changes neither field. Only `context.lisp` writes the fields." },
-  { id = "EX-5", text = "Drawn, stated by what render places: a shown pad's windows are drawn above the pin; a hidden pad's are not drawn and it covers nothing below; a window in both a shown pad and the current context is drawn once, in the pad, and in the context again once the pad hides, its cell plan keeping its entry throughout; summoning B while A is shown hides A's windows without moving them; moving a window into a hidden pad hides it, and into the shown pad keeps it drawn, now in the pad; a shown pad leaves the current context's own floats drawn (DEC-254)." },
+  { id = "EX-3", text = "`display-cells` lists presented, pinned, then the pad when one is given; `shown-cells` is `display-cells` of the WM as it stands, so a hidden pad is absent. `owned-windows` reckons a cell that is not shown by `display-cells` with `:pad` for a pad's cell and `:presented` for a sequence cell. Two tests (RV-156 F-2): a background workspace cell does not own a window the shown pad also holds; a hidden pad owns its floats even when the presented cell and the pin also hold them. Negative control: the old fallback `(cons cell (rest shown))` fails the second, because it puts the pin above the hidden pad; the phase notes record that run. The first is a behaviour test only: once `shown-cells` includes the shown pad, the old fallback passes it (RV-157 F-1, against RV-156 F-2's response)." },
+  { id = "EX-4", text = "`summon-pad` makes a pad current and shown and returns it; `(setf pad-shown-p)` shows the current pad or hides it keeping it current, and refuses to show with no current pad, returning NIL and changing nothing (the design leaves the refusal's form open; this matches `ensure-pad`'s); `pad-shown-p` and `shown-pad` read them. `pad-shown-p` and `shown-pad` are true of an empty shown pad and of a shown pad a fullscreen window below covers. Sending (`move-to-context` into a pad) changes neither field. Only `context.lisp` and restore write the fields." },
+  { id = "EX-5", text = "Drawn, stated by what render places: a shown pad's windows are drawn above the pin; a hidden pad's are not drawn and it covers nothing below; a window in both a shown pad and the current context is drawn once, in the pad, and in the context again once the pad hides, its cell plan keeping its entry throughout; summoning B while A is shown hides A's windows without moving them; moving a window into a hidden pad hides it, and into the shown pad keeps it drawn, now in the pad; a shown pad leaves the current context's own floats drawn (DEC-254); a pad's windows are drawn again, unchanged, after switching workspace away and back with the pad shown." },
   { id = "EX-6", text = "`drag-finish` drops only when `wm-rendered-cells` equals `shown-cells`, otherwise abandons the drop and ends the drag; a drop in the same drain as a summon is abandoned. The same-stack cross-overlay case (RV-156 F-15) is the accepted gap stated in design § The display, not tested as fixed." },
   { id = "EX-7", text = "`t/tiers.lisp`'s exact-two assertions state the stack with and without a shown pad; one pad fixture in `t/fixtures/wm.lisp` beside `make-pinned-wm` (STD-003)." },
   { id = "EX-8", text = "The docstrings of `wm-overlays`, `switch-occurrences` and `keyboard-focus` name the pad as an overlay." },
-  { id = "EX-9", text = "ASM-006 client half: live, the intended pad launchers (foot with `--app-id`, and any the user names) have their app-id when orrery adopts the window; the result is recorded on ASM-006. A launcher that fails is reported to the user before PHASE-04 starts (`/consult`)." },
+  { id = "EX-9", text = "ASM-006 client half: live, the intended pad launchers (foot with `--app-id`, and any the user names) have their app-id when orrery adopts the window, observed by a temporary trace on `adopt-new-windows` from SLY that prints each new window's `window-app-id` (not committed); the result is recorded on ASM-006. A launcher that fails is reported to the user before PHASE-04 starts (`/consult`)." },
   { id = "EX-10", text = "`just gate` is green with zero warnings." },
+  { id = "EX-11", text = "`t/pads.lisp` is registered in `orrery/tests` in `orrery.asd`. The primitives this phase adds (`ensure-pad`, `summon-pad`, `pad-shown-p` and its setter, `shown-pad`) are exported from `orrery.wm` and from the `orrery` facade, and `t/layers.lisp`'s facade list names them (RV-158 F-2, F-3)." },
 ]
 verification = [
   { id = "VT-1", expects = "pad lookup, refusal, unname refusal", test_file = "t/pads.lisp", keywords = ["ensure-pad", "name-context", "refuses-to-unname"], waived = false },
   { id = "VT-2", expects = "owned-windows' two keyed fallbacks (F-2)", test_file = "t/pads.lisp", keywords = ["owned-windows", "background-cell-does-not-own", "hidden-pad-owns"], waived = false },
   { id = "VT-3", expects = "stack with and without a shown pad; drawn-once and hide/replace/send draws", test_file = "t/tiers.lisp", keywords = ["display-cells", "summon-pad", "shown-pad"], waived = false },
-  { id = "VT-4", expects = "a drop in the same drain as a summon is abandoned", test_file = "t/drag.lisp", keywords = ["summon-pad", "abandoned"], waived = false },
-  { id = "VA-1", expects = "F-2 control: with `owned-windows`' fallback set back to `(cons cell (rest shown))`, both VT-2 tests fail; the phase notes record the run." },
+  { id = "VT-5", expects = "the setter's refusal, the queries, and shown as a stack fact (empty, covered)", test_file = "t/pads.lisp", keywords = ["pad-shown-p", "no-current-pad", "empty-pad-is-shown"], waived = false },
+  { id = "VT-4", expects = "a drop in the same drain as a summon is abandoned", test_file = "t/drag-session.lisp", keywords = ["summon-pad", "abandoned"], waived = false },
+  { id = "VA-1", expects = "F-2 control: with `owned-windows`' fallback set back to `(cons cell (rest shown))`, the hidden-pad test of VT-2 fails; the phase notes record the run." },
+  { id = "VA-4", expects = "`grep -n 'wm-current-pad\\|wm-pad-shown-p' src` finds writes only in `src/wm/context.lisp` (and, from PHASE-08, `src/wm/restore.lisp`); `just test` runs `t/pads.lisp` (its tests appear in the run)." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings; `just integration` is run in a fresh `nix develop` and ends green." },
   { id = "VA-3", expects = "The docstrings of `wm-overlays`, `switch-occurrences` and `keyboard-focus` read against EX-8: each names the pad." },
   { id = "VH-1", expects = "ASM-006: in a nested river, foot launched with `--app-id pad-term` (and each launcher the user names) shows its app-id at adoption; the user confirms the list, the result goes on ASM-006." },
@@ -62,28 +65,45 @@ requirements = []
 
 [[phase]]
 id        = "PHASE-02"
-name      = "Summon focus and the pad departures"
-objective = "DEC-283 and DEC-284: a summon focuses the summoning seat's most recent pad window, else the front float, else nothing, and records `wm-pad-summoner`; every pad operation runs `with-pad-departures`, the pointer rule and the preview rule, for every live seat; `move-to-context` runs them on a pad move that happened. `floating-order` is extracted from `show-floating` so the summon's front float is what is drawn on top. A workspace switch keeps a pad's focus (DEC-253) with no new mechanism."
+name      = "The pad departures"
+objective = "DEC-284: `with-pad-departures` runs the pointer rule and the preview rule for every live seat after every pad operation, and `move-to-context` runs them on a pad move that happened. Summon, hide and show (PHASE-01's setters) run under it; the summon's focus request is PHASE-09's."
 entrance_criteria = [
   { id = "EN-1", text = "PHASE-01/EX-3 and EX-4 hold: `display-cells`, `shown-cells` with a pad, and the shown-pad fields and setters exist." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`floating-order` (`src/model/plan.lisp`) gives a floating list bottom to top by focus recency, never-focused first in stored order, stable; `show-floating` calls it, and no existing draw-order test changes." },
-  { id = "EX-2", text = "`summon-pad` writes the fields, runs the departures, then makes one `user-focus` request for its seat only: the seat's most recent live pad float from its stored history (`seat-stored-history`), else the front float by `floating-order` over the primary seat's history, else none. Summoning the shown pad requests focus again. Test: the front float is the topmost float of the pad tier's composed plan; an empty pad requests nothing; other seats keep their focus." },
-  { id = "EX-3", text = "`wm-pad-summoner` holds the summoning seat and both values of `keyboard-focus` read after the summon settles; `(setf pad-shown-p) nil` clears it; a focus-free show leaves it as it is. Only `context.lisp` writes it." },
-  { id = "EX-4", text = "`with-pad-departures` captures each live seat's pending candidate window and its resolved cell before BODY and applies, after it: the pointer rule (clear `seat-%active-cell` when its cell is not shown, or is an overlay cell owning no live window of the seat's stored history), through one helper shared with `forget-occurrences`; and the preview rule (discard the switch when it is gone, its candidate is a different window, or the captured window resolves to another cell or none). Summon, hide, show, replace and send run under it." },
-  { id = "EX-5", text = "The seven departure cases of design § Focus are tests, each with its stated outcome, including (RV-156 F-11) a second seat previewing base window X with base window Y next in its switch, X sent to a hidden pad by another seat: the switch is discarded, not moved on to Y; and an unrelated preview that survives is kept." },
+  { id = "EX-4", text = "`with-pad-departures` captures each live seat's pending candidate window and its resolved cell before BODY and applies, after it: the pointer rule (clear `seat-%active-cell` when its cell is not shown, or is an overlay cell owning no live window of the seat's stored history), through one helper shared with `forget-occurrences`; and the preview rule (discard the switch when it is gone, its candidate is a different window, or the captured window resolves to another cell or none). `summon-pad`'s field writes, `(setf pad-shown-p)` and a pad move run under it; a summon's focus request comes after the macro returns, outside it." },
+  { id = "EX-5", text = "The seven departure cases of design § Focus are tests, each with its stated outcome, including (RV-156 F-11) a second seat previewing base window X with base window Y next in its switch, X sent to a hidden pad by another seat: the switch is discarded, not moved on to Y; and an unrelated preview that survives is kept. The case \"replace A by an empty B\" asserts the fallback here; that B makes no focus request is PHASE-09's." },
   { id = "EX-6", text = "`move-to-context` runs the pad departures when its source or destination is a pad and the result is `:moved` or `:detached`; a refusal (NIL) or `:unchanged` leaves every seat's focus and preview alone (tested)." },
-  { id = "EX-7", text = "DEC-253: a seat focused on a pad window keeps that focus across a workspace switch, including when the arriving context also holds the window, which is then drawn in the pad tier only." },
   { id = "EX-8", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
-  { id = "VT-1", expects = "floating-order extracted and shared", test_file = "src/model/plan.lisp", keywords = ["(defun floating-order"], waived = false },
-  { id = "VT-2", expects = "summon focus: history, front float, empty pad, other seats", test_file = "t/pads.lisp", keywords = ["summon-focuses", "front-float", "empty-pad-requests-nothing"], waived = false },
-  { id = "VT-3", expects = "the seven departure cases and the summoner field", test_file = "t/pads.lisp", keywords = ["with-pad-departures", "wm-pad-summoner", "switch-is-discarded", "pointer-is-kept"], waived = false },
-  { id = "VT-4", expects = "refused or same-context move leaves focus alone; workspace switch keeps pad focus", test_file = "t/pads.lisp", keywords = ["unchanged", "workspace-switch-keeps"], waived = false },
+  { id = "VT-3", expects = "the seven departure cases", test_file = "t/pads.lisp", keywords = ["with-pad-departures", "switch-is-discarded", "pointer-is-kept"], waived = false },
+  { id = "VT-4", expects = "refused or same-context move leaves focus and previews alone", test_file = "t/pads.lisp", keywords = ["unchanged", "refused-move"], waived = false },
   { id = "VA-1", expects = "F-11 control: with the preview rule comparing cells only (no captured window), the F-11 test fails; recorded in the phase notes." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings; `just integration` is run in a fresh `nix develop` and ends green." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-09"
+name      = "Summon focus and the summoner"
+objective = "DEC-283 and DEC-253: a summon focuses the summoning seat's most recent pad window, else the front float, else nothing, and records `wm-pad-summoner`; `floating-order` is extracted from `show-floating` so the front float is what is drawn on top; a workspace switch keeps a pad's focus with no new mechanism. Split out of PHASE-02 after the plan review (RV-158 F-12)."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02/EX-4 holds: `with-pad-departures` exists and `summon-pad`'s field writes run under it." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`floating-order` (`src/model/plan.lisp`) gives a floating list bottom to top by focus recency, never-focused first in stored order, stable; `show-floating` calls it. Pure tests state that order, and that `show-floating`'s floats come out in `floating-order`; no existing draw-order test changes." },
+  { id = "EX-2", text = "After the departures, `summon-pad` makes one `user-focus` request for its seat only: the seat's most recent live pad float from its stored history (`seat-stored-history`), else the front float by `floating-order` over the primary seat's history, else none. Summoning the shown pad requests focus again. Tests: the front float is the topmost float of the pad tier's composed plan; an empty pad requests nothing, including when it replaces a shown pad that had the focus; other seats keep their focus." },
+  { id = "EX-3", text = "`wm-pad-summoner` holds the summoning seat and both values of `keyboard-focus` read after the summon settles; `(setf pad-shown-p) nil` clears it; a focus-free show leaves it as it is. Only `context.lisp` and restore write it." },
+  { id = "EX-4", text = "DEC-253: a seat focused on a pad window keeps that focus across a workspace switch, including when the arriving context also holds the window, which is then drawn in the pad tier only." },
+  { id = "EX-5", text = "`just gate` is green with zero warnings." },
+]
+verification = [
+  { id = "VT-1", expects = "floating-order's order and show-floating agreeing with it", test_file = "t/plan.lisp", keywords = ["floating-order", "show-floating"], waived = false },
+  { id = "VT-2", expects = "summon focus: history, front float, empty pad, other seats; the summoner field", test_file = "t/pads.lisp", keywords = ["summon-focuses", "front-float", "empty-pad-requests-nothing", "wm-pad-summoner"], waived = false },
+  { id = "VT-3", expects = "workspace switch keeps pad focus", test_file = "t/pads.lisp", keywords = ["workspace-switch-keeps"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green with zero warnings; `just integration` is run in a fresh `nix develop` and ends green." },
 ]
 specs        = []
 requirements = []
@@ -118,17 +138,17 @@ id        = "PHASE-04"
 name      = "Window claims and a pad's claimed arrival"
 objective = "DEC-287: the generic one-shot window claim (`src/wm/claims.lisp`) and its admission in `adopt-new-windows` — a sweep, then oldest-first binding, the claimed context's float at the claim's box with no seat and no focus, callbacks after the loop, guarded — and `pad-arrival`, the pad's callback, which focuses the arrival only while the summoner's keyboard is unmoved. Exercised through the exported primitives; the commands that launch are PHASE-05's."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-02/EX-3 and EX-4 hold: `wm-pad-summoner` and `with-pad-departures` exist, which `pad-arrival` reads and runs under." },
+  { id = "EN-1", text = "PHASE-09/EX-3 and PHASE-02/EX-4 hold: `wm-pad-summoner` and `with-pad-departures` exist, which `pad-arrival` reads and runs under." },
   { id = "EN-2", text = "PHASE-01/EX-9 holds: ASM-006's client half is confirmed, or the user has ruled on the launchers that failed." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`window-claim` with the slots of design § The claim, `wm-window-claims` (oldest first, written only by `wm.lisp`), and the exported `add-window-claim`, `window-claim-pending-p`, `remove-window-claim` exist; `expired-claims` takes `now` as an argument; one claim per key, a new one replacing the old; `lifetime` defaults to ten seconds and every test passes its own." },
+  { id = "EX-1", text = "`window-claim` with the slots of design § The claim, `wm-window-claims` (oldest first, written only by `wm.lisp`), and the exported `add-window-claim`, `window-claim-pending-p`, `remove-window-claim` exist; `expired-claims` takes `now` as an argument; one claim per key, a new one replacing the old; `lifetime` defaults to ten seconds and every test passes its own. `src/wm/claims.lisp` is registered in `orrery.asd`; the claim surface is exported from `orrery.wm` and the `orrery` facade, and `t/layers.lisp`'s curated facade list names it (RV-158 F-3, F-8)." },
   { id = "EX-2", text = "RV-156 F-5: `add-window-claim` signals, storing nothing, on a NIL box or one `box-problem` rejects; `box-problem` is exported from the model. Test: a bad box stores no claim." },
   { id = "EX-3", text = "`adopt-new-windows` sweeps at its start on every adoption, new windows or not, dropping expired unmatched claims, claims bound to a window that closed before its adoption completed (RV-156 F-12), and claims whose context is no longer in `all-contexts` (RV-156 F-13), whose window is then placed as any other." },
   { id = "EX-4", text = "For each new window no cell holds: the claim already bound to it, else the oldest unmatched claim whose predicate accepts it, bound first; with a claim the window gets the claim's box and a new child in the claimed context's cell, with no seat and no focus, and the workspace's tree, insertion hint and focus untouched; without one, `place-in-context` as today. Either way the window is greeted and its new mark cleared, as today. After the loop, adopted claims are removed, then each callback runs once through `call-guarded`." },
   { id = "EX-5", text = "`window-claim-pending-p` is true from registration until the claim's window's adoption completes, and reads the bound window's closed mark and the context's membership itself, so it is right before reaping or sweeping." },
   { id = "EX-6", text = "Tests: two matching claims, the older takes the window; a retried adoption finds its bound claim, places the window once and still counts as pending; a claim whose window closes before adoption completes is released with no other window arriving (F-12); a claim whose context closed is dropped and its window placed in the current context (F-13); an expired claim drops and a later window lands in the current context; a callback that signals is reported, the window stays adopted, the other callbacks run, and no claim stays pending." },
-  { id = "EX-7", text = "`pad-arrival` (exported) runs under `with-pad-departures` and focuses the window for the summoner's seat only when the pad is still shown, the seat is live, and its keyboard is on the window and cell the summon left it on. Tests, with a claim whose callback is `pad-arrival`: summon A, summon B, A's window arrives — it joins A hidden, B stays shown, no focus changes; summon empty A, focus a base window, arrival — joins A shown, the base window keeps the keyboard; seat 1 summons and hides A, seat 2 summons A, arrival — seat 2 gets the focus; hide then focus-free show, arrival — no focus request; hide or replace while the claim waits leaves it pending; a summoner seat that is no longer live gets no focus request." },
+  { id = "EX-7", text = "`pad-arrival` (exported from `orrery.wm`, not from the facade) runs under `with-pad-departures` and focuses the window for the summoner's seat only when the pad is still shown, the seat is live, and its keyboard is on the window and cell the summon left it on. Tests, with a claim whose callback is `pad-arrival`: summon A, summon B, A's window arrives — it joins A hidden, B stays shown, no focus changes; summon empty A, focus a base window, arrival — joins A shown, the base window keeps the keyboard; seat 1 summons and hides A, seat 2 summons A, arrival — seat 2 gets the focus; hide then focus-free show, arrival — no focus request; hide or replace while the claim waits leaves it pending; a summoner seat that is no longer live gets no focus request." },
   { id = "EX-8", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
@@ -143,29 +163,30 @@ requirements = []
 
 [[phase]]
 id        = "PHASE-05"
-name      = "The shipped pad commands and REQ-017"
-objective = "DEC-286: `pad-definition`, `define-pad`, and `send-to-pad`, `show-pad`, `hide-pad`, `toggle-show-pad` ship unbound in `config/commands.lisp`, reaching only exported primitives beyond what `pin` reaches. REQ-017's three acceptance criteria verify against them, with test-defined pads and spawn functions (STD-001)."
+name      = "The pad commands and REQ-017"
+objective = "DEC-289: `pad-definition`, `*pads*`, `*default-pad-box*`, `define-pad`, and `send-to-pad`, `show-pad`, `hide-pad`, `toggle-show-pad` ship unbound in a new `src/commands/pads.lisp` in `orrery.commands`. REQ-017's three acceptance criteria verify against them by test, with test-defined pads and spawn functions bound in `*pads*` (STD-001)."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-04/EX-1..EX-7 hold: claims, their admission and `pad-arrival` exist and are exported." },
-  { id = "EN-2", text = "PHASE-03/EX-1 holds: the overlay-wide helpers exist, which `send-to-pad`'s float-first path relies on." },
+  { id = "EN-1", text = "PHASE-04/EX-1..EX-7 hold: claims, their admission and `pad-arrival` exist and are exported from `orrery.wm`." },
+  { id = "EN-2", text = "PHASE-02/EX-6 and PHASE-09/EX-2 hold: a move into a pad runs the departures, and a summon focuses." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`define-pad NAME &key app-id match box command spawn` fills a table of `pad-definition`s; match defaults to app-id equality, box to `(1/5 1/5 3/5 3/5)`, spawn to `(spawn COMMAND)`. A command naming a pad with no definition still finds or makes it by name; only launching needs a definition." },
+  { id = "EX-1", text = "`define-pad NAME &key app-id match box command spawn` fills `*pads*` (empty by default) with a `pad-definition`; match defaults to app-id equality, box to `*default-pad-box*` (`(1/5 1/5 3/5 3/5)`), spawn to `(spawn COMMAND)`. A command naming a pad with no definition still finds or makes it by name; only launching needs a definition. `src/commands/pads.lisp` is registered in `orrery.asd`; `scripts/perturb-defaults.lisp` has rows for `*pads*` and `*default-pad-box*` (STD-001)." },
   { id = "EX-2", text = "`send-to-pad NAME` floats the focused window first when it is a tile, moves it into the pad with `move-to-context` keeping its lifted box, reports `:moved` or `:detached` as `unpin` does, and never changes which pad is shown. Tests: a focused base tile sent to a hidden pad is floated, no longer drawn, reported `:moved`, and the shown pad is unchanged; a window the current context also holds is reported `:detached`; sending to the shown pad keeps the window drawn." },
-  { id = "EX-3", text = "`show-pad NAME` summons the pad for the current seat, then, when it is empty and defined and no claim under it is pending, registers its claim (keyed by the pad, the definition's match and box, `pad-arrival`) and calls its spawn; a spawn that signals removes the claim and re-signals. `hide-pad` hides the shown pad and does nothing when none is. `toggle-show-pad NAME` is `hide-pad` when NAME is `shown-pad`, else `show-pad NAME`; with A shown it shows B (DEC-286). Each runs through `call-in-wm`." },
-  { id = "EX-4", text = "REQ-017, against the shipped commands with test-defined pads: toggling an empty pad launches once, and the arriving window floats in the pad at the definition's box, focused, with the workspace's tree, insertion hint and focus untouched; toggling again hides it and sends no close request for its window (RV-156 F-18); toggling again shows the same window, the spawn having been called once; the shown pad's window is drawn over whichever context is current." },
+  { id = "EX-3", text = "Each command is a `defcommand` with a typed `string` NAME (none for `hide-pad`), on the WM thread. `show-pad NAME` summons the pad for the current seat, then, when it is empty and defined and no claim under it is pending, registers its claim (keyed by the pad, the definition's match and box, `pad-arrival`) and calls its spawn; a spawn that signals removes the claim and re-signals. `hide-pad` hides the shown pad and does nothing when none is. `toggle-show-pad NAME` is `hide-pad` when NAME is `shown-pad`, else `show-pad NAME`; with A shown it shows B (DEC-289)." },
+  { id = "EX-4", text = "REQ-017, by test against the commands, each test binding `*pads*` to its own definitions: toggling an empty pad launches once, and the arriving window floats in the pad at the definition's box, focused, with the workspace's tree, insertion hint and focus untouched; a second toggle while the claim is pending and no window has arrived spawns nothing; toggling again after arrival hides it and sends no close request for its window (RV-156 F-18); toggling again shows the same window, the spawn having been called once; the shown pad's window is drawn over whichever context is current; toggling an empty shown pad hides it." },
   { id = "EX-5", text = "Launch failures: a definition with a bad box refuses the toggle and spawns nothing (RV-156 F-5); a spawn that signals leaves no claim and the next toggle launches again; an expired claim lets the next toggle launch again." },
-  { id = "EX-6", text = "The reaches comment above `pin` covers the pad commands; they add no `orrery::` reach beyond those it lists." },
-  { id = "EX-7", text = "An integration test drives REQ-017's three criteria through the shipped commands with a real foot window, from a fixture config home that defines its own pad." },
+  { id = "EX-6", text = "Exports and surface: `orrery.commands` exports `pad-definition`, `*pads*`, `*default-pad-box*`, `define-pad` and the four commands, which the `orrery` facade re-exports with no curated entry; no exported function shares a command's name; no list of pad contexts and no departures macro is exported; no keymap in `src` binds a pad command. A key binds one through a closure (`(bind KEY (lambda () (toggle-show-pad NAME)))`), as the docstrings say." },
+  { id = "EX-7", text = "An integration test drives REQ-017's three criteria through the commands with a real foot window, from a fixture config home whose `init.lisp` defines its own pad; `t/pads-headless.lisp` is registered in `orrery/integration`." },
   { id = "EX-8", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
-  { id = "VT-1", expects = "the four commands and define-pad in the shipped config", test_file = "config/commands.lisp", keywords = ["define-pad", "send-to-pad", "show-pad", "hide-pad", "toggle-show-pad", "pad-arrival"], waived = false },
-  { id = "VT-2", expects = "REQ-017 and launch-failure tests with test-defined pads", test_file = "t/pads.lisp", keywords = ["toggle-show-pad", "send-to-pad", "spawn", "no-close-request", "launches-again"], waived = false },
-  { id = "VT-3", expects = "REQ-017 with a real terminal", test_file = "t/pads-headless.lisp", keywords = ["toggle-show-pad", "foot"], waived = false },
-  { id = "VA-1", expects = "`grep -n 'orrery::' config/commands.lisp` read against the reaches comment: the pad commands add no reach it does not list; no exported `orrery` function shares a pad command's name (design § The primitives)." },
-  { id = "VA-2", expects = "`just gate` is green with zero warnings; `just integration` is run in a fresh `nix develop` and ends green." },
-  { id = "VH-1", expects = "In a live session with a `define-pad` in the user's config: toggle launches the terminal into the pad, toggle hides it, toggle shows it again over another workspace." },
+  { id = "VT-1", expects = "the four commands and define-pad in src", test_file = "src/commands/pads.lisp", keywords = ["define-pad", "send-to-pad", "show-pad", "hide-pad", "toggle-show-pad", "pad-arrival", "*default-pad-box*"], waived = false },
+  { id = "VT-2", expects = "REQ-017, send and launch-failure tests with test-defined pads", test_file = "t/pads.lisp", keywords = ["toggle-show-pad", "send-to-pad", "*pads*", "no-close-request", "launches-again", "spawns-nothing"], waived = false },
+  { id = "VT-3", expects = "REQ-017 with a real terminal", test_file = "t/pads-headless.lisp", keywords = ["toggle-show-pad", "foot", "define-pad"], waived = false },
+  { id = "VT-4", expects = "perturbation rows for the two new defaults", test_file = "scripts/perturb-defaults.lisp", keywords = ["*pads*", "*default-pad-box*"], waived = false },
+  { id = "VA-1", expects = "Read the export lists and keymaps against EX-6; `facade-exports-public-api` passes." },
+  { id = "VA-2", expects = "`just gate` is green with zero warnings; `just integration` in a fresh `nix develop` green; `just perturb` green." },
+  { id = "VH-1", expects = "In a live session with a `define-pad` and a closure binding in the user's config: toggle launches the terminal into the pad, toggle hides it, toggle shows it again over another workspace. No restart is part of this check: a pad survives a restart only from PHASE-08." },
 ]
 specs        = []
 requirements = []
@@ -188,10 +209,11 @@ exit_criteria = [
 ]
 verification = [
   { id = "VT-1", expects = "the dim item, when it is made, and its stacking", test_file = "t/chrome.lisp", keywords = ["pad-dim", "invisible", "fullscreen", "outline"], waived = false },
+  { id = "VA-2", expects = "Read `scripts/perturb-defaults.lisp`: the perturbed style sets `:pad-dim` to a value other than the default; read the dim tests: each builds its own style (EX-5)." },
   { id = "VT-2", expects = "the style key and perturbation row", test_file = "scripts/perturb-defaults.lisp", keywords = [":pad-dim"], waived = false },
   { id = "VT-3", expects = "a malformed :pad-dim colour is refused by make-style and style-with", test_file = "t/style.lisp", keywords = [":pad-dim"], waived = false },
   { id = "VA-1", expects = "`just gate` green with zero warnings; `just integration` in a fresh `nix develop` green; `just perturb style` green." },
-  { id = "VH-1", expects = "In a nested or live session, with a pad shown and a window in it: the desktop below is dimmed, the pad window and its ring are above the dim, and a click on a dimmed window reaches it." },
+  { id = "VH-1", expects = "No restart during this check (see PHASE-05/VH-1). In a nested or live session, with a pad shown and a window in it: the desktop below is dimmed, the pad window and its ring are above the dim, and a click on a dimmed window reaches it." },
 ]
 specs        = []
 requirements = []
@@ -204,11 +226,11 @@ entrance_criteria = [
   { id = "EN-1", text = "PHASE-06/EX-1..EX-4 hold: the dim item exists, keyed `:pad-dim`." },
 ]
 exit_criteria = [
-  { id = "EX-1", text = "`orrery.asd` and `src/packages.lisp` add `stable/viewporter/viewporter` and `staging/single-pixel-buffer/single-pixel-buffer-v1`; `connect` binds both globals with `:if-absent nil` onto two new WM slots, and `release-global` destroys each." },
-  { id = "EX-2", text = "`prepare-buffer` gives an item of key kind `:pad-dim`, when both globals are bound, a `create_u32_rgba_buffer` buffer; any other item, or either global absent, a `wl_shm` buffer as today. Tests: the dim with both globals gets a single-pixel buffer; without them, `wl_shm`; a ring strip, also one fill, keeps `wl_shm`." },
-  { id = "EX-3", text = "The colour is premultiplied: each channel `c` becomes `round(c × a / 255)`, then each 8-bit value `v × #x01010101`. Tests: 20% black gives `0 0 0 #x33333333`; `#xFF000080` gives red `#x80808080`, green and blue 0, alpha `#x80808080` (RV-156 F-17)." },
-  { id = "EX-4", text = "The dim's surface gets a `wp_viewport` in `give-chrome-role` under the same condition, held in a new `chrome-surface` slot; `emit-buffer` sets its destination to the item's size before the attach; `destroy-chrome-surface` destroys it before the surface (tested by the request order the applier records). `free-buffer` is unchanged." },
-  { id = "EX-5", text = "Live: river scales the single-pixel buffer to the viewport destination on the dim's surface; the dim looks as PHASE-06/VH-1 saw it. Otherwise the fallback is taken: this phase's code is withdrawn, the dim stays on `wl_shm`, a backlog item records the single-pixel path, and the phase notes say why." },
+  { id = "EX-1", text = "Unless EX-5's fallback is taken: `orrery.asd` and `src/packages.lisp` add `stable/viewporter/viewporter` and `staging/single-pixel-buffer/single-pixel-buffer-v1`; `connect` binds both globals with `:if-absent nil` onto two new WM slots, and `release-global` destroys each." },
+  { id = "EX-2", text = "Unless EX-5's fallback is taken: `prepare-buffer` gives an item of key kind `:pad-dim`, when both globals are bound, a `create_u32_rgba_buffer` buffer; any other item, or either global absent, a `wl_shm` buffer as today. Tests: the dim with both globals gets a single-pixel buffer; without them, `wl_shm`; a ring strip, also one fill, keeps `wl_shm`." },
+  { id = "EX-3", text = "Unless EX-5's fallback is taken: The colour is premultiplied: each channel `c` becomes `round(c × a / 255)`, then each 8-bit value `v × #x01010101`. Tests: 20% black gives `0 0 0 #x33333333`; `#xFF000080` gives red `#x80808080`, green and blue 0, alpha `#x80808080` (RV-156 F-17)." },
+  { id = "EX-4", text = "Unless EX-5's fallback is taken: The dim's surface gets a `wp_viewport` in `give-chrome-role` under the same condition, held in a new `chrome-surface` slot; `emit-buffer` sets its destination to the item's size before the attach; `destroy-chrome-surface` destroys it before the surface (tested by the request order the applier records). `free-buffer` is unchanged." },
+  { id = "EX-5", text = "Live: river scales the single-pixel buffer to the viewport destination on the dim's surface; the dim looks as PHASE-06/VH-1 saw it. Otherwise the fallback is taken: this phase's code is withdrawn (EX-1..EX-4 and VT-1 then do not apply, and a variance on the commitment ledger records it), the dim stays on `wl_shm`, a backlog item records the single-pixel path, and the phase notes say why." },
   { id = "EX-6", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
@@ -224,7 +246,7 @@ id        = "PHASE-08"
 name      = "Restore keeps pads"
 objective = "DEC-285, last: restart keeps every named pad, its windows and the primary seat's focus history in it; no pad is shown after a restart. `partitioned-contexts` returns the pin and the pads apart, the pin found by role; restore installs them all. The slice ends here with the default-perturbation run green (POL-002)."
 entrance_criteria = [
-  { id = "EN-1", text = "PHASE-01/EX-1 and PHASE-02/EX-2 hold: pads exist and a summon focuses the stored history's most recent pad window." },
+  { id = "EN-1", text = "PHASE-01/EX-1 and PHASE-09/EX-2 hold: pads exist and a summon focuses the stored history's most recent pad window." },
   { id = "EN-2", text = "PHASE-04/EX-1 holds: `wm-window-claims` exists, which install empties." },
 ]
 exit_criteria = [

@@ -10,13 +10,19 @@ raiser    = "commitments"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Repairs integrated in plan.toml / plan.md and checked by Claude against the revised plan, with an independent script cross-check of the commitment ledger (no unsatisfied or unproven exits, no dangling criteria, quotes intact); RV-158 F-1/F-6 resolved by the design relock (DEC-289, RV-159)."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-030"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "blocker"
 title = "F-2 negative control cannot go red; EX-3's explanation is false"
 detail = """
@@ -25,14 +31,26 @@ Observation: EX-3 says the old fallback "fails both — the first because it omi
 Proposed repair: restrict VA-1 to the hidden-pad test going red, and correct EX-3's sentence (test 1 is a behaviour test, not a control); or drop the "both" claim and the "omits the shown pad" rationale.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-01/EX-3 and VA-1 corrected: the control is run red on the hidden-pad test only; the shown-pad test is a behaviour test. Verified against src/wm/context.lisp:223-238 (old fallback yields (bg pin pad) once shown-cells includes the shown pad)."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-3 and VA-1 corrected: the control is run red on the hidden-pad test only; the shown-pad test is a behaviour test. Verified against src/wm/context.lisp:223-238 (old fallback yields (bg pin pad) once shown-cells includes the shown pad)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "major"
 title = "no criterion tests that a pending claim suppresses a second launch"
 detail = """
@@ -41,14 +59,26 @@ Observation: design key test says "a claim whose window must retry adoption stil
 Proposed repair: add to PHASE-05/EX-4 (test-defined pad, no window delivered) that a second toggle/show spawns nothing, with its own keyword, and cite it from C-292.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-05/EX-4 adds: a second toggle while the claim is pending and no window has arrived spawns nothing; VT-2 keyword spawns-nothing."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-4 adds: a second toggle while the claim is pending and no window has arrived spawns nothing; VT-2 keyword spawns-nothing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-01/EX-4's setter refusal and field-write rule have no proof"
 detail = """
@@ -57,14 +87,26 @@ Observation: EX-4 requires "(setf pad-shown-p) … refuses to show with no curre
 Proposed repair: add the refusal/query tests to `t/pads.lisp` (VT keyword `pad-shown-p`/`refuses-no-current-pad`) and a VA grep that only `context.lisp` writes the fields; re-point the proof row.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-01/VT-5 (t/pads.lisp: pad-shown-p, no-current-pad, empty-pad-is-shown) proves the setter refusal and queries; PHASE-01/VA-4 greps the field writers."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/VT-5 (t/pads.lisp: pad-shown-p, no-current-pad, empty-pad-is-shown) proves the setter refusal and queries; PHASE-01/VA-4 greps the field writers."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-07's fallback contradicts its own unconditional exits"
 detail = """
@@ -73,14 +115,26 @@ Observation: EX-1..EX-4 are unqualified ("`connect` binds both globals", "prepar
 Proposed repair: make EX-1..EX-4 conditional on EX-5's live check passing, or add a variance naming the withdrawal and what proves the phase ended.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = """PHASE-07/EX-1..EX-4 now read "Unless EX-5's fallback is taken"; EX-5 says the withdrawal is recorded as a commitment-ledger variance."""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = """PHASE-07/EX-1..EX-4 now read "Unless EX-5's fallback is taken"; EX-5 says the withdrawal is recorded as a commitment-ledger variance."""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "major"
 title = '"shown" as a stack fact (empty/covered pad) is never asserted'
 detail = """
@@ -89,14 +143,26 @@ Observation: design defines "A pad is **shown** when it is in the display stack�
 Proposed repair: add to PHASE-01/EX-4 (and a PHASE-05/EX-4 test) that `pad-shown-p`/`shown-pad` are true for an empty pad and for a pad covered by a fullscreen window below, and that toggling an empty shown pad hides it.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-01/EX-4 asserts shown for an empty pad and a covered pad; PHASE-05/EX-4 adds toggling an empty shown pad hides it."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-4 asserts shown for an empty pad and a covered pad; PHASE-05/EX-4 adds toggling an empty shown pad hides it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/VT-1 is a source grep standing in for EX-1's semantics"
 detail = """
@@ -105,14 +171,26 @@ Observation: `test_file = "src/model/plan.lisp"`, `keywords = ["(defun floating-
 Proposed repair: prove EX-1 with a test over `floating-order`'s ordering plus one showing `show-floating`'s output matches it, and demote the grep to an auxiliary VA.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-09/EX-1 (split from PHASE-02) proves floating-order by pure tests in t/plan.lisp, including show-floating agreeing with it."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-09/EX-1 (split from PHASE-02) proves floating-order by pure tests in t/plan.lisp, including show-floating agreeing with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "pad windows surviving a workspace switch has no exit"
 detail = """
@@ -121,14 +199,26 @@ Observation: design says "A pad keeps its windows across workspace switches and 
 Proposed repair: add a PHASE-01/EX-5 test (draw state after switching away and back) and cite it in C-10.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-01/EX-5 adds: a pad's windows are drawn again, unchanged, after switching workspace away and back with the pad shown."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-5 adds: a pad's windows are drawn again, unchanged, after switching workspace away and back with the pad shown."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-06/VT-2/EX-5 rest on greps, default colour unasserted"
 detail = """
@@ -137,14 +227,26 @@ Observation: VT-2 is a grep of `scripts/perturb-defaults.lisp` for `":pad-dim"` 
 Proposed repair: assert the key/default in `t/style.lisp` (or make VA-1 read the perturbed style form), and drop EX-5 from VT-1's `proves`.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "Partly: PHASE-06/VA-2 reads the perturbed style and that each dim test builds its own style (EX-5 proven there, not by VT-1). Asserting the default #x00000033 in a test is rejected: STD-001 forbids tests that pin a default."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Partly: PHASE-06/VA-2 reads the perturbed style and that each dim test builds its own style (EX-5 proven there, not by VT-1). Asserting the default #x00000033 in a test is rejected: STD-001 forbids tests that pin a default."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-9"
-status = "open"
+status = "verified"
 severity = "minor"
 title = 'EX-4/EX-3 overstate "only context.lisp writes the fields"'
 detail = """
@@ -153,14 +255,26 @@ Observation: design says "Only `context.lisp` **and restore** write them, as for
 Proposed repair: restate both as "only `context.lisp` and `restore` write them".
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = 'PHASE-01/EX-4 and PHASE-09/EX-3 now say "context.lisp and restore".'
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = 'PHASE-01/EX-4 and PHASE-09/EX-3 now say "context.lisp and restore".'
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "three commitments are acknowledged uncovered in the ledger's own notes"
 detail = """
@@ -169,9 +283,21 @@ Observation: design says "No list of pads is exported", the commands "ship unbou
 Proposed repair: fold them into PHASE-05/EX-6 (or a VA that reads the `orrery` export list and the config file), and cite it from those rows.
 
 (raised by a pi plan reviewer, deepseek-flash, 2026-12-14)"""
+disposition = "fix-now"
+response = "PHASE-05/EX-6 and VA-1 cover them: no list of pad contexts, no departures macro exported; the commands ship unbound (no keymap in src binds them)."
 
 [[finding.turn]]
 act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-6 and VA-1 cover them: no list of pad contexts, no departures macro exported; the commands ship unbound (no keymap in src binds them)."
+
+[[finding.turn]]
+act = "verify"
 role = "raiser"
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
