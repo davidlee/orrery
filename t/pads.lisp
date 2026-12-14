@@ -2381,7 +2381,7 @@ unwinds abnormally without signalling an error."))
 
 (test toggle-show-pad-of-a-pad-whose-spawn-signals-a-serious-condition-leaves-no-claim
   ;; RV-167 F-8: a spawn that unwinds with a serious-condition outside error
-  ;; still drops the claim, and the next show launches again.
+  ;; still drops the claim, and the next toggle launches again.
   (let ((*pads* '()))
     (let ((calls 0))
       (define-pad "term" :app-id "pad-term"
@@ -2398,10 +2398,8 @@ unwinds abnormally without signalling an error."))
           (is (null (orrery.wm::wm-window-claims wm))
               "a serious-condition launch left a claim in the WM"))
         (run-command wm #'toggle-show-pad "term")
-        (is (null (shown-pad wm)) "fixture: the toggle did not hide the pad")
-        (run-command wm #'toggle-show-pad "term")
         (is (eq (find-context wm "term") (shown-pad wm))
-            "the pad is not shown again")
+            "the retrying toggle hid the pad")
         (is (= 2 calls) "the next showing toggle did not launch again (calls: ~D)"
             calls)
         (is (orrery.wm:window-claim-pending-p (find-context wm "term") wm)
@@ -2539,19 +2537,16 @@ unwinds abnormally without signalling an error."))
               (is (drawn-p (rendered wm) window)
                   "the pad's window is not drawn over the current context"))))))))
 
-(test toggle-show-pad-of-an-empty-shown-pad-hides-it
-  ;; EX-4: shown and empty is still shown, so the toggle hides it and launches
+(test toggle-show-pad-of-an-empty-shown-pad-without-a-definition-hides-it
+  ;; EX-4: shown and empty but undefined, so the toggle hides it and launches
   ;; nothing.
   (let ((*pads* '()) (wm (pad-command-wm)))
-    (multiple-value-bind (spawn launches) (recording-spawn)
-      (define-pad "term" :app-id "pad-term" :spawn spawn)
-      (let ((pad (ensure-pad "term" wm)))
-        (summon-pad pad (wm-seat wm) wm)
-        (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
-        (is (null (cell-windows (context-cell pad))) "fixture: the pad is not empty")
-        (run-command wm #'toggle-show-pad "term")
-        (is (null (shown-pad wm)) "the toggle did not hide the empty shown pad")
-        (is (= 0 (funcall launches)) "hiding the pad launched its application")))))
+    (let ((pad (ensure-pad "term" wm)))
+      (summon-pad pad (wm-seat wm) wm)
+      (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
+      (is (null (cell-windows (context-cell pad))) "fixture: the pad is not empty")
+      (run-command wm #'toggle-show-pad "term")
+      (is (null (shown-pad wm)) "the toggle did not hide the empty shown pad"))))
 
 ;;; Launch failures (EX-5).
 
@@ -2585,10 +2580,8 @@ unwinds abnormally without signalling an error."))
         (let ((pad (find-context wm "term")))
           (is (eq pad (shown-pad wm)) "the failed launch left the pad hidden")
           (run-command wm #'toggle-show-pad "term")
-          (is (null (shown-pad wm)) "fixture: the toggle did not hide the pad")
-          (run-command wm #'toggle-show-pad "term")
-          (is (eq pad (shown-pad wm)) "the pad is not shown again")
-          (is (= 2 calls) "the next showing toggle did not launch again (calls: ~D)"
+          (is (eq pad (shown-pad wm)) "the retrying toggle hid the pad")
+          (is (= 2 calls) "the retrying toggle did not launch again (calls: ~D)"
               calls)
           (is (orrery.wm:window-claim-pending-p pad wm)
               "the second launch left no claim pending"))))))
@@ -2611,8 +2604,6 @@ unwinds abnormally without signalling an error."))
         (is-false (orrery.wm:window-claim-pending-p pad wm)
                   "fixture: the replacement claim is not expired")
         (run-command wm #'toggle-show-pad "term")
-        (is (null (shown-pad wm)) "fixture: the toggle did not hide the pad")
-        (run-command wm #'toggle-show-pad "term")
-        (is (eq pad (shown-pad wm)) "the pad is not shown again")
+        (is (eq pad (shown-pad wm)) "the retrying toggle hid the pad")
         (is (= 2 (funcall launches))
-            "an expired claim stopped the next showing toggle from launching")))))
+            "an expired claim stopped the next toggle from launching")))))

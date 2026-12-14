@@ -197,12 +197,22 @@ closure, (bind \"Super+h\" (lambda () (hide-pad)))."
   (when (shown-pad)
     (setf (pad-shown-p) nil)))
 
+(defun pad-relaunchable-p (pad)
+  "True when PAD, the shown pad, is empty, has a definition and has no claim
+pending: one press of the toggle retries its launch instead of hiding it."
+  (and (pad-empty-p pad)
+       (find-pad-definition (context-name pad))
+       (not (window-claim-pending-p pad))))
+
 (defcommand toggle-show-pad ((name string))
   "Hide the shown pad when it is NAME, otherwise show the pad NAME, which
-replaces any other shown pad: shown if hidden, hidden if shown. Unbound by
-default: bind a key through a closure,
-\(bind \"Super+t\" (lambda () (toggle-show-pad \"term\")))."
+replaces any other shown pad: shown if hidden, hidden if shown. When NAME is
+the shown pad, empty, defined and with no claim pending, show it instead of
+hiding it, retrying the launch (DEC-287). Unbound by default: bind a key
+through a closure, (bind \"Super+t\" (lambda () (toggle-show-pad \"term\")))."
   (let ((shown (shown-pad)))
-    (if (and shown (eq (find-context *wm* name) shown))
+    (if (and shown
+             (eq (find-context *wm* name) shown)
+             (not (pad-relaunchable-p shown)))
         (hide-pad)
         (show-pad name))))
