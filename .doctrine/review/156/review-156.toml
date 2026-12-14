@@ -1,0 +1,474 @@
+id    = 156
+slug  = "design-review-of-sl-030"
+title = "design review of SL-030"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "Single-pixel branch reaches every ring, frame and outline strip; viewport only at role time"
+detail = '§ The dim / The buffer (sec-07). Observation: the branch selects by picture ("one fill covering it"), and `rect-outline` (src/model/chrome.lisp:860-882) builds every ring, frame and selection strip as exactly that picture (`fill-steps (0 0 w h)`). With both globals bound, this slice therefore moves nearly all chrome onto single-pixel buffers, not just the dim. The design presents it as dim-scoped ("Any other one-colour item could use it later") and its fallback ("dim ships on wl_shm, no new code") does not cover a regression in rings. Second, the viewport is created in `give-chrome-role`, which only `create-chrome` calls (src/wm/chrome.lisp:288-300); `draw-chrome` (337-352) reuses the surface for any picture change. A key whose picture moves between one fill and not (a bar with and without its label, src/model/chrome.lisp:823) gets a 1x1 buffer with no viewport — a dot — or a viewport left on a shm surface. Evidence verified by reading the code. Proposed repair (separate): either gate the branch to the dim for this slice, or decide the viewport per draw (create/destroy it in `draw-chrome` when the buffer kind changes) and state that all one-fill chrome changes path; add a test of a reused key flipping between kinds.'
+disposition = "fix-now"
+route = "review"
+response = "Integrated (rev 61, sec-06). User ruling 2026-12-14: single-pixel path limited to the dim this slice, chosen by key kind :pad-dim; viewport made at role time only when both globals are bound, safe because the dim's key never changes buffer kind. General path (by picture, per-draw viewport, reused-key flip test) recorded as IMP-154. Key test: a ring strip (one fill) keeps wl_shm."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "review"
+response = "Integrated (rev 61, sec-06). User ruling 2026-12-14: single-pixel path limited to the dim this slice, chosen by key kind :pad-dim; viewport made at role time only when both globals are bound, safe because the dim's key never changes buffer kind. General path (by picture, per-draw viewport, reused-key flip test) recorded as IMP-154. Key test: a ring strip (one fill) keeps wl_shm."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "owned-windows' keyed fallbacks have no planned test"
+detail = """§ The display (sec-04, table "a pad's cell, not shown" / "a sequence cell, not shown") and § Key tests (sec-09). Observation: today's fallback `(cons cell (rest shown))` (src/wm/context.lisp:232-235) is replaced by two keyed calls of `display-cells`. No key test asks `owned-windows` of a background sequence cell while a pad is shown, nor of a hidden pad holding a window the current cell also holds. Leaving the old expression in place passes every listed test, yet would make a background cell claim a window the shown pad covers (feeding `arrange`'s :owned and `seat-focus-history`). Proposed repair (separate): two tests — a background cell holding a window the shown pad also holds does not own it; a hidden pad owns its floats even when the presented cell also holds them."""
+disposition = "fix-now"
+route = "control"
+response = "Integrated (sec-09 key tests, rev 63): a background workspace cell does not own a window the shown pad holds; a hidden pad owns its floats even when the presented cell and the pin also hold them. Negative control for /plan: the old fallback (cons cell (rest shown)) must fail both — test 1 because it omits the shown pad, test 2 because it puts the pin above the pad."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "control"
+response = "Integrated (sec-09 key tests): background workspace cell does not own a window the shown pad holds; hidden pad owns its floats even when the presented cell holds them. Negative control for /plan: the old fallback (cons cell (rest shown)) must fail both tests."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "pi verification: the old fallback yields (pad pin) for a hidden pad and so passes test 2 unless the pin also holds the window"
+disposition = "fix-now"
+route = "control"
+response = "Integrated (sec-09 key tests, rev 63): a background workspace cell does not own a window the shown pad holds; a hidden pad owns its floats even when the presented cell and the pin also hold them. Negative control for /plan: the old fallback (cons cell (rest shown)) must fail both — test 1 because it omits the shown pad, test 2 because it puts the pin above the pad."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "New :pad-dim style default has no perturbation row (STD-001)"
+detail = "§ The dim table (sec-07), § Code impact (sec-09). Observation: the design adds a shipped default, style key `:pad-dim` = #x00000033. STD-001 requires a new shipped default to add a row to scripts/perturb-defaults.lisp in the same change; that script's `*style-form*` (lines ~30-43) passes an explicit `make-style` keyword list, which would not perturb `:pad-dim`. The code-impact table omits the script, so the POL-002 run would be green without exercising the new default. Proposed repair (separate): add scripts/perturb-defaults.lisp to code impact with `:pad-dim` in the style form; dim tests supply their own style."
+disposition = "fix-now"
+response = "Integrated (sec-09 code impact): scripts/perturb-defaults.lisp gains :pad-dim in the perturbed style; each dim test supplies its own style."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (sec-09 code impact): scripts/perturb-defaults.lisp gains :pad-dim in the perturbed style; each dim test supplies its own style."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = 'Summon "front float" test is not tied to draw order; dim visibility test lacks an invisible placement'
+detail = '§ What a summon focuses (sec-05) says `floating-order` is shared so "front cannot drift from what is drawn on top"; § Key tests only assert which window the summon focuses. A build where `show-floating` keeps its own sort passes. Separately, "the pad tier asks for the dim only while it places a visible window" is satisfied by a test that only empties the pad; a placed but invisible window (`placement-visible-p` false) is not covered. Proposed repair (separate): assert the summoned window is the topmost float of the composed pad tier plan; add an invisible-placement case for the dim.'
+disposition = "fix-now"
+response = "Integrated (sec-09): summon test asserts the focused window is the topmost float of the pad tier's composed plan; dim test adds a placed-but-invisible pad window that asks for no dim."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (sec-09): summon test asserts the focused window is the topmost float of the pad tier's composed plan; dim test adds a placed-but-invisible pad window that asks for no dim."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "major"
+title = "A claim's box from config is never validated; a bad one can wedge adoption every sequence"
+detail = "§ The claim / § A pad's claim (sec-06), § A pad definition (sec-08). Observation: the claim's box comes from a user's `define-pad :box`. Neither `add-window-claim` nor `define-pad` is specified to check it, and `(setf floating-box)` stores anything (src/wm/wm.lisp:37-40). `add-floating` signals on a missing box (src/wm/cell.lisp:208-209). A placement that signals leaves the window marked new (src/wm/wm.lisp:449-470 docstring) and `manage` is only unwind-protected (src/river/river.lisp:23-26), so the same deterministic failure repeats every manage sequence, each time skipping `arrange` and what follows (wm.lisp:337-350). A malformed but non-nil box would instead fail later, in layout. Restore already has a box check (`floating-problem`); claims bypass it. Proposed repair (separate): validate the box where the claim is registered (refuse with a message before launching), reusing the restore-side check; tests: a bad box refuses the toggle and launches nothing."
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-05): add-window-claim signals, storing nothing, on a NIL box or one box-problem rejects (exported from the model; sec-09 packages row); the launch fails before spawning. Adversary: a malformed define-pad :box. Test: a bad box refuses the toggle and spawns nothing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-05): add-window-claim signals, storing nothing, on a NIL box or one box-problem rejects (exported from the model; sec-09 packages row); the launch fails before spawning. Adversary: a malformed define-pad :box. Test: a bad box refuses the toggle and spawns nothing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Claim callback: removal-before-call and failure containment unstated"
+detail = '§ Adoption with claims (sec-06): "each claim whose window is now adopted is removed and its callback is called once". The order of removal and call is not stated, nor what a signalling callback does to the rest. Inside `manage` a signal unwinds past `arrange` for that sequence and skips the remaining callbacks; if the claim was not yet removed, it stays pending and blocks the next launch. Proposed repair (separate): remove all adopted claims first, then call each callback guarded (`call-guarded`, src/wm/restore.lisp:8), and say so; a test with a signalling callback.'
+disposition = "fix-now"
+response = "Integrated (sec-05): after the loop every adopted claim is removed first, then each callback runs through call-guarded; a serious condition is reported and contained, leaving no claim pending. Test with a signalling callback."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (sec-05): after the loop every adopted claim is removed first, then each callback runs through call-guarded; a serious condition is reported and contained, leaving no claim pending. Test with a signalling callback."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "Late arrival takes the keyboard even if the summoner has since focused elsewhere"
+detail = """§ A pad's claim (sec-06), `pad-arrival`. Observation: the guard is "pad still shown and summoner a live seat". Sequence: toggle empty pad (launch; no focus request, since the pad is empty) → the user clicks a base window and types → the window arrives seconds later → `pad-arrival` calls `user-focus` and takes the keyboard mid-typing. The guard cannot tell "still where the summon left them" from "moved on". This refines how the settled summoner field is carried out; it does not reopen it. Proposed repair (separate): also require the summoner's keyboard to be where the summon left it (e.g. record its `keyboard-focus` at summon, or clear `wm-pad-summoner` when that seat takes focus elsewhere), or accept the theft explicitly as REQ-017's intent and state it in the late-arrival table."""
+disposition = "fix-now"
+response = "Integrated per user ruling 2026-12-14 (sec-04, sec-05): wm-pad-summoner records the seat and both values of keyboard-focus (window, cell) after the summon settles; pad-arrival focuses only while that seat's keyboard is unchanged. Late-arrival table and a key test added."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated per user ruling 2026-12-14 (sec-04, sec-05): wm-pad-summoner records the seat and both values of keyboard-focus (window, cell) after the summon settles; pad-arrival focuses only while that seat's keyboard is unchanged. Late-arrival table and a key test added."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "Restore: how build-restore finds the pin among the overlays is unstated"
+detail = '§ Partition keeps every pad / § Install keeps every pad (sec-09). Today `partitioned-contexts` returns overlays = the one pin, and `build-restore` takes `(first saved-pinned)` as the pin (src/wm/restore.lisp:174-176). After the change overlays hold "first :pinned + every :pad, in file order". A hand-edited file (DEC-262 repairs rather than refuses) with a pad before the pin would make `first` pick the pad; `pinned-context` (src/wm/context.lisp:62-64) would then find no :pinned. Proposed repair (separate): state that the pin is found by role (or partition returns it as a separate value), with a test of a file listing a pad before the pin.'
+disposition = "fix-now"
+response = "Integrated (sec-08): partitioned-contexts returns (values sequence pin pads notes), the pin found by role wherever it sits; built-restore takes the pin from that value. Test: a file listing a pad before the pin restores the right pin; existing partition tests destructure the new shape (sec-09)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (sec-08): partitioned-contexts returns (values sequence pin pads notes), the pin found by role wherever it sits; built-restore takes the pin from that value. Test: a file listing a pad before the pin restores the right pin; existing partition tests destructure the new shape (sec-09)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "A pending claim is silently cleared by install-restore; its window lands as a tile"
+detail = '§ Install keeps every pad (sec-09): "`wm-window-claims` is empty" after install. Adoption is skipped while held (src/wm/wm.lisp:338) and the first adoption after install is quiet. A claim registered during the startup hold (a config that toggles a pad at load) is dropped, its window is placed as a tile in the restored current context, and the next toggle launches a second instance. Narrow case. Proposed repair (separate): either keep claims across install (they name the pad, whose name is its identity, DEC-279), or state the drop as accepted behaviour.'
+disposition = "tolerated"
+response = "Accepted by the user 2026-12-14 and stated in sec-08: install empties wm-window-claims; a claim made during the startup hold is dropped, its window is placed as any new window, and the next toggle launches again."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Accepted by the user 2026-12-14 and stated in sec-08: install empties wm-window-claims; a claim made during the startup hold is dropped, its window is placed as any new window, and the next toggle launches again."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = """Pointer rule "reset to the presented cell" diverges from forget-occurrences' "forget the cell""""
+detail = '§ Every pad operation is a departure (sec-05). The pointer rule resets `seat-%active-cell` to the presented cell. The existing departure code, `forget-occurrences` (src/wm/seat.lisp:296-316), clears it to nil, which `active-cell` (seat.lisp:155-166) reads as the presented cell. Storing a concrete presented cell could go stale after a workspace switch; two ways of saying "back to base" is also duplication. On a move, detach already nils it before the rule runs. Proposed repair (separate): the rule clears the pointer, as forget-occurrences does, ideally through one shared helper.'
+disposition = "fix-now"
+response = "Integrated (sec-04): the pointer rule clears seat-%active-cell (nil), which active-cell reads as the presented cell, through one helper shared with forget-occurrences."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (sec-04): the pointer rule clears seat-%active-cell (nil), which active-cell reads as the presented cell, through one helper shared with forget-occurrences."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified against the repaired design (rev 63-64) by a read-only pi verification thread, checked by Claude; code claims re-read."
+
+[[finding]]
+id = "F-11"
+status = "answered"
+severity = "major"
+title = "Sending a previewed window to a hidden pad can silently retarget the switch"
+detail = """
+§ Focus / § Commands. Observation (inference from the specified wrapper and existing move path, reviewer codex). Seat 2 previews base window X with base window Y next in its switch snapshot. Seat 1 sends floating X, held only by the base, to a hidden pad. Before BODY, the captured candidate cell is the base. During BODY, move-to-context detaches X through forget-cell-windows (src/wm/context.lisp:491–497, 563–570). forget-occurrences drops X from the switch because no shown cell now holds it (src/wm/seat.lisp:296–314). switch-drop selects Y (src/model/switch.lisp:40–62). After BODY the current candidate still resolves to the base. The cell comparison therefore keeps the switch, and modifier release can commit Y (src/wm/seat.lisp:93–107), even though the X preview was lost. This is independent of F-10's reset representation.
+
+Proposed repair. Preserve the original candidate window as well as its resolved cell. After the move, decide whether that same occurrence survived, regardless of switch pruning inside BODY. Verify that a second seat's X preview is discarded even when the replacement is in the same cell, and that an unrelated surviving preview is kept.
+"""
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-04): with-pad-departures captures each candidate's window and resolved cell; the switch is discarded when it is gone, its candidate is a different window, or the window resolves to another cell or none. switch-drop's move-on is right for a close but not here. Seventh departure case added as a test (send previewed base window to a hidden pad with another base window next)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-04): with-pad-departures captures each candidate's window and resolved cell; the switch is discarded when it is gone, its candidate is a different window, or the window resolves to another cell or none. switch-drop's move-on is right for a close but not here. Seventh departure case added as a test (send previewed base window to a hidden pad with another base window next)."
+
+[[finding]]
+id = "F-12"
+status = "answered"
+severity = "major"
+title = "A claim bound to a closed window can block every relaunch"
+detail = """
+§ Spawning into a pad / Adoption with claims. Observation (inference, reviewer codex). Let claim K bind W and insert its float, then have greet-window signal before W's new mark clears (src/wm/wm.lisp:458–469). W closes before the next manage. The mailbox runs before reaping and adoption (src/wm/wm.lisp:323–339), so a show request can still see K as pending. Reaping removes W and its occurrence (src/wm/wm.lisp:412–431). The draft puts closed-claim cleanup inside the loop for new, unheld windows. With none left, it never runs. The post-loop success condition does not apply to W, which never cleared its new mark, and the deadline only expires unmatched claims. Under the stated pending predicate, the subsequent hide/show attempts still see K and cannot relaunch until unrelated admission work happens. The existing close/relaunch test could accidentally provide that unrelated work.
+
+Proposed repair. Invalidate dead bound claims independently of whether any window can be adopted, and make the launch check observe the invalidation even when it runs before reaping. Verify a greet failure followed by close and repeated toggles with zero unrelated windows.
+"""
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-05): a sweep at the start of every adoption, new windows or not, drops expired, closed-bound and context-gone claims; window-claim-pending-p reads the bound window's closed mark and the context's membership itself (rev 63), so a launch check before reaping or sweeping is right. Test: the close-then-relaunch case with no other window arriving."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-05): a sweep at the start of every adoption, new windows or not, drops expired, closed-bound and context-gone claims; window-claim-pending-p reads the bound window's closed mark itself, so a launch check before reaping is right. Test: the close-then-relaunch case with no other window arriving."
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "pi verification: pending-p must also read context membership, or a toggle between close-context and the sweep launches nothing"
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-05): a sweep at the start of every adoption, new windows or not, drops expired, closed-bound and context-gone claims; window-claim-pending-p reads the bound window's closed mark and the context's membership itself (rev 63), so a launch check before reaping or sweeping is right. Test: the close-then-relaunch case with no other window arriving."
+
+[[finding]]
+id = "F-13"
+status = "answered"
+severity = "major"
+title = "A claim can place a window into a context the WM no longer owns"
+detail = """
+§ Spawning into a pad / Adoption with claims. Observation (inference, reviewer codex). The exported claim accepts a context object and can outlive it. Register a generic claim for sequence context C, remove C before the client appears using close-context (src/commands/commands.lisp:837–842, src/wm/context.lisp:635–650), then let the client match. The claim still points at C and its cell. The described path writes the box and calls add-floating, an operation over the cell alone (src/wm/cell.lisp:202), then marks the client adopted. The client's only placement is outside all-contexts. The live client is hidden by render (src/wm/wm.lisp:699–717, src/model/display.lisp:185–189), and ordinary adoption will never pick it back up. F-9 covers a claim dropped during restore, whereas this failure consumes a still-registered claim and strands the client.
+
+Proposed repair. Define allowed destinations for the generic claim and validate membership and the destination contract again before insertion. If the destination is stale, drop the unusable claim and let ordinary adoption proceed or try the next eligible claim in the agreed order. Test removal between registration and matching.
+"""
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-05): the sweep drops a claim whose context is no longer in all-contexts; its window is then placed ordinarily. Test: a claim whose context closed before its window arrives."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-05): the sweep drops a claim whose context is no longer in all-contexts; its window is then placed ordinarily. Test: a claim whose context closed before its window arrives."
+
+[[finding]]
+id = "F-14"
+status = "answered"
+severity = "major"
+title = "Tiling a pad window can give focus to its pinned copy"
+detail = """
+§ Focus / Command helpers. Observation (inference, reviewer codex). Let W float in both the shown pad and the pinned context, with focus in the pad. Switch the predicate in toggle-floating to keyboard-on-overlay-p as specified. The current branch moves the top occurrence into the current context, tiles it, then calls take-focus (src/commands/commands.lisp:310–323). move-to-context only detaches the named source, leaving the pin's occurrence intact (src/wm/context.lisp:548–570). The pin now owns W above the base. take-focus resolves through showing-cell and points the keyboard at the pin (src/wm/seat.lisp:201–212, src/wm/context.lisp:77–89). The requested tile is elided and the user still sees a float, contrary to § Focus and DEC-278's user-visible result. The direct pad-to-pin move test does not exercise this implicit handoff.
+
+Proposed repair. Specify how this command handles a remaining higher occurrence before it commits the move. Preserve topmost ownership and do not silently delete an independent pin. Test the resulting draw and keyboard cell with W in both overlays.
+"""
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-04): toggle-floating refuses, changing nothing and naming the holder, a window that an overlay other than the keyboard's also holds; the user removes the other occurrence first. Test with the window in pad and pin."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+route = "probe"
+response = "Integrated (sec-04): toggle-floating refuses, changing nothing and naming the holder, a window that an overlay other than the keyboard's also holds; the user removes the other occurrence first. Test with the window in pad and pin."
+
+[[finding]]
+id = "F-15"
+status = "answered"
+severity = "major"
+title = "Drag-release can swap a covered tile with the same cell stack"
+detail = """
+§ The display / What omission costs. Observation (inference, reviewer codex). Show a pad, then start a base-tile swap with seat 1. Put its pointer over a different base tile B covered by a pinned float X. In a single later mailbox drain, seat 2 sends X from the pin into the already-shown pad, then seat 1's op_release runs. The pin departure drops its stale plan (src/wm/context.lisp:499–514, src/wm/cell.lisp:302–309). The pad has X in membership but has no placement for X until arrange, which follows the drain (src/wm/wm.lisp:323–349). Both cell lists still agree and the base tree, geometry and history can all be unchanged. drag-target checks current upper-tier hit rectangles or matching upper-tier membership, neither of which blocks B now, since X and B are different windows (src/wm/drag.lisp:199–210, src/model/drag.lisp:74–96). The drop swaps B although the last frame had X over the point. The planned summon-and-release test can pass.
+
+Proposed repair. Check that the upper-tier inputs agree with the frame used for the drop, or invalidate the drop on relevant overlay transfers before the next render. Verify a release after a same-stack pin-to-pad move, using disjoint windows and an actually covered target.
+"""
+disposition = "tolerated"
+route = "probe"
+response = "Accepted by the user 2026-12-14 and stated in sec-03 (What omission costs): a cross-overlay move in the same drain as a swap release can swap a tile the last frame showed covered; two seats, one drain, undoable result."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+route = "probe"
+response = "Accepted by the user 2026-12-14 and stated in sec-03 (What omission costs): a cross-overlay move in the same drain as a swap release can swap a tile the last frame showed covered; two seats, one drain, undoable result."
+
+[[finding]]
+id = "F-16"
+status = "answered"
+severity = "minor"
+title = "Restore can install a pad its name-based commands cannot summon"
+detail = """
+§ Pads and the shown pad / § Save and restore. Observation (inference, reviewer codex). A format-3 :pad record with :name NIL or "" passes saved-context validation (src/model/restart-state.lisp:415–462), and name uniqueness neither rejects NIL nor requires a nonempty name (lines 483–501). The proposed partition keeps every :pad, then build-saved-context copies the name directly (src/wm/restore.lisp:106–117). A surviving client held only in that overlay is hidden after install. ensure-pad refuses both names, and an unnamed overlay has no sequence index to address it with (src/wm/context.lisp:112–125). This can also be produced through the exported WM-level name-context with NIL (src/packages.lisp:306, src/wm/context.lisp:349–367). The named happy-path restore test misses it.
+
+Proposed repair. Enforce the nonempty pad identity at mutation and define a restore repair for existing nameless pad records that leaves their windows reachable. Exercise malformed names separately from role and pin ordering.
+"""
+disposition = "fix-now"
+response = "Integrated (sec-02, sec-08): name-context refuses to unname a pad; partitioned-contexts demotes a saved pad with no name into the sequence with a note, so its windows stay reachable. Tests in sec-09."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (sec-02, sec-08): name-context refuses to unname a pad; partitioned-contexts demotes a saved pad with no name into the sequence with a note, so its windows stay reachable. Tests in sec-09."
+
+[[finding]]
+id = "F-17"
+status = "answered"
+severity = "minor"
+title = "The single-pixel conversion gives translucent colours the wrong RGB"
+detail = """
+§ The dim / The buffer. Observation (inference, reviewer codex). The stated conversion expands each 8-bit channel independently. Style colours are kept as straight RRGGBBAA (src/model/style.lisp:62–77); the existing SHM path passes those straight channels to Cairo (src/wm/paint.lisp:17–28, src/wm/chrome.lisp:92–95). For valid style colour #xFF000080, expanding without an alpha multiply gives R=#xFFFFFFFF and A=#x80808080, contradicting the design's own premultiplied requirement. The shipped black dim produces zero RGB with either calculation and cannot catch this. This is distinct from F-1's surface-reuse failure and also applies if the fast path is limited to the dim.
+
+Proposed repair. Define the straight-to-premultiplied conversion explicitly, and exercise a translucent nonblack style colour in the request oracle. For the example above, require R=A=#x80808080.
+"""
+disposition = "fix-now"
+response = "Integrated (sec-06): straight #xRRGGBBAA is premultiplied, p = round(c*a/255), each 8-bit value times #x01010101; #xFF000080 gives red and alpha #x80808080. Key test with that colour."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (sec-06): straight #xRRGGBBAA is premultiplied, p = round(c*a/255), each 8-bit value times #x01010101; #xFF000080 gives red and alpha #x80808080. Key test with that colour."
+
+[[finding]]
+id = "F-18"
+status = "answered"
+severity = "minor"
+title = "The REQ-017 hide test can pass after sending a close request"
+detail = """
+§ Verification / Claims and REQ-017. Observation (inference, reviewer codex). The proposed test says the window hides without closing and can be shown again. An oracle that checks only the current window state and the next draw can pass when hide-pad also sends a close request. request-close sends river-window-v1-close without changing the local closed mark (src/wm/seat.lisp:417–420). The mark changes on a separate river event (src/river/river.lisp:57–58), which a fake client need never deliver and a real client may delay. Even a quick live hide/re-show can observe the window before the erroneous close takes effect.
+
+Proposed repair. Through the shipped toggle and test-supplied pad configuration, record the hide sequence, require hide for the original client and absence of its close request, then re-show the same client with the launch count unchanged. This distinguishes the two protocol effects in REQ-017's second criterion.
+"""
+disposition = "fix-now"
+response = "Integrated (sec-09): the hide test requires no close request for the window and the same window re-shown with the spawn function called once."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Integrated (sec-09): the hide test requires no close request for the window and the same window re-shown with the spawn function called once."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

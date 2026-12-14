@@ -126,7 +126,8 @@ like every context. That cell's floating list holds the pad's windows. Its name
 is its identity: a pad is found by name with the `find-context` that already
 resolves names over `all-contexts`. Pads and workspaces share one namespace, so
 a name held by a workspace cannot name a pad. `name-context` already refuses
-the clash.
+the clash. It gains one refusal: it does not remove a pad's name (NIL), since a
+pad without a name is one no command can find.
 
 `context-role` gains its third value. Nothing that reads roles generically
 changes: `context-layers` gives `(:floating)` to any role but `:sequence`, so a
@@ -297,6 +298,14 @@ whether each rectangle is fresh. That stays with the checks `drag-finish`
 already makes on the drag's own cell (`drag-live-in-p`, `same-tiles-p` against
 `fresh-plan`).
 
+One gap is accepted (user, 2026-12-14). A move between overlays changes what
+covers the base without changing the cell stack. Say a pad is shown, seat 2
+sends a pinned float from the pin to the pad, and seat 1 releases a swap drag
+in the same drain. The pad's plan has no placement for the float until the
+next `arrange`, so the drop can swap a tile the last frame showed covered. It
+needs two seats and one drain, and the result is a tile swap the user can
+undo.
+
 ### A window in two shown tiers
 
 When a window is in a shown pad and in a lower shown tier, `compose-display`
@@ -338,9 +347,10 @@ said "pin" where they mean "overlay".
 
 ### What a summon focuses
 
-`summon-pad` writes the shown-pad fields (§ Pads and the shown pad, and
-`wm-pad-summoner`, § Spawning into a pad), runs the departure rules below, then
-makes one focus request, for the seat that asked and no other (DEC-283):
+`summon-pad` writes the shown-pad fields (§ Pads and the shown pad), runs the
+departure rules below, then makes one focus request, for the seat that asked
+and no other (DEC-283). Last, it records the seat and where its keyboard now is
+in `wm-pad-summoner` (§ Spawning into a pad). The focus request is:
 
 1. The window that seat focused most recently among the pad's live floats, read
    from its **stored** history (`seat-stored-history`). The pending-switch view
@@ -390,27 +400,42 @@ and before the summon's focus request:
 ```lisp
 (defmacro with-pad-departures ((wm) &body body)
   "Run BODY, a pad operation that writes WM's display, then settle every live
-seat against the stack BODY left (DEC-284). Each seat's pending candidate is
-resolved before BODY and again after it.")
+seat against the stack BODY left (DEC-284). Each seat's pending candidate, its
+window and the cell that window resolves to, is captured before BODY and
+compared after it.")
 ```
 
-**Pointer rule.** Reset a seat's stored pointer to the presented cell when
+**Pointer rule.** Clear a seat's stored pointer, `seat-%active-cell`, when
 either holds:
 
 - the cell it names is no longer in the shown cells;
 - it names an overlay cell that owns no live window in the seat's stored
   history (`owned-windows`).
 
+A cleared pointer is how `forget-occurrences` already sends a seat's keyboard
+back to the base: `active-cell` reads nil as the presented cell, whichever cell
+is presented later. Both clear it through one helper.
+
 The test reads membership, not plans. A stale plan before `arrange` does not
 trigger it, and neither does a fullscreen window drawn over an overlay. The
 history itself is kept, so a later explicit summon can still use it.
 
 **Preview rule.** Discard a pending switch, ending the gesture without
-committing it, when its candidate's resolved cell before the operation differs
-from the cell after it, or no cell resolves it after. A preview whose
-occurrence survives where it was is kept. The macro captures the resolved cell
-before BODY runs. After BODY, `active-cell` already reads the new stack, so the
-old answer is lost.
+committing it, when after the operation any of these holds:
+
+- the switch is gone, or its candidate is a different window from the one
+  captured;
+- the captured window resolves to a different cell;
+- no cell resolves it.
+
+A preview whose window survives where it was is kept. The macro captures the
+candidate's window and its resolved cell before BODY runs. Both are needed.
+After BODY, `active-cell` already reads the new stack, so the old cell is lost.
+And BODY can change the candidate itself: a move detaches the window through
+`forget-occurrences`, whose `switch-drop` moves the switch on to the next
+window in the snapshot, which may sit in the same cell. That is right for a
+close, but under a pad operation the previewed window has left the display, so
+the switch is discarded, not moved on.
 
 ```mermaid
 sequenceDiagram
@@ -418,7 +443,7 @@ sequenceDiagram
   participant W as with-pad-departures
   participant S as each live seat
   C->>W: summon-pad B (seat 1)
-  W->>S: capture each candidate's cell
+  W->>S: capture each candidate's window and cell
   W->>W: write current pad = B, shown = true
   W->>S: pointer rule, preview rule
   C->>S: user-focus seat 1 on B's target window
@@ -432,8 +457,9 @@ The cases the rules must get right, each a test:
 | replace A by an empty B while A has focus | the seat falls back to the base, and B makes no focus request |
 | a seat previewing a window of the outgoing pad | its switch is discarded |
 | a seat previewing a pin window that the incoming pad now holds | its switch is discarded, because the window's cell changed |
-| a seat whose only pin window the summoned pad takes | its pointer resets; hiding the pad does not snap it back to the pin |
-| a fullscreen window drawn over an overlay that holds a seat's window | no reset |
+| a seat previewing a base window that another seat sends to a hidden pad, with another base window next in its switch | its switch is discarded, not moved on to the next window |
+| a seat whose only pin window the summoned pad takes | its pointer is cleared; hiding the pad does not snap it back to the pin |
+| a fullscreen window drawn over an overlay that holds a seat's window | the pointer is kept |
 
 ### A workspace switch keeps a pad's focus
 
@@ -461,6 +487,14 @@ So `toggle-floating` on a pad window moves it into the current context, tiles
 it there and focuses it, as on a pin (DEC-278). A pad shows no tree, so a tile
 in the pad would be invisible. `attach-window` and its peers keep a pad's focus
 as they keep a pin's.
+
+A window can float in two overlays at once, the pin and a pad. Moving one
+occurrence into the current context would leave the other overlay holding the
+window above the base. The new tile would not be drawn, and `take-focus` would
+put the keyboard in that other overlay. So `toggle-floating` refuses a window
+that an overlay other than the one the keyboard is in also holds. It says
+which overlay holds it, and changes nothing. The user removes the other
+occurrence first. A pin today is the only overlay, so this case is new.
 
 `focus-window` already focuses a window in any shown cell. A window that only a
 hidden pad holds is refused, as one only the pinned context holds is. The
@@ -511,10 +545,13 @@ exported surface:
                          &key callback (lifetime 10) (wm *wm*))
   "Claim the next new window PREDICATE accepts for CONTEXT, as a float at BOX,
 replacing any claim under KEY; it expires LIFETIME seconds from now if no
-window matches.")
+window matches. Signals, storing nothing, when BOX is NIL or BOX-PROBLEM finds
+a problem with it.")
 
 (defun window-claim-pending-p (key &optional (wm *wm*))
-  "True when a claim under KEY waits for a window and has not expired.")
+  "True when a claim under KEY waits for a window: its context is still one of
+WM's, and it is unmatched and not expired, or bound to a window that has not
+closed and whose adoption has not completed.")
 
 (defun remove-window-claim (key &optional (wm *wm*))
   "Drop the claim under KEY, if any.")
@@ -524,41 +561,63 @@ window matches.")
 open. Tests pass their own lifetime or deadline, and no test reads the
 default.
 
+The box comes from user config (§ Commands), so it is checked when the claim
+is made, with the restart-state reader's box check (`box-problem`,
+`src/model/restart-state.lisp`, exported for this), and a missing box is
+refused too. A bad box therefore fails the command that launches, before anything is
+spawned. Unchecked, it would fail inside adoption: `add-floating` signals, the
+window stays new, and every manage sequence would retry and fail the same way.
+
+`window-claim-pending-p` reads the window's closed mark and the context's
+membership itself, so the launch check is right even when it runs before the
+sequence reaps the closed window or sweeps the claim.
+
 ### Adoption with claims
 
-`adopt-new-windows` gains one step before ordinary placement. For each new
-window that no cell holds yet:
+`adopt-new-windows` gains a sweep before its loop and one step before ordinary
+placement.
 
-1. Drop every unmatched claim whose deadline has passed
-   (`expired-claims wm now`, with `now` passed in, so tests need no clock),
-   and every claim bound to a window that closed before its adoption
-   completed, so the key can launch again.
-2. Find the window's claim: one already bound to this window, or else the
+The sweep runs on every adoption, whether or not a window is new, so a dead
+claim cannot outlive the sequence that could clear it. It drops:
+
+- every unmatched claim whose deadline has passed (`expired-claims wm now`,
+  with `now` passed in, so tests need no clock);
+- every claim bound to a window that closed before its adoption completed, so
+  the key can launch again;
+- every claim whose context is no longer one of the WM's (`all-contexts`): a
+  context closed after the claim was made. Its window, if it comes, is placed
+  as any other.
+
+Then, for each new window that no cell holds yet:
+
+1. Find the window's claim: one already bound to this window, or else the
    **oldest** unmatched claim whose predicate accepts it. Bind it to the window
    first, so a retried adoption finds the same claim and no other window can
    use it.
-3. With a claim: give the window the claim's box (`(setf floating-box)`; a
+2. With a claim: give the window the claim's box (`(setf floating-box)`; a
    box belongs to the window), then append a new child for it to the claimed
    context's cell (`add-floating`, which requires the box). There is no seat
    and no focus.
    Without one: `place-in-context`, as today.
-4. Greet the window and clear its new mark, as today.
+3. Greet the window and clear its new mark, as today.
 
-After the loop, each claim whose window is now adopted is removed and its
-callback is called once. The callback runs after the new mark clears, so a
-callback that signals cannot make the window be adopted twice.
+After the loop, every claim whose window is now adopted is removed first.
+Then each one's callback is called once, through `call-guarded`. A serious
+condition a callback signals is reported and contained. It cannot stop the other callbacks or
+the rest of the manage sequence, and it leaves no claim pending. The callbacks
+run after the new marks clear, so none can make a window be adopted twice.
 
 ```mermaid
 flowchart TD
-  N[new window, in no cell] --> E[drop expired claims]
-  E --> B{claim bound to it?}
+  S[sweep: drop expired, closed-bound and context-gone claims] --> N
+  N[each new window, in no cell] --> B{claim bound to it?}
   B -- yes --> A
   B -- no --> M{oldest matching claim?}
   M -- yes --> Bind[bind claim to window] --> A[box into claimed cell, add-floating, no focus]
   M -- no --> P[place-in-context current, as today]
   A --> G[greet, clear new mark]
   P --> G
-  G --> C[after loop: remove adopted claims, run callbacks]
+  G --> C[after loop: remove adopted claims, then each callback, guarded]
 ```
 
 Two claims can match one window, for example two pads that launch the same
@@ -572,7 +631,7 @@ A claim counts as **pending** from registration until its window's adoption
 completes, so a claim bound to a window whose adoption must retry still stops
 a second launch (`window-claim-pending-p`). It stops being pending when its
 callback runs, when it expires unmatched, when its window closes before
-adoption, or when it is removed.
+adoption, when its context leaves the WM, or when it is removed.
 
 Matching happens at adoption only, against the app-id river has sent by then.
 River sends a new window's initial app-id before `manage_start`
@@ -589,7 +648,8 @@ the pad definition's, and its callback is `pad-arrival`:
 ```lisp
 (defun pad-arrival (pad window &optional (wm *wm*))
   "Settle WINDOW's arrival in PAD as a pad operation (WITH-PAD-DEPARTURES): when
-PAD is still the shown pad and WM-PAD-SUMMONER is a live seat, focus WINDOW
+PAD is still the shown pad, WM-PAD-SUMMONER's seat is live, and that seat's
+keyboard is still on the window and cell the summon left it on, focus WINDOW
 for that seat; otherwise request nothing.")
 ```
 
@@ -601,25 +661,33 @@ covers the late-arrival cases:
 | sequence | outcome |
 |---|---|
 | summon A (A is empty, so it launches), then summon B, then A's window opens | the window joins A, hidden. The workspace, the shown pad B and every seat's focus are unchanged |
+| summon A (empty, so it launches), then the same seat clicks a base window before A's window opens | the window joins A, shown, with no focus request: the user has moved on, and typing is not interrupted |
 | seat 1 summons A, which launches, and hides it; seat 2 summons A before the window opens | the window joins A, shown, and seat 2 gets the focus |
 | the launch fails synchronously | the toggle removes the claim; the next toggle launches again |
 | no window matches before the deadline | the claim expires; the next toggle launches again |
 | hide or replace while the claim waits | the claim stays pending |
 
-"The seat that last summoned it" is state the two fields of § Pads and the
-shown pad do not hold, so the WM gains a third, `wm-pad-summoner`, written only
-with the other two:
+"The seat that last summoned it, and where that summon left its keyboard" is
+state the two fields of § Pads and the shown pad do not hold. So the WM gains
+a third, `wm-pad-summoner`, written only with the other two. It holds the seat
+and where the seat's keyboard was when the summon settled: both values of
+`keyboard-focus`, the window and its cell, read after the departure rules and
+the summon's own focus request (the window nil when it is on none).
+`pad-arrival` focuses the new window only while that seat's keyboard is still
+on that window in that cell. A summon of an empty pad makes no focus request, so the seat's
+keyboard stays where it was. If the user then focuses something else, a late
+window does not take the keyboard from them.
 
 | event | `wm-pad-summoner` |
 |---|---|
-| `summon-pad` | the summoning seat |
+| `summon-pad` | the summoning seat, and its keyboard's window once the summon settles |
 | hide (`(setf pad-shown-p) nil`) | `nil` |
 | show without focus (`(setf pad-shown-p) t`) | unchanged, so `nil` after a hide |
 | restore | `nil` |
 
 Clearing it on hide means a hide followed by a focus-free show cannot revive
 an earlier summon's focus request. Only `pad-arrival` reads it, and it also
-requires the seat to be live.
+requires the seat to be live and its keyboard unmoved.
 
 ### `send-to-pad` keeps its own path
 
@@ -687,23 +755,34 @@ compositor scale it:
   slots. `release-global` sends each one's `destroy`. The river this project
   runs links wlroots' viewporter and single-pixel-buffer support (strings in
   the binary). That is indirect evidence; the live check below confirms it.
-- **Buffer.** `prepare-buffer` branches: an item whose picture is one fill
-  covering it, with both globals bound, gets
-  `create_u32_rgba_buffer` with premultiplied 32-bit channels. Each 8-bit
-  channel `c` becomes `c × #x01010101`, so 20% black is `0 0 0 #x33333333`.
-  Any other item, or either global absent, gets the `wl_shm` buffer it gets
-  today. `free-buffer` already ignores the pool slots a single-pixel buffer
-  leaves empty.
-- **Viewport.** A chrome surface whose buffer is a single pixel gets a
-  `wp_viewport` when its role is given (`give-chrome-role`), held in a new
-  `chrome-surface` slot. `emit-buffer` sets its destination to the item's
-  width and height before the attach. `destroy-chrome-surface` destroys the
-  viewport before the surface. Damage is unchanged: `wl_surface.damage` takes
-  surface coordinates, and with a viewport the surface's size is the
-  destination's.
+- **Buffer.** `prepare-buffer` branches: the dim item (key kind `:pad-dim`),
+  with both globals bound, gets `create_u32_rgba_buffer`. Any other item, or
+  either global absent, gets the `wl_shm` buffer it gets today. `free-buffer`
+  already ignores the pool slots a single-pixel buffer leaves empty.
+- **Colour.** The protocol takes premultiplied 32-bit channels. A style colour
+  is straight `#xRRGGBBAA` (`src/model/style.lisp`), so each colour channel
+  `c` is first multiplied by alpha `a`: `p = round(c × a / 255)`. Each 8-bit
+  value `v` (`p`, or `a` for alpha) then becomes `v × #x01010101`. 20% black
+  is `0 0 0 #x33333333`, and `#xFF000080` is red `#x80808080`, green and
+  blue 0, alpha `#x80808080`.
+- **Viewport.** The dim's surface gets a `wp_viewport` when its role is given,
+  under the buffer's condition: both globals bound. Otherwise the dim is a
+  full-size `wl_shm` buffer with no viewport. The viewport is made in
+  `give-chrome-role`, which reads the item the chrome surface carries, and held
+  in a new `chrome-surface` slot. `emit-buffer` sets its destination to the
+  item's width and height before the attach. `destroy-chrome-surface`
+  destroys the viewport before the surface. Damage is unchanged:
+  `wl_surface.damage` takes surface coordinates, and with a viewport the
+  surface's size is the destination's. A surface keeps its key for its life,
+  and the globals are bound once, at `connect`, so the dim's surface never
+  changes buffer kind and the viewport made with its role stays right.
 
-The branch decides by the picture, not by the key, so it is not dim-specific.
-Any other one-colour item could use it later.
+The branch decides by the key, so only the dim takes it in this slice. Rings,
+frames and outlines are one fill too (`rect-outline`), but moving them would
+change every chrome surface. A reused surface whose picture switches between
+one fill and more (a bar with and without its label) would then also need its
+viewport made or dropped on each draw. A backlog item records that general
+path (user, 2026-12-14).
 
 ### What is checked live
 
@@ -847,11 +926,21 @@ saved pad would come back as a workspace.
 | `:sequence` | sequence | sequence |
 | first `:pinned` | overlay | overlay |
 | second `:pinned` | demoted, with a note | demoted, with a note |
-| `:pad` | demoted as unknown | overlay, in file order |
+| `:pad` with a name | demoted as unknown | overlay, in file order |
+| `:pad` with no name (nil or empty) | demoted as unknown | demoted, with a note |
 | any other | demoted, with a note | demoted, with a note |
 
 Demoting stays the repair for what cannot be an overlay (DEC-262: restore
-repairs rather than refuses).
+repairs rather than refuses). A pad is found only by its name (DEC-279), and
+`ensure-pad` refuses an empty one, so a nameless saved pad would hold its
+windows where no command could reach them. As a workspace, they stay
+reachable.
+
+`partitioned-contexts` returns the pin and the pads apart, as
+`(values sequence pin pads notes)`: the pin is the first context of role
+`:pinned`, wherever it sits in the file. Nothing finds the pin by its position
+in a list, so a hand-edited file that lists a pad before the pin still
+restores the right pin.
 
 ### Install keeps every pad
 
@@ -860,7 +949,9 @@ repairs rather than refuses).
 dropped. The built restore now carries the pin and the pads:
 
 - `built-restore` replaces its `pinned` slot with `overlays`: the pin (the
-  saved one, or a fresh empty one) first, then the pads in file order.
+  saved one, or a fresh empty one) first, then the pads in file order. The
+  pin comes from `partitioned-contexts`' own pin value, not from the head of a
+  list.
 - `install-restore` sets `wm-overlays` to them.
 - `build-restore` passes the pads to `built-focus` with the sequence and the
   pin, so the primary seat's focus history in a pad survives. After a
@@ -869,14 +960,18 @@ dropped. The built restore now carries the pin and the pads:
 - `report-pinned-tiles` reports tiles in any overlay. An overlay draws no tiles
   (DEC-257), so a saved tile there is held but hidden, and the user is told.
 - `wm-current-pad`, `wm-pad-shown-p` and `wm-pad-summoner` stay `nil`, and
-  `wm-window-claims` is empty.
+  `wm-window-claims` is emptied. A claim made during the startup hold is
+  dropped with the rest, which is accepted (user, 2026-12-14): its window, if
+  it comes, is placed in the current context as any new window is, and the
+  next toggle launches again.
 
 ```mermaid
 flowchart LR
   F[saved contexts] --> P[partitioned-contexts]
   P -->|sequence| S[sequence]
-  P -->|first :pinned + every :pad| O[overlays]
-  P -->|second :pinned, unknown| D[demoted into sequence + note]
+  P -->|first :pinned, by role| O[overlays]
+  P -->|every named :pad| O
+  P -->|second :pinned, nameless :pad, unknown| D[demoted into sequence + note]
   O --> B[build-restore: pin, then pads]
   B --> BF[built-focus over sequence + pin + pads]
   B --> I[install-restore: wm-overlays = pin + pads]
@@ -893,27 +988,28 @@ windows, not a new empty one.
 
 | path | change |
 |---|---|
-| `src/wm/context.lisp` | `:pad` role; `ensure-pad`; `display-cells`, with `shown-cells` and `owned-windows` over it; `summon-pad`, `pad-shown-p` and its setter, `shown-pad`; `with-pad-departures` and the two rules; `pad-arrival`; `move-to-context` runs the departure rules when either context is a pad |
+| `src/wm/context.lisp` | `:pad` role; `name-context` refuses to unname a pad; `ensure-pad`; `display-cells`, with `shown-cells` and `owned-windows` over it; `summon-pad`, `pad-shown-p` and its setter, `shown-pad`; `with-pad-departures` and the two rules; `pad-arrival`; `move-to-context` runs the departure rules when either context is a pad |
 | `src/wm/wm.lisp` | WM fields `current-pad`, `pad-shown-p`, `pad-summoner`, `window-claims`, `viewporter`, `single-pixel-buffer-manager`; claims in `adopt-new-windows`; the dim in `tier-chrome`; `wm-overlays`' docstring |
 | `src/wm/claims.lisp` (new) | `window-claim`, `add-window-claim`, `window-claim-pending-p`, `remove-window-claim`, `expired-claims`, and the claim lookup adoption uses |
 | `src/wm/seat.lisp` | docstrings of `keyboard-focus` and `switch-occurrences` name the pad |
 | `src/wm/drag.lisp` | `drag-finish` drops only on the cell stack the last render drew |
-| `src/wm/chrome.lisp` | single-pixel branch in `prepare-buffer`; a viewport per single-pixel surface (`give-chrome-role`, `emit-buffer`, `destroy-chrome-surface`) |
+| `src/wm/chrome.lisp` | the dim's single-pixel branch in `prepare-buffer`, with the premultiplied colour; the dim surface's viewport (`give-chrome-role`, `emit-buffer`, `destroy-chrome-surface`) |
 | `src/wm/restore.lisp` | `built-restore` carries overlays; install keeps every pad; `built-focus` over the pads; the tile report covers any overlay |
-| `src/model/restart-state.lisp` | `partitioned-contexts` keeps every `:pad` |
+| `src/model/restart-state.lisp` | `partitioned-contexts` returns the pin and the named pads apart, and demotes a nameless pad |
 | `src/model/plan.lisp` | `floating-order` extracted from `show-floating` |
 | `src/model/chrome.lisp` | `pad-dim-key` and the `:pad-dim` kind; the dim item; `stack-operations` raises it first |
 | `src/model/style.lisp` | the `:pad-dim` colour, default `#x00000033` |
-| `src/commands/commands.lisp` | `keyboard-on-overlay-p`, `with-overlay-focus` and their callers; `focus-window`'s refusal |
+| `src/commands/commands.lisp` | `keyboard-on-overlay-p`, `with-overlay-focus` and their callers; `toggle-floating`'s refusal of a window another overlay holds; `focus-window`'s refusal |
 | `config/commands.lisp` | `pad-definition`, `define-pad`; `send-to-pad`, `show-pad`, `hide-pad`, `toggle-show-pad`; the reaches comment |
 | `src/session/session.lisp` | bind `wp_viewporter` and `wp_single_pixel_buffer_manager_v1` (optional); release them |
-| `src/packages.lisp` | export the pad primitives, `pad-arrival` and the claim surface; use the two protocol packages |
+| `src/packages.lisp` | export the pad primitives, `pad-arrival` and the claim surface; export `box-problem` from the model; use the two protocol packages |
 | `orrery.asd` | the two protocol systems; `src/wm/claims.lisp` |
+| `scripts/perturb-defaults.lisp` | `:pad-dim` in the perturbed style (STD-001) |
 | `t/fixtures/wm.lisp` | a pad fixture beside `make-pinned-wm` (STD-003) |
 | `t/tiers.lisp` | the stack with and without a shown pad, in place of the exact-two assertions |
 | `t/pads.lisp` (new) | pads, the shown pad, summon focus, departures, claims, the pad commands |
-| `t/restart-state.lisp`, `t/restore.lisp` | partition and install keep pads; focus history in a pad survives |
-| `t/chrome.lisp`, `t/chrome-applier.lisp` | the dim item, when it is made, where it stacks; the single-pixel branch |
+| `t/restart-state.lisp`, `t/restore.lisp` | partition and install keep pads; focus history in a pad survives; the existing `partitioned-contexts` tests destructure the new `(sequence pin pads notes)` |
+| `t/chrome.lisp`, `t/chrome-applier.lisp` | the dim item, when it is made, where it stacks; the dim's single-pixel buffer and colour |
 
 ### Key tests
 
@@ -926,6 +1022,10 @@ Pads and the display:
   and the refusal leaves no unnamed pad
 - a summoned pad's windows are drawn above the pin; a hidden pad's are not
   drawn, and it covers nothing below it
+- while a pad is shown, a background workspace cell does not own a window the
+  shown pad also holds; a hidden pad owns its floats even when the presented
+  cell and the pin also hold them (`owned-windows`' two fallbacks)
+- `name-context` refuses to remove a pad's name
 - a window in both a shown pad and the current context is drawn once, in the
   pad; hiding the pad draws it in the context again
 - sending a window to a hidden pad hides it, and leaves which pad is shown
@@ -936,13 +1036,15 @@ Pads and the display:
 
 Focus:
 
-- a summon focuses the seat's most recent pad window, else the front float;
-  an empty pad requests nothing; the other seats keep their focus
-- the six departure cases of § Focus
+- a summon focuses the seat's most recent pad window, else the front float,
+  which is the topmost float of the pad tier's composed plan; an empty pad
+  requests nothing; the other seats keep their focus
+- the seven departure cases of § Focus
 - a workspace switch with a focused pad window keeps focus on it, including
   when the arriving context also holds the window (DEC-253)
 - `toggle-floating` on a pad window tiles it into the current context and
-  focuses it (DEC-278)
+  focuses it (DEC-278); on a window the pin also holds it is refused and
+  changes nothing
 - `attach-window` from a pad window keeps the keyboard on it
 - `move-window` of a pad window into the pin does not leave the keyboard
   following it into the pin's tier
@@ -954,7 +1056,8 @@ Claims and REQ-017:
 - toggling an empty pad launches once, and the arriving window floats in the
   pad at the definition's box, focused; the workspace's tree, insertion hint
   and focus are untouched
-- toggling again hides it without closing it; toggling again shows it
+- toggling again hides it, sending no close request for its window; toggling
+  again shows the same window, and the spawn function was called once
 - the shown pad's window is drawn over whichever context is current
 - summon A, summon B, then A's window arrives: it joins A, hidden; B stays
   shown; no focus changes
@@ -967,7 +1070,14 @@ Claims and REQ-017:
 - a claim whose window must retry adoption still counts as pending, so a
   second toggle does not launch again
 - a claim whose window closes before adoption completes is released, and the
-  next toggle launches again
+  next toggle launches again, with no other window arriving in between
+- a pad definition with a bad box refuses the toggle and spawns nothing
+- a claim whose context was closed before its window arrives is dropped, and
+  the window is placed in the current context
+- a callback that signals is reported; the window stays adopted, the other
+  callbacks run, and no claim stays pending
+- summon an empty pad, focus a base window, then the window arrives: it joins
+  the pad, shown, and the base window keeps the keyboard
 - hide, then show without focus, then the launched window arrives: no focus
   request
 - a retried adoption does not place the window twice
@@ -979,12 +1089,18 @@ The dim:
   above a fullscreen window
 - the dim is raised after the pin's stack and before the pad's floats; the
   selection outline stays above it
-- a one-fill item with both globals bound gets a single-pixel buffer with
-  premultiplied channels; without them, a `wl_shm` buffer
+- the dim with both globals bound gets a single-pixel buffer; without them, a
+  `wl_shm` buffer; a ring strip, also one fill, keeps `wl_shm`
+- the dim's colour is premultiplied: a translucent non-black style colour
+  (`#xFF000080`) gives red and alpha `#x80808080`
+- a placed but invisible pad window does not ask for the dim
+- each dim test supplies its own style, so none reads the shipped colour
 
 Save and restore:
 
 - pads and their windows come back with their names; no pad is shown
+- a file that lists a pad before the pin restores the right pin
+- a saved pad with no name comes back as a workspace, with a note
 - after a restart, the first summon of a pad focuses its most recent window
   from before the restart
 - a second `:pinned` and an unknown role are still demoted, with notes
