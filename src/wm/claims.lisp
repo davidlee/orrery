@@ -117,7 +117,8 @@ no match and is reported. NIL when no claim names it."
       (let ((claim (find-if (lambda (claim)
                               (and (null (window-claim-window claim))
                                    (call-guarded
-                                    "a window claim's predicate"
+                                    (format nil "the predicate of a window claim for ~S"
+                                            (context-name (window-claim-context claim)))
                                     (lambda ()
                                       (funcall (window-claim-predicate claim) window)))))
                             (wm-window-claims wm))))

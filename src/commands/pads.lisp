@@ -198,8 +198,9 @@ closure, (bind \"Super+h\" (lambda () (hide-pad)))."
     (setf (pad-shown-p) nil)))
 
 (defun pad-relaunchable-p (pad)
-  "True when PAD, the shown pad, is empty, has a definition and has no claim
-pending: one press of the toggle retries its launch instead of hiding it."
+  "True when PAD is empty, has a definition and has no claim pending. The caller
+checks that PAD is the shown pad named, so one press of the toggle retries its
+launch instead of hiding it."
   (and (pad-empty-p pad)
        (find-pad-definition (context-name pad))
        (not (window-claim-pending-p pad))))

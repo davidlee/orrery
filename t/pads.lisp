@@ -1078,25 +1078,28 @@
   ;; the overlay into the base.
   (with-zero-style
     (destructuring-bind (a p) (adopted-windows :a :p)
-      (let* ((wm (make-pad-wm :tree (list 'share-h nil a p) :focus (list a)
-                              :pinned '()
-                              :pads (floats-in-box p)
-                              :area '(0 0 100 100)))
-             (pad (find-context wm "pad"))
-             (seat (wm-seat wm)))
-        (summon-pad pad seat wm)
-        (take-focus seat p wm)
-        (is (floating-in-p pad p) "fixture: the window does not float in the pad")
-        (is (eq (context-cell pad) (nth-value 1 (keyboard-focus seat wm)))
-            "fixture: the keyboard is not in the pad")
-        (run-command wm #'move-window p (current-context wm) pad)
-        (is (not (floating-in-p pad p))
-            "the window still floats in the pad")
-        (multiple-value-bind (window where) (keyboard-focus seat wm)
-          (is (eq p window)
-              "the keyboard did not follow the window out of the pad")
-          (is (eq (presented-cell wm) where)
-              "the keyboard is not in the base"))))))
+      (multiple-value-bind (wm pad seat) (base-pad-wm (list a p) (list p))
+        (let ((base (presented-cell wm)))
+          (is (floating-in-p pad p) "fixture: the window does not float in the pad")
+          (is (member p (tree-windows (cell-tree base)))
+              "fixture: the base does not tile the window")
+          (is (eq (context-cell pad) (nth-value 1 (keyboard-focus seat wm)))
+              "fixture: the keyboard is not in the pad")
+          (multiple-value-bind (warnings outcome)
+              (warnings-from (lambda () (run-command wm #'move-window p
+                                                      (current-context wm) pad)))
+            (is (null warnings) "move-window warned: ~S" warnings)
+            (is (eq :detached outcome)
+                "move-window answered ~S, not :detached" outcome))
+          (is (not (floating-in-p pad p))
+              "the window still floats in the pad")
+          (is-true (tree-child (cell-tree base) p)
+                   "the base lost its tile of the window")
+          (multiple-value-bind (window where) (keyboard-focus seat wm)
+            (is (eq p window)
+                "the keyboard did not follow the window out of the pad")
+            (is (eq base where)
+                "the keyboard is not in the base")))))))
 
 (test focus-window-refuses-a-window-only-a-hidden-pad-holds
   ;; EX-5: summoning the pad is the user's act; FOCUS-WINDOW refuses and the pad
@@ -2538,8 +2541,7 @@ unwinds abnormally without signalling an error."))
                   "the pad's window is not drawn over the current context"))))))))
 
 (test toggle-show-pad-of-an-empty-shown-pad-without-a-definition-hides-it
-  ;; EX-4: shown and empty but undefined, so the toggle hides it and launches
-  ;; nothing.
+  ;; EX-4: shown and empty but undefined, so the toggle hides it.
   (let ((*pads* '()) (wm (pad-command-wm)))
     (let ((pad (ensure-pad "term" wm)))
       (summon-pad pad (wm-seat wm) wm)
@@ -2566,7 +2568,7 @@ unwinds abnormally without signalling an error."))
       (is (null (orrery.wm::wm-window-claims wm)) "a refused toggle left a claim"))))
 
 (test toggle-show-pad-after-a-spawn-that-signals-launches-again
-  ;; DEC-287: the failed launch's claim is dropped, so the next showing toggle
+  ;; DEC-287: the failed launch's claim is dropped, so the retrying toggle
   ;; launches again.
   (let ((*pads* '()))
     (let ((calls 0))
@@ -2586,9 +2588,38 @@ unwinds abnormally without signalling an error."))
           (is (orrery.wm:window-claim-pending-p pad wm)
               "the second launch left no claim pending"))))))
 
+(test toggle-show-pad-retry-records-the-summoners-keyboard-at-the-retry
+  ;; DEC-287: the retry goes through SHOW-PAD, which re-records WM-PAD-SUMMONER
+  ;; from the keyboard as it is at the retry, not as it was at the first press.
+  (let ((*pads* '()))
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let ((calls 0))
+        (define-pad "term" :app-id "pad-term"
+                    :spawn (lambda ()
+                             (incf calls)
+                             (when (= calls 1)
+                               (error "orrery test: the launch failed"))))
+        (let* ((wm (pad-command-wm :windows (list a b)))
+               (seat (wm-seat wm))
+               (base (presented-cell wm)))
+          (is (eq a (primary-focus wm))
+              "fixture: the base does not focus A")
+          (signals error (run-command wm #'toggle-show-pad "term"))
+          (let ((pad (find-context wm "term")))
+            (is (eq pad (shown-pad wm)) "the failed launch left the pad hidden")
+            (is (equal (list seat a base) (wm-pad-summoner wm))
+                "fixture: the first toggle did not record the keyboard it left")
+            (take-focus seat b wm)
+            (run-command wm #'toggle-show-pad "term")
+            (is (eq pad (shown-pad wm)) "the retrying toggle hid the pad")
+            (is (= 2 calls) "the retrying toggle did not launch again (calls: ~D)"
+                calls)
+            (is (equal (list seat b base) (wm-pad-summoner wm))
+                "the retry kept the first press's summoner instead of the retry's")))))))
+
 (test toggle-show-pad-after-an-expired-claim-launches-again
   ;; DEC-287, EX-5: a claim that no window matched before its deadline is dead,
-  ;; so the next showing toggle launches again.
+  ;; so the retrying toggle launches again.
   (let ((*pads* '())
         (box '(1/4 1/4 1/2 1/2)))
     (multiple-value-bind (spawn launches) (recording-spawn)

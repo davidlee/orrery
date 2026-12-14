@@ -3070,7 +3070,13 @@ context's otherwise."
       (is (null warnings) "detach-window warned while the base held the window: ~S" warnings))
     (is (not (pinned-p wm pin)) "the pin was not unpinned")
     (is (eq tree (cell-tree base)) "detach-window edited the base's tree")
-    (is-true (tree-child (cell-tree base) pin) "the base lost the tile it held")))
+    (is-true (tree-child (cell-tree base) pin) "the base lost the tile it held")
+    ;; SL-030 user ruling (2026-12-15): the keyboard follows the window out of
+    ;; the overlay into the base.
+    (multiple-value-bind (window cell) (keyboard-focus (wm-seat wm) wm)
+      (is (eq base cell) "the keyboard is not in the base after the detach")
+      (is (eq pin window)
+          "the keyboard did not follow the detached window into the base"))))
 
 ;;; TOGGLE-FLOATING on a pin (DEC-266): move the pin into the current context,
 ;;; tile it if it floats there, then focus it, whether the base held it as a
