@@ -1,0 +1,3 @@
+SL-030 PHASE-04: pi stored a window claim's box as a list; every floating box in production is a `rect`, so the claimed cell's plan could not evaluate and the window could never be drawn. Every unit test passed because the fixture accepted either shape. The review caught it.
+
+How to apply: when a fixture builds or checks a value that production code consumes, make it construct/assert the exact production type (here `rect`), and add one test that runs the value through the consumer (here: evaluate the claimed cell's plan). Brief pi workers with the production type by name; pi picks the convenient shape.

@@ -1,0 +1,46 @@
+memory_uid = "mem_01a2769ac6cf76109c40911f0c0242b5"
+memory_key = "mem.pattern.testing.fixture-requires-production-shape"
+schema_version = 1
+memory_type = "pattern"
+status = "active"
+title = "A test fixture must require the value shape production uses, never accept either"
+summary = "A fixture tolerant of two shapes hid a claim box stored as a list instead of a rect (SL-030 RV-165 F-1)"
+created = "2026-12-14"
+updated = "2026-12-14"
+
+[scope]
+paths = []
+globs = []
+commands = []
+tags = ["testing", "pi"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "commit"
+commit = "b78cd6fc55fbb9ece94578ba2e1a515b2d60e9f0"
+tree = "ad6594f20a9ab4fc2c00ddd05d264b762be277bb"
+ref_name = ""
+checkout_state_id = ""
+base_commit = "b78cd6fc55fbb9ece94578ba2e1a515b2d60e9f0"
+verified_sha = ""
+normalizer = ""
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "medium"
+weight = 0
+
+[[source]]
+kind = "review"
+ref = "RV-165"
+

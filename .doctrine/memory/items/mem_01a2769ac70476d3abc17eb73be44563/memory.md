@@ -1,0 +1,3 @@
+Headless river 0.6 (the integration env) offers screencopy, so host `grim` can capture it. SL-030 PHASE-07 verified the pad dim unattended this way: capture shown vs hidden at 1280x720, sample corners and a point inside the pad box, compare per-channel ratios (0.8 = 20% black), and render a coarse ASCII map. pi is not multimodal, so it may write the sampling script, but the judgement is the orchestrator's (numbers, or Opus reading the PNG). grim is on the host, not in pi's form.
+
+Evidence and the one-off scripts: SL-030 notes, PHASE-07 record (the scripts lived under .doctrine/state, which is not durable).

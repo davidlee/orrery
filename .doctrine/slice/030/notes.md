@@ -76,71 +76,47 @@ The plan's negative controls for routed findings (F-2 `control`; F-5, F-11..F-15
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-14 · planned, ready (design relocked rev 82; RV-156, RV-157..159 concluded) · head 1a3aa8aa · SL-030
+fresh-as-of: 2026-12-15 · implemented (9/9 phases + post-run repairs), pre-audit · head b78cd6fc · SL-030
 
 ### Produced
 
-- SL-029 (the seam and the pinned tier) — `needs` prerequisite.
-- DEC-252..255 — the rulings SL-029/030 implement.
-- `research/` under SL-029 and SL-030 (pre-design rounds, 2026-12-14).
-- Design inquiry 2026-12-14: DEC-278, DEC-279, DEC-281..288 (all `shapes`
-  SL-030); ASM-006; DEC-263 extended (pointer note → DEC-284).
-- SL-032 (persist the shown pad) cut out, `needs` SL-030.
-- Scope rewritten to the decisions; selectors added (chrome, style, commands,
-  config, session, packages).
-- `design.md`: nine sections (run rev 57); 23 design-target selectors; scope
-  objectives 1/2/4/6 updated for the confirmed draft choices; RV-156 opened.
-- `.doctrine/state/sl030-review-prompt.md` — hostile-pass brief (six probes).
-- RV-156: 18 findings (pi ×2, Codex Sol), all verified; repairs in run rev
-  61-64; F-9, F-15 tolerated (user). Design locked rev 67 (user "agreed").
-- IMP-154 — single-pixel buffers for all one-fill chrome (from F-1).
-- Scope objectives 4/5/6/7 reconciled with the RV-156 repairs.
-- Plan: `plan.toml` (9 phases, order 01 02 09 03 04 05 06 07 08), `plan.md`,
-  `commitment-ledger.toml` (358 rows, 25 retired). Plan reviews RV-157
-  (commitments), RV-158 (sequencing), pi.
-- DEC-289 supersedes DEC-286 (pad commands into src); design reopened at
-  inq-15, RV-159, relocked rev 82.
+- PHASE-01..09 done — pads, departures, summon focus, overlay helpers, claims,
+  commands, dim, single-pixel buffer, restore (commits `14466d99..63ddf44c`;
+  per-phase shas in § Implementation run and `orchestration.md` § Run log).
+- Checkpoint repairs `d792dfc8` (RV-164), `8f48406c`, `61e6593e` (RV-167).
+- Post-run repairs on user rulings: `2532846f` (RV-167 F-2), `8d06049a`
+  (unpin keyboard), `4bd35aa0` (RV-167 F-3), `bc249bfd` (RV-171).
+- Reviews: RV-160..163, 165, 166, 168..171 (per phase / repair); RV-164,
+  RV-167 (Codex checkpoints). All concluded.
+- Final tree: gate 15644/15644, lint 0; integration 1142/1142; perturb pass;
+  `verify-vt 30` 26/26. `.doctrine` committed separately from source each step.
+- Design text owed at `/reconcile`: every "design text owed" and "deferred"
+  line in § Autonomy log, and § User rulings (2026-12-15).
 
 ### Learned
 
-- The seam is the assumptions of two (research); pi's census (DEC-284/inq-8
-  record in the run) lists every two-cell / pin-only site.
-- `arrange` replans every shown cell each pass, so omission costs no stale-plan
-  read (DEC-281).
-- Restore drops every overlay but the pin (`src/wm/restore.lisp:210`) and pad
-  focus history (`:174`) — DEC-285.
-- Placing then moving a new window writes focus and the workspace's insertion
-  hint — hence direct admission (DEC-287).
-- River offers single-pixel-buffer and viewporter; orrery binds neither (DEC-288).
-- Dim feasibility (pi, 2026-12-14, spot-verified): feasible-with-work; both
-  protocol systems generate from XML on the search path; channels
-  premultiplied u32 (20% black = a `#x33333333`); `wl_surface.damage` unchanged
-  under a viewport. Unverified: river scaling the viewport on a WM surface.
-- Notes' IMP-128 row had contradicted DEC-271 (maximise hides own tier only);
-  corrected.
-- River half of ASM-006 verified from source; the client half is phase 1's.
-- Every ring/frame/outline strip is one fill (`rect-outline`), so a
-  picture-keyed single-pixel branch would have moved all chrome (RV-156 F-1).
-- `switch-drop` moves a switch on to the next window when its candidate
-  leaves; pad departures must capture the window, not only its cell (F-11).
-- An adoption-time signal wedges every manage sequence (window stays new);
-  config-supplied inputs to adoption are checked at registration (F-5).
-- `config/` in the repo is an untracked symlink to `~/.config/orrery`: nothing
-  in it ships or is testable (RV-158 F-1). `pin`/`unpin` live there.
-- Keys run functions of no arguments; a command with a parameter is bound
-  through a closure (RV-159 F-2).
-- The F-2 negative control fails only the hidden-pad test (RV-157 F-1).
+- `mem.pattern.testing.fixture-requires-production-shape` — a two-shape
+  fixture hid RV-165 F-1.
+- `mem.pattern.verification.headless-river-pixel-capture` — EX-5 verified by
+  grim + pixel sampling, unattended.
+- pi cannot run integration/perturb (existing memory
+  `mem_01a23b458f5876c3aff2284d709ff233`); friction observation 01a273f3
+  (a headless test body slip only integration caught).
+- DEC-288 holds live: river scales the single pixel to the output (PHASE-07
+  record).
 
 ### Open
 
-- ASM-006 client half — live spawn-and-log in phase 1.
-- DEC-288 live checks (viewport scaling; press-through) — the dim phase; shm
-  fallback + backlog only for a scaling/buffer failure.
-- Next: `/phase-plan` PHASE-01, then `/execute`.
-- `pin`/`unpin` live only in the user's config, untested (DEC-289
-  consequence) — candidate backlog item, not yet raised.
-- Reconcile owes: RFC-003 §2.2 (send fills the slot) and §7 (toggle-floating,
-  QUE-016 ownership) corrections; REQ-038 / PRD-001 wording per RFC-003 §6.
+- ASM-006 — held for foot; the user's launcher list is PHASE-01 VH-1.
+- User VH-1 for PHASE-05, 06, 07, 08 — instructions in each phase record.
+- Reconcile owes: RFC-003 §2.2 and §7 corrections; REQ-038 / PRD-001 wording
+  (RFC-003 §6); the four 2026-12-15 rulings into `design.md`; RV-165 F-6
+  (claims writer line); RV-170 F-4 (`overlay-description` duplicated).
+- `pin`/`unpin` live only in the user's config, untested (DEC-289) —
+  candidate backlog item, not raised.
+- `gpt-6.3-astra` supersedes the CLAUDE.md "strongest" Codex tier — the
+  user's to update.
+- Next: `/audit SL-030`; landing (`just promote`) is the user's.
 
 ## Implementation run
 
