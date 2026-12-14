@@ -294,6 +294,16 @@ through, since the history of the process a restore follows is not this one's.
 Returns OCCURRENCES."
   (setf (seat-%focus-history seat) occurrences))
 
+(defun forget-active-cell (seat test)
+  "Clear SEAT's stored pointer, SEAT-%ACTIVE-CELL, when TEST holds of the cell
+it names, and answer true when it did. A cleared pointer reads as the presented
+cell, so the keyboard returns to the base (design § Focus). A seat with no
+pointer, or one TEST keeps, is left alone."
+  (let ((cell (seat-%active-cell seat)))
+    (when (and cell (funcall test cell))
+      (setf (seat-%active-cell seat) nil)
+      t)))
+
 (defun forget-occurrences (wm predicate)
   "Drop the occurrences PREDICATE accepts from every seat in WM, removed seats
 included, and from each pending switch, which keeps an entry whose window a
@@ -313,9 +323,8 @@ keyboard returns to the base and the next window to be pinned does not take it
                            (and (funcall predicate occurrence)
                                 (null (showing-cell
                                        (occurrence-window occurrence) wm)))))))
-    (let ((cell (seat-%active-cell seat)))
-      (when (and cell (null (seat-focus-history seat cell wm)))
-        (setf (seat-%active-cell seat) nil)))))
+    (forget-active-cell
+     seat (lambda (cell) (null (seat-focus-history seat cell wm))))))
 
 (defun mark-seat-removed (seat)
   "Record that river removed SEAT: no keymap, no gesture, no drag and no

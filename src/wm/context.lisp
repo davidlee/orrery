@@ -283,13 +283,84 @@ pad behind."
                (refuse "orrery: ~S is already the name of a context that is not a pad."
                        name))))))
 
+;;; Every pad operation is a departure (DEC-284): what follows is the one place
+;;; that settles seats after one. A seat whose focus left what the display draws
+;;; drops its stored pointer, and a preview of a window the operation moved or
+;;; hid is discarded. The writers below run their writes inside
+;;; WITH-PAD-DEPARTURES, and MOVE-TO-CONTEXT runs it for a pad at either end.
+;;; LEAVE-MODE is defined in mode.lisp, after this file; declaring it here keeps
+;;; the calls below free of undefined-function warnings.
+(declaim (ftype (function (t &key (:commit t)) t) leave-mode))
+
+(defmacro with-pad-departures ((wm) &body body)
+  "Run BODY, a pad operation that writes WM's display, then settle every live
+seat against the stack BODY left (DEC-284). Each seat's pending candidate, its
+window and the cell that window resolves to, is captured before BODY and
+compared after it."
+  (let ((w (gensym "WM"))
+        (captured (gensym "CAPTURED")))
+    `(let* ((,w ,wm)
+            (,captured (capture-pad-departures ,w)))
+       (multiple-value-prog1 (progn ,@body)
+         (settle-pad-departures ,w ,captured)))))
+
+(defun capture-pad-departures (wm)
+  "What every live seat of WM previews now, for SETTLE-PAD-DEPARTURES to compare
+with what it previews once a pad operation has written the display: an alist of
+\(SEAT WINDOW CELL), WINDOW being the one its switch's candidate names and CELL
+the cell WM shows that window in, NIL when it shows it in none. A seat with no
+pending switch captures nothing (DEC-284)."
+  (loop for seat in (live-seats wm)
+        for switch = (seat-switch seat)
+        for window = (and switch (occurrence-window (switch-candidate switch)))
+        when window
+          collect (cons seat
+                        (list window
+                              (occurrence-cell (pending-candidate seat wm))))))
+
+(defun pad-departed-cell-p (wm seat cell)
+  "True when SEAT's stored pointer to CELL must go after a pad operation
+\(DEC-284): WM no longer shows CELL, or CELL is an overlay cell owning none of
+the windows SEAT's stored history remembers focusing there. Membership only,
+read against no plan, so a fullscreen window drawn over an overlay leaves the
+pointer; the history is kept."
+  (or (not (member cell (shown-cells wm) :test #'eq))
+      (and (overlay-cell-p wm cell)
+           (not (intersection (history-windows (seat-stored-history seat) cell)
+                              (owned-windows wm cell)
+                              :test #'eq)))))
+
+(defun settle-pad-departures (wm captured)
+  "Settle every live seat of WM against the display a pad operation left
+\(DEC-284). Each seat drops its stored pointer when PAD-DEPARTED-CELL-P holds of
+the cell it names: the pointer rule. A seat in CAPTURED, the alist
+CAPTURE-PAD-DEPARTURES returned, also ends its gesture uncommitted when the
+switch is gone, previews another window than the captured one, or the captured
+window resolves to another cell or to none: the preview rule. A preview whose
+window survives where it was is kept. Returns NIL."
+  (dolist (seat (live-seats wm))
+    (forget-active-cell seat (lambda (cell) (pad-departed-cell-p wm seat cell)))
+    (let ((preview (cdr (assoc seat captured))))
+      (when preview
+        (destructuring-bind (window cell) preview
+          (let* ((switch (seat-switch seat))
+                 (candidate (and switch (switch-candidate switch)))
+                 (now (showing-cell window wm)))
+            (unless (and candidate
+                         (eq window (occurrence-window candidate))
+                         now
+                         (eq cell now))
+              (leave-mode seat))))))))
+
 (defun summon-pad (pad seat &optional (wm *wm*))
-  "Make PAD WM's current pad and show it, and return PAD. Summoning the pad
-already shown shows it again. SEAT is accepted and unused: a summon's focus
-request is its own step (design § Focus)."
+  "Make PAD WM's current pad and show it, and return PAD, running the pad
+departures over the display the summon leaves (design § Focus, DEC-284).
+Summoning the pad already shown shows it again. SEAT is accepted and unused: a
+summon's focus request is its own step (design § Focus)."
   (declare (ignore seat))
-  (setf (wm-current-pad wm) pad
-        (wm-pad-shown-p wm) t)
+  (with-pad-departures (wm)
+    (setf (wm-current-pad wm) pad
+          (wm-pad-shown-p wm) t))
   pad)
 
 (defun pad-shown-p (&optional (wm *wm*))
@@ -298,9 +369,11 @@ request is its own step (design § Focus)."
 
 (defun (setf pad-shown-p) (shown-p &optional (wm *wm*))
   "Show WM's current pad when SHOWN-P is true, without a focus request, or hide
-it, keeping it current. Showing with no current pad is refused."
+it, keeping it current; either way run the pad departures over the display the
+write leaves (DEC-284). Showing with no current pad is refused."
   (if (or (not shown-p) (wm-current-pad wm))
-      (setf (wm-pad-shown-p wm) (and shown-p t))
+      (with-pad-departures (wm)
+        (setf (wm-pad-shown-p wm) (and shown-p t)))
       (refuse "orrery: no pad is current; nothing to show.")))
 
 (defun shown-pad (&optional (wm *wm*))
@@ -596,38 +669,54 @@ Return what it did: :MOVED when WINDOW left SOURCE and arrived in DESTINATION;
 (DEC-255); :UNCHANGED when SOURCE and DESTINATION are one context, which a
 command acting on a pin meets (DEC-266); and NIL when a refusal changed
 nothing (DEC-269). Every outcome is true and only a refusal answers NIL, so a
-caller asking whether the window arrived tests for :MOVED, never for truth."
+caller asking whether the window arrived tests for :MOVED, never for truth. A
+pad at either end makes the move a pad operation: the pad departures settle
+every seat when it did :MOVED or :DETACHED, while :UNCHANGED and a refusal
+settle nothing (DEC-284)."
   (check-context-member wm destination)
   (check-context-member wm source)
-  ;; DEC-104: attaching to and detaching from one context would remove WINDOW.
-  (cond ((eq destination source) :unchanged)
-        ((not (check-attachable wm window)) nil)
-        ((not (cell-holds-window-p (context-cell source) window))
-         (refuse "orrery: ~A is not in the source context; nothing moved."
-                 window))
-        ((cell-holds-window-p (context-cell destination) window)
-         (detach-from-context wm (list window) source)
-         :detached)
-        ;; a float arrives as a float; a tile needs a context that draws it
-        ((not (or (floating-entry (cell-floating (context-cell source)) window)
-                  (check-tiles-drawn destination)))
-         nil)
-        (t
-         ;; DEC-153: the new occurrence carries the source's marks; the
-         ;; arrival leaves it unmarked.
-         (let* ((source-cell (context-cell source))
-                (destination-cell (context-cell destination))
-                (float (floating-entry (cell-floating source-cell) window))
-                (marks (child-marks (or float (tree-child (cell-tree source-cell)
-                                                          window)))))
-           (cond (float
-                  (add-floating destination-cell (fresh-child float))
-                  (window-arrived wm seat window destination))
+  (let* ((pad-op (or (eq :pad (context-role source))
+                     (eq :pad (context-role destination))))
+         (departures (and pad-op (capture-pad-departures wm)))
+         (result
+           ;; DEC-104: attaching to and detaching from one context would remove
+           ;; WINDOW.
+           (cond ((eq destination source) :unchanged)
+                 ((not (check-attachable wm window)) nil)
+                 ((not (cell-holds-window-p (context-cell source) window))
+                  (refuse "orrery: ~A is not in the source context; nothing moved."
+                          window))
+                 ((cell-holds-window-p (context-cell destination) window)
+                  (detach-from-context wm (list window) source)
+                  :detached)
+                 ;; a float arrives as a float; a tile needs a context that
+                 ;; draws it
+                 ((not (or (floating-entry (cell-floating (context-cell source))
+                                           window)
+                           (check-tiles-drawn destination)))
+                  nil)
                  (t
-                  (attach-to-context wm seat (list window) destination)
-                  (edit-marks destination-cell window (constantly marks))))
-           (detach-from-context wm (list window) source)
-           :moved))))
+                  ;; DEC-153: the new occurrence carries the source's marks; the
+                  ;; arrival leaves it unmarked.
+                  (let* ((source-cell (context-cell source))
+                         (destination-cell (context-cell destination))
+                         (float (floating-entry (cell-floating source-cell)
+                                                window))
+                         (marks (child-marks (or float
+                                                 (tree-child (cell-tree source-cell)
+                                                             window)))))
+                    (cond (float
+                           (add-floating destination-cell (fresh-child float))
+                           (window-arrived wm seat window destination))
+                          (t
+                           (attach-to-context wm seat (list window) destination)
+                           (edit-marks destination-cell window
+                                       (constantly marks))))
+                    (detach-from-context wm (list window) source)
+                    :moved)))))
+    (when (and pad-op (member result '(:moved :detached)))
+      (settle-pad-departures wm departures))
+    result))
 
 (defun move-items-to-context (wm seat items destination source)
   "Move ITEMS, siblings in SOURCE's tree, none its root, with every window in them to DESTINATION. Returns the windows that arrived there.
