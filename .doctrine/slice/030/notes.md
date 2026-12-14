@@ -672,6 +672,9 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-08 · install-restore clears the three pad fields without `with-pad-departures` (RV-170 F-2) · startup install replaces every cell; `active-cell` revalidates against `shown-cells`; design lists install's writes without departures · decided
 - PHASE-08 · RV-170 F-4 (`report-overlay-tiles` repeats `overlay-description`, which lives in orrery.commands above orrery.wm) not moved · outside the phase's files · deferred (audit)
 - PHASE-08 · `cell-forms` fixture reads `wm-contexts` (sequence) only (RV-170 F-3) · with pads restored it returned overlay cells against its docstring · decided
+- post-run repair · a claim `:match` that signals is no match, reported via `call-guarded` naming the claim's context; the claim stays pending and expires normally (`2532846f`, `bc249bfd`) · RV-167 F-2 ruling (a), supersedes RV-165 F-7 · decided (user ruling 2026-12-15), design text owed at /reconcile: § The claim / § Adoption with claims (predicate guard)
+- post-run repair · `with-overlay-focus` gives the keyboard back when the window's showing cell is the same overlay cell or not an overlay cell, so it follows a window out of an overlay into the base, never into another overlay; affects `move-window` and `detach-window` (no departures added, RV-164 F-5 ruling kept) and restores `move-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-alone` (`8d06049a`, `bc249bfd`) · unpin-keyboard ruling "amend" · decided (user ruling 2026-12-15), design text owed at /reconcile: PHASE-03 EX-1 and design § Command helpers table + "same-overlay test" paragraph (~l. 480-487)
+- post-run repair · `toggle-show-pad` launches instead of hiding when NAME is the shown pad, empty, defined and with no claim pending (`pad-relaunchable-p`); four two-press tests rewritten (`4bd35aa0`, `bc249bfd`) · RV-167 F-3 ruling (b) · decided (user ruling 2026-12-15), design text owed at /reconcile: command table row (l. 861) and "toggle is exactly hide-pad or show-pad" (l. 871)
 
 ## Implementation run — seat summary (2026-12-14)
 
@@ -709,3 +712,32 @@ relaunch on a shown empty pad); unpin keyboard now lands on the base's focus
   hiding when NAME is the shown pad, it is empty, has a definition and has no
   pending claim; one press retries. Implemented as a post-run repair;
   reconcile adds the exception to the command table (design l. 861, 871).
+
+### Post-run repairs (2026-12-15)
+
+Three repairs per the rulings above, in the main copy: `2532846f` (claim
+predicate guard), `8d06049a` (keyboard follows into the base), `4bd35aa0`
+(one-press retry), `bc249bfd` (RV-171 fixes). Final tree: gate 15644/15644,
+lint 0; integration 1142/1142; perturb all pass; `verify-vt 30` 26/26 PASS.
+
+- **Negative controls** (each restored byte-identical, `cmp`): predicate
+  guard removed fails only the new predicate test; `with-overlay-focus` back to
+  same-cell-only fails only the two follow tests; with any overlay allowed it
+  fails `move-window-of-a-pad-window-into-the-pin-leaves-the-keyboard-in-the-base`;
+  `pad-relaunchable-p` → NIL fails the three retry tests; without
+  empty-and-defined it fails the three hide-row tests (non-empty, undefined,
+  same window again); without the pending check it fails
+  `toggle-show-pad-while-the-claim-is-pending-spawns-nothing`; retry via
+  `launch-into-pad` fails the summoner test (pi's run).
+- **Existing tests rewritten**: `move-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-alone`
+  (t/commands.lisp, back to the pre-PHASE-03 outcome);
+  `toggle-show-pad-after-a-spawn-that-signals-launches-again`,
+  `toggle-show-pad-after-an-expired-claim-launches-again`,
+  `toggle-show-pad-of-a-pad-whose-spawn-signals-a-serious-condition-leaves-no-claim`,
+  `toggle-show-pad-of-an-empty-shown-pad-hides-it` → `...-without-a-definition-hides-it`.
+  PHASE-03's pads EX-1/EX-4 tests needed no change.
+- **Review**: RV-171 (pi judgement), 7 findings: F-1..F-6 fixed, F-7 tolerated;
+  concluded.
+- **pi**: repair 1 $0.01, repair 2 $0.03, repair 3 $0.01, review $0.13
+  (request ceiling, answer complete), fixes $0.06; ≈ $0.24 total. No Claude
+  subagent.

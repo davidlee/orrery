@@ -1,0 +1,192 @@
+id    = 171
+slug  = "sl-030-post-run-repairs-claim-predicate-guard-overlay-focus-follows-into-base-one-press-pad-retry"
+title = "SL-030 post-run repairs: claim predicate guard, overlay focus follows into base, one-press pad retry (2532846f, 8d06049a, 4bd35aa0)"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-judgement"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "pi judgement read of 2532846f, 8d06049a, 4bd35aa0 with probes; repairs in bc249bfd verified against the diff and the host gate."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "4bd35aa0: the retry's refresh of wm-pad-summoner is untested"
+detail = "toggle-show-pad's retry goes through show-pad -> summon-pad (src/commands/pads.lisp:213, src/wm/context.lisp:409-427), which re-records wm-pad-summoner; a direct launch-into-pad would pass every rewritten test but leave the summoner stale from the first press."
+disposition = "fix-now"
+response = "Added toggle-show-pad-retry-records-the-summoners-keyboard-at-the-retry; control: retry calling launch-into-pad directly fails it; restored byte-identical."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Added toggle-show-pad-retry-records-the-summoners-keyboard-at-the-retry; control: retry calling launch-into-pad directly fails it; restored byte-identical."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in bc249bfd diff; gate 15644/15644, lint 0."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "8d06049a: detach-window's keyboard-follow is not asserted"
+detail = "detach-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-silently (t/commands.lisp:3063-3073) checks membership only; a probe shows detach now puts the keyboard on the window in the base. Only move-window is tested for the new branch."
+disposition = "fix-now"
+response = "detach-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-silently now asserts the keyboard on the detached window in the base."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "detach-window-with-a-pin-focused-when-the-base-holds-it-unpins-it-silently now asserts the keyboard on the detached window in the base."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in bc249bfd diff; gate 15644/15644, lint 0."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "8d06049a: the new pad test re-implements base-pad-wm (STD-003)"
+detail = "t/pads.lisp:1076-1099 hand-builds what (base-pad-wm (list a p) (list p)) gives (t/fixtures/wm.lisp:270-289); it also asserts neither :detached nor that the base's tile survived."
+disposition = "fix-now"
+response = "The pad test uses base-pad-wm and asserts :detached, no warning, and the base's tile surviving."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The pad test uses base-pad-wm and asserts :detached, no warning, and the base's tile surviving."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in bc249bfd diff; gate 15644/15644, lint 0."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "2532846f: the predicate report names no claim and repeats per window"
+detail = "src/wm/claims.lisp:119-122 passes a constant what; two arriving windows give two identical lines, and with two pending claims the user cannot tell whose :match fails."
+disposition = "fix-now"
+response = "window-claim-for's report names the claim's context: 'the predicate of a window claim for ~S'. Repeats per window per pass are kept: each is a distinct failed call."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "window-claim-for's report names the claim's context: 'the predicate of a window claim for ~S'. Repeats per window per pass are kept: each is a distinct failed call."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in bc249bfd diff; gate 15644/15644, lint 0."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "4bd35aa0: rewritten tests' comments describe the two-press toggle"
+detail = "t/pads.lisp:2569 and 2591 say 'the next showing toggle'; 2541-2542 'launches nothing' in a test with no launch oracle."
+disposition = "fix-now"
+response = "Comments describe the one-press retry; the no-definition test's comment drops 'launches nothing'."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Comments describe the one-press retry; the no-definition test's comment drops 'launches nothing'."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in bc249bfd diff; gate 15644/15644, lint 0."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "4bd35aa0: pad-relaunchable-p's docstring over-states its checks"
+detail = "src/commands/pads.lisp:200-205 says PAD is the shown pad; shownness and the name match are the caller's."
+disposition = "fix-now"
+response = "Docstring states what it checks and that the caller checks the shown pad named."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstring states what it checks and that the caller checks the shown pad named."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Checked in bc249bfd diff; gate 15644/15644, lint 0."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "2532846f: the new test pins report wording substrings"
+detail = "t/pads.lisp:1585-1591 searches for 'window claim' and 'SIMPLE-ERROR', as the callback test does (house style; STD-002 default)."
+disposition = "tolerated"
+response = "House style: the callback test asserts the same substrings; the report text is the behaviour the ruling names (reported through call-guarded)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "House style: the callback test asserts the same substrings; the report text is the behaviour the ruling names (reported through call-guarded)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Tolerance accepted: matches the callback test's idiom."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
