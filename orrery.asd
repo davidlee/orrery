@@ -82,7 +82,8 @@
                              (:file "main")))
                (:module "commands"
                 :components ((:file "commands")
-                             (:file "queries"))))
+                             (:file "queries")
+                             (:file "pads" :depends-on ("commands")))))
   :in-order-to ((test-op (test-op "orrery/tests"))))
 
 (defsystem "orrery/layers"
@@ -204,5 +205,6 @@
                (:file "restart-headless" :depends-on ("headless" "fixtures/restart"))
                (:file "bindings" :depends-on ("headless" "fixtures/pointer"))
                (:file "drag-headless" :depends-on ("headless" "fixtures/pointer"))
+               (:file "pads-headless" :depends-on ("headless"))
                (:file "zoom-headless" :depends-on ("headless")))
   :perform (test-op (o c) (symbol-call :orrery/tests :run-suite :integration)))

@@ -229,6 +229,24 @@ PINNED-CELL."
 ;;; Pads (SL-030): a context outside the sequence that is not the pin, found by
 ;;; name with ENSURE-PAD. A test that needs one builds its WM with MAKE-PAD-WM.
 
+(defun recording-spawn ()
+  "A pad definition's spawn function, and a function of no arguments answering
+how many times it has been called: (VALUES SPAWN LAUNCHES). A test defines its
+pad with SPAWN and reads LAUNCHES after a command has run."
+  (let ((count 0))
+    (values (lambda () (incf count))
+            (lambda () count))))
+
+(defun pad-command-wm (&key (windows (adopted-windows :a :b)))
+  "A WM for a pad command that acts beside a workspace: WINDOWS tiled in the
+current context, the first of them focused, the pinned context empty and no pad
+made yet. The output is 100 by 100. Return the WM."
+  (let ((wm (make-pinned-wm :tree (list* 'share-h nil windows)
+                            :focus (list (first windows))
+                            :pinned '()
+                            :area '(0 0 100 100))))
+    (apply #'register-windows wm (append (wm-windows wm) windows))))
+
 (defun make-pad-wm (&rest arguments
                     &key (pad "pad") (pads (floats-in-box (boxed-window :pad-float)))
                       &allow-other-keys)

@@ -67,6 +67,10 @@ file's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp.")
     ("style" "orrery.wm::*style*" ,*style-form*)
     ("entry-policy" "orrery.commands::*entry-policy*" ":last")
     ("resize-step" "orrery.commands::*resize-step*" "1/10")
+    ("pads" "orrery.commands:*pads*"
+     "(list (orrery.commands::make-pad-definition :name \"pad\" :match (constantly t) :box (list 0 0 1 1) :spawn (lambda () (error \"orrery perturb: a test launched the shipped *pads*\"))))")
+    ("default-pad-box" "orrery.commands:*default-pad-box*"
+     "(list 1/10 1/10 4/5 4/5)")
     ("minimum-share" "orrery.model::*minimum-share*" "1/10")
     ("cancel-keys" "orrery.wm::*cancel-keys*" "(list (orrery.model:parse-key \"F11\"))")
     ("read-deadline" "orrery.session:*read-deadline*" "3")

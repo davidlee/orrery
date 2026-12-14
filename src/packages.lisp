@@ -499,6 +499,9 @@ mailbox and gate locks."))
    #:swap-context-next #:swap-context-previous #:prompt-rename-context
    #:pick-command
    #:set-window-attributes
+   ;; pads
+   #:pad-definition #:*pads* #:*default-pad-box* #:define-pad
+   #:send-to-pad #:show-pad #:hide-pad #:toggle-show-pad
    ;; the style
    #:set-style)
   (:documentation "L5: commands and the default keymap."))

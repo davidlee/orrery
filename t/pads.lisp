@@ -1877,3 +1877,498 @@
         (is (equal (list (list :focus (seat-proxy seat) (window-proxy window)))
                    (focus-sent wm))
             "the arrival did not send the one focus request for that seat")))))
+
+;;; The pad commands (SL-030 PHASE-05, design § Commands): a definition a config
+;;; gives a pad, and the four commands that send to, show, hide and toggle one.
+;;; A pad's name is a context name. Every test binds *PADS* to its own
+;;; definitions, each spawning a function that counts its calls (STD-001).
+
+(defun pad-claim-in (name wm)
+  "The claim pending under the pad NAME in WM; NIL when there is no such pad,
+and none pending."
+  (let ((pad (find-context wm name)))
+    (and pad (orrery.wm::window-claim-by-key pad wm))))
+
+(test define-pad-fills-pads-and-replaces-the-definition-of-a-name
+  ;; EX-1: one definition per pad name, and a second definition of a name
+  ;; replaces it rather than adding another.
+  (let ((*pads* '()))
+    (define-pad "term" :app-id "pad-term" :command "foot")
+    (define-pad "music" :app-id "spotify" :command "spotify")
+    (is (= 2 (length *pads*)) "*pads* holds ~D definitions" (length *pads*))
+    (is (equal '("term" "music")
+               (mapcar #'orrery.commands::pad-definition-name *pads*))
+        "the definitions are not one per name, in order")
+    (define-pad "term" :app-id "other-term" :command "foot")
+    (is (= 2 (length *pads*)) "a second definition of one name added one")
+    (let ((definition (orrery.commands::find-pad-definition "term")))
+      (is (not (null definition)) "the replacement definition is missing")
+      (is (funcall (orrery.commands::pad-definition-match definition)
+                   (first (windows-of-app "other-term" :x)))
+          "the replacement did not take the new app id"))))
+
+(test define-pad-match-defaults-to-the-app-id-and-accepts-only-it
+  ;; EX-1: without MATCH, a window joins the pad when its app id is APP-ID.
+  (let ((*pads* '()))
+    (define-pad "term" :app-id "pad-term" :command "foot")
+    (let ((match (orrery.commands::pad-definition-match (orrery.commands::find-pad-definition "term"))))
+      (is-true (funcall match (first (windows-of-app "pad-term" :a)))
+               "the default match refused the definition's app id")
+      (is-false (funcall match (first (windows-of-app "something-else" :b)))
+                "the default match took another application's window"))))
+
+(test define-pad-box-defaults-to-the-bound-default-pad-box-at-launch
+  ;; EX-1, DEC-287: a definition without a box takes *DEFAULT-PAD-BOX*, read
+  ;; when it launches, so the default stays live.
+  (let ((*pads* '())
+        (*default-pad-box* '(1/10 1/10 4/5 4/5)))
+    (multiple-value-bind (spawn launches) (recording-spawn)
+      (define-pad "term" :app-id "pad-term" :spawn spawn)
+      (let ((wm (pad-command-wm)))
+        (let ((*default-pad-box* '(0 0 1/2 1/2)))
+          (run-command wm #'toggle-show-pad "term")
+          (let ((claim (pad-claim-in "term" wm)))
+            (is (= 1 (funcall launches)) "the toggle did not launch")
+            (is (not (null claim)) "the launch left no claim")
+            (is (equalp '(0 0 1/2 1/2)
+                        (and claim (rect-form (orrery.wm::window-claim-box claim))))
+                "the claim's box is not the *DEFAULT-PAD-BOX* at launch")))))))
+
+(test define-pad-spawn-defaults-to-spawning-its-command
+  ;; EX-1: without SPAWN, launching calls ORRERY.SESSION:SPAWN with COMMAND.
+  (let ((*pads* '())
+        (wm (pad-command-wm)))
+    (define-pad "term" :app-id "pad-term" :command "foot --app-id pad-term")
+    (let ((requests (requests-sent '((:spawn . spawn))
+                                   (lambda ()
+                                     (run-command wm #'toggle-show-pad "term")))))
+      (is (equal '((:spawn "foot --app-id pad-term")) requests)
+          "the default spawn did not call SPAWN with the command: ~S" requests))))
+
+(test define-pad-refuses-a-definition-that-cannot-claim-or-launch
+  ;; EX-1: a definition that could neither claim a window nor launch one is
+  ;; refused when it is made, and stored nothing.
+  (let ((*pads* '()))
+    (signals error (define-pad "no-match" :command "foot"))
+    (signals error (define-pad "no-launch" :app-id "pad-term"))
+    (is (null *pads*) "a refused definition was stored: ~S" *pads*)))
+
+(test show-pad-makes-a-pad-with-no-definition-and-spawns-nothing
+  ;; EX-1: only launching needs a definition; SHOW-PAD finds or makes the pad.
+  (let ((*pads* '())
+        (wm (pad-command-wm)))
+    (run-command wm #'show-pad "notes")
+    (let ((pad (find-context wm "notes")))
+      (is (not (null pad)) "show-pad made no pad")
+      (is (eq :pad (and pad (context-role pad)))
+          "the context show-pad made is not a pad")
+      (is (eq pad (shown-pad wm)) "show-pad did not show the pad")
+      (is (null (orrery.wm::wm-window-claims wm))
+          "a pad with no definition left a claim"))))
+
+;;; send-to-pad (EX-2): float a tile first, then move it into the pad keeping
+;;; the box it was lifted with; report as UNPIN does, and never show or hide.
+
+(test send-to-pad-floats-a-focused-base-tile-into-a-hidden-pad
+  ;; EX-2: the tile is floated in the base, moved into the pad as a float, and
+  ;; is no longer drawn; the shown pad, NIL, is unchanged.
+  (with-zero-style
+    (let ((*pads* '()) (wm (pad-command-wm)))
+      (let ((cell (presented-cell wm))
+            (window (window-in wm :a)))
+        (arranged wm)
+        (let ((drawn (rendered wm)))
+          (is (drawn-p drawn window) "fixture: the tile is not drawn")
+          (multiple-value-bind (warnings outcome)
+              (warnings-from (lambda () (run-command wm #'send-to-pad "notes")))
+            (is (= 1 (length warnings))
+                "send-to-pad did not report the move once: ~S" warnings)
+            (is (eq :moved outcome) "send-to-pad answered ~S, not :moved" outcome))
+          (let ((pad (find-context wm "notes")))
+            (is (not (null pad)) "send-to-pad made no pad")
+            (is (and pad (floating-in-p pad window))
+                "the window does not float in the pad")
+            (is (and pad (floating-box-form pad window))
+                "the window was not lifted with a box")
+            (is (not (cell-holds-window-p cell window))
+                "the window is still in the base cell")
+            (is (null (shown-pad wm)) "send-to-pad showed a pad")
+            (arranged wm)
+            (is (hidden-p (rendered wm) window)
+                "the window in a hidden pad is still drawn")))))))
+
+(test send-to-pad-of-a-window-the-pad-also-holds-answers-detached
+  ;; EX-2, DEC-255: the pad already holds the window, so the send detaches it
+  ;; from the source and says so.
+  (with-zero-style
+    (let ((*pads* '()))
+      (destructuring-bind (a b) (adopted-windows :a :b)
+        (let* ((wm (make-pad-wm :tree (list 'share-h nil a b) :focus (list a)
+                                :pads (floats-in-box a) :area '(0 0 100 100)))
+               (pad (find-context wm "pad"))
+               (cell (presented-cell wm)))
+          (take-focus (wm-seat wm) a wm)
+          (is (eq a (nth-value 0 (keyboard-focus (wm-seat wm) wm)))
+              "fixture: the tile is not focused")
+          (multiple-value-bind (warnings outcome)
+              (warnings-from (lambda () (run-command wm #'send-to-pad "pad")))
+            (is (= 1 (length warnings))
+                "send-to-pad did not report the move once: ~S" warnings)
+            (is (eq :detached outcome) "send-to-pad answered ~S, not :detached"
+                outcome))
+          (is (floating-in-p pad a) "the pad no longer holds the window")
+          (is (not (cell-holds-window-p cell a))
+              "the source still holds the window"))))))
+
+(test send-to-pad-to-the-shown-pad-keeps-the-window-drawn
+  ;; EX-2: a window sent to the shown pad floats there and is drawn by the pad
+  ;; tier.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (let ((*pads* '()))
+        (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
+          (take-focus seat a wm)
+          (is (eq a (nth-value 0 (keyboard-focus seat wm)))
+              "fixture: the tile is not focused")
+          (multiple-value-bind (warnings outcome)
+              (warnings-from (lambda () (run-command wm #'send-to-pad "pad")))
+            (is (= 1 (length warnings))
+                "send-to-pad did not report the move once: ~S" warnings)
+            (is (eq :moved outcome) "send-to-pad answered ~S, not :moved" outcome))
+          (is (floating-in-p pad a) "the window does not float in the shown pad")
+          (is (eq pad (shown-pad wm)) "the send changed which pad is shown")
+          (arranged wm)
+          (is (drawn-p (rendered wm) a)
+              "the window in the shown pad is not drawn"))))))
+
+(test send-to-pad-refuses-a-window-closed-before-the-reap-and-changes-nothing
+  ;; RV-164 F-4: the lift would mutate the source cell before MOVE-TO-CONTEXT
+  ;; refused, so everything is checked first. Nothing is lifted, no pad is made.
+  (with-zero-style
+    (let ((*pads* '()) (wm (pad-command-wm)))
+      (let ((seat (wm-seat wm))
+            (window (window-in wm :a)))
+        (is (eq window (nth-value 0 (keyboard-focus seat wm)))
+            "fixture: the tile is not focused")
+        (setf (window-closed-p window) t)
+        (let ((before (context-state wm))
+              (selection (seat-selection seat))
+              (focus (multiple-value-list (keyboard-focus seat wm))))
+          (multiple-value-bind (warnings outcome)
+              (warnings-from (lambda () (run-command wm #'send-to-pad "notes")))
+            (is (= 1 (length warnings))
+                "the send did not refuse once: ~S" warnings)
+            (is (null outcome) "a refused send answered ~S" outcome))
+          (is (equal before (context-state wm)) "the refused send changed the WM")
+          (is (eq selection (seat-selection seat))
+              "the refused send changed the seat's selection")
+          (is (equal focus (multiple-value-list (keyboard-focus seat wm)))
+              "the refused send moved the keyboard")
+          (is (null (find-context wm "notes"))
+              "a refused send made the pad"))))))
+
+(test send-to-pad-refuses-a-tile-no-box-can-be-lifted-for
+  ;; RV-164 F-4, RV-166 F-2: an output with no area gives the tile no box, so
+  ;; the lift changes nothing and the send is refused rather than going on to
+  ;; a move that would refuse a tile, or detach it.
+  (with-zero-style
+    (destructuring-bind (a b) (adopted-windows :a :b)
+      (let* ((*pads* '())
+             (wm (apply #'register-windows
+                        (make-pinned-wm :tree (list 'share-h nil a b)
+                                        :focus (list a) :pinned '()
+                                        :area '(0 0 0 0))
+                        (list a b)))
+             (tree (proxy-form wm)))
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda () (run-command wm #'send-to-pad "notes")))
+          (is (= 1 (length warnings)) "the send was not refused once: ~S" warnings)
+          (is (null outcome) "a refused send answered ~S" outcome))
+        (is (equal tree (proxy-form wm)) "the refused send changed the tree")
+        (is (not (floating-in-p (current-context wm) a))
+            "the refused send floated the tile")
+        (let ((pad (find-context wm "notes")))
+          (is (not (and pad (cell-holds-window-p (context-cell pad) a)))
+              "the refused send put the tile in the pad"))))))
+
+;;; show-pad, hide-pad and toggle-show-pad (EX-3).
+
+(test hide-pad-hides-the-shown-pad-and-keeps-it-current
+  ;; EX-3: the pad stays current, hidden, and keeps its window.
+  (destructuring-bind (a p) (adopted-windows :a :p)
+    (let ((*pads* '()))
+      (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
+        (declare (ignore seat))
+        (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
+        (multiple-value-bind (warnings outcome)
+            (warnings-from (lambda () (run-command wm #'hide-pad)))
+          (declare (ignore outcome))
+          (is (null warnings) "hide-pad warned: ~S" warnings))
+        (is (null (shown-pad wm)) "the pad is still shown")
+        (is (eq pad (wm-current-pad wm)) "the hidden pad is no longer current")
+        (is (floating-in-p pad p) "hiding the pad took its window away")))))
+
+(test hide-pad-with-no-pad-shown-does-nothing-and-says-nothing
+  ;; EX-3: nothing shown, nothing done, no word about it.
+  (let ((*pads* '()) (wm (pad-command-wm)))
+    (is (null (shown-pad wm)) "fixture: a pad is shown")
+    (multiple-value-bind (warnings outcome)
+        (warnings-from (lambda () (run-command wm #'hide-pad)))
+      (declare (ignore outcome))
+      (is (null warnings) "hide-pad warned with no pad shown: ~S" warnings))
+    (is (null (shown-pad wm)) "hide-pad showed a pad")))
+
+(test toggle-show-pad-shows-another-pad-and-hides-the-shown-one
+  ;; EX-3, DEC-289: with A shown, toggling B shows B; A is hidden, not emptied.
+  (destructuring-bind (p) (adopted-windows :p)
+    (let ((*pads* '()))
+      (multiple-value-bind (wm pad seat) (base-pad-wm nil (list p))
+        (declare (ignore seat))
+        (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
+        (run-command wm #'toggle-show-pad "other")
+        (let ((other (find-context wm "other")))
+          (is (not (null other)) "the toggle made no pad")
+          (is (eq other (shown-pad wm)) "the toggle did not show the other pad")
+          (is (not (eq pad (shown-pad wm))) "the first pad is still shown")
+          (is (floating-in-p pad p) "the hidden pad lost its window"))))))
+
+(test show-pad-of-a-defined-pad-that-is-not-empty-spawns-nothing
+  ;; EX-3: only an empty pad launches.
+  (destructuring-bind (p) (adopted-windows :p)
+    (let ((*pads* '()))
+      (multiple-value-bind (spawn launches) (recording-spawn)
+        (define-pad "pad" :app-id "pad-float" :spawn spawn)
+        (multiple-value-bind (wm pad seat) (base-pad-wm nil (list p))
+          (declare (ignore seat))
+          (setf (pad-shown-p wm) nil)
+          (is (null (shown-pad wm)) "fixture: the pad is shown")
+          (run-command wm #'show-pad "pad")
+          (is (eq pad (shown-pad wm)) "show-pad did not show the pad")
+          (is (= 0 (funcall launches))
+              "show-pad launched into a pad that is not empty")
+          (is (null (orrery.wm::wm-window-claims wm))
+              "show-pad left a claim for a pad that is not empty"))))))
+
+(test toggle-show-pad-of-a-pad-whose-spawn-signals-re-signals-and-leaves-no-claim
+  ;; EX-3, DEC-287: the spawn's error is the toggle's, and the pad is not left
+  ;; waiting for a window no launch will bring.
+  (let ((*pads* '()) (wm (pad-command-wm)))
+    (define-pad "term" :app-id "pad-term"
+                :spawn (lambda () (error "orrery test: the launch failed")))
+    (signals error (run-command wm #'toggle-show-pad "term"))
+    (let ((pad (find-context wm "term")))
+      (is (not (null pad)) "the failed launch left no pad")
+      (is-false (orrery.wm:window-claim-pending-p pad wm)
+                "a failed launch left the pad's claim pending")
+      (is (null (orrery.wm::wm-window-claims wm))
+          "a failed launch left a claim in the WM"))))
+
+;;; REQ-017 (EX-4): toggling a scratchpad spawns it when absent, hides it when
+;;; shown, and shows it wherever the user is.
+
+(test toggle-show-pad-launches-an-empty-pad-and-the-arrival-floats-focused-at-its-box
+  ;; REQ-017 (1): toggling an empty defined pad launches once, and the window
+  ;; that arrives floats at the definition's box, focused, leaving the
+  ;; workspace's tree, insertion hint and stored focus alone.
+  (with-zero-style
+    (let ((*pads* '())
+          (box '(1/8 1/8 3/4 3/4)))
+      (multiple-value-bind (spawn launches) (recording-spawn)
+        (define-pad "term" :app-id "pad-term" :box box :spawn spawn)
+        (destructuring-bind (a b) (adopted-windows :a :b)
+          (let* ((wm (pad-command-wm :windows (list a b)))
+                 (cell (presented-cell wm))
+                 (seat (wm-seat wm)))
+            (set-hint cell a :bottom)
+            (let ((tree (proxy-form wm))
+                  (hint (hint-data (cell-hint cell)))
+                  (base-focus (seat-focus-history seat cell)))
+              (run-command wm #'toggle-show-pad "term")
+              (is (= 1 (funcall launches)) "the toggle launched ~D times"
+                  (funcall launches))
+              (let ((pad (find-context wm "term")))
+                (is (not (null pad)) "the toggle made no pad")
+                (is (eq pad (shown-pad wm)) "the toggle did not show the pad")
+                (is (orrery.wm:window-claim-pending-p pad wm)
+                    "the launch left no claim pending")
+                (let ((window (arriving-window wm "pad-term")))
+                  (adopt-windows wm)
+                  (is (and pad (floating-in-p pad window))
+                      "the arrival does not float in the pad")
+                  (is (equalp box (and pad (floating-box-form pad window)))
+                      "the arrival did not take the definition's box")
+                  (multiple-value-bind (focused where) (keyboard-focus seat wm)
+                    (is (eq window focused)
+                        "the arrival is not the summoning seat's focus")
+                    (is (eq (context-cell pad) where)
+                        "the arrival's focus is not in the pad"))
+                  (is (equal tree (proxy-form wm))
+                      "the launch changed the workspace's tree")
+                  (is (equal hint (hint-data (cell-hint cell)))
+                      "the launch took the insertion hint")
+                  (is (equal base-focus (seat-focus-history seat cell))
+                      "the launch changed the base's stored focus"))))))))))
+
+(test toggle-show-pad-while-the-claim-is-pending-spawns-nothing
+  ;; REQ-017 (2), EX-4: hiding and showing again while the launch waits spawns
+  ;; nothing: one launch is outstanding.
+  (let ((*pads* '()) (wm (pad-command-wm)))
+    (multiple-value-bind (spawn launches) (recording-spawn)
+      (define-pad "term" :app-id "pad-term" :spawn spawn)
+      (run-command wm #'toggle-show-pad "term")
+      (run-command wm #'toggle-show-pad "term")
+      (is (null (shown-pad wm)) "fixture: the second toggle did not hide the pad")
+      (run-command wm #'toggle-show-pad "term")
+      (is (eq (find-context wm "term") (shown-pad wm))
+          "the third toggle did not show the pad")
+      (is (= 1 (funcall launches))
+          "the pad launched ~D times while its claim was pending"
+          (funcall launches)))))
+
+(test toggle-show-pad-after-arrival-hides-the-window-with-no-close-request
+  ;; REQ-017 (2), RV-156 F-18: hiding keeps the window, and closes nothing.
+  (let ((*pads* '()) (wm (pad-command-wm)))
+    (multiple-value-bind (spawn launches) (recording-spawn)
+      (define-pad "term" :app-id "pad-term" :spawn spawn)
+      (run-command wm #'toggle-show-pad "term")
+      (let* ((pad (find-context wm "term"))
+             (window (arriving-window wm "pad-term")))
+        (adopt-windows wm)
+        (is (and pad (floating-in-p pad window))
+            "fixture: the window is not in the pad")
+        (let ((requests (requests-sent
+                         (list (cons :close 'request-close)
+                               (cons :close 'rwm:river-window-v1-close))
+                         (lambda () (run-command wm #'toggle-show-pad "term")))))
+          (is (null (calls-named :close requests))
+              "hiding the pad sent a close request: ~S" (calls-named :close requests)))
+        (is (null (shown-pad wm)) "the second toggle did not hide the pad")
+        (is (attachable-p wm window) "hiding the pad made its window unattachable")
+        (is (and pad (floating-in-p pad window))
+            "hiding the pad took its window away")
+        (is (= 1 (funcall launches)) "the pad launched again after the arrival")))))
+
+(test toggle-show-pad-shows-the-same-window-again-without-launching-again
+  ;; REQ-017 (2): the pad was hidden, not closed, so showing it again finds the
+  ;; same window, and the spawn is still called once.
+  (let ((*pads* '()) (wm (pad-command-wm)))
+    (multiple-value-bind (spawn launches) (recording-spawn)
+      (define-pad "term" :app-id "pad-term" :spawn spawn)
+      (run-command wm #'toggle-show-pad "term")
+      (let* ((pad (find-context wm "term"))
+             (seat (wm-seat wm))
+             (window (arriving-window wm "pad-term")))
+        (adopt-windows wm)
+        (run-command wm #'toggle-show-pad "term")
+        (is (null (shown-pad wm)) "fixture: the pad is not hidden")
+        (run-command wm #'toggle-show-pad "term")
+        (is (eq pad (shown-pad wm)) "the pad is not shown again")
+        (is (and pad (floating-in-p pad window))
+            "the shown pad no longer holds the window")
+        (multiple-value-bind (focused where) (keyboard-focus seat wm)
+          (is (eq window focused) "the shown pad's window is not focused")
+          (is (and pad (eq (context-cell pad) where))
+              "the keyboard is not in the pad"))
+        (is (= 1 (funcall launches)) "the pad launched again")))))
+
+(test toggle-show-pad-draws-the-pads-window-over-whichever-context-is-current
+  ;; REQ-017 (3): the pad's window is in the pad tier, above whatever context is
+  ;; current.
+  (with-zero-style
+    (destructuring-bind (a) (adopted-windows :a)
+      (let ((*pads* '()))
+        (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                                :contexts (list (list :name "web"))
+                                :pads '() :area '(0 0 100 100))))
+          (multiple-value-bind (spawn launches) (recording-spawn)
+            (declare (ignore launches))
+            (define-pad "term" :app-id "pad-term" :spawn spawn)
+            (run-command wm #'toggle-show-pad "term")
+            (let ((pad (find-context wm "term"))
+                  (window (arriving-window wm "pad-term")))
+              (adopt-windows wm)
+              (run-command wm #'switch-context "web")
+              (is (eq (find-context wm "web") (current-context wm))
+                  "fixture: the other context is not current")
+              (is (eq pad (shown-pad wm)) "the context switch hid the pad")
+              (arranged wm)
+              (is (drawn-p (rendered wm) window)
+                  "the pad's window is not drawn over the current context"))))))))
+
+(test toggle-show-pad-of-an-empty-shown-pad-hides-it
+  ;; EX-4: shown and empty is still shown, so the toggle hides it and launches
+  ;; nothing.
+  (let ((*pads* '()) (wm (pad-command-wm)))
+    (multiple-value-bind (spawn launches) (recording-spawn)
+      (define-pad "term" :app-id "pad-term" :spawn spawn)
+      (let ((pad (ensure-pad "term" wm)))
+        (summon-pad pad (wm-seat wm) wm)
+        (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
+        (is (null (cell-windows (context-cell pad))) "fixture: the pad is not empty")
+        (run-command wm #'toggle-show-pad "term")
+        (is (null (shown-pad wm)) "the toggle did not hide the empty shown pad")
+        (is (= 0 (funcall launches)) "hiding the pad launched its application")))))
+
+;;; Launch failures (EX-5).
+
+(test toggle-show-pad-with-a-bad-box-refuses-and-spawns-nothing
+  ;; RV-156 F-5: the box comes from the config, so a bad one is refused before
+  ;; the pad is made, summoned or launched.
+  (let ((*pads* '()) (wm (pad-command-wm)))
+    (multiple-value-bind (spawn launches) (recording-spawn)
+      (define-pad "bad" :app-id "pad-bad" :box '(0 0 0 1/2) :spawn spawn)
+      (multiple-value-bind (warnings outcome)
+          (warnings-from (lambda () (run-command wm #'toggle-show-pad "bad")))
+        (declare (ignore outcome))
+        (is (= 1 (length warnings)) "the toggle was not refused once: ~S" warnings))
+      (is (= 0 (funcall launches)) "a refused toggle launched its application")
+      (is (null (find-context wm "bad")) "a refused toggle made the pad")
+      (is (null (shown-pad wm)) "a refused toggle showed a pad")
+      (is (null (orrery.wm::wm-window-claims wm)) "a refused toggle left a claim"))))
+
+(test toggle-show-pad-after-a-spawn-that-signals-launches-again
+  ;; DEC-287: the failed launch's claim is dropped, so the next showing toggle
+  ;; launches again.
+  (let ((*pads* '()))
+    (let ((calls 0))
+      (define-pad "term" :app-id "pad-term"
+                  :spawn (lambda ()
+                           (incf calls)
+                           (when (= calls 1)
+                             (error "orrery test: the launch failed"))))
+      (let ((wm (pad-command-wm)))
+        (signals error (run-command wm #'toggle-show-pad "term"))
+        (let ((pad (find-context wm "term")))
+          (is (eq pad (shown-pad wm)) "the failed launch left the pad hidden")
+          (run-command wm #'toggle-show-pad "term")
+          (is (null (shown-pad wm)) "fixture: the toggle did not hide the pad")
+          (run-command wm #'toggle-show-pad "term")
+          (is (eq pad (shown-pad wm)) "the pad is not shown again")
+          (is (= 2 calls) "the next showing toggle did not launch again (calls: ~D)"
+              calls)
+          (is (orrery.wm:window-claim-pending-p pad wm)
+              "the second launch left no claim pending"))))))
+
+(test toggle-show-pad-after-an-expired-claim-launches-again
+  ;; DEC-287, EX-5: a claim that no window matched before its deadline is dead,
+  ;; so the next showing toggle launches again.
+  (let ((*pads* '())
+        (box '(1/4 1/4 1/2 1/2)))
+    (multiple-value-bind (spawn launches) (recording-spawn)
+      (define-pad "term" :app-id "pad-term" :box box :spawn spawn)
+      (let* ((wm (pad-command-wm))
+             (pad (ensure-pad "term" wm)))
+        (run-command wm #'toggle-show-pad "term")
+        (is (= 1 (funcall launches)) "fixture: the first toggle did not launch")
+        ;; A claim expires LIFETIME seconds after it is made, so -1 is already
+        ;; past: the pad waits for a window no launch will bring.
+        (orrery.wm:add-window-claim pad (app-id-p "pad-term") pad box
+                                    :lifetime -1 :wm wm)
+        (is-false (orrery.wm:window-claim-pending-p pad wm)
+                  "fixture: the replacement claim is not expired")
+        (run-command wm #'toggle-show-pad "term")
+        (is (null (shown-pad wm)) "fixture: the toggle did not hide the pad")
+        (run-command wm #'toggle-show-pad "term")
+        (is (eq pad (shown-pad wm)) "the pad is not shown again")
+        (is (= 2 (funcall launches))
+            "an expired claim stopped the next showing toggle from launching")))))
