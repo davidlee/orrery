@@ -1,0 +1,341 @@
+id    = 167
+slug  = "sl-030-checkpoint-2-phase-0405-codex-sol-pi-threads"
+title = "SL-030 checkpoint 2 (PHASE-04/05) — Codex Sol + pi threads"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Concluded the second SL-030 checkpoint review after source replay and readback of every disposition. Examined PHASE-04 claims and pad arrival in 33c1f285, PHASE-05 pad commands, tests and REQ-017 in ca41b5e4 and 2bab16e5, prior checkpoint repair d792dfc8 as context, and the checkpoint repairs in 8f48406c and 61e6593e. Checked claim admission and cleanup, focus and departures, send refusals, test mutations and forward reuse. Quotient Pi threads used for legwork were rv167-claims (read, continuing the confinement probe), rv167-commands (judgement), and rv167-tests (judgement, test inventory and mutation reasoning). Candidate findings were independently checked against the source. Verification used source replay and the responder's reported host gates and negative controls. F-2 and F-3 are verified follow-up dispositions reserved for user decisions. F-12 and F-13 are verified tolerated tradeoffs. F-1 was withdrawn and superseded by F-2. No findings remain outstanding.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-030"
+
+[[finding]]
+id = "F-1"
+status = "withdrawn"
+severity = "major"
+title = "A configured pad matcher can abort adoption for unrelated windows"
+detail = """New reachability evidence for RV-165 F-7. Its deferral assumes the pad predicate is Orrery's app-id equality, but the shipped DEFINE-PAD accepts user :MATCH and stores it verbatim in preference to that default (src/commands/pads.lisp:28–48,54–72), then LAUNCH-INTO-PAD gives it to the claim at lines 97–106. Concrete source trace (inference): a pad sets :match to (lambda (w) (string= (window-app-id w) "pad-term")), and the next newly announced window has NIL app-id. WINDOW-APP-ID starts NIL (src/wm/window.lisp, window slots); STRING= requires a string designator and NIL is itself a symbol, so use a matcher that calls e.g. (length (the string (window-app-id w))) under checked compilation, or a matcher that explicitly errors on missing app-id. WINDOW-CLAIM-FOR calls it before binding at src/wm/claims.lisp:105–117. The error escapes ADOPT-NEW-WINDOWS before greeting or clearing NEW-P and skips tidy/bindings/arrange/focus for that entire manage pass (src/wm/wm.lisp:360–375,486–505). The session skip restart finishes the event but leaves the claim and the unadopted window in place (src/river/river.lisp:6–12,23–26; src/session/skipping.lisp:40–56); each later manage before the sweep reaches expiry tries the same failing lookup. The absent-app-id example can be tested directly with a deliberately signalling :MATCH and an unrelated window followed by a second, healthy claim. Specify what a failed matcher does, then contain and report it at the per-claim matching boundary so ordinary adoption and later claims still run. The existing guarded callback test at t/pads.lisp:1538–1590 covers the other hook."""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "withdraw"
+role = "raiser"
+note = "The illustrative STRING= call can accept NIL as a symbol designator, and the window slot reference points at the wrong file. Superseded by a trace that actually signals and cites the slot definition."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A configured pad matcher can abort adoption for unrelated windows"
+detail = '''New reachability evidence for RV-165 F-7. Its deferral relies on Orrery's default app-id equality, but the shipped DEFINE-PAD gives an explicit user :MATCH precedence (src/commands/pads.lisp:28–48,54–72), and LAUNCH-INTO-PAD passes it to ADD-WINDOW-CLAIM (97–106). Source trace (inference): a configured matcher (lambda (w) (char= (char (window-app-id w) 0) #\p)) receives the next newly announced window with NIL app-id. The slot starts NIL (src/wm/wm.lisp:6–19) and CHAR requires a string. WINDOW-CLAIM-FOR calls the matcher before binding (src/wm/claims.lisp:105–117). The error escapes ADOPT-NEW-WINDOWS before greeting or clearing NEW-P and skips the remaining manage steps including arrange and focus (src/wm/wm.lisp:360–375,486–505). The session skips the event and sends manage_finish (src/river/river.lisp:6–12,23–26; src/session/skipping.lisp:40–56), leaving the claim and unadopted window in place. Each later manage before expiry can fail on the same window and starve windows behind it. Set a policy for the failed claim, then contain and report the error at the per-claim boundary so ordinary adoption and later claims can proceed. Exercise the public :MATCH path with a signalling matcher, an unrelated window and a healthy later claim. The callback guard test at t/pads.lisp:1538–1590 covers a different hook.'''
+disposition = "follow-up"
+response = "Accepted as reachable: a user :match that signals escapes window-claim-for and aborts the whole adoption until the claim expires. Not fixed in this checkpoint: the design guards callbacks only (§ Adoption with claims), and the policy for a signalling predicate (treat as no match and report through call-guarded, or drop the claim) is a behaviour the locked design does not name — an interrupt under the run's envelope (orchestration.md). Escalated to the user with a recommendation: contain each predicate call with call-guarded, treating a signal as no match (the claim then expires normally). RV-165 F-7's audit deferral is superseded by this escalation."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Accepted as reachable: a user :match that signals escapes window-claim-for and aborts the whole adoption until the claim expires. Not fixed in this checkpoint: the design guards callbacks only (§ Adoption with claims), and the policy for a signalling predicate (treat as no match and report through call-guarded, or drop the claim) is a behaviour the locked design does not name — an interrupt under the run's envelope (orchestration.md). Escalated to the user with a recommendation: contain each predicate call with call-guarded, treating a signal as no match (the claim then expires normally). RV-165 F-7's audit deferral is superseded by this escalation."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up disposition only. The guarded-callback rule in design.md:606–610 does not specify what to do when a user matcher signals at claims.lisp:113. The response acknowledges the live adoption failure, supersedes RV-165 F-7's deferral and puts an explicit matcher policy with the user. No containment fix is credited."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The retry promise says the next toggle, but the command needs two presses"
+detail = "The retry table and Commands section promise the next toggle after a synchronous spawn failure or timeout (.doctrine/slice/030/design.md:663–670,863–869,1083–1085; plan.toml:177). The same locked design requires a summon before launch, and a toggle of any already-shown pad is hide (.doctrine/slice/030/design.md:854–888; plan.toml:175–176). Source trace: SHOW-PAD summons first (src/commands/pads.lisp:174–179), spawn error removes only the claim (103–106), and expiry only affects claims (src/wm/claims.lisp:49–62,71–101). The failed or expired empty pad is still shown, so the next same-name toggle hides it (src/commands/pads.lisp:188–196), and the following toggle launches. t/pads.lisp:2329–2374 explicitly tests the two-press result and notes.md:452–460 records it. REQ-017's absent-window criterion taken literally also reads as one press. Reconcile the promise across DEC-287, REQ-017 and EX-5 with an owner ruling: either say next showing toggle explicitly or authorize different state/command behavior. The implemented two-press path follows the explicit show/hide dispatch rule."
+disposition = "follow-up"
+response = "Accepted as a design contradiction, not a code defect: the retry table and § The four commands promise 'the next toggle launches again', while the toggle's dispatch rule (NAME shown → hide) makes the retry two presses after a failed or expired launch. The code follows the explicit dispatch rule. Making retry one press changes design-stated behaviour; escalated to the user to rule: (a) amend DEC-287/REQ-017/EX-5 wording to 'the next showing toggle', or (b) authorise toggle to relaunch when NAME is shown, empty, defined and has no pending claim."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Accepted as a design contradiction, not a code defect: the retry table and § The four commands promise 'the next toggle launches again', while the toggle's dispatch rule (NAME shown → hide) makes the retry two presses after a failed or expired launch. The code follows the explicit dispatch rule. Making retry one press changes design-stated behaviour; escalated to the user to rule: (a) amend DEC-287/REQ-017/EX-5 wording to 'the next showing toggle', or (b) authorise toggle to relaunch when NAME is shown, empty, defined and has no pending claim."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the follow-up disposition only. In design.md:663–670,854–888 and plan.toml:175–177, the retry wording and the shown-to-hide rule conflict. The response correctly identifies a choice between changing the wording and changing the command. 8f48406c still leaves a failed or expired pad shown until the first retry press hides it."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Late-arrival tests never isolate a move of the keyboard to another cell"
+detail = "PHASE-04/EX-7 and locked design.md:672–681 require matching both the saved keyboard window and its cell. PAD-ARRIVAL does both (src/wm/context.lisp:450–462), but removing only (eq summoned-cell where) would survive the cases at t/pads.lisp:1701–1879. The moved-focus case at 1730–1754 changes the window within the same base cell, and the positive and other negative cases do not create a same-window/different-cell mismatch. Reachable control (source inference): put W in two sequence contexts and record it as this seat's focus in both. In the first context show the empty defined pad, then switch to the second context while the claim is pending. ENTER-CONTEXT restores that context's focus and preserves the shown pad (src/wm/context.lisp:535–558); KEYBOARD-FOCUS now returns W with the new presented cell (src/wm/seat.lisp:155–180). Adopt the matching arrival. Assert the original saved pair, the new keyboard pair before adoption, the new window's pad membership, and no focus request on arrival. With the cell comparison deleted, the arrival instead takes that seat's keyboard."
+disposition = "fix-now"
+response = "Accepted: coverage repair. Add the same-window, different-cell case: W in two sequence contexts, seat focus recorded in both, show the empty defined pad in the first, switch to the second while the claim is pending, adopt; assert the saved pair, the new keyboard pair, pad membership and no focus request. Red-checked by deleting the cell comparison in pad-arrival."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: coverage repair. Add the same-window, different-cell case: W in two sequence contexts, seat focus recorded in both, show the empty defined pad in the first, switch to the second while the claim is pending, adopt; assert the saved pair, the new keyboard pair, pad membership and no focus request. Red-checked by deleting the cell comparison in pad-arrival."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in 8f48406c by source replay. t/pads.lisp:1881–1916 uses one window focused in both sequence contexts and checks the original saved window/cell and the current pair after switching. It adopts into the pad, asserts no protocol focus and retains both current focus values. Removing only the cell comparison makes the arrival take focus. This agrees with the reported worker control."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The launch tests miss a closed pad window still in its cell during the command"
+detail = "The runtime path is correct but uncovered. River sets WINDOW-CLOSED-P immediately (src/river/river.lisp:57–58), and MANAGE drains commands before reaping (src/wm/wm.lisp:343–362). For a hidden pad whose sole float has just closed, SHOW-PAD must launch on that press. PAD-EMPTY-P correctly tests ATTACHABLE-P rather than raw cell membership (src/commands/pads.lisp:85–89,174–179; src/wm/context.lisp:150–157). Replacing the body with (null (cell-windows (context-cell pad))) would still satisfy the empty/live command fixtures in t/pads.lisp:2135–2150,2169–2226,2329–2374. The early-close fixture at 1468–1490 calls the claim query and sweep directly, and 627–679 covers summon focus, not command launch. Add a command case that hides a pad with one live float, marks that float closed without reaping or removing its occurrence, then toggles to show and asserts exactly one launch and a pending replacement claim. The mutation makes the first show silently leave the pad empty after the reap."
+disposition = "fix-now"
+response = "Accepted: coverage repair. Add a command case: hide a pad with one live float, mark it closed without reaping, show; assert exactly one launch and a pending claim. Control: pad-empty-p reduced to raw cell membership must fail it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: coverage repair. Add a command case: hide a pad with one live float, mark it closed without reaping, show; assert exactly one launch and a pending claim. Control: pad-empty-p reduced to raw cell membership must fail it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in 8f48406c by source replay. t/pads.lisp:2216–2237 hides a one-float pad, marks the float closed and checks its occurrence remains before running the actual toggle. Raw membership would skip the launch and fail both the launch count and pending-claim assertions. This agrees with the reported worker control."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The pending query and adoption sweep each encode claim abandonment"
+detail = "Structural. WINDOW-CLAIM-PENDING-P independently checks context membership, the bound window's closed/new marks and the deadline (src/wm/claims.lisp:49–62). EXPIRED-CLAIMS and STALE-CLAIM-P recompute those same lifecycle facts for the sweep (71–101). The current readers agree on abandoned claims; a bound adopted claim is separately ready for callback settlement (129–152). The duplicated conditions matter because SHOW-PAD consults the query before the manage sequence can sweep (src/commands/pads.lisp:91–106; src/wm/wm.lisp:343–362). A cutoff change in only one reader could make the same claim expire for launch without expiring for adoption, or conversely. Have the query and sweep share the abandonment predicates and take an explicit NOW at that internal boundary. Keep the pure EXPIRED-CLAIMS reader from PHASE-04/EX-1 and test the ready-to-settle case independently from abandoned claims, so an already adopted window still gets its callback."
+disposition = "fix-now"
+response = "Accepted: in-slice refactor keeping design-named symbols. One shared abandonment predicate (expiry + stale-claim-p) read by window-claim-pending-p and sweep-window-claims, with an explicit NOW at the internal boundary; expired-claims stays the pure reader of EX-1. Existing claim tests must stay green unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: in-slice refactor keeping design-named symbols. One shared abandonment predicate (expiry + stale-claim-p) read by window-claim-pending-p and sweep-window-claims, with an explicit NOW at the internal boundary; expired-claims stays the pure reader of EX-1. Existing claim tests must stay green unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in 8f48406c by source replay. claims.lisp:56–101 routes both sweep and pending through CLAIM-ABANDONED-P, shares the strict deadline boundary with pure EXPIRED-CLAIMS, preserves live bound NEW windows after expiry and retains adopted claims for settlement while the pending query reports NIL. Stale context and closed-before-adoption still abandon."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The real-terminal test can pass while river never receives a show request"
+detail = "PHASE-05/EX-7 asks for REQ-017 through the commands with real foot. The test verifies adoption and logical focus, then uses PAD-DRAWN-P after re-show (t/pads-headless.lisp:26–33,55–86). That predicate computes FRESH-PLAN on the named pad's cell, which evaluates it independently of the compositor draw path (src/wm/wm.lisp:605–610). A render-only mutation that omits pad tiers from DISPLAY-RENDER-OPERATIONS at src/wm/wm.lisp:749–754 would hide the terminal on every frame without changing its membership, keyboard query or fresh placement. The headless acceptance test would still pass by source reasoning. The unit render assertion at t/pads.lisp:2294–2296 is useful complementary coverage. In the foot test, reuse the integration request observer (t/context-headless.lisp:332–355 and t/headless.lisp:668–709) to check show, hide, and show again for the same proxy in completed render brackets after each toggle, and retain the existing liveness and identity checks."
+disposition = "fix-now"
+response = "Accepted: coverage repair in t/pads-headless.lisp. Reuse the integration request observer to check a show, a hide and a show again for the foot window's proxy after each toggle; keep the liveness and identity checks."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: coverage repair in t/pads-headless.lisp. Reuse the integration request observer to check a show, a hide and a show again for the foot window's proxy after each toggle; keep the liveness and identity checks."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in 8f48406c by source replay. t/pads-headless.lisp:40–45,64–111 requires completed render brackets after the respective toggles with SHOW/HIDE/SHOW for the same proxy, retaining identity and liveness checks. Dropping the pad tier prevents the two SHOW assertions independently of PAD-DRAWN-P, consistent with the reported host control."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "A spawn that unwinds with a deadline timeout leaves its claim pending"
+detail = "The launch contract says a signalling spawn removes its claim and propagates the failure (.doctrine/slice/030/design.md:863–869; plan.toml:175). LAUNCH-INTO-PAD registers first and cleans up only in an ERROR handler (src/commands/pads.lisp:97–106). SBCL's TIMEOUT and DEADLINE-TIMEOUT are SERIOUS-CONDITION subclasses outside ERROR (confirmed with SUBTYPEP on the project SBCL). A user :SPAWN can use a deadline around a helper and unwind before starting the process. For a REPL command via CALL-IN-WM, the caller receives the failure because the mailbox bridge catches SERIOUS-CONDITION (src/session/session.lisp:231–256), but the claim remains live until expiry and suppresses a retry on the next show. This is a source trace; t/pads.lisp:2152–2164 and 2329–2350 only signal an ERROR. Scope cleanup to an abnormal exit from spawning and to the claim registered by this launch, preserving the original failure. Add a case with a serious condition outside ERROR."
+disposition = "fix-now"
+response = "Accepted. launch-into-pad cleans up on any non-local exit from the spawn (unwind-protect with a completion flag), removing only the claim this launch registered, and the original condition propagates. Red test: a spawn signalling a serious-condition outside ERROR leaves no pending claim."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. launch-into-pad cleans up on any non-local exit from the spawn (unwind-protect with a completion flag), removing only the claim this launch registered, and the original condition propagates. Red test: a spawn signalling a serious-condition outside ERROR leaves no pending claim."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified in 8f48406c by source replay. pads.lisp:97–111 registers before spawning, marks completion only after normal return and cleans up on unwind without intercepting the original exit. EQ checks the installed claim before removing by key, so a replacement installed reentrantly under the same pad key survives. t/pads.lisp:2251–2281 signals a SERIOUS-CONDITION outside ERROR, checks the ledger is empty and proves the next showing toggle retries. Consistent with the reported red-then-green case."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "A refused send can publish a newly created pad"
+detail = "New evidence for RV-166 F-3. The author contract for the declared DEFCOMMAND requires refusal before its first state change (src/session/command-table.lisp:200–211; the locked Commands section at design.md:807–813 selects that entry point). With a valid unused name and a focused tile whose plan cannot yield a box, SEND-TO-PAD calls ENSURE-PAD first, adding and naming a WM overlay (src/commands/pads.lisp:143–158; src/wm/context.lisp:286–302); only then does SEND-WINDOW-TO-PAD call REFUSE (pads.lisp:121–128). This is observable beyond the move: the name now resolves through FIND-CONTEXT (context.lisp:112–122) and STATE-SNAPSHOT serializes all named pad contexts through its ALL-CONTEXTS iteration (src/wm/restore.lisp:300–322); the manage cleanup publishes the changed snapshot (src/wm/wm.lisp:343–377). Source inference. The no-box test allows exactly this residue (t/pads.lisp:2070–2092). Preserve the collision check before any lift, as RV-164 F-4 requires. Prepare the tile's lift box without writing, then create a missing pad and apply the lift and MOVE-TO-CONTEXT only once both preflights pass. Assert a missing name still resolves to NIL on refusal. The no-change sentence at design.md:893–898 describes the MOVE-TO-CONTEXT settlement path, so the command contract supplies the separate no-residue requirement."
+disposition = "fix-now"
+response = "Accepted on the defcommand refusal contract (command-table.lisp: refuse before the first state change). send-to-pad preflights the lift box without writing (a shared reader extracted from toggle-floating-in-context) before ensure-pad; the lift and move follow only when both preflights pass. The no-box test asserts the missing name still resolves to NIL. RV-164 F-4's ordering is kept: nothing is lifted before the pad name is known good."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted on the defcommand refusal contract (command-table.lisp: refuse before the first state change). send-to-pad preflights the lift box without writing (a shared reader extracted from toggle-floating-in-context) before ensure-pad; the lift and move follow only when both preflights pass. The no-box test asserts the missing name still resolves to NIL. RV-164 F-4's ordering is kept: nothing is lifted before the pad name is known good."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the original no-residue case in 8f48406c. A shown source holds the window, so if it has no float occurrence the singleton lift reader returns one entry, (NIL) for the unliftable case, and SEND-TO-PAD refuses before ENSURE-PAD (pads.lisp:155–171; context.lisp:653–672). The test at t/pads.lisp:2107–2134 asserts the tree, lack of float, absence of the destination name and unchanged overlays. For a valid move the lift still occurs only after ENSURE-PAD and the move owns settlement. The invalid-destination diagnostic regression is raised separately as F-11."
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "Command hide tests allow bypassing focus and summoner settlement"
+detail = "DEC-284 counts hide as a departure (.doctrine/slice/030/design.md:385–407), and the hide event clears WM-PAD-SUMMONER (683–692). HIDE-PAD correctly uses the setter (src/commands/pads.lisp:181–196; src/wm/context.lisp:426–436). Replacing that setter call in HIDE-PAD alone with a write of NIL to the underlying WM-PAD-SHOWN-P slot would pass the command oracles: t/pads.lisp:2096–2109 and 2228–2249 assert visibility, retention and no close, and the headless re-show uses a fresh summon (t/pads-headless.lisp:66–85). The pointer/preview/summoner tests at t/pads.lisp:202–226,251–269,812–826 call the setter directly. Source inference: a seat can keep a stored pad pointer or pad preview, and a later focus-free show can revive that pointer or the stale summoner. Drive one existing departure fixture through HIDE-PAD or TOGGLE-SHOW-PAD, then check the relevant stored pointer, preview and summoner immediately after hide. Keep a setter case for the public direct entry point."
+disposition = "fix-now"
+response = "Contest accepted. 61e6593e adds hide-pad-command-discards-a-seats-pad-preview: a seat holds a live preview of a window in the shown pad, hide-pad runs, the switch is discarded. Control: hide-pad writing wm-pad-shown-p directly while clearing the pointer and summoner by hand fails only the preview assertion; restored byte-identical."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted: coverage repair. Drive one existing departure fixture through hide-pad (and so toggle-show-pad) and assert the seat's stored pad pointer, preview and wm-pad-summoner right after the hide; keep the setter case."
+
+[[finding.turn]]
+act = "contest"
+role = "raiser"
+note = "Partial repair. t/pads.lisp:2153–2173 drives HIDE-PAD and checks the stored pointer and WM-PAD-SUMMONER. That catches the reported raw-slot bypass, but the response also commits to checking the pending preview immediately after the command. The new fixture starts no switch and asserts none of its state. The preview test at 251–269 still calls the setter directly. A command mutation that drops the pointer and summoner but leaves the preview pending would pass the new test. Drive a live preview of the pad through the command and assert the switch ends, or explicitly amend the coverage commitment."
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Contest accepted. 61e6593e adds hide-pad-command-discards-a-seats-pad-preview: a seat holds a live preview of a window in the shown pad, hide-pad runs, the switch is discarded. Control: hide-pad writing wm-pad-shown-p directly while clearing the pointer and summoner by hand fails only the preview assertion; restored byte-identical."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by source replay of 61e6593e. t/pads.lisp:2213–2233 shows a pad with two floats, starts a real switch, asserts its pad candidate and pending switch, then drives HIDE-PAD and checks SEAT-SWITCH itself becomes NIL. A raw visibility write plus manual pointer and summoner cleanup leaves that switch slot populated, which agrees with the reported control. The separate command assertions for pointer and summoner and the direct setter cases remain."
+
+[[finding]]
+id = "F-11"
+status = "verified"
+severity = "minor"
+title = "Send can report a lift failure for a name already held by a workspace"
+detail = "Regression introduced by 8f48406c. SEND-TO-PAD maps an existing non-pad context to NIL, giving it the same preflight path as an unused name (src/commands/pads.lisp:161–171). For the focused tile with no saved box in the zero-area fixture at t/pads.lisp:2107–2134, give the workspace the requested destination name, then send to it. By source replay, LIFT-BOXES returns (NIL) and the command warns that the window could not be floated before reaching ENSURE-PAD. Previously ENSURE-PAD ran before lift planning and identified the non-pad name collision (src/wm/context.lisp:286–302). An empty string takes the same wrong diagnostic path. No mutation occurs, but correcting the layout still cannot make this send succeed. Share ENSURE-PAD's name/role validation with the preflight, preserving the distinction between invalid and unused names before computing geometry. Assert the destination refusal and unchanged source in a collision case where a lift cannot produce a box."
+disposition = "fix-now"
+response = "Accepted. 61e6593e extracts check-pad-name (ensure-pad's two refusals, no writes); ensure-pad and send-to-pad both call it, send-to-pad before the lift preflight. Test send-to-pad-refuses-a-workspaces-name-as-a-pad-name: zero-area no-box fixture with a workspace named 'notes'; the refusal is the name refusal, source unchanged, no context added. Red before green. Gate 15423/15423 lint 0, integration 1129/1129, perturb pass."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Accepted. 61e6593e extracts check-pad-name (ensure-pad's two refusals, no writes); ensure-pad and send-to-pad both call it, send-to-pad before the lift preflight. Test send-to-pad-refuses-a-workspaces-name-as-a-pad-name: zero-area no-box fixture with a workspace named 'notes'; the refusal is the name refusal, source unchanged, no context added. Red before green. Gate 15423/15423 lint 0, integration 1129/1129, perturb pass."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified by source replay of 61e6593e. CHECK-PAD-NAME rejects an empty name and an existing non-pad in src/wm/context.lisp:286–307, and SEND-TO-PAD calls it before LIFT-BOXES at src/commands/pads.lisp:155–170. The zero-area workspace-collision test at t/pads.lisp:2144–2172 requires the name-specific diagnostic, NIL outcome, the original tile, and unchanged context and overlay lists. The 8f48406c ordering would report the lift failure and fail the diagnostic assertion."
+
+[[finding]]
+id = "F-12"
+status = "verified"
+severity = "minor"
+title = "Sending a tile evaluates its lift plan twice"
+detail = "Regression introduced by 8f48406c. When a shown tile has no saved floating box and needs to enter a different pad, the preflight calls LIFT-BOXES and uses only whether any result is NIL (src/commands/pads.lisp:161–169). SEND-WINDOW-TO-PAD then invokes TOGGLE-FLOATING-IN-CONTEXT, which calls LIFT-BOXES again before writing (pads.lisp:126–133; src/wm/context.lisp:657–700). Each successful call on this path evaluates FRESH-PLAN for the source cell's tree and floating list (src/wm/wm.lisp:605–610). This is two full layout evaluations on the WM thread for the first send of an ordinary tile, versus one before the repair. The stored-box path does not incur either evaluation. Keep the box produced during validation and consume it in the same lift operation after the destination has passed validation, preserving marks, hint clearing and selection clearing. The helper's current return shape is valid for its callers: a corresponding box or NIL per tiled input in order. It is the recomputation of a validated result that should go."
+disposition = "tolerated"
+response = "Tolerated. The second fresh-plan runs only on a user-issued send of a tile with no saved box: one extra layout evaluation of one cell per command, not per frame. Carrying the validated box into toggle-floating-in-context would add a parameter to a shared helper (or a second lift path) to save it; the check-then-change shape is what the defcommand refusal contract needs. Revisit at audit if a profile shows it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Tolerated. The second fresh-plan runs only on a user-issued send of a tile with no saved box: one extra layout evaluation of one cell per command, not per frame. Carrying the validated box into toggle-floating-in-context would add a parameter to a shared helper (or a second lift path) to save it; the check-then-change shape is what the defcommand refusal contract needs. Revisit at audit if a profile shows it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the tolerated disposition, not a performance repair. Source replay confirms the extra FRESH-PLAN is limited to a send that actually needs a lift and has no saved box (src/commands/pads.lisp:128–133,161–170; src/wm/context.lisp:662–698). Rendering and ordinary manage paths do not run this preflight. Accept the explicit tradeoff of one extra layout evaluation per such command to retain the shared lift path and check-before-write ordering, with profiling at audit if warranted. No latency measurement was made."
+
+[[finding]]
+id = "F-13"
+status = "verified"
+severity = "minor"
+title = "Pad-name validation discards the destination it already resolved"
+detail = "Structural regression in 61e6593e. CHECK-PAD-NAME calls FIND-CONTEXT but returns only validity (src/wm/context.lisp:286–296). SEND-TO-PAD immediately does the same lookup and later invokes ENSURE-PAD, which repeats the check and lookup (src/commands/pads.lisp:161–170; src/wm/context.lisp:298–307). For a valid existing pad that is four destination lookups where 8f48406c made two. SHOW-PAD now also incurs a redundant lookup inside ENSURE-PAD. Each string lookup walks ALL-CONTEXTS, which first copies the workspace list spine (context.lisp:58–60,112–122). Return the resolved holder alongside validity, distinguishing a valid unused name from a refusal. Both callers can consume that result, and ENSURE-PAD may still validate afresh after preflight if desired. Keep the name refusal before lift planning. This repeats context resolution independently of the lift-plan tradeoff accepted on F-12."
+disposition = "tolerated"
+response = "Tolerated. find-context walks a handful of contexts by name; four lookups per user-issued send is not measurable. Returning the holder from check-pad-name would give it a mixed return (T / pad / NIL) for a check whose callers want a boolean; the clearer shape is kept."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Tolerated. find-context walks a handful of contexts by name; four lookups per user-issued send is not measurable. Returning the holder from check-pad-name would give it a mixed return (T / pad / NIL) for a check whose callers want a boolean; the clearer shape is kept."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Verified the tolerated disposition by source replay. The extra destination lookups remain (src/commands/pads.lisp:161–170; src/wm/context.lisp:286–307), on user-issued commands. Returning the holder as a second value could preserve a boolean primary result. Retaining the simpler single-result validation contract is nevertheless a reasonable tradeoff for the bounded work per command. No performance measurement is claimed."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

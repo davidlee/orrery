@@ -462,6 +462,36 @@ Read these before phase-planning PHASE-04 and PHASE-05.
   F-6, tolerated); a bad box refuses every show of that pad, not only
   launches (F-5).
 
+### Checkpoint 2 forward notes (RV-167, Codex Sol, 2026-12-14)
+
+Read these before phase-planning PHASE-06, PHASE-07 and PHASE-08.
+
+- **Repairs landed** (`8f48406c`, `61e6593e`): claim abandonment is one
+  predicate (`claim-expired-p`, `claim-abandoned-p`) read by
+  `window-claim-pending-p` and `sweep-window-claims`; `launch-into-pad` drops
+  its own claim on any abnormal exit from the spawn (`unwind-protect`), not
+  only an `error`; `send-to-pad` runs `check-pad-name` (ensure-pad's refusals,
+  writeless) then a lift preflight (`lift-boxes`, extracted from
+  `toggle-floating-in-context`) before `ensure-pad`, so a refused send makes no
+  pad (supersedes the PHASE-05 autonomy line on RV-166 F-3).
+- **PHASE-06 (dim)**: derive the dim from the composed, drawn tier and the
+  visible placement (`wm-tiers`, what `render` sends), not a fresh plan of the
+  pad's cell: `pad-drawn-p`-style fresh plans miss render-only regressions
+  (F-7). The real-foot test now checks show/hide requests in render brackets
+  (`rendered-request-p` in `t/pads-headless.lisp`): reuse it for the dim's
+  requests.
+- **PHASE-07 (single-pixel buffer)**: reuse the chrome buffer replacement and
+  retirement path; one capability check for both buffer and viewport choice.
+- **PHASE-08 (restore)**: claims are transient: clear them through
+  `claims.lisp` (its only writer), never by touching `wm-window-claims`; check
+  that the first summon after a restore uses the restored focus history.
+  `pad-context-p` needs an installed WM overlay: do not reuse it to partition
+  a restore snapshot.
+- **Open for the user**: RV-167 F-2 (a signalling user `:match` aborts
+  adoption until the claim expires; supersedes RV-165 F-7's audit deferral)
+  and F-3 (retry takes two presses against the design's "next toggle"). Both
+  escalated; no code changed.
+
 ## Autonomy log
 
 One line per envelope decision: phase · what · why · tier (decided / deferred / escalated).
@@ -493,3 +523,7 @@ One line per envelope decision: phase · what · why · tier (decided / deferred
 - PHASE-05 · `send-to-pad` refuses a tile no box can be lifted for, after `ensure-pad` (a named empty pad may remain) · lifting before `ensure-pad` would leave a lift behind when the name is a workspace's (RV-164 F-4); RV-166 F-2/F-3 · decided
 - PHASE-05 · `send-to-pad` warns on `:moved` as well as `:detached` · EX-2 "as `unpin` does"; the user's `unpin` warns on both · decided
 - PHASE-05 · `detach-window` untouched (RV-164 F-5 still open for the user) · escalated at checkpoint 1 · unchanged
+- checkpoint 2 · RV-167 F-4..F-11 fixed (`8f48406c`, `61e6593e`): coverage (F-4/F-5/F-7/F-10), claim abandonment shared (F-6), spawn cleanup on any non-local exit (F-8), refused send makes no pad and names the collision first (F-9/F-11) · correctness and in-slice refactor; no design-named symbol renamed; `check-pad-name`, `lift-boxes`, `claim-abandoned-p` new · decided
+- checkpoint 2 · RV-167 F-12/F-13 tolerated (a second lift plan and repeat name lookups per user send) · per-command cost, shape kept simple · decided
+- checkpoint 2 · RV-167 F-2 (a signalling user `:match` aborts adoption until expiry) not fixed · predicate containment policy is a behaviour the design does not name · escalated
+- checkpoint 2 · RV-167 F-3 (retry needs two presses; design says "the next toggle") not fixed · one-press retry changes design-stated toggle dispatch · escalated
