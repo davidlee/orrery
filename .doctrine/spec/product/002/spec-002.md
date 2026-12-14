@@ -128,7 +128,7 @@ They follow that design and are reconciled when SL-005 closes.
 | cell | One context on one output (ADR-005). It holds one layout tree, the floating windows, view state and the latest plan. |
 | membership | A window's place in one cell. A window can be in many cells, at most once in each. |
 | pinned context | A context stored outside the sequence whose floats are drawn above the current context's, in every context (DEC-252). A window in it is **pinned**. |
-| tier | A cell and one of its plan layers, tiled or floating (DEC-270). The display is the tiers, bottom to top: the current context's tiles, its floats, then the pinned context's floats. Not the source *layer* (QUE-015). |
+| tier | A cell and one of its plan layers, tiled or floating (DEC-270). The display is the tiers, bottom to top: the current context's tiles, its floats, then the pinned context's floats, then the shown pad's floats. Not the source *layer* (QUE-015). |
 | active cell | The shown cell a seat's keyboard is in: where its focus and selection are (DEC-270). |
 
 **Seats and focus**

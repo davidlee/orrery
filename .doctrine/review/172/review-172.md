@@ -113,3 +113,44 @@ reasons on their ledgers).
 - F-4 — REQ-038 / PRD-001: check their wording against "one entry per
   occurrence holds for the cell plan" (design l. 316). Write a REV only if the
   wording contradicts it.
+
+## Reconciliation Outcome
+
+### Direct edits applied (user agreed 2026-12-15)
+
+- `design.md` (F-1): § Every pad operation is a departure (detach is not a pad
+  operation); § Adoption with claims step 1 (a predicate that signals is no
+  match); § Command helpers row and paragraph (the keyboard follows into the
+  base); § The four commands row, paragraph and flowchart (one-press relaunch).
+- `design.md` (F-3): § The claim names `src/wm/claims.lisp` as the only writer.
+- `design.md` (F-6 mirror): § Code impact gains a test-support row.
+- `slice-030.md` (F-1, F-4): objective 2 (commands in `src`, DEC-289; toggle
+  relaunch) and objective 4 (focus follows into the base). Objective 3 already
+  had C-100's wording.
+- `commitment-ledger.toml` (F-2): intent variances on C-81, C-142, C-152, C-219,
+  C-222; successor or new rows C-359..C-364; realisation variances closing the
+  deferred C-100, C-317..C-320, C-358. The design run stays locked at rev 82, so
+  the `[[extracted]]` fingerprints are unchanged.
+- Selector registry (F-6): removed `config/commands.lisp`; added 15
+  design-target paths. `slice conformance 30` now shows 37 conformant, 0
+  undeclared, 0 undelivered.
+
+### REVs completed
+
+- REV-035 (`reconcile-sl-030`): done. SPEC-001 and the PRD-002 tier entry
+  name the pad tier (F-4, C-319). Narrative in `revision-035.md`.
+
+### Landed outside a REV (the REV kind refuses these targets)
+
+- RFC-003 §2.2, §2.5, §6, §7 (F-4; C-100, C-317, C-318). REQ-038 and PRD-001
+  were checked against design l. 316; both hold as written, so no REV.
+- DEC-263: amendment note for the 2026-12-15 unpin-keyboard ruling and detach
+  (C-320 confirmed). This gap was found at reconcile, beyond the brief: DEC-263
+  said the ordinary fallback runs on a detach-only unpin. The user agreed the
+  wording before it landed.
+
+### Fixed in audit / follow-up
+
+- F-5: fixed in `3a08e5ba`. F-7: the user's VHs passed. F-8: IMP-155.
+
+Reconcile complete; hand off to /close.

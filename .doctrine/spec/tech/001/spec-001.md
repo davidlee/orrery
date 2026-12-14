@@ -122,12 +122,15 @@ one-cell-per-context-and-output model (IMP-003, IMP-004).
 More than one cell can be on display. The pinned context is stored outside
 the context sequence (DEC-252) and can never become current (DEC-265).
 `shown-cells` answers the cells on display, bottom to top: the current
-context's, then the pinned context's. Each shown cell is replanned every
+context's, then the pinned context's, then the shown pad's. A pad is a
+context outside the sequence too (`:pad` role, SL-030); a hidden pad is not
+shown (DEC-281). Each shown cell is replanned every
 pass, an empty one too.
 
 The display is a list of **tiers**, bottom to top. A tier is a cell and one of
 its plan layers, its tiles or its floats (DEC-270): the current context's
-tiles, its floats, then the pinned context's floats. A tier's plan is its
+tiles, its floats, then the pinned context's floats, then the shown pad's
+floats. A tier's plan is its
 cell's plan restricted to its layer. The topmost tier that holds a window owns
 it, and lower tiers' plans omit it (DEC-267). A maximised window hides only its
 own tier; fullscreen covers every tier (DEC-271). Composition, chrome, the

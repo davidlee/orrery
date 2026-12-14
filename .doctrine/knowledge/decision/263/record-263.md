@@ -13,3 +13,4 @@ Amended 2026-12-12 (SL-029 design review, RV-122 F-1; the user agreed). The rule
 
 
 Extended 2026-12-14 (SL-030 design, user agreed): a pad that is hidden or replaced while it holds a seat's focus is a departure under this rule, resolved by its second half. DEC-284 records the mechanism.
+Amended 2026-12-15 (SL-030 reconcile, user ruling): unpinning a window the base already holds is still detach-only, but the keyboard follows the window into the base when the base presents it (`with-overlay-focus`); it never follows into another overlay. Detaching a window from a pad is not a pad operation and runs no departures.

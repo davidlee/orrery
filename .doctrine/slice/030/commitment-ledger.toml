@@ -5737,3 +5737,57 @@ basis = "user rulings 2026-12-15 (notes.md § User rulings); RV-172 reconcile ed
 phase = "reconcile"
 retires = true
 successor = "C-362"
+
+[[variance]]
+commitment = "C-100"
+class = "realisation"
+change = "satisfied at reconcile: slice-030.md objective 3 already carried the wording; RFC-003 §6 reworded at reconcile"
+basis = "RV-172 Reconciliation Brief; user agreement 2026-12-15; REV-035"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-317"
+class = "realisation"
+change = "satisfied at reconcile: slice-030.md objective 3 (unchanged, already worded so); RFC-003 §6 reworded at reconcile"
+basis = "RV-172 Reconciliation Brief; user agreement 2026-12-15; REV-035"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-318"
+class = "realisation"
+change = "satisfied at reconcile: RFC-003 §2.2 (DEC-282), §2.5 (DEC-283), §7 (DEC-278) rewritten at reconcile"
+basis = "RV-172 Reconciliation Brief; user agreement 2026-12-15; REV-035"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-319"
+class = "realisation"
+change = "satisfied at reconcile: SPEC-001 § Shown cells and the PRD-002 tier entry name the pad tier (REV-035, done)"
+basis = "RV-172 Reconciliation Brief; user agreement 2026-12-15; REV-035"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-320"
+class = "realisation"
+change = "satisfied at reconcile: DEC-263 carried the pad-departure note from design; confirmed at reconcile and amended for the unpin-keyboard ruling"
+basis = "RV-172 Reconciliation Brief; user agreement 2026-12-15; REV-035"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-358"
+class = "realisation"
+change = "satisfied at reconcile: slice-030.md objective 2 rewritten at reconcile (DEC-289)"
+basis = "RV-172 Reconciliation Brief; user agreement 2026-12-15; REV-035"
+phase = "reconcile"
+retires = false
+successor = ""
