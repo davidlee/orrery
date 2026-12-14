@@ -173,6 +173,19 @@ outside it: the shared precondition of every operation taking a context."
   (unless (member context (all-contexts wm) :test #'eq)
     (error "orrery: ~A names no context of this WM." context)))
 
+(defun pad-context-p (wm context)
+  "True when CONTEXT is one of WM's overlays and of role :PAD: the kind of
+context WM-CURRENT-PAD holds (design § The shown pad)."
+  (and (member context (wm-overlays wm) :test #'eq)
+       (eq :pad (context-role context))))
+
+(defun check-pad-context (wm context)
+  "Signal an error unless CONTEXT is one of WM's overlays of role :PAD: the
+shared precondition of every operation that shows or hides a pad. NIL, a
+workspace and another WM's pad name no pad of WM."
+  (unless (pad-context-p wm context)
+    (error "orrery: ~A is not a pad of this WM." context)))
+
 (defun sequence-context-p (wm context)
   "True when CONTEXT is one of WM's sequence, the list the user steps along:
 false for an overlay, which no sequence operation takes."
@@ -239,7 +252,7 @@ does not own."
   (let* ((shown (shown-cells wm))
          (context (cell-context wm cell))
          (cells (cond ((member cell shown :test #'eq) shown)
-                      ((and context (eq :pad (context-role context)))
+                      ((pad-context-p wm context)
                        (display-cells wm :pad context))
                       (t (display-cells wm :presented cell))))
          (tiers (display-tiers wm cells nil)))
@@ -283,7 +296,7 @@ pad behind."
                (let ((pad (add-overlay wm :pad)))
                  (name-context wm pad name)
                  pad))
-              ((eq :pad (context-role holder)) holder)
+              ((pad-context-p wm holder) holder)
               (t
                (refuse "orrery: ~S is already the name of a context that is not a pad."
                        name))))))
@@ -358,34 +371,44 @@ window survives where it was is kept. Returns NIL."
               (leave-mode seat))))))))
 
 (defun front-float (cell wm)
-  "The window of the float CELL draws on top: the last of FLOATING-ORDER over
-CELL's floating input, ordered by the primary seat's history, the one CELL's plan
-is built from (PLAN-INPUTS). NIL when CELL floats nothing (design § Focus,
-DEC-283)."
-  (let ((front (car (last (floating-order
-                           (floating-input cell)
-                           (history-positions
-                            (nth-value 1 (plan-inputs wm cell))))))))
-    (and front (child-item (car front)))))
+  "The window of the float CELL draws on top, among those ATTACHABLE-P allows:
+the last live entry of FLOATING-ORDER over CELL's floating input, ordered by the
+primary seat's history, the one CELL's plan is built from (PLAN-INPUTS). A float
+river closed before the next reap is no target, so the one below it is front. NIL when
+CELL floats nothing live (design § Focus, DEC-283)."
+  (loop for entry in (reverse (floating-order
+                               (floating-input cell)
+                               (history-positions
+                                (nth-value 1 (plan-inputs wm cell)))))
+        for window = (child-item (car entry))
+        when (attachable-p wm window)
+          return window))
 
 (defun summon-target (pad seat wm)
   "The window a summon of PAD gives the keyboard to SEAT, or NIL: the first of
 SEAT's stored history in PAD's cell that PAD floats now, else PAD's front float
-\(FRONT-FLOAT), else nothing, an empty pad making no request (design § Focus,
-DEC-283). Stored history, not SEAT-HISTORY: a pending switch's window is only
-previewed."
+\(FRONT-FLOAT), both among the floats ATTACHABLE-P allows, so a window river
+closed before the next reap is no target. NIL when neither names a live float:
+an empty pad, or one whose floats are all closed, makes no request (design
+§ Focus, DEC-283). Stored history, not SEAT-HISTORY: a pending switch's window
+is only previewed."
   (let* ((cell (context-cell pad))
-         (floating (floating-input cell)))
-    (or (find-if (lambda (window) (floating-input-entry floating window))
-                 (history-windows (seat-stored-history seat) cell))
+         (floating (floating-input cell))
+         (live (lambda (window)
+                 (and (attachable-p wm window)
+                      (floating-input-entry floating window)))))
+    (or (find-if live (history-windows (seat-stored-history seat) cell))
         (front-float cell wm))))
 
 (defun summon-pad (pad seat &optional (wm *wm*))
-  "Make PAD WM's current pad and show it, and return PAD, running the pad
-departures over the display the summon leaves (design § Focus, DEC-284). After
-them, focus PAD's window for SEAT, one request for that seat only, and record
-the seat and where its keyboard then is in WM-PAD-SUMMONER (DEC-283).
-Summoning the pad already shown focuses it again."
+  "Make PAD, a :PAD member of WM's overlays, WM's current pad and show it, and
+return PAD, running the pad departures over the display the summon leaves
+\(design § Focus, DEC-284). After them, focus PAD's window for SEAT, one request
+for that seat only, and record the seat and where its keyboard then is in
+WM-PAD-SUMMONER (DEC-283). Summoning the pad already shown focuses it again.
+Signals an error, changing nothing, for a context that is not a pad of WM
+\(design § The shown pad)."
+  (check-pad-context wm pad)
   (with-pad-departures (wm)
     (setf (wm-current-pad wm) pad
           (wm-pad-shown-p wm) t))
@@ -527,7 +550,7 @@ refused; CONTEXT's own name changes nothing."
                   (setf (context-name context) name)
                   (tidy-contexts wm)))))
         ((null name)
-         (if (eq :pad (context-role context))
+         (if (pad-context-p wm context)
              (refuse "orrery: a pad's name is its identity; it keeps it.")
              (when (context-name context)
                (setf (context-name context) nil)
@@ -711,8 +734,8 @@ every seat when it did :MOVED or :DETACHED, while :UNCHANGED and a refusal
 settle nothing (DEC-284)."
   (check-context-member wm destination)
   (check-context-member wm source)
-  (let* ((pad-op (or (eq :pad (context-role source))
-                     (eq :pad (context-role destination))))
+  (let* ((pad-op (or (pad-context-p wm source)
+                     (pad-context-p wm destination)))
          (departures (and pad-op (capture-pad-departures wm)))
          (result
            ;; DEC-104: attaching to and detaching from one context would remove

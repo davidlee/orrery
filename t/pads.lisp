@@ -134,6 +134,29 @@
     (is-true (pad-shown-p wm) "the summoned pad does not answer pad-shown-p")
     (is (eq pad (shown-pad wm)) "shown-pad is not the pad summoned")))
 
+(test summon-pad-refuses-a-context-that-is-not-a-pad-and-changes-nothing
+  ;; F-7: WM-CURRENT-PAD is NIL or a :PAD member of WM-OVERLAYS, so a workspace
+  ;; and NIL are both refused before any field is written.
+  (destructuring-bind (a p) (adopted-windows :a :p)
+    (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
+      (let ((base (current-context wm))
+            (cell (context-cell pad))
+            (summoner (wm-pad-summoner wm))
+            (focus (multiple-value-list (keyboard-focus seat wm))))
+        (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
+        (is (equal (list seat p cell) summoner)
+            "fixture: the summon recorded no summoner")
+        (dolist (candidate (list base nil))
+          (signals error (summon-pad candidate seat wm))
+          (is (eq pad (wm-current-pad wm))
+              "a refused summon made ~S the current pad" candidate)
+          (is-true (wm-pad-shown-p wm)
+                   "a refused summon stopped showing the pad")
+          (is (equal summoner (wm-pad-summoner wm))
+              "a refused summon changed the recorded summoner")
+          (is (equal focus (multiple-value-list (keyboard-focus seat wm)))
+              "a refused summon moved the keyboard"))))))
+
 (test setting-pad-shown-p-hides-the-current-pad-and-shows-it-again
   (let* ((wm (make-pad-wm))
          (pad (find-context wm "pad"))
@@ -246,24 +269,47 @@
           "the outgoing pad's departure kept a preview of its own window"))))
 
 (test with-pad-departures-a-preview-of-a-pin-window-the-incoming-pad-takes-its-switch-is-discarded
-  (destructuring-bind (p q) (adopted-windows :p :q)
-    (let* ((wm (make-pad-wm :pinned (floats-in-box p q)
-                            :pads (floats-in-box p)
+  ;; F-1: a second seat summons, so the previewing seat's switch ends only if
+  ;; the departure rule discards it, never because the summon's own focus
+  ;; request ended the gesture. The same-seat assertions the one-seat version
+  ;; made are kept below.
+  ;; F-6: the same summon pins the order of the two steps: A's departure
+  ;; settles before B's target is chosen, so B takes Q from the primary history
+  ;; rather than the P A previewed, which the pad now shows.
+  (destructuring-bind (p q r) (adopted-windows :p :q :r)
+    (let* ((wm (make-pad-wm :pinned (floats-in-box p r)
+                            :pads (floats-in-box p q)
+                            :seats (list (make-seat :one) (make-seat :two))
                             :area '(0 0 100 100)))
            (pad (find-context wm "pad"))
+           (cell (context-cell pad))
            (pinned (pinned-cell wm))
-           (seat (wm-seat wm)))
-      (focus-in-order seat pinned (list p q))
-      (start-switching seat pinned)
+           (a (first (wm-seats wm)))
+           (b (second (wm-seats wm))))
+      ;; A remembers Q in the hidden pad, then previews P in the pin.
+      (focus-in-order a cell (list q))
+      (focus-in-order a pinned (list p r))
+      (start-switching a pinned)
       (is (eq pinned (showing-cell p wm))
           "fixture: the previewed window is not shown in the pin")
       (is (eq p (primary-focus wm))
           "fixture: the switch does not preview a pin window")
-      (summon-pad pad seat wm)
-      (is (eq (context-cell pad) (showing-cell p wm))
+      (is (null (seat-focus-history b cell wm))
+          "fixture: the summoning seat remembers a pad float")
+      (summon-pad pad b wm)
+      (is (eq cell (showing-cell p wm))
           "fixture: the incoming pad does not show the previewed window")
-      (is (null (seat-switch seat))
-          "the incoming pad kept a preview whose window changed cell"))))
+      (is (member p (owned-windows wm cell))
+          "the incoming pad does not own the previewed window")
+      (is (null (seat-switch a))
+          "the incoming pad kept a preview whose window changed cell")
+      (multiple-value-bind (window where) (keyboard-focus b wm)
+        (is (eq q window)
+            "the summon focused the window the other seat previewed")
+        (is (eq cell where)
+            "the summon left the summoning seat's keyboard outside the pad"))
+      (is (equal (list b q cell) (wm-pad-summoner wm))
+          "the summon recorded another window or cell for the summoner"))))
 
 (test with-pad-departures-a-preview-whose-window-another-seat-sends-away-its-switch-is-discarded
   ;; The F-11 case: without the rule the switch's drop moves it on to Y, which
@@ -578,6 +624,60 @@
         (is (eq q (car (last (drawn-floats (shown-tier-plan wm cell :floating)))))
             "the float the summon focused is not the float drawn on top")))))
 
+(test summon-skips-a-stored-pad-float-river-closed-before-the-reap
+  ;; F-3, DEC-283: the summon focuses a live float. River marks a window closed
+  ;; at once, and the WM drains commands before the next reap, so P is still in
+  ;; the pad's floating list when the summon runs.
+  (destructuring-bind (p q) (adopted-windows :p :q)
+    (let* ((wm (make-pad-wm :pinned '() :pads (floats-in-box p q)
+                            :area '(0 0 100 100)))
+           (pad (find-context wm "pad"))
+           (cell (context-cell pad))
+           (seat (wm-seat wm)))
+      (focus-in-order seat cell (list q p))
+      (is (eq p (first (seat-focus-history seat cell wm)))
+          "fixture: the seat does not remember P most recently in the pad")
+      (setf (window-closed-p p) t)
+      (summon-pad pad seat wm)
+      (multiple-value-bind (window where) (keyboard-focus seat wm)
+        (is (eq q window) "the summon focused a float river already closed")
+        (is (eq cell where) "the summon left the keyboard outside the pad"))
+      (is (equal (list seat q cell) (wm-pad-summoner wm))
+          "the summon recorded the closed float, not the live one"))))
+
+(test summon-of-a-pad-whose-floats-are-all-closed-requests-nothing
+  ;; F-3: the closed floats are no summon target, so the summon makes no focus
+  ;; request: it neither ends the seat's preview nor moves the keyboard.
+  (destructuring-bind (a x y p q) (adopted-windows :a :x :y :p :q)
+    (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus '()
+                            :floating (floats-in-box x y)
+                            :pinned '() :pads (floats-in-box p q)
+                            :area '(0 0 100 100)))
+           (pad (find-context wm "pad"))
+           (base (presented-cell wm))
+           (seat (wm-seat wm)))
+      (focus-in-order seat (context-cell pad) (list q p))
+      (focus-in-order seat base (list x y))
+      (start-switching seat base)
+      (let ((switch (seat-switch seat))
+            (history (seat-stored-history seat)))
+        (is (equal (list y x) (switch-offerings seat))
+            "fixture: the switch does not offer the base's floats")
+        (is (eq x (primary-focus wm)) "fixture: the switch does not preview X")
+        (setf (window-closed-p p) t
+              (window-closed-p q) t)
+        (summon-pad pad seat wm)
+        (is (eq pad (shown-pad wm)) "fixture: the pad is not shown")
+        (is (eq switch (seat-switch seat))
+            "a summon with no live float ended the seat's preview")
+        (is (eq history (seat-stored-history seat))
+            "a summon with no live float wrote the seat's focus history")
+        (multiple-value-bind (window where) (keyboard-focus seat wm)
+          (is (eq x window) "a summon with no live float moved the keyboard")
+          (is (eq base where) "a summon with no live float moved its cell"))
+        (is (equal (list seat x base) (wm-pad-summoner wm))
+            "the summon recorded a keyboard it did not leave")))))
+
 (test summon-of-an-empty-pad-requests-nothing-and-keeps-the-keyboard
   (destructuring-bind (a) (adopted-windows :a)
     (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
@@ -867,6 +967,43 @@
               "the refusal changed what is drawn")
           (is (equal before (context-state wm))
               "the refusal changed the WM"))))))
+
+(test toggle-floating-of-a-shown-pads-float-closed-before-the-reap-changes-nothing
+  ;; F-2: the move refuses a window river closed before the reap, and a refused
+  ;; move must not take the focus either. TAKE-FOCUS after the COND would forget
+  ;; the sent focus and send it again, though the keyboard is unchanged.
+  (with-zero-style
+    (destructuring-bind (a p) (adopted-windows :a :p)
+      (multiple-value-bind (wm pad seat) (base-pad-wm (list a) (list p))
+        (is (eq (context-cell pad) (nth-value 1 (keyboard-focus seat wm)))
+            "fixture: the keyboard is not in the pad")
+        (focus-sent wm)
+        (is (eq p (orrery.wm::seat-sent-focus seat))
+            "fixture: the focus pass did not record the sent focus")
+        (setf (window-closed-p p) t)
+        (let ((before (context-state wm))
+              (sent (orrery.wm::seat-sent-focus seat))
+              (history (seat-stored-history seat))
+              (gesture (orrery.wm::seat-gesture seat)))
+          (multiple-value-bind (warnings result)
+              (warnings-from (lambda () (run-command wm #'toggle-floating)))
+            (declare (ignore result))
+            (is (= 1 (length warnings))
+                "the toggle did not refuse once: ~S" warnings)
+            (when warnings
+              (is (search "not an adopted, open window" (first warnings))
+                  "the refusal is not the move's: ~S" warnings)))
+          (is (floating-in-p pad p)
+              "the refusal took the closed window out of the pad")
+          (is (equal before (context-state wm)) "the refusal changed the WM")
+          (is (eq sent (orrery.wm::seat-sent-focus seat))
+              "the refusal forgot the sent focus")
+          (is (eq history (seat-stored-history seat))
+              "the refusal wrote the seat's focus history")
+          (is (eq gesture (orrery.wm::seat-gesture seat))
+              "the refusal changed the seat's gesture")
+          (is (null (focus-sent wm))
+              "a focus send after the refusal sent the unchanged focus"))))))
 
 (test attach-window-to-the-current-context-keeps-the-keyboard-on-the-pads-window
   ;; EX-4: the window now floats in the pad and tiles in the current context;
