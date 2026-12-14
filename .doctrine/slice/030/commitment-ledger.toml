@@ -1,0 +1,4909 @@
+schema = "commitment-ledger/1"
+
+# Extracted from the locked design on 2026-12-14, section by section.
+# Quotes are verbatim; change is recorded as a variance, never as an edit.
+
+[[extracted]]
+section = "sec-01"
+fingerprint = "3fd9e374bdf2"
+
+[[extracted]]
+section = "sec-02"
+fingerprint = "d1f1198487a6"
+
+[[extracted]]
+section = "sec-03"
+fingerprint = "8e99c8027999"
+
+[[extracted]]
+section = "sec-04"
+fingerprint = "7e4dcebd5ab3"
+
+[[extracted]]
+section = "sec-05"
+fingerprint = "b5dd3dae7bac"
+
+[[extracted]]
+section = "sec-06"
+fingerprint = "b0e707d11d21"
+
+[[extracted]]
+section = "sec-07"
+fingerprint = "7b4e57c7dd22"
+
+[[extracted]]
+section = "sec-08"
+fingerprint = "ec7f51cfeba5"
+
+[[extracted]]
+section = "sec-09"
+fingerprint = "096fc184227e"
+
+# ----------------------------------------------------------------------
+# sec-01
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-01"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+A
+command sends the focused window to a pad: the window leaves the context it was
+focused in.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-01/EX-5"]
+how = "send-to-pad floats then moves the window out of its context (5.2); drawn state tested (1.5)"
+needs = []
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-02"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+It stays drawn only if the pad is the one shown, or if another
+shown context still holds it; otherwise it disappears until the pad is
+summoned.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "1.5 tests: into a hidden pad hides it, into the shown pad keeps it drawn"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-03"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Sending never changes which pad is shown.'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-01/EX-4"]
+how = "send-to-pad never changes which pad is shown (5.2); sending changes neither field (1.4)"
+needs = []
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-04"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Summoning the pad draws its windows over
+whatever context is current, over a dim of everything below.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-05/EX-4", "PHASE-06/EX-3"]
+how = "pad windows drawn over the pin (1.5) and whichever context is current (5.4); dim below them (6.3)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-05"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Summoning also
+gives the pad's most recent window the keyboard.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "summon focuses the seat's most recent pad window (2.2)"
+needs = []
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-06"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Summoning a second pad
+replaces the first one on screen. The first pad's windows are hidden, not
+moved, and come back unchanged when that pad is summoned again.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "summoning B hides A's windows without moving them (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-07"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Toggling the
+pad that is shown hides it.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle-show-pad is hide-pad when NAME is shown-pad (5.3)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-08"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Toggling an empty pad launches its application, and
+the new window opens in the pad.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-4"]
+how = "show-pad launches an empty defined pad; arrival floats in the pad (5.4)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-09"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Each pad is named in the user's config, with the application it launches and
+how its window is recognised: a terminal pad, a music-player pad.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "define-pad takes app-id/match/command and the table (5.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-10"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+A pad keeps
+its windows across workspace switches and across restarts.'''
+satisfied_by = ["PHASE-08/EX-4", "PHASE-02/EX-7"]
+how = "pads and windows restored (8.4); pad focus kept across workspace switch (2.7)"
+needs = []
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = "windows kept across workspace switches rests on the pad being its own cell (1.1); 2.7 covers focus only"
+
+[[commitment]]
+id = "C-11"
+kind = "explicit"
+source = { section = "sec-01", heading = "What the user gets" }
+quote = '''
+Which pad was shown
+is forgotten on a restart; SL-032 keeps it.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "no pad shown after restart (8.3); saving it is out of scope"
+needs = []
+gated_by = ["PHASE-08/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-12"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+This slice adds a third cell at the top of
+the stack: the cell of the **shown pad**. Unlike the other two, it can be
+absent.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
+how = "third cell in display-cells (1.3), drawn in tests (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; states what 1.3 and 1.5 realise"
+
+[[commitment]]
+id = "C-13"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+The stack reads bottom to top. The dim is chrome of the pad tier, not a tier
+of its own, and it is drawn only while the pad tier draws a window.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+how = "stack order (1.3); dim is chrome of the pad tier, only while it draws a window (6.3, 6.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; "
+
+[[commitment]]
+id = "C-14"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+1. **State.** A pad is an ordinary context of role `:pad` outside the
+   sequence, found by its name. The WM gains two fields: the current pad and
+   whether it is shown (§ Pads and the shown pad).'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "pad role/lookup (1.1), WM fields (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; item restates the detailed rows"
+
+[[commitment]]
+id = "C-15"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+2. **Display.** The shown cells become presented, pinned, then the pad when it
+   is shown. A hidden pad is left out of the list, so its windows are hidden by
+   the existing rule that hides a window no plan places (§ The display).'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
+how = "display-cells order; hidden pad hidden by the existing rule (1.3, 1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; "
+
+[[commitment]]
+id = "C-16"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+3. **Focus.** A summon focuses the pad for the seat that asked. Hiding or
+   replacing a pad returns any seat it held to the base (§ Focus).'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4"]
+how = "summon focus (2.2); hide/replace return seats to the base (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; "
+
+[[commitment]]
+id = "C-17"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+4. **Arrival.** A window launched for a pad is claimed at adoption and goes
+   straight into the pad, never touching the current context (§ Spawning into
+   a pad).'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-4"]
+how = "claim sweep and straight-into-pad admission (4.3, 4.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; "
+
+[[commitment]]
+id = "C-18"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+5. **Dim.** One full-output chrome item under the pad's windows (§ The dim).'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4"]
+how = "one full-output chrome item under the pad windows (6.2-6.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; "
+
+[[commitment]]
+id = "C-19"
+kind = "explicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+6. **Commands and restore.** `send-to-pad`, `show-pad`, `hide-pad` and
+   `toggle-show-pad` ship in `config/commands.lisp`; restore keeps every pad
+   (§ Commands, § Save and restore).'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-08/EX-2"]
+how = "commands ship in config (5.1-5.3); restore keeps pads (8.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; "
+
+[[commitment]]
+id = "C-20"
+kind = "implicit"
+source = { section = "sec-01", heading = "What changes in the program" }
+quote = '''
+Nothing in composition, covering or the tier model changes. SL-029 built them
+for a list of any length. What changes is the code that assumed the list holds
+exactly two cells.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-10"]
+how = "display-cells is the only stack statement; gate keeps composition/covering unchanged (1.10)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit unchanged; no exit states it, held by gate regression"
+
+[[commitment]]
+id = "C-21"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- The `:pad` role, the pad lookup by name, and the two WM fields.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-4"]
+how = "scope bullet; realised by 1.1, 1.4"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; scope bullet"
+
+[[commitment]]
+id = "C-22"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- A third shown cell, and the code that assumed two.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "scope bullet; realised by 1.3"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; scope bullet"
+
+[[commitment]]
+id = "C-23"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- Focus on summon, and the departure rule after every pad operation.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4"]
+how = "scope bullet; realised by 2.2, 2.4"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; scope bullet"
+
+[[commitment]]
+id = "C-24"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- `toggle-floating` on a pad window tiles it into the current context, as it
+  does for a pin (DEC-278).'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "scope bullet; realised by 3.2"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; scope bullet"
+
+[[commitment]]
+id = "C-25"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- A one-shot window claim, the generic mechanism behind a pad's spawn.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "scope bullet; realised by 4.1, 4.4"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; scope bullet"
+
+[[commitment]]
+id = "C-26"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- The pad dim and its style key.'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-2"]
+how = "scope bullet; realised by 6.1, 6.2"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; scope bullet"
+
+[[commitment]]
+id = "C-27"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- The four shipped commands and the pad definition they read.'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3"]
+how = "scope bullet; realised by 5.1, 5.2, 5.3"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; scope bullet"
+
+[[commitment]]
+id = "C-28"
+kind = "explicit"
+source = { section = "sec-01", heading = "In scope" }
+quote = '''
+- Keeping pads through a restart.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "scope bullet; realised by 8.4"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; scope bullet"
+
+[[commitment]]
+id = "C-29"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- Saving which pad is shown, and focus on restore of a shown pad: SL-032.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "restore leaves no pad shown (8.3); saving it is SL-032"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "exclusion; 8.3 is the only observable edge"
+
+[[commitment]]
+id = "C-30"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- A visibility toggle for each tier, and its query surface: IMP-127.'''
+satisfied_by = []
+how = "scope exclusion: no phase builds it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "exclusion, no exit by design"
+
+[[commitment]]
+id = "C-31"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- Telling a pad's floats from the current context's beyond stacking and the
+  dim: QUE-016.'''
+satisfied_by = []
+how = "scope exclusion: no phase builds it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "exclusion, no exit by design"
+
+[[commitment]]
+id = "C-32"
+kind = "implicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- Zoom above the tiers: IMP-128. Zoom stays as SL-029 left it (DEC-271): a
+  maximised window hides the other windows of its own tier only, so a maximised
+  pad float hides the pad's other floats and nothing else; a fullscreen window
+  covers every tier above it, the pad and its dim included.'''
+satisfied_by = ["PHASE-01/EX-10", "PHASE-08/EX-5"]
+how = "zoom is untouched: no phase changes it; existing zoom tests under the gate (1.10, 8.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit unchanged; held by regression only"
+
+[[commitment]]
+id = "C-33"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- Removing a pad, sweeping a pad, and click-to-dismiss on the dim.'''
+satisfied_by = []
+how = "scope exclusion: no phase builds it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "exclusion, no exit by design"
+
+[[commitment]]
+id = "C-34"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- Window rules that send an application to a pad: IMP-033.'''
+satisfied_by = []
+how = "scope exclusion: no phase builds it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "exclusion, no exit by design"
+
+[[commitment]]
+id = "C-35"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- More than one output: IMP-004.'''
+satisfied_by = []
+how = "scope exclusion: no phase builds it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "exclusion, no exit by design"
+
+[[commitment]]
+id = "C-36"
+kind = "explicit"
+source = { section = "sec-01", heading = "Out of scope" }
+quote = '''
+- A pad holding a group (floating containers, IMP-093), and tiled pads
+  (IDE-024).'''
+satisfied_by = []
+how = "scope exclusion: no phase builds it"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "exclusion, no exit by design"
+
+[[commitment]]
+id = "C-37"
+kind = "implicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| ADR-002 | The pad fields are WM-thread state. The commands reach them through `call-in-wm`. |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-05/EX-3"]
+how = "fields written only in context.lisp (1.4); commands run through call-in-wm (5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit constraint"
+
+[[commitment]]
+id = "C-38"
+kind = "implicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| ADR-004 | A pad's tier is derived from its cell's plan, as every tier is. Nothing stores pad geometry. |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "pad tier derived from the cell plan, cell plan keeps its entry (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-39"
+kind = "implicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| ADR-005 | A pad is a context with one cell. A window in a pad is a float in that cell, not a flag on the window. |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-04/EX-4"]
+how = "pad is a context with one cell (1.1); a window in it is a float (4.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-40"
+kind = "implicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-252 | A pad is stored outside the sequence. Readers of membership take `all-contexts`. |'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "pad stored outside the sequence in wm-overlays (1.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-41"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-253 | Focus is per window: a workspace switch keeps focus on a focused pad window. |'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "a focused pad window keeps focus across a switch (2.7)"
+needs = []
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-42"
+kind = "implicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-254 | A shown pad does not hide the current context's own floats. |'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "shown pad leaves the current context's own floats drawn (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit DEC-254"
+
+[[commitment]]
+id = "C-43"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-255 | `move-to-context` stays detach-only, as `send-to-pad` relies on. |'''
+satisfied_by = ["PHASE-05/EX-2", "PHASE-02/EX-6"]
+how = "send reports :moved/:detached as unpin (5.2); 2.6 departures only on moves that happened"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-44"
+kind = "implicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-257 | An overlay draws floats only. A pad holds no tiles. |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-08/EX-2"]
+how = "pad draws floats only (1.1); tiles in any overlay reported on restore (8.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-45"
+kind = "implicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-258 | Several pads may exist. Which one is shown is display state. |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "several pads may exist; current pad is display state (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-46"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-263 | The departure rule, which DEC-284 extends to pad operations. |'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "departure rule extended to pad operations (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-47"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-267, DEC-270 | The topmost tier that holds a window owns it. |'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-02/EX-7"]
+how = "drawn once in the topmost tier (1.5, 2.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-48"
+kind = "implicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-094 | A live window that no plan places is hidden. No second hide rule. |'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
+how = "hidden pad left out of display-cells and so hidden by the existing rule (1.3, 1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit: no second hide rule"
+
+[[commitment]]
+id = "C-49"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| DEC-223, PRD-003 | Shipped config reaches exported primitives. Each `orrery::` reach that remains is a recorded gap. |'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "reaches comment covers pad commands; no new orrery:: reach (5.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-50"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| REQ-017 | Its three acceptance criteria verify in this slice. |'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-5", "PHASE-05/EX-7"]
+how = "REQ-017 criteria tested with test pads (5.4, 5.5) and a real foot window (5.7)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-51"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| POL-001, POL-002 | Zero warnings. The default-perturbation run is green at the end. |'''
+satisfied_by = ["PHASE-08/EX-5", "PHASE-01/EX-10", "PHASE-02/EX-8", "PHASE-03/EX-6", "PHASE-04/EX-8", "PHASE-05/EX-8", "PHASE-06/EX-7", "PHASE-07/EX-6"]
+how = "zero warnings and perturbation run green at the end (8.5), gate per phase (1.10)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-52"
+kind = "explicit"
+source = { section = "sec-01", heading = "What governs this" }
+quote = '''
+| STD-001..003 | Tests supply their own pad definitions and spawn functions. Assertions state what is drawn. One pad fixture in `t/fixtures/`. |'''
+satisfied_by = ["PHASE-01/EX-7", "PHASE-05/EX-4", "PHASE-05/EX-7", "PHASE-06/EX-5"]
+how = "pad fixture (1.7); own pads/spawns (5.4, 5.7); own style (6.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-02
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-53"
+kind = "explicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+A pad is a context of role `:pad`, stored outside the sequence in
+`wm-overlays` beside the pinned context (DEC-252, DEC-279). It has one cell,
+like every context.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "role :pad in wm-overlays (1.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-54"
+kind = "explicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+Its name
+is its identity: a pad is found by name with the `find-context` that already
+resolves names over `all-contexts`.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "pad found by name (1.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-55"
+kind = "explicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+Pads and workspaces share one namespace, so
+a name held by a workspace cannot name a pad.'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+how = "non-pad holder refused (1.1, 1.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-56"
+kind = "implicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+`name-context` already refuses
+the clash.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "name-context still refuses a held name (1.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-57"
+kind = "explicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+It gains one refusal: it does not remove a pad's name (NIL), since a
+pad without a name is one no command can find.'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "unname refusal (1.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-58"
+kind = "explicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+`context-role` gains its third value.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "third role value (1.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-59"
+kind = "implicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+Nothing that reads roles generically
+changes: `context-layers` gives `(:floating)` to any role but `:sequence`, so a
+pad draws floats only (DEC-257), and `overlay-cell-p` is true of a pad's cell.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "context-layers and overlay-cell-p unchanged (1.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-60"
+kind = "explicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+(defun ensure-pad (name &optional (wm *wm*))
+  "The pad of WM named NAME, made if there is none: a context of role :PAD
+outside the sequence. Refuse, and return NIL, when NAME is not a non-empty
+string or belongs to a context that is not a pad. Both checks come before
+ADD-OVERLAY, which writes WM-OVERLAYS at once, so a refusal leaves no unnamed
+pad behind.")'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "ensure-pad behaviour and refusal ordering (1.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-61"
+kind = "explicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+A pad is never removed in this slice. Tidying reads the sequence only
+(`tidy-contexts` over `context-sequence`), so an empty pad stays.'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "a pad is never removed; an empty pad survives tidy-contexts (1.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-62"
+kind = "explicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+A pad's
+definition, meaning the application it launches, how that application's window
+is recognised, and where it floats, is config (§ Commands).'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "definition is config: define-pad (5.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-63"
+kind = "explicit"
+source = { section = "sec-02", heading = "A pad is a named context" }
+quote = '''
+`src` knows a pad
+only by its name.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "a command naming an undefined pad works by name (5.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-64"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+The WM gains two fields beside `wm-overlays`. Only `context.lisp` and restore
+write them, as for `wm-overlays`.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-08/EX-3"]
+how = "fields written only in context.lisp (1.4) and restore (8.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-65"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+| `wm-current-pad` | a `:pad` member of `wm-overlays`, or `nil` | the pad in the display's one pad position |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "wm-current-pad (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-66"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+| `wm-pad-shown-p` | boolean; true only with a current pad | whether that pad is drawn |'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "wm-pad-shown-p (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-67"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+The fields are on the WM, not the seat. With one output there is one display,
+so per-WM, per-seat and per-output name the same thing. IMP-004 decides where
+they move when there is a second output.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "fields on the WM (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; rationale"
+
+[[commitment]]
+id = "C-68"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+There is no generic per-tier flag
+structure; IMP-127 adds one for every tier.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "no flag structure is built (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "negative; non-normative"
+
+[[commitment]]
+id = "C-69"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+A pad is **shown** when it is in the display stack: when it is the current pad
+and `wm-pad-shown-p` is true. That holds for an empty pad, and for a pad a
+fullscreen window below covers.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-4"]
+how = "shown = current pad and shown flag, stack membership (1.3, 1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-70"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+Hiding keeps the current pad, so the next show needs no name.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "hide keeps it current (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-71"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+Sending a window
+to a pad changes neither field (DEC-282). It does change what is drawn: it
+moves the focused occurrence out of its source cell (`move-to-context`), so the
+window disappears unless the destination is the shown pad or another shown cell
+still holds it.'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-01/EX-5"]
+how = "fields unchanged on send (1.4); draw effect (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-72"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+[*] --> None
+  None --> Shown_A: summon A
+  Shown_A --> Hidden_A: hide
+  Hidden_A --> Shown_A: show, or summon A
+  Shown_A --> Shown_B: summon B
+  Hidden_A --> Shown_B: summon B
+  Shown_A --> Shown_A: summon A (focus again)'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-2"]
+how = "state transitions via summon-pad/setter (1.4); re-summon refocuses (2.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-73"
+kind = "explicit"
+source = { section = "sec-02", heading = "The shown pad" }
+quote = '''
+Restore enters at `None` (DEC-285). Sending to any pad, shown or not, is a
+self-loop on every state.'''
+satisfied_by = ["PHASE-08/EX-3", "PHASE-01/EX-4"]
+how = "restore enters at no pad (8.3); send changes neither field (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-74"
+kind = "explicit"
+source = { section = "sec-02", heading = "The primitives" }
+quote = '''
+`src` exports one lookup, two setters and a query (DEC-282, DEC-286). Each runs
+on the WM thread.'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "lookup/setters/queries (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "count wording ('one query') differs from 1.4; see report"
+
+[[commitment]]
+id = "C-75"
+kind = "explicit"
+source = { section = "sec-02", heading = "The primitives" }
+quote = '''
+Each setter ends with the pad normalisation of § Focus. No list of pads is
+exported; nothing needs one yet.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "setters run under the departures (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "no exit says export list is empty of pads"
+
+[[commitment]]
+id = "C-76"
+kind = "explicit"
+source = { section = "sec-02", heading = "The primitives" }
+quote = '''
+(defun summon-pad (pad seat &optional (wm *wm*))
+  "Make PAD WM's current pad and show it, then focus it for SEAT (design
+§ Focus). Summoning the pad already shown focuses it again. Returns PAD.")'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-2"]
+how = "summon-pad fields (1.4) then focus (2.2)"
+needs = []
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-77"
+kind = "explicit"
+source = { section = "sec-02", heading = "The primitives" }
+quote = '''
+(defun pad-shown-p (&optional (wm *wm*))
+  "True when WM's current pad is in the display stack, empty or covered.")'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "pad-shown-p (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-78"
+kind = "explicit"
+source = { section = "sec-02", heading = "The primitives" }
+quote = '''
+(defun (setf pad-shown-p) (shown-p &optional (wm *wm*))
+  "Show WM's current pad when SHOWN-P is true, without a focus request, or hide
+it, keeping it current. Showing with no current pad is refused.")'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "setter shows/hides, refuses with no current pad (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-79"
+kind = "explicit"
+source = { section = "sec-02", heading = "The primitives" }
+quote = '''
+(defun shown-pad (&optional (wm *wm*))
+  "WM's current pad when it is shown (PAD-SHOWN-P), else NIL: the query a
+toggle reads.")'''
+satisfied_by = ["PHASE-01/EX-4"]
+how = "shown-pad (1.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-80"
+kind = "explicit"
+source = { section = "sec-02", heading = "The primitives" }
+quote = '''
+These names do not collide with the shipped commands (`show-pad`, `hide-pad`,
+`toggle-show-pad`). The commands are `defcommand`s in the `orrery` package, so
+an exported function of the same name would be redefined by them.'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
+how = "no exported function shares a command name, checked by 5.VA-1 (5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-81"
+kind = "explicit"
+source = { section = "sec-02", heading = "The primitives" }
+quote = '''
+A toggle is composed from the query and the setters: hide when the named pad is
+`shown-pad`, else summon it (§ Commands).'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle composed of shown-pad, hide, show (5.3)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-03
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-82"
+kind = "explicit"
+source = { section = "sec-03", heading = "One function states the stack" }
+quote = '''
+One function now builds the stack, and both readers call it (DEC-281):'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "one builder (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-83"
+kind = "explicit"
+source = { section = "sec-03", heading = "One function states the stack" }
+quote = '''
+(defun display-cells (wm &key (presented (presented-cell wm))
+                              (pad (and (wm-pad-shown-p wm) (wm-current-pad wm))))
+  "The cells WM's display stacks, bottom to top: PRESENTED, the pinned
+context's cell, then PAD's cell when PAD is given."
+  (append (list presented (context-cell (pinned-context wm)))
+          (and pad (list (context-cell pad)))))'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "display-cells (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-84"
+kind = "explicit"
+source = { section = "sec-03", heading = "One function states the stack" }
+quote = '''
+(defun shown-cells (&optional (wm *wm*))
+  "The cells on display, bottom to top: DISPLAY-CELLS of WM as it stands."
+  (display-cells wm))'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "shown-cells (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-85"
+kind = "explicit"
+source = { section = "sec-03", heading = "One function states the stack" }
+quote = '''
+| shown | `shown-cells` | unchanged |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "shown unchanged (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-86"
+kind = "explicit"
+source = { section = "sec-03", heading = "One function states the stack" }
+quote = '''
+| a pad's cell, not shown | `(display-cells wm :pad pad)` | it takes the pad position, in place of any shown pad |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "pad not shown takes pad position (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-87"
+kind = "explicit"
+source = { section = "sec-03", heading = "One function states the stack" }
+quote = '''
+| a sequence cell, not shown | `(display-cells wm :presented cell)` | it takes the presented position and keeps the shown pad above it |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "sequence cell takes presented position (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-88"
+kind = "explicit"
+source = { section = "sec-03", heading = "One function states the stack" }
+quote = '''
+The pinned cell is always shown, so it never takes the fallback.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "pinned always shown (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-89"
+kind = "explicit"
+source = { section = "sec-03", heading = "One function states the stack" }
+quote = '''
+With the pad third, the tier order is `tiles < own floats < pinned < pad`,
+and that order comes from the list alone.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
+how = "tier order from the list (1.3), drawn (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-90"
+kind = "implicit"
+source = { section = "sec-03", heading = "One function states the stack" }
+quote = '''
+`showing-cell` scans the list top
+down, so a pad window is found first with no change. `compose-display`,
+`covering-windows`, `owned-tiers` and `drawn-tiers` already take a list of any
+length.'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-10"]
+how = "showing-cell/compose-display generic, no change (1.3, 1.10)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit unchanged; regression only"
+
+[[commitment]]
+id = "C-91"
+kind = "explicit"
+source = { section = "sec-03", heading = "A hidden pad is not in the list" }
+quote = '''
+When `wm-pad-shown-p` is false, `display-cells` leaves the pad out. Its windows
+then have no plan entry in the composed display, and the existing rule hides
+them: `plans-render-operations` sends `:hide` for every live window no plan
+places (DEC-094).'''
+satisfied_by = ["PHASE-01/EX-3", "PHASE-01/EX-5"]
+how = "hidden pad left out (1.3), hidden by existing rule (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-92"
+kind = "explicit"
+source = { section = "sec-03", heading = "A hidden pad is not in the list" }
+quote = '''
+There is no second hide rule and no visibility flag on a tier
+or a placement.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "no new hide rule (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-93"
+kind = "explicit"
+source = { section = "sec-03", heading = "A hidden pad is not in the list" }
+quote = '''
+Because the hidden pad is not in the list, it covers nothing. A window held by
+both a hidden pad and the pinned cell, or the current context, is drawn by the
+lower tier, as if the pad did not exist.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "hidden pad covers nothing (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-94"
+kind = "implicit"
+source = { section = "sec-03", heading = "What omission costs: a stale plan, read once" }
+quote = '''
+`arrange` replans each shown cell on every pass, so a hidden pad's stored plan
+is not refreshed. Nothing reads it while the pad is hidden. The pass that shows
+the pad replans it before render reads it.'''
+satisfied_by = ["PHASE-01/EX-6", "PHASE-01/EX-10"]
+how = "accepted stale-plan behaviour; arrange unchanged (1.6, 1.10)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-95"
+kind = "explicit"
+source = { section = "sec-03", heading = "What omission costs: a stale plan, read once" }
+quote = '''
+It gets the check that
+`drag-start-site` already makes: drop only when the cell stack is the one the
+last render drew (`wm-rendered-cells` equal to `shown-cells`). Otherwise the
+drop is abandoned and the drag ends.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "drag-finish rendered-cells check (1.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-96"
+kind = "implicit"
+source = { section = "sec-03", heading = "What omission costs: a stale plan, read once" }
+quote = '''
+That stays with the checks `drag-finish`
+already makes on the drag's own cell (`drag-live-in-p`, `same-tiles-p` against
+`fresh-plan`).'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "drag's own-cell checks remain (1.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-97"
+kind = "explicit"
+source = { section = "sec-03", heading = "What omission costs: a stale plan, read once" }
+quote = '''
+One gap is accepted (user, 2026-12-14). A move between overlays changes what
+covers the base without changing the cell stack. Say a pad is shown, seat 2
+sends a pinned float from the pin to the pad, and seat 1 releases a swap drag
+in the same drain. The pad's plan has no placement for the float until the
+next `arrange`, so the drop can swap a tile the last frame showed covered. It
+needs two seats and one drain, and the result is a tile swap the user can
+undo.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "accepted gap not tested as fixed (1.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-98"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two shown tiers" }
+quote = '''
+When a window is in a shown pad and in a lower shown tier, `compose-display`
+removes the lower entry (`plan-without`). The window is drawn once, in the
+topmost tier that holds it (DEC-267). The lower cell's own plan keeps its
+entry, so REQ-038's one entry per occurrence still holds for the cell plan.'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "drawn once in the pad, plan keeps entry (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-99"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two shown tiers" }
+quote = '''
+There is
+no code change.'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-01/EX-10"]
+how = "no code change; tested only (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-100"
+kind = "explicit"
+source = { section = "sec-03", heading = "A window in two shown tiers" }
+quote = '''
+At reconcile, the scope's objective 3 and RFC-003 §6 are
+reworded from "the lower entry hidden rather than dropped" to "drawn once, in
+the topmost tier that holds it; its cell plan keeps it".'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile"
+
+[[commitment]]
+id = "C-101"
+kind = "explicit"
+source = { section = "sec-03", heading = "Readers that assumed two cells" }
+quote = '''
+| `shown-cells` (`src/wm/context.lisp`) | exactly presented then pinned | `display-cells`, above |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "shown-cells (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-102"
+kind = "explicit"
+source = { section = "sec-03", heading = "Readers that assumed two cells" }
+quote = '''
+| `owned-windows` | a cell not shown sits below the pin | `display-cells` with a key, above |'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "owned-windows (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-103"
+kind = "explicit"
+source = { section = "sec-03", heading = "Readers that assumed two cells" }
+quote = '''
+| `drag-finish` (`src/wm/drag.lisp`) | the plans it reads are fresh | the rendered-cells check |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "drag-finish check (1.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-104"
+kind = "explicit"
+source = { section = "sec-03", heading = "Readers that assumed two cells" }
+quote = '''
+| docstrings of `wm-overlays`, `switch-occurrences`, `keyboard-focus` | "the pinned cell" as the only overlay | name the pad |'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "docstrings name the pad (1.8)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-105"
+kind = "explicit"
+source = { section = "sec-03", heading = "Readers that assumed two cells" }
+quote = '''
+| `t/tiers.lisp` | `shown-cells` has exactly two cells | state the stack with and without a shown pad |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "tiers.lisp states stack with and without pad (1.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-106"
+kind = "implicit"
+source = { section = "sec-03", heading = "Readers that assumed two cells" }
+quote = '''
+These are generic already and do not change: `overlay-cell-p`,
+`enter-context`'s skip of an overlay cell, `keyboard-focus`'s fallback,
+`showing-cell`, and the membership tests over `shown-cells` in `arrange`,
+`render` and the drags.'''
+satisfied_by = ["PHASE-01/EX-10", "PHASE-02/EX-7"]
+how = "overlay-cell-p, enter-context skip, keyboard-focus fallback unchanged; gate regression (1.10, 2.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit unchanged"
+
+[[commitment]]
+id = "C-107"
+kind = "implicit"
+source = { section = "sec-03", heading = "Readers that assumed two cells" }
+quote = '''
+The chrome is already per tier (DEC-260), so a pad's
+focus ring and strips need nothing new.'''
+satisfied_by = ["PHASE-06/EX-4", "PHASE-01/EX-10"]
+how = "pad chrome per tier needs nothing new (6.4, 1.10)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-108"
+kind = "implicit"
+source = { section = "sec-03", heading = "Readers that assumed two cells" }
+quote = '''
+The focus helpers in
+`src/commands/commands.lisp` are § Focus's.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "focus helpers are 3.1's"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "non-normative narrative: the realising criteria are listed; cross-reference"
+
+# ----------------------------------------------------------------------
+# sec-04
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-109"
+kind = "explicit"
+source = { section = "sec-04", heading = "What a summon focuses" }
+quote = '''
+`summon-pad` writes the shown-pad fields (§ Pads and the shown pad), runs the
+departure rules below, then makes one focus request, for the seat that asked
+and no other (DEC-283).'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-4"]
+how = "summon: fields, departures, one focus request (2.2, 2.4)"
+needs = []
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-110"
+kind = "explicit"
+source = { section = "sec-04", heading = "What a summon focuses" }
+quote = '''
+Last, it records the seat and where its keyboard now is
+in `wm-pad-summoner` (§ Spawning into a pad).'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "wm-pad-summoner recorded (2.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-111"
+kind = "explicit"
+source = { section = "sec-04", heading = "What a summon focuses" }
+quote = '''
+1. The window that seat focused most recently among the pad's live floats, read
+   from its **stored** history (`seat-stored-history`). The pending-switch view
+   (`seat-history`) would offer a window the seat is only previewing.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "history-first focus from stored history (2.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-112"
+kind = "explicit"
+source = { section = "sec-04", heading = "What a summon focuses" }
+quote = '''
+2. Else the pad's **front float**: the one that will stack highest. That is the
+   last float in `show-floating`'s order, the primary seat's history over the
+   floating list, computed from the cell's floating list. The pad's stored plan
+   is stale until the next `arrange` (§ The display), so it is not read.'''
+satisfied_by = ["PHASE-02/EX-2", "PHASE-02/EX-1"]
+how = "front float via floating-order (2.2, 2.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-113"
+kind = "explicit"
+source = { section = "sec-04", heading = "What a summon focuses" }
+quote = '''
+3. Else nothing: an empty pad makes no request.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "empty pad requests nothing (2.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-114"
+kind = "explicit"
+source = { section = "sec-04", heading = "What a summon focuses" }
+quote = '''
+The request goes through `user-focus`, which ends the seat's gesture, as a
+click does.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "one user-focus request (2.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-115"
+kind = "explicit"
+source = { section = "sec-04", heading = "What a summon focuses" }
+quote = '''
+Summoning the pad already shown requests focus again, which also takes the
+keyboard back from a layer surface.'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "re-summon requests focus again (2.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-116"
+kind = "explicit"
+source = { section = "sec-04", heading = "What a summon focuses" }
+quote = '''
+(defun floating-order (floating positions)
+  "FLOATING, ((child . box) ...), bottom to top: by focus recency in POSITIONS
+\(HISTORY-POSITIONS), least recent first; never-focused entries first in stored
+order; the sort stable. A new list.")'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "floating-order (2.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-117"
+kind = "explicit"
+source = { section = "sec-04", heading = "What a summon focuses" }
+quote = '''
+`show-floating` calls it with its plan's history. The summon calls it with the
+primary seat's history, which is what the plan's history is built from.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+how = "show-floating and summon share it (2.1, 2.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-118"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+DEC-284 adds every
+pad operation: summon, hide, replace (a summon while another pad is shown),
+send, and a claimed arrival (§ Spawning into a pad).'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-6", "PHASE-04/EX-7"]
+how = "departures on summon/hide/replace/send/arrival (2.4, 2.6, 4.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-119"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+(defmacro with-pad-departures ((wm) &body body)
+  "Run BODY, a pad operation that writes WM's display, then settle every live
+seat against the stack BODY left (DEC-284). Each seat's pending candidate, its
+window and the cell that window resolves to, is captured before BODY and
+compared after it.")'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "with-pad-departures capture/compare (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-120"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+**Pointer rule.** Clear a seat's stored pointer, `seat-%active-cell`, when
+either holds:'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "pointer rule (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-121"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+- the cell it names is no longer in the shown cells;'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "pointer rule, cell not shown (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-122"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+- it names an overlay cell that owns no live window in the seat's stored
+  history (`owned-windows`).'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "pointer rule, overlay owns no live window (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-123"
+kind = "implicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+A cleared pointer is how `forget-occurrences` already sends a seat's keyboard
+back to the base: `active-cell` reads nil as the presented cell, whichever cell
+is presented later.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "one helper shared with forget-occurrences (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-124"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+The test reads membership, not plans. A stale plan before `arrange` does not
+trigger it, and neither does a fullscreen window drawn over an overlay. The
+history itself is kept, so a later explicit summon can still use it.'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
+how = "membership not plans; fullscreen case kept (2.4, 2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-125"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+**Preview rule.** Discard a pending switch, ending the gesture without
+committing it, when after the operation any of these holds:'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "preview rule (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-126"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+- the switch is gone, or its candidate is a different window from the one
+  captured;'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "gone or different window (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-127"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+- the captured window resolves to a different cell;'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "different cell (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-128"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+- no cell resolves it.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "no cell (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-129"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+A preview whose window survives where it was is kept.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "unrelated surviving preview kept (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-130"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+The macro captures the
+candidate's window and its resolved cell before BODY runs.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "capture before BODY (2.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-131"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+That is right for a
+close, but under a pad operation the previewed window has left the display, so
+the switch is discarded, not moved on.'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "F-11 case: discarded, not moved on (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-132"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+| hide while a pad window has a seat's focus | that seat's keyboard returns to the base; showing again does not take it back |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one of the seven departure cases (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-133"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+| replace A by an empty B while A has focus | the seat falls back to the base, and B makes no focus request |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one of the seven departure cases (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-134"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+| a seat previewing a window of the outgoing pad | its switch is discarded |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one of the seven departure cases (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-135"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+| a seat previewing a pin window that the incoming pad now holds | its switch is discarded, because the window's cell changed |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one of the seven departure cases (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-136"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+| a seat previewing a base window that another seat sends to a hidden pad, with another base window next in its switch | its switch is discarded, not moved on to the next window |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one of the seven departure cases (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-137"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+| a seat whose only pin window the summoned pad takes | its pointer is cleared; hiding the pad does not snap it back to the pin |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one of the seven departure cases (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-138"
+kind = "explicit"
+source = { section = "sec-04", heading = "Every pad operation is a departure" }
+quote = '''
+| a fullscreen window drawn over an overlay that holds a seat's window | the pointer is kept |'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "one of the seven departure cases (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-139"
+kind = "implicit"
+source = { section = "sec-04", heading = "A workspace switch keeps a pad's focus" }
+quote = '''
+`enter-context` skips any seat
+whose active cell is an overlay cell, and a pad's cell is one. A seat focused
+on a pad window keeps that focus across a switch.'''
+satisfied_by = ["PHASE-02/EX-7", "PHASE-01/EX-10"]
+how = "enter-context skip unchanged; pad focus kept (2.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit"
+
+[[commitment]]
+id = "C-140"
+kind = "explicit"
+source = { section = "sec-04", heading = "A workspace switch keeps a pad's focus" }
+quote = '''
+If the arriving context also
+holds the window, the pad tier owns it (§ The display), so the occurrence in
+the arriving context is not drawn. The obligation is a test for that case.'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "arriving context also holds window: drawn in pad only (2.7)"
+needs = []
+gated_by = ["PHASE-02/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-141"
+kind = "explicit"
+source = { section = "sec-04", heading = "Command helpers: pin becomes overlay" }
+quote = '''
+| `keyboard-on-pin-p`: the focused cell is the pinned cell | `keyboard-on-overlay-p`: the focused cell is an overlay cell (`overlay-cell-p`) | `toggle-floating` |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "keyboard-on-overlay-p (3.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-142"
+kind = "explicit"
+source = { section = "sec-04", heading = "Command helpers: pin becomes overlay" }
+quote = '''
+| `with-pin-focus`: give the keyboard back to a pin that BODY took it from, when any shown cell still shows it | `with-overlay-focus`: give it back only when the window still resolves (`showing-cell`) to the **same** overlay cell it was focused in | `attach-window`, `detach-window`, `move-window`, the attach families |'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "with-overlay-focus same overlay (3.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-143"
+kind = "explicit"
+source = { section = "sec-04", heading = "Command helpers: pin becomes overlay" }
+quote = '''
+So `toggle-floating` on a pad window moves it into the current context, tiles
+it there and focuses it, as on a pin (DEC-278).'''
+satisfied_by = ["PHASE-03/EX-2"]
+how = "toggle-floating tiles a pad window (3.2)"
+needs = []
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-144"
+kind = "explicit"
+source = { section = "sec-04", heading = "Command helpers: pin becomes overlay" }
+quote = '''
+`attach-window` and its peers keep a pad's focus
+as they keep a pin's.'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "attach-window keeps pad focus (3.4)"
+needs = []
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-145"
+kind = "explicit"
+source = { section = "sec-04", heading = "Command helpers: pin becomes overlay" }
+quote = '''
+So `toggle-floating` refuses a window
+that an overlay other than the one the keyboard is in also holds. It says
+which overlay holds it, and changes nothing. The user removes the other
+occurrence first.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "toggle-floating refusal (3.3)"
+needs = []
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-146"
+kind = "explicit"
+source = { section = "sec-04", heading = "Command helpers: pin becomes overlay" }
+quote = '''
+`focus-window` already focuses a window in any shown cell. A window that only a
+hidden pad holds is refused, as one only the pinned context holds is. The
+refusal now reads "only in a context outside the sequence". `focus-window`
+does not summon the pad: summoning is the user's act, through a pad command.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "focus-window refusal and no summon (3.5)"
+needs = []
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-147"
+kind = "explicit"
+source = { section = "sec-04", heading = "Command helpers: pin becomes overlay" }
+quote = '''
+A window that is also held by a shown cell, or by a sequence context, takes
+the ordinary path: focused where it is shown, or in the context that becomes
+current.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "ordinary path for shown/sequence holder (3.5)"
+needs = []
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-148"
+kind = "explicit"
+source = { section = "sec-04", heading = "Command helpers: pin becomes overlay" }
+quote = '''
+`toggle-pinned-focus` stays pin to base. From a pad window it goes to the pin.'''
+satisfied_by = ["PHASE-03/EX-5"]
+how = "toggle-pinned-focus unchanged (3.5)"
+needs = []
+gated_by = ["PHASE-03/EN-1"]
+verdict = "proportionate"
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-05
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-149"
+kind = "explicit"
+source = { section = "sec-05", heading = "Spawning into a pad: the window claim" }
+quote = '''
+So the window is **claimed** before placement and goes straight into the
+pad (DEC-287).'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "claimed before placement, straight into the pad (4.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-150"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+A claim is a one-shot promise: the first new window that matches it goes to a
+named context as a float, and a callback runs once it is adopted. It is
+generic, not pad-specific, so window rules (IMP-033) can reuse it.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-4"]
+how = "generic one-shot claim and admission (4.1, 4.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-151"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+(defstruct (window-claim (:constructor make-window-claim
+                             (key predicate context box callback deadline)))
+  "A pending admission of one new window."
+  (key nil :read-only t)        ; identifies the claim; one claim per key
+  (predicate nil :read-only t)  ; (window) -> true when the window is the one claimed
+  (context nil :read-only t)    ; where the window goes, as a float
+  (box nil :read-only t)        ; its floating box, fractions of the padded area
+  (callback nil :read-only t)   ; (window) -> anything, once, after adoption; or NIL
+  (deadline nil :read-only t)   ; internal real time after which an unmatched claim expires
+  (window nil))'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "window-claim slots (4.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-152"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+The WM gains `wm-window-claims`, oldest first, written only by `wm.lisp`.'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "wm-window-claims oldest first, written by wm.lisp (4.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+(defun add-window-claim (key predicate context box
+                         &key callback (lifetime 10) (wm *wm*))
+  "Claim the next new window PREDICATE accepts for CONTEXT, as a float at BOX,
+replacing any claim under KEY; it expires LIFETIME seconds from now if no
+window matches. Signals, storing nothing, when BOX is NIL or BOX-PROBLEM finds
+a problem with it.")'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+how = "add-window-claim and box signalling (4.1, 4.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+(defun window-claim-pending-p (key &optional (wm *wm*))
+  "True when a claim under KEY waits for a window: its context is still one of
+WM's, and it is unmatched and not expired, or bound to a window that has not
+closed and whose adoption has not completed.")'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "window-claim-pending-p (4.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+(defun remove-window-claim (key &optional (wm *wm*))
+  "Drop the claim under KEY, if any.")'''
+satisfied_by = ["PHASE-04/EX-1"]
+how = "remove-window-claim (4.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+`lifetime` defaults to ten seconds, enough for a terminal or a music player to
+open. Tests pass their own lifetime or deadline, and no test reads the
+default.'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-6"]
+how = "default ten seconds, tests pass their own (4.1); expiry tested (4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+The box comes from user config (§ Commands), so it is checked when the claim
+is made, with the restart-state reader's box check (`box-problem`,
+`src/model/restart-state.lisp`, exported for this), and a missing box is
+refused too. A bad box therefore fails the command that launches, before anything is
+spawned. Unchecked, it would fail inside adoption: `add-floating` signals, the
+window stays new, and every manage sequence would retry and fail the same way.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-05/EX-5"]
+how = "box checked at registration (4.2); bad box spawns nothing (5.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "explicit"
+source = { section = "sec-05", heading = "The claim" }
+quote = '''
+`window-claim-pending-p` reads the window's closed mark and the context's
+membership itself, so the launch check is right even when it runs before the
+sequence reaps the closed window or sweeps the claim.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "pending reads closed mark and membership (4.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-159"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+`adopt-new-windows` gains a sweep before its loop and one step before ordinary
+placement.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-4"]
+how = "sweep and claim step (4.3, 4.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-160"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+The sweep runs on every adoption, whether or not a window is new, so a dead
+claim cannot outlive the sequence that could clear it.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "sweep on every adoption (4.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-161"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+- every unmatched claim whose deadline has passed (`expired-claims wm now`,
+  with `now` passed in, so tests need no clock);'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-1"]
+how = "expired dropped; expired-claims takes now (4.3, 4.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-162"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+- every claim bound to a window that closed before its adoption completed, so
+  the key can launch again;'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "closed-bound dropped (4.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-163"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+- every claim whose context is no longer one of the WM's (`all-contexts`): a
+  context closed after the claim was made. Its window, if it comes, is placed
+  as any other.'''
+satisfied_by = ["PHASE-04/EX-3"]
+how = "context-gone dropped (4.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-164"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+1. Find the window's claim: one already bound to this window, or else the
+   **oldest** unmatched claim whose predicate accepts it. Bind it to the window
+   first, so a retried adoption finds the same claim and no other window can
+   use it.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "binding rule, oldest first (4.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-165"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+2. With a claim: give the window the claim's box (`(setf floating-box)`; a
+   box belongs to the window), then append a new child for it to the claimed
+   context's cell (`add-floating`, which requires the box). There is no seat
+   and no focus.
+   Without one: `place-in-context`, as today.'''
+satisfied_by = ["PHASE-04/EX-4"]
+how = "box, add-floating, no seat/focus (4.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-166"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+3. Greet the window and clear its new mark, as today.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-6"]
+how = "greet and clear new mark (4.4); retried adoption tested (4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-167"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+After the loop, every claim whose window is now adopted is removed first.
+Then each one's callback is called once, through `call-guarded`. A serious
+condition a callback signals is reported and contained. It cannot stop the other callbacks or
+the rest of the manage sequence, and it leaves no claim pending. The callbacks
+run after the new marks clear, so none can make a window be adopted twice.'''
+satisfied_by = ["PHASE-04/EX-4", "PHASE-04/EX-6"]
+how = "adopted claims removed then callbacks guarded (4.4, 4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-168"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+Two claims can match one window, for example two pads that launch the same
+application. The oldest claim wins. That is an arbitration rule, not a promise
+about which launch produced the window: two indistinguishable clients can
+open in the reverse of their launch order. Pads that must reliably receive
+distinct windows need distinct predicates, such as distinct app-ids. The other
+claim keeps waiting.'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "two matching claims, older wins (4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-169"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+A claim counts as **pending** from registration until its window's adoption
+completes, so a claim bound to a window whose adoption must retry still stops
+a second launch (`window-claim-pending-p`). It stops being pending when its
+callback runs, when it expires unmatched, when its window closes before
+adoption, when its context leaves the WM, or when it is removed.'''
+satisfied_by = ["PHASE-04/EX-5", "PHASE-04/EX-6"]
+how = "pending until adoption completes (4.5, 4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-170"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+Matching happens at adoption only, against the app-id river has sent by then.
+River sends a new window's initial app-id before `manage_start`
+(`Window.zig:540`, ASM-006, river half verified). A client that sets its
+app-id only after its first commit is not claimed and lands in the current
+context.'''
+satisfied_by = ["PHASE-01/EX-9"]
+how = "app-id before manage_start verified live (1.9)"
+needs = []
+gated_by = ["PHASE-04/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-171"
+kind = "explicit"
+source = { section = "sec-05", heading = "Adoption with claims" }
+quote = '''
+Phase 1 checks live that the intended launchers set it in time.'''
+satisfied_by = ["PHASE-01/EX-9"]
+how = "live check is in phase 1 (1.9)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "ordering carried by phase sequence"
+
+[[commitment]]
+id = "C-172"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+The shipped `toggle-show-pad` (§ Commands) registers the pad's claim when it
+launches. The claim is keyed by the pad. Its context is the pad, its box is
+the pad definition's, and its callback is `pad-arrival`:'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle registers the pad's claim (5.3)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-173"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+(defun pad-arrival (pad window &optional (wm *wm*))
+  "Settle WINDOW's arrival in PAD as a pad operation (WITH-PAD-DEPARTURES): when
+PAD is still the shown pad, WM-PAD-SUMMONER's seat is live, and that seat's
+keyboard is still on the window and cell the summon left it on, focus WINDOW
+for that seat; otherwise request nothing.")'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "pad-arrival (4.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-174"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+`pad-arrival` is exported, because the shipped config passes it as the
+claim's callback.'''
+satisfied_by = ["PHASE-04/EX-7", "PHASE-05/EX-3"]
+how = "exported; config passes it (4.7, 5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-175"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| summon A (A is empty, so it launches), then summon B, then A's window opens | the window joins A, hidden. The workspace, the shown pad B and every seat's focus are unchanged |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "late-arrival case tested (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-176"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| summon A (empty, so it launches), then the same seat clicks a base window before A's window opens | the window joins A, shown, with no focus request: the user has moved on, and typing is not interrupted |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "late-arrival case tested (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-177"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| seat 1 summons A, which launches, and hides it; seat 2 summons A before the window opens | the window joins A, shown, and seat 2 gets the focus |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "late-arrival case tested (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-178"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| the launch fails synchronously | the toggle removes the claim; the next toggle launches again |'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "spawn failure removes the claim; relaunch (5.3, 5.5)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-179"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| no window matches before the deadline | the claim expires; the next toggle launches again |'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "expired claim relaunches (5.5)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-180"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| hide or replace while the claim waits | the claim stays pending |'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "late-arrival case tested (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-181"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+So the WM gains
+a third, `wm-pad-summoner`, written only with the other two. It holds the seat
+and where the seat's keyboard was when the summon settled: both values of
+`keyboard-focus`, the window and its cell, read after the departure rules and
+the summon's own focus request (the window nil when it is on none).'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "wm-pad-summoner field (2.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-182"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+`pad-arrival` focuses the new window only while that seat's keyboard is still
+on that window in that cell. A summon of an empty pad makes no focus request, so the seat's
+keyboard stays where it was. If the user then focuses something else, a late
+window does not take the keyboard from them.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "focus only while keyboard unmoved (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-183"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| `summon-pad` | the summoning seat, and its keyboard's window once the summon settles |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "summon records seat/keyboard (2.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-184"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| hide (`(setf pad-shown-p) nil`) | `nil` |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "hide clears it (2.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-185"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| show without focus (`(setf pad-shown-p) t`) | unchanged, so `nil` after a hide |'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "focus-free show leaves it (2.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-186"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+| restore | `nil` |'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "restore leaves it nil (8.3)"
+needs = []
+gated_by = ["PHASE-08/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-187"
+kind = "explicit"
+source = { section = "sec-05", heading = "A pad's claim" }
+quote = '''
+Only `pad-arrival` reads it, and it also
+requires the seat to be live and its keyboard unmoved.'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "only pad-arrival reads it; seat live and unmoved (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-188"
+kind = "explicit"
+source = { section = "sec-05", heading = "`send-to-pad` keeps its own path" }
+quote = '''
+Sending an existing window is not an adoption. `send-to-pad` floats the window
+first when it is a tile, then moves it with `move-to-context`, keeping the box
+it was lifted with, as `pin` does (§ Commands).'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "send-to-pad float-first, own path (5.2)"
+needs = []
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-06
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-189"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim" }
+quote = '''
+While the pad draws a window, everything below it is dimmed: by default a 20%
+black wash over the current context and the pin, under the pad's windows
+(DEC-288).'''
+satisfied_by = ["PHASE-06/EX-1", "PHASE-06/EX-3"]
+how = "default 20% black (6.1), only while a window is placed (6.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-190"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim is chrome of the pad tier" }
+quote = '''
+The dim is one chrome item, not a tier. It belongs to the pad tier, so the
+per-tier chrome machinery of SL-029 decides when it is drawn and where it
+stacks:'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-3"]
+how = "dim is chrome of the pad tier (6.2, 6.3)"
+needs = []
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-191"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim is chrome of the pad tier" }
+quote = '''
+| key | `(:pad-dim)`, from `pad-dim-key`; a new chrome-key kind `:pad-dim` | one per display |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "key (6.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-192"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim is chrome of the pad tier" }
+quote = '''
+| origin and size | `(:screen x y)` and the output rect's width and height (`output-rect`) | the whole output, under bars and layer surfaces' gaps alike |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "origin and size (6.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-193"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim is chrome of the pad tier" }
+quote = '''
+| picture | `((:fill 0 0 width height colour))` | one uniform fill |'''
+satisfied_by = ["PHASE-06/EX-2"]
+how = "picture (6.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-194"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim is chrome of the pad tier" }
+quote = '''
+| activation | `nil` | the input region is empty (`apply-input-region`), so a press passes through to what lies beneath |'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-6"]
+how = "no activation (6.2), press passes through live (6.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-195"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim is chrome of the pad tier" }
+quote = '''
+| colour | style key `:pad-dim`, default `#x00000033`, checked by the colour validator in `make-style` and `style-with` | styleable, like every chrome colour |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "style key, default, validator (6.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-196"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim is chrome of the pad tier" }
+quote = '''
+- the tier is in `drawn-tiers`, so a fullscreen window in a lower tier, which
+  river draws over everything, suppresses the dim along with the pad's other
+  chrome (DEC-259);'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "drawn-tiers condition (6.3)"
+needs = []
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-197"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim is chrome of the pad tier" }
+quote = '''
+- the tier's plan places at least one visible window, so an empty pad, or a
+  pad whose window has not arrived yet, leaves the desktop undimmed.'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "visible-window condition (6.3)"
+needs = []
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-198"
+kind = "explicit"
+source = { section = "sec-06", heading = "The dim is chrome of the pad tier" }
+quote = '''
+`stack-operations` raises `:pad-dim` items first in a tier's stack. Only the
+pad tier asks for one, so the dim sits above the pin and the current context
+and below the pad's windows and their rings. The selection and swap outlines
+are raised once, above every tier (`outline-operations`), so they stay above
+the dim.'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "stack-operations raises it first (6.4)"
+needs = []
+gated_by = ["PHASE-06/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-199"
+kind = "explicit"
+source = { section = "sec-06", heading = "The buffer: one pixel, scaled" }
+quote = '''
+- **Bindings.** Two protocols join orrery's dependencies:
+  `stable/viewporter/viewporter` and
+  `staging/single-pixel-buffer/single-pixel-buffer-v1`. The vendored
+  cl-wayland-client generates both from the XML on the protocol search path,
+  as it does `ext-workspace`. Both load (checked 2026-12-14).'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "protocol systems added (7.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-200"
+kind = "explicit"
+source = { section = "sec-06", heading = "The buffer: one pixel, scaled" }
+quote = '''
+- **Globals.** `connect` binds `wp_viewporter` and
+  `wp_single_pixel_buffer_manager_v1` with `:if-absent nil`, onto two new WM
+  slots. `release-global` sends each one's `destroy`.'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "globals bound and released (7.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-201"
+kind = "explicit"
+source = { section = "sec-06", heading = "The buffer: one pixel, scaled" }
+quote = '''
+- **Buffer.** `prepare-buffer` branches: the dim item (key kind `:pad-dim`),
+  with both globals bound, gets `create_u32_rgba_buffer`. Any other item, or
+  either global absent, gets the `wl_shm` buffer it gets today. `free-buffer`
+  already ignores the pool slots a single-pixel buffer leaves empty.'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "prepare-buffer branch (7.2)"
+needs = []
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-202"
+kind = "implicit"
+source = { section = "sec-06", heading = "The buffer: one pixel, scaled" }
+quote = '''
+`free-buffer`
+  already ignores the pool slots a single-pixel buffer leaves empty.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "free-buffer unchanged (7.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit unchanged"
+
+[[commitment]]
+id = "C-203"
+kind = "explicit"
+source = { section = "sec-06", heading = "The buffer: one pixel, scaled" }
+quote = '''
+- **Colour.** The protocol takes premultiplied 32-bit channels. A style colour
+  is straight `#xRRGGBBAA` (`src/model/style.lisp`), so each colour channel
+  `c` is first multiplied by alpha `a`: `p = round(c × a / 255)`. Each 8-bit
+  value `v` (`p`, or `a` for alpha) then becomes `v × #x01010101`. 20% black
+  is `0 0 0 #x33333333`, and `#xFF000080` is red `#x80808080`, green and
+  blue 0, alpha `#x80808080`.'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "premultiplied colour (7.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-204"
+kind = "explicit"
+source = { section = "sec-06", heading = "The buffer: one pixel, scaled" }
+quote = '''
+- **Viewport.** The dim's surface gets a `wp_viewport` when its role is given,
+  under the buffer's condition: both globals bound. Otherwise the dim is a
+  full-size `wl_shm` buffer with no viewport. The viewport is made in
+  `give-chrome-role`, which reads the item the chrome surface carries, and held
+  in a new `chrome-surface` slot. `emit-buffer` sets its destination to the
+  item's width and height before the attach. `destroy-chrome-surface`
+  destroys the viewport before the surface. Damage is unchanged:
+  `wl_surface.damage` takes surface coordinates, and with a viewport the
+  surface's size is the destination's. A surface keeps its key for its life,
+  and the globals are bound once, at `connect`, so the dim's surface never
+  changes buffer kind and the viewport made with its role stays right.'''
+satisfied_by = ["PHASE-07/EX-4"]
+how = "viewport lifecycle (7.4)"
+needs = []
+gated_by = ["PHASE-07/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-205"
+kind = "explicit"
+source = { section = "sec-06", heading = "The buffer: one pixel, scaled" }
+quote = '''
+The branch decides by the key, so only the dim takes it in this slice. Rings,
+frames and outlines are one fill too (`rect-outline`), but moving them would
+change every chrome surface. A reused surface whose picture switches between
+one fill and more (a bar with and without its label) would then also need its
+viewport made or dropped on each draw. A backlog item records that general
+path (user, 2026-12-14).'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "only the dim branches; ring strip keeps wl_shm (7.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-206"
+kind = "explicit"
+source = { section = "sec-06", heading = "What is checked live" }
+quote = '''
+1. The dim stacks as described and a press passes through it.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "stacks and passes presses (6.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-207"
+kind = "explicit"
+source = { section = "sec-06", heading = "What is checked live" }
+quote = '''
+2. River scales a single-pixel buffer to the viewport destination on a WM
+   shell surface. The wlroots source is not available locally to confirm this
+   by reading.'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "river scales single-pixel (7.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-208"
+kind = "explicit"
+source = { section = "sec-06", heading = "What is checked live" }
+quote = '''
+If (2) fails, or the bindings or buffer path turn out hairy, the dim ships on
+the `wl_shm` path, which needs no new code because it is today's chrome path.
+A backlog item then records the single-pixel path (DEC-288's fallback, user,
+2026-12-14).'''
+satisfied_by = ["PHASE-07/EX-5"]
+how = "fallback on failure (7.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-209"
+kind = "explicit"
+source = { section = "sec-06", heading = "What is checked live" }
+quote = '''
+The fallback answers a scaling or buffer failure only. Both buffer
+paths use the same empty input region (`apply-input-region`), so if (1)'s
+press does not pass through, that is an input-region defect, investigated on
+its own, and switching buffers would not fix it.'''
+satisfied_by = ["PHASE-06/EX-6"]
+how = "input-region defect handled separately (6.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-07
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-210"
+kind = "explicit"
+source = { section = "sec-07", heading = "Commands" }
+quote = '''
+The pad commands ship unbound in `config/commands.lisp`, beside `pin` and
+`unpin` (DEC-286).'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-3"]
+how = "commands ship unbound in config (objective; 5.1, 5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "'unbound' stated only in PHASE-05 objective"
+
+[[commitment]]
+id = "C-211"
+kind = "explicit"
+source = { section = "sec-07", heading = "Commands" }
+quote = '''
+They reach only exported primitives. The user's config
+holds only pad definitions and key bindings. Each command runs through
+`call-in-wm`, as `pin` does, so it is safe from a key and from SLY alike.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-05/EX-3"]
+how = "exported primitives only (5.6); call-in-wm (5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-212"
+kind = "explicit"
+source = { section = "sec-07", heading = "A pad definition" }
+quote = '''
+(defstruct pad-definition
+  name            ; the pad's name: a context name
+  match           ; (window) -> true for the pad's window; by default its app-id equals APP-ID
+  box             ; where its window floats, fractions of the padded area
+                  ; default (1/5 1/5 3/5 3/5)
+  spawn)          ; () -> anything: launch the application; by default (SPAWN COMMAND)
+
+(defmacro define-pad (name &key app-id match box command spawn) ...)'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "pad-definition (5.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-213"
+kind = "explicit"
+source = { section = "sec-07", heading = "A pad definition" }
+quote = '''
+The user binds `toggle-show-pad` with an argument like any other command.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle-show-pad takes NAME (5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-214"
+kind = "explicit"
+source = { section = "sec-07", heading = "A pad definition" }
+quote = '''
+A command naming a pad with no definition still works on the pad itself:
+`send-to-pad` and `show-pad` find or make the pad by name (`ensure-pad`). Only
+launching needs a definition.'''
+satisfied_by = ["PHASE-05/EX-1"]
+how = "undefined pad found/made by name (5.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-07", heading = "A pad definition" }
+quote = '''
+Tests define their own pads, with a spawn
+function that records its calls, and read no user config (STD-001).'''
+satisfied_by = ["PHASE-05/EX-4", "PHASE-05/EX-7"]
+how = "test-defined pads and spawn (5.4, 5.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-07", heading = "The four commands" }
+quote = '''
+| `send-to-pad NAME` | float the focused window first when it is a tile, then move it from the context that shows it into pad NAME (`move-to-context`), as `pin` does. Reports `:moved` or `:detached` as `unpin` does (DEC-255). Never shows or hides a pad (DEC-282) |'''
+satisfied_by = ["PHASE-05/EX-2"]
+how = "send-to-pad (5.2)"
+needs = []
+gated_by = ["PHASE-05/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-07", heading = "The four commands" }
+quote = '''
+| `show-pad NAME` | summon pad NAME for the current seat (`summon-pad`). When the pad is empty and has a definition, also launch into it (below) |'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "show-pad (5.3)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-07", heading = "The four commands" }
+quote = '''
+| `hide-pad` | hide the shown pad, keeping it current (`(setf pad-shown-p) nil`). Nothing when no pad is shown |'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "hide-pad (5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-07", heading = "The four commands" }
+quote = '''
+| `toggle-show-pad NAME` | `hide-pad` when NAME is the shown pad (`shown-pad`); otherwise `show-pad NAME`, which replaces any other shown pad |'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle-show-pad (5.3)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-07", heading = "The four commands" }
+quote = '''
+Launching into an empty pad: unless a claim under the pad is pending
+(`window-claim-pending-p`), register one (`add-window-claim`, keyed by the
+pad, with the definition's match and box and `pad-arrival` as its callback),
+then call the definition's spawn function. If the spawn signals, remove the
+claim and re-signal, so the next toggle launches again (DEC-287).'''
+satisfied_by = ["PHASE-05/EX-3", "PHASE-05/EX-5"]
+how = "launch rule and spawn failure (5.3, 5.5)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-07", heading = "The four commands" }
+quote = '''
+The pad is
+summoned before the launch, so the dim and the shown state are in place when
+the window arrives.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "summon before launch (5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-07", heading = "The four commands" }
+quote = '''
+`show-pad` launches as well as `toggle-show-pad`. That way the toggle is
+exactly `hide-pad` or `show-pad`, and summoning an empty pad by name behaves
+the same whichever command did it. DEC-287 names the toggle; making `show-pad`
+share the launch is this design's choice.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "show-pad launches too (5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-07", heading = "Departures on a send" }
+quote = '''
+A send is a pad operation under DEC-284. `move-to-context` runs the pad
+departure rules (§ Focus) itself when its source or destination is a pad and
+the move happened, `:moved` or `:detached`. A refusal (`nil`) and a move
+within one context (`:unchanged`) change nothing, so they leave focus and
+previews alone.'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "move-to-context runs departures (2.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-07", heading = "Departures on a send" }
+quote = '''
+`send-to-pad`, and `move-window` aimed at a pad, both get the
+rules, and no macro is exported for the config to wrap.'''
+satisfied_by = ["PHASE-02/EX-6", "PHASE-05/EX-2"]
+how = "move-to-context covers send-to-pad and move-window (2.6, 5.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "no macro exported: no exit states it"
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-07", heading = "Departures on a send" }
+quote = '''
+`show-pad` launches, but the lower-level setters do not: a config that wants
+to show a pad without launching calls `summon-pad` or `(setf pad-shown-p)`.'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "setters do not launch; show-pad does (5.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-07", heading = "What the commands still reach" }
+quote = '''
+The pad
+commands reach what `pin` already reaches: `move-to-context`,
+`toggle-floating-in-context`, `cell-context`, `current-seat` and, through `::`,
+`focused-window` and `float-focused-p`.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "reaches (5.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-227"
+kind = "explicit"
+source = { section = "sec-07", heading = "What the commands still reach" }
+quote = '''
+They add no new reach: the pad
+primitives, `pad-arrival` and the claim surface are exported. The section comment above `pin`
+that lists the reaches is extended to cover the pad commands.'''
+satisfied_by = ["PHASE-05/EX-6", "PHASE-04/EX-7"]
+how = "no new reach; exported surface (5.6, 4.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-08
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-228"
+kind = "explicit"
+source = { section = "sec-08", heading = "Save and restore" }
+quote = '''
+Pads and their windows survive a restart. Which pad was shown does not: after
+a restart there is no current pad and nothing is shown (DEC-285).'''
+satisfied_by = ["PHASE-08/EX-3", "PHASE-08/EX-4"]
+how = "pads kept, none shown (8.3, 8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-229"
+kind = "explicit"
+source = { section = "sec-08", heading = "Save and restore" }
+quote = '''
+This is the
+slice's last phase.'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "PHASE-08 is last and closes the slice (8.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "ordering carried by the plan sequence"
+
+[[commitment]]
+id = "C-230"
+kind = "implicit"
+source = { section = "sec-08", heading = "The file needs no change" }
+quote = '''
+The snapshot already saves every context in `all-contexts`, overlays
+included, each with its role, name and floating list (format 3). Reading takes
+any role keyword. A pad is therefore already written and read back as a
+context of role `:pad`. There is no format bump.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "restore round trip (8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit: no format bump"
+
+[[commitment]]
+id = "C-231"
+kind = "implicit"
+source = { section = "sec-08", heading = "Partition keeps every pad" }
+quote = '''
+| `:sequence` | sequence | sequence |'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "unchanged rows of the partition (8.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit unchanged"
+
+[[commitment]]
+id = "C-232"
+kind = "implicit"
+source = { section = "sec-08", heading = "Partition keeps every pad" }
+quote = '''
+| first `:pinned` | overlay | overlay |'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "unchanged rows of the partition (8.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit unchanged"
+
+[[commitment]]
+id = "C-233"
+kind = "implicit"
+source = { section = "sec-08", heading = "Partition keeps every pad" }
+quote = '''
+| second `:pinned` | demoted, with a note | demoted, with a note |'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-4"]
+how = "second :pinned still demoted with a note (8.1, 8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit unchanged"
+
+[[commitment]]
+id = "C-234"
+kind = "explicit"
+source = { section = "sec-08", heading = "Partition keeps every pad" }
+quote = '''
+| `:pad` with a name | demoted as unknown | overlay, in file order |'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "named pad becomes overlay in file order (8.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-235"
+kind = "explicit"
+source = { section = "sec-08", heading = "Partition keeps every pad" }
+quote = '''
+| `:pad` with no name (nil or empty) | demoted as unknown | demoted, with a note |'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-4"]
+how = "nameless pad demoted with a note (8.1, 8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-236"
+kind = "implicit"
+source = { section = "sec-08", heading = "Partition keeps every pad" }
+quote = '''
+| any other | demoted, with a note | demoted, with a note |'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "unchanged rows of the partition (8.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "implicit unchanged"
+
+[[commitment]]
+id = "C-237"
+kind = "explicit"
+source = { section = "sec-08", heading = "Partition keeps every pad" }
+quote = '''
+Demoting stays the repair for what cannot be an overlay (DEC-262: restore
+repairs rather than refuses). A pad is found only by its name (DEC-279), and
+`ensure-pad` refuses an empty one, so a nameless saved pad would hold its
+windows where no command could reach them. As a workspace, they stay
+reachable.'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "demotion is the repair (8.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-238"
+kind = "explicit"
+source = { section = "sec-08", heading = "Partition keeps every pad" }
+quote = '''
+`partitioned-contexts` returns the pin and the pads apart, as
+`(values sequence pin pads notes)`: the pin is the first context of role
+`:pinned`, wherever it sits in the file. Nothing finds the pin by its position
+in a list, so a hand-edited file that lists a pad before the pin still
+restores the right pin.'''
+satisfied_by = ["PHASE-08/EX-1", "PHASE-08/EX-4"]
+how = "values sequence pin pads notes; pin by role (8.1, 8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-239"
+kind = "explicit"
+source = { section = "sec-08", heading = "Install keeps every pad" }
+quote = '''
+- `built-restore` replaces its `pinned` slot with `overlays`: the pin (the
+  saved one, or a fresh empty one) first, then the pads in file order. The
+  pin comes from `partitioned-contexts`' own pin value, not from the head of a
+  list.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "built-restore overlays (8.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-240"
+kind = "explicit"
+source = { section = "sec-08", heading = "Install keeps every pad" }
+quote = '''
+- `install-restore` sets `wm-overlays` to them.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "install-restore (8.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-241"
+kind = "explicit"
+source = { section = "sec-08", heading = "Install keeps every pad" }
+quote = '''
+- `build-restore` passes the pads to `built-focus` with the sequence and the
+  pin, so the primary seat's focus history in a pad survives. After a
+  restart, the first summon of a pad focuses its most recent window (DEC-283),
+  as before the restart.'''
+satisfied_by = ["PHASE-08/EX-2", "PHASE-08/EX-4"]
+how = "built-focus over pads; focus history survives (8.2, 8.4)"
+needs = []
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-242"
+kind = "explicit"
+source = { section = "sec-08", heading = "Install keeps every pad" }
+quote = '''
+- `report-pinned-tiles` reports tiles in any overlay. An overlay draws no tiles
+  (DEC-257), so a saved tile there is held but hidden, and the user is told.'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "report-pinned-tiles any overlay (8.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-243"
+kind = "explicit"
+source = { section = "sec-08", heading = "Install keeps every pad" }
+quote = '''
+- `wm-current-pad`, `wm-pad-shown-p` and `wm-pad-summoner` stay `nil`, and
+  `wm-window-claims` is emptied. A claim made during the startup hold is
+  dropped with the rest, which is accepted (user, 2026-12-14): its window, if
+  it comes, is placed in the current context as any new window is, and the
+  next toggle launches again.'''
+satisfied_by = ["PHASE-08/EX-3"]
+how = "fields nil and claims emptied (8.3)"
+needs = []
+gated_by = ["PHASE-08/EN-2"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-244"
+kind = "explicit"
+source = { section = "sec-08", heading = "Install keeps every pad" }
+quote = '''
+A saved pad keeps its name, and the name is its identity (DEC-279). So
+`toggle-show-pad "term"` after a restart finds the restored pad and its
+windows, not a new empty one.'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "named pad comes back with windows (8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ----------------------------------------------------------------------
+# sec-09
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-245"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/context.lisp` | `:pad` role; `name-context` refuses to unname a pad; `ensure-pad`; `display-cells`, with `shown-cells` and `owned-windows` over it; `summon-pad`, `pad-shown-p` and its setter, `shown-pad`; `with-pad-departures` and the two rules; `pad-arrival`; `move-to-context` runs the departure rules when either context is a pad |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-02/EX-2", "PHASE-02/EX-4", "PHASE-02/EX-6", "PHASE-04/EX-7"]
+how = "code-impact row; realised by 1.1, 1.2, 1.3, 1.4, 2.2, 2.4, 2.6, 4.7"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-246"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/wm.lisp` | WM fields `current-pad`, `pad-shown-p`, `pad-summoner`, `window-claims`, `viewporter`, `single-pixel-buffer-manager`; claims in `adopt-new-windows`; the dim in `tier-chrome`; `wm-overlays`' docstring |'''
+satisfied_by = ["PHASE-01/EX-4", "PHASE-02/EX-3", "PHASE-04/EX-1", "PHASE-04/EX-4", "PHASE-06/EX-3", "PHASE-07/EX-1"]
+how = "code-impact row; realised by 1.4, 2.3, 4.1, 4.4, 6.3, 7.1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-247"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/claims.lisp` (new) | `window-claim`, `add-window-claim`, `window-claim-pending-p`, `remove-window-claim`, `expired-claims`, and the claim lookup adoption uses |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-5"]
+how = "code-impact row; realised by 4.1, 4.5"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-248"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/seat.lisp` | docstrings of `keyboard-focus` and `switch-occurrences` name the pad |'''
+satisfied_by = ["PHASE-01/EX-8"]
+how = "code-impact row; realised by 1.8"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-249"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/drag.lisp` | `drag-finish` drops only on the cell stack the last render drew |'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "code-impact row; realised by 1.6"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-250"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/chrome.lisp` | the dim's single-pixel branch in `prepare-buffer`, with the premultiplied colour; the dim surface's viewport (`give-chrome-role`, `emit-buffer`, `destroy-chrome-surface`) |'''
+satisfied_by = ["PHASE-07/EX-2", "PHASE-07/EX-4"]
+how = "code-impact row; realised by 7.2, 7.4"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-251"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/wm/restore.lisp` | `built-restore` carries overlays; install keeps every pad; `built-focus` over the pads; the tile report covers any overlay |'''
+satisfied_by = ["PHASE-08/EX-2"]
+how = "code-impact row; realised by 8.2"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-252"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/model/restart-state.lisp` | `partitioned-contexts` returns the pin and the named pads apart, and demotes a nameless pad |'''
+satisfied_by = ["PHASE-08/EX-1"]
+how = "code-impact row; realised by 8.1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-253"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/model/plan.lisp` | `floating-order` extracted from `show-floating` |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "code-impact row; realised by 2.1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-254"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/model/chrome.lisp` | `pad-dim-key` and the `:pad-dim` kind; the dim item; `stack-operations` raises it first |'''
+satisfied_by = ["PHASE-06/EX-2", "PHASE-06/EX-4"]
+how = "code-impact row; realised by 6.2, 6.4"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-255"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/model/style.lisp` | the `:pad-dim` colour, default `#x00000033` |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "code-impact row; realised by 6.1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-256"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/commands/commands.lisp` | `keyboard-on-overlay-p`, `with-overlay-focus` and their callers; `toggle-floating`'s refusal of a window another overlay holds; `focus-window`'s refusal |'''
+satisfied_by = ["PHASE-03/EX-1", "PHASE-03/EX-3", "PHASE-03/EX-5"]
+how = "code-impact row; realised by 3.1, 3.3, 3.5"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-257"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `config/commands.lisp` | `pad-definition`, `define-pad`; `send-to-pad`, `show-pad`, `hide-pad`, `toggle-show-pad`; the reaches comment |'''
+satisfied_by = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3", "PHASE-05/EX-6"]
+how = "code-impact row; realised by 5.1, 5.2, 5.3, 5.6"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-258"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/session/session.lisp` | bind `wp_viewporter` and `wp_single_pixel_buffer_manager_v1` (optional); release them |'''
+satisfied_by = ["PHASE-07/EX-1"]
+how = "code-impact row; realised by 7.1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-259"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `src/packages.lisp` | export the pad primitives, `pad-arrival` and the claim surface; export `box-problem` from the model; use the two protocol packages |'''
+satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2", "PHASE-04/EX-7", "PHASE-07/EX-1"]
+how = "code-impact row; realised by 4.1, 4.2, 4.7, 7.1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-260"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `orrery.asd` | the two protocol systems; `src/wm/claims.lisp` |'''
+satisfied_by = ["PHASE-07/EX-1", "PHASE-04/EX-1"]
+how = "code-impact row; realised by 7.1, 4.1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-261"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `scripts/perturb-defaults.lisp` | `:pad-dim` in the perturbed style (STD-001) |'''
+satisfied_by = ["PHASE-06/EX-1"]
+how = "code-impact row; realised by 6.1"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-262"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `t/fixtures/wm.lisp` | a pad fixture beside `make-pinned-wm` (STD-003) |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "code-impact row; realised by 1.7"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-263"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `t/tiers.lisp` | the stack with and without a shown pad, in place of the exact-two assertions |'''
+satisfied_by = ["PHASE-01/EX-7"]
+how = "code-impact row; realised by 1.7"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-264"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `t/pads.lisp` (new) | pads, the shown pad, summon focus, departures, claims, the pad commands |'''
+satisfied_by = ["PHASE-01/EX-1", "PHASE-02/EX-2", "PHASE-04/EX-6", "PHASE-05/EX-5"]
+how = "code-impact row; realised by 1.1, 2.2, 4.6, 5.5"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-265"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `t/restart-state.lisp`, `t/restore.lisp` | partition and install keep pads; focus history in a pad survives; the existing `partitioned-contexts` tests destructure the new `(sequence pin pads notes)` |'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "code-impact row; realised by 8.4"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-266"
+kind = "explicit"
+source = { section = "sec-09", heading = "Code impact" }
+quote = '''
+| `t/chrome.lisp`, `t/chrome-applier.lisp` | the dim item, when it is made, where it stacks; the dim's single-pixel buffer and colour |'''
+satisfied_by = ["PHASE-06/EX-3", "PHASE-07/EX-2", "PHASE-07/EX-3"]
+how = "code-impact row; realised by 6.3, 7.2, 7.3"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "enumeration of the exits it lists"
+
+[[commitment]]
+id = "C-267"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+Each test states what is drawn or focused, not how (STD-002). Each supplies its
+own pads, definitions and spawn functions (STD-001).'''
+satisfied_by = ["PHASE-01/EX-5", "PHASE-05/EX-4", "PHASE-06/EX-5"]
+how = "tests state drawn state (1.5), own pads/spawns (5.4), own style (6.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = "STD-002/001 conduct"
+
+[[commitment]]
+id = "C-268"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a pad is found by name and made once; a name a workspace holds is refused,
+  and the refusal leaves no unnamed pad'''
+satisfied_by = ["PHASE-01/EX-1"]
+how = "find/make once, refusal leaves no unnamed pad (1.1)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-269"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a summoned pad's windows are drawn above the pin; a hidden pad's are not
+  drawn, and it covers nothing below it'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "drawn above pin; hidden covers nothing (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-270"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- while a pad is shown, a background workspace cell does not own a window the
+  shown pad also holds; a hidden pad owns its floats even when the presented
+  cell and the pin also hold them (`owned-windows`' two fallbacks)'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "owned-windows tests (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-271"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- `name-context` refuses to remove a pad's name'''
+satisfied_by = ["PHASE-01/EX-2"]
+how = "unname refusal (1.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-272"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a window in both a shown pad and the current context is drawn once, in the
+  pad; hiding the pad draws it in the context again'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "draw tests (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-273"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- sending a window to a hidden pad hides it, and leaves which pad is shown
+  unchanged'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "draw tests (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-274"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- sending to the shown pad keeps the window drawn, now in the pad'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "draw tests (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-275"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- summoning B while A is shown hides A's windows without moving them'''
+satisfied_by = ["PHASE-01/EX-5"]
+how = "draw tests (1.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-276"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a drop in the same drain as a summon is abandoned'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "drop abandoned (1.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-277"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a summon focuses the seat's most recent pad window, else the front float,
+  which is the topmost float of the pad tier's composed plan; an empty pad
+  requests nothing; the other seats keep their focus'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "summon focus test (2.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-278"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- the seven departure cases of § Focus'''
+satisfied_by = ["PHASE-02/EX-5"]
+how = "seven cases (2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-279"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a workspace switch with a focused pad window keeps focus on it, including
+  when the arriving context also holds the window (DEC-253)'''
+satisfied_by = ["PHASE-02/EX-7"]
+how = "workspace switch focus (2.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-280"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- `toggle-floating` on a pad window tiles it into the current context and
+  focuses it (DEC-278); on a window the pin also holds it is refused and
+  changes nothing'''
+satisfied_by = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+how = "toggle-floating tiles; refused if pin holds it (3.2, 3.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-281"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- `attach-window` from a pad window keeps the keyboard on it'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "attach-window keeps keyboard (3.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-282"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- `move-window` of a pad window into the pin does not leave the keyboard
+  following it into the pin's tier'''
+satisfied_by = ["PHASE-03/EX-4"]
+how = "move-window into pin (3.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-283"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a refused or same-context move into a pad leaves every seat's focus and
+  preview alone'''
+satisfied_by = ["PHASE-02/EX-6"]
+how = "refused/same-context move leaves focus (2.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-284"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- toggling an empty pad launches once, and the arriving window floats in the
+  pad at the definition's box, focused; the workspace's tree, insertion hint
+  and focus are untouched'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "REQ-017 launch and arrival (5.4)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-285"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- toggling again hides it, sending no close request for its window; toggling
+  again shows the same window, and the spawn function was called once'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "hide without close, show same window, spawn once (5.4)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-286"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- the shown pad's window is drawn over whichever context is current'''
+satisfied_by = ["PHASE-05/EX-4"]
+how = "drawn over whichever context is current (5.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-287"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- summon A, summon B, then A's window arrives: it joins A, hidden; B stays
+  shown; no focus changes'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "summon A, B, A arrives (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-288"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- seat 1 launches A and hides it; seat 2 summons A; A's window arrives: seat 2
+  gets the focus'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "seat 2 gets focus (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-289"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a spawn that signals leaves no claim, and the next toggle launches again'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "spawn signals, relaunch (5.5)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-290"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- an expired claim lets the next toggle launch again; a window arriving after
+  expiry lands in the current context'''
+satisfied_by = ["PHASE-05/EX-5", "PHASE-04/EX-6"]
+how = "expired claim relaunch; later window in current context (5.5, 4.6)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-291"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- two matching claims: the older one takes the window'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "older claim wins (4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-292"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a claim whose window must retry adoption still counts as pending, so a
+  second toggle does not launch again'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "retry stays pending (4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-293"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a claim whose window closes before adoption completes is released, and the
+  next toggle launches again, with no other window arriving in between'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "closed window releases (4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-294"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a pad definition with a bad box refuses the toggle and spawns nothing'''
+satisfied_by = ["PHASE-05/EX-5"]
+how = "bad box refuses toggle (5.5)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-295"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a claim whose context was closed before its window arrives is dropped, and
+  the window is placed in the current context'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "context closed dropped (4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-296"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a callback that signals is reported; the window stays adopted, the other
+  callbacks run, and no claim stays pending'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "callback containment (4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-297"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- summon an empty pad, focus a base window, then the window arrives: it joins
+  the pad, shown, and the base window keeps the keyboard'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "base window keeps keyboard (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-298"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- hide, then show without focus, then the launched window arrives: no focus
+  request'''
+satisfied_by = ["PHASE-04/EX-7"]
+how = "focus-free show then arrival (4.7)"
+needs = []
+gated_by = ["PHASE-04/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-299"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a retried adoption does not place the window twice'''
+satisfied_by = ["PHASE-04/EX-6"]
+how = "no double placement (4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-300"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- `toggle-show-pad B` while A is shown shows B (DEC-286)'''
+satisfied_by = ["PHASE-05/EX-3"]
+how = "toggle B while A shown (5.3)"
+needs = []
+gated_by = ["PHASE-05/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-301"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- the pad tier asks for the dim only while it places a visible window, and not
+  above a fullscreen window'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "dim asked only with a visible window, not above fullscreen (6.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-302"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- the dim is raised after the pin's stack and before the pad's floats; the
+  selection outline stays above it'''
+satisfied_by = ["PHASE-06/EX-4"]
+how = "dim stack position, outline above (6.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-303"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- the dim with both globals bound gets a single-pixel buffer; without them, a
+  `wl_shm` buffer; a ring strip, also one fill, keeps `wl_shm`'''
+satisfied_by = ["PHASE-07/EX-2"]
+how = "single-pixel vs wl_shm (7.2)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-304"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- the dim's colour is premultiplied: a translucent non-black style colour
+  (`#xFF000080`) gives red and alpha `#x80808080`'''
+satisfied_by = ["PHASE-07/EX-3"]
+how = "premultiplied colour (7.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-305"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a placed but invisible pad window does not ask for the dim'''
+satisfied_by = ["PHASE-06/EX-3"]
+how = "invisible pad window no dim (6.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-306"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- each dim test supplies its own style, so none reads the shipped colour'''
+satisfied_by = ["PHASE-06/EX-5"]
+how = "own style per dim test (6.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-307"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- pads and their windows come back with their names; no pad is shown'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "names and no pad shown (8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-308"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a file that lists a pad before the pin restores the right pin'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "pad before the pin (8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-309"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a saved pad with no name comes back as a workspace, with a note'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "nameless pad as workspace (8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-310"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- after a restart, the first summon of a pad focuses its most recent window
+  from before the restart'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "focus history survives (8.4)"
+needs = []
+gated_by = ["PHASE-08/EN-1"]
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-311"
+kind = "explicit"
+source = { section = "sec-09", heading = "Key tests" }
+quote = '''
+- a second `:pinned` and an unknown role are still demoted, with notes'''
+satisfied_by = ["PHASE-08/EX-4"]
+how = "demotions still with notes (8.4)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-312"
+kind = "explicit"
+source = { section = "sec-09", heading = "Checked live" }
+quote = '''
+- ASM-006: the intended launchers set their app-id before their first commit,
+  so their windows are claimed'''
+satisfied_by = ["PHASE-01/EX-9"]
+how = "launcher app-id live check (1.9)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-313"
+kind = "explicit"
+source = { section = "sec-09", heading = "Checked live" }
+quote = '''
+- the dim stacks and passes presses through, and river scales the single-pixel
+  buffer (§ The dim)'''
+satisfied_by = ["PHASE-06/EX-6", "PHASE-07/EX-5"]
+how = "press passes through (6.6); scaling (7.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-314"
+kind = "explicit"
+source = { section = "sec-09", heading = "Checked live" }
+quote = '''
+- REQ-017's three criteria against the shipped commands with a real terminal'''
+satisfied_by = ["PHASE-05/EX-7"]
+how = "real terminal integration test (5.7)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-315"
+kind = "explicit"
+source = { section = "sec-09", heading = "Done" }
+quote = '''
+The unit and integration suites green, `lint` with zero warnings (POL-001),
+and the default-perturbation run green (POL-002).'''
+satisfied_by = ["PHASE-08/EX-5"]
+how = "gate, lint, perturbation green (8.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-316"
+kind = "explicit"
+source = { section = "sec-09", heading = "Reconcile owes" }
+quote = '''
+- SL-030 objective 2: the commands are in the shipped config, not the user's
+  `init.lisp` (DEC-286).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile"
+
+[[commitment]]
+id = "C-317"
+kind = "explicit"
+source = { section = "sec-09", heading = "Reconcile owes" }
+quote = '''
+- SL-030 objective 3 and RFC-003 §6: "drawn once, in the topmost tier that
+  holds it; its cell plan keeps it" (§ The display).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile"
+
+[[commitment]]
+id = "C-318"
+kind = "explicit"
+source = { section = "sec-09", heading = "Reconcile owes" }
+quote = '''
+- RFC-003 §2.2: sending does not fill the slot (DEC-282). RFC-003 §2.5: summon
+  focus is settled (DEC-283). RFC-003 §7: `toggle-floating` on a pad (DEC-278).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile"
+
+[[commitment]]
+id = "C-319"
+kind = "explicit"
+source = { section = "sec-09", heading = "Reconcile owes" }
+quote = '''
+- SPEC-001 and the PRD-002 glossary: the stack has a pad tier.'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile"
+
+[[commitment]]
+id = "C-320"
+kind = "explicit"
+source = { section = "sec-09", heading = "Reconcile owes" }
+quote = '''
+- DEC-263: the pad departures (DEC-284; a note is already appended).'''
+satisfied_by = []
+how = ""
+needs = []
+gated_by = []
+verdict = "deferred"
+note = "reconcile"
+
+# ----------------------------------------------------------------------
+# routed findings of RV-156
+# ----------------------------------------------------------------------
+
+[[commitment]]
+id = "C-321"
+kind = "explicit"
+source = { review = "RV-156", finding = "F-2" }
+quote = '''
+Integrated (sec-09 key tests, rev 63): a background workspace cell does not own a window the shown pad holds; a hidden pad owns its floats even when the presented cell and the pin also hold them. Negative control for /plan: the old fallback (cons cell (rest shown)) must fail both — test 1 because it omits the shown pad, test 2 because it puts the pin above the pad.'''
+satisfied_by = ["PHASE-01/EX-3"]
+how = "both F-2 tests and the negative control (1.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-322"
+kind = "explicit"
+source = { review = "RV-156", finding = "F-5" }
+quote = '''
+Integrated (sec-05): add-window-claim signals, storing nothing, on a NIL box or one box-problem rejects (exported from the model; sec-09 packages row); the launch fails before spawning. Adversary: a malformed define-pad :box. Test: a bad box refuses the toggle and spawns nothing.'''
+satisfied_by = ["PHASE-04/EX-2", "PHASE-05/EX-5"]
+how = "F-5 box check and bad-box toggle (4.2, 5.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-323"
+kind = "explicit"
+source = { review = "RV-156", finding = "F-11" }
+quote = '''
+Integrated (sec-04): with-pad-departures captures each candidate's window and resolved cell; the switch is discarded when it is gone, its candidate is a different window, or the window resolves to another cell or none. switch-drop's move-on is right for a close but not here. Seventh departure case added as a test (send previewed base window to a hidden pad with another base window next).'''
+satisfied_by = ["PHASE-02/EX-4", "PHASE-02/EX-5"]
+how = "F-11 capture of candidate window; test (2.4, 2.5)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-324"
+kind = "explicit"
+source = { review = "RV-156", finding = "F-12" }
+quote = '''
+Integrated (sec-05): a sweep at the start of every adoption, new windows or not, drops expired, closed-bound and context-gone claims; window-claim-pending-p reads the bound window's closed mark and the context's membership itself (rev 63), so a launch check before reaping or sweeping is right. Test: the close-then-relaunch case with no other window arriving.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-6"]
+how = "F-12 sweep and test (4.3, 4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-325"
+kind = "explicit"
+source = { review = "RV-156", finding = "F-13" }
+quote = '''
+Integrated (sec-05): the sweep drops a claim whose context is no longer in all-contexts; its window is then placed ordinarily. Test: a claim whose context closed before its window arrives.'''
+satisfied_by = ["PHASE-04/EX-3", "PHASE-04/EX-6"]
+how = "F-13 context-gone drop and test (4.3, 4.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-326"
+kind = "explicit"
+source = { review = "RV-156", finding = "F-14" }
+quote = '''
+Integrated (sec-04): toggle-floating refuses, changing nothing and naming the holder, a window that an overlay other than the keyboard's also holds; the user removes the other occurrence first. Test with the window in pad and pin.'''
+satisfied_by = ["PHASE-03/EX-3"]
+how = "F-14 refusal and test (3.3)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-327"
+kind = "explicit"
+source = { review = "RV-156", finding = "F-15" }
+quote = '''
+Accepted by the user 2026-12-14 and stated in sec-03 (What omission costs): a cross-overlay move in the same drain as a swap release can swap a tile the last frame showed covered; two seats, one drain, undoable result.'''
+satisfied_by = ["PHASE-01/EX-6"]
+how = "F-15 accepted gap stated, not tested as fixed (1.6)"
+needs = []
+gated_by = []
+verdict = "proportionate"
+note = ""
+
+# ----------------------------------------------------------------------
+# proofs
+# ----------------------------------------------------------------------
+
+[[proof]]
+criterion = "PHASE-01/VT-1"
+proves = ["PHASE-01/EX-1", "PHASE-01/EX-2"]
+
+[[proof]]
+criterion = "PHASE-01/VT-2"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VT-3"
+proves = ["PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-7"]
+
+[[proof]]
+criterion = "PHASE-01/VT-4"
+proves = ["PHASE-01/EX-6"]
+
+[[proof]]
+criterion = "PHASE-01/VA-1"
+proves = ["PHASE-01/EX-3"]
+
+[[proof]]
+criterion = "PHASE-01/VA-2"
+proves = ["PHASE-01/EX-10"]
+
+[[proof]]
+criterion = "PHASE-01/VA-3"
+proves = ["PHASE-01/EX-8"]
+
+[[proof]]
+criterion = "PHASE-01/VH-1"
+proves = ["PHASE-01/EX-9"]
+
+[[proof]]
+criterion = "PHASE-02/VT-1"
+proves = ["PHASE-02/EX-1"]
+
+[[proof]]
+criterion = "PHASE-02/VT-2"
+proves = ["PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-02/VT-3"
+proves = ["PHASE-02/EX-3", "PHASE-02/EX-4", "PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VT-4"
+proves = ["PHASE-02/EX-6", "PHASE-02/EX-7"]
+
+[[proof]]
+criterion = "PHASE-02/VA-1"
+proves = ["PHASE-02/EX-5"]
+
+[[proof]]
+criterion = "PHASE-02/VA-2"
+proves = ["PHASE-02/EX-8"]
+
+[[proof]]
+criterion = "PHASE-03/VT-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VT-2"
+proves = ["PHASE-03/EX-2", "PHASE-03/EX-3"]
+
+[[proof]]
+criterion = "PHASE-03/VT-3"
+proves = ["PHASE-03/EX-4", "PHASE-03/EX-5"]
+
+[[proof]]
+criterion = "PHASE-03/VA-1"
+proves = ["PHASE-03/EX-1"]
+
+[[proof]]
+criterion = "PHASE-03/VA-2"
+proves = ["PHASE-03/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-1"
+proves = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
+
+[[proof]]
+criterion = "PHASE-04/VT-2"
+proves = ["PHASE-04/EX-3", "PHASE-04/EX-4", "PHASE-04/EX-5", "PHASE-04/EX-6"]
+
+[[proof]]
+criterion = "PHASE-04/VT-3"
+proves = ["PHASE-04/EX-7"]
+
+[[proof]]
+criterion = "PHASE-04/VA-1"
+proves = ["PHASE-04/EX-3"]
+
+[[proof]]
+criterion = "PHASE-04/VA-2"
+proves = ["PHASE-04/EX-8"]
+
+[[proof]]
+criterion = "PHASE-05/VT-1"
+proves = ["PHASE-05/EX-1", "PHASE-05/EX-2", "PHASE-05/EX-3"]
+
+[[proof]]
+criterion = "PHASE-05/VT-2"
+proves = ["PHASE-05/EX-2", "PHASE-05/EX-4", "PHASE-05/EX-5"]
+
+[[proof]]
+criterion = "PHASE-05/VT-3"
+proves = ["PHASE-05/EX-7"]
+
+[[proof]]
+criterion = "PHASE-05/VA-1"
+proves = ["PHASE-05/EX-3", "PHASE-05/EX-6"]
+
+[[proof]]
+criterion = "PHASE-05/VA-2"
+proves = ["PHASE-05/EX-8"]
+
+[[proof]]
+criterion = "PHASE-05/VH-1"
+proves = ["PHASE-05/EX-4"]
+
+[[proof]]
+criterion = "PHASE-06/VT-1"
+proves = ["PHASE-06/EX-2", "PHASE-06/EX-3", "PHASE-06/EX-4", "PHASE-06/EX-5"]
+
+[[proof]]
+criterion = "PHASE-06/VT-2"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VT-3"
+proves = ["PHASE-06/EX-1"]
+
+[[proof]]
+criterion = "PHASE-06/VA-1"
+proves = ["PHASE-06/EX-7"]
+
+[[proof]]
+criterion = "PHASE-06/VH-1"
+proves = ["PHASE-06/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3", "PHASE-07/EX-4"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-1", "PHASE-07/EX-6"]
+
+[[proof]]
+criterion = "PHASE-07/VH-1"
+proves = ["PHASE-07/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VT-1"
+proves = ["PHASE-08/EX-1", "PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VT-2"
+proves = ["PHASE-08/EX-2", "PHASE-08/EX-3", "PHASE-08/EX-4"]
+
+[[proof]]
+criterion = "PHASE-08/VA-1"
+proves = ["PHASE-08/EX-5"]
+
+[[proof]]
+criterion = "PHASE-08/VH-1"
+proves = ["PHASE-08/EX-4"]
+
+[[variance]]
+commitment = "C-78"
+class = "realisation"
+change = "The design says showing with no current pad is refused without saying how; the plan has `(setf pad-shown-p) t` return NIL and change nothing, matching `ensure-pad`'s refusal (PHASE-01/EX-4)."
+basis = "plan-time choice, SL-030 /plan 2026-12-14"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-314"
+class = "realisation"
+change = "\"REQ-017's three criteria against the shipped commands with a real terminal\" is met by an integration test driving a real foot from a fixture config home (PHASE-05/EX-7) plus a live VH (PHASE-05/VH-1)."
+basis = "plan-time choice, SL-030 /plan 2026-12-14"
+phase = "plan"
+retires = false
+successor = ""
