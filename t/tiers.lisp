@@ -8,16 +8,28 @@
 
 ;;; Which cells are shown
 
-(test shown-cells-are-the-current-cell-then-the-pinned-cell
+(test display-cells-states-the-current-cell-the-pinned-cell-and-a-shown-pad
+  ;; EX-7: one function states the stack, and the pad is its third cell.
   (let* ((wm (make-pinned-wm :contexts '((:name "web"))))
          (home (presented-cell wm))
          (pinned (pinned-cell wm)))
-    (is (equal (list home pinned) (shown-cells wm))
-        "shown-cells is not the current cell then the pinned cell")
+    (is (equal (list home pinned) (display-cells wm))
+        "display-cells is not the current cell then the pinned cell")
+    (is (equal (display-cells wm) (shown-cells wm))
+        "shown-cells is not display-cells with no pad shown")
     (switch-to-context wm (find-context wm "web"))
-    (is (equal (list (presented-cell wm) pinned)
-               (shown-cells wm))
-        "shown-cells did not follow the context switch")))
+    (is (equal (list (presented-cell wm) pinned) (display-cells wm))
+        "display-cells did not follow the context switch")
+    (let* ((pad (ensure-pad "notes" wm))
+           (cell (context-cell pad)))
+      (summon-pad pad (first (wm-seats wm)) wm)
+      (is (equal (list (presented-cell wm) pinned cell) (display-cells wm))
+          "display-cells does not stack a shown pad above the pinned cell")
+      (is (equal (display-cells wm) (shown-cells wm))
+          "shown-cells is not display-cells with a pad shown")
+      (setf (pad-shown-p wm) nil)
+      (is (equal (list (presented-cell wm) pinned) (display-cells wm))
+          "display-cells keeps a hidden pad in the stack"))))
 
 (test a-sequence-cell-gives-tiles-and-floats-any-other-floats-only
   (let ((wm (make-pinned-wm)))
@@ -316,6 +328,197 @@
                    "the pinned window was not drawn after the switch")
           (is-false (find (list :hide (window-proxy p)) after :test #'equal)
                     "the pinned window was hidden after the switch"))))))
+
+;;; A shown pad (SL-030, EX-5): the pad is the third cell of the display stack,
+;;; above the pin, so what is drawn, and what covers what, follow from the list
+;;; of cells alone (design § The display). These tests read one RENDER's
+;;; requests.
+
+(test summon-pad-draws-the-pads-windows-above-the-pin
+  (with-zero-style
+    (destructuring-bind (a p q) (adopted-windows :a :p :q)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                              :pinned (floats-in-box p)
+                              :pads (floats-in-box q)
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad")))
+        (arranged wm)
+        (let ((before (rendered wm)))
+          (is-true (drawn-p before p) "fixture: the pin was not drawn")
+          (is-false (drawn-p before q) "a hidden pad's window was drawn"))
+        (summon-pad pad (first (wm-seats wm)) wm)
+        (arranged wm)
+        (let ((requests (rendered wm)))
+          (is-true (drawn-p requests q) "the shown pad's window was not drawn")
+          (is (equal (list (orrery.wm::window-node p) (orrery.wm::window-node q))
+                     (last (placed-on-top requests) 2))
+              "the pad's window was not raised above the pin"))))))
+
+(test hiding-the-shown-pad-draws-nothing-from-it-and-it-covers-nothing-below
+  (with-zero-style
+    (destructuring-bind (a b f) (adopted-windows :a :b :f)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a b) :focus (list a)
+                              :pads (floats-in-box f)
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (base (presented-cell wm)))
+        (summon-pad pad (first (wm-seats wm)) wm)
+        (arranged wm)
+        (is-true (drawn-p (rendered wm) f) "fixture: the pad's window was not drawn")
+        (setf (pad-shown-p wm) nil)
+        (arranged wm)
+        (let ((requests (rendered wm)))
+          (is-false (drawn-p requests f) "a hidden pad's window was drawn")
+          (is-true (hidden-p requests f) "a hidden pad's window was not hidden")
+          (is-true (drawn-p requests a)
+                   "a base tile under the hidden pad was not drawn")
+          (is-true (drawn-p requests b)
+                   "a base tile under the hidden pad was not drawn"))
+        (is (null (set-difference (list a b) (owned-windows wm base)))
+            "a hidden pad's window covers a base tile")))))
+
+(test a-window-in-a-shown-pad-and-the-current-context-is-drawn-once-in-the-pad
+  ;; Composition removes the lower entry (plan-without), so the window is drawn
+  ;; once, in the topmost tier that holds it, and the base cell's own plan keeps
+  ;; its entry throughout.
+  (with-zero-style
+    (destructuring-bind (a) (adopted-windows :a)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                              :pads (floats-in-box a) :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (base (presented-cell wm)))
+        (summon-pad pad (first (wm-seats wm)) wm)
+        (arranged wm)
+        (let* ((requests (rendered wm))
+               (base-tiles (find-if (lambda (tier)
+                                      (and (eq base (tier-cell tier))
+                                           (eq :tiled (tier-layer tier))))
+                                    (wm-tiers wm))))
+          (is (= 1 (times-drawn requests a))
+              "the window in the pad and the base was drawn ~D times"
+              (times-drawn requests a))
+          (is-true (placement-visible-p (plan-placement (cell-plan (context-cell pad)) a))
+                   "the pad's own plan does not place the window it draws")
+          (is (null (plan-placement (tier-plan base-tiles) a))
+              "the base's tiles tier still places a window the shown pad draws"))
+        (is-true (plan-placement (cell-plan base) a)
+                 "the base cell's plan lost its own entry for the window")
+        (setf (pad-shown-p wm) nil)
+        (arranged wm)
+        (let ((requests (rendered wm)))
+          (is (= 1 (times-drawn requests a))
+              "the hidden pad left the window drawn ~D times"
+              (times-drawn requests a))
+          (is-true (placement-visible-p (plan-placement (cell-plan base) a))
+                   "the base does not draw the window again after the hide"))
+        (is-true (plan-placement (cell-plan base) a)
+                 "the base cell's plan lost its entry after the hide")))))
+
+(test summon-pad-hides-the-previous-pads-windows-without-moving-them
+  (with-zero-style
+    (destructuring-bind (a p q) (adopted-windows :a :p :q)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                              :pad "first" :pinned '()
+                              :pads (floats-in-box p)
+                              :area '(0 0 100 100)))
+             (first-pad (find-context wm "first"))
+             (second-pad (ensure-pad "second" wm))
+             (seat (first (wm-seats wm)))
+             (p-float (copy-tree
+                       (floating-entry (cell-floating (context-cell first-pad)) p))))
+        (add-floats (context-cell second-pad) (floats-in-box q))
+        (register-also wm q)
+        (summon-pad first-pad seat wm)
+        (arranged wm)
+        (let ((before (rendered wm)))
+          (is-true (drawn-p before p) "fixture: the first pad's window was not drawn")
+          (is-false (drawn-p before q) "the second pad's window was drawn"))
+        (summon-pad second-pad seat wm)
+        (arranged wm)
+        (let ((after (rendered wm)))
+          (is-false (drawn-p after p) "the previous pad's window is still drawn")
+          (is-true (hidden-p after p) "the previous pad's window was not hidden")
+          (is (equalp p-float
+                      (floating-entry (cell-floating (context-cell first-pad)) p))
+              "summoning the second pad moved the previous pad's window")
+          (is-true (drawn-p after q) "the second pad's window was not drawn"))
+        (is (equal (list p) (cell-windows (context-cell first-pad)))
+            "summoning the second pad took a window from the first")))))
+
+(test moving-a-float-into-a-hidden-pad-hides-it-and-into-the-shown-pad-draws-it
+  (with-zero-style
+    (destructuring-bind (a f) (adopted-windows :a :f)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                              :floating (floats-in-box f) :pinned '() :pads '()
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (seat (first (wm-seats wm)))
+             (base (current-context wm)))
+        (arranged wm)
+        (is-true (drawn-p (rendered wm) f) "fixture: the base float was not drawn")
+        (is (eq :moved (move-to-context wm seat f pad base))
+            "fixture: the float did not move into the pad")
+        (arranged wm)
+        (let ((requests (rendered wm)))
+          (is-false (drawn-p requests f) "a window in a hidden pad was drawn")
+          (is-true (hidden-p requests f) "a window in a hidden pad was not hidden"))
+        (summon-pad pad seat wm)
+        (arranged wm)
+        (let ((requests (rendered wm)))
+          (is (= 1 (times-drawn requests f))
+              "the shown pad's window was drawn ~D times" (times-drawn requests f))
+          (is-true (drawn-p requests f) "the shown pad's window was not drawn"))
+        (is (equal (list f) (cell-windows (context-cell pad)))
+            "the pad does not hold the window that moved into it")
+        (is (null (member f (cell-windows (presented-cell wm))))
+            "the window is still in the context it left")))))
+
+(test a-shown-pad-leaves-the-current-contexts-own-floats-drawn
+  (with-zero-style
+    (destructuring-bind (a f p) (adopted-windows :a :f :p)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                              :floating (floats-in-box f)
+                              :pinned (floats-in-box p) :pads '()
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad")))
+        (summon-pad pad (first (wm-seats wm)) wm)
+        (arranged wm)
+        (let ((requests (rendered wm)))
+          (is-true (drawn-p requests a) "the shown pad hid the base tile")
+          (is-true (drawn-p requests f) "the shown pad hid the current context's float")
+          (is-true (drawn-p requests p) "the shown pad hid the pin"))))))
+
+(test a-shown-pad-is-drawn-again-after-switching-away-and-back
+  (with-zero-style
+    (destructuring-bind (a b q) (adopted-windows :a :b :q)
+      (let* ((wm (make-pad-wm :tree (list 'share-h nil a) :focus (list a)
+                              :pads (floats-in-box q) :pinned '()
+                              :contexts (list (list :tree (list 'share-h nil b)
+                                                    :focus (list b) :name "web"))
+                              :area '(0 0 100 100)))
+             (pad (find-context wm "pad"))
+             (seat (first (wm-seats wm)))
+             (home (current-context wm))
+             (web (find-context wm "web")))
+        (summon-pad pad seat wm)
+        (arranged wm)
+        (let ((drawn (plan-placement (cell-plan (context-cell pad)) q)))
+          (is-true (drawn-p (rendered wm) q) "the pad's window was not drawn")
+          (switch-to-context wm web)
+          (arranged wm)
+          (let ((requests (rendered wm)))
+            (is-true (drawn-p requests q)
+                     "the shown pad's window was lost on a context switch")
+            (is-true (drawn-p requests b) "the incoming context's tile was not drawn"))
+          (switch-to-context wm home)
+          (arranged wm)
+          (let ((requests (rendered wm)))
+            (is-true (drawn-p requests q)
+                     "the pad's window was not drawn again after switching back")
+            (is (equalp drawn (plan-placement (cell-plan (context-cell pad)) q))
+                "the pad's window was drawn again somewhere else")
+            (is-true (drawn-p requests a)
+                     "the returning context's tile was not drawn")))))))
 
 ;;; A cell whose evaluation failed
 

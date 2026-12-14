@@ -56,18 +56,22 @@ PLAN-INPUTS answers for CELL."
     (plan-current-p (cell-plan cell) (cell-tree cell) (floating-input cell)
                     area history style camera)))
 
+(defun display-as-rendered-p (wm)
+  "True when the cell stack is the one the last render drew: WM-RENDERED-CELLS
+EQUAL to SHOWN-CELLS. A summon or a hide since then makes it false."
+  (equal (wm-rendered-cells wm) (shown-cells wm)))
+
 (defun drag-start-site (wm seat)
   "Where a press of SEAT could start a drag in WM: (values WINDOW CELL PLAN
 POSITION) of the topmost tier of the display whose plan's HIT-TILE holds SEAT's
 pointer, walking WM's tiers top down. NIL when the seat has no pointer position;
-when WM-RENDERED-CELLS is not SHOWN-CELLS, the display RENDER drew being
-another; when a shown cell's stored plan shows a fullscreen window; when a tier
+when the display is not as the last render drew it (DISPLAY-AS-RENDERED-P); when a shown cell's stored plan shows a fullscreen window; when a tier
 looked through, the one hit included, has a stale stored plan
 (CELL-PLAN-CURRENT-P); when the cell whose tier was hit shows a zoom (QUE-009:
 no drag under a zoom); or when no tile is under the pointer."
   (let ((position (seat-pointer-position seat)))
     (when (and position
-               (equal (wm-rendered-cells wm) (shown-cells wm))
+               (display-as-rendered-p wm)
                (notany (lambda (cell) (plan-fullscreen-p (cell-plan cell)))
                        (shown-cells wm)))
       (loop for tier in (reverse (wm-tiers wm))
@@ -191,14 +195,17 @@ replace an op_end river is still to apply."
   "Finish SEAT's drag on river's op_release: a running :swap drag first drops, then
 any running drag ends, so river is sent op_end and the slot becomes :ending;
 nothing otherwise. A resize has written its last step already, so ending needs
-no liveness check (C-150); a swap drops only when it is live against the plan of
-the tree as it is now, onto a target that is open, DRAG-TARGET's read with the
-tiers above the drag's tiles tier, the ones the outlines are read with, and none
-the user cannot see, exchanging the two with TREE-SWAP-ITEMS. Focus stays where
-it was."
+no liveness check (C-150); a swap drops only when the display is as the last
+render drew it (DISPLAY-AS-RENDERED-P, so a summon or a hide in the same drain
+abandons the drop), when it is live against the plan of the tree as it is now,
+onto a target that is open, DRAG-TARGET's read with the tiers above the drag's
+tiles tier, the ones the outlines are read with, and none the user cannot see,
+exchanging the two with TREE-SWAP-ITEMS. An abandoned drop ends the drag all the
+same. Focus stays where it was."
   (let ((drag (seat-drag seat)))
     (when (drag-p drag)
       (when (and (eq :swap (drag-kind drag))
+                 (display-as-rendered-p *wm*)
                  (drag-live-in-p *wm* drag)
                  (same-tiles-p (drag-plan drag)
                                (fresh-plan *wm* (drag-cell drag))))

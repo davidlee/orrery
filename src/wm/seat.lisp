@@ -65,15 +65,15 @@ raised (DEC-058, DEC-264); writers keep writing the stored history."
 
 (defun switch-occurrences (seat &optional (wm *wm*))
   "The occurrences SEAT's switcher offers, most recent first: those whose cell is
-the one the display shows their window in, so the pinned cell and the current
-one both contribute and a window in both appears once. SHOWING-CELL reads what
-a cell holds, not its plan, so a folded or zoomed window is held and the first
-branch offers it. The fallback keeps the occurrences of a stale window, one no
-cell of WM holds any more, in the cells it is remembered in, when the display
-shows one of them. A live window no shown cell can show, held only by a
-background context or by the pinned cell in a layer it does not draw, is not
-offered. The seat's present KEYBOARD-FOCUS comes first, since after a fallback
-it may not be the most recent."
+the one the display shows their window in, so the current cell, the pinned cell
+and the shown pad all contribute and a window in two of them appears once.
+SHOWING-CELL reads what a cell holds, not its plan, so a folded or zoomed window
+is held and the first branch offers it. The fallback keeps the occurrences of a
+stale window, one no cell of WM holds any more, in the cells it is remembered
+in, when the display shows one of them. A live window no shown cell can show,
+held only by a background context, by a hidden pad, or by the pinned cell in a
+layer it does not draw, is not offered. The seat's present KEYBOARD-FOCUS comes
+first, since after a fallback it may not be the most recent."
   (let* ((occurrences
            (remove-if-not (lambda (occurrence)
                             (let* ((window (occurrence-window occurrence))
@@ -167,9 +167,10 @@ when that one is not shown; NIL when SEAT is NIL (DEC-264)."
 
 (defun keyboard-focus (seat &optional (wm *wm*))
   "SEAT's focus and the cell it is in, as (values window cell): the focus in its
-ACTIVE-CELL, else, when that cell is an overlay's and has none, the focus in the
-presented cell. So a pin the seat focused keeps the keyboard, and a pin it did
-not leaves it in the base (design § Focus). NIL and NIL when SEAT is NIL."
+ACTIVE-CELL, else, when that cell is an overlay's (the pinned cell's or a
+shown pad's) and has none, the focus in the presented cell. So a pin or a pad
+the seat focused keeps the keyboard, and an overlay it did not leaves it in the
+base (design § Focus). NIL and NIL when SEAT is NIL."
   (when seat
     (let* ((presented (presented-cell wm))
            (cell (active-cell seat wm))

@@ -164,6 +164,7 @@
                (:file "workspaces")
                (:file "cell")
                (:file "context")
+               (:file "pads")
                (:file "zoom")
                (:file "tiers")
                (:file "commands")

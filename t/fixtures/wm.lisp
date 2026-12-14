@@ -226,6 +226,29 @@ PINNED-CELL."
   "True when WM's pinned context holds WINDOW, floating or tiled."
   (and (cell-holds-window-p (pinned-cell wm) window) t))
 
+;;; Pads (SL-030): a context outside the sequence that is not the pin, found by
+;;; name with ENSURE-PAD. A test that needs one builds its WM with MAKE-PAD-WM.
+
+(defun make-pad-wm (&rest arguments
+                    &key (pad "pad") (pads (floats-in-box (boxed-window :pad-float)))
+                      &allow-other-keys)
+  "A WM as MAKE-PINNED-WM builds it from ARGUMENTS, whose pad, a context of role
+:PAD named PAD, a non-empty string, floats PADS, in the form MAKE-TEST-WM takes
+:FLOATING, by default one adopted float whose proxy is :PAD-FLOAT. ENSURE-PAD
+makes the pad, so it is one of the WM's overlays beside the pinned context; a
+test reads it back with (FIND-CONTEXT WM PAD) and its cell with CONTEXT-CELL.
+Every window of every context of the WM is registered, once each."
+  (let* ((wm (apply #'make-pinned-wm
+                    (alexandria:remove-from-plist arguments :pad :pads)))
+         (cell (context-cell (ensure-pad pad wm))))
+    (add-floats cell pads)
+    (apply #'register-windows
+           wm (remove-duplicates (append (wm-windows wm)
+                                         (mapcan (lambda (context)
+                                                   (cell-windows (context-cell context)))
+                                                 (all-contexts wm)))
+                                 :test #'eq))))
+
 (defun floating-in-p (context window)
   "True when WINDOW floats in CONTEXT's cell, rather than tiling there or absent."
   (and (floating-entry (cell-floating (context-cell context)) window) t))

@@ -294,10 +294,13 @@ mailbox and gate locks."))
    #:context-new-window-policy #:context-blank-p #:context-role
    #:current-context #:context-sequence #:trailing-context #:context-cells
    #:find-context #:context-by-id #:all-contexts #:wm-overlays #:pinned-context
-   #:check-sequence-member #:sequence-context-p
+   #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
+   #:wm-current-pad #:wm-pad-shown-p
+   #:check-sequence-member #:sequence-context-p #:context-layers
    ;; the display: the tiers the shown cells give, composed when read
    #:cell-layers #:cell-layer-windows #:cell-tiers #:held-windows #:owned-windows
-   #:shown-cells #:wm-tiers
+   #:overlay-cell-p
+   #:shown-cells #:display-cells #:wm-tiers
    #:window-contexts #:window-cells #:cell-context #:attachable-p #:orphans
    #:attach-to-context
    #:detach-from-context #:move-to-context #:move-items-to-context
@@ -548,6 +551,7 @@ mailbox and gate locks."))
    #:wm-windows #:wm-area #:window-width #:window-height
    ;; contexts
    #:current-context #:find-context #:context-new-window-policy #:pinned-context
+   #:ensure-pad #:summon-pad #:pad-shown-p #:shown-pad
    .
    ;; every name the commands layer exports: a command is defined, exported
    ;; from its layer, and so is in the facade

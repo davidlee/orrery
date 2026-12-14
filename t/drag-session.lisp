@@ -1141,6 +1141,32 @@ third, the tile being (250 150 500 300)."
             (is (null (swap-outline-roles wm))
                 "~A: an outline outlived the drag" note)))))))
 
+(test a-swap-drag-released-after-a-summon-pad-in-the-same-drain-is-abandoned
+  ;; VT-4, EX-6: DRAG-FINISH drops only when the cell stack is the one the last
+  ;; render drew, so a summon that lands first in the same drain abandons the
+  ;; drop, and the drag ends all the same.
+  (with-drag-session
+    (let* ((wm (pinned-grab-wm))
+           (seat (first (wm-seats wm)))
+           (pad (ensure-pad "pad" wm))
+           (before (proxy-form wm)))
+      (setf (seat-pointer-position seat) '(100 . 300))  ; over a
+      (is (drag-p (grabbed wm seat #'drag-under-pointer)) "fixture: no swap drag")
+      (manage-after-posting
+       wm (lambda ()
+            (multiple-value-call #'drag-step seat
+              (total-motion-to (seat-drag seat) *over-b*))))
+      (is (drag-p (seat-drag seat)) "fixture: the drag ended on its step")
+      (is (member :target (swap-outline-roles wm))
+          "fixture: the drag names no target to swap with")
+      (let ((sent (manage-after-posting wm
+                                        (lambda () (summon-pad pad seat wm))
+                                        (lambda () (drag-finish seat)))))
+        (is (equal before (proxy-form wm)) "the drop swapped after a summon-pad")
+        (is (equal '((:op-end :seat)) (calls-named :op-end sent))
+            "the abandoned drop sent no op_end")
+        (is (eq :ending (seat-drag seat)) "the abandoned drop left the drag running")))))
+
 (test no-drag-starts-while-a-shown-cell-shows-a-fullscreen-window
   ;; EX-2: no drag starts while any shown cell shows a fullscreen window, the
   ;; base's press included. A-DRAWN-FLOAT-OVER-A-MAXIMISED-TILE-CANNOT-BE-DRAGGED

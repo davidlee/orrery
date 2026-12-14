@@ -198,6 +198,18 @@ before reap and adoption."
   "The requests one RENDER of WM sends, oldest first."
   (requests-sent *render-requests* (lambda () (render wm))))
 
+(defun times-drawn (requests window)
+  "How many times REQUESTS, a render's, show WINDOW."
+  (length (calls-named :show (window-requests window requests))))
+
+(defun drawn-p (requests window)
+  "True when REQUESTS, a render's, show WINDOW."
+  (plusp (times-drawn requests window)))
+
+(defun hidden-p (requests window)
+  "True when REQUESTS, a render's, hide WINDOW."
+  (and (calls-named :hide (window-requests window requests)) t))
+
 (defun announce-through-river (wm proxy)
   "Deliver river's window event for PROXY, a stand-in river_window_v1, to WM
 through its handler, with *WM* bound as on the WM thread; the node request is

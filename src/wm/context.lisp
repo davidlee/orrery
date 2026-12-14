@@ -17,8 +17,8 @@
 ;;;
 ;;; Not every context is in the sequence. A context whose role is not :SEQUENCE
 ;;; is an overlay, and lives in WM-OVERLAYS beside the sequence: the pinned
-;;; context is the one this slice makes, with no ordinal and no name, and no
-;;; reader that asks where the user can step sees it. Two checks divide the
+;;; context, with no ordinal and no name, and the pads, each named. No reader
+;;; that asks where the user can step sees them. Two checks divide the
 ;;; operations: CHECK-CONTEXT-MEMBER takes every context, CHECK-SEQUENCE-MEMBER
 ;;; only the sequence's, and CHECK-TILES-DRAWN refuses to place a tile in a
 ;;; context that draws no tree (DEC-252, DEC-257, DEC-265).
@@ -40,7 +40,7 @@
   (new-window-policy nil)       ; nil: use *new-window-policy* (DEC-097)
   (visited-p nil)               ; true once it has been current; never reset
   (cell nil :read-only t)       ; its one cell (DEC-093)
-  (role :sequence :read-only t)) ; :SEQUENCE, or :PINNED outside the sequence
+  (role :sequence :read-only t)) ; :SEQUENCE, or :PINNED or :PAD outside it
 
 (defun context-policy (context)
   "The new-window policy in force in CONTEXT: its own, or *NEW-WINDOW-POLICY*
@@ -223,16 +223,20 @@ as CELL-TIERS takes it."
 (defun owned-windows (wm cell)
   "The windows CELL owns on WM's display: those its tiers hold less those the
 tiers of every cell above it hold (OWNED-TIERS), the calculation composition
-makes (COVERING-WINDOWS). A cell the display does not show is reckoned as if
-presented, below the pinned cell. Builds membership-only tiers and reads no
+makes (COVERING-WINDOWS). A cell the display does not show is reckoned where it
+would sit: a pad's cell in the pad position, in place of any shown pad, and any
+other cell in the presented position, below the pinned cell. Builds
+membership-only tiers and reads no
 plan, so a higher tier whose plan is empty still wins the windows it holds: the
 one rule ARRANGE gives REPLAN as :OWNED, so SHOW-ZOOM shows no zoom for a window
 a higher tier holds, and SEAT-FOCUS-HISTORY reads to leave out a window CELL
 does not own."
   (let* ((shown (shown-cells wm))
-         (cells (if (member cell shown :test #'eq)
-                    shown
-                    (cons cell (rest shown))))
+         (context (cell-context wm cell))
+         (cells (cond ((member cell shown :test #'eq) shown)
+                      ((and context (eq :pad (context-role context)))
+                       (display-cells wm :pad context))
+                      (t (display-cells wm :presented cell))))
          (tiers (display-tiers wm cells nil)))
     (loop for (tier . owned) in (owned-tiers tiers)
           when (eq cell (tier-cell tier))
@@ -245,11 +249,64 @@ base."
   (let ((context (cell-context wm cell)))
     (and context (not (eq :sequence (context-role context))))))
 
+(defun display-cells (wm &key (presented (presented-cell wm))
+                              (pad (and (wm-pad-shown-p wm) (wm-current-pad wm))))
+  "The cells WM's display stacks, bottom to top: PRESENTED, the pinned
+context's cell, then PAD's cell when PAD is given."
+  (append (list presented (context-cell (pinned-context wm)))
+          (and pad (list (context-cell pad)))))
+
 (defun shown-cells (&optional (wm *wm*))
-  "The cells on display, bottom to top: the presented cell, then the pinned
-context's cell."
-  (list (presented-cell wm)
-        (context-cell (pinned-context wm))))
+  "The cells on display, bottom to top: DISPLAY-CELLS of WM as it stands."
+  (display-cells wm))
+
+;;; Pads: a named context outside the sequence, one of which the display may
+;;; show in its pad position. The two fields the display reads are
+;;; WM-CURRENT-PAD and WM-PAD-SHOWN-P, and what follows is their only writer
+;;; (design § Pads and the shown pad).
+
+(defun ensure-pad (name &optional (wm *wm*))
+  "The pad of WM named NAME, made if there is none: a context of role :PAD
+outside the sequence. Refuse, and return NIL, when NAME is not a non-empty
+string or belongs to a context that is not a pad. Both checks come before
+ADD-OVERLAY, which writes WM-OVERLAYS at once, so a refusal leaves no unnamed
+pad behind."
+  (if (not (and (stringp name) (plusp (length name))))
+      (refuse "orrery: a pad's name is a non-empty string, not ~S." name)
+      (let ((holder (find-context wm name)))
+        (cond ((null holder)
+               (let ((pad (add-overlay wm :pad)))
+                 (name-context wm pad name)
+                 pad))
+              ((eq :pad (context-role holder)) holder)
+              (t
+               (refuse "orrery: ~S is already the name of a context that is not a pad."
+                       name))))))
+
+(defun summon-pad (pad seat &optional (wm *wm*))
+  "Make PAD WM's current pad and show it, and return PAD. Summoning the pad
+already shown shows it again. SEAT is accepted and unused: a summon's focus
+request is its own step (design § Focus)."
+  (declare (ignore seat))
+  (setf (wm-current-pad wm) pad
+        (wm-pad-shown-p wm) t)
+  pad)
+
+(defun pad-shown-p (&optional (wm *wm*))
+  "True when WM's current pad is in the display stack, empty or covered."
+  (and (wm-current-pad wm) (wm-pad-shown-p wm)))
+
+(defun (setf pad-shown-p) (shown-p &optional (wm *wm*))
+  "Show WM's current pad when SHOWN-P is true, without a focus request, or hide
+it, keeping it current. Showing with no current pad is refused."
+  (if (or (not shown-p) (wm-current-pad wm))
+      (setf (wm-pad-shown-p wm) (and shown-p t))
+      (refuse "orrery: no pad is current; nothing to show.")))
+
+(defun shown-pad (&optional (wm *wm*))
+  "WM's current pad when it is shown (PAD-SHOWN-P), else NIL: the query a toggle
+reads."
+  (and (pad-shown-p wm) (wm-current-pad wm)))
 
 (defun wm-tiers (wm)
   "The display of WM, bottom to top: the SHOWN-CELLS' tiers composed, each plan
@@ -348,8 +405,9 @@ next render shows and hides windows."
 
 (defun name-context (wm context name)
   "Name CONTEXT NAME, a non-empty string, or remove its name with NIL, then
-tidy. A name another context holds, and one that is neither a non-empty string
-nor NIL, is refused; CONTEXT's own name changes nothing."
+tidy. A name another context holds, a name that is neither a non-empty string
+nor NIL, and removing a pad's name (no command could find it again) are
+refused; CONTEXT's own name changes nothing."
   (check-context-member wm context)
   (cond ((and (stringp name) (plusp (length name)))
          (let ((holder (find-context wm name)))
@@ -360,9 +418,11 @@ nor NIL, is refused; CONTEXT's own name changes nothing."
                   (setf (context-name context) name)
                   (tidy-contexts wm)))))
         ((null name)
-         (when (context-name context)
-           (setf (context-name context) nil)
-           (tidy-contexts wm)))
+         (if (eq :pad (context-role context))
+             (refuse "orrery: a pad's name is its identity; it keeps it.")
+             (when (context-name context)
+               (setf (context-name context) nil)
+               (tidy-contexts wm))))
         (t
          (refuse "orrery: a context name is a non-empty string or NIL, not ~S." name))))
 

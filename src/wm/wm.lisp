@@ -132,9 +132,17 @@ where it stops being this one. Written only by context.lisp; built from the
 :CELL initarg when the WM is made.")
    (overlays :initform '() :accessor wm-overlays
              :documentation "The contexts outside the sequence, the pinned
-context among them: which contexts hold a given window includes these, and
-where the user can step excludes them. Written only by context.lisp and
-restore.")
+context and the pads among them: which contexts hold a given window includes
+these, and where the user can step excludes them. Written only by context.lisp
+and restore.")
+   (current-pad :initform nil :accessor wm-current-pad
+                :documentation "The pad in the display's pad position: a
+context of role :PAD out of WM-OVERLAYS, or NIL when no pad is current. Written
+only by context.lisp and restore.")
+   (pad-shown-p :initform nil :accessor wm-pad-shown-p
+                :documentation "True while WM's current pad is drawn: the pad
+that is current and shown (SHOWN-PAD). True only with a CURRENT-PAD. Written
+only by context.lisp and restore.")
    (seats :initform '() :accessor wm-seats
           :documentation "Seat records in arrival order: the first live one
 is the primary seat.")
