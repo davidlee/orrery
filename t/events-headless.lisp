@@ -109,9 +109,10 @@ that names the step when one does not arrive in time."
   "REQ-026: every event a script of commands causes arrives, in order, and no
 other; the current context and the events and time per context come from the
 lines alone."
-  (with-saved-values (*rules* *new-window-policy*)
-    (setf *rules* '(share-h share-v)
-          *new-window-policy* :after-focused)
+  (with-saved-values (*rules* *new-window-policy* *resize-step*)
+    (setf *rules* '(share-h share-v run-h)
+          *new-window-policy* :after-focused
+          *resize-step* 1/10)
     (with-session ()
       (wait-for-seat)
       (with-control-socket (server)
@@ -159,6 +160,11 @@ lines alone."
                    '("focus" "blue" ("beta" 2)))
               (play "change the layout" (lambda () (command "cycle-root-rule"))
                    '("layout_changed" ("beta" 2) ("share-v")))
+              (play "make a strip" (lambda () (command "cycle-root-rule"))
+                   '("layout_changed" ("beta" 2) ("run-h")))
+              ;; only a column's width changes
+              (play "widen a column" (lambda () (command "grow-right"))
+                   '("layout_changed" ("beta" 2) ("run-h")))
               (play "move beta before alpha" (lambda () (command "swap-context-previous"))
                    '("contexts_reordered"))
               (is (equal '("beta" "alpha" nil)
@@ -200,7 +206,7 @@ lines alone."
               ;; Counted by hand from the script. The blank context is the one
               ;; RED was carried to.
               (let ((totals (context-totals events)))
-                (is (equal '(("alpha" 23) ("beta" 11) (nil 6))
+                (is (equal '(("alpha" 23) ("beta" 13) (nil 6))
                            (mapcar (lambda (total) (subseq total 0 2)) totals)))
                 ;; BETA is visited once: its time is bounded by the test's clock.
                 (is (<= (- (started "leave beta") (ended "enter beta"))

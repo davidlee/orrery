@@ -294,23 +294,26 @@ tile in PLAN."
     (is (equal '((:right 500)) (grid-edge-forms plan 'b 0 1)))
     (is (equal '((:left 500)) (grid-edge-forms plan 'c 2 1)))))
 
+(test a-drag-never-asks-a-strips-handler
+  (let ((start (stamped *strip-form*)))
+    (with-rule-functions (('run-move-edge (lambda (&rest arguments)
+                                            (error "asked for ~S" (rest arguments)))))
+      (is (null (grid-edge-forms (evaluated-plan start :area *wide-area*) 'b 2 2)))
+      (is (eq start (resize-tree (grabbed-drag :resize start 'b '(500 . 300)
+                                               :edges '((:right 1000)))
+                                 60 60))))))
+
 (test a-replayed-edge-never-moves-a-column
-  ;; RESIZE-EDGES hands out no edge of a column, so the edges are given here, and
-  ;; the strip's handler is one that moves every edge
-  (with-rule-functions
-      (('run-move-edge (lambda (container child edge delta)
-                         (declare (ignore child edge delta))
-                         (orrery.model::replace-children
-                          container (reverse (container-children container))))))
-    (with-minimum-share
-      (flet ((replayed (tree &rest edges)
-               (resize-tree (grabbed-drag :resize tree 'b '(500 . 300) :edges edges)
-                            60 60)))
-        (let ((start (stamped *strip-form*)))
-          (is (eq start (replayed start '(:right 1000))))
-          (is (eq start (replayed start '(:left 1000)))))
-        (is-tree *split-strip-resized*
-                 (replayed (stamped *split-strip-form*) '(:right 1000) '(:bottom 600)))))))
+  ;; RESIZE-EDGES hands out no edge of a column, so the edges are given here
+  (with-minimum-share
+    (flet ((replayed (tree &rest edges)
+             (resize-tree (grabbed-drag :resize tree 'b '(500 . 300) :edges edges)
+                          60 60)))
+      (let ((start (stamped *strip-form*)))
+        (is (eq start (replayed start '(:right 1000))))
+        (is (eq start (replayed start '(:left 1000)))))
+      (is-tree *split-strip-resized*
+               (replayed (stamped *split-strip-form*) '(:right 1000) '(:bottom 600))))))
 
 ;;; A corner under a reserve that couples its edges
 

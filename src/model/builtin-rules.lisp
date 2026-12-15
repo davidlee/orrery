@@ -91,6 +91,14 @@ stays beside the new master."
                     (intersection (item-windows (child-item child)) lefts))
                   (rest (container-children container)))))))
 
+(defun outer-item (container items edge)
+  "Whose EDGE is that of ITEMS, items of CONTAINER side by side in screen order:
+the first's at :left, the last's at :right, and CONTAINER's at :top and :bottom."
+  (case edge
+    (:left (first items))
+    (:right (first (last items)))
+    (t container)))
+
 (defun master-stack-run-edge (container run edge)
   "The item of CONTAINER, a master-stack, whose EDGE is that of RUN, some of its
 items, when RUN lies in several columns: one in the column RUN reaches furthest
@@ -103,10 +111,7 @@ lies in one column."
                                            (mapcar #'child-item column))
                        when item collect item)))
       (when (rest items)
-        (case edge
-          (:left (first items))
-          (:right (first (last items)))
-          (t container))))))
+        (outer-item container items edge)))))
 
 (defun master-stack (children params rect active)
   "Place CHILDREN in the columns MASTER-COLUMNS reads. The columns that hold a
@@ -147,10 +152,14 @@ tile it moves, :margin in PARAMS; 32 when unset. Read by the camera step, not
 by the rule."
   (getf params :margin 32))
 
+(defconstant +widest-column+ 2
+  "The width, as a fraction of the viewport, that no column of a run is shown
+beyond.")
+
 (defun effective-run-width (child params)
   "The width of CHILD's column in a run under PARAMS, as a fraction of the
-viewport, at most 2: CHILD's own width, else RUN-WIDTH."
-  (min 2 (or (child-width child) (run-width params))))
+viewport, at most +WIDEST-COLUMN+: CHILD's own width, else RUN-WIDTH."
+  (min +widest-column+ (or (child-width child) (run-width params))))
 
 (defun run-extent (children params rect)
   "The canvas rect CHILDREN, the columns of a run under PARAMS, take in RECT:
@@ -352,4 +361,4 @@ layout, so it passes."
                         :child-insets 'accordion-child-insets)
       (rule-traits 'run-h)
       (make-rule-traits :axis :horizontal :root-only-p t
-                        :move-edge 'run-move-edge))
+                        :move-edge 'run-move-edge :run-edge 'outer-item))

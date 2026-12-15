@@ -1116,10 +1116,26 @@ in TREE, focused at ANCHOR."
   (with-run ((tree history selection) form anchor end)
     (tree-form (move-selection selection tree anchor history side))))
 
+(defun resized-run (form anchor end edge delta)
+  "The run of FORM from ANCHOR to END with its EDGE moved by DELTA: (values
+new-tree new-selection history tree selection)."
+  (with-run ((tree history selection) form anchor end)
+    (multiple-value-bind (new-tree kept)
+        (resize-selection selection tree anchor history edge delta)
+      (values new-tree kept history tree selection))))
+
 (defun resized-in-stack (form anchor end edge)
   "The literal for FORM after the run from ANCHOR to END grows at EDGE by 1/10."
-  (with-run ((tree history selection) form anchor end)
-    (tree-form (resize-selection selection tree anchor history edge 1/10))))
+  (tree-form (resized-run form anchor end edge 1/10)))
+
+(defun is-run-unmoved (form anchor end edge delta)
+  "Check that moving EDGE of the run of FORM from ANCHOR to END by DELTA answers
+the tree and the selection it was given."
+  (multiple-value-bind (new-tree kept history tree selection)
+      (resized-run form anchor end edge delta)
+    (declare (ignore history))
+    (is (eq tree new-tree) "~S by ~S gave ~S" edge delta (tree-form new-tree))
+    (is (eq selection kept) "~S by ~S changed the selection" edge delta)))
 
 (test a-run-hops-whole-from-one-column-of-a-master-stack-to-the-other
   (is (equal '(master-stack (:left-max 3) a b d e c)
@@ -1162,6 +1178,10 @@ in TREE, focused at ANCHOR."
     (dolist (edge '(:left :right :top :bottom))
       (is (equal form (resized-in-stack form 'a 'b edge))
           "~S: the divider is inside the run" edge)))
+  ;; b stands above c in the left column, but the run's bottom is not b's
+  (let ((form '(master-stack (:left-max 2) a b c d)))
+    (dolist (edge '(:top :bottom))
+      (is (equal form (resized-in-stack form 'a 'b edge)) "~S" edge)))
   (is (equal '(master-stack (:ratio 7/10 :left-max 1) a b c d)
              (resized-in-stack '(master-stack (:left-max 1) a b c d) 'a 'b :right))
       "master and left column: the right divider is the run's edge"))
@@ -1215,6 +1235,62 @@ in TREE, focused at ANCHOR."
         (resize-selection selection tree 'b history :right 1/10)
       (is-tree '(share-h () a ((share-v () b c) 27/10) (d 33/10)) new-tree)
       (is (equal '(b c) (selected-items kept new-tree 'b history))))))
+
+;;; A run of columns of a strip: its outer edges are those of its end columns
+
+(test a-run-of-columns-resizes-at-its-outer-edges
+  (with-minimum-share
+    (loop for (edge delta . widths) in '((:right 1/10 1/4 () 13/30)
+                                         (:right -1/10 1/4 () 7/30)
+                                         (:left 1/10 3/20 (13/30) 1/3)
+                                         (:left -1/10 7/20 (7/30) 1/3))
+          for expected = (destructuring-bind (a b c) widths
+                           `(run-h (:width 1/3) (a 2 ,a) (b 1/2 ,@b) (c 3 ,c) (d 2)))
+          do (loop for (anchor end extent) in '((b c 1) (c b -1))
+                   do (multiple-value-bind (new-tree kept history)
+                          (resized-run '(run-h (:width 1/3)
+                                         (a 2 1/4) (b 1/2) (c 3 1/3) (d 2))
+                                       anchor end edge delta)
+                        (is-tree expected new-tree)
+                        (is (equal '(b c) (selected-items kept new-tree anchor history)))
+                        (is (= extent (selection-extent kept new-tree anchor history))
+                            "from ~A, the run turned round" anchor))))))
+
+(test a-run-of-the-whole-strip-resizes-at-its-right-end-alone
+  (with-minimum-share
+    (let ((form '(run-h (:width 1/3) (a 1 1/4) b (c 2 1/2))))
+      (loop for (delta width) in '((1/10 3/5) (-1/10 2/5))
+            do (multiple-value-bind (new-tree kept history)
+                   (resized-run form 'a 'c :right delta)
+                 (is-tree `(run-h (:width 1/3) (a 1 1/4) b (c 2 ,width)) new-tree)
+                 (is (equal '(a b c) (selected-items kept new-tree 'a history))))
+               (is-run-unmoved form 'a 'c :left delta)))))
+
+(test a-run-of-columns-has-no-vertical-edge
+  (let ((form '(run-h (:width 1/3) (a 1 1/4) ((share-v () x y) 1 1/2) (c 2 1/3) d)))
+    (loop for (anchor end) in '((c x) (a d))
+          do (dolist (edge '(:top :bottom))
+               (dolist (delta '(1/10 -1/10))
+                 (is-run-unmoved form anchor end edge delta))))))
+
+(test a-run-of-columns-that-cannot-move-is-left-alone
+  (with-minimum-share
+    (is-run-unmoved '(run-h (:width 1/3) a b (c 1 2) d) 'b 'c :right 1/10)
+    (is-run-unmoved '(run-h (:width 1/3) a b (c 1 1/10) d) 'b 'c :right -1/10)
+    (is-run-unmoved '(run-h (:width 1/3) (a 1 1/10) b c d) 'b 'c :left 1/10)))
+
+(test one-selected-column-climbs-as-a-window-does
+  (with-minimum-share
+    (is-tree '(run-h (:width 1/3) a (b 2 3/5) c)
+             (resized-run '(run-h (:width 1/3) a (b 2 1/2) c) 'b 'b :right 1/10))
+    ;; raised to the row in its column: c's edge is the column's
+    (let* ((tree (tree-of '(run-h (:width 1/3) a (share-h () b c) d)))
+           (history (row-history 'c))
+           (selection (selection-at 'c 1 tree history)))
+      (multiple-value-bind (new-tree kept)
+          (resize-selection selection tree 'c history :right 1/10)
+        (is-tree '(run-h (:width 1/3) a ((share-h () b c) 1 13/30) d) new-tree)
+        (is (= 1 (selection-level kept new-tree 'c history)))))))
 
 (test a-run-of-a-containers-first-children-is-not-all-of-them
   (with-run ((tree history selection) '(share-h () a (share-v () b c d)) 'b 'c)

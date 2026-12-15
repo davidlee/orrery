@@ -16,7 +16,7 @@
 shrink-* or move-* on a float moves the float's box by this share of the box's
 own extent, and on a tiled item by this share of the extent of the container
 whose edge moves (the selected item's container, or the ancestor the edge
-climbs to).")
+climbs to; for a strip, the viewport).")
 
 (defvar *entry-policy* :after-recent
   "Where a window that MOVE carries into a container across its axis lands

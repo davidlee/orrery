@@ -25,23 +25,29 @@ from the giver, a negative one from the grower; neither goes below
   "CHILD with AMOUNT added to its weight."
   (child-with child :weight (+ (child-weight child) amount)))
 
+(defun transfer (children grower giver amount plus)
+  "CHILDREN with AMOUNT moved from GIVER to GROWER, both members of CHILDREN, by
+PLUS, a function of a child and an amount. GIVER nil takes it from nobody. Every
+other child is the same object, and CHILDREN itself when AMOUNT is zero."
+  (if (zerop amount)
+      children
+      (mapcar (lambda (child)
+                (cond ((eq child grower) (funcall plus child amount))
+                      ((eq child giver) (funcall plus child (- amount)))
+                      (t child)))
+              children)))
+
 (defun trade-weight (children grower giver delta)
   "CHILDREN with weight moved from GIVER to GROWER, both members of CHILDREN,
 so that GROWER's share of the list grows by what CLAMP-TRANSFER allows of
 DELTA. Their sum is kept and every other child is the same object. CHILDREN
 itself when nothing moves."
-  (let* ((total (reduce #'+ children :key #'child-weight))
-         (applied (clamp-transfer (/ (child-weight grower) total)
-                                  (/ (child-weight giver) total)
-                                  delta))
-         (moved (* applied total)))
-    (if (zerop applied)
-        children
-        (mapcar (lambda (child)
-                  (cond ((eq child grower) (child-plus-weight child moved))
-                        ((eq child giver) (child-plus-weight child (- moved)))
-                        (t child)))
-                children))))
+  (let ((total (reduce #'+ children :key #'child-weight)))
+    (transfer children grower giver
+              (* total (clamp-transfer (/ (child-weight grower) total)
+                                       (/ (child-weight giver) total)
+                                       delta))
+              #'child-plus-weight)))
 
 (defun trade-edge (children child axis edge delta)
   "CHILDREN with CHILD's EDGE moved by DELTA on AXIS: weight traded with the
@@ -118,11 +124,37 @@ window's outer edge."
               ((member child left) (column-edge :right))
               ((member child right) (column-edge :left)))))))
 
+(defun clamp-widening (width giver delta)
+  "The part of DELTA, a fraction of the viewport, that a column shown WIDTH wide
+may gain, or lose when negative, where one shown GIVER wide loses or gains the
+same, or none does for nil: what CLAMP-TRANSFER allows, and no more than takes
+the one that gains to +WIDEST-COLUMN+."
+  (if (plusp delta)
+      (min (if giver (clamp-transfer width giver delta) delta)
+           (- +widest-column+ width))
+      (max (clamp-transfer width (or giver 0) delta)
+           (if giver (- giver +widest-column+) delta))))
+
 (defun run-move-edge (container child edge delta)
-  "The edge-move handler of run-h: CONTAINER itself, since a run's columns all
-have one width and no edge of theirs moves (DEC-028)."
-  (declare (ignore child edge delta))
-  container)
+  "The edge-move handler of run-h, DELTA being a fraction of the viewport: the
+:right edge of a column changes its width alone, and the :left edge trades width
+with the column before it. Widths are the ones shown (EFFECTIVE-RUN-WIDTH), and
+only a column that changes stores its own. Nil at :top and :bottom; CONTAINER
+itself at the first column's :left, and when nothing can move."
+  (let* ((children (container-children container))
+         (before (neighbour children child :previous)))
+    (flet ((shown (child) (effective-run-width child (rule-params container))))
+      (flet ((resized (giver)
+               (replace-children
+                container
+                (transfer children child giver
+                          (clamp-widening (shown child) (and giver (shown giver))
+                                          delta)
+                          (lambda (column amount)
+                            (child-with column :width (+ (shown column) amount)))))))
+        (case edge
+          (:right (resized nil))
+          (:left (if before (resized before) container)))))))
 
 ;;; The edit
 
@@ -140,7 +172,8 @@ Nil when no container has the edge, or the one that has it cannot move it."
 
 (defun tree-move-edge (tree item edge delta &key (eligible-p (constantly t)))
   "TREE with EDGE (:left, :right, :top or :bottom) of ITEM's tile moved by
-DELTA, a fraction of the container's extent: positive grows the item. The
+DELTA, a fraction of the container's extent, which for a strip is the viewport,
+not the length of its columns: positive grows the item. The
 nearest ancestor whose rule has that edge moves it, by its edge-move handler;
 the child that grows is the subtree holding ITEM. An ancestor that fails
 ELIGIBLE-P is passed over. Unchanged when ITEM is absent, no ancestor has the

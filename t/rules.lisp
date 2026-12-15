@@ -1526,18 +1526,119 @@ wide and as high as it is, left to right from its left edge."
              (d 1000 50 300 300) (e 1300 50 300 300))
            (evaluated-plan `(run-h ,*strip-params* a b c d e) :area *strip-rect*)))
 
-(test growing-or-shrinking-a-column-of-a-run-h-changes-nothing
-  (dolist (edge '(:left :right))
+(defun strip-pair (a b)
+  "The literal of a strip of a and b, A and B wide or the root's 1/3 for nil, and
+a bare c. No weight of the pair is 1."
+  `(run-h (:width 1/3) (a 3 ,@(and a (list a))) (b 2 ,@(and b (list b))) c))
+
+(defun strip-pair-moved (widths edge delta)
+  "The tree of STRIP-PAIR of WIDTHS, b marked, before and after b's EDGE moves by
+DELTA, under the tests' floor of 1/10."
+  (with-minimum-share
+    (let ((tree (tree-set-marks (tree-of (apply #'strip-pair widths)) 'b
+                                (constantly '(:maximized :on)))))
+      (values tree (tree-move-edge tree 'b edge delta)))))
+
+(test a-right-edge-resizes-its-column-alone
+  (loop for (what width delta expected) in
+        '(("grows" 1/2 1/10 3/5)
+          ("shrinks" 1/2 -1/10 2/5)
+          ("grows from the root's width" nil 1/10 13/30)
+          ("shrinks from the root's width" nil -1/10 7/30)
+          ("grows to 2 and no further" 19/10 1/2 2)
+          ("shrinks to the floor and no further" 1/5 -1/2 1/10)
+          ("grows from below the floor" 1/20 1/10 3/20)
+          ("stored at 3, shrinks from the 2 it is shown as" 3 -1/10 19/10))
+        do (multiple-value-bind (before after)
+               (strip-pair-moved (list nil width) :right delta)
+             (is (equal (strip-pair nil expected) (tree-form after)) "~A" what)
+             (is (equal '(:maximized :on) (child-marks (tree-child after 'b))) "~A" what)
+             (dolist (other '(a c))
+               (is (eq (tree-child before other) (tree-child after other))
+                   "~A: ~A was rebuilt" what other)))))
+
+(test a-left-edge-trades-with-the-previous-column
+  (loop for (what widths delta expected) in
+        '(("b grows" (1/2 1/2) 1/10 (2/5 3/5))
+          ("a grows" (1/2 1/2) -1/10 (3/5 2/5))
+          ("both from the root's width" (nil nil) 1/10 (7/30 13/30))
+          ("a from the root's width" (nil 1/2) -1/10 (13/30 2/5))
+          ("a gives down to the floor" (1/5 1/2) 1/2 (1/10 3/5))
+          ("b gives down to the floor" (1/2 1/5) -1/2 (3/5 1/10))
+          ("b grows to 2 and no further" (1 19/10) 1/2 (9/10 2))
+          ("a grows to 2 and no further" (19/10 1) -1/2 (2 9/10))
+          ("b grows from below the floor" (1/2 1/20) 1/10 (2/5 3/20))
+          ("a grows from below the floor" (1/20 1/2) -1/10 (3/20 2/5))
+          ("b, stored at 3, gives from the 2 it is shown as" (1/2 3) -1/4 (3/4 7/4))
+          ("a, stored at 3, gives from the 2 it is shown as" (3 1/2) 1/4 (7/4 3/4)))
+        do (flet ((shown-sum (widths)
+                    (reduce #'+ widths :key (lambda (width) (min 2 (or width 1/3))))))
+             (is (= (shown-sum widths) (shown-sum expected)) "~A: the table is wrong" what))
+           (multiple-value-bind (before after) (strip-pair-moved widths :left delta)
+             (is (equal (apply #'strip-pair expected) (tree-form after)) "~A" what)
+             (is (equal '(:maximized :on) (child-marks (tree-child after 'b))) "~A" what)
+             (is (eq (tree-child before 'c) (tree-child after 'c))
+                 "~A: c was rebuilt" what))))
+
+(test a-resize-of-no-effect-keeps-an-implicit-width
+  (loop for (what widths edge delta) in
+        '(("a right edge by 0" (nil nil) :right 0)
+          ("a left edge by 0" (nil nil) :left 0)
+          ("a shrink at the floor" (nil 1/10) :right -1/10)
+          ("a shrink below the floor" (nil 1/20) :right -1/10)
+          ("a growth at 2" (nil 2) :right 1/10)
+          ("a growth stored at 3" (nil 3) :right 1/10)
+          ("a trade whose giver, a, is at the floor" (1/10 nil) :left 1/10)
+          ("a trade whose giver, b, is below the floor" (nil 1/20) :left -1/10)
+          ("a trade whose taker, b, is stored at 3" (nil 3) :left 1/10)
+          ("a trade whose taker, a, is stored at 3" (3 nil) :left -1/10))
+        do (multiple-value-bind (before after) (strip-pair-moved widths edge delta)
+             (is (eq before after) "~A gave ~S" what (tree-form after))))
+  (dolist (a '(nil 1/2))
     (dolist (delta '(1/10 -1/10))
-      (is-edge-move-noop `(run-h ,*strip-params* a b c) 'b edge delta)
-      (is-edge-move-noop `(run-h ,*strip-params* a b c) 'a edge delta)
-      (is-edge-move-noop `(run-h ,*strip-params* a b c) 'c edge delta))))
+      (with-minimum-share
+        (is-edge-move-noop (strip-pair a nil) 'a :left delta)))))
+
+(test a-columns-edge-moves-by-a-fraction-of-the-viewport
+  ;; a padding of 20 a side leaves 1200 of the area's 1240 pixels: 1/20 is 60,
+  ;; whatever the columns add up to
+  (flet ((widths (form)
+           (let ((plan (evaluated-plan form :area (rect 10 20 1240 600)
+                                            :style (test-style :padding '(5 20 5 20)))))
+             (loop for window in '(a b)
+                   collect (rect-width (placement-rect (plan-placement plan window)))))))
+    (let ((form '(run-h (:width 1/2) (a 1 1/3) (b 1 1/4))))
+      (with-minimum-share
+        (is (equal '(400 300) (widths form)))
+        (is (equal '(460 300) (widths (move-edge-form form 'a :right 1/20))))
+        (is (equal '(340 360) (widths (move-edge-form form 'b :left 1/20))))))))
+
+(test a-strip-answers-nil-for-top-and-bottom
+  (with-minimum-share
+    (dolist (edge '(:top :bottom))
+      (dolist (delta '(0 1/10 -1/10))
+        (is (null (handler-result 'run-move-edge (strip-pair nil nil) 'b edge delta))
+            "~S by ~S" edge delta)))
+    (dolist (edge '(:left :right))
+      (is (eq :same (handler-result 'run-move-edge (strip-pair nil nil) 'b edge 0))
+          "~S is the strip's, though it did not move" edge))
+    (is (eq :same (handler-result 'run-move-edge (strip-pair nil nil) 'a :left 1/10)))))
 
 (test a-share-v-in-a-column-of-a-run-h-still-trades-its-own-vertical-edges
   (with-minimum-share
     (is (equal `(run-h ,*strip-params* a (share-v () (b 6/5) (c 4/5)) d)
                (move-edge-form `(run-h ,*strip-params* a (share-v () b c) d)
                                'b :bottom 1/10)))))
+
+(test a-share-h-in-a-column-trades-inside-and-resizes-the-column-at-its-outer-edge
+  (with-minimum-share
+    (let ((form `(run-h ,*strip-params* a (share-h () b c) d)))
+      (is (equal `(run-h ,*strip-params* a (share-h () (b 6/5) (c 4/5)) d)
+                 (move-edge-form form 'b :right 1/10))
+          "the inner edge did not trade inside the row")
+      (is (equal `(run-h ,*strip-params* a ((share-h () b c) 1 13/30) d)
+                 (move-edge-form form 'c :right 1/10))
+          "the outer right edge did not resize the whole column"))))
 
 (test run-h-places-each-column-at-its-own-width
   ;; of 900: a is 300; b, by the root's :width of 1/4, 225; c, narrower than

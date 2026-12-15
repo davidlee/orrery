@@ -329,6 +329,20 @@ different tree.")
     (is (equal (expected-edge-move *three-down* :top -1/10)
                (form-after *three-down* 'b #'shrink-up)))))
 
+(test a-resize-command-changes-one-column-of-a-strip
+  (with-minimum-share
+    (let ((*resize-step* 1/10)
+          (strip '(run-h (:width 1/4) (a 1 1/2) (b 2) c)))
+      ;; b is 1/4 wide: 7/20 and 3/20 are a tenth more and less
+      (loop for (command expected) in
+            '((grow-right (run-h (:width 1/4) (a 1 1/2) (b 2 7/20) c))
+              (shrink-right (run-h (:width 1/4) (a 1 1/2) (b 2 3/20) c))
+              (grow-left (run-h (:width 1/4) (a 1 2/5) (b 2 7/20) c))
+              (shrink-left (run-h (:width 1/4) (a 1 3/5) (b 2 3/20) c)))
+            do (is (equal expected (form-after strip 'b command)) "~S" command))
+      (dolist (command '(grow-up grow-down shrink-up shrink-down))
+        (is-command-noop strip 'b command)))))
+
 ;;; No focus: nothing to act on
 
 (test commands-without-a-focused-window-leave-the-tree-alone
