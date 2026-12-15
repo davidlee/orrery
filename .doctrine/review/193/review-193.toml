@@ -1,0 +1,231 @@
+id    = 193
+slug  = "sl-033-phase-07-subscribing-and-an-orderly-stop"
+title = "SL-033 PHASE-07: subscribing, and an orderly stop"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "PHASE-07's diff against design sec-5: ownership of the socket, the server's lock, each interleaving, the stop's steps, the tests' mutations. pi judgement (DeepSeek), findings judged by the sub-orchestrator; F-1 from looping the suite."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+phase = "PHASE-07"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A stop past its bound signals: join-thread refuses a timeout of zero"
+detail = "Found by the sub-orchestrator's loop, not by the review: join-subscribers passed (max 0 left), and SBCL's join-thread signals a type error on 0. The gate had passed once by luck; 46 of 50 runs failed."
+disposition = "fix-now"
+response = "The loop ends when no time is left. 50 runs in one image: no failure; threads and descriptors the same before and after. The control with one bound for each thread fails subscribers-past-the-bound-are-shut-down."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The loop ends when no time is left. 50 runs in one image: no failure; threads and descriptors the same before and after. The control with one bound for each thread fails subscribers-past-the-bound-are-shut-down."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "change-title returns before the subscribers have the change"
+detail = "t/fixtures/subscribers.lisp. It waited for the recorder, which publish-state calls before the control socket's state subscriber. A stop in between closes the queue first, and window_title is lost: stopping-is-the-last-line can fail on a loaded machine."
+disposition = "fix-now"
+response = "change-title makes a second call: it runs in a later sequence, so the first one's publish has ended for every state subscriber."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "change-title makes a second call: it runs in a later sequence, so the first one's publish has ended for every state subscriber."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "A wall-clock bound of 1 s"
+detail = "subscribers-past-the-bound-are-shut-down asserts a stop under 1 s with a floor of 0.25 s."
+disposition = "fix-now"
+response = "The bound is 2 s: eight bounds of 0.25 s cannot take less, and one leaves 1.75 s of slack."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The bound is 2 s: eight bounds of 0.25 s cannot take less, and one leaves 1.75 s of slack."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "An interrupt inside hand-over's hold could leave two owners"
+detail = "control.lisp hand-over: an interrupt that unwinds the accepting thread after make-thread and before the slot is cleared leaves the slot naming a socket the subscriber's thread also closes."
+disposition = "tolerated"
+response = "Nothing interrupts the accepting thread. Only the process's own exit ends threads that way, and the descriptors go with it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Nothing interrupts the accepting thread. Only the process's own exit ends threads that way, and the descriptors go with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A subscriber whose removal from the list fails is closed while listed"
+detail = "subscribers.lisp release-subscriber: call-guarded goes on to close the descriptors, and a stop could shut down a reused number."
+disposition = "tolerated"
+response = "remove-subscriber takes a lock and calls REMOVE. If that fails the image is out of memory. The design asks that a fault in one step skips no other."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "remove-subscriber takes a lock and calls REMOVE. If that fails the image is out of memory. The design asks that a fault in one step skips no other."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "Two stops at once are not serialised"
+detail = "control.lisp stop-control-socket reads and clears the device slot outside the lock."
+disposition = "tolerated"
+response = "As before the slice. main stops the server once; the design asks only that a second stop touches nothing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "As before the slice. main stops the server once; the design asks only that a second stop touches nothing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "A stop can answer true while a subscriber's thread is still ending"
+detail = "subscribers.lisp finish-subscribers: a thread that leaves the list after the bound and before the last hold counts as ended."
+disposition = "tolerated"
+response = "The design's step 4 asks whether any is still listed. The thread has then left only its two closes to do. The docstring now says the list, not the threads."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The design's step 4 asks whether any is still listed. The thread has then left only its two closes to do. The docstring now says the list, not the threads."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "The deadline arithmetic is written three times"
+detail = "await-waitable, await and join-subscribers each work out a deadline and what is left of it."
+disposition = "fix-now"
+response = "deadline-after and seconds-until, beside await-waitable in src/model/handoff.lisp; all three use them, and the refusal of zero is said once."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "deadline-after and seconds-until, beside await-waitable in src/model/handoff.lisp; all three use them, and the refusal of zero is said once."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "subscribe-line builds its object as request-line does"
+detail = "t/fixtures/subscribers.lisp and t/fixtures/control-socket.lisp."
+disposition = "tolerated"
+response = "Two lines in common; a shared builder would be longer than both."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Two lines in common; a shared builder would be longer than both."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

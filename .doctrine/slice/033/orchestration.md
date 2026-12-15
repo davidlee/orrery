@@ -292,6 +292,19 @@ integration suite, at a cost in time. The sub-orchestrator decides that and logs
 | tests green without the code they guard | VA-1's controls, each run and restored byte-identical (`cmp`) |
 | the stall test uses a clock | EX-4: show what `publish-state` does |
 
+From PHASE-07, for this charter:
+
+- **Fixtures**: `with-running-wm` (`t/fixtures/running-wm.lisp`), `with-event-stream`, `call-with-event-streams`, `next-event`, `read-events-to-end`, `await-subscribers`, `change-title`,
+  `wm-state-subscriber-count`, `with-clock`. `with-held-wm` is still in `t/control-headless.lisp`: move it. It uses `in-wm`, of the integration system.
+- `change-title` returns after the publish has reached every state subscriber. The recorder of `with-saved-wm` is called **before** the control socket's, so waiting for the recorder is not enough.
+- `with-running-wm` drops a request for a sequence that is still unserved when its body ends. Inside it, a WM thread that a call holds must be released before the body ends.
+- `a-thread-that-cannot-start-leaves-nothing-behind` exists; add the threads and open sockets of EX-1 to it.
+- **Order two steps of a stop** by wrapping a function (`call-with-definitions`): `finish-subscribers`, `hand-over` and `join-accepting-thread` are each one call.
+- **Controls without touching a file**: read the function's form from the source, swap one expression, compile it into the running image, run the suite, compile the original back. Twenty took 4 minutes.
+  Put one control that changes nothing in the list: it must be green, or the others show nothing.
+- **Loop the suite before the review**: a green gate hid a defect that 46 of 50 runs had.
+- `notes.md` § PHASE-07 lists the interleavings that no test holds.
+
 VA-2 (100 runs, then 20 with every core busy) is the host's and the
 sub-orchestrator's. The machine has 32 cores and is the user's desktop. For load,
 start one plain shell loop per core, record their pids, and kill those pids only. A
@@ -386,3 +399,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   with IMP-165); gate 16696/16696, lint 0; integration 1162/1162, 90.5 s; 2 pi runs, $0.12; no Claude spawn.
 - Checkpoint 1 repairs, second pass (`3944a471`): RV-186 F-1, F-7, F-8 fixed by one rule; gate 16922/16922, lint 0; integration 1162/1162, 90.6 s;
   3 pi runs, $0.16, two lost to an empty DeepSeek balance; one Opus (attack on the state table), one Sonnet (tests).
+- PHASE-07 (`a3d7bd2d`, `340b64ab`, `cf617b1e`): gate 17307/17307, lint 0; integration 1162/1162, 90.8 s; both new settings perturbed green; oracle: nothing unmet, two clauses left to PHASE-08's tests; review RV-193: 9 findings,
+  4 fixed, 5 tolerated; 50 runs clean, 20 more under load; 5 pi runs, about $0.49; no Claude spawn.

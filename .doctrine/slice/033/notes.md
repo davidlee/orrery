@@ -128,6 +128,14 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
   a cleanup step is reported too, which the design leaves open. (decided)
 - PHASE-06: after 2038 an offset near a clock change can be wrong (SBCL's limit, RV-192 F-1). Tolerated, not documented. (decided)
 - PHASE-06: the integration suite was run though no VA asks for it, as a fixture it uses changed. (decided)
+- PHASE-07: the WM without river stayed small (one function, about 45 lines), so `with-session` is not needed. (decided)
+- PHASE-07: the stop's steps 2 to 4 are one function in `subscribers.lisp`, `finish-subscribers`, which `stop-control-socket` calls between steps 1 and 5: the
+  steps read a subscriber's slots, which `control.lisp` cannot. The state subscriber is there too. (decided)
+- PHASE-07: the texts of the two refusals and of the stop's new report, which the design leaves open. A refused hand-over says "the control socket is
+  stopping". (decided)
+- PHASE-07: `deadline-after` and `seconds-until` in `src/model/handoff.lisp`, which the phase's files do not name: three waits worked out the same time left. (decided)
+- PHASE-07: `a-thread-that-cannot-start-leaves-nothing-behind`, a PHASE-08 name (VT-1), is written now, as the charter asked; PHASE-08 keeps it. (decided)
+- PHASE-07: the hand-over's refusal while stopping is written and has no test: the control leaves every test green. It is PHASE-08's VA-1. (deferred)
 
 ### PHASE-01
 
@@ -358,16 +366,44 @@ mailbox, for the drag session and the fact's `locked` flag. In every case but th
   once). The code's writer found that the fixture's default title was the base snapshot's own, so a "change" sent no event. The sub-orchestrator simplified the
   code and the repaired tests by hand. No Claude spawn.
 
+### PHASE-07
+
+- **Commits**: `a3d7bd2d` (`answer` takes a parsed request), `340b64ab` (the fixtures), `cf617b1e` (subscribing and the stop). Gate 17307/17307, lint 0, unit suite 8.1 s. Integration 1162/1162, 90.8 s. `just perturb subscriber-limit` and `queue-limit` pass.
+- **Who owns what.** The accepting thread owns the stream and the socket until `hand-over` answers true, the subscriber's thread from then on. `hand-over` is one hold of the
+  server's lock: stopping, `start-subscriber`, the slot cleared. `finish-serving` takes the slot's value as it clears it, and `serve-connection` closes only when there was one.
+  Whatever goes wrong before that, closing the queue is all there is to undo.
+- **What the lock is held for**: reading or writing `stopping`, `connection` and `subscribers`; starting the thread; the two shutdowns of a socket. Never for a join, a write to a client,
+  or a queue's lock.
+- **A defect that a green gate hid**: the stop past its bound passed 0 to `join-thread`, which SBCL refuses. The gate was green once by luck; the 50 runs failed 46 times. Loop a threaded
+  suite before believing it.
+- **50 runs** in one image on the final code: no failure, slowest 1.7 s; threads (1) and open descriptors (6) the same before and after. 20 more with 32 busy loops: no failure, slowest 2.0 s.
+- **Controls**, each the mutated function compiled into a running image, the files untouched (checksums the same), with the number of failed checks. The state subscriber left in place when its
+  queue is closed, 2. The stop: the accepting thread not joined, 0 here and 11 in `control-headless`; not woken, 6; queues closed as `:ended`, 4; not closed, 14; threads not joined, 10; a bound for
+  each, 1; not shut down, 8; answering true all the same, 1; the listener left open, 3 (a check added for it); subscribers finished before the accepting thread, 3; the lock held while joining, 4.
+  Subscribing: the slot not cleared, 42; the queue left open after a failure, 1; another clock, 5; one more than the limit, 1; `events` ignored, 1; unknown names let through, 1; the name
+  left out, 1; the shipped queue limit instead of the server's, 1. The hand-over without its stopping check: 0, for PHASE-08.
+- **Existing tests rewritten**: `a-command-run-while-held-succeeds-and-is-replaced-by-the-restore` runs its command under `with-running-wm`, as `called-in-wm-during-manage` is gone; in
+  `t/init-file.lisp` one helper reads `recorded-send`'s keywords. In `t/control-headless.lisp` five calls of `answer` take a parsed request. No expectation changed.
+- **Interleavings** (for checkpoint 2 and PHASE-08). Tested: the thread cannot start; the thread ends before the accepting thread's cleanup (a queue limit of 1); a stop with subscribers writing
+  past the bound; a stop with changes queued, under a live and an ended WM; a stop before a first publish. Not tested, PHASE-08 has a criterion: no WM, or no answer, for a
+  subscribe; a stop before or during the subscribe's call, within and past its bound; a publish after the queues closed. Not tested and in no criterion: the WM ends while a subscribe waits for its call; a
+  subscriber ends by itself between the stop's copy of the list and its close (the first close stands, so no `stopping`); one leaves the list after the bound and before the last hold (the stop
+  answers true). Impossible: a shutdown of a reused descriptor, since the thread leaves the list, and the accepting thread clears the slot, under the lock before either closes.
+- **Review**: RV-193, 9 findings (1 from the loop): 4 fixed, 5 tolerated. The oracle found no criterion unmet. Clauses that no test holds: the call timeout of a subscribe and the refusal while
+  stopping (both PHASE-08's), and `main`'s order, which the diff does not touch.
+- **pi**: 5 runs, $0.49. Its tests were twice as long as needed, and one relied on the order of state subscribers; the sub-orchestrator shortened both tests and code by hand, and that is where the
+  zero timeout came in: pi's version had it right. No Claude spawn.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · PHASE-06 · 34f3a36b
+fresh-as-of: 2026-12-16 · PHASE-07 · cf617b1e
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
-- RV-180, RV-181, RV-182, RV-184, RV-185, RV-192 — PHASE-01 to PHASE-06 code reviews
+- RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193 — PHASE-01 to PHASE-07 code reviews
 
 ### Learned
 
