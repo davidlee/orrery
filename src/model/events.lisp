@@ -264,26 +264,36 @@ are in a different order; it lists every sequence context of NEW."
                    (also-in new-order old-order))
       (list (list :contexts-reordered :contexts new-order)))))
 
+(defun context-gains (gained other)
+  "The contexts of GAINED with the windows each holds that the context of the
+same id in OTHER, when it has one, does not: (context . windows) for those with
+any, in display order."
+  (loop for context in (context-order gained)
+        for other-context = (snapshot-context other (live-context-id context))
+        for windows = (only-in (context-windows context)
+                               (and other-context (context-windows other-context))
+                               :test #'eq)
+        when windows
+          collect (cons context windows)))
+
 ;; Only windows in both snapshots have attachments and detachments: an opened
 ;; or closed window's whole fact is already in its opened or closed event.
 (defun window-attachment-events (old new)
   "The window_attached events, then the window_detached events, for windows
 both snapshots hold; a closed context's facts come from OLD."
   (let ((windows (windows-in-both old new)))
-    (flet ((events (name gained other)
+    (flet ((events (name gains)
              (loop for window in windows
-                   for fact = (window-fact new window)
-                   append (loop for context in (only-in
-                                                (holding-contexts gained window)
-                                                (holding-contexts other window)
-                                                :key #'live-context-id)
-                                collect (list name :window fact
-                                              :context
-                                              (context-fact-in
-                                               new old
-                                               (live-context-id context)))))))
-      (append (events :window-attached new old)
-              (events :window-detached old new)))))
+                   append (loop for (context . gained) in gains
+                                when (member window gained :test #'eq)
+                                  collect (list name
+                                                :window (window-fact new window)
+                                                :context
+                                                (context-fact-in
+                                                 new old
+                                                 (live-context-id context)))))))
+      (append (events :window-attached (context-gains new old))
+              (events :window-detached (context-gains old new))))))
 
 (defun layout-changed-events (old new)
   "The layout_changed events for contexts both snapshots hold whose trees have
