@@ -264,6 +264,17 @@ would be fatal."
           do (setf pending (append (container-children (child-item child)) pending))
         else collect (child-item child)))
 
+(defun tree-containers (tree)
+  "The containers of TREE, root first, depth first, children in order."
+  (loop with pending = (list tree)
+        for item = (pop pending)
+        while item
+        when (container-p item)
+          append (list item)
+          and do (setf pending
+                       (append (mapcar #'child-item (container-children item))
+                               pending))))
+
 (defun item-windows (item)
   "The windows ITEM stands for: itself when it is a window, its tree's when it
 is a container."

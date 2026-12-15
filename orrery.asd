@@ -54,7 +54,8 @@
                              (:file "reconcile")
                              (:file "control")
                              (:file "attributes")
-                             (:file "restart-state")))
+                             (:file "restart-state")
+                             (:file "events")))
                (:module "wm"
                 :serial t
                 :components ((:file "paint")
@@ -125,6 +126,7 @@
                              (:file "command-table")
                              (:file "attributes")
                              (:file "restart-state")
+                             (:file "events")
                              (:file "directories")
                              (:file "control-socket")
                              (:file "bounded-process")
@@ -176,6 +178,7 @@
                (:file "span-chrome")
                (:file "attributes")
                (:file "restart-state")
+               (:file "events")
                (:file "restore")
                (:file "control")
                (:file "saver")

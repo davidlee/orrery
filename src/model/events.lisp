@@ -1,0 +1,342 @@
+;;;; Events: the vocabulary and the change events of two snapshots. Pure:
+;;;; CHANGE-EVENTS runs on a subscriber's thread and reads only the two
+;;;; immutable snapshots. See design § From two snapshots to events.
+
+(in-package #:orrery.model)
+
+(defparameter *event-table*
+  (let* ((context '(:item (:id :id) (:name :string) (:position :integer) (:role :symbol)))
+         (window '(:item (:id :id) (:app-id :string) (:title :string)
+                         (:contexts :ids) (:attributes :attributes)))
+         (container '((:id :id) (:rule :symbol)))
+         (focus `((:window ,window)
+                  (:context ,context)
+                  (:layer :boolean)
+                  (:locked :boolean))))
+    `((:snapshot
+       (:started :time)
+       (:restored :boolean)
+       (:config-loaded :time)
+       (:contexts (:items ,@(rest context)))
+       (:windows (:items ,@(rest window)))
+       (:current ,context)
+       (:focus (:item ,@focus)))
+      (:config-loaded (:config-loaded :time))
+      (:context-opened (:context ,context))
+      (:context-closed (:context ,context))
+      (:context-renamed (:context ,context))
+      (:contexts-reordered (:contexts :ids))
+      (:window-opened (:window ,window))
+      (:window-closed (:window ,window))
+      (:window-title (:window ,window))
+      (:window-changed (:window ,window))
+      (:window-attached (:window ,window) (:context ,context))
+      (:window-detached (:window ,window) (:context ,context))
+      (:layout-changed (:context ,context)
+                       (:containers (:items ,@container)))
+      (:context-switched (:context ,context))
+      (:focus ,@focus)
+      (:stopping)))
+  "The event vocabulary: each row is an event name and its fields, each a field
+name and a type. The encoder reads it, and the tests check every event against
+it.")
+
+;;; Reading a snapshot
+
+(defun sequence-p (context)
+  "True when CONTEXT is a sequence context, not an overlay."
+  (eq (live-context-role context) :sequence))
+
+(defun sequence-contexts (snapshot)
+  "The :sequence contexts of SNAPSHOT, in display order: by ordinal."
+  ;; REMOVE-IF-NOT may share structure with the snapshot; keep the copy to SORT.
+  (sort (copy-list (remove-if-not #'sequence-p (snapshot-contexts snapshot)))
+        #'< :key #'live-context-ordinal))
+
+(defun context-order (snapshot)
+  "The contexts of SNAPSHOT in display order: the :sequence ones by ordinal,
+then the others in the snapshot's order."
+  (let ((contexts (snapshot-contexts snapshot)))
+    (append (sequence-contexts snapshot)
+            (remove-if #'sequence-p contexts))))
+
+(defun snapshot-context (snapshot id)
+  "The context of SNAPSHOT whose id is ID, or NIL."
+  (and id (find id (snapshot-contexts snapshot)
+                :key #'live-context-id :test #'equal)))
+
+(defun snapshot-window-facts (snapshot window)
+  "The live-window-facts SNAPSHOT holds for WINDOW, or NIL."
+  (cdr (assoc window (snapshot-windows snapshot) :test #'eq)))
+
+(defun context-fact (snapshot context)
+  "The CONTEXT plist of CONTEXT in SNAPSHOT: id, name, its 1-based place in
+sequence order (NIL for an overlay), and role; NIL for a NIL context."
+  (when context
+    (let ((position (position context (sequence-contexts snapshot) :test #'eq)))
+      (list :id (live-context-id context)
+            :name (live-context-name context)
+            :position (and position (1+ position))
+            :role (live-context-role context)))))
+
+(defun context-fact-in (new old id)
+  "The CONTEXT plist for context ID from NEW when NEW has it, else from OLD."
+  (let ((context (snapshot-context new id)))
+    (if context
+        (context-fact new context)
+        (context-fact old (snapshot-context old id)))))
+
+(defun window-keys (snapshot)
+  "The windows of SNAPSHOT, in snapshot order."
+  (mapcar #'car (snapshot-windows snapshot)))
+
+(defun context-windows (context)
+  "The windows CONTEXT holds: its tree's, then its floating list's."
+  (append (tree-windows (live-context-tree context))
+          (floating-windows (live-context-floating context))))
+
+(defun holding-contexts (snapshot window)
+  "The contexts of SNAPSHOT holding WINDOW, in display order."
+  (remove-if-not (lambda (context)
+                   (member window (context-windows context) :test #'eq))
+                 (context-order snapshot)))
+
+(defun window-fact (snapshot window)
+  "The WINDOW plist for WINDOW in SNAPSHOT: id, app id, title, its contexts'
+ids in display order, and attributes; NIL for a NIL window or one SNAPSHOT has
+no facts for."
+  (let ((facts (and window (snapshot-window-facts snapshot window))))
+    (when facts
+      (list :id (window-facts-id facts)
+            :app-id (live-window-facts-app-id facts)
+            :title (live-window-facts-title facts)
+            :contexts (mapcar #'live-context-id
+                              (holding-contexts snapshot window))
+            :attributes (window-facts-attributes facts)))))
+
+(defun current-context (snapshot)
+  "The current context of SNAPSHOT: its first :sequence context in snapshot
+order, or NIL."
+  (find-if #'sequence-p (snapshot-contexts snapshot)))
+
+(defun focus-fact (snapshot)
+  "The focus fields of SNAPSHOT from its keyboard: the window and context
+items, or NIL, and the layer and locked flags."
+  (let ((keyboard (snapshot-keyboard snapshot)))
+    (list :window (window-fact snapshot (getf keyboard :window))
+          :context (context-fact snapshot
+                                 (snapshot-context snapshot
+                                                   (getf keyboard :context)))
+          :layer (getf keyboard :layer)
+          :locked (getf keyboard :locked))))
+
+(defun snapshot-event (snapshot)
+  "The snapshot event describing SNAPSHOT."
+  (let ((run (snapshot-run snapshot))
+        (current (current-context snapshot)))
+    (list :snapshot
+          :started (getf run :started)
+          :restored (getf run :restored)
+          :config-loaded (getf run :config-loaded)
+          :contexts (mapcar (lambda (context) (context-fact snapshot context))
+                            (context-order snapshot))
+          :windows (mapcar (lambda (entry) (window-fact snapshot (car entry)))
+                           (snapshot-windows snapshot))
+          :current (context-fact snapshot current)
+          :focus (focus-fact snapshot))))
+
+;;; Comparing snapshots
+
+(defun also-in (items others &key (key #'identity) (test #'equal))
+  "The items of ITEMS whose KEY is also the KEY of some item of OTHERS."
+  (let ((keys (mapcar key others)))
+    (remove-if-not (lambda (item)
+                     (member (funcall key item) keys :test test))
+                   items)))
+
+(defun only-in (items others &key (key #'identity) (test #'equal))
+  "The items of ITEMS whose KEY is not the KEY of any item of OTHERS."
+  (let ((keys (mapcar key others)))
+    (remove-if (lambda (item)
+                 (member (funcall key item) keys :test test))
+               items)))
+
+(defun contexts-in-both (old new)
+  "The contexts both OLD and NEW hold, in NEW's display order."
+  (also-in (context-order new) (context-order old) :key #'live-context-id))
+
+(defun windows-in-both (old new)
+  "The windows both OLD and NEW hold, in NEW's snapshot order."
+  (also-in (window-keys new) (window-keys old) :test #'eq))
+
+(defun contexts-only-in (new old)
+  "The contexts NEW holds that OLD lacks, in NEW's display order."
+  (only-in (context-order new) (context-order old) :key #'live-context-id))
+
+(defun windows-only-in (new old)
+  "The windows NEW holds that OLD lacks, in NEW's snapshot order."
+  (only-in (window-keys new) (window-keys old) :test #'eq))
+
+(defun differing (items old-facts new-facts readers)
+  "The items of ITEMS whose READERS' values on OLD-FACTS and NEW-FACTS differ."
+  (remove-if (lambda (item)
+               (let ((before (funcall old-facts item))
+                     (after (funcall new-facts item)))
+                 (every (lambda (reader)
+                          (equal (funcall reader before)
+                                 (funcall reader after)))
+                        readers)))
+             items))
+
+(defun contexts-differing (old new &rest readers)
+  "The contexts both OLD and NEW hold whose READERS' values differ, in NEW's
+display order."
+  (differing (contexts-in-both old new)
+             (lambda (context)
+               (snapshot-context old (live-context-id context)))
+             #'identity readers))
+
+(defun windows-differing (old new &rest readers)
+  "The windows both OLD and NEW hold whose READERS' values differ, in NEW's
+snapshot order."
+  (differing (windows-in-both old new)
+             (lambda (window) (snapshot-window-facts old window))
+             (lambda (window) (snapshot-window-facts new window))
+             readers))
+
+(defun sequence-ids (snapshot)
+  "The ids of SNAPSHOT's :sequence contexts in display order."
+  (mapcar #'live-context-id (sequence-contexts snapshot)))
+
+(defun container-changed-p (old new)
+  "True when containers OLD and NEW differ in rule, params, or their children's
+number, weights or items (by SAME-ITEM-P). Marks are not compared."
+  (or (not (eq (container-rule old) (container-rule new)))
+      (not (equal (container-params old) (container-params new)))
+      (let ((old-children (container-children old))
+            (new-children (container-children new)))
+        (or (/= (length old-children) (length new-children))
+            (some (lambda (one other)
+                    (or (not (eql (child-weight one) (child-weight other)))
+                        (not (same-item-p (child-item one)
+                                          (child-item other)))))
+                  old-children new-children)))))
+
+(defun changed-containers (old-tree new-tree)
+  "The containers of NEW-TREE that are new or changed from OLD-TREE, depth
+first, root first; marks are not compared."
+  (let ((before (make-hash-table :test #'equal)))
+    (dolist (container (tree-containers old-tree))
+      (setf (gethash (container-id container) before) container))
+    (remove-if (lambda (container)
+                 (let ((old (gethash (container-id container) before)))
+                   (and old (not (container-changed-p old container)))))
+               (tree-containers new-tree))))
+
+;;; Change events, in the design's order
+
+(defun config-loaded-events (old new)
+  "The config_loaded event when the config load time differs."
+  (let ((before (getf (snapshot-run old) :config-loaded))
+        (after (getf (snapshot-run new) :config-loaded)))
+    (unless (eql before after)
+      (list (list :config-loaded :config-loaded after)))))
+
+(defun context-events (name snapshot contexts)
+  "A list of events named NAME, one for each of CONTEXTS as its context,
+described by SNAPSHOT."
+  (loop for context in contexts
+        collect (list name :context (context-fact snapshot context))))
+
+(defun window-events (name snapshot windows)
+  "A list of events named NAME, one for each of WINDOWS as its window,
+described by SNAPSHOT."
+  (loop for window in windows
+        collect (list name :window (window-fact snapshot window))))
+
+(defun contexts-reordered-events (old new)
+  "The contexts_reordered event when the sequence contexts both snapshots hold
+are in a different order; it lists every sequence context of NEW."
+  (let ((old-order (sequence-ids old))
+        (new-order (sequence-ids new)))
+    (unless (equal (also-in old-order new-order)
+                   (also-in new-order old-order))
+      (list (list :contexts-reordered :contexts new-order)))))
+
+;; Only windows in both snapshots have attachments and detachments: an opened
+;; or closed window's whole fact is already in its opened or closed event.
+(defun window-attachment-events (old new)
+  "The window_attached events, then the window_detached events, for windows
+both snapshots hold; a closed context's facts come from OLD."
+  (let ((windows (windows-in-both old new)))
+    (flet ((events (name gained other)
+             (loop for window in windows
+                   for fact = (window-fact new window)
+                   append (loop for context in (only-in
+                                                (holding-contexts gained window)
+                                                (holding-contexts other window)
+                                                :key #'live-context-id)
+                                collect (list name :window fact
+                                              :context
+                                              (context-fact-in
+                                               new old
+                                               (live-context-id context)))))))
+      (append (events :window-attached new old)
+              (events :window-detached old new)))))
+
+(defun layout-changed-events (old new)
+  "The layout_changed events for contexts both snapshots hold whose trees have
+changed containers, in NEW's display order."
+  (loop for context in (contexts-in-both old new)
+        for old-tree = (live-context-tree
+                        (snapshot-context old (live-context-id context)))
+        for new-tree = (live-context-tree context)
+        for changed = (and (not (eq old-tree new-tree))
+                           (changed-containers old-tree new-tree))
+        when changed
+          collect (list :layout-changed
+                        :context (context-fact new context)
+                        :containers (loop for container in changed
+                                          collect (list :id (container-id container)
+                                                        :rule (container-rule container))))))
+
+(defun context-switched-events (old new)
+  "The context_switched event when the current context differs."
+  (let ((before (current-context old))
+        (after (current-context new)))
+    (unless (equal (and before (live-context-id before))
+                   (and after (live-context-id after)))
+      (list (list :context-switched
+                  :context (context-fact new after))))))
+
+(defun focus-events (old new)
+  "The focus event when the keyboards of OLD and NEW differ."
+  (unless (equal (snapshot-keyboard old) (snapshot-keyboard new))
+    (list (cons :focus (focus-fact new)))))
+
+(defun change-events (old new)
+  "The events between the snapshots OLD and NEW, in order, each a list of its
+name and a plist of facts; with NIL OLD, one snapshot event."
+  (if (null old)
+      (list (snapshot-event new))
+      ;; FOCUS comes last because whatever it names has been described by then:
+      ;; opened windows and contexts come before the changes, closed ones after.
+      (append
+       (config-loaded-events old new)
+       (context-events :context-opened new (contexts-only-in new old))
+       (window-events :window-opened new (windows-only-in new old))
+       (context-events :context-renamed new
+                       (contexts-differing old new #'live-context-name))
+       (contexts-reordered-events old new)
+       (window-events :window-title new
+                      (windows-differing old new #'live-window-facts-title))
+       (window-events :window-changed new
+                      (windows-differing old new
+                                         #'live-window-facts-app-id
+                                         #'window-facts-attributes))
+       (window-attachment-events old new)
+       (layout-changed-events old new)
+       (window-events :window-closed old (windows-only-in old new))
+       (context-events :context-closed old (contexts-only-in old new))
+       (context-switched-events old new)
+       (focus-events old new))))

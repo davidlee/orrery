@@ -439,8 +439,11 @@ keyboard."
   (snapshot-with
    snapshot
    :contexts (loop for context in (snapshot-contexts snapshot)
-                   collect (context-with context
-                                         :id (copy-seq (live-context-id context))))
+                   collect (context-with
+                            context
+                            :id (copy-seq (live-context-id context))
+                            :name (let ((name (live-context-name context)))
+                                    (and name (copy-seq name)))))
    :windows (loop for (window . facts) in (snapshot-windows snapshot)
                   collect (cons window
                                 (facts-with

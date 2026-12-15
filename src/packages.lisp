@@ -265,7 +265,9 @@ caller-owned memory, shared memory, and statx."))
    #:saved-state-ids #:restored-minter #:restart-state-fault
    #:partitioned-contexts #:restored-pad
    #:tree-from-saved #:floating-from-saved #:snapshot-equal
-   #:same-saved-state-p)
+   #:same-saved-state-p
+   ;; events
+   #:*event-table* #:change-events)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 
