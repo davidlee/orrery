@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 301
+slug = "layout-changed-names-containers"
+title = "layout_changed names the context and the containers that changed, not the tree"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-026 asks that a subscriber be told when a container's layout changes. Container ids are stable across edits (SL-009). An edit replaces every container on the path to the root, so identity alone would list ancestors that did not change themselves."
+choice = "layout_changed carries the context (id, name) and a list of containers (id, rule). A container is listed when its own rule, its rule's parameters, its children or their weights changed; an ancestor is not listed for containing it. A client that wants the whole layout uses the tree query."
+alternatives = ["The context only: cannot tell a rule change from a resize without a query, and falls short of REQ-026's wording", "The whole tree as nested JSON: makes the tree's structure a public format, and a resize by drag could send it many times; IMP-146 should design a structured form first. Can be added later"]
+rationale = "Enough to count layout changes by context and to see which rules are switched to, without promising a tree format."
+consequences = ["The comparison of two trees by container id is a pure function in the model", "Child marks are not part of the comparison unless the vocabulary section says so"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-033"
