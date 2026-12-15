@@ -37,8 +37,8 @@ exit_criteria = [
   { id = "EX-6", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
-  { id = "VT-1", expects = "each new fact, changed through the helpers, makes snapshots unequal; the two equalities differ only in the new facts; the saved text ignores them", test_file = "t/restart-state.lisp", keywords = ["same-saved-state-p", "snapshot-equal", ":keyboard", ":run", ":title", ":app-id"], waived = false },
-  { id = "VT-2", expects = "the helpers carry the new facts", test_file = "t/fixtures/restart-state.lisp", keywords = ["make-live-window-facts", "snapshot-keyboard", "snapshot-run"], waived = false },
+  { id = "VT-1", expects = "each new fact, changed through the helpers, makes snapshots unequal; the two equalities differ only in the new facts; the saved text ignores them", test_file = "t/restart-state.lisp", keywords = ["same-saved-state-p", "snapshot-equal", "unsaved-changes", "saved-changes"], waived = false },
+  { id = "VT-2", expects = "the helpers carry the new facts", test_file = "t/fixtures/restart-state.lisp", keywords = ["make-live-window-facts", "snapshot-keyboard", "snapshot-run", "unsaved-changes", ":keyboard", ":run", ":title", ":app-id"], waived = false },
   { id = "VT-3", expects = "a title change publishes once, through state-snapshot", test_file = "t/restore.lisp", keywords = ["a-title-change-publishes-once"], waived = false },
   { id = "VT-4", expects = "the saver skips each unsaved fact and writes for each saved one", test_file = "t/saver.lisp", keywords = ["saver-subscriber", "a-change-to-nothing-saved-is-not-written", "a-change-to-each-saved-fact-is-written"], waived = false },
   { id = "VA-1", expects = "`just gate` is green with zero warnings; `just integration`, in a fresh `nix develop`, is green (the saver and restore run live in it)." },

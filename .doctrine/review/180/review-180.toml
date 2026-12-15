@@ -1,0 +1,208 @@
+id    = 180
+slug  = "sl-033-phase-01-code-review-snapshot-facts-two-equalities-the-savers-skip"
+title = "SL-033 PHASE-01 code review: snapshot facts, two equalities, the saver's skip"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "pi-review"
+responder = "sub-orchestrator"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One pi judgement review of the PHASE-01 diff against design sec-2, and one pi oracle over EX-1 to EX-5 and VT-1 to VT-4; each finding checked by the sub-orchestrator, the two majors by mutation runs on the host."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+phase = "PHASE-01"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "A title that falls back to the app id would pass a-title-change-publishes-once"
+detail = "state-snapshot with :title (or (window-title w) (window-app-id w)) leaves every test green: the test read back only the field it set."
+disposition = "fix-now"
+response = "The test now reads both fields, each set with the other NIL. Mutation run on the host: 1 failure; restored byte-identical."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The test now reads both fields, each set with the other NIL. Mutation run on the host: 1 failure; restored byte-identical."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "pairwise-equal-p without its length check would pass"
+detail = "Every shrinking case in saved-changes dropped the first element, so EVERY alone still differs."
+disposition = "fix-now"
+response = "'a window fewer' and 'a focus entry fewer' now drop the last element. Mutation run: 12 failures in two suites; restored byte-identical."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "'a window fewer' and 'a focus entry fewer' now drop the last element. Mutation run: 12 failures in two suites; restored byte-identical."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "EX-5: the context id of a focus entry has no saver case"
+detail = "same-saved-state-p compares it; saved-changes did not change it alone."
+disposition = "fix-now"
+response = "'a different context in focus' is in saved-changes, with a context that exists, so the saver test covers it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "'a different context in focus' is in saved-changes, with a context that exists, so the saver test covers it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "An app id differing only in case is not tested"
+detail = "EQUAL to EQUALP on the app id survives; the title has such a case."
+disposition = "fix-now"
+response = "Case added to unsaved-changes."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Case added to unsaved-changes."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "VT-1 keywords are in the fixture, not in t/restart-state.lisp"
+detail = ":run, :title and :app-id occur only in t/fixtures/restart-state.lisp, where the shared change tables live."
+disposition = "fix-now"
+response = "VT-1 and VT-2 keywords in plan.toml corrected; what they expect is unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "VT-1 and VT-2 keywords in plan.toml corrected; what they expect is unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Stale or clumsy prose"
+detail = "saver.lisp's header said it writes the newest published snapshot; same-saved-state-p's docstring said 'the same state file state'; the snapshot struct was still 'the restart state'."
+disposition = "fix-now"
+response = "All three rewritten."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "All three rewritten."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "nit"
+title = "EQUAL to EQUALP on ids in the pad and the keyboard survives"
+detail = "No case changes only the case of a pad id or a keyboard context id."
+disposition = "tolerated"
+response = "+id-alphabet+ has no upper-case letter, so the two predicates cannot differ on an id."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "+id-alphabet+ has no upper-case letter, so the two predicates cannot differ on an id."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "Nothing asserts that fresh-copy's parts are new objects, nor that the default title and app id differ"
+detail = "Mutations of these fixtures survive."
+disposition = "tolerated"
+response = "Both make other tests sharper; neither can hide a dropped fact. The controls that drop a fact from snapshot-with and from facts-with fail."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Both make other tests sharper; neither can hide a dropped fact. The controls that drop a fact from snapshot-with and from facts-with fail."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

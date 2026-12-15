@@ -73,6 +73,8 @@ The seat re-probes at preflight. "Confirmed" means run on 2026-12-15.
   socat jq date` present; no `nix`, no `stress-ng`. Unix sockets under `/tmp`
   and SBCL threads work, so PHASE-06 to PHASE-08's unit tests can run there.
   `XDG_RUNTIME_DIR` is empty, so `integration` and `perturb` cannot.
+- **`just test` does not run under `judgement`** (seen in PHASE-01: the build stops at
+  `t/session.lisp`). Tell an oracle to judge by reading, or to load the suites it needs.
 - **pi sandbox has no time zone data** (confirmed): `date` and SBCL both answer
   UTC for every named zone. See PHASE-06.
 - **pi limits**: 60 requests and 900 s a run. Split a change from its test
@@ -91,6 +93,7 @@ The seat re-probes at preflight. "Confirmed" means run on 2026-12-15.
   commit`, `git stash` or `git checkout`. This replaces the skills' `git commit`.
 - **Doctrine**: `doctrine slice phase 33 PHASE-NN --status …`;
   `record-delta 33 PHASE-NN --commit <sha>` after each `completed`;
+  if another session committed during the phase, it refuses and names `--force` or a range;
   `slice verify-vt 33`.
 
 ### The main copy
@@ -120,6 +123,10 @@ Work in `/home/david/dev/orrery`. Other sessions are open in this repository.
    findings on a fresh RV ledger, adjudicated by the sub-orchestrator.
 8. **Repair** with pi, gate again, commit, flip `completed`, `record-delta`,
    notes and autonomy log, commit `.doctrine`.
+
+Red and green can be two pi runs only if the red one adds the bare structs, slots and exports
+first: otherwise a new test fails for an undefined symbol and shows nothing. Read pi's first
+draft of the tests for cases that repeat each other, and send it back once (PHASE-01).
 
 Ask every review for two things pi otherwise skips: the mutation the tests would
 miss, and duplication against existing helpers. Grep before defining a shared
@@ -311,3 +318,6 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
 - Baseline (2026-12-15, `78469e22` plus the user's edits to `commands.lisp`): gate
   15854/15854, lint 0, unit suite 6.2 s; integration
   1162/1162, 90.3 s, over its 75 s budget (advisory).
+- PHASE-01 (`cb7c02a1`): gate 16155/16155, lint 0; integration 1162/1162, 91.0 s; oracle: two gaps (a
+  focus entry's context id, VT-1 keywords), both fixed; review RV-180: 8 findings, 6 fixed, 2 nits tolerated;
+  5 pi runs, about $0.30; no Claude spawn.

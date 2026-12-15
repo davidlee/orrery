@@ -55,15 +55,41 @@ A to H as there; Codex `gpt-6.2-sol` checkpoints after D and F. Halt before `/au
 
 One line per envelope decision: phase, what, why, tier (decided / deferred / escalated).
 
+- PHASE-01: `snapshot-keyboard` is a plist `(:window :context :layer :locked)` and `snapshot-run`
+  a plist `(:started :restored :config-loaded)`, compared with EQUAL as `pad` is. The design
+  names the facts, not their form. (decided)
+- PHASE-01: VT-1 and VT-2 keywords moved in `plan.toml`: the new facts' changes are stated once, in the
+  fixture's `unsaved-changes` and `saved-changes`, which three test files read (STD-003). (decided)
+- PHASE-01: six old comparison tests merged into one over `saved-changes` (list below). (decided)
+- PHASE-01: `record-delta --force`, because another session's commit (`990e045f`) sat under the
+  phase's only commit. (decided)
+
+### PHASE-01
+
+- **Commit**: `cb7c02a1`. Gate 16155/16155, lint 0, unit suite 6.2 s. Integration 1162/1162, 91.0 s.
+- **Controls** (host, each restored byte-identical by `cmp`): `snapshot-with` dropping `run`, 14 failures;
+  `facts-with` dropping the title, 8; the saver without `same-saved-state-p`, 14 (one for each unsaved change).
+  Also, from the review: `state-snapshot`'s title falling back to the app id, 1; `pairwise-equal-p`
+  without its length check, 12.
+- **Tests rewritten**, all in `t/restart-state.lisp`: the six `snapshots-differing-in-…` tests (context scalar, tree
+  or floating list, window fact, windows held, contexts or focus, pad) became
+  `snapshots-differing-in-a-saved-fact-are-unequal-under-both-equalities`,
+  `snapshots-differing-in-the-case-of-an-id-are-unequal` and `copies-of-a-tree-and-a-floating-list-are-equal-in-value`.
+  `comparison-snapshot` moved to the fixtures, and its first context lost its focus, so one change alters one fact.
+- **Review**: RV-180, 8 findings: 6 fixed, 2 nits tolerated. No correctness defect; all were test gaps or prose.
+- **pi**: 5 runs, about $0.30. Missed by the writer, caught by the reviewer: a test that read back only the field
+  it had set; list changes that all dropped the first element. First draft repeated cases across tests.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · plan accepted by the user, ready to run (`orchestration.md`) · 78469e22
+fresh-as-of: 2026-12-15 · PHASE-01 completed · cb7c02a1
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
+- RV-180 — PHASE-01 code review
 
 ### Learned
 
