@@ -92,6 +92,8 @@ The seat re-probes at preflight. "Confirmed" means run on 2026-12-15.
 - **Background tasks** are enabled, so spawns wake their parent. Tell each charter.
 - **Codex**: `gpt-6.2-sol` is listed. `gpt-6.3-astra` now supersedes the
   "strongest" tier (`gpt-6.2-astra`); this plan uses neither.
+- **A host command over 180 s moves to the background** and goes on. If it breaks and restores a source file (a
+  control), wait for its end and `cmp` before any commit; better, one control per call.
 - **VCS**: jj. `jj st` before every commit; commit by explicit path
   (`jj commit -m … <paths>`), source first, then `.doctrine`. Never bare `jj
   commit`, `git stash` or `git checkout`. This replaces the skills' `git commit`.
@@ -131,6 +133,8 @@ Work in `/home/david/dev/orrery`. Other sessions are open in this repository.
 Red and green can be two pi runs only if the red one adds the bare structs, slots and exports
 first: otherwise a new test fails for an undefined symbol and shows nothing. Read pi's first
 draft of the tests for cases that repeat each other, and send it back once (PHASE-01).
+
+An oracle passes a clause such as "in one step" by reading the code. Ask it which test would fail (PHASE-03).
 
 Ask every review for two things pi otherwise skips: the mutation the tests would
 miss, and duplication against existing helpers. Grep before defining a shared
@@ -223,6 +227,7 @@ exceed one run's ceiling.
 | a FiveAM `is` inside another thread is lost | collect results, assert on the test's thread |
 | cleanup order | EX-5: leave the list, then close the stream with `:abort`, then the socket. A test makes each step but the last fail |
 | a lock held across a write | VA-1, read by hand |
+| a test acts before the subscriber's thread waits | `waiting-thread` and `call-with-waits-on` in `t/handoff.lisp` show the wait with no sleep. The first use in another test file moves them, and `result-of`, to `t/fixtures/` (STD-003) |
 
 50 runs in a row (VA-2): loop the suite in one image and compare the thread count
 before and after, so a leaked thread shows.
@@ -332,3 +337,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   5 pi runs, about $0.30; no Claude spawn.
 - PHASE-02 (`5bd72527`, `52ee93c3`): gate 16295/16295, lint 0; integration 1162/1162, 90.9 s; oracle: no gap; review
   RV-181: 8 findings, 5 fixed, 2 tolerated, 1 left to PHASE-09; 7 pi runs, $0.71; no Claude spawn.
+- PHASE-03 (`27f374f0`, `6bf52c00`): gate 16321/16321, lint 0; integration 1162/1162, 90.1 s; oracle: no gap in the code;
+  review RV-182: 6 findings, 4 fixed, 2 tolerated; 8 pi runs, about $0.17; no Claude spawn.

@@ -1,0 +1,42 @@
+memory_uid = "mem_01a27951dcc477e38d84a94cdc3500af"
+memory_key = "mem.fact.sbcl.condition-wait-open-coded"
+schema_version = 1
+memory_type = "fact"
+status = "active"
+title = "SBCL open-codes condition-wait: replacing or encapsulating it has no effect"
+summary = "Compiled code does not call sb-thread:condition-wait's definition, so a test cannot see a wait by replacing or encapsulating it; wrap the project's own await-waitable instead."
+created = "2026-12-15"
+updated = "2026-12-15"
+
+[scope]
+paths = ["t/handoff.lisp"]
+globs = []
+commands = []
+tags = ["testing", "threads"]
+workspace = "default"
+repo = "github.com/davidlee/orrery"
+repo_id_kind = "remote"
+repo_id_confidence = "high"
+
+[git]
+anchor_kind = "checkout_state"
+commit = ""
+tree = "4649a8e1c9c9c64ea4d112670bf7f54c4b5d7883"
+ref_name = ""
+checkout_state_id = "8658cf329604891072c0300554a836317195cbdf1f5edbcf23caff7b99386af9"
+base_commit = "6bf52c00c372e09e40af50fc9670baf16fe122f9"
+verified_sha = ""
+normalizer = "forget.checkout.v1"
+
+[review]
+verification_state = "unverified"
+reviewed = ""
+review_by = ""
+
+[trust]
+trust_level = "high"
+
+[ranking]
+severity = "none"
+weight = 0
+

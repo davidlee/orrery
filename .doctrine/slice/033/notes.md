@@ -71,6 +71,12 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - PHASE-02: `post-to-manage` taken out of `release-restore-hold`; the init-file load uses it too. (decided)
 - PHASE-02: no test pins `main`'s order, load then release (RV-181 F-1, by reading). Left to PHASE-09's headless
   river test. (deferred)
+- PHASE-03: `change-queue` holds its changes newest first and a take reverses them, as the mailbox does. The design's
+  "oldest first" is kept in what a take answers; a put stays cheap on the WM thread. (decided)
+- PHASE-03: `waking`, a macro (lock, change, broadcast), came out of `handoff-put` and `handoff-close` in the split
+  commit, so the queue does not repeat it. (decided)
+- PHASE-03: `await-waitable` is exported as a test hook: a test that wraps it knows when a thread waits. (decided)
+- PHASE-03: one line of `docs/architecture.md`, which said the file holds only the snapshot's handoff. (decided)
 
 ### PHASE-01
 
@@ -107,20 +113,38 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - **pi**: 7 runs, $0.71. One writer reached the 280k context ceiling by reading large files whole, with half the
   tests written; a fresh run with line ranges finished. No Claude spawn.
 
+### PHASE-03
+
+- **Commits**: `27f374f0` (the `waitable` split: `src/model/handoff.lisp` only, no test), then `6bf52c00`
+  (`change-queue`). Gate after the split 16295/16295; final 16321/16321, lint 0, unit suite 6.1 s. Integration on the
+  final source 1162/1162, 90.1 s.
+- **Controls** (host, restored byte-identical by `cmp`): a second close that replaces the first reason, 4 failures.
+  Also: a close or a put with no broadcast, 2 each; a take that never waits, 4; the reason read after the lock is given
+  up, 1; the changes emptied after it, 2; limit off by one, 4; overflow keeps its changes, 4; a put after a close adds, 6.
+- **No sleeping in the new tests**: `waiting-thread` (`t/handoff.lisp`) answers a thread that has looked, found nothing
+  and still holds the lock that only its wait gives up. Wrapping `sb-thread:condition-wait` does not work: SBCL
+  open-codes the call. The queue's tests that close, put or wait ran 300 times in one image: no failure, no thread left.
+- **Existing tests rewritten**: none. The helper `result-of` now also ends a thread that hangs.
+- **Review**: RV-182, 6 findings: 4 fixed, 2 tolerated. No defect in the code; the two majors were tests that could
+  pass for the wrong reason. The oracle's only gap was this record.
+- **pi**: 8 runs, about $0.17. The first oracle passed "empties in one step", which no test then showed; the
+  reviewer, asked for surviving mutations, found it. No Claude spawn.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · PHASE-02 completed · 52ee93c3
+fresh-as-of: 2026-12-15 · PHASE-03 completed · 6bf52c00
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
-- RV-180, RV-181 — PHASE-01 and PHASE-02 code reviews
+- RV-180, RV-181, RV-182 — PHASE-01, PHASE-02 and PHASE-03 code reviews
 
 ### Learned
 
 - mem.fact.river.layer-focus-kind-only — why the layer slot is never cleared by orrery
+- mem.fact.sbcl.condition-wait-open-coded — how a test acts once a thread waits, with no sleep
 
 ### Open
 

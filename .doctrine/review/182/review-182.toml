@@ -1,0 +1,162 @@
+id    = 182
+slug  = "sl-033-phase-03-waitable-and-the-change-queue"
+title = "SL-033 PHASE-03: waitable and the change queue"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Both PHASE-03 diffs, handoff.lisp, its tests, the saver and the design's Delivery section, read by pi twice (before and after repairs); nine mutations run on the host, five of them again after the last repair."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+phase = "PHASE-03"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "waiting-thread could be satisfied by another thread's wait"
+detail = "The helper signalled on a false answer from any thread that waits on a waitable while the definition is swapped. A stray waiter could let the test act before its own thread waits, and the wakeup test would then pass without a broadcast."
+disposition = "fix-now"
+response = "Only waits on the test's own waitable go through the wrapper (call-with-waits-on), and only the test's thread waits on it. The re-review found the same gap in the new F-2 test; the one helper closes both. A close and a put without a broadcast each fail the test."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Only waits on the test's own waitable go through the wrapper (call-with-waits-on), and only the test's thread waits on it. The re-review found the same gap in the new F-2 test; the one helper closes both. A close and a put without a broadcast each fail the test."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "No test shows that a take empties the queue and reads the reason in one step"
+detail = 'EX-4 says "in one step". Reading the reason, or emptying the changes, after the lock was given up passed every test. A late reason loses a change put before a :finishing close.'
+disposition = "fix-now"
+response = "New test what-happens-as-a-take-ends-is-left-for-the-next-take puts and closes between the end of the wait and the end of the take. Both mutations (reason read later, emptied later) fail it. The code was already right."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "New test what-happens-as-a-take-ends-is-left-for-the-next-take puts and closes between the end of the wait and the end of the take. Both mutations (reason read later, emptied later) fail it. The code was already right."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "Two join helpers, and a one-user helper in t/fixtures/ (STD-003)"
+detail = "answer-of did result-of's job and ended the thread; waiting-thread, with one user, was in t/fixtures/waiting.lisp."
+disposition = "fix-now"
+response = "result-of now ends a thread that hangs, and answer-of is gone; what the old tests expect of it is unchanged. waiting-thread moved into t/handoff.lisp; a later phase that needs it moves it to t/fixtures/."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "result-of now ends a thread that hangs, and answer-of is gone; what the old tests expect of it is unchanged. waiting-thread moved into t/handoff.lisp; a later phase that needs it moves it to t/fixtures/."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Docstrings wrong or unclear in handoff.lisp"
+detail = 'waking said "then wake"; await-waitable spoke of a put or a close; LIMIT "may hold" was one too many; take named only :finishing for a repeated take.'
+disposition = "fix-now"
+response = "Docstrings corrected."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Docstrings corrected."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "A put counts the list under the lock"
+detail = "length walks up to LIMIT conses on the WM thread at every put."
+disposition = "tolerated"
+response = "The walk is bounded by the limit (1024) and reaches it only for a subscriber that has stalled, just before the queue closes. A count would be a second slot to keep in step with the list. It does no I/O and waits for nothing."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The walk is bounded by the limit (1024) and reaches it only for a subscriber that has stalled, just before the queue closes. A count would be a second slot to keep in step with the list. It does no I/O and waits for nothing."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Old handoff mutations no test catches"
+detail = """The second grab-mutex in the waiting loop, the mutex in handoff-take and the return values of handoff-put and handoff-close can go without a failing test. All of this code predates the phase. The mutex's name also changed from "orrery handoff" to "orrery waitable"."""
+disposition = "tolerated"
+response = "The handoff's behaviour is unchanged and its tests stay unedited in this phase (EX-1). The mutex's name shows only in a debugger."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The handoff's behaviour is unchanged and its tests stay unedited in this phase (EX-1). The mutex's name shows only in a debugger."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
