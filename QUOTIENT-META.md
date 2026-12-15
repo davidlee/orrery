@@ -159,3 +159,6 @@ Kept per `quotient help leash`. Tune later briefs from these.
   wrong; one claim was true only for exclusive surfaces. "A clean result is a valid
   result" worked: the last run found nothing and said so. `pi_agent_wait` without
   `runs` answers other sessions' old runs: always name the ids.
+- 2026-12-15, the `implement` sandbox has no time zone data: `date` and SBCL answer
+  UTC for every named zone, so a test that compares the two passes without testing
+  anything. A POSIX rule such as `TZ='CET-1CEST,M3.5.0,M10.5.0/3'` needs no zone files.
