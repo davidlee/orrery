@@ -1,0 +1,192 @@
+id    = 200
+slug  = "sl-034-phase-07-events-and-the-tree-query-see-widths"
+title = "SL-034 PHASE-07: events and the tree query see widths"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "implementation"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "One pi judgement pass over PHASE-07's diff (oracle per clause, and review following an edited width to the event), read and judged by the sub-orchestrator; eight controls; gate 17696 and integration 1199 green."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+phase = "PHASE-07"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "The test that widths are compared by value passed under EQ"
+detail = "A control (EQL to EQ in container-changed-p) was not caught. The test set an equal width on a child that already had one; child-with keeps the old object then, so both trees held the same number. The pi review claimed the opposite without running it."
+disposition = "fix-now"
+response = "The widths are now set on a copy that has none. The control fails as it should."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The widths are now set on a copy that has none. The control fails as it should."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control run again: a-tree-copied-with-equal-widths-sends-no-event."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "Every width tried in the event tests is on a child of weight 1"
+detail = "A container-changed-p that compared widths only at weight 1 would pass. Code right, tests not."
+disposition = "fix-now"
+response = "The nested case uses window d, whose weight is 2/3."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The nested case uses window d, whose weight is 2/3."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Control run: each-part-of-a-container-counts fails."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No tree query test has a root with a :width param"
+detail = "A query that showed the root's width for a child without one would pass."
+disposition = "fix-now"
+response = "Case added to a-tree-line-marks-an-explicit-width."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Case added to a-tree-line-marks-an-explicit-width."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read; green at 17696."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The comment above the tree query's tests and the query's documentation do not name the mark"
+detail = "t/commands.lisp's section comment lists the marks without `width`; the docstring did not say how a width looks nor that the root has none."
+disposition = "fix-now"
+response = "Both reworded; the docstring gives `width 0.33`."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Both reworded; the docstring gives `width 0.33`."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "No test reads the tree query's docstring"
+detail = "Deleting its sentence on widths fails nothing."
+disposition = "tolerated"
+response = "EX-2's documentation clause is checked by an agent (VA-1). A test for a sentence would pin its words."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "EX-2's documentation clause is checked by an agent (VA-1). A test for a sentence would pin its words."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Agreed."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "No test drives a width edit through the real publisher to a subscriber"
+detail = "t/events-headless.lisp has no width edit. Traced: trees compare by EQ, so any edited tree publishes."
+disposition = "follow-up"
+response = "No command can set a width yet. Noted in notes.md for PHASE-04 or PHASE-05, whose commands can add a step to that file."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "No command can set a width yet. Noted in notes.md for PHASE-04 or PHASE-05, whose commands can add a step to that file."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Agreed: nothing to drive it with today."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "event-snapshot's trees have no widths, and with-floating rebuilds a float from its window alone"
+detail = "t/fixtures/events.lisp."
+disposition = "tolerated"
+response = "Widths are set explicitly where they matter, and the copy test compares whole trees. A float has no width by design, and no test moves one with a weight or marks."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Widths are set explicitly where they matter, and the copy test compares whole trees. A float has no width by design, and no test moves one with a weight or marks."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Agreed."
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

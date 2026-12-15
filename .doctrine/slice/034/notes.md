@@ -23,7 +23,6 @@ fresh-as-of: 2026-12-16 · plan (revised, reviews done; ready for PHASE-01) · 5
 - `config/` is a gitignored symlink to `~/.config/orrery` (RV-190 F-2).
 
 ### Open
-- ISS-042 — PHASE-07 reuses the faulty formatter; fix it there or before.
 - RSK-014 — verify aggregate overflow containment during implementation.
 
 ## Plan review, first reading of the findings (2026-12-16)
@@ -199,6 +198,41 @@ Controls, each restored and compared with `cmp`:
 
 For later phases: `container-literal` and `children-named` (`t/fixtures/restore.lisp`) take `("a" :width 1/3)` for a saved child with a width.
 
+### PHASE-07 (charter B, 2026-12-16)
+
+Commits `7da85253` (ISS-042, resolved), `ebbdaf2d` (the phase). Gate 17696, lint 0; integration 1199. RV-200: seven findings,
+four fixed, two tolerated, one left to a later phase; no repair to `src/` beyond a docstring. No existing `tree` line test was edited.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| ISS-042 | sub-orchestrator, by hand | | smaller than a brief; red at 10, 20 and 100 |
+| red | pi `implement` | $0.08 | right; the copy test could not tell EQL from EQ (below) |
+| green | pi `implement` | $0.04 | right first time; two mark functions folded into one by hand |
+| oracle and review | pi `judgement` | $0.08 | found that every width tried had weight 1. Said that the copy test fails under EQ; the control showed that it did not |
+
+Controls, each restored and compared with `cmp`:
+
+| broken | caught by |
+|---|---|
+| `container-changed-p` without the width | `each-part-of-a-container-counts` |
+| widths compared only at weight 1 | `each-part-of-a-container-counts`, once the nested case used a weight of 2/3 |
+| widths compared by identity | nothing at first; now `a-tree-copied-with-equal-widths-sends-no-event` |
+| `deep-copied-tree` without the width | `a-tree-copied-with-equal-widths-sends-no-event` |
+| the query without the width mark | `a-tree-line-marks-an-explicit-width` |
+| a nil width printed | the same, and four existing `tree` line tests |
+| the old trimming of zeros | `a-tree-line-prints-a-weight-to-two-places-without-trailing-zeros`, `a-tree-line-marks-an-explicit-width` |
+
+**Trap:** `child-with` answers the same child when the width given is EQL to its own, so setting an equal number again keeps the old
+object. To build an equal width that is another object, start from a child without one.
+
+For the phases that follow:
+
+- **PHASE-04 or PHASE-05:** no test drives a width edit through the real publisher to a subscriber, since no command sets a width yet.
+  Add one step to `t/events-headless.lisp` when one does (RV-200 F-6).
+- **PHASE-06** owns the `layout_changed` sentence in `docs/control-socket.md` (EX-2, VA-2). The stream is documented there
+  (line 199), and that line still names the children's weights only. Between PHASE-07 and PHASE-06 it is incomplete, not wrong in what it says.
+- **PHASE-03:** `tree-with-width` sets a width on a container child too: pass the container as the item.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -216,3 +250,7 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - PHASE-02: the fixtures are a commit of their own, green on format 4. Decided.
 - PHASE-02: one test in `t/saver.lisp`, which no VT names: the session's reader refuses a format 4 file. Decided.
 - PHASE-02: RV-198 is this phase's ledger. Decided.
+- PHASE-07: ISS-042 fixed by hand, in its own commit before the phase's, so the width's tests could use 10. Decided.
+- PHASE-07: `tree-weight-text` is now `tree-size-text`, since it prints both numbers. Decided.
+- PHASE-07: review id 199 was taken in the main copy; this phase's ledger is RV-200. Decided.
+- PHASE-07: a width edit through the real publisher has no test until a command can make one; left to PHASE-04 or PHASE-05. Deferred.
