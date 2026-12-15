@@ -212,6 +212,10 @@ occurrences with `equal` (DEC-106).
 | `seat-focus-history` | The windows of one cell from that list, less those the cell does not own |
 | `seat-focus` | The first of `seat-focus-history` |
 
+`seat-stored-cell` answers the cell the seat last took the focus in. It
+ignores a pending switch's preview, which `active-cell` follows. The restart
+state saves from it whether the keyboard is in the pad (SPEC-004).
+
 Readers see the preview, and writers change the stored list. SPEC-003
 § Focus across tiers states the ownership filter, the active cell and
 `keyboard-focus`. Those readers are in `src/wm/seat.lisp`, but their rules
@@ -227,6 +231,8 @@ The writers are few:
   switches. The seat then falls back to what it remembers next.
 - `commit-switch` stores a switch. `replace-stored-history` installs a
   restored history.
+- `(setf seat-stored-cell)` moves the keyboard to a cell and leaves the
+  history as it is. Only a restore uses it (DEC-296).
 
 The seat's selection is an opaque slot here. A selection applies only while
 its window, its tree and the stored history are the same objects it was made

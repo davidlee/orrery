@@ -7,7 +7,7 @@ title = "SL-030 keeps pads through a restart but not which pad is shown; the slo
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-14"
-updated = "2026-12-14"
+updated = "2026-12-15"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

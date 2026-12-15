@@ -21,3 +21,7 @@ The strip's own cell names the candidate, and the press raises the window in tha
 Amended 2026-12-12 (SL-029 drafting; the user agreed to this departure). It replaces the note above where a strip press names a window that is also pinned.
 
 The design leaves a covered window, one a higher tier holds, out of the history that chooses what a group or fold opens on. Raising it in the strip cell's history would therefore not open the fold on it, and opening there would show an empty space. So the press focuses the first window under the strip that is not covered, which opens the fold on that window. If all are covered, it focuses the pin. A press naming a window that is not covered is unchanged.
+
+
+
+Note 2026-12-15 (SL-032 reconcile; user approved): a restore can now put the keyboard in a shown pad. It does so when the keyboard was there and one of the windows the pad owns came back with a saved focus entry (DEC-296). For a pin, a restore still lands on the base cell.

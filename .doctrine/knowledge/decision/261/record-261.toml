@@ -7,7 +7,7 @@ title = "Focus resolves a window to its drawn occurrence, and the seat points at
 record_kind = "decision"
 status = "accepted"
 created = "2026-12-11"
-updated = "2026-12-11"
+updated = "2026-12-15"
 tags = []
 
 [facet]                         # every field typed; seeded empty (captured later)

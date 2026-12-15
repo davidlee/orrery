@@ -348,7 +348,8 @@ WM holds `wm-current-pad` (the slot), `wm-pad-shown-p` (the flag) and
 `wm-pad-summoner`: the seat, window and cell of the last summon. A pad is
 shown when it is current and the flag is set, even when it is empty or
 covered. Only `context.lisp` writes these fields, except that restore
-resets them (SPEC-004 § The restore).
+writes the saved slot and flag and clears the summoner (SPEC-004 § The
+restore).
 
 ### Primitives
 
@@ -488,8 +489,8 @@ listed with their subject.
 - Focus across tiers: DEC-095, DEC-179, DEC-253, DEC-261, DEC-263 to
   DEC-265, DEC-283, DEC-284.
 - Pads and claims: DEC-278, DEC-279, DEC-282, DEC-287 to DEC-289 (DEC-286
-  is superseded by DEC-289). DEC-285 defers saving the slot and flag to
-  SL-032.
+  is superseded by DEC-289).
+- Across a restart: DEC-285, DEC-290, DEC-295, DEC-296 (SPEC-004).
 
 ## Concerns
 
@@ -498,9 +499,9 @@ listed with their subject.
   `src/commands/commands.lisp` restores overlay focus around attach,
   detach and move. A change to one rule must check the other.
 - **Restore writes this spec's state directly.** `install-restore` sets
-  `wm-contexts` and `wm-overlays` without `add-overlay`. It resets the pad
-  slot, flag and summoner, and drops every claim
-  (`src/wm/restore.lisp:215-220`). Each slot's single-writer claim
+  `wm-contexts` and `wm-overlays` without `add-overlay`. It writes the pad
+  slot and flag, clears the summoner, and drops every claim
+  (`src/wm/restore.lisp`). Each slot's single-writer claim
   therefore has restore as its one exception. SPEC-004 owns the
   other side of this seam.
 - **A claimed window bypasses placement.** `admit-claimed-window` adds to
@@ -526,7 +527,5 @@ listed with their subject.
 - **Pin commands (IMP-155).** `pin` and `unpin` live in the user's config.
   When they are promoted, their command file is anchored here, as
   `pads.lisp` is.
-- **Shown pad across a restart (SL-032, DEC-285).** Pads survive a
-  restart. Which pad is shown does not, yet.
 - **Scratchpad scope (PRD-001 OQ-4, OQ-10; CHR-040).** SL-030 answered
   them with one global pad slot. PRD-001 still lists them as open.

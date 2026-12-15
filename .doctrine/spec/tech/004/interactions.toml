@@ -1,7 +1,7 @@
 [[edge]]
 target = "SPEC-003"
 type = "uses"
-notes = "The install replaces wm-contexts and wm-overlays, clears the pad slot, flag and summoner, and drops window claims directly, past SPEC-003's single writers."
+notes = "The install replaces wm-contexts and wm-overlays, writes the pad slot and flag, clears the summoner, and drops window claims directly, past SPEC-003's single writers."
 
 [[edge]]
 target = "SPEC-002"

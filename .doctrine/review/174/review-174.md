@@ -78,3 +78,22 @@ All from F-1; design § Governance owed at reconcile holds the same list.
 - DEC-285 and DEC-261: a dated note each. The shown pad is now saved, and a restore can
   land in a shown pad (DEC-290, DEC-296).
 
+## Reconciliation Outcome
+
+The user approved every edit on 2026-12-15.
+
+### Direct edits applied
+
+- `design.md` § Code impact and § Fixtures (F-2): the two test files, and three
+  hand-written bodies.
+- DEC-285 and DEC-261 (F-1): a dated note each. A REV refuses DEC targets.
+
+### REVs completed
+
+- REV-037 (`reconcile-sl-032`): done. SPEC-004, SPEC-003, SPEC-006, REQ-054 and REQ-055
+  (F-1). It also adds a REQ-054 criterion that is not in the brief above: the current pad
+  comes back as saved. The user approved that separately; no requirement said it.
+
+### No write needed
+
+- F-3: aligned. F-4: fixed in the audit (`ef02efa4`).

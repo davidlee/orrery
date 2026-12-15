@@ -4,9 +4,9 @@
 
 The **restart state** is the part of the WM's state that survives an orrery
 restart while river keeps running: the contexts, each cell's tree and
-floating list, the facts orrery keeps per window, and the primary seat's
-focus history. orrery saves it to a file as it changes and reads it back
-when it starts again. This spec states what is saved, the file and its
+floating list, the facts orrery keeps per window, the primary seat's focus
+history, and the current pad. orrery saves it to a file as it changes and
+reads it back when it starts again. This spec states what is saved, the file and its
 codec, how a file is checked and repaired, how a restore is applied, and how
 the state is saved without delaying window management.
 
@@ -48,30 +48,34 @@ floating box, the attributes, and the client's two zoom requests,
 fullscreen and maximise (DEC-193, DEC-201). Per primary seat: its stored
 focus history, as `(context id . window)` pairs, which also carries each
 container's active child and the float stacking (DEC-195). A window in no
-cell keeps its id and facts.
+cell keeps its id and facts. For the display: which pad is current, whether it
+is shown, and whether the primary seat's keyboard was in it (DEC-290).
 
 Not saved: anything derived (plans, geometry, chrome), anything river sends
 again (title, app id, size), anything the init file rebuilds (keymaps,
 style, rules, defaults), and transient state (modes, selection, drags, the
 insertion hint, the last focus and zoom sent to river). The camera is not
 saved (DEC-220). Nor is a second seat's history, the minter's issued set,
-which pad is current or shown (DEC-285, SL-032), or a window claim. Every
-list is bounded by live state, so the file does not grow with the session's
-age.
+the pad's summoner, or a window claim. Every list is bounded by live state,
+so the file does not grow with the session's age.
 
 Two values carry this state. `snapshot` holds live objects: the contexts,
 each with its tree and floating list by reference, window facts keyed by
 window, and focus by window. `saved-state` is what a file decodes to:
-windows named by identifier. Both are immutable.
+windows named by identifier. The current pad has the same form in both as in
+the file. Both are immutable.
 
 ## The file
 
-Two forms, each on its own line, under `$XDG_RUNTIME_DIR`:
+Two forms, each on its own line (the body is wrapped here), under
+`$XDG_RUNTIME_DIR`:
 
 ```
-(:orrery-restart-state :format 3 :session (DEVICE INODE CTIME-S CTIME-NS))
-(:contexts (CONTEXT ...) :windows (WINDOW ...) :focus ((CONTEXT-ID . IDENTIFIER) ...))
+(:orrery-restart-state :format 4 :session (DEVICE INODE CTIME-S CTIME-NS))
+(:contexts (CONTEXT ...) :windows (WINDOW ...)
+ :focus ((CONTEXT-ID . IDENTIFIER) ...) :pad PAD)
 
+PAD       (:id CONTEXT-ID :shown BOOLEAN :keyboard BOOLEAN) | nil
 CONTEXT   (:id :role :ordinal :name :policy :visited :tree :floating)
 WINDOW    (:identifier :id :box :attributes :fullscreen-requested :maximize-requested)
 tree      (:container ID (PACKAGE-NAME SYMBOL-NAME) PARAMS (CHILD ...))
@@ -98,14 +102,14 @@ note. A leaf whose window has no facts is written `:gone`, and a floating or
 focus entry whose window has no facts is left out, without a note. The
 encoder neither prunes nor normalises.
 
-**Format.** `+restart-state-format+` is 3. Every change to a saved shape
+**Format.** `+restart-state-format+` is 4. Every change to a saved shape
 bumps it (DEC-194). A file of another format is reported, with both
 numbers, and orrery starts fresh. No migration exists. If a change is ever
 worth carrying across, it is written as a pure function from format N to
 N+1. History: 1 at SL-017; 2 when params became one entry per rule and
 `:first-in-focused` joined the policies (REV-024, DEC-206); 3 when a context
-gained its role (DEC-262). The role is the only field a saved context may
-leave out; it reads as `:sequence`.
+gained its role (DEC-262); 4 when the body gained `:pad` (DEC-290). The
+role is the only field a saved context may leave out; it reads as `:sequence`.
 
 ## Reading at start
 
@@ -153,9 +157,9 @@ goes on.
 The decoder distinguishes two faults (DEC-262). A **malformed** file is
 refused whole: one problem condemns it, and the decoder repairs nothing.
 A file that is **sound but cannot be honoured as written** is repaired item
-by item, and no window river still has is lost. Each role demotion and
-rule fallback gives a note naming the context or container; the unmatched
-windows are counted in one line; dropped leaves, floats and focus entries
+by item, and no window river still has is lost. Each role demotion, rule
+fallback and dropped pad gives a note naming the context or container; the
+unmatched windows are counted in one line; dropped leaves, floats and focus entries
 are not noted.
 
 Malformed: a key missing, unknown or repeated; a value outside its type
@@ -164,7 +168,9 @@ than the bound; an id that is not a minted id, or one used twice anywhere
 in the file (contexts, containers and windows share one id space); a
 window identifier twice in the windows or twice in one context; a tree or
 floating leaf with no window facts; a float with no box; no context; two
-sequence contexts with one ordinal; two contexts with one name.
+sequence contexts with one ordinal; two contexts with one name; a `:pad` that
+is neither `nil` nor exactly a minted id and two booleans (DEC-291). The
+`:pad` id is a reference, so it does not count as a second use of its id.
 
 Repaired:
 
@@ -188,6 +194,9 @@ Repaired:
 - **Focus.** The decoder checks only the focus list's shape. An entry that
   names a context not built, a window not matched or a window its cell no
   longer holds is dropped at build.
+- **The current pad.** `restored-pad` keeps the saved value when its id names
+  a context restored as a pad. Any other id (unknown, a sequence context, the
+  pin, a demoted pad) gives no current pad, hidden (DEC-291).
 
 ## The restore
 
@@ -221,12 +230,16 @@ handler:
 1. each matched window's saved id (`restore-window-id`, the one writer
    besides minting), box, attributes and zoom requests;
 2. `wm-contexts` and `wm-overlays`, replacing what `start` made; the pad
-   slot, flag and summoner cleared; every window claim dropped;
+   slot and flag as saved, or no pad, hidden (DEC-295); the summoner cleared;
+   every window claim dropped;
 3. the primary seat's stored history; every live seat's sent focus set
    to `:restored`, which no window equals, so the next focus step states
-   focus to river. The keyboard starts in the current context's cell, on
-   its most recent saved entry, even when the saved focus was in an
-   overlay (DEC-261);
+   focus to river. When the keyboard was in the shown pad, and a window that
+   pad owns came back with a saved focus entry, the keyboard starts there, on
+   the most recent such window (DEC-296). Otherwise it starts in the current
+   context's cell, on its most recent saved entry, even when it was on the pin
+   (DEC-261). Only the seat's pointer is written, so the saved history keeps
+   its order;
 4. matched windows lose their new mark and are greeted, never placed;
 5. the quiet-adoption flag, so the windows that opened while no orrery ran
    are placed by policy without taking the restored focus.
@@ -255,10 +268,12 @@ reads 0). Each entry holds the cell's tree and floating list by reference.
 Window facts are copied for every unclosed window with an identifier,
 except a still-new window no cell holds, so the saver reads no window slot.
 The primary seat's history is mapped from cells to context ids, and an
-entry whose cell belongs to no context is dropped. `snapshot-equal`
+entry whose cell belongs to no context is dropped. Whether the keyboard is in
+the pad is read from the seat's pointer (`seat-stored-cell`), because after a
+close the newest history entry can be in another cell. `snapshot-equal`
 compares trees, floating lists and windows by `eq`, context and window
-facts by value, and the focus list entry by entry: context id by value,
-window by `eq`. A publish with nothing changed hands
+facts by value, the focus list entry by entry (context id by value, window by
+`eq`), and the pad by value. A publish with nothing changed hands
 nothing on (DEC-196). Nothing is published while the restore is unsettled
 (DEC-202).
 
@@ -297,7 +312,7 @@ The anchors cross three layers (ADR-003), split by what each layer may do:
 
 | Layer | File | Holds |
 |---|---|---|
-| L1 | `src/model/restart-state.lisp` | the two values, the codec, validation, `partitioned-contexts`, `restored-minter`, tree and floating rebuild, `snapshot-equal` |
+| L1 | `src/model/restart-state.lisp` | the two values, the codec, validation, `partitioned-contexts`, `restored-pad`, `restored-minter`, tree and floating rebuild, `snapshot-equal` |
 | L1 | `src/model/handoff.lisp` | the one-slot handoff |
 | L2 | `src/wm/restore.lisp` | build, install, settle and release; `state-snapshot`; `publish-state` and the subscriber functions (their contract is SPEC-001's) |
 | L4 | `src/session/restart-state.lisp` | the store, session identity, reading, reporting, writing, setting aside |
@@ -326,15 +341,17 @@ tests use a private runtime directory (ISS-022).
 
 - Contents and values: DEC-193, DEC-201, DEC-220.
 - Codec and format: DEC-194, DEC-206 (format 2), DEC-262 (format 3, role,
-  partition), DEC-085 and DEC-090 (ids in the file).
-- Restore: DEC-195, DEC-199, DEC-200, DEC-257, DEC-258, DEC-261, DEC-285.
+  partition), DEC-290 and DEC-291 (format 4, the pad), DEC-085 and DEC-090
+  (ids in the file).
+- Restore: DEC-195, DEC-199, DEC-200, DEC-257, DEC-258, DEC-261, DEC-285,
+  DEC-295, DEC-296.
 - Publish and saver: DEC-196, DEC-197, DEC-202, DEC-203, DEC-204.
 - Store and session: DEC-198.
 
 ## Concerns
 
 - **Restore writes SPEC-003's state directly.** The install sets
-  `wm-contexts` and `wm-overlays` without `add-overlay`, clears the pad
+  `wm-contexts` and `wm-overlays` without `add-overlay`, writes the pad
   slot, flag and summoner without the pad departure rules, and drops every
   claim (`src/wm/restore.lisp`, `install-restore`). Each of those slots is
   single-writer in SPEC-003 with the restore as its one exception. The
@@ -360,8 +377,6 @@ tests use a private runtime directory (ISS-022).
 
 ## Open questions
 
-- **The shown pad (SL-032, DEC-285).** The pad slot and flag are not saved.
-  SL-032 adds them with format 4 and amends this spec at its reconcile.
 - **Across river sessions (IDE-014).** A new river session starts fresh by
   design: the session identity refuses the file. Keeping contexts and
   their order across sessions, with windows rejoining by rule, is post-v1.

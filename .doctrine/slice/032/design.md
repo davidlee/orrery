@@ -315,9 +315,10 @@ on it, and it would otherwise drop the pad without a sign. In
 `t/fixtures/restore.lisp`, `saved-state-named` takes it, and a docstring that says "format 3" is
 corrected.
 
-Two tests write a body by hand, for contexts and for windows that are not a list
-(`each-context-check-is-made`, `each-window-check-is-made`). They gain `:pad nil`,
-or they would be refused for the missing key instead.
+Three tests write a body by hand: for contexts and for windows that are not a list
+(`each-context-check-is-made`, `each-window-check-is-made`), and for a missing focus
+(`the-body-must-hold-each-key-once`). They gain `:pad nil`, or they would be refused
+for the missing key instead.
 
 ### Gates
 
@@ -338,6 +339,7 @@ The unit and integration suites, lint with no warnings (POL-001), and
 | `src/packages.lisp` | the new names, for `orrery.wm` and the tests |
 | `t/restart-state.lisp`, `t/restore.lisp`, `t/restart-headless.lisp` | the tests above |
 | `t/fixtures/restart-state.lisp`, `t/fixtures/restore.lisp` | `:pad` in the literals |
+| `t/pads.lisp`, `t/fixtures/wm.lisp` | `seat-stored-cell` in place of the test helper `stored-active-cell` |
 
 ### Governance this design relies on
 
