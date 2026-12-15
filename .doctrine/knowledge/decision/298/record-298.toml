@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 298
+slug = "lifecycle-event-routes"
+title = "config_loaded is a difference in the snapshot; stopping is the socket server's last line to each subscriber"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The user wants WM start and reload in the stream (scope OQ-1). Neither an init-file load nor a stop is a difference in the state the snapshot holds today. No subscriber can be connected when orrery starts."
+choice = "The snapshot gains the time the init file was last loaded through load-init-file; a change in it produces config_loaded, and the opening snapshot line shows it. stopping is written by the socket server as it stops, as the last line before it closes each subscriber. A start is read from the opening snapshot line: the start time, and whether state was restored. After a crash a client sees only the disconnect."
+alternatives = ["A general function that announces any event, callable from anywhere: a second route whose order against state events has to be managed, with no other need for it yet"]
+rationale = "State events stay one pure function of the old and the new snapshot, in a fixed order. main stops the server after the WM thread ends on every planned way out, so one place covers them all."
+consequences = ["Single forms evaluated from the REPL are not reported", "The load during startup is not an event: it is done before anything is published, and shows in the snapshot line", "The server's stop order must let the last line out (inq-11)"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-033"

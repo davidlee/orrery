@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 297
+slug = "snapshot-holds-feed-facts"
+title = "The publish-point snapshot also holds title, app id and the real keyboard focus; the saver skips a change to nothing it saves"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "The event stream must report title, app id and focus changes (REQ-026). publish-state compares restart state, which omits title and app id, so a title change is not published. Its focus list is stored history for a restore, and can differ from where the keyboard is. DEC-196 makes publish-state the feed's only seam and says a fact the feed needs must be part of the snapshot."
+choice = "One snapshot. It gains each window's title and app id, and the primary seat's real keyboard focus (window and context, from keyboard-focus). publish-state compares all of it. The saver's subscriber skips a publish whose old and new agree on everything the file holds. The code marks which facts are saved; the file format does not change."
+alternatives = ["A separate feed snapshot built and compared at the same point: gathers and compares contexts, windows and trees twice, and every later fact needs a decision about which snapshot holds it", "Report titles straight from river's title handler: does not solve focus, and is a second route whose events can arrive out of order with the event that opened the window"]
+rationale = "One publish point, one comparison, one diff. DEC-196 foresaw a fact joining the snapshot for the feed."
+consequences = ["The snapshot no longer means exactly what is saved: SPEC-004 is revised at reconcile", "publish-state calls its subscribers more often, on each title change", "A needless file write on a title change is the failure to test for"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-033"
