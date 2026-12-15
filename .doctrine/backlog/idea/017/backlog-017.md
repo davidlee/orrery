@@ -42,3 +42,10 @@ Consequence for chrome: IMP-150 wants a third ring role for a window shown from
 this tier. Since the mechanism is a context, the role belongs to the tier, not
 to a flag on the window — the same reading that lets SL-030's pad slot join the
 vocabulary later.
+
+## Resolved, 2026-12-15 (delivered by SL-029)
+
+SL-029 built the pinned context (IMP-114's first half): a window pinned there
+is shown in every context, over the current one, through its floats (DEC-252,
+DEC-267; SPEC-003). `pin` and `unpin` are still the user's config commands;
+promoting them is IMP-155.
