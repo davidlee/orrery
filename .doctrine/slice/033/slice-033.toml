@@ -16,11 +16,11 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/wm/restore.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/wm/wm.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "src/session/**"
@@ -28,15 +28,63 @@ intent = "scope-relevant"
 
 [[selector]]
 selector = "src/packages.lisp"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "orrery.asd"
-intent = "scope-relevant"
+intent = "design-target"
 
 [[selector]]
 selector = "t/**"
-intent = "scope-relevant"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/events.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/restart-state.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/handoff.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/model/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/wm/seat.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/river/river.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/subscribers.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/control.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/saver.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/main.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "scripts/perturb-defaults.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "README.md"
+intent = "design-target"
 
 [[relation]]
 label = "governed_by"

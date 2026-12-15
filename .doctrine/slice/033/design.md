@@ -1,0 +1,377 @@
+<!-- doctrine:section sec-1 -->
+## What changes, and where the boundary sits
+
+A program connects to orrery's control socket, sends `{"cmd":"subscribe"}`, and
+reads one JSON line for each thing that happens: first a `snapshot` of the
+current state, then events. Today the socket answers one request and closes, and
+a program that wants to follow the WM has to poll.
+
+```mermaid
+flowchart LR
+  subgraph wmt[WM thread]
+    manage --> publish["publish-state<br/>(old, new)"]
+  end
+  publish --> saver["saver<br/>skips a change to<br/>nothing it saves"]
+  publish --> q1["change queue"]
+  publish --> q2["change queue"]
+  subgraph t1[subscriber thread]
+    q1 --> e1["change-events"] --> w1["encode, write"]
+  end
+  subgraph t2[subscriber thread]
+    q2 --> e2["change-events"] --> w2["encode, write"]
+  end
+```
+
+The parts, by layer (ADR-003):
+
+| layer | part | file |
+|---|---|---|
+| L1 | snapshot facts and the two equalities | `src/model/restart-state.lisp` |
+| L1 | the queue between two threads | `src/model/handoff.lisp` |
+| L1 | old and new snapshot to events; events to JSON | `src/model/events.lisp` (new) |
+| L1 | the `subscribe` request | `src/model/control.lisp` |
+| L2 | gathering the new facts | `src/wm/restore.lisp`, `seat.lisp`, `wm.lisp` |
+| L3 | river's layer-focus events | `src/river/river.lisp` |
+| L4 | subscriber threads, start and stop; the init-file load | `src/session/subscribers.lisp` (new), `control.lisp`, `main.lisp`, `saver.lisp` |
+
+Out of scope: a subscribe mode for the `orrery` command (IMP-156), panopticon's
+adapter (its own repository), and events for fullscreen, maximise, and pads and
+pins shown or hidden (IMP-159).
+
+<!-- doctrine:section sec-2 -->
+## The snapshot
+
+`publish-state` runs at the end of every manage sequence, builds a snapshot of
+the WM's state, and calls each state subscriber with the old and the new one
+when they differ (DEC-196). Today the snapshot holds what a restart needs. It
+gains what the stream needs (DEC-297).
+
+### New facts
+
+| fact | where it is held | source |
+|---|---|---|
+| a window's title and app id | `live-window-facts`, which includes `window-facts` | the window's slots |
+| the keyboard: window, context id, layer flag | snapshot slot `keyboard` | `keyboard-focus` of the primary seat, and the seat's layer state |
+| start time, restored or not, config load time | snapshot slot `run` | new WM slots |
+
+`live-window-facts` follows the precedent of `live-context`, which includes
+`context-facts`: the plain struct is what the file and the WM share, the live one
+adds what only the running WM has. The decoder still makes `window-facts`. The
+file format and its version do not change.
+
+### Two equalities
+
+- `snapshot-equal` compares everything, and decides whether to publish.
+- `same-saved-state-p` is today's `snapshot-equal`: it compares what the file
+  holds. `snapshot-equal` is that and the new facts.
+
+`saver-subscriber` puts the new snapshot into the handoff only when `old` is NIL
+or `same-saved-state-p` is false. A title change is then published and not
+written. Skipping is safe: the saver already has, or has written, a snapshot with
+the same saved facts.
+
+Each comparison walks lists, never trees: trees compare with `eq`, as now. The
+publish point can run after the stack was exhausted, so nothing here recurses
+over data.
+
+### The keyboard
+
+A seat gains a `layer-focus` slot: NIL, `:exclusive` or `:non-exclusive`, set by
+river's `focus_exclusive`, `focus_non_exclusive` and `focus_none`. While it is not
+NIL the snapshot's keyboard has no window and its layer flag is true (DEC-300).
+
+River gives a non-exclusive surface the keyboard only if orrery sends no focus
+in that sequence. When orrery does send one, river sends `focus_none` in the next
+sequence (`Seat.zig`, `manageFinish`). So `send-focus` clears a `:non-exclusive`
+slot when it sends a request. Otherwise one change would report a launcher that
+never had the keyboard. Nothing else about focus changes: `send-focus` sends what
+it sends today, and `focused-window` answers what it answers today.
+
+### The run
+
+- `started`: set when the WM is made.
+- `restored`: true once a saved state has been installed.
+- `config-loaded`: the time the init file last loaded completely, or NIL.
+
+`load-init-file` runs on the main thread at startup, or on a REPL thread. After a
+complete load, when a WM is running, it posts an item that sets the slot and asks
+for a manage sequence, as `release-restore-hold` does. The load at startup is
+posted before the hold is released, so the first publish already has it and no
+event is sent for it. A load that fails part way sets nothing: it is reported on
+standard error, as now.
+
+<!-- doctrine:section sec-3 -->
+## From two snapshots to events
+
+`change-events` is a pure function in `src/model/events.lisp`: old and new
+snapshot in, a list of events out. With a NIL `old` the answer is one `snapshot`
+event. An event is its name and a plist of facts.
+
+### What is compared
+
+| event | condition |
+|---|---|
+| `config_loaded` | the config load time differs |
+| `context_opened`, `context_closed` | a context id is only in new, or only in old |
+| `context_renamed` | same id, different name |
+| `contexts_reordered` | the sequence contexts in both snapshots are in a different order |
+| `window_opened`, `window_closed` | a window is only in new, or only in old |
+| `window_title` | the title differs |
+| `window_changed` | the app id or the attributes differ |
+| `window_attached`, `window_detached` | a window in both gained or lost a context |
+| `layout_changed` | a context in both has changed containers (below) |
+| `context_switched` | the current context differs |
+| `focus` | the keyboard's window, context or layer flag differs |
+
+- **Sequence order** is the `:sequence` contexts sorted by ordinal. Opening or
+  closing a context moves others' positions, and that is not a reorder.
+- **The current context** is the first `:sequence` context: the snapshot lists
+  them most recently used first.
+- **A window's contexts** are those whose tree or floating list holds it.
+- **A window that river has not identified** is in no snapshot, so it has no
+  event and is left out of a context's facts.
+
+### Changed containers
+
+Two trees that are `eq` have no changes. Otherwise both trees' containers are
+indexed by id, and a container of the new tree is listed when it is not in the
+old one, or when its rule, its params, its children or their weights differ. A
+child container counts by its id and a child window by identity, so a container is
+not listed because something deeper changed (DEC-301). Marks are not compared:
+what they say belongs to IMP-159.
+
+A tree that changed only in its marks has an empty list, and then there is no
+event. Opening a window changes the container it lands in, so `layout_changed`
+accompanies `window_opened`.
+
+### Order
+
+Within one change: `config_loaded`; contexts opened, then windows opened; then
+renamed, reordered, title, changed, attached, detached, layout; then windows
+closed, then contexts closed; then `context_switched`; then `focus`. Whatever
+`focus` names has been described by the time it arrives. A closed window's or
+context's facts come from the old snapshot, all others from the new one.
+
+orrery keeps one blank context at the end of the sequence. Using it opens the next
+one, and leaving contexts blank closes them, so these events are more frequent
+than named contexts suggest. They are reported as they happen.
+
+<!-- doctrine:section sec-4 -->
+## The wire
+
+### The request
+
+```
+{"cmd":"subscribe"}                                    every event
+{"cmd":"subscribe","events":["focus","context_opened"]}  these events
+```
+
+`subscribe` is a reserved name (DEC-109): adding a command or query whose wire
+name is `subscribe` to the table is an error. `parse-request` answers a
+`subscription` for it, beside today's `request` and `request-error`.
+
+| problem | reply, then close |
+|---|---|
+| a key other than `cmd` and `events`; `events` not a non-empty array of strings | `malformed` |
+| `events` on any other command | `malformed` |
+| a name that is no event | `unknown-event`, naming it |
+| 16 subscribers already | `too-many-subscribers` |
+| no WM running, or no answer from it | `not-running`, `no-answer`, as today |
+
+A subscription that is accepted has no reply of its own: the first line is the
+snapshot. During startup nothing is published until the restore has settled, so
+the first line waits for that.
+
+`snapshot` and `stopping` are always sent, whatever `events` says. They may be
+named in it, which changes nothing.
+
+### The lines
+
+Every line is one object with `event` and `ts`, then the event's facts. Keys are
+snake case and ids are bare strings, as in the queries (DEC-117).
+
+```
+{"event":"snapshot","ts":"2026-12-15T16:41:07.312+11:00",
+ "started":"…","restored":true,"config_loaded":"…",
+ "contexts":[CONTEXT…],"windows":[WINDOW…],
+ "current":CONTEXT,"focus":{"window":WINDOW,"context":CONTEXT,"layer":false}}
+{"event":"focus","ts":"…","window":WINDOW,"context":CONTEXT,"layer":false}
+{"event":"window_attached","ts":"…","window":WINDOW,"context":CONTEXT}
+{"event":"layout_changed","ts":"…","context":CONTEXT,
+ "containers":[{"id":"p9Lm4z","rule":"tabbed"}]}
+{"event":"contexts_reordered","ts":"…","contexts":["c7Kq2x","c1Bn8r"]}
+```
+
+- CONTEXT: `id`, `name` (null when it has none), `position` (1-based; null for an
+  overlay), `role` (`sequence`, `pinned` or `pad`).
+- WINDOW: `id`, `app_id`, `title`, `contexts` (ids, in the `windows` query's
+  order), `attributes`. A test holds these to the names the `windows` query uses.
+
+One table in `events.lisp` gives each event's name, its fields and their types. It
+is what the encoder reads, what `events` is checked against, and what the tests
+iterate over. `encode-field` gains the nested types it needs, so the stream and the
+queries share one encoder.
+
+### The time
+
+`ts` is the local time with its offset, to the millisecond (DEC-302). The WM
+thread reads the clock once for each subscriber as it queues a change, so all
+events of one change share a `ts`. Two subscribers' values for one change can
+differ by the time between two function calls. A new subscriber's `snapshot` has
+the time it subscribed, not the time of the last change. `stopping` has the time
+it is written.
+
+### Stability
+
+The vocabulary is provisional until panopticon has used it for a while (DEC-304).
+Events and fields may be added at any time, and a client ignores what it does not
+know. README documents the stream and says so.
+
+<!-- doctrine:section sec-5 -->
+## Delivery
+
+### Subscribing
+
+```mermaid
+sequenceDiagram
+  participant C as client
+  participant A as accepting thread
+  participant W as WM thread
+  participant S as subscriber thread
+  C->>A: {"cmd":"subscribe"}
+  A->>A: check the request and the limit
+  A->>S: start, with the socket and an empty queue
+  A->>W: call-in-wm: add-state-subscriber
+  W->>S: queue (nil, current state)
+  A->>A: accept the next connection
+  S->>C: snapshot
+  W->>S: queue (old, new)
+  S->>C: events
+```
+
+A `subscriber` struct holds the socket, its stream, the queue, the wanted events
+and the thread. The control server holds the list of them, under its existing
+lock, which also refuses an addition once the server is stopping. From the hand-over
+the subscriber's thread owns the socket and is the only one to close it. If adding
+the state subscriber fails, the error reply is written and the subscriber is
+discarded.
+
+### The queue
+
+`change-queue` includes `handoff`, the one-slot box between the WM thread and the
+saver, and reuses its lock, its waiting and its close. Its value is a list of
+changes instead of one value. `change-queue-put` adds a change, or closes the queue
+as overflowed when it already holds 1024. It never waits beyond the lock, which is
+only ever held to read or write the slots. Taking empties the queue in one step, so
+the reader works through a batch without holding the lock.
+
+### The subscriber thread
+
+It waits for the queue, takes the batch, and for each change works out the events,
+keeps the wanted ones, and writes them under the server's write deadline. It ends
+when:
+
+| cause | last line | what the client does |
+|---|---|---|
+| the server stops | `stopping` | reconnects when orrery is back |
+| a write passes its 1 s deadline | none | reconnects, gets a new snapshot |
+| the queue overflowed | none | the same |
+| the client has gone (broken pipe) | none | |
+| a fault in working out or encoding events | none; reported on standard error | the same as a drop |
+
+On every way out it closes the queue, closes the socket, leaves the server's list,
+and posts the removal of its state subscriber to the mailbox without asking for a
+manage sequence. Until that runs, a put to the closed queue does nothing.
+
+**Known limit.** A client that left is noticed at the next write. One that asked
+only for rare events can keep its place among the 16 until one of those happens.
+Reading the socket for its end would notice sooner, but would also drop a client
+that closes only its sending side, as `socat` does when its input ends.
+
+### Stopping
+
+`main` stops the server after the WM thread has ended, so every publish is already
+queued. `stop-control-socket` then:
+
+1. ends admission, removes the socket file and joins the accepting thread, as today;
+2. closes every subscriber's queue as finishing: each thread writes what is left,
+   then `stopping`, then closes;
+3. joins them all within one shared `join-floor` (2 s);
+4. shuts down the connection of any still running, and reports it;
+5. closes the listener.
+
+Two server settings are new: `*subscriber-limit*` (16) and `*queue-limit*` (1024).
+Like the others they are read once, at the start of the server.
+
+<!-- doctrine:section sec-6 -->
+## Verification
+
+| level | what it shows |
+|---|---|
+| pure, L1 | Each event in the table, from a pair of snapshots that differ in that one fact. No event when nothing it reports changed. The order within one change. An opened or closed window sends no attach or detach. A window moved between contexts. A change deep in a tree lists one container. Encoding: null, false and empty list; the window field names against the `windows` query's. Parsing: each refusal. The time format at positive, negative and half-hour offsets. |
+| queue, L1 | Order kept; overflow closes; a put after close does nothing; taking after a close gives what was left. |
+| WM, no river | A title change publishes once. The saver writes nothing for it, and still writes for each saved fact. The keyboard fact across layer states, including a focus sent while a surface is `:non-exclusive`. An init-file load sets its time, and a failing one does not. |
+| server, no river | A subscriber and request-reply clients at once. Each way out in the delivery table. The 17th subscriber. `stopping` is the last line. A stalled subscriber delays neither the WM thread, another subscriber, nor a stop beyond its bound. |
+| headless river | One test: a subscriber records the stream while a script of commands runs, and the events match the commands (PRD-001's verification basis for REQ-026). |
+
+- **The test that would fail today:** set a window's title, run a manage sequence,
+  and expect a `window_title` line.
+- **The stall test** lets a client stop reading while titles change, and measures
+  the WM thread's time in `publish-state` by what it does (no write, no wait), not
+  by a clock.
+- Shared support goes in `t/fixtures/`: a snapshot pair differing in one fact,
+  built on `snapshot-with`, and a line-reading subscriber client beside
+  `with-socket-client` (STD-003).
+- The two new settings each add a row to `scripts/perturb-defaults.lisp` (STD-001).
+- Done when the gate and the default-perturbation run are green (POL-001, POL-002).
+- **By hand:** connect with `socat` in the live session, and watch a context switch,
+  a launcher, a spinner and an orrery restart.
+
+<!-- doctrine:section sec-7 -->
+## Code impact and governance
+
+### Code
+
+| file | change |
+|---|---|
+| `src/model/events.lisp` (new) | the event table, `change-events`, the changed containers, an event as a line, the time format |
+| `src/model/restart-state.lisp` | `live-window-facts`; snapshot slots `keyboard` and `run`; `same-saved-state-p` |
+| `src/model/handoff.lisp` | `change-queue` |
+| `src/model/control.lisp` | the `subscription` request, the reserved name, nested field types |
+| `src/wm/restore.lisp` | `state-snapshot` gathers the new facts; a restore marks the run as restored |
+| `src/wm/wm.lisp` | the WM's run slots |
+| `src/wm/seat.lisp` | `layer-focus`; `send-focus` clears a non-exclusive one |
+| `src/river/river.lisp` | methods for `focus_exclusive` and `focus_non_exclusive` |
+| `src/session/subscribers.lisp` (new) | the subscriber thread: queue to lines |
+| `src/session/control.lisp` | hand-over, the list of subscribers, the stop |
+| `src/session/saver.lisp` | skip a change to nothing saved |
+| `src/session/main.lisp` | record a complete init-file load |
+| `src/packages.lisp`, `orrery.asd`, `scripts/perturb-defaults.lisp`, `README.md` | exports, files, settings, documentation |
+
+### Binding rules
+
+- **ADR-002, REQ-027:** the subscriber threads read only immutable snapshots. A
+  window object in one is an identity, and none of its slots is read off the WM
+  thread. The change queue is a new object shared between threads.
+- **ADR-003:** every decision is in L1. The session layer moves lines.
+- **DEC-196, QUE-010:** the state subscriber adds to a queue and returns. It does no
+  I/O and no nonlocal exit.
+
+### Refinements of the decisions
+
+- DEC-302 says `ts` is taken once per publish. It is taken once per subscriber per
+  publish, so that a new subscriber's snapshot has the time it subscribed.
+- DEC-298's `config_loaded` is sent only for a load that completes.
+
+### For reconcile
+
+- SPEC-001: the control interface (subscriptions, threads), the shutdown order, the
+  objects shared between threads.
+- SPEC-004: the snapshot holds more than is saved; the saver's test for a change.
+- REQ-027's list of shared state, and ADR-002's "Nothing else is shared".
+- DEC-121: one connection at a time holds for request-reply only.
+- DEC-109: the stream's lines, and the errors `unknown-event` and
+  `too-many-subscribers`.
+- PRD-001: OQ-8 is settled. REQ-026's status and evidence.
+- SPEC-006: the seat's layer state.
+
