@@ -546,6 +546,8 @@ quote = '''
 | `config_loaded` | the config load time differs |'''
 satisfied_by = ["PHASE-04/EX-1", "PHASE-04/EX-2"]
 how = "table of events and a one-fact pair test for each condition (config_loaded)"
+needs = ["C-014"]
+gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -1826,6 +1828,8 @@ quote = '''
 The `snapshot` event's facts, `started` and `restored` included.'''
 satisfied_by = ["PHASE-04/EX-1"]
 how = "snapshot event holds started and restored"
+needs = ["C-014"]
+gated_by = ["PHASE-04/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -2232,7 +2236,7 @@ source = { section = "sec-6", heading = "Verification" }
 quote = '''
 - Shared support goes in `t/fixtures/`: a snapshot pair differing in one fact,
   built on `snapshot-with`, and a line-reading subscriber client beside'''
-satisfied_by = ["PHASE-04/EX-2"]
+satisfied_by = ["PHASE-04/EX-2", "PHASE-02/EX-7"]
 how = "one helper in t/fixtures/ built on snapshot-with makes the one-fact pairs"
 verdict = "proportionate"
 note = ""
@@ -2762,10 +2766,28 @@ proves = ["PHASE-09/EX-4"]
 
 [[proof]]
 criterion = "PHASE-02/VA-2"
-proves = ["PHASE-02/EX-2"]
+proves = ["PHASE-02/EX-7", "PHASE-02/EX-2"]
 
 [[variance]]
 commitment = "C-070"
+class = "realisation"
+change = "the stream's account goes in docs/control-socket.md, where the socket's protocol is documented, and README.md links to it"
+basis = "plan.md Notes: the protocol had already moved out of README"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-099"
+class = "realisation"
+change = "the stream's account goes in docs/control-socket.md, where the socket's protocol is documented, and README.md links to it"
+basis = "plan.md Notes: the protocol had already moved out of README"
+phase = "plan"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-199"
 class = "realisation"
 change = "the stream's account goes in docs/control-socket.md, where the socket's protocol is documented, and README.md links to it"
 basis = "plan.md Notes: the protocol had already moved out of README"

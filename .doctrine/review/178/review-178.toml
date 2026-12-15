@@ -1,0 +1,275 @@
+id    = 178
+slug  = "sl-033-plan-review-commitments"
+title = "SL-033 plan review: commitments"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "plan"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "commitments"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = """
+Two readings of the plan against the locked design.
+
+First: all 214 ledger rows (quotes verbatim, fingerprints current, every exit claimed and proved), design text that no row quotes, criterion wording against the quotes, each proof row's expects and keywords against its exit, REQ-026, the slice's done-when list, and the current code of the snapshot, saver, handoff, control and layer-focus paths. Eight findings.
+
+Second: the diff of plan.toml, plan.md and commitment-ledger.toml since the first reading. All eight repairs close their findings; the ledger's quotes, exit coverage and proofs were checked again by script; the revised grep of PHASE-06/VA-1 was run on sample lines and matches the forms it missed. The edits made for RV-179 were read for conflict with the design only, and none was found; whether they close RV-179's findings is that review's question.
+"""
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "PHASE-06/EX-5 claims that a fault in one cleanup step does not skip the next, but the tests it names never put a fault in a step"
+detail = """
+Design sec-5, The subscriber thread: "A fault in one step does not skip the next." Held by C-133, verdict "proportionate".
+
+PHASE-06/EX-5 repeats the sentence, then says what is tested: "Tests after each way out: the thread has ended, the list is empty, the queue is closed, the peer sees the end." Each of those is a way out with a cleanup that works. VT-1, the only row that proves EX-5, has keywords for five ways out and none for a fault during cleanup. VA-1's reading list does not include it either.
+
+Failure allowed: a cleanup written as a plain sequence (close the queue, leave the list, close the stream, close the socket) passes every named test. If closing the stream then signals, the socket is never closed and the client never sees the end. If closing the queue signals, the subscriber also stays listed and keeps one of the 16 places.
+
+Expected: a test in which one step signals and the later steps are still seen to happen, or a "weak" verdict on C-133 that says why not.
+"""
+disposition = "fix-now"
+response = "PHASE-06/EX-5 now requires a test that makes each cleanup step but the last signal in turn and sees the later ones happen; VT-1 expects it and names a-fault-in-one-cleanup-step-skips-no-other."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-5 now requires a test that makes each cleanup step but the last signal in turn and sees the later ones happen; VT-1 expects it and names a-fault-in-one-cleanup-step-skips-no-other."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Four exit criteria require tests that their proving VT rows neither expect nor name, so the rows go green with those tests missing"
+detail = """
+The [[proof]] rows say these VTs prove these exits, and every commitment involved is marked "proportionate". Comparing each EX with the VT's expects and keywords:
+
+1. PHASE-02/EX-3 -> VT-3. EX-3 requires, through a manage sequence, "each of the three layer events", and "A lock posted behind an item that unwinds the mailbox is in the snapshot of the next sequence". VT-3 expects lock and unlock, closed and unidentified windows, no seat, started and restored: neither of those two. VT-2 covers the layer events only at the seat slot, not in the published snapshot. Commitments: C-028 (its last sentence), C-029, C-164 ("The keyboard fact after each of river's three layer events").
+2. PHASE-06/EX-3 -> VT-1. EX-3 requires a fault "in working out or encoding events", an overflow before the first take, and a :finishing close before any change. The only fault keyword is `a-fault-in-encoding-is-reported`; the two no-snapshot endings are in neither expects nor keywords. Commitments: C-130, C-085, C-087.
+3. PHASE-07/EX-5 -> VT-1. EX-5 requires "a later subscriber's `snapshot` has a later `ts`". VT-1 does not mention it. Commitments: C-097, C-178.
+4. PHASE-08/EX-3 -> VT-2. EX-3 requires a slow steady client still reading at the stop's bound to be shut down, with the stop reporting it and answering NIL, and a change published after the queues closed not to be sent. VT-2 expects "a stop under a live WM" and has the one keyword `a-stop-under-a-live-wm`. Commitments: C-131, C-140, C-143, C-177. This is the only test of step 4 of the stop.
+
+Failure allowed: a phase is closed on its VT rows with these tests never written. Item 4 is the costliest: stop's path for a subscriber that outlasts the bound would ship untested.
+"""
+disposition = "fix-now"
+response = "All four fixed in expects and keywords: PHASE-02/VT-3 (layer events in the snapshot, the unwound item), PHASE-06/VT-1 (a fault in working out events, the two endings with no snapshot), PHASE-07/VT-1 (a later subscriber's later ts), PHASE-08/VT-2 (a change after the stop, a slow client at the bound)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "All four fixed in expects and keywords: PHASE-02/VT-3 (layer events in the snapshot, the unwound item), PHASE-06/VT-1 (a fault in working out events, the two endings with no snapshot), PHASE-07/VT-1 (a later subscriber's later ts), PHASE-08/VT-2 (a change after the stop, a slow client at the bound)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "PHASE-05/EX-1 lists `focus` itself among the values that encode as null; the design makes only its members null"
+detail = """
+PHASE-05/EX-1: "`focus`, a missing name, an overlay's position and a `config_loaded` never set encode as null where the design says null".
+
+The design (sec-4, The lines) never has a null `focus`. In the snapshot it is always an object: "focus":{"window":WINDOW,"context":CONTEXT,"layer":false,"locked":false}. What can be null is its `window` (the lock-screen example line) and its `context` ("Its `context` is null when there is no seat").
+
+Failure allowed: read literally, a snapshot taken with no focused window encodes "focus":null. A client that connects while the session is locked, or while a launcher has the keyboard, then loses `layer`, `locked` and the context, which DEC-300 and DEC-305 exist to say. VT-1's "null, false and empty array" passes with that encoding.
+
+Expected: name focus's `window` and `context`.
+"""
+disposition = "fix-now"
+response = "PHASE-05/EX-1 now names focus's window and its context, and says focus itself is always an object with layer and locked."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-05/EX-1 now names focus's window and its context, and says focus itself is always an object with layer and locked."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "Nothing checks that a time carries the machine's local offset: PHASE-05/EX-3 tests only the formatting of an offset it is given"
+detail = """
+Design sec-4, The time: "`ts` is the local time with its offset, to the millisecond (DEC-302)." Held by C-096, verdict "proportionate".
+
+PHASE-05/EX-3 makes the format "a pure function of an instant and an offset, tested at a positive, a negative and a half-hour offset. `ts`, `started` and `config_loaded` use it." VT-1 has the keywords "+05:30" and "-03:00". No criterion in any phase says where the offset comes from or tests that it is the local one: PHASE-07/EX-4 covers only when the clock is read, and PHASE-09/EX-1 derives time per context from differences, which a wrong but constant offset does not change.
+
+Failure allowed: passing a constant zero offset, or the offset with its sign reversed (Common Lisp's time zone counts hours west of Greenwich, so +11:00 is -11), passes every criterion. DEC-302 records that panopticon works out day boundaries from this offset, so its days would be wrong.
+
+Expected: a criterion that the offset is the system's for that instant, daylight saving included, with a test that sets the zone or compares with an independent source.
+"""
+disposition = "fix-now"
+response = "PHASE-06/EX-2 now requires the machine's own offset for the instant, daylight saving included, tested at two instants against what date prints, in a zone east of Greenwich that changes its clocks; VT-2 names a-time-has-the-machines-offset."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/EX-2 now requires the machine's own offset for the instant, daylight saving included, tested at two instants against what date prints, in a zone east of Greenwich that changes its clocks; VT-2 names a-time-has-the-machines-offset."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "No criterion says that the `config_loaded` event carries the load time"
+detail = """
+DEC-304, the vocabulary PHASE-04's objective cites, gives each event's facts: "config_loaded (the load time)". Design sec-3: "An event is its name and a plist of facts"; sec-4: "`started` and `config_loaded` have the same form."
+
+PHASE-04/EX-1 spells out the facts of `snapshot`, of every event that names a context or a window, of `layout_changed` and of `contexts_reordered`. It says nothing of `config_loaded`. EX-2 tests only that the event appears when the load times differ. PHASE-05/EX-3's `config_loaded` is met by the snapshot's field. PHASE-09/VA-1 compares the document with the table, so both can omit it together. C-042's row cites only EX-1 and EX-2 for the condition.
+
+Failure allowed: `config_loaded` ships with no fact beyond `event` and `ts`, every criterion green. `ts` is the time the change was queued for that subscriber, not the load time.
+
+Expected: EX-1 names the event's field.
+"""
+disposition = "fix-now"
+response = "PHASE-04/EX-1 now gives config_loaded the load time."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-1 now gives config_loaded the load time."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "PHASE-06/VA-1's grep misses a slot accessor passed as a function, the usual way to read one over a list"
+detail = '''
+Design sec-7 (C-200): "A window object in one is an identity, and none of its slots is read off the WM thread." PHASE-06/EX-6 claims it, and VA-1 is its only proof: `grep -nE '\(window-|\(seat-|\(wm-|\*wm\*'` over events.lisp and subscribers.lisp. The rest of VA-1 reads subscribers.lisp for the struct, the lock and L1 decisions, not for slot reads.
+
+The pattern needs an opening parenthesis directly before the name. It does not match `#'window-title`, as in (mapcar #'window-title ...) or :key #'window-id; nor a package-qualified call such as (orrery.wm:window-title w); nor slot-value or with-slots. A test cannot find this either: an unsynchronised read of a window's slot normally returns the right value.
+
+Failure allowed: a WM-owned slot is read on a subscriber thread, against ADR-002, and the check is clean.
+
+Expected: match the accessor name without the parenthesis and discount the facts accessors, or make reading both files for this part of VA-1.
+'''
+disposition = "fix-now"
+response = "PHASE-06/VA-1's pattern now matches after a parenthesis, a quote or a colon, and slot-value and with-slots; each hit is read. Same fix as RV-179 F-6."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/VA-1's pattern now matches after a parenthesis, a quote or a colon, and slot-value and with-slots; each hit is read. Same fix as RV-179 F-6."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "PHASE-09 adds t/events-headless.lisp but no criterion registers it in orrery.asd, so the integration suite can be green without running it"
+detail = """
+Design sec-7 lists `orrery.asd` among the files that change (C-199). The plan claims registration for PHASE-04 (EX-8: `events.lisp`, `t/events.lisp`) and PHASE-06 (EX-7: `subscribers.lisp`, `t/subscribers.lisp`). PHASE-09 creates t/events-headless.lisp (VT-1) and no criterion registers it. "orrery/integration" in orrery.asd lists its files one by one, so a file not listed is not loaded.
+
+Failure allowed: VT-1's keywords are found in the file and VA-2's `just integration` is green, while the one test that is REQ-026's evidence (C-180, and the first item of the slice's done-when list) never ran.
+
+Expected: PHASE-09/EX-1 or EX-3 includes the registration, or VA-2 requires the test's name in the run's output.
+"""
+disposition = "fix-now"
+response = "PHASE-09/EX-1 now requires the registration in orrery/integration, and VA-2 that the run's output shows the test ran. Same fix as RV-179 F-4."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-09/EX-1 now requires the registration in orrery/integration, and VA-2 that the run's output shows the test ran. Same fix as RV-179 F-4."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "nit"
+title = "The README variance is recorded on C-070 only; C-099 and C-199 quote the same commitment and have none"
+detail = """
+C-099 quotes "README documents the stream and says so." C-199 quotes the row naming `README.md` for documentation. Both are satisfied by PHASE-09/EX-2, which puts the account in docs/control-socket.md and only a link in README. The variance that records this names C-070 alone, and neither of the other rows has a note.
+
+Failure allowed: an audit that compares each quote with what was delivered finds two unexplained departures from the design.
+
+Expected: a variance row for each.
+"""
+disposition = "fix-now"
+response = "Variance rows added for C-099 and C-199."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Variance rows added for C-099 and C-199."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

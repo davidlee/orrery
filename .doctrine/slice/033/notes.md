@@ -15,14 +15,22 @@ Reading cannot settle two things, which stay with the delivery phase:
 - the thread timing: its server tests;
 - the keyboard after an unlock in a live session (ISS-039): the check by hand.
 
+## Plan: where it stands
+
+Nine phases, with a commitment ledger. Two plan reviews, both concluded with every
+finding fixed in the plan: RV-178 (commitments) and RV-179 (sequencing). The design
+did not change. What an executor should know first is in `plan.md` § Notes: the WM
+without river, which file holds the `subscriber` struct, and the race that hides itself.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · design locked, plan next · 91e189eb
+fresh-as-of: 2026-12-15 · plan reviewed, awaiting the user's approval · 4a2d927d
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
+- RV-178, RV-179 — plan reviews
 
 ### Learned
 

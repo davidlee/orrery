@@ -66,8 +66,16 @@ split.
 - **A WM without river.** Today every server test that needs a WM runs under a
   headless river (`with-session`). The design asks for server tests without one,
   and the interleavings need a WM thread the test can hold. PHASE-07 builds that
-  fixture. If it cannot be made small, `/consult`: the fallback is
+  fixture, from the stub `t/restore.lisp` already has. If it cannot be made small, `/consult`: the fallback is
   `with-session`, in the integration suite, at a cost in time.
+- **Which file holds the `subscriber` struct.** The server's file and the
+  subscriber's each use the other. `subscribers.lisp` comes second and owns the
+  struct, and `control.lisp` calls its functions. The other way round, an accessor
+  compiled before its struct fails the lint.
+- **The race that hides itself.** A subscriber thread wrongly started after a stop
+  cleans up at its first write. Its test therefore runs under a WM whose
+  restore hold is on, which runs calls and publishes nothing, and releases the hold
+  only for its last check (PHASE-08).
 - **Suite time.** Both suites are at or over their budgets (CHR-027, CHR-028).
   The budgets report and do not fail. The server reads its deadlines when it
   starts, so the new tests can use tens of milliseconds.
@@ -78,3 +86,5 @@ split.
   `internal`; before the slice it was `unknown-command`. Nothing sends one.
 - **No routed findings.** RV-176 and RV-177 routed none to a probe, a control or
   a demonstration, so no criterion is copied from them.
+- **Plan review.** RV-178 (commitments) and RV-179 (sequencing) raised fourteen
+  findings. All were accepted and the plan was revised for them.
