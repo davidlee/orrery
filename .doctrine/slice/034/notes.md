@@ -278,6 +278,22 @@ For the phases that follow:
 - **For the checkpoint:** a window floated from a column wider than the viewport gets a box wider than the viewport (RV-201 F-8). A root `:width` of 2
   already did this. Also, following a column wider than the viewport lands its left edge, so focus does not reach its right part: DEC-218's rule, unchanged.
 
+### Checkpoint after charter C (seat, 2026-12-16)
+
+RV-202, over PHASE-01, 02, 07 and 03 as one diff. Codex `gpt-6.2-sol` (high) found six points;
+a pi thread traced all 31 places in `src/` that build a child and agreed with the design on each.
+A second pi thread, on the tests, reached its context cap (292k) with no answer; a narrower
+one found only the float copy that RV-194 already tolerates.
+
+- **F-2, open for the user:** wrapping a share root of two columns loses the width of the one
+  that stays. The wrap gives the old root nil width (DEC-313), it then has one child, and the
+  collapse keeps the outer nil (DEC-307). Each step is as decided. Example: `run-h` A 1/3, B 2/3;
+  cycle to `share-h`; move A up; cycle the new root to `run-h`: B has the default width.
+- **F-4:** a test that a marks change keeps a tiled window's width. First commit of charter D.
+- **F-3:** ISS-044. **F-1, F-5, F-6:** tolerated, reasons on the ledger.
+- For resize: share one filtered lineage search between the pointer's three searches; keep the
+  original lineage tail for the replant. For the presets: never modify the `:widths` list.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -306,3 +322,5 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - PHASE-03: the property keeps 1/2 for a root without `:width`: the rule's contract (EX-1), not shipped config. Decided.
 - PHASE-03: RV-201 is this phase's ledger. Decided.
 - PHASE-03: the wide box of a window floated from a wide column (RV-201 F-8) is older than this slice; left to the checkpoint review. Deferred.
+- Checkpoint: F-2's result is kept as it is and stated by a test, the user to rule; not a blocker for PHASE-04. Escalated.
+- Checkpoint: no rebase before charters C and D, as the main copy had gained doctrine commits only. Decided.

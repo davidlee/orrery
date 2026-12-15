@@ -1,0 +1,132 @@
+id    = 202
+slug  = "sl-034-checkpoint-after-phase-03-widths-lost-hidden-by-fixtures-and-what-resize-should-reuse"
+title = "SL-034 checkpoint after PHASE-03: widths lost, hidden by fixtures, and what resize should reuse"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "codex"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+
+[[finding]]
+id = "F-1"
+status = "answered"
+severity = "major"
+title = "A marks edit collapses an unrelated one-child container restored from a file"
+detail = "Observed by Codex. Format 5 accepts run-h[A@1/3, share-v[B@1/4]@nil] and a clean restore keeps the one-child share-v. Toggling fullscreen on A normalises the whole tree, so B takes the outer nil. climb-move-edge and tree-update-child share the path. src/model/tree.lisp:437, src/wm/restore.lisp:96, src/model/resize.lisp:129."
+disposition = "tolerated"
+response = "The state needs a file that orrery does not write: every edit normalises, and build-saved-context normalises when its rebuild dropped a window or a rule fell back. So a one-child container of a transparent rule comes only from a hand-edited file, or from a rule whose traits changed between builds. The column shows the root default before and after; only a latent width inside it goes, by the collapse row. Weights have always behaved so. From reading the code; not run by the seat."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The state needs a file that orrery does not write: every edit normalises, and build-saved-context normalises when its rebuild dropped a window or a rule fell back. So a one-child container of a transparent rule comes only from a hand-edited file, or from a rule whose traits changed between builds. The column shows the root default before and after; only a latent width inside it goes, by the collapse row. Weights have always behaved so. From reading the code; not run by the seat."
+
+[[finding]]
+id = "F-2"
+status = "answered"
+severity = "major"
+title = "Wrapping a two-column share root erases the remaining column's width"
+detail = "Observed by Codex; the same path traced by a pi thread, which judged it to follow both rows. run-h[A@1/3, B@2/3] cycled to share-h, then A moved up: share-v[A@nil, share-h[B@2/3]@nil] normalises to share-v[A@nil, B@nil]. The wrap row and PHASE-01/EX-8 say the old root's subtree keeps its widths; the collapse row gives the survivor the outer nil. The wrap test leaves several children in the old root, so it does not meet the case. src/model/direction.lisp:279, src/model/tree.lisp:1025."
+disposition = "follow-up"
+response = "Each step is as decided: DEC-313 says a wrap gives both new children nil width, and DEC-307 says a collapse keeps the outer width, nil included. Section 2 applies the collapse row after entry for settle-run's container in the same way. Together they lose a width, which EX-8's wording does not expect. Changing it would change a user decision, so it goes to the user as a question, without blocking later phases. Until then a row in the edit table's test states today's result."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Each step is as decided: DEC-313 says a wrap gives both new children nil width, and DEC-307 says a collapse keeps the outer width, nil included. Section 2 applies the collapse row after entry for settle-run's container in the same way. Together they lose a width, which EX-8's wording does not expect. Changing it would change a user decision, so it goes to the user as a question, without blocking later phases. Until then a row in the edit table's test states today's result."
+
+[[finding]]
+id = "F-3"
+status = "answered"
+severity = "major"
+title = "tree-group given a container and its own descendant duplicates occupants and loses the container's width"
+detail = "Observed by Codex at the model API. run-h[A@1/3, G[B@1/4, C@1/5]@2/3], members (A G B) around A: B appears twice, and G re-enters as a fresh child. No command supplies such an overlap. src/model/tree.lisp:637."
+disposition = "follow-up"
+response = "Not this slice's defect: the overlap check was never there, and no command can supply one (group answers nothing for a container that holds the selection; a selected run is made of siblings). Filed as a backlog issue."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Not this slice's defect: the overlap check was never there, and no command can supply one (group answers nothing for a container that holds the selection; a selected run is made of siblings). Filed as a backlog issue."
+
+[[finding]]
+id = "F-4"
+status = "answered"
+severity = "minor"
+title = "No test would see a zoom that erases a width"
+detail = "Inferred by Codex. In the tiled branch of with-occurrence-marks, an edit that also passes :width nil survives: the width-aware marks test calls tree-set-marks directly, and the occurrence and zoom fixtures use nil widths. src/model/tree.lisp:985."
+disposition = "fix-now"
+response = "A test that toggles marks on a tiled window of explicit width through with-occurrence-marks, shown to fail under the named change. First commit of the next charter."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A test that toggles marks on a tiled window of explicit width through with-occurrence-marks, shown to fail under the named change. First commit of the next charter."
+
+[[finding]]
+id = "F-5"
+status = "answered"
+severity = "minor"
+title = "A strip that fits can rest at three camera offsets when the viewport's origin is fractional"
+detail = "Observed by Codex in the model: viewport x 1/2, width 999, columns 1/3 and 2/3, prior offsets -25, 0 and 25 rest at -1, 0 and 1. src/model/camera.lisp:41."
+disposition = "tolerated"
+response = "The one-pixel slack is the existing rounding, which the design keeps (DEC-218), and camera-within's docstring states it. It needs a fractional viewport origin, which integer output positions and padding do not give; that last part is inferred."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The one-pixel slack is the existing rounding, which the design keeps (DEC-218), and camera-within's docstring states it. It needs a fractional viewport origin, which integer output positions and padding do not give; that last part is inferred."
+
+[[finding]]
+id = "F-6"
+status = "answered"
+severity = "minor"
+title = "A caller's preset list is stored by reference"
+detail = "Observed by Codex: tree-set-param keeps the :widths list it is given, so changing that list later changes the stored tree, and setting it again answers the same tree. src/model/tree.lisp:33."
+disposition = "tolerated"
+response = "True of every list param that config sets, before this slice. PHASE-05 reads the list and does not change it. Carried to PHASE-05's charter: no code there may modify the list."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "True of every list param that config sets, before this slice. PHASE-05 reads the list and does not change it. Carried to PHASE-05's charter: no code there may modify the list."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
