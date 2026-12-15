@@ -1,0 +1,186 @@
+# Implementation plan for SL-034 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-034"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+
+[[phase]]
+id        = "PHASE-01"
+name      = "A child has a width, and every tree edit keeps or resets it"
+objective = "The tree stores an optional width on each child, and each structural edit treats it as the design's table says. The test literal can write and show a width, so every later phase can state one. No rule reads the width yet, and nothing sets one outside tests."
+entrance_criteria = [
+  { id = "EN-1", text = "SL-034's design is locked (revision 61 or later) and RV-187 is concluded." },
+  { id = "EN-2", text = "`just gate` is green on the phase's start revision." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "First, the literal: `(item-form weight width)` reads and prints in `t/tree-literal.lisp` beside the bare and two-element forms. A child with an explicit width prints all three elements, weight 1 included. Every helper in `t/properties.lisp` that rebuilds a child literal keeps its width, and the tree generator emits nil widths and explicit ones, some above 2." },
+  { id = "EX-2", text = "`child` takes `(item &optional (weight 1) marks width)`, so existing positional calls keep their meaning. Width is nil or a positive rational. `child-with` defaults it from the child, clears it on `:width nil`, and answers the same child when no slot changes. `tree-equal-p` compares widths by value, nil and an explicit width being different; ids and marks compare as before." },
+  { id = "EX-3", text = "`fresh-child` gives weight 1 and nil width, and is left to occurrences that enter somewhere new. `container-equalised`, and `group-children` for a sole sibling taken from the incumbent's list, reset the weight through `child-with` and keep the width." },
+  { id = "EX-4", text = "Reorder, rotate, mirror, move to end, reitem, a marks edit, a weight edit, a weight spread and a rule change keep each child's width with the child. A rule cycled away and back leaves every width, weight and params entry as it was." },
+  { id = "EX-5", text = "`tree-swap-items` leaves each destination its width, nil included, and its weight; marks follow the occupant." },
+  { id = "EX-6", text = "A collapsed transparent container's surviving item takes the outer child's width, nil included, with its marks from the inner child." },
+  { id = "EX-7", text = "A new group's child takes the incumbent child's width, nil included, whatever width another joining sibling has (DEC-313). Siblings keep their widths inside it; a member from elsewhere enters with nil width. A column of explicit width that is split and whose new window then closes has that width again, or the one the group was given in between. An unwrapped container's children keep their own widths." },
+  { id = "EX-8", text = "Wrapping a share root gives both new children nil width and keeps the widths inside the old root; a `run-h` root still refuses. A run moved out of a share container and kept as a container by `settle-run` enters with nil width, its children keeping theirs; a run of `run-h` columns moved the same way is dissolved, its children keeping theirs." },
+  { id = "EX-9", text = "A window inserted, or returning from floating, has nil width, and so has every floating entry. The same window in two contexts has an independent width in each." },
+  { id = "EX-10", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the width slot, equality, the edit table row by row, split and close, group and wrap, exchange against reorder, equalise and spread", test_file = "t/tree.lisp", keywords = ["child-width", "an-equalised-container-keeps-its-childrens-widths", "a-split-columns-group-takes-its-width", "a-collapse-keeps-the-outer-width", "an-exchange-leaves-each-place-its-width", "fresh-child", "a-window-in-two-contexts-has-a-width-in-each"], waived = false },
+  { id = "VT-2", expects = "the literal reads and prints an explicit width", test_file = "t/tree-literal.lisp", keywords = ["child-width"], waived = false },
+  { id = "VT-3", expects = "the generator emits widths, rebuilt literals keep them, and the edit properties hold with them", test_file = "t/properties.lisp", keywords = ["child-width", "random-width"], waived = false },
+  { id = "VT-4", expects = "a wrapped root, and a run moved out and kept or dissolved", test_file = "t/selection.lisp", keywords = ["a-kept-run-container-enters-with-no-width", "a-dissolved-run-keeps-its-childrens-widths"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green. Reading the diff: every `fresh-child` call left in `src/` is an occurrence entering somewhere new." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-02"
+name      = "What reads the tree sees the width: restart state, events, the tree query"
+objective = "A width survives a restart, a width change reaches subscribers of the event stream, and `orrery tree` prints it. This lands before anything can set a width, so no build exists that sets one and then loses it."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-1 and EX-2 hold: the child value and the literal carry a width." },
+  { id = "EN-2", text = "SL-033's uncommitted edits to `t/restore.lisp` and `src/wm/restore.lisp` are committed, or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`+restart-state-format+` is 5. A saved tree child is `(weight marks width item)`, with nil for an implicit width; one constructor writes it for windows and containers alike. Floating entries stay `(weight marks identifier)` and restore with nil width, and a test compares them before and after. The saved item is as before: an identifier, a container, or `:gone`." },
+  { id = "EX-2", text = "One reader of the four-part shape serves `child-problem`, `tree-identifiers`, `saved-tree-ids` and `child-from-saved`. `child-problem` checks for a proper list of four parts before it reads a field, then the weight, marks and width, then the item. The weight and marks check is shared with floating entries, each shape checking its own length." },
+  { id = "EX-3", text = "A tree child with a wrong length, or a width that is neither nil nor a positive rational, makes the whole file a problem with the usual diagnostic. A stored width above 2 is valid and comes back unchanged. A format 4 file takes the existing header-mismatch path before its body is read; no migration code exists." },
+  { id = "EX-4", text = "Explicit and implicit widths round-trip on window and container children, nested ones included. A restore that drops an unresolvable window and normalises applies PHASE-01's collapse rule. A nested container's id is found when the minter is seeded, and a leaf identifier that appears twice, or whose window facts are missing, is refused in format 5." },
+  { id = "EX-5", text = "The fixtures build saved tree children and floating entries through two distinct helpers, and `detailed-child-form` shows the width." },
+  { id = "EX-6", text = "First, `deep-copied-tree` in `t/fixtures/events.lisp` keeps widths. Then `container-changed-p` compares child widths by value: a width-only edit sends one `layout_changed` that lists the edited container alone, and a tree copied with equal widths sends none." },
+  { id = "EX-7", text = "The `tree` query prints, after the weight mark, two spaces, `width`, a space and the stored fraction in the decimal form a weight has, for an item whose width is explicit: `  ×2  width 0.33`. It prints it whatever the parent's rule. An implicit width prints nothing, and the root has none. The query's documentation says so." },
+  { id = "EX-8", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "format 5, the four-part child, its refusals, round trips and the format 4 mismatch", test_file = "t/restart-state.lisp", keywords = ["child-width", "the-restart-state-format-is-five", "a-child-width-round-trips", "a-malformed-child-width-is-a-problem"], waived = false },
+  { id = "VT-2", expects = "distinct helpers for saved children and floating entries", test_file = "t/fixtures/restore.lisp", keywords = ["children-named", "entries-named"], waived = false },
+  { id = "VT-3", expects = "a nested tree with widths is restored, with its ids seeded", test_file = "t/restore.lisp", keywords = ["a-restore-keeps-nested-widths"], waived = false },
+  { id = "VT-4", expects = "a width-only edit sends one layout_changed; an equal copy sends none", test_file = "t/events.lisp", keywords = ["a child's width"], waived = false },
+  { id = "VT-5", expects = "the tree query's width mark, with and without a weight mark, and none for an implicit width", test_file = "t/commands.lisp", keywords = ["width 0.33"], waived = false },
+  { id = "VT-6", expects = "the detailed tree projection shows a child's width", test_file = "t/fixtures/restart-state.lisp", keywords = ["child-width"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green; `just integration`, in a fresh `nix develop`, is green (the saver and restore run live in it)." },
+  { id = "VA-2", expects = "Reading the diff: one constructor writes a saved tree child and one reader reads it, and the `tree` query's documentation describes the width mark." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-03"
+name      = "Columns of different widths, and a camera that knows where they end"
+objective = "`run-h` places each column at its own width, and the camera stops at the real ends of the strip. Widths still come only from tests, the REPL and restored files."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01/EX-1 and EX-2 hold." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`effective-run-width (child params)`, internal, answers the child's explicit width, else `run-width`, capped at 2. `run-width` stays exported as the reader of the root's raw `:width`, and `run-column-width` is gone. Applying the cap never writes to the tree." },
+  { id = "EX-2", text = "`run-h` places columns left to right by an exact running x, each its effective width times the rect's width and the rect's full height. Weights are ignored, and share rules ignore widths." },
+  { id = "EX-3", text = "`run-extent` takes the root's children and measures the sum of their effective widths; `show-camera` passes it the children. A mixed strip that fits starts at the viewport's leading edge, one that does not stops at both ends, and the camera's margin, rounding and oversized-tile rules are unchanged, and it still moves the tiles before floats are placed. `t/camera.lisp` is not edited." },
+  { id = "EX-4", text = "Tests place mixed widths in a viewport with a nonzero origin and padding, a sendable column wider than one viewport, and a stored width above 2 shown as 2. In a viewport 1200 wide, 1/3 and 2/3 give 400 and 800 pixels. The same tree evaluated in a second viewport uses that viewport's width and is returned unchanged." },
+  { id = "EX-5", text = "A strip whose columns are each within the cap but together pass the signed 32-bit range warns once and gives the cell an empty plan, its stored tree the same object (DEC-312, RSK-014)." },
+  { id = "EX-6", text = "Expected placements and extents come from the literal's fractions and an explicit test default, never from `effective-run-width`. The camera property's strip end sums the widths of the generated literal." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "mixed widths, the cap, the fallback and ignored weights", test_file = "t/rules.lisp", keywords = ["run-h-places-each-column-at-its-own-width", "run-h-shows-a-width-above-two-as-two"], waived = false },
+  { id = "VT-2", expects = "the mixed strip through the camera, and a second viewport", test_file = "t/plan.lisp", keywords = ["*mixed-strip*", "show-camera-stops-at-both-ends-of-a-mixed-strip"], waived = false },
+  { id = "VT-3", expects = "the mixed-width strip fixture", test_file = "t/fixtures/plans.lisp", keywords = ["*mixed-strip*"], waived = false },
+  { id = "VT-4", expects = "cumulative overflow warns, empties the plan and keeps the tree", test_file = "t/cell.lisp", keywords = ["a-strip-too-long-to-send-warns-and-keeps-its-widths"], waived = false },
+  { id = "VT-5", expects = "the camera property over mixed strips", test_file = "t/properties.lisp", keywords = ["the-camera-shows-the-recent-tile-and-keeps-still-when-it-is-in-view", "strip-end"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green, and the phase's diff does not touch `t/camera.lisp`. `run-column-width` is found nowhere in `src/`." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-04"
+name      = "Resizing a column from the keyboard, and not from the pointer"
+objective = "The grow and shrink commands change a column's width. Pointer resize behaves in a strip as it did for nested splits and leaves the strip itself alone."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02/EX-1 and EX-3 hold: a width set by a key survives a restart." },
+  { id = "EN-2", text = "PHASE-03/EX-1 holds: resize reads the width that is displayed." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "First, pointer eligibility: one predicate skips containers whose rule is `run-h` before their handler is called, and the requested edge, the opposite-edge fallback and the replay all use it, whatever button the drag is bound to. The filtered search answers the original lineage from the eligible owner up, so the replay replants to the original root. Keyboard edits keep the unfiltered search." },
+  { id = "EX-2", text = "A pointer grab on a bare strip tile, corners included, finds no edge and starts no resize. A corner grab in a nested split moves the split's own axis only, and its replay returns a tree with the original `run-h` root, the sibling columns the same objects and every width kept." },
+  { id = "EX-3", text = "A right edge changes its column alone. Growth stops at an effective width of 2; a decrease stops at `*minimum-share*`, and a column already below it can grow and cannot shrink." },
+  { id = "EX-4", text = "A left edge trades with the previous sibling and keeps the sum of the pair's effective widths exactly. The donor keeps `*minimum-share*` (through `clamp-transfer`) and the receiver stops at 2, in both directions; a side below the floor can receive and gives nothing." },
+  { id = "EX-5", text = "The delta is a fraction of the padded viewport's width: in one 1200 wide, 1/20 is 60 pixels. A changed child stores its new effective width. The first column's left edge and any move of zero effect return the same container, so an implicit width stays implicit and a stored width above 2 stays stored. Top and bottom answer nil, so a nested vertical split still trades its own edges. No move touches weight or marks." },
+  { id = "EX-6", text = "A selection over several columns resizes its first column at the left edge and its last at the right, through a `:run-edge` handler, interior runs and the whole strip included; top and bottom do nothing. The selection stands after a resize and is the same object after a move of no effect. One selected item climbs as before." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "self resize, trade, floor, ceiling, exact sums, no-ops and the vertical edge", test_file = "t/rules.lisp", keywords = ["a-right-edge-resizes-its-column-alone", "a-left-edge-trades-with-the-previous-column", "a-resize-of-no-effect-keeps-an-implicit-width", "with-minimum-share"], waived = false },
+  { id = "VT-2", expects = "a selected run's outer edges", test_file = "t/selection.lisp", keywords = ["a-run-of-columns-resizes-at-its-outer-edges", "a-run-of-the-whole-strip"], waived = false },
+  { id = "VT-3", expects = "a bare strip tile, a nested corner, and the replay's root and siblings", test_file = "t/drag.lisp", keywords = ["a-strip-tile-has-no-pointer-edge", "a-nested-corner-in-a-strip-moves-the-split-alone"], waived = false },
+  { id = "VT-4", expects = "the grow and shrink commands reach a column", test_file = "t/commands.lisp", keywords = ["a-resize-command-changes-one-column-of-a-strip"], waived = false },
+  { id = "VA-1", expects = "`just gate` is green; the existing tests in `t/drag.lisp` pass with their expectations unedited." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-05"
+name      = "Stepping a column through preset widths"
+objective = "`cycle-column-width` gives REQ-013 criterion 3: the focused column steps through a configurable list. The example config uses it in place of its prototype."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-02/EX-1 and EX-3 hold: a width set by the command survives a restart." },
+  { id = "EN-2", text = "PHASE-03/EX-1 holds: the command compares the width that is displayed." },
+  { id = "EN-3", text = "SL-033's uncommitted edits to `src/commands/commands.lisp` and `src/packages.lisp` are committed, or this phase runs in a jj workspace of its own." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`tree-cycle-column-width (tree window fallback)`, pure and exported from `orrery.model`, finds the root's direct child over the window and answers `(values tree status)`: a new tree and `:changed`; the same tree and `:unchanged` for a root that is not `run-h`, a window outside the tree, an empty list, or a width already explicit at the chosen value; the same tree and `:invalid-presets` for a malformed list. It sets that column's width alone, rebuilding that child and the root and leaving every other column the same object." },
+  { id = "EX-2", text = "The list is the root's `:widths` entry when the key is present, nil included, else the fallback. It is valid when it is a proper list of distinct positive rationals no greater than 2; nil is valid and disables the command. `tree-set-param` on an active `run-h` root sets it, and a rule cycled away and back keeps it. It is checked before the tree changes." },
+  { id = "EX-3", text = "The step goes from the effective width in list order, wraps at the end, and takes the first entry when the width is not listed. A stored width above 2 matches a preset of 2, and a list of one can make an inherited width explicit. The match is by value: `cycle-after` compares with EQ, which fails on ratios." },
+  { id = "EX-4", text = "`cycle-column-width` acts on the focused tile's column however deep the focus and whatever is selected. It edits on the WM thread through `edit-focused-window`, as the other commands do. Floats, pins, anything outside the strip's tree and a disabled list are left alone, silently. A malformed list gives one refusal, from inside the edit's thunk, and the tree is not changed." },
+  { id = "EX-5", text = "`*column-width-presets*`, `(1/5 1/4 1/3 1/2 2/3)`, is documented and exported with the command through the config-facing package. The command reads it when it runs, so a binding inside a `call-in-wm` thunk holds for that call. The fallback is config and is never written to the restart file. `scripts/perturb-defaults.lisp` has a row for it with another legal list (STD-001)." },
+  { id = "EX-6", text = "The example config binds `Super+Shift+w` to `cycle-column-width`. `strip-width-cycle`, `*strip-widths*` and `next-width` are gone from `config/commands.lisp`, and `strip` stays. The built-in keymap is unchanged. The user's `~/.config/orrery` is not touched." },
+  { id = "EX-7", text = "`just gate` is green with zero warnings (POL-001)." },
+]
+verification = [
+  { id = "VT-1", expects = "the pure edit and the command: nested focus, override against fallback, empty, malformed and above-2 lists, wrapping, unlisted and capped widths, focus outside the strip", test_file = "t/commands.lisp", keywords = ["tree-cycle-column-width", "*column-width-presets*", "cycle-column-width", ":invalid-presets", ":unchanged"], waived = false },
+  { id = "VT-2", expects = "the perturbation row", test_file = "scripts/perturb-defaults.lisp", keywords = ["column-width-presets"], waived = false },
+  { id = "VT-3", expects = "the command and the special are exported", test_file = "src/packages.lisp", keywords = ["#:cycle-column-width", "#:*column-width-presets*", "#:tree-cycle-column-width"], waived = false },
+  { id = "VT-4", expects = "the example binds the promoted command", test_file = "config/init.lisp", keywords = ["'cycle-column-width"], waived = false },
+  { id = "VA-1", expects = "`just gate` and `just perturb column-width-presets` are green. The example config's two files load in a fresh image without a warning about an undefined function, and a search finds no trace of the retired prototype in `config/`. The diff leaves the built-in keymap and the user's `~/.config/orrery` alone. The width edits of PHASE-04 and this phase go through `child-with`, `replace-children` and `replant-child`, not a second way to rebuild a path." },
+]
+specs        = []
+requirements = []
+
+[[phase]]
+id        = "PHASE-06"
+name      = "Documentation, the closing runs and the live check"
+objective = "The documentation describes independent widths, the whole suite passes with every default changed, and the user has seen a mixed strip on their own screen."
+entrance_criteria = [
+  { id = "EN-1", text = "PHASE-01 to PHASE-05 are completed." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "`docs/layout.md` explains independent column widths, the cap, keyboard resize, presets with the fallback and the per-context override, and how to turn presets off. The package docstring's scrolling example no longer says the columns are of equal width." },
+  { id = "EX-2", text = "If SL-033 has documented the event stream by then, the description of `layout_changed` names widths beside weights. If not, SL-033's notes say that its documentation phase must." },
+  { id = "EX-3", text = "`just gate`, `just integration` and `just perturb` are green on the final tree, the last recorded for the audit (POL-002). Test helpers that two files share are in `t/fixtures/`, one for each idea (STD-003)." },
+  { id = "EX-4", text = "In the user's session a strip shows columns of different widths; growing, shrinking, trading and preset steps do what the documentation says; widths survive cycling the root rule and a restart; a pointer drag on a bare column does nothing." },
+]
+verification = [
+  { id = "VT-1", expects = "the layout guide covers widths and presets", test_file = "docs/layout.md", keywords = ["cycle-column-width", "*column-width-presets*", ":widths"], waived = false },
+  { id = "VT-2", expects = "the package docstring shows per-column widths", test_file = "src/packages.lisp", keywords = ["cycle-column-width"], waived = false },
+  { id = "VA-1", expects = "The three runs, in a fresh `nix develop`, with their results in the slice's notes. No sentence left in `docs/` or the package docstring gives a strip one width for every column." },
+  { id = "VA-2", expects = "The sentence on `layout_changed`, or the note left for SL-033, is in place." },
+  { id = "VH-1", expects = "The user runs the new orrery and confirms EX-4." },
+]
+specs        = []
+requirements = []
