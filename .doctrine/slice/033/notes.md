@@ -523,7 +523,7 @@ For ISS-039, please say: whether the keys arrived after the unlock without a cli
 ## For audit
 
 - **Done**: all nine phases are `completed`. In PHASE-09, EX-4 and VH-1 are **open**: doctrine let the phase complete without them, and nobody has done the live check. They are the user's.
-- **To land**: the tip is the last `doctrine(SL-033…)` commit; the last source commit is `b8293233`. Promotion is the user's.
+- **Landed** 2026-12-16 at `e9d11fa3` by the user, and running in the live session since 09:13 (a subscribe there answered a correct snapshot). VH-1's other steps are still open.
 - **Checkpoint ledgers**, both concluded: RV-186 and RV-195. Phase reviews: RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193, RV-196, RV-197.
 - **Against the locked design**:
   - *The keyboard* (design sec-2), above all. The design takes the window from `keyboard-focus`. The code takes the window river last gave the primary seat's keyboard, settled at the end of every sequence: "Checkpoint 1 repairs, third pass", and

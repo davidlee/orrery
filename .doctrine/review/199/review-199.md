@@ -90,8 +90,10 @@ shipped limit of 16 (STD-001 forbids reading it); the queue dropping a client at
 
 ## Reconciliation Brief
 
-F-1 and F-2 change what the design promises, and the user accepted that design: their assent comes
-before the edits.
+F-1 and F-2 change what the design promises. The user agreed on 2026-12-16, asked in these terms:
+change the SL-033 design to match the code on F-1 (`focus` names the window river last gave the
+keyboard) and on F-2 (`stopping` can be missing when river ends). That is the basis for F-5's `intent`
+variances. They have not been asked about the governance changes below.
 
 ### Per-slice (direct edit)
 
