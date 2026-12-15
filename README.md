@@ -201,6 +201,10 @@ doctrine knowledge list   # smaller decisions, evidence, open questions
 
 - [SPEC-001 — orrery WM process](.doctrine/spec/tech/001/spec-001.md) — `draft`
 - [SPEC-002 — Arrangement engine](.doctrine/spec/tech/002/spec-002.md) — `draft`
+- [SPEC-003 — Contexts and the display](.doctrine/spec/tech/003/spec-003.md) — `draft`
+- [SPEC-004 — Restart state](.doctrine/spec/tech/004/spec-004.md) — `draft`
+- [SPEC-005 — Extension API](.doctrine/spec/tech/005/spec-005.md) — `draft`
+- [SPEC-006 — Input: seats, focus and key bindings](.doctrine/spec/tech/006/spec-006.md) — `draft`
 
 ### Request for Comments
 
@@ -208,6 +212,7 @@ doctrine knowledge list   # smaller decisions, evidence, open questions
 - [RFC-002 — Navigation and manipulation ergonomics: the selection as a subject, the four axes, and what lands when](.doctrine/rfc/002/rfc-002.md) — `resolved`
 - [RFC-003 — decouple context from presentation](.doctrine/rfc/003/rfc-003.md) — `open`
 - [RFC-004 — Learning from XMonad: what is settled, what is missing, and what to interrogate](.doctrine/rfc/004/rfc-004.md) — `open`
+- [RFC-005 — Patching river: how orrery relates to its compositor's source](.doctrine/rfc/005/rfc-005.md) — `open`
 
 ### Architecture Decision Records
 
