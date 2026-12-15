@@ -151,7 +151,9 @@ raised in turn, bottom to top; only the tier that holds the primary seat's
 focused window raises it as focused. Interaction outlines are raised once,
 above every tier; the selection outline is drawn only by the tiles tier of the
 focused cell. Rings are screen surfaces with empty input regions.
-A folded strip with a target has an input region for the named-surface press.
+A folded strip has an input region over its box, and a shared tab bar one over
+each tab that holds a window. A press names the surface, and the seat's pointer
+position picks the tab.
 This step uses the plan's style, current window sizes, labels and primary-seat
 focus (DEC-041, DEC-234, DEC-242, DEC-249, ISS-032). orrery ends with `render_finish`.
 

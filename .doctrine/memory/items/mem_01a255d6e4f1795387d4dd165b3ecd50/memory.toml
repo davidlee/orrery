@@ -6,7 +6,7 @@ status = "active"
 title = "Chrome role, stacking and input region follow the displayed item"
 summary = "Rings and bars are independently placed screen surfaces. Float shadows are window-below decorations. A targeted folded strip commits its own input region."
 created = "2026-12-08"
-updated = "2026-12-10"
+updated = "2026-12-15"
 
 [scope]
 paths = ["src/wm/chrome.lisp", "src/model/chrome.lisp"]

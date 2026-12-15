@@ -56,6 +56,7 @@ decision.
 
 ## Note, 2026-12-13
 
-Needs `CHR-036` (chrome input router): the buttons this item draws need a click
-verdict and a hit test, which the router owns. The buttons themselves — their
-rects, states and actions — stay here.
+Needs `CHR-036` (press regions, done 2026-12-15): a chrome item carries regions,
+each with the window a press there focuses. A button is another region, and needs
+a region to name an action as well as a window. The buttons themselves (their
+rects, states and actions) stay here.

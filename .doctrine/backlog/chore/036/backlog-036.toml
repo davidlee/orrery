@@ -3,12 +3,12 @@ version = 1
 
 id = 36
 slug = "chrome-input-router"
-title = "Chrome input router: one path from a press on chrome to a click, a double click or a drag"
+title = "Chrome press regions: a press on a bar resolves to the part of it pressed"
 kind = "chore"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-13"
-updated = "2026-12-13"
+updated = "2026-12-15"
 tags = ["area:chrome", "area:input"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role

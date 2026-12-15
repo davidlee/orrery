@@ -47,15 +47,12 @@ Distinct from its neighbours, which is why it is its own item:
 Shape 1 is the likely answer; shape 2 is recorded because it is the only one
 where the client sees an unshaded height.
 
-**B — double click. Owned by CHR-036.** Nothing in orrery classifies a *click*
-today: a press on a window's ring begins a drag (SL-012's lifecycle, IMP-112),
-and there is no "press and release with little motion" notion, let alone a
-pair. Four items want the same router — click a tab (IMP-067), wheel over a tab
-(IMP-068), bar buttons (IMP-118), and this — so it is a chore, `CHR-036`
-(chrome input router: hit test → click / double-click / drag, with a motion
-threshold and an interval), and this item needs it. What stays here is the
-*action*: shade on a double click of the bar, and nothing else about the
-gesture.
+**B — double click. Owned here since 2026-12-15** (CHR-036 was rescoped to press
+regions; user agreed). CHR-036 supplies which region of a bar was pressed. This
+item adds a per-seat record of the last press, its time and its region, and
+treats a second press on the same region within an interval as a double click.
+The first press only focuses, so nothing needs deferring or cancelling. River
+reports the press, not the release, which is enough.
 
 **C — which box is remembered.** The stored box stays the unshaded one, so
 unshading needs no arithmetic and a context switch mid-shade cannot lose the
@@ -77,7 +74,7 @@ occurrence.
 
 ## Relationships
 
-Needs IMP-116 (a bar to double-click) and CHR-036 (the gesture). After IMP-117,
+Needs IMP-116 (a bar to double-click) and CHR-036 (press regions; the double click is this item's). After IMP-117,
 whose hide/show wiring is shape 1's mechanism. Related: IDE-021 (done — the
 fold that reaches a similar visual by hiding a child), IMP-118 (bar state and
-buttons), IMP-067 and IMP-068 (the router's other consumers).
+buttons), IMP-067 (press regions' first consumer).

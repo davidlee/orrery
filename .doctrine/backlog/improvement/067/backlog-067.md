@@ -25,3 +25,10 @@ sketched above becomes an instance of that router's `chrome-hit` rather than a
 parallel implementation, and the click verdict it lacks — the interaction event
 carries no press/release — comes from there. What stays here: the edit that
 makes the clicked child active and the focus that follows (DEC-129).
+
+## Note, 2026-12-15: built with CHR-036
+
+CHR-036 was rescoped to press regions within a bar, and this is its first
+consumer. No tree edit is needed: a container's active child follows the focus
+history, so focusing the tab's window shows it. A tab standing for a container
+focuses the window its label names. The press acts, not the release.
