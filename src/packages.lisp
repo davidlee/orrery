@@ -240,7 +240,7 @@ caller-owned memory, shared memory, and statx."))
    #:window-facts-attributes #:window-facts-fullscreen-requested-p
    #:window-facts-maximize-requested-p
    #:snapshot #:make-snapshot #:snapshot-p
-   #:snapshot-contexts #:snapshot-windows #:snapshot-focus
+   #:snapshot-contexts #:snapshot-windows #:snapshot-focus #:snapshot-pad
    #:live-context #:make-live-context #:live-context-p
    #:live-context-id #:live-context-role #:live-context-ordinal
    #:live-context-name
@@ -248,6 +248,7 @@ caller-owned memory, shared memory, and statx."))
    #:live-context-tree #:live-context-floating
    #:saved-state #:make-saved-state #:saved-state-p
    #:saved-state-contexts #:saved-state-windows #:saved-state-focus
+   #:saved-state-pad
    #:saved-context #:make-saved-context #:saved-context-p
    #:saved-context-id #:saved-context-role #:saved-context-ordinal
    #:saved-context-name
@@ -256,7 +257,7 @@ caller-owned memory, shared memory, and statx."))
    #:restart-datum-p #:param-entry-p
    #:encode-restart-state #:read-restart-header #:decode-restart-state
    #:saved-state-ids #:restored-minter #:restart-state-fault
-   #:partitioned-contexts
+   #:partitioned-contexts #:restored-pad
    #:tree-from-saved #:floating-from-saved #:snapshot-equal)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))

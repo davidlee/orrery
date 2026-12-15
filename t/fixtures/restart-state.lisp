@@ -38,12 +38,18 @@ window, no floating entries, of role :SEQUENCE."
      :fullscreen-requested nil :maximize-requested nil)
    overrides))
 
+(defun pad-literal (&rest overrides)
+  "A current pad as a body holds it: by default the pad k3m9q2x, shown, with the
+keyboard."
+  (literal-with '(:id "k3m9q2x" :shown t :keyboard t) overrides))
+
 (defun body-literal (&key (contexts (list (context-literal)))
                        (windows (list (window-literal)))
-                       (focus '(("k3m9q2x" . "a1b2c3d4e5f6"))))
-  "A valid body: by default the default context, its window and one focus
-entry."
-  (list :contexts contexts :windows windows :focus focus))
+                       (focus '(("k3m9q2x" . "a1b2c3d4e5f6")))
+                       pad)
+  "A valid body: by default the default context, its window, one focus entry and
+no current pad."
+  (list :contexts contexts :windows windows :focus focus :pad pad))
 
 (defun saved-tree-literal (&key (id "p7w4n8d") (rule '("ORRERY.MODEL" "MASTER-STACK"))
                              params (children '((1 () "a1b2c3d4e5f6"))))
@@ -121,13 +127,14 @@ holding the default window. The root is depth 1."
 
 (defun saved-state-of (&rest body-arguments)
   "A saved state from the keyword arguments of BODY-LITERAL (:contexts,
-:windows, :focus), which default as it does."
-  (destructuring-bind (&key contexts windows focus)
+:windows, :focus, :pad), which default as it does."
+  (destructuring-bind (&key contexts windows focus pad)
       (apply #'body-literal body-arguments)
     (make-saved-state
      :contexts (apply #'saved-contexts-of contexts)
      :windows (mapcar #'window-facts-from-literal windows)
-     :focus focus)))
+     :focus focus
+     :pad pad)))
 
 (defun window-facts-form (facts)
   "FACTS as a window literal."
@@ -157,7 +164,8 @@ windows come sorted by identifier, since the design fixes no order for them."
    :contexts (mapcar #'saved-context-form (saved-state-contexts state))
    :windows (sort (mapcar #'window-facts-form (saved-state-windows state))
                   #'string< :key (lambda (form) (getf form :identifier)))
-   :focus (saved-state-focus state)))
+   :focus (saved-state-focus state)
+   :pad (saved-state-pad state)))
 
 ;;; Snapshots
 
@@ -197,7 +205,7 @@ minted id, which c1 would not be."
                                  (alexandria:ensure-list entry)
                                (child window weight marks))))))
 
-(defun snapshot-of (&key (contexts (list ())) windows without-facts focus)
+(defun snapshot-of (&key (contexts (list ())) windows without-facts focus pad)
   "A snapshot from literals; windows are symbols.
 CONTEXTS: context literals, most recent first (see LIVE-CONTEXT-OF), each
 role :SEQUENCE unless it says otherwise; the default is one empty context. Containers are stamped with an ALPHABET-MINTER
@@ -207,7 +215,8 @@ WINDOW-FACTS-OF). Every other window a tree, a floating list or the focus
 names has default facts, and so does a window listed here that no cell holds.
 WITHOUT-FACTS: windows that have none, as when river gave them no identifier,
 or they closed and were not yet reaped.
-FOCUS: (context-index . window), most recent first, the index 0-based."
+FOCUS: (context-index . window), most recent first, the index 0-based.
+PAD: the current pad as a file holds it (PAD-LITERAL), or NIL."
   (let* ((mint (alphabet-minter))
          (live (loop for literal in contexts
                      for ordinal from 1
@@ -227,7 +236,8 @@ FOCUS: (context-index . window), most recent first, the index 0-based."
                                   (window-facts-of
                                    window (rest (assoc window windows)))))
      :focus (loop for (index . window) in focus
-                  collect (cons (live-context-id (nth index live)) window)))))
+                  collect (cons (live-context-id (nth index live)) window))
+     :pad pad)))
 
 ;;; Round trips
 
@@ -376,9 +386,10 @@ of each kind, and focus in more than one context."
 
 (defun snapshot-with (snapshot &key (contexts (snapshot-contexts snapshot))
                                  (windows (snapshot-windows snapshot))
-                                 (focus (snapshot-focus snapshot)))
+                                 (focus (snapshot-focus snapshot))
+                                 (pad (snapshot-pad snapshot)))
   "A new snapshot like SNAPSHOT with the given parts replaced."
-  (make-snapshot :contexts contexts :windows windows :focus focus))
+  (make-snapshot :contexts contexts :windows windows :focus focus :pad pad))
 
 (defun with-first-context (snapshot &rest overrides)
   "SNAPSHOT with its first context changed by OVERRIDES (see CONTEXT-WITH)."

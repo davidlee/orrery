@@ -470,6 +470,24 @@ decode fails the calling test."
        (decode-body (body-literal :contexts (list (context-literal :name nil)
                                                   (other-context :name nil)))))))
 
+(test the-current-pad-survives-encoding-and-decoding
+  (loop for (description pad) in (list (list "shown" (pad-literal))
+                                       (list "shown, the keyboard elsewhere"
+                                             (pad-literal :keyboard nil))
+                                       (list "hidden" (pad-literal :shown nil :keyboard nil))
+                                       (list "none" nil))
+        do (let ((saved (round-trip (snapshot-of :pad pad))))
+             (is (saved-state-p saved) "~A: the file was refused" description)
+             (is (equal pad (and saved (saved-state-pad saved))) "~A" description))))
+
+(test the-current-pad-may-name-a-context-of-the-file
+  ;; its id is a reference: not one more id, which would be a repeated one
+  (is (saved-state-p
+       (decode-body (body-literal
+                     :contexts (list (context-literal)
+                                     (other-context :role :pad :name "term" :ordinal 0))
+                     :pad (pad-literal :id "b8r5y3z"))))))
+
 (test a-focus-entry-naming-nothing-the-state-holds-is-not-a-problem
   ;; it is dropped when the restore applies
   (is (saved-state-p
@@ -497,7 +515,8 @@ decode fails the calling test."
   (are-problems
     ("not a list" "contexts")
     ("no focus" (list :contexts (list (context-literal))
-                      :windows (list (window-literal))))
+                      :windows (list (window-literal)) :pad nil))
+    ("no pad" (alexandria:remove-from-plist (body-literal) :pad))
     ("an unknown key" (list* :extra 1 (body-literal)))
     ("a repeated key" (append (body-literal) (list :focus nil)))
     ("an odd plist" (append (body-literal) (list :extra)))))
@@ -505,7 +524,8 @@ decode fails the calling test."
 (test each-context-check-is-made
   (are-problems
     ("no context" (body-literal :contexts '()))
-    ("contexts that are not a list" (list :contexts 5 :windows () :focus ()))
+    ("contexts that are not a list" (list :contexts 5 :windows () :focus ()
+                                          :pad nil))
     ("a context that is not a plist" (body-literal :contexts '("k3m9q2x")))
     ("a context with no id"
      (body-literal :contexts (list (alexandria:remove-from-plist
@@ -644,7 +664,7 @@ decode fails the calling test."
 (test each-window-check-is-made
   (are-problems
     ("windows that are not a list" (list :contexts (list (context-literal))
-                                         :windows 5 :focus ()))
+                                         :windows 5 :focus () :pad nil))
     ("a window that is not a plist" (body-literal :windows '("a1b2c3d4e5f6")))
     ("a window with no id"
      (body-literal :windows (list (alexandria:remove-from-plist
@@ -708,6 +728,26 @@ decode fails the calling test."
      (body-literal :focus '(("k3m9q2x" . 5))))
     ("a focus entry whose window is a list"
      (body-literal :focus '(("k3m9q2x" "a1b2c3d4e5f6"))))))
+
+(test each-current-pad-check-is-made
+  ;; each is refused by the check it names, not by another that happens to fail
+  (loop for (description pad fragment)
+          in (list (list "not a list" 5 "current pad is not a list")
+                   (list "no id" '(:shown t :keyboard t) "has no :ID")
+                   (list "no shown flag" '(:id "k3m9q2x" :keyboard t) "has no :SHOWN")
+                   (list "no keyboard flag" '(:id "k3m9q2x" :shown t) "has no :KEYBOARD")
+                   (list "a repeated key" (append (pad-literal) (list :shown t))
+                         "gives a key twice")
+                   (list "an unknown key" (list* :extra 1 (pad-literal)) "unknown key")
+                   (list "an id that is not minted" (pad-literal :id "not an id")
+                         "not a minted id")
+                   (list "a shown flag that is not a boolean" (pad-literal :shown 1)
+                         "shown flag")
+                   (list "a keyboard flag that is not a boolean"
+                         (pad-literal :keyboard :yes) "keyboard flag"))
+        do (multiple-value-bind (saved problem) (decode-body (body-literal :pad pad))
+             (is (null saved) "~A: decoded" description)
+             (is (search fragment problem) "~A: the problem is ~S" description problem))))
 
 ;;; Decoding: text that is not data
 
@@ -1098,6 +1138,18 @@ trees, unequal for that reason alone."
     (is-snapshots-unequal base "a focus entry fewer"
                           (snapshot-with base :focus (rest focus)))))
 
+(test snapshots-differing-only-in-the-current-pad-are-unequal
+  ;; hiding a pad can change nothing else, and only a difference is published
+  (let ((base (snapshot-with (comparison-snapshot) :pad (pad-literal))))
+    (is-true (snapshot-equal base (snapshot-with base :pad (copy-tree (pad-literal)))))
+    (is-snapshots-unequal base "no pad" (snapshot-with base :pad nil))
+    (is-snapshots-unequal base "another pad"
+                          (snapshot-with base :pad (pad-literal :id "b8r5y3z")))
+    (is-snapshots-unequal base "the shown flag"
+                          (snapshot-with base :pad (pad-literal :shown nil)))
+    (is-snapshots-unequal base "the keyboard flag"
+                          (snapshot-with base :pad (pad-literal :keyboard nil)))))
+
 ;;; The context's role (SL-029 PHASE-08): every saved context carries one, the
 ;;; sequence first and the overlays after it. A context without one reads as
 ;;; :SEQUENCE, the only field a saved context may leave out. A file that is
@@ -1357,10 +1409,29 @@ back as data, as the codec reads it, not scanned for its print."
       (is (note-mentions-p "cx4" notes) "notes: ~S" notes)
       (is (not (note-mentions-p "cp1" notes)) "the named pad was noted: ~S" notes))))
 
-(test the-restart-state-format-is-three
-  ;; a format 2 file is reported and discarded, so the first start after the
+(test restored-pad-honours-only-a-restored-pad
+  (let ((contexts (saved-contexts-of
+                   (context-literal :id "cxa" :ordinal 1)
+                   (context-literal :id "cxp" :role :pinned :ordinal 0)
+                   (context-literal :id "cxt" :role :pad :name "term" :ordinal 0)
+                   (context-literal :id "cxn" :role :pad :name nil :ordinal 0))))
+    (multiple-value-bind (sequence pin pads) (partitioned-contexts contexts)
+      (declare (ignore sequence pin))
+      (dolist (pad (list (pad-literal :id "cxt")
+                         (pad-literal :id "cxt" :shown nil :keyboard nil)))
+        (is (equal (list pad nil) (multiple-value-list (restored-pad pad pads)))))
+      (is (equal '(nil nil) (multiple-value-list (restored-pad nil pads)))
+          "no current pad was noted")
+      (loop for (description id) in '(("an unknown id" "zzzzzzz") ("a workspace" "cxa")
+                                      ("the pin" "cxp") ("a nameless pad" "cxn"))
+            do (multiple-value-bind (pad note) (restored-pad (pad-literal :id id) pads)
+                 (is (null pad) "~A came back as the current pad" description)
+                 (is (and note (search id note)) "~A: the note is ~S" description note))))))
+
+(test the-restart-state-format-is-four
+  ;; a format 3 file is reported and discarded, so the first start after the
   ;; change begins fresh: no migration code reads it
-  (is (= 3 +restart-state-format+))
+  (is (= 4 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 3 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 3")))
+    (is (= 4 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 4")))

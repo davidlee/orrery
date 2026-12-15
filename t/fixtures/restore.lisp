@@ -41,16 +41,17 @@ it, (context-id . identifier)."
   (loop for (context-id . name) in pairs
         collect (cons context-id (identifier-named name))))
 
-(defun saved-state-named (contexts names &key focus)
+(defun saved-state-named (contexts names &key focus pad)
   "A saved state of the context literals CONTEXTS, the windows NAMES, each a name
-or (name . WINDOW-LITERAL-NAMED's overrides), and FOCUS, a list of pairs as for
-FOCUS-LITERAL."
+or (name . WINDOW-LITERAL-NAMED's overrides), FOCUS, a list of pairs as for
+FOCUS-LITERAL, and PAD, a PAD-LITERAL or NIL."
   (saved-state-of :contexts contexts
                   :windows (mapcar (lambda (name)
                                      (apply #'window-literal-named
                                             (alexandria:ensure-list name)))
                                    names)
-                  :focus (apply #'focus-literal focus)))
+                  :focus (apply #'focus-literal focus)
+                  :pad pad))
 
 (defun one-context-state (&rest names)
   "A saved state of one context, cxa, whose tree holds the windows NAMES in a
@@ -172,7 +173,7 @@ with WITH-MANAGE-CONFIG."
 ;;; A file whose pinned context holds a tile
 
 (defun restored-pinned-tile-wm ()
-  "A WM restored from a format 3 file whose sequence has one context, cxa,
+  "A WM restored from a file whose sequence has one context, cxa,
 tiling A, and whose pinned context, cxp, trees TILE and nothing else: (values
 WM (list A TILE) REPORT), REPORT what the restore wrote on stderr. TILE stays
 in the pinned cell's tree, undrawn: move-window is how it comes back."

@@ -8,9 +8,9 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 3
-  "The format number a restart-state header carries: 3 since a saved context
-carries its role. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 4
+  "The format number a restart-state header carries: 4 since the body carries the
+current pad. Every change to the saved shapes bumps it.")
 
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
   "The most bytes of text a restart-state file may hold: 16 MiB.")
@@ -51,11 +51,14 @@ and MAXIMIZE-REQUESTED-P."
 
 (defstruct (snapshot (:copier nil))
   "The restart state as the WM thread holds it: CONTEXTS, live-contexts most
-recently used first; WINDOWS, ((window . window-facts) ...) keyed by EQ; and
-FOCUS, ((context-id . window) ...) most recent first."
+recently used first; WINDOWS, ((window . window-facts) ...) keyed by EQ;
+FOCUS, ((context-id . window) ...) most recent first; and PAD, the current pad
+as the file holds it, (:id ID :shown BOOLEAN :keyboard BOOLEAN), :KEYBOARD true
+when the primary seat's keyboard was in it, or NIL when no pad is current."
   (contexts nil :read-only t)
   (windows nil :read-only t)
-  (focus nil :read-only t))
+  (focus nil :read-only t)
+  (pad nil :read-only t))
 
 (defstruct (live-context (:include context-facts) (:copier nil))
   "A context in a snapshot: its facts, the cell's TREE and its FLOATING list."
@@ -64,11 +67,12 @@ FOCUS, ((context-id . window) ...) most recent first."
 
 (defstruct (saved-state (:copier nil))
   "The restart state as a file decodes to it: CONTEXTS, saved-contexts most
-recently used first; WINDOWS, window-facts; and FOCUS,
-\((context-id . identifier) ...) most recent first."
+recently used first; WINDOWS, window-facts; FOCUS,
+\((context-id . identifier) ...) most recent first; and PAD, as in a SNAPSHOT."
   (contexts nil :read-only t)
   (windows nil :read-only t)
-  (focus nil :read-only t))
+  (focus nil :read-only t)
+  (pad nil :read-only t))
 
 (defstruct (saved-context (:include context-facts) (:copier nil))
   "A context in a saved state: its facts, its saved TREE and its saved FLOATING
@@ -558,6 +562,18 @@ CONTEXTS."
               (nreverse pads)
               (nreverse notes)))))
 
+(defun restored-pad (pad pads)
+  "PAD, a saved state's, honoured against PADS, the saved-contexts restored as
+pads: (values pad note). PAD itself when one of PADS has its id; else NIL, with a
+note unless PAD is NIL."
+  (let ((id (getf pad :id)))
+    (cond ((null pad) (values nil nil))
+          ((find id pads :key #'saved-context-id :test #'equal)
+           (values pad nil))
+          (t (values nil
+                     (format nil "the current pad ~A is not a restored pad; ~
+                                  no pad is current" id))))))
+
 (defun focus-problem (focus)
   "A problem string when FOCUS is not a list of (context-id . identifier)
 pairs of strings; nil when it is."
@@ -570,10 +586,25 @@ pairs of strings; nil when it is."
                    return
                      "a focus entry is not a (context-id . identifier) pair"))))
 
+(defun pad-problem (pad)
+  "A problem string when PAD is neither NIL nor a current pad, (:id ID :shown
+BOOLEAN :keyboard BOOLEAN); nil when it is. ID is a reference, so it is not
+checked against the file's other ids: RESTORED-PAD settles what it names."
+  (cond ((null pad) nil)
+        ((fields-problem pad '(:id :shown :keyboard) "current pad"))
+        ((not (valid-id-p (getf pad :id)))
+         (format nil "the current pad id ~S is not a minted id" (getf pad :id)))
+        ((not (boolean-p (getf pad :shown)))
+         "the current pad's shown flag is not a boolean")
+        ((not (boolean-p (getf pad :keyboard)))
+         "the current pad's keyboard flag is not a boolean")))
+
 (defun decode-body-form (form)
   "The saved state FORM, a body as read, describes: (values saved-state
 problem)."
-  (let ((problem (fields-problem form '(:contexts :windows :focus) "body")))
+  (let ((problem (or (fields-problem form '(:contexts :windows :focus :pad) "body")
+                     (focus-problem (getf form :focus))
+                     (pad-problem (getf form :pad)))))
     (if problem
         (values nil problem)
         (let ((ids (make-hash-table :test 'equal)))
@@ -585,13 +616,10 @@ problem)."
                     (saved-contexts (getf form :contexts) facts ids)
                   (if problem
                       (values nil problem)
-                      (let ((problem (focus-problem (getf form :focus))))
-                        (if problem
-                            (values nil problem)
-                            (make-saved-state
-                             :contexts contexts
-                             :windows windows
-                             :focus (getf form :focus))))))))))))
+                      (make-saved-state :contexts contexts
+                                        :windows windows
+                                        :focus (getf form :focus)
+                                        :pad (getf form :pad))))))))))
 
 (defun decode-restart-state (stream)
   "Read the body that follows the header from STREAM, under the same reading
@@ -827,7 +855,8 @@ trait."
         (prin1 (list :contexts (nreverse contexts)
                      :windows (loop for entry in (snapshot-windows snapshot)
                                     collect (encode-window-facts (cdr entry)))
-                     :focus (encode-focus (snapshot-focus snapshot) facts))
+                     :focus (encode-focus (snapshot-focus snapshot) facts)
+                     :pad (snapshot-pad snapshot))
                stream)
         (terpri stream)))
     notes))
@@ -988,10 +1017,12 @@ every snapshot, so it is compared entry by entry, never with EQ."
   "True when snapshots LEFT and RIGHT hold the same state: the same contexts in
 the same order, each with its facts by value and its tree and floating list by
 EQ; the same windows in the same order, each by EQ with facts by value; the
-same focus entries in the same order. Strings compare case-sensitively."
+same focus entries in the same order; the same current pad, shown and holding
+the keyboard alike. Strings compare case-sensitively."
   (and (pairwise-equal-p #'live-context-equal-p
                         (snapshot-contexts left) (snapshot-contexts right))
        (pairwise-equal-p #'window-entry-equal-p
                         (snapshot-windows left) (snapshot-windows right))
        (pairwise-equal-p #'focus-entry-equal-p
-                        (snapshot-focus left) (snapshot-focus right))))
+                        (snapshot-focus left) (snapshot-focus right))
+       (equal (snapshot-pad left) (snapshot-pad right))))
