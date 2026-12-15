@@ -1,0 +1,107 @@
+;;;; The subscriber thread: changes from its queue, the wanted events as lines
+;;;; on its socket, and every way it ends. See design § The subscriber thread.
+
+(in-package #:orrery.session)
+
+(defstruct subscriber
+  "A subscriber to the event stream: the SERVER it belongs to, its SOCKET and
+STREAM, the QUEUE of changes, the EVENTS it wants (wire names, or NIL for all),
+and its THREAD."
+  (server nil :read-only t)
+  (socket nil :read-only t)
+  (stream nil :read-only t)
+  (queue nil :read-only t)
+  (events nil :read-only t)
+  (thread nil))
+
+(defun local-offset (instant)
+  "The machine's offset at INSTANT, milliseconds since the Unix epoch: whole
+minutes east of UTC, daylight saving included."
+  (multiple-value-bind (second minute hour day month year weekday daylight-p zone)
+      (decode-universal-time (+ (floor instant 1000) +unix-epoch+))
+    (declare (ignore second minute hour day month year weekday))
+    ;; The zone is hours west, and leaves out daylight saving, which is the flag.
+    (round (* 60 (- (if daylight-p 1 0) zone)))))
+
+;;; Writing. Each function answers true when the client has taken what there was
+;;; to write, and NIL when it takes no more.
+
+(defun write-event (subscriber event instant)
+  "Write EVENT, with INSTANT as its ts, as one line to SUBSCRIBER's client. True
+when the client took it within the write deadline; NIL when it did not, or has
+gone, which is the client's doing and not reported."
+  ;; The line is made outside the handler: a stream error there is a fault.
+  (let ((line (event-line event instant #'local-offset)))
+    (handler-case (progn (write-reply-line (subscriber-server subscriber)
+                                           (subscriber-stream subscriber)
+                                           line)
+                         t)
+      ((or sb-sys:deadline-timeout stream-error) () nil))))
+
+(defun write-change (subscriber change)
+  "Write the events of CHANGE, a list (INSTANT OLD NEW) of when it was queued and
+two snapshots, that SUBSCRIBER wants. True when the client took them all."
+  (destructuring-bind (instant old new) change
+    (loop for event in (change-events old new)
+          always (or (not (wanted-event-p event (subscriber-events subscriber)))
+                     (write-event subscriber event instant)))))
+
+(defun write-changes (subscriber)
+  "Write what SUBSCRIBER's queue gives until it is closed or the client takes no
+more. A queue closed as finishing has the stopping event written last."
+  (loop
+    (multiple-value-bind (changes reason)
+        (change-queue-take (subscriber-queue subscriber))
+      (unless (loop for change in changes
+                    always (write-change subscriber change))
+        (return))
+      ;; The reason is the one this take answered: the queue can close, or be
+      ;; filled, while its changes are written.
+      (when (eq reason :finishing)
+        (write-event subscriber '(:stopping) (clock-instant)))
+      (when reason (return)))))
+
+;;; The thread
+
+(defun remove-subscriber (subscriber)
+  "Take SUBSCRIBER off its server's list, under the server's lock."
+  (let ((server (subscriber-server subscriber)))
+    (sb-thread:with-mutex ((control-server-lock server))
+      (setf (control-server-subscribers server)
+            (remove subscriber (control-server-subscribers server) :test #'eq)))))
+
+(defun release-subscriber (subscriber)
+  "Give up all that SUBSCRIBER holds. A fault in one step is reported, and skips
+no other."
+  (call-guarded "closing a subscriber's queue"
+                (lambda ()
+                  (change-queue-close (subscriber-queue subscriber) :ended)))
+  ;; Before either descriptor is closed: stop may shut down the socket of any
+  ;; subscriber listed, and a closed number can already belong to something else.
+  (call-guarded "removing a subscriber"
+                (lambda () (remove-subscriber subscriber)))
+  ;; Aborted: a flush here would wait on a client that is not reading.
+  (call-guarded "closing a subscriber's stream"
+                (lambda () (close (subscriber-stream subscriber) :abort t)))
+  (call-guarded "closing a subscriber's socket"
+                (lambda ()
+                  (sb-bsd-sockets:socket-close (subscriber-socket subscriber)))))
+
+(defun start-subscriber (subscriber)
+  "Start SUBSCRIBER's thread and put SUBSCRIBER on its server's list; return it.
+The caller holds the server's lock, so the thread cannot leave the list before it
+is on it. A thread that cannot be started leaves the list as it was. From here
+only the thread closes the stream and the socket. It reports to the stream that is
+*ERROR-OUTPUT* now."
+  (let ((error-output *error-output*))
+    (setf (subscriber-thread subscriber)
+          (sb-thread:make-thread
+           (lambda ()
+             (let ((*error-output* error-output))
+               (unwind-protect
+                    (call-guarded "an event stream"
+                                  (lambda () (write-changes subscriber)))
+                 (release-subscriber subscriber))))
+           :name "orrery subscriber"))
+    (push subscriber (control-server-subscribers (subscriber-server subscriber))))
+  subscriber)

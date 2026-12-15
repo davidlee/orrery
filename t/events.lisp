@@ -606,10 +606,6 @@ and ATTRIBUTES."
   "The snapshot event line of SNAPSHOT at INSTANT with OFFSET-AT."
   (event-line (first (change-events nil snapshot)) instant offset-at))
 
-(defun decoded-line (line)
-  "LINE decoded to a jzon value."
-  (com.inuoe.jzon:parse line))
-
 (test event-line-for-each-event
   "Every change and stopping gives its exact line, keyed by description."
   (let* ((base (event-snapshot))
@@ -993,3 +989,17 @@ a window with no title or app id; a snapshot of nothing is exact too."
         "a capitalised name is not known")
     (is (equal "first-miss" (unknown-event '("focus" "first-miss" "second-miss")))
         "the first unknown name was not answered")))
+
+(test wanted-event-p-selects-the-subscribed-events
+  "A NIL subscription takes every event; snapshot and stopping always."
+  (is (wanted-event-p '(:focus :window nil) nil))
+  (is (wanted-event-p '(:focus :window nil) '("focus")))
+  (is (wanted-event-p '(:window-title :window nil) '("window_title")))
+  (is (not (wanted-event-p '(:window-title :window nil) '("focus"))))
+  (is (not (wanted-event-p '(:focus :window nil) '("window_title"))))
+  (is (not (wanted-event-p '(:focus :window nil)
+                           '("window_title" "context_opened"))))
+  (is (wanted-event-p '(:snapshot :started 0) '("focus")))
+  (is (wanted-event-p '(:stopping) '("focus")))
+  (is (wanted-event-p '(:snapshot :started 0) nil))
+  (is (wanted-event-p '(:stopping) nil)))

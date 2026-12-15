@@ -268,7 +268,8 @@ caller-owned memory, shared memory, and statx."))
    #:tree-from-saved #:floating-from-saved #:snapshot-equal
    #:same-saved-state-p
    ;; events
-   #:*event-table* #:change-events #:event-line #:time-text #:unknown-event)
+   #:*event-table* #:change-events #:event-line #:time-text #:+unix-epoch+
+   #:unknown-event #:wanted-event-p)
   (:documentation "L1: pure data and functions. No protocol, no threads but the
 mailbox and gate locks."))
 
@@ -445,8 +446,13 @@ mailbox and gate locks."))
    #:*start-step-hook*
    #:default-socket-path #:socket-path-problem #:directory-problem
    #:start-control-socket #:stop-control-socket
-   #:control-server #:control-server-path #:control-server-device
-   #:control-server-inode #:control-server-thread
+   #:control-server #:make-control-server #:control-server-path
+   #:control-server-device #:control-server-inode #:control-server-thread
+   #:control-server-lock #:control-server-subscribers #:connection-stream
+   ;; the subscriber thread
+   #:make-subscriber #:subscriber-server #:subscriber-socket
+   #:subscriber-stream #:subscriber-queue #:subscriber-thread
+   #:local-offset #:start-subscriber #:remove-subscriber
    ;; the session's files in the runtime directory, its identity, and the store
    #:runtime-file-path #:default-state-path #:restart-store #:read-restart-state
    #:session-identity

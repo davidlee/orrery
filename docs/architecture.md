@@ -149,6 +149,7 @@ new tree.
 | `session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
 | `session/command-table.lisp` | `defcommand`, `defquery`, `define-parameter-type` |
 | `session/control.lisp` | the control socket server |
+| `session/subscribers.lisp` | the thread that writes the event stream to one subscriber |
 | `session/runtime-files.lisp` | names of the files kept in `XDG_RUNTIME_DIR` |
 | `session/restart-state.lisp` | the state file: its path, reading it, writing it |
 | `session/saver.lisp` | the thread that writes the state file |

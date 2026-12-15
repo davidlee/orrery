@@ -170,6 +170,12 @@ and params, and children with the same items, weights and marks."
                                   (copy-tree (child-marks child)))))
                        (container-children container)))))
 
+;;; An event's line
+
+(defun decoded-line (line)
+  "LINE decoded to a jzon value."
+  (com.inuoe.jzon:parse line))
+
 ;;; The event vocabulary checked against the table
 
 (defun type-holds-p (type value)

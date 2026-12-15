@@ -159,7 +159,8 @@ connection it serves."
   (thread nil)
   (lock (sb-thread:make-mutex :name "orrery control"))
   (stopping nil)
-  (connection nil))
+  (connection nil)
+  (subscribers nil))
 
 (defun stopping-p (server)
   "True once stop-control-socket has marked SERVER stopping: admission has

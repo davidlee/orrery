@@ -389,3 +389,11 @@ its own, since a clock change can lie between two of them."
 (defun unknown-event (names)
   "The first of NAMES, strings, that is no event's name on the wire, or NIL."
   (first (only-in names (event-names))))
+
+(defun wanted-event-p (event names)
+  "True when a subscription to NAMES, names on the wire or NIL for every event, is
+sent EVENT, as CHANGE-EVENTS gives it: snapshot and stopping always are."
+  (let ((name (first event)))
+    (or (null names)
+        (member name '(:snapshot :stopping))
+        (member (snake-case name) names :test #'string=))))
