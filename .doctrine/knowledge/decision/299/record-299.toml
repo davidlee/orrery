@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 299
+slug = "title-events-and-event-choice"
+title = "Every title change is sent, as its own event; a subscriber may name the events it wants"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "A terminal spinner can change its title several times a second. Each change already runs a manage sequence, so the extra cost in orrery is a line per subscriber; the cost is in storing them. Panopticon records titles; a bar does not want them."
+choice = "orrery sends every title change that a publish settles, as window_title, apart from window_changed (app id, attributes). subscribe takes an optional events list naming the events wanted; without it a subscriber gets all. An unknown name in the list is refused with an error."
+alternatives = ["Coalesce in orrery, for example one title per window per second: needs a timer and a policy, the history is inexact, and the last title arrives late, after events that came after it", "Titles of the focused window only: loses background changes, and a window's title is stale until it gains focus"]
+rationale = "orrery reports what happened; each consumer decides what matters to it, where the rule is easy to change."
+consequences = ["Thinning out a noisy title is the consumer's job", "The queue bound has to allow for a burst of titles (inq-5)"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-033"
