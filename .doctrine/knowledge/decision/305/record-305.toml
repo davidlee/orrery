@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 305
+slug = "focus-while-locked"
+title = "While the session is locked, focus names no window and carries a locked flag of its own"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "DEC-300 makes focus report where the keyboard is, and covers layer surfaces only. While the session is locked the lock screen has the keyboard, and the seat's focus still names the last window, so a consumer would count the locked time as use of it. River sends session_locked and session_unlocked, and orrery already keeps the state (wm-locked-p). Found in the design review (RV-176 F-2)."
+choice = "While the session is locked, focus has no window, and a flag locked, separate from layer, is true. Locking and unlocking each change the fact, so each sends a focus event. The opening snapshot line's focus carries the same flag."
+alternatives = ["Reuse the layer flag: adds no field, but a lock and a launcher look the same", "Leave the lock out: locked time counts as use of the last window"]
+rationale = "Consumers stop counting at a lock, and can tell a lock from a launcher."
+consequences = ["Extends DEC-300, and the focus fields of DEC-304", "What orrery sends to river while locked does not change"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-033"
