@@ -1,0 +1,311 @@
+# SL-033 orchestration sketch
+
+A working note for whoever drives this slice to audit. **Not a contract.** The
+design and `plan.toml` outrank it. Change it as the run teaches you something.
+Durable lessons go to `notes.md`, not here.
+
+Written 2026-12-15 against: design **locked**; plan **accepted by the user**
+(RV-178 and RV-179 concluded); slice `ready`, 0/9 phases; phase sheets
+materialised with objectives only.
+
+| | |
+|---|---|
+| plan | `plan.toml` (9 phases, run in id order) · `plan.md` (rationale; read § Notes before any charter) |
+| design | `design.md` (locked; the authority for every criterion) |
+| binding rows | `commitment-ledger.toml` (214 commitments, 43 proofs, 3 variances) |
+| runtime | `phases/phase-NN.{md,toml}` (scratch, regenerable) |
+| harvest | `notes.md` (`## Implementation run` and `## Autonomy log` go here) |
+| precedent | `../030/orchestration.md` and `../030/notes.md` § Implementation run: same machinery, run end to end on 2026-12-14 |
+
+## What is hard about this slice
+
+PHASE-01 to PHASE-05 are pure or nearly so, and a test matrix catches most
+mistakes. PHASE-06 to PHASE-08 are threads, sockets and a lock. There, a test
+can pass because it never reached the interleaving it names. So the stronger
+review goes to the threads, and negative controls matter more than test counts.
+
+## Shape: super-orchestrator, eight charters, mostly pi
+
+```
+seat (Opus, /super-orchestrator)          hand-backs only; escalations; morning report
+  └── sub-orchestrator (Opus)             1–2 phases; phase sheets, gates, commits, doctrine
+        ├── pi `implement`                red tests, green code, repairs, refactors
+        ├── pi `judgement`                per-criterion oracle; first-pass review
+        ├── Sonnet capsule-worker         only after a pi task fails twice
+        └── Opus capsule-worker           a diagnosis two attempts missed
+  Codex gpt-6.2-sol                       two checkpoint reviews, via `codex:ask`,
+                                          each over its own pi threads
+```
+
+| charter | phases | weight | why grouped |
+|---|---|---|---|
+| A | PHASE-01 | medium | fixtures, two equalities, the saver's skip; every later test rests on the fixtures |
+| B | PHASE-02, PHASE-03 | heavy + small | who has the keyboard (62 ledger references, the second most of any phase); then the queue, which depends on nothing in it. Hand back after PHASE-02 if context is past ~150k |
+| C | PHASE-04 | heavy | the vocabulary and `change-events`; the largest matrix (78 references) |
+| D | PHASE-05 | medium | lines, times, the request |
+| — | **checkpoint 1** (Codex) | | what is said: snapshot, events, wire, queue |
+| E | PHASE-06 | heavy | the subscriber thread and each way it ends |
+| F | PHASE-07 | heavy | hand-over, stop, the WM fixture without river |
+| — | **checkpoint 2** (Codex) | | how it is delivered; its list of interleavings feeds PHASE-08 |
+| G | PHASE-08 | heavy | failures, races, the stalled reader |
+| H | PHASE-09 | medium | headless river, docs, full perturb |
+
+Serial throughout: one writer. PHASE-03 could run beside PHASE-01/02, but it
+shares `saver` tests and `src/packages.lisp` with them, and saves little.
+
+## Machinery
+
+The seat re-probes at preflight. "Confirmed" means run on 2026-12-15.
+
+- **Host gate** (authoritative), repo root, always through `nix develop -c`:
+  - `just gate`: confirmed, 15854/15854, lint 0 warnings, 23 s. Unit suite
+    6.2 s, over its 5 s budget (advisory). **This is PHASE-08/EX-6's "before"
+    time for CHR-027.**
+  - `just integration`: confirmed, 1162/1162, 90 s, over its 75 s budget (advisory).
+  - `just perturb NAME` and `just perturb`: host only.
+  - `nix develop` prints pages of whitespace warnings. Redirect to a file and
+    grep the result lines.
+- **Never run a host gate and a pi compile at once**: they share
+  `~/.cache/common-lisp`.
+- **pi sandbox** (`implement`, confirmed): `just sbcl river foot jj doctrine
+  socat jq date` present; no `nix`, no `stress-ng`. Unix sockets under `/tmp`
+  and SBCL threads work, so PHASE-06 to PHASE-08's unit tests can run there.
+  `XDG_RUNTIME_DIR` is empty, so `integration` and `perturb` cannot.
+- **pi sandbox has no time zone data** (confirmed): `date` and SBCL both answer
+  UTC for every named zone. See PHASE-06.
+- **pi limits**: 60 requests and 900 s a run. Split a change from its test
+  fallout. A run stopped at the ceiling has usually landed its work: check the
+  tree, then continue the session. Read profiles cannot write files; take the
+  answer from the reply.
+- **`pi_agent_wait`**: always name your run ids, or it answers other sessions' runs.
+- **river's source** is outside pi's view. For PHASE-02, copy the files cited in
+  design sec-2 (`Seat.zig`, `LayerShellSeat.zig`, `LockManager.zig`) from
+  `~/.local/src/river` into `.doctrine/state/slice/033/`.
+- **Background tasks** are enabled, so spawns wake their parent. Tell each charter.
+- **Codex**: `gpt-6.2-sol` is listed. `gpt-6.3-astra` now supersedes the
+  "strongest" tier (`gpt-6.2-astra`); this plan uses neither.
+- **VCS**: jj. `jj st` before every commit; commit by explicit path
+  (`jj commit -m … <paths>`), source first, then `.doctrine`. Never bare `jj
+  commit`, `git stash` or `git checkout`. This replaces the skills' `git commit`.
+- **Doctrine**: `doctrine slice phase 33 PHASE-NN --status …`;
+  `record-delta 33 PHASE-NN --commit <sha>` after each `completed`;
+  `slice verify-vt 33`.
+
+### The main copy
+
+Work in `/home/david/dev/orrery`. Other sessions are open in this repository.
+
+- `src/commands/commands.lisp` has the **user's uncommitted edits** (keymap
+  grouping, docstring indentation). No phase owns that file. Never commit,
+  revert or reformat it. The host gate compiles it, so a failure there is
+  reported, not repaired.
+- Another session editing a file the current phase owns is an Interrupt.
+- Landing (`just promote`, moving `main` or `stable`) is the user's.
+
+## Per-phase loop (inside a charter)
+
+1. **Phase sheet** via `/phase-plan`: tasks; design sections as line spans; the
+   ledger rows for the phase (`grep -n 'PHASE-NN/' commitment-ledger.toml`),
+   quotes copied in; STOP conditions.
+2. Flip `in_progress`.
+3. **Red**: pi writes tests. The sub-orchestrator sees them fail for the right reason.
+4. **Green**: pi implements from pasted spans, named files and test names.
+5. **Gate** on the host: `just gate`; also `just integration` where the phase's
+   VA names it (01, 02, 03, 07, 08, 09).
+6. **Verify**: one pi oracle over every EX, VT and VA, each with the command run;
+   then `doctrine slice verify-vt 33`.
+7. **Review**: one pi `judgement` run on the diff against the design span;
+   findings on a fresh RV ledger, adjudicated by the sub-orchestrator.
+8. **Repair** with pi, gate again, commit, flip `completed`, `record-delta`,
+   notes and autonomy log, commit `.doctrine`.
+
+Ask every review for two things pi otherwise skips: the mutation the tests would
+miss, and duplication against existing helpers. Grep before defining a shared
+test name.
+
+## Checkpoint reviews
+
+| after | scope | ask |
+|---|---|---|
+| charter D | PHASE-01 to 05 | Does `change-events` state the design's conditions and order? Is there one vocabulary table and one encoder, with nothing restating them? Are the two equalities and the fixtures unable to hide a dropped fact? Forward: what should the thread and the server reuse? |
+| charter F | PHASE-06, 07, and the queue as used | Lock order and lock scope; who owns the socket at each step; every exit's cleanup; the stop's five steps. **Return a list of interleavings**, each marked: covered by a named PHASE-08 test, not covered, or impossible and why |
+
+Tell Codex to read `quotient help leash`, run its own pi threads with `cwd` at the
+repo root, check what they claim, and record on the RV ledger as it goes: it can
+exit mid-turn. Ask before resuming a thread that the user may have open.
+
+Correctness repairs land before the next phase. In-slice refactors that keep
+design-named symbols go first in the next charter. Renames of design-named symbols
+wait for audit. Uncovered interleavings from checkpoint 2 become PHASE-08 criteria
+(append new ids).
+
+If Codex is unavailable: two pi `judgement` threads with different briefs. For
+checkpoint 2, add an Opus `capsule-worker`, since pi has missed the subtlest defect
+in past reviews.
+
+## Phases: how each goes wrong
+
+### A · PHASE-01: title and app id; the saver's skip
+
+| risk | catch |
+|---|---|
+| a fixture drops a new fact, so later tests prove nothing | EX-1 first, before any other test; control: drop one fact from `snapshot-with`, see the test fail |
+| a title change writes the state file | EX-5, one case for each saved and unsaved fact |
+| the decoder starts making `live-window-facts` | EX-2: saved text is the same whatever the new facts hold |
+| recursion over trees in the new comparison | review: lists only, trees with `eq` |
+
+### B1 · PHASE-02: the keyboard and the run
+
+| risk | catch |
+|---|---|
+| `send-focus` clears `layer-focus` to "fix" the one-sequence lag | the design forbids it; EX-2's test; paste the design's reason into the brief |
+| `focused-window` or an existing layer-shell expectation edited | VA-2, read by hand |
+| `layer` true while locked | EX-1 order; a lock with a layer surface open |
+| the startup load sends `config_loaded` | EX-5: posted before the hold is released, so it is in the first publish |
+| helpers copied instead of moved | EX-7: one definition each |
+
+### B2 · PHASE-03: the queue
+
+Two commits. The `waitable` split is first, gate green, with **no test file in its
+diff** (VA-1). The live saver runs on this code. Then `change-queue`. One waiting
+loop in the file; a close wakes a waiting take.
+
+### C · PHASE-04: snapshots to events
+
+| risk | catch |
+|---|---|
+| the vocabulary stated twice (table, then a `case`) | review asks for it; a test iterates the table |
+| attach and detach sent for an opened or closed window | EX-3 |
+| `layout_changed` lists ancestors of a deep change | VA-1's control: whole-subtree equality must fail the deep-change test |
+| silent changes tested by one case | EX-5: one case for each |
+| position taken from the ordinal | a fixture with a gap in the ordinals |
+
+Give pi the design's condition table, silent list and order verbatim. Split red into
+two runs (conditions and order; containers and silent changes): this matrix will
+exceed one run's ceiling.
+
+### D · PHASE-05: the wire
+
+- One encoder: `events.lisp` builds no JSON (VA-1), and `t/control.lisp`'s existing
+  encoding tests pass unedited.
+- `focus` in the `snapshot` line is the `keyboard` slot, not the saved history.
+- null, false and the empty array are three different things in Lisp and one NIL by
+  default. Test each field where the design says which.
+- The time function takes the offset as an argument. Test +05:30 and -03:00; sign
+  errors hide at whole positive hours.
+
+**Checkpoint 1 after this charter.**
+
+### E · PHASE-06: the subscriber thread
+
+| risk | catch |
+|---|---|
+| the offset test passes in pi with everything in UTC | use a POSIX rule, `TZ='CET-1CEST,M3.5.0,M10.5.0/3'`: it needs no zone files (confirmed for `date` without zone data, and for SBCL). Assert the two offsets are `+01:00` and `+02:00` as well as comparing with `date` |
+| `TZ` set in the running image has no effect | confirmed: SBCL ignores `setenv` until `tzset` is called. Set it in a child process's environment, or call `tzset` and restore both |
+| daylight saving left out | SBCL's `decode-universal-time` returns the zone **without** daylight saving, west-positive, with a separate flag. The offset needs all three facts |
+| a FiveAM `is` inside another thread is lost | collect results, assert on the test's thread |
+| cleanup order | EX-5: leave the list, then close the stream with `:abort`, then the socket. A test makes each step but the last fail |
+| a lock held across a write | VA-1, read by hand |
+
+50 runs in a row (VA-2): loop the suite in one image and compare the thread count
+before and after, so a leaked thread shows.
+
+### F · PHASE-07: subscribing and the stop
+
+The heaviest phase. Three commits: EX-1 (`answer` takes a parsed request, no
+behaviour change); the fixtures; then the behaviour.
+
+| risk | catch |
+|---|---|
+| deadlock or a recursive-lock error in the hand-over | `stopping-p`, `served-connection` and its setf each **take the server's lock themselves**. Inside the one hold, read and set the slots directly |
+| the accepting thread closes a socket it has handed over | VA-1; the cleared slot decides it |
+| the WM fixture's stubs end before its threads do | `call-with-definitions` swaps function definitions for the whole image. Join every thread before it returns |
+| the fixture binds `*wm*` with LET, and other threads do not see it | use the global (`with-saved-values`) |
+| two river stubs | EX-2: `called-in-wm-during-manage` is rewritten on the new fixture |
+| helpers moved and edited at once | EX-2 says unchanged; review the move as a move |
+| the state subscriber does I/O or unwinds | EX-4, VA-1 |
+
+If the WM fixture will not stay small, the plan allows `with-session` in the
+integration suite, at a cost in time. The sub-orchestrator decides that and logs it.
+
+**Checkpoint 2 after this charter.**
+
+### G · PHASE-08: failures and races
+
+| risk | catch |
+|---|---|
+| a race test that sleeps | EX-2: force the order by holding the WM thread |
+| a wrongly started thread cleans up before the test looks | EX-2's second test runs under a held restore and looks before the release. Paste `plan.md`'s "race that hides itself" into the brief |
+| tests green without the code they guard | VA-1's controls, each run and restored byte-identical (`cmp`) |
+| the stall test uses a clock | EX-4: show what `publish-state` does |
+
+VA-2 (100 runs, then 20 with every core busy) is the host's and the
+sub-orchestrator's. The machine has 32 cores and is the user's desktop. For load,
+start one plain shell loop per core, record their pids, and kill those pids only. A
+single failure in the 120 runs is a defect to diagnose, never a retry. An Opus
+`capsule-worker` is justified here after two failed attempts.
+
+### H · PHASE-09: real river, docs, perturb
+
+- The headless test derives its expectations from the script, and the time per
+  context from the lines alone. Opening and closing the trailing blank context sends
+  events too: expect them.
+- Docs: a pi run compares `docs/control-socket.md` with the event table, name by name.
+- Full `just perturb` on the host (POL-002).
+- **EX-4 and VH-1 are the user's.** They need the new build in the user's session, so
+  the user's promotion too. Finish everything else, leave VH-1 open, and put the
+  `socat` command and the list of things to try in the morning report. The unlock's
+  result goes on ISS-039.
+
+## Negative controls
+
+Break the rule, see the named test fail, restore byte-identical, record it in the notes.
+
+| phase | control |
+|---|---|
+| 01 | a fixture that drops one new fact; the saver without its `same-saved-state-p` test |
+| 02 | `keyboard-fact` with layer before locked; `send-focus` clearing the slot |
+| 03 | a second close that replaces the first reason |
+| 04 | containers compared by whole-subtree equality (VA-1) |
+| 05 | `focus` read from the saved history |
+| 06 | leaving the list last instead of first; the offset without daylight saving |
+| 07 | the state subscriber left in place when its queue is closed |
+| 08 | the hand-over without its stopping check; a failure that does not close the queue (VA-1) |
+
+## Autonomy envelope (beyond `/super-orchestrator`'s defaults)
+
+- **Decide, log, continue**: phase sheets; a VT's path or keywords; fixtures; a slip
+  in a design symbol or path; `orrery.asd` order; the `with-session` fallback; splitting
+  a phase's commits; criteria added from checkpoint 2.
+- **Defer** (`doctrine backlog new`, or an autonomy log line): anything outside the
+  phase's files; the governance edits in design sec-7 "For reconcile"; events for
+  IMP-159; the `orrery` command's subscribe mode (IMP-156); fixing ISS-039.
+- **Interrupt**: an event, field, error or limit the design does not name; any change
+  to what orrery sends river; a change to the state file's format; I/O or a wait on the
+  WM thread; relaxing a negative control; a change to `main`'s shutdown order;
+  a race that stays unexplained after an Opus attempt; a phase failing twice.
+
+PHASE-03 is the only phase that depends on no other. If any other is parked, finish
+PHASE-03 if it is still open, then stop.
+
+## Hand to `/audit` with
+
+All phases `completed`, bar the user's VH-1; gate, integration and full perturb green
+on the final tree; the negative controls run; both checkpoint ledgers concluded; every
+existing test that was rewritten, listed by phase; the suite times before and after; the
+autonomy log; VH-1's instructions; the tip for the user to land.
+
+## Rulings
+
+- Plan accepted by the user, 2026-12-15.
+- Carried over from SL-030 and **not yet confirmed for this slice**: main copy, no
+  workspace; two Codex Sol checkpoints; on an escalation, notify, park the phase,
+  continue what is independent; halt before audit.
+
+## Run log
+
+One line per phase: commit, gate, oracle, review, repairs, pi cost.
+
+- Baseline (2026-12-15, `78469e22` plus the user's edits to `commands.lisp`): gate
+  15854/15854, lint 0, unit suite 6.2 s; integration
+  1162/1162, 90.3 s, over its 75 s budget (advisory).

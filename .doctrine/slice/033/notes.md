@@ -24,7 +24,7 @@ without river, which file holds the `subscriber` struct, and the race that hides
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · plan reviewed, awaiting the user's approval · 4a2d927d
+fresh-as-of: 2026-12-15 · plan accepted by the user, ready to run (`orchestration.md`) · 78469e22
 
 ### Produced
 
