@@ -471,6 +471,286 @@ pad's P, then A in the base, then the pad's Q, which closes."
                  (is (= 2 (call-count calls))
                      "a sequence that changed nothing published"))))))
 
+;;; Who has the keyboard, and the run
+
+(defun send-session-lock (wm locked)
+  "Deliver river's session_locked (when LOCKED) or session_unlocked to WM, with
+*WM* bound as on the WM thread."
+  (send-river-event wm (if locked
+                          #'rwm:river-window-manager-v1-session-locked
+                          #'rwm:river-window-manager-v1-session-unlocked)
+                    (make-instance 'rwm:river-window-manager-v1)))
+
+(defun attach-layer-seat (wm)
+  "Give WM's seat a fresh layer-shell seat to receive river's layer events;
+return it."
+  (setf (seat-layer-seat (wm-seat wm)) (fresh-layer-seat)))
+
+(defun seat-layer-event (wm event)
+  "Deliver river's layer-shell EVENT for WM's seat's layer-shell seat, with *WM*
+bound as on the WM thread."
+  (send-river-event wm event (seat-layer-seat (wm-seat wm))))
+
+(test a-layer-surface-has-the-keyboard-in-the-snapshot
+  (loop for (description setup event focused layer) in
+        (list (list "focus_exclusive" nil
+                    #'layer-shell:river-layer-shell-seat-v1-focus-exclusive nil t)
+              (list "focus_non_exclusive" nil
+                    #'layer-shell:river-layer-shell-seat-v1-focus-non-exclusive nil t)
+              (list "focus_none" #'layer-shell:river-layer-shell-seat-v1-focus-exclusive
+                    #'layer-shell:river-layer-shell-seat-v1-focus-none t nil))
+        do (with-saved-wm (wm a b calls)
+             (let ((id (context-id (current-context wm))))
+               (attach-layer-seat wm)
+               (when setup (seat-layer-event wm setup))
+               (manage-recorded wm)
+               (is (= 1 (call-count calls))
+                   "~A: the first sequence did not publish" description)
+               (seat-layer-event wm event)
+               (manage-recorded wm)
+               (is (= 2 (call-count calls))
+                   "~A did not publish once" description)
+               (is (equal (keyboard-literal :window (and focused b)
+                                            :context id :layer layer :locked nil)
+                          (published-keyboard calls))
+                   "~A: the keyboard snapshot is ~S"
+                   description (published-keyboard calls))))))
+
+(test a-lock-and-unlock-with-and-without-a-layer-surface
+  (loop for (description surface locked focused layer) in
+        (list (list "lock without a layer surface" nil t nil nil)
+              (list "lock with a layer surface" t t nil nil)
+              (list "unlock without a layer surface" nil nil t nil)
+              (list "unlock with a layer surface" t nil nil t))
+        do (with-saved-wm (wm a b calls)
+             (let ((id (context-id (current-context wm))))
+               (when surface
+                 (attach-layer-seat wm)
+                 (seat-layer-event wm #'layer-shell:river-layer-shell-seat-v1-focus-exclusive))
+               (unless locked (send-session-lock wm t))
+               (manage-recorded wm)
+               (is (= 1 (call-count calls))
+                   "~A: the setup sequence did not publish" description)
+               (send-session-lock wm locked)
+               (manage-recorded wm)
+               (is (= 2 (call-count calls))
+                   "~A did not publish once" description)
+               (is (equal (keyboard-literal :window (and focused b)
+                                            :context id :layer layer :locked locked)
+                          (published-keyboard calls))
+                   "~A: the keyboard snapshot is ~S"
+                   description (published-keyboard calls))))))
+
+(test a-lock-behind-an-unwound-item-is-in-the-next-snapshot
+  (with-saved-wm (wm a b calls)
+    (let ((id (context-id (current-context wm))))
+      (post-all wm (lambda () (recurse-forever 0)))
+      (send-session-lock wm t)
+      (multiple-value-bind (sent unwound-p) (manage-recorded wm)
+        (is-true unwound-p "the item did not exhaust the stack")
+        (is (equal '(:manage-dirty) (kinds sent))
+            "the unwound sequence sent ~S" (kinds sent))
+        (is (= 1 (call-count calls))
+            "the unwound sequence published ~D times" (call-count calls))
+        (is (equal (keyboard-literal :window b :context id)
+                   (published-keyboard calls))
+            "the unwound sequence published ~S" (published-keyboard calls)))
+      (manage-recorded wm)
+      (is (= 2 (call-count calls))
+          "the next sequence published ~D times" (call-count calls))
+      (is (equal (keyboard-literal :window nil :context id :locked t)
+                 (published-keyboard calls))
+          "the next sequence published ~S" (published-keyboard calls)))))
+
+(test a-closed-focused-window-leaves-the-keyboard-without-a-window
+  (with-saved-wm (wm a b calls)
+    (let ((id (context-id (current-context wm))))
+      (setf (orrery.wm::window-closed-p b) t
+            (wm-stopping wm) :leaving)
+      (let ((sent (manage-recorded wm)))
+        (is (equal '(:stop) (kinds sent))
+            "the leaving sequence sent ~S" (kinds sent)))
+      (is (= 1 (call-count calls))
+          "the leaving sequence published ~D times" (call-count calls))
+      (is (equal (keyboard-literal :window nil :context id)
+                 (published-keyboard calls))
+          "the leaving keyboard is ~S" (published-keyboard calls)))))
+
+(test an-unidentified-focused-window-has-no-keyboard-window
+  (with-saved-wm (wm a b calls)
+    (let ((id (context-id (current-context wm))))
+      (setf (window-identifier b) nil)
+      (manage-recorded wm)
+      (is (= 1 (call-count calls)))
+      (is (equal (keyboard-literal :window nil :context id)
+                 (published-keyboard calls))
+          "the keyboard is ~S" (published-keyboard calls)))))
+
+(test a-keyboard-without-a-seat-has-no-context
+  (loop for locked in '(nil t)
+        do (with-saved-wm (wm a b calls :seats '())
+             (when locked (send-session-lock wm t))
+             (manage-recorded wm)
+             (is (= 1 (call-count calls)))
+             (is (equal (keyboard-literal :window nil :context nil :locked locked)
+                        (published-keyboard calls))
+                 "locked ~S: the keyboard is ~S"
+                 locked (published-keyboard calls)))))
+
+(test the-keyboard-is-the-primary-seats
+  ;; the first seat's focus is B and the second's is A, with a layer surface
+  (let ((first-seat (make-seat :first))
+        (second-seat (make-seat :second)))
+    (with-saved-wm (wm a b calls :seats (list first-seat second-seat))
+      (let ((id (context-id (current-context wm))))
+        (setf (seat-focus second-seat (presented-cell wm)) a
+              (seat-layer-focus second-seat) :exclusive)
+        (manage-recorded wm)
+        (is (equal (keyboard-literal :window b :context id) (published-keyboard calls))
+            "with both seats the keyboard is ~S" (published-keyboard calls))
+        (setf (seat-layer-focus first-seat) :exclusive
+              (seat-layer-focus second-seat) nil)
+        (mark-seat-removed first-seat)
+        ;; the sequence that stops does not drop the removed seat
+        (setf (wm-stopping wm) :leaving)
+        (manage-recorded wm)
+        (is (equal (keyboard-literal :window a :context id) (published-keyboard calls))
+            "with the first seat removed the keyboard is ~S"
+            (published-keyboard calls))))))
+
+(test the-keyboard-context-follows-keyboard-focus
+  (with-manage-config
+    (flet ((pad-with-recorder (base pad)
+             (multiple-value-bind (wm context seat named)
+                 (identified-pad-wm base pad)
+               (multiple-value-bind (recorder calls) (publish-recorder)
+                 (add-state-subscriber wm recorder)
+                 (values wm context seat named calls)))))
+      (multiple-value-bind (wm pad seat named calls)
+          (pad-with-recorder '("a") '("p" "q"))
+        (summon-pad pad seat wm)
+        (take-focus seat (funcall named "p") wm)
+        (manage-recorded wm)
+        (is (= 1 (call-count calls)) "the pad sequence did not publish")
+        (is (equal (keyboard-literal :window (funcall named "p")
+                                     :context (context-id pad))
+                   (published-keyboard calls))
+            "the keyboard on the pad is ~S" (published-keyboard calls))
+        (send-session-lock wm t)
+        (manage-recorded wm)
+        (is (equal (keyboard-literal :window nil
+                                     :context (context-id pad)
+                                     :locked t)
+                   (published-keyboard calls))
+            "locked on the pad, the keyboard is ~S"
+            (published-keyboard calls)))
+      (multiple-value-bind (wm pad seat named calls)
+          (pad-with-recorder '("a") '("p" "q"))
+        (summon-pad pad seat wm)
+        (dolist (name '("p" "q" "a"))
+          (take-focus seat (funcall named name) wm))
+        (start-switching seat (context-cell pad))
+        (is (eq (context-cell pad) (active-cell seat wm))
+            "fixture: the switch previews no pad window")
+        (manage-recorded wm)
+        (is (equal (keyboard-literal :window (funcall named "p")
+                                     :context (context-id pad))
+                   (published-keyboard calls))
+            "the previewed keyboard is ~S" (published-keyboard calls))))))
+
+(test a-keyboard-only-change-is-published-but-not-saved
+  (with-saved-wm (wm a b calls)
+    (attach-layer-seat wm)
+    (manage-recorded wm)
+    (is (= 1 (call-count calls)))
+    (seat-layer-event wm #'layer-shell:river-layer-shell-seat-v1-focus-exclusive)
+    (manage-recorded wm)
+    (is (= 2 (call-count calls))
+        "the layer event did not publish")
+    (let ((last (second (funcall calls))))
+      (when last
+        (destructuring-bind (old new) last
+          (is-true (same-saved-state-p old new)
+                   "the layer event changed the saved state")
+          (is-false (snapshot-equal old new)
+                    "the layer event did not change the snapshot"))))
+    (is (equal (keyboard-literal :window nil
+                                 :context (context-id (current-context wm))
+                                 :layer t)
+               (published-keyboard calls))
+        "the keyboard is ~S" (published-keyboard calls))))
+
+(test a-deep-tree-does-not-exhaust-the-snapshot
+  (with-saved-wm (wm a b calls)
+    (let* ((cell (presented-cell wm))
+           (id (context-id (current-context wm))))
+      (setf (seat-focus (wm-seat wm) cell) a)
+      (setf (orrery.wm::cell-%tree cell) (deeply-nested-tree 100000 a))
+      (let ((snapshot nil))
+        (let ((fault (escaped (lambda () (setf snapshot (state-snapshot wm))))))
+          (is (null fault)
+              "state-snapshot did not return: ~S" fault)
+          (is (not (null snapshot)) "state-snapshot returned nothing")
+          (when snapshot
+            (let ((keyboard (snapshot-keyboard snapshot)))
+              (is (equal (keyboard-literal :window a :context id) keyboard)
+                  "the keyboard fact is wrong"))))))))
+
+(test clock-instant-is-unix-milliseconds
+  (flet ((milliseconds ()
+           (multiple-value-bind (seconds microseconds) (sb-ext:get-time-of-day)
+             (floor (+ (* 1000000 seconds) microseconds) 1000))))
+    (let* ((before (milliseconds))
+           (instant (clock-instant))
+           (after (milliseconds)))
+      (is (<= before instant after)
+          "~S is not between ~S and ~S" instant before after))))
+
+(test the-run-fact-holds-started-restored-and-config-loaded
+  (with-manage-config
+    (let ((before (clock-instant)))
+      (multiple-value-bind (wm a b calls) (saved-wm)
+        (declare (ignore a b))
+        (let ((after (clock-instant)))
+          (manage-recorded wm)
+          (let* ((run (snapshot-run (last-published calls)))
+                 (started (getf run :started)))
+            (is (integerp started) "started ~S is not an integer" started)
+            (is (and (integerp started) (integerp before) (integerp after)
+                     (<= before started after))
+                "started ~S is not between ~S and ~S" started before after)
+            (is (equal (run-literal :started started :restored nil
+                                     :config-loaded nil)
+                       run)
+                "the run fact is ~S" run))
+          (is (= 1 (call-count calls))
+              "the first sequence published ~D times" (call-count calls))
+          (manage-recorded wm)
+          (is (= 1 (call-count calls))
+              "a second sequence published"))))))
+
+(test a-restored-run-says-restored
+  (with-restore (wm (a) calls)
+      (one-context-state "a")
+    (manage-recorded wm)
+    (is-true (wm-restored-p wm) "the WM does not say restored")
+    (let ((run (snapshot-run (last-published calls))))
+      (is (equal (run-literal :started (wm-started wm) :restored t
+                               :config-loaded nil)
+                 run)
+          "the restored run fact is ~S" run))))
+
+(test a-failed-restore-leaves-the-run-unrestored
+  (with-restore (wm (a) calls)
+      (one-context-state "a")
+    (manage-reported wm :around (replacing-step 'orrery.wm::build-restore
+                                                (erroring-function "the build")))
+    (let ((run (snapshot-run (last-published calls))))
+      (is (equal (run-literal :started (wm-started wm) :restored nil
+                               :config-loaded nil)
+                 run)
+          "the failed build's run fact is ~S" run))))
+
 ;;; Subscribing
 
 (test a-late-subscriber-gets-the-last-snapshot
@@ -1380,6 +1660,8 @@ function that returns the count: (values AROUND COUNT)."
                  (manage-recorded wm :around interruption))
                (is (eq :applying (wm-pending-restore wm))
                    "~A: the slot does not say the restore was interrupted" description)
+               (is (null (wm-restored-p wm))
+                   "~A: the WM says it restored a state" description)
                (let ((late (identified-window (funcall (wm-minter wm)) :adopted-p nil
                                                                         :identifier "river-late")))
                  (register-windows wm a b late)

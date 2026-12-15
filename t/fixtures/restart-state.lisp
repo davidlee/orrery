@@ -49,9 +49,9 @@ ctxa, with no layer surface and unlocked."
   (literal-with '(:window a :context "ctxa" :layer nil :locked nil) overrides))
 
 (defun run-literal (&rest overrides)
-  "A run fact as a snapshot holds it: by default started at a time, restored,
-with a later config load time."
-  (literal-with '(:started 1796629000 :restored t :config-loaded 1796629100)
+  "A run fact as a snapshot holds it: by default started at an instant in
+milliseconds since the Unix epoch, restored, with a later config load time."
+  (literal-with '(:started 1796629000000 :restored t :config-loaded 1796629100000)
                 overrides))
 
 (defun body-literal (&key (contexts (list (context-literal)))
@@ -614,7 +614,7 @@ not keep, changed one at a time."
                                (keyboard-literal :context "ctxb" :locked t)))
      (list "no keyboard" (snapshot-with base :keyboard nil))
      (list "run started"
-           (snapshot-with base :run (run-literal :started 1796629001)))
+           (snapshot-with base :run (run-literal :started 1796629000001)))
      (list "run restored"
            (snapshot-with base :run (run-literal :restored nil)))
      (list "run config-loaded"

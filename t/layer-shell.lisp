@@ -91,6 +91,67 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
       (layer-shell:river-layer-shell-seat-v1-focus-none (fresh-layer-seat)))
     (is (null (focus-sent wm)))))
 
+(test a-layer-focus-event-sets-the-seat-layer-focus
+  (with-layer-seat (seat layer wm)
+    (is (null (seat-layer-focus seat))
+        "the seat's layer focus is set before any event")
+    (flet ((is-left-by (description event expected)
+             (send-river-event wm event layer)
+             (is (eq expected (seat-layer-focus seat))
+                 "~A left the layer focus ~S, not ~S"
+                 description (seat-layer-focus seat) expected)))
+      (let ((exclusive #'layer-shell:river-layer-shell-seat-v1-focus-exclusive)
+            (non-exclusive #'layer-shell:river-layer-shell-seat-v1-focus-non-exclusive)
+            (none #'layer-shell:river-layer-shell-seat-v1-focus-none))
+        (is-left-by "focus_exclusive" exclusive :exclusive)
+        (is-left-by "focus_none after focus_exclusive" none nil)
+        (is-left-by "focus_non_exclusive" non-exclusive :non-exclusive)
+        (is-left-by "focus_exclusive after focus_non_exclusive" exclusive :exclusive)
+        (is-left-by "focus_non_exclusive after focus_exclusive" non-exclusive :non-exclusive)
+        (is-left-by "focus_none after focus_non_exclusive" none nil)))))
+
+(test a-sent-focus-does-not-change-the-layer-state
+  (loop for (description event kind) in
+        (list (list "exclusive"
+                    #'layer-shell:river-layer-shell-seat-v1-focus-exclusive :exclusive)
+              (list "non-exclusive"
+                    #'layer-shell:river-layer-shell-seat-v1-focus-non-exclusive :non-exclusive))
+        do (with-layer-seat (seat layer wm)
+             (send-river-event wm event layer)
+             (is (eq kind (seat-layer-focus seat))
+                 "~A: the event left the layer focus ~S" description (seat-layer-focus seat))
+             (setf (seat-focus seat (presented-cell wm)) (make-window :w2 :n2))
+             (let ((sent (focus-sent wm)))
+               (is (equal '((:focus :seat :w2)) sent)
+                   "~A: a changed focus sent ~S" description sent))
+             (is (eq kind (seat-layer-focus seat))
+                 "~A: sending a focus changed the layer focus to ~S"
+                 description (seat-layer-focus seat))
+             (forget-occurrences wm (constantly t))
+             (let ((sent (focus-sent wm)))
+               (is (equal '((:clear-focus :seat)) sent)
+                   "~A: a cleared focus sent ~S" description sent))
+             (is (eq kind (seat-layer-focus seat))
+                 "~A: sending clear_focus changed the layer focus to ~S"
+                 description (seat-layer-focus seat)))))
+
+(test a-layer-event-for-an-unheld-proxy-leaves-the-slot
+  (loop for (description event initial) in
+        (list (list "focus_exclusive"
+                    #'layer-shell:river-layer-shell-seat-v1-focus-exclusive nil)
+              (list "focus_non_exclusive"
+                    #'layer-shell:river-layer-shell-seat-v1-focus-non-exclusive :exclusive)
+              (list "focus_none"
+                    #'layer-shell:river-layer-shell-seat-v1-focus-none :exclusive))
+        do (with-layer-seat (seat layer wm)
+             (is (eq layer (seat-layer-seat seat))
+                 "fixture: the seat does not hold LAYER")
+             (setf (seat-layer-focus seat) initial)
+             (send-river-event wm event (fresh-layer-seat))
+             (is (eq initial (seat-layer-focus seat))
+                 "~A: an unheld proxy changed the layer focus from ~S to ~S"
+                 description initial (seat-layer-focus seat)))))
+
 ;;; The layer-shell seat: one per live seat, while the global is bound
 
 (test one-layer-seat-per-live-seat

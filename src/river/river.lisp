@@ -246,14 +246,32 @@ has a target there; a proxy no seat holds posts nothing."
 
 ;;; river_layer_shell_seat_v1
 ;;;
-;;; Only focus_none is handled. While a layer surface holds the keyboard,
-;;; SEND-FOCUS sends nothing until orrery's focus changes, so focus_exclusive
-;;; and focus_non_exclusive keep the generated no-ops. A proxy no seat holds
+;;; Each event records in the seat what river last said of its layer surfaces.
+;;; Only these events write that slot. SEND-FOCUS does not clear it when it takes
+;;; the keyboard from a non-exclusive surface: river then sends focus_none itself,
+;;; in the next sequence, and it reports only a change of kind, so a second such
+;;; surface that took the keyboard first would never set the slot again. While a
+;;; layer surface holds the keyboard, SEND-FOCUS sends nothing until orrery's focus
+;;; changes; focus_none makes it send the focus again. A proxy no seat holds
 ;;; changes nothing.
 
 (defun layer-seat-of (proxy)
   (find proxy (wm-seats *wm*) :key #'seat-layer-seat))
 
-(defmethod river-layer-shell-seat-v1-focus-none ((proxy river-layer-shell-seat-v1))
+(defun record-layer-focus (proxy kind)
+  "Record KIND, :EXCLUSIVE, :NON-EXCLUSIVE or NIL, as the layer focus of the seat
+whose layer-shell seat is PROXY, and with NIL forget its sent focus; change
+nothing when no seat holds PROXY."
   (let ((seat (layer-seat-of proxy)))
-    (when seat (forget-sent-focus seat))))
+    (when seat
+      (setf (seat-layer-focus seat) kind)
+      (unless kind (forget-sent-focus seat)))))
+
+(defmethod river-layer-shell-seat-v1-focus-exclusive ((proxy river-layer-shell-seat-v1))
+  (record-layer-focus proxy :exclusive))
+
+(defmethod river-layer-shell-seat-v1-focus-non-exclusive ((proxy river-layer-shell-seat-v1))
+  (record-layer-focus proxy :non-exclusive))
+
+(defmethod river-layer-shell-seat-v1-focus-none ((proxy river-layer-shell-seat-v1))
+  (record-layer-focus proxy nil))

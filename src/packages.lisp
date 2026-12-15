@@ -241,7 +241,7 @@ caller-owned memory, shared memory, and statx."))
    #:window-facts-maximize-requested-p
    #:snapshot #:make-snapshot #:snapshot-p
    #:snapshot-contexts #:snapshot-windows #:snapshot-focus #:snapshot-pad
-   #:snapshot-keyboard #:snapshot-run
+   #:snapshot-keyboard #:snapshot-run #:keyboard-fact
    #:live-context #:make-live-context #:live-context-p
    #:live-context-id #:live-context-role #:live-context-ordinal
    #:live-context-name
@@ -282,6 +282,7 @@ mailbox and gate locks."))
    ;; the WM and its state, for the layers above and the REPL
    #:wm #:*wm* #:wm-minter #:wm-area #:wm-windows #:wm-rendered-cells
    #:wm-locked-p #:wm-finished-p #:wm-thread
+   #:wm-started #:wm-restored-p #:wm-config-loaded #:clock-instant
    #:wm-pending-restore #:wm-held-p #:wm-on-restore-failed
    #:wm-quiet-adoption-p
    #:wm-published-state #:wm-state-subscribers
@@ -383,7 +384,7 @@ mailbox and gate locks."))
    #:seat-shell-interaction #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
    #:reconcile-cursor-themes
    #:reap-removed-seats
-   #:seat-layer-seat #:reconcile-layer-seats #:send-focus
+   #:seat-layer-seat #:seat-layer-focus #:reconcile-layer-seats #:send-focus
    #:reconcile-layer-outputs #:reconcile-workspaces #:activation-work
    #:wm-stopping #:leave-for-stop #:cancel-eating #:wm-exit-requested
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome

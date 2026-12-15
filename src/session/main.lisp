@@ -6,8 +6,9 @@
 ;;; (QUE-001); the init file is where a user sets the style and keymaps.
 
 (defun call-reporting-failure (what function)
-  "Call FUNCTION. A serious condition it signals is reported on *ERROR-OUTPUT*
-as WHAT failing, not signalled: the session goes on without it."
+  "Call FUNCTION and answer its value. A serious condition it signals is
+reported on *ERROR-OUTPUT* as WHAT failing, not signalled, and NIL answered:
+the session goes on without it."
   (handler-case (funcall function)
     (serious-condition (condition)
       (format *error-output* "~&orrery: ~A failed: ~A~%" what condition))))
@@ -37,15 +38,25 @@ failure is reported, not signalled."
 (defun init-file ()
   (uiop:xdg-config-home "orrery/init.lisp"))
 
+(defun record-init-file-load (wm)
+  "Record the present time as the one at which the init file last loaded
+completely, in the manage sequence this asks of WM; do nothing when WM is NIL or
+has stopped."
+  (when wm
+    (let ((loaded (clock-instant)))
+      (post-to-manage wm (lambda () (setf (wm-config-loaded wm) loaded))))))
+
 (defun load-init-file (&optional (path (init-file)))
   "Load PATH, if it exists, in CL-USER. A failure in it is reported on
 *ERROR-OUTPUT*, not signalled: the forms before it have run, and the session
-goes on without the rest."
+goes on without the rest. A load that completes is recorded in the running WM,
+if any (RECORD-INIT-FILE-LOAD); one that fails is not."
   (when (probe-file path)
-    (call-reporting-failure (uiop:native-namestring path)
-                            (lambda ()
-                              (let ((*package* (find-package '#:cl-user)))
-                                (load path))))))
+    (when (call-reporting-failure (uiop:native-namestring path)
+                                  (lambda ()
+                                    (let ((*package* (find-package '#:cl-user)))
+                                      (load path))))
+      (record-init-file-load *wm*))))
 
 (defun start-restored (path session &key (display (uiop:getenv "WAYLAND_DISPLAY"))
                                      (delay 1))

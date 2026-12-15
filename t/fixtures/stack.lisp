@@ -20,3 +20,14 @@ printing it, or any recursive walk, exhausts the control stack."
   (let ((list '()))
     (dotimes (level depth list)
       (setf list (list list)))))
+
+(defun deeply-nested-tree (depth leaf &optional beside)
+  "A tree nested DEPTH containers around LEAF, built without recursion, in an
+outer container that also holds BESIDE before the nesting when given: printing
+or any recursive walk exhausts the control stack."
+  (let ((deep leaf))
+    (dotimes (level depth)
+      (setf deep (container 'outer :children (list (child deep)))))
+    (container 'outer :children (if beside
+                                    (list (child beside) (child deep))
+                                    (list (child deep))))))

@@ -77,6 +77,19 @@ last sent, strings or NIL when river sent none."
   (title nil :read-only t)
   (app-id nil :read-only t))
 
+(defun keyboard-fact (window context-id windows &key locked-p layer-focus)
+  "The keyboard fact for WINDOW, focused in CONTEXT-ID, among WINDOWS, the
+snapshot's alist keyed by EQ: (:window WINDOW-or-NIL :context CONTEXT-ID :layer
+BOOLEAN :locked BOOLEAN). The first case that holds: LOCKED-P; LAYER-FOCUS
+non-NIL; WINDOW is a key of WINDOWS; otherwise. LAYER-FOCUS is :EXCLUSIVE,
+:NON-EXCLUSIVE or NIL, and LAYER is false while LOCKED-P."
+  (flet ((fact (window layer locked)
+           (list :window window :context context-id :layer layer :locked locked)))
+    (cond (locked-p (fact nil nil t))
+          (layer-focus (fact nil t nil))
+          ((assoc window windows :test #'eq) (fact window nil nil))
+          (t (fact nil nil nil)))))
+
 (defstruct (saved-state (:copier nil))
   "The restart state as a file decodes to it: CONTEXTS, saved-contexts most
 recently used first; WINDOWS, window-facts; FOCUS,

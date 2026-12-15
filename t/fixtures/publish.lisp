@@ -100,3 +100,7 @@ SAVED-WM-KEYS, under the configuration a manage sequence reads."
 (defun last-published (calls)
   "The new snapshot of the recorder's last call."
   (second (first (last (funcall calls)))))
+
+(defun published-keyboard (calls)
+  "The keyboard plist of the last snapshot the recorder behind CALLS published."
+  (snapshot-keyboard (last-published calls)))

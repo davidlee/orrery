@@ -94,6 +94,12 @@ It is meant to be set in the init file.")
   (layer-output nil)                 ; river_layer_shell_output_v1, or NIL
   (non-exclusive-area nil))          ; a rect: the output less panels' zones
 
+(defun clock-instant ()
+  "The current time as an instant: milliseconds since the Unix epoch, from
+SB-EXT:GET-TIME-OF-DAY."
+  (multiple-value-bind (seconds microseconds) (sb-ext:get-time-of-day)
+    (+ (* seconds 1000) (floor microseconds 1000))))
+
 (defclass wm ()
   ((display :initarg :display :reader wm-display)
    (display-name :initarg :display-name :reader wm-display-name)
@@ -197,6 +203,17 @@ pointer target).")
    (locked-p :initform nil :accessor wm-locked-p
              :documentation "The session lock: set by river's session_locked,
 cleared by session_unlocked. No drag outlives a lock (DEC-130).")
+   (started :initform (clock-instant) :reader wm-started
+            :documentation "When orrery started, a CLOCK-INSTANT: read as the WM
+is made, and never written again.")
+   (restored-p :initform nil :accessor wm-restored-p
+               :documentation "True once a saved state has been installed, and
+NIL until then, and after a restore that fails. Only SETTLE-RESTORE writes
+it.")
+   (config-loaded :initform nil :accessor wm-config-loaded
+                  :documentation "When the init file last loaded completely, a
+CLOCK-INSTANT, or NIL until a load completes.
+Only the item RECORD-INIT-FILE-LOAD posts writes it.")
    (pending-restore :initarg :pending-restore :initform nil
                     :accessor wm-pending-restore
                     :documentation "The restore still owed to the WM: a saved

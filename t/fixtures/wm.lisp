@@ -578,11 +578,15 @@ reaps it."
   (let ((*wm* wm))
     (rwm:river-window-v1-closed (window-proxy window))))
 
-(defun deliver-window-event (wm event window &rest arguments)
-  "Deliver river's EVENT, a generic function of a river_window_v1 and ARGUMENTS,
-for WINDOW to WM through its handler, with *WM* bound as on the WM thread."
+(defun send-river-event (wm event object &rest arguments)
+  "Deliver river's EVENT, a generic function of OBJECT, a protocol object, and
+ARGUMENTS, to WM through its handler, with *WM* bound as on the WM thread."
   (let ((*wm* wm))
-    (apply event (window-proxy window) arguments)))
+    (apply event object arguments)))
+
+(defun deliver-window-event (wm event window &rest arguments)
+  "SEND-RIVER-EVENT for the river_window_v1 of WINDOW."
+  (apply #'send-river-event wm event (window-proxy window) arguments))
 
 (defun tree-children (tree)
   "Every child of TREE, depth first, containers' children after their own."

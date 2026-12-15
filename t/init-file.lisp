@@ -40,3 +40,170 @@
 
 (test missing-init-file-is-ignored
   (is (string= "" (load-init-file-reporting #p"/nonexistent/orrery/init.lisp"))))
+
+;;; The load's time and the sequence that carries it
+
+(defun recorded-send (wm function)
+  "Call FUNCTION with WM given a display so SEND can flush, river's manage-dirty
+and the display flush recorded by REQUESTS-SENT; return the requests, oldest
+first."
+  (when wm
+    (setf (slot-value wm 'orrery.wm::display) :display))
+  (requests-sent (list (cons :manage-dirty 'rwm:river-window-manager-v1-manage-dirty)
+                       (cons :flush 'wl:wl-display-flush))
+                 function))
+
+(defun load-recorded (wm path)
+  "Load PATH as the session does with *WM* bound to WM, its send recorded by
+RECORDED-SEND; return the requests, oldest first."
+  (let ((*wm* wm))
+    (recorded-send wm (lambda () (load-init-file path)))))
+
+(defmacro with-clock ((variable &optional (initial 0)) &body body)
+  "Run BODY with ORRERY.WM:CLOCK-INSTANT answering the lexical VARIABLE, which
+starts as INITIAL and which BODY may setf."
+  `(let ((,variable ,initial))
+     (call-with-definitions
+      (list (cons 'orrery.wm:clock-instant (lambda () ,variable)))
+      (lambda () ,@body))))
+
+(defun is-posted-by-load (description wm path)
+  "Load PATH in WM and check that it posts one item and asks river for the
+sequence that runs it."
+  (let ((sent (load-recorded wm path))
+        (posted (length (queued-items (wm-mailbox wm)))))
+    (is (= 1 posted) "~A: the load posted ~D items" description posted)
+    (is (equal '(:manage-dirty :flush) (kinds sent))
+        "~A: the load sent ~S" description (kinds sent))))
+
+(test a-complete-load-sets-its-time
+  (call-with-init-file "(setf orrery/tests::*init-file-mark* :loaded)"
+    (lambda (path)
+      (with-clock (now 1000)
+        (with-saved-wm (wm a b calls)
+          (loop for (which loaded) in '(("first" 2000) ("second" 4000))
+                do (setf now loaded)
+                   (is-posted-by-load which wm path)
+                   ;; the sequence runs later than the load
+                   (setf now (+ loaded 1000))
+                   (manage-recorded wm)
+                   (is (equal (run-literal :started 1000 :restored nil
+                                           :config-loaded loaded)
+                              (snapshot-run (last-published calls)))
+                       "the ~A load's run fact is ~S" which
+                       (snapshot-run (last-published calls)))))))))
+
+(test a-failing-load-sets-no-time
+  (call-with-init-file "(setf orrery/tests::*init-file-mark* :loaded)"
+    (lambda (good)
+      (call-with-init-file "(setf orrery/tests::*init-file-mark* :before)
+                             (error \"a broken init file\")
+                             (setf orrery/tests::*init-file-mark* :after)"
+        (lambda (bad)
+          (with-clock (now 1000)
+            (with-saved-wm (wm a b calls)
+              (setf now 2000)
+              (load-recorded wm good)
+              (setf now 3000)
+              (manage-recorded wm)
+              (is (equal (run-literal :started 1000 :restored nil
+                                       :config-loaded 2000)
+                         (snapshot-run (last-published calls)))
+                  "fixture: the good load did not set the time")
+              (setf *init-file-mark* nil
+                    now 4000)
+              (let* ((sent nil)
+                     (fault nil)
+                     (report (with-output-to-string (*error-output*)
+                              (setf fault
+                                    (escaped (lambda ()
+                                               (setf sent (load-recorded wm bad))))))))
+                (is (eq :before *init-file-mark*)
+                    "the failing file did not run its first form")
+                (is (null fault) "the failing load signalled ~S" fault)
+                (is (search "a broken init file" report)
+                    "the failing load did not report the error: ~S" report)
+                (is (null sent) "the failing load sent ~S" sent)
+                (is (null (queued-items (wm-mailbox wm)))
+                    "the failing load posted ~S" (queued-items (wm-mailbox wm))))
+              (setf now 5000)
+              (manage-recorded wm)
+              (is (equal (run-literal :started 1000 :restored nil
+                                       :config-loaded 2000)
+                         (snapshot-run (last-published calls)))
+                  "the failing load changed the time to ~S"
+                  (snapshot-run (last-published calls))))))))))
+
+(test no-wm-or-no-file-posts-nothing
+  (call-with-init-file "(setf orrery/tests::*init-file-mark* :loaded)"
+    (lambda (path)
+      (flet ((no-signal-or-report (what function)
+               (let* ((fault nil)
+                      (sent nil)
+                      (report (with-output-to-string (*error-output*)
+                               (setf fault
+                                     (escaped (lambda ()
+                                                (setf sent (funcall function))))))))
+                 (is (null fault) "~A signalled ~S" what fault)
+                 (is (string= "" report) "~A reported ~S" what report)
+                 sent)))
+        (setf *init-file-mark* nil)
+        (let ((sent (no-signal-or-report
+                     "loading with no WM"
+                     (lambda () (load-recorded nil path)))))
+          (is (eq :loaded *init-file-mark*) "the file was not loaded without a WM")
+          (is (null sent) "loading with no WM sent ~S" sent))
+        (with-saved-wm (wm a b calls)
+          (let ((sent (no-signal-or-report
+                       "loading a missing file"
+                       (lambda ()
+                         (load-recorded wm #p"/nonexistent/orrery/init.lisp")))))
+            (is (null sent) "loading a missing file sent ~S" sent)
+            (is (null (queued-items (wm-mailbox wm)))
+                "loading a missing file posted")
+            (is (null (wm-config-loaded wm))
+                "loading a missing file set a time"))
+          (close-gate (wm-gate wm))
+          (setf *init-file-mark* nil)
+          (let ((sent (no-signal-or-report
+                       "loading with the gate closed"
+                       (lambda () (load-recorded wm path)))))
+            (is (eq :loaded *init-file-mark*)
+                "the file was not loaded with the gate closed")
+            (is (null sent) "loading with the gate closed sent ~S" sent)
+            (is (null (queued-items (wm-mailbox wm)))
+                "loading with the gate closed posted")
+            (is (null (wm-config-loaded wm))
+                "loading with the gate closed set a time")))))))
+
+(test the-first-publish-has-the-startup-load
+  (call-with-init-file "(setf orrery/tests::*init-file-mark* :loaded)"
+    (lambda (path)
+      (loop for pre-manage in '(nil t)
+            do (with-clock (now 1000)
+                 (with-saved-wm (wm a b calls :held-p t)
+                   (let ((how (if pre-manage "with a manage" "without a manage")))
+                     (setf now 2000)
+                     (is-posted-by-load how wm path)
+                     (when pre-manage
+                       (setf now 2500)
+                       (manage-recorded wm))
+                     (is (zerop (call-count calls))
+                         "~A: a publish happened before the release" how)
+                     (setf now 3000)
+                     (recorded-send wm (lambda () (release-restore-hold wm)))
+                     (setf now 4000)
+                     (manage-recorded wm)
+                     (is (= 1 (call-count calls))
+                         "~A: the release published ~D times" how
+                         (call-count calls))
+                     (let ((first-call (first (funcall calls))))
+                       (when first-call
+                         (destructuring-bind (old new) first-call
+                           (is (null old)
+                               "~A: the first publish's old snapshot is not NIL" how)
+                           (is (equal (run-literal :started 1000 :restored nil
+                                                    :config-loaded 2000)
+                                      (snapshot-run new))
+                               "~A: the first snapshot's run fact is ~S" how
+                               (snapshot-run new))))))))))))

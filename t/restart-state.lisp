@@ -1130,6 +1130,36 @@ itself: a second snapshot-of would hold new trees, unequal for that reason alone
              (is (equal (snapshot-run base) (snapshot-run rebuilt))
                  "~A: the run is not the base's" description))))
 
+(test keyboard-fact-honours-locked-then-layer-then-the-window
+  (let* ((a 'a)
+         (b 'b)
+         (windows (list (cons a (window-facts-of a nil))
+                        (cons b (window-facts-of b nil))))
+         (cases
+           (list
+            (list "nothing special" a "ctxa" nil nil a nil nil)
+            (list "exclusive" a "ctxa" :exclusive nil nil t nil)
+            (list "non-exclusive" a "ctxa" :non-exclusive nil nil t nil)
+            (list "locked" a "ctxa" nil t nil nil t)
+            (list "locked and exclusive" a "ctxa" :exclusive t nil nil t)
+            (list "locked and non-exclusive" a "ctxa" :non-exclusive t nil nil t)
+            (list "focused window not among the windows" 'c "ctxa" nil nil nil nil nil)
+            (list "no focused window" nil "ctxa" nil nil nil nil nil)
+            (list "no context id, ordinary" a nil nil nil a nil nil)
+            (list "no context id, layer" a nil :exclusive nil nil t nil)
+            (list "no context id, locked" a nil nil t nil nil t))))
+    (loop for (description window context layer-focus locked-p
+                 expected-window expected-layer expected-locked) in cases
+          do (let ((expected (keyboard-literal :window expected-window
+                                               :context context
+                                               :layer expected-layer
+                                               :locked expected-locked))
+                   (actual (keyboard-fact window context windows
+                                          :locked-p locked-p
+                                          :layer-focus layer-focus)))
+               (is (equal expected actual)
+                   "~A: expected ~S, got ~S" description expected actual)))))
+
 (test decoded-windows-are-plain-window-facts
   (multiple-value-bind (saved notes problem) (round-trip (comparison-snapshot))
     (declare (ignore notes))

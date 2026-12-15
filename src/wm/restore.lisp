@@ -267,10 +267,11 @@ leaves the restore :APPLYING for the rest of the process."
   "Apply the restore WM is owed, when it owes one and may: the slot holds a
 saved state, the hold is off, and WM is not stopping. Runs BUILD-RESTORE, whose
 RESTART-STATE-FAULT calls WM's on-restore-failed and is reported, and then
-INSTALL-RESTORE. The slot says :APPLYING from before the build until the outcome
-is committed, so an interrupted restore (an interrupt, a nonlocal exit, an
-install that does not return) is never retried and nothing is published in the
-meantime (see RESTORE-UNSETTLED-P)."
+INSTALL-RESTORE; SETTLE-RESTORE sets WM-RESTORED-P once INSTALL-RESTORE has
+returned. The slot says :APPLYING from before the build until the outcome is
+committed, so an interrupted restore (an interrupt, a nonlocal exit, an install
+that does not return) is never retried, leaves WM-RESTORED-P false, and nothing
+is published in the meantime (see RESTORE-UNSETTLED-P)."
   (let ((saved (wm-pending-restore wm)))
     ;; NIL: nothing to apply. :APPLYING: interrupted earlier; never again.
     (when (and (typep saved 'saved-state)
@@ -289,7 +290,8 @@ meantime (see RESTORE-UNSETTLED-P)."
         (:no-error (built)
           ;; runs after the handler is gone: the install is outside it
           (install-restore wm built)
-          (setf (wm-pending-restore wm) nil))))))
+          (setf (wm-restored-p wm) t
+                (wm-pending-restore wm) nil))))))
 
 (defun release-restore (wm)
   "The mailbox item main posts once the init file has loaded: clear the hold
@@ -332,6 +334,49 @@ FUNCTION. A function WM does not have changes nothing. Runs on the WM thread."
         (remove function (wm-state-subscribers wm) :test #'eq))
   function)
 
+(defun state-windows (wm)
+  "The windows snapshot WM holds now, as ((window . live-window-facts) ...): the
+saved facts of each window river has identified and not closed, with its title
+and app id, a window still marked new being saved only when a cell holds it."
+  (loop for window in (wm-windows wm)
+        when (and (not (window-closed-p window))
+                  (window-identifier window)
+                  (or (not (window-new-p window))
+                      ;; only a window still marked new pays
+                      ;; for the lookup
+                      (window-contexts wm window)))
+          collect (cons window
+                        (make-live-window-facts
+                         :identifier (window-identifier window)
+                         :id (window-id window)
+                         :box (window-floating-box window)
+                         :attributes (window-attributes window)
+                         :fullscreen-requested-p
+                         (window-fullscreen-requested-p window)
+                         :maximize-requested-p
+                         (window-maximize-requested-p window)
+                         :title (window-title window)
+                         :app-id (window-app-id window)))))
+
+(defun state-keyboard (wm windows)
+  "Who has the keyboard of WM's primary seat, as KEYBOARD-FACT gives it for
+WINDOWS, the snapshot's: from the window and the cell KEYBOARD-FOCUS answers, the
+seat's layer focus and the lock. Without a seat there is no window or context."
+  (let ((seat (primary-seat wm)))
+    (multiple-value-bind (window cell) (keyboard-focus seat wm)
+      (keyboard-fact window
+                     (and cell (context-id (cell-context wm cell)))
+                     windows
+                     :locked-p (wm-locked-p wm)
+                     :layer-focus (and seat (seat-layer-focus seat))))))
+
+(defun state-run (wm)
+  "The run fact of WM: (:started INSTANT :restored BOOLEAN :config-loaded
+INSTANT-or-NIL)."
+  (list :started (wm-started wm)
+        :restored (wm-restored-p wm)
+        :config-loaded (wm-config-loaded wm)))
+
 (defun state-snapshot (wm)
   "The state WM holds now, as a snapshot: one live context per context in WM's
 order, the sequence then the overlays, each with its role and ordinal (0 for an
@@ -339,54 +384,39 @@ overlay) and the cell's tree and floating list by reference; the saved facts of
 each window river has identified and not closed, with its title and app id, a
 window still marked new being saved only when a cell holds it; the primary
 seat's stored history, each occurrence's cell replaced by its context's id;
-and the current pad, shown or not, with whether that seat's keyboard is in it.
-Keyboard and run are left NIL. One pass over the contexts, the windows and the
-history, and no recursion over data: it runs in PUBLISH-STATE (design § The
+and the current pad, shown or not, with whether that seat's keyboard is in it;
+the keyboard fact of the primary seat among those windows; and the run fact.
+It walks lists, and no data by recursion: it runs in PUBLISH-STATE (design § The
 publish point)."
-  (make-snapshot
-   :contexts (loop for context in (all-contexts wm)
-                   for cell = (context-cell context)
-                   collect (make-live-context
-                            :id (context-id context)
-                            :role (context-role context)
-                            :ordinal (or (context-ordinal context) 0)
-                            :name (context-name context)
-                            :policy (context-new-window-policy context)
-                            :visited-p (context-visited-p context)
-                            :tree (cell-tree cell)
-                            :floating (cell-floating cell)))
-   :windows (loop for window in (wm-windows wm)
-                  when (and (not (window-closed-p window))
-                            (window-identifier window)
-                            (or (not (window-new-p window))
-                                ;; only a window still marked new pays
-                                ;; for the lookup
-                                (window-contexts wm window)))
-                    collect (cons window
-                                  (make-live-window-facts
-                                   :identifier (window-identifier window)
-                                   :id (window-id window)
-                                   :box (window-floating-box window)
-                                   :attributes (window-attributes window)
-                                   :fullscreen-requested-p
-                                   (window-fullscreen-requested-p window)
-                                   :maximize-requested-p
-                                   (window-maximize-requested-p window)
-                                   :title (window-title window)
-                                   :app-id (window-app-id window))))
-   :focus (loop for occurrence in (seat-stored-history (primary-seat wm))
-                for context = (cell-context wm (occurrence-cell occurrence))
-                when context
-                  collect (cons (context-id context)
-                                (occurrence-window occurrence)))
-   :pad (let ((pad (wm-current-pad wm)))
-          (and pad
-               (list :id (context-id pad)
-                     :shown (wm-pad-shown-p wm)
-                     ;; not the history's head, which a close can leave in
-                     ;; another cell than the keyboard (DEC-296)
-                     :keyboard (eq (context-cell pad)
-                                   (seat-stored-cell (primary-seat wm))))))))
+  (let ((windows (state-windows wm)))
+    (make-snapshot
+     :contexts (loop for context in (all-contexts wm)
+                     for cell = (context-cell context)
+                     collect (make-live-context
+                              :id (context-id context)
+                              :role (context-role context)
+                              :ordinal (or (context-ordinal context) 0)
+                              :name (context-name context)
+                              :policy (context-new-window-policy context)
+                              :visited-p (context-visited-p context)
+                              :tree (cell-tree cell)
+                              :floating (cell-floating cell)))
+     :windows windows
+     :focus (loop for occurrence in (seat-stored-history (primary-seat wm))
+                  for context = (cell-context wm (occurrence-cell occurrence))
+                  when context
+                    collect (cons (context-id context)
+                                  (occurrence-window occurrence)))
+     :pad (let ((pad (wm-current-pad wm)))
+            (and pad
+                 (list :id (context-id pad)
+                       :shown (wm-pad-shown-p wm)
+                       ;; not the history's head, which a close can leave in
+                       ;; another cell than the keyboard (DEC-296)
+                       :keyboard (eq (context-cell pad)
+                                     (seat-stored-cell (primary-seat wm))))))
+     :keyboard (state-keyboard wm windows)
+     :run (state-run wm))))
 
 (defun publish-state (wm)
   "Hand WM's state subscribers the old and the new snapshot, in the order they
