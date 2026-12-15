@@ -201,7 +201,8 @@ cleared by session_unlocked. No drag outlives a lock (DEC-130).")
                     :accessor wm-pending-restore
                     :documentation "The restore still owed to the WM: a saved
 state, :APPLYING while SETTLE-RESTORE installs it, or NIL when none is
-pending. Only SETTLE-RESTORE writes it.")
+pending. START gives its first value; after that only SETTLE-RESTORE writes
+it.")
    (held-p :initarg :held-p :initform nil :accessor wm-held-p
            :documentation "True while the hold is on: no window is adopted
 into a cell and nothing is published, until RELEASE-RESTORE clears it (design
