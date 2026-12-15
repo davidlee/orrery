@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 290
+slug = "the-shown-pad-is-saved-as-one-required-body-key-pad-nil-or-id-id-shown-bool-restart-state-format-4"
+title = "The shown pad is saved as one required body key :pad, nil or (:id ID :shown BOOL); restart-state format 4"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "SL-032 saves wm-current-pad (a :pad context or none) and wm-pad-shown-p (true only with a current pad). The body is (:contexts :windows :focus); DEC-194 bumps the format on any shape change."
+choice = "The body gains a required key :pad whose value is nil (no current pad) or (:id ID :shown BOOL): the current pad's context id and whether it is shown. +restart-state-format+ becomes 4. Required, not optional: a format-3 file never reaches the body decoder."
+alternatives = ["a :current/:shown flag on each saved context", "two body keys :pad ID and :pad-shown BOOL"]
+rationale = "One place, one check; shown-with-no-pad cannot be written; no new datum types."
+consequences = ["format 3 files start fresh (DEC-194); CHR-041 migrates the user's live file by hand before reload", "SPEC-004's file grammar and format history gain :pad and 4 at reconcile"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-032"
