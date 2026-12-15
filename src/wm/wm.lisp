@@ -365,8 +365,8 @@ premises an earlier step broke ends in this sequence. A request to end the
 session goes after them all, so nothing orrery sends follows it (see
 REQUEST-EXIT). SETTLE-RESTORE runs before the drain, so every message this
 sequence runs, and every step that follows, sees the restored state. However
-the sequence ends, it publishes the state it leaves to WM's state subscribers
-\(see PUBLISH-STATE)."
+the sequence ends, it settles who has each seat's keyboard (SETTLE-KEYBOARDS) and
+publishes the state it leaves to WM's state subscribers (see PUBLISH-STATE)."
   (unwind-protect
       (let ((phase (wm-stopping wm)))    ; as it was before this sequence
         (clear-ended-drags wm)
@@ -401,6 +401,7 @@ the sequence ends, it publishes the state it leaves to WM's state subscribers
            (send-focus wm)
            (when (wm-exit-requested wm)
              (send-exit-session wm)))))
+    (settle-keyboards wm)
     (publish-state wm)))
 
 ;;; Ending the session itself: river's own exit, which ends every client with it.

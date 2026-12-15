@@ -733,6 +733,13 @@ then sends the focus WINDOW."
   (let ((sent (manage-recorded wm)))
     (is (null (focus-requests-in sent)) "the sequence in between sent ~S" (kinds sent))))
 
+(defun manage-ended-early (wm)
+  "A sequence of WM that ends before SEND-FOCUS, sending no focus request."
+  (let ((sent (manage-recorded wm :around (failing-step))))
+    (is (null (focus-requests-in sent))
+        "the early sequence in between sent ~S" (kinds sent))
+    sent))
+
 (defparameter *keyboard-layer-rows*
   (list
    (list :what "non-exclusive surface up, then focus_none: it closed"
@@ -766,7 +773,66 @@ then sends the focus WINDOW."
          :prelude (in-scene (send-session-lock wm t)
                             (manage-without-focus wm)
                             (send-session-lock wm nil))
-         :sends-nothing t :complete '(:b :1) :early '(:b :1)))
+         :sends-nothing t :complete '(:b :1) :early '(:b :1))
+   (list :what "F-7 contested: taken back in a sequence that ended early"
+         :prelude (in-scene (focus-under-surface wm a :non-exclusive)
+                            (manage-ended-early wm)
+                            (layer-events wm :none))
+         :complete '(:a :1) :early '(nil :1))
+   (list :what "F-7 contested: taken back, no window wanted"
+         :prelude (in-scene (focus-under-surface wm a :non-exclusive)
+                            (manage-ended-early wm)
+                            (layer-events wm :none))
+         :items (in-scene (list (switching-item wm other)))
+         :sends-nothing t :complete '(nil :2) :early '(nil :2))
+   (list :what "F-9: A sent under a lock and an exclusive surface that closes first"
+         :prelude (in-scene (send-session-lock wm t)
+                            (focus-under-surface wm a :exclusive)
+                            (send-session-lock wm nil)
+                            (layer-events wm :none))
+         :complete '(:a :1) :early '(:a :1))
+   (list :what "F-9: the same, no window wanted (river keeps A, ISS-041)"
+         :prelude (in-scene (send-session-lock wm t)
+                            (focus-under-surface wm a :exclusive)
+                            (send-session-lock wm nil)
+                            (layer-events wm :none))
+         :items (in-scene (list (switching-item wm other)))
+         :sends-nothing t :complete '(:a :1) :early '(:a :1))
+   (list :what "F-9: the surface up across the unlock, closing later"
+         :prelude (in-scene (send-session-lock wm t)
+                            (focus-under-surface wm a :exclusive)
+                            (send-session-lock wm nil)
+                            (manage-ended-early wm)
+                            (layer-events wm :none))
+         :complete '(:a :1) :early '(nil :1))
+   (list :what "F-9: the surface up across the unlock, no window wanted"
+         :prelude (in-scene (send-session-lock wm t)
+                            (focus-under-surface wm a :exclusive)
+                            (send-session-lock wm nil)
+                            (manage-ended-early wm)
+                            (layer-events wm :none))
+         :items (in-scene (list (switching-item wm other)))
+         :sends-nothing t :complete '(nil :2) :early '(nil :2))
+   (list :what "F-9: A sent under a lock, an exclusive surface comes and goes"
+         :prelude (in-scene (send-session-lock wm t)
+                            (post-all wm (focusing-item wm a))
+                            (is (equal '(:focus)
+                                       (focus-requests-in (manage-recorded wm)))
+                                "the focus was not sent under the lock")
+                            (layer-events wm :exclusive)
+                            (manage-ended-early wm)
+                            (layer-events wm :none)
+                            (manage-ended-early wm)
+                            (send-session-lock wm nil))
+         :complete '(:a :1) :early '(:a :1))
+   (list :what "F-9: a clear_focus sent under a lock is held too"
+         :prelude (in-scene (send-session-lock wm t)
+                            (post-all wm (switching-item wm other))
+                            (is (equal '(:clear-focus)
+                                       (focus-requests-in (manage-recorded wm)))
+                                "the clear_focus was not sent under the lock")
+                            (send-session-lock wm nil))
+         :sends-nothing t :complete '(nil :2) :early '(nil :2)))
   "The state table's rows about layer surfaces and the lock.")
 
 (defparameter *keyboard-seat-rows*
@@ -844,6 +910,70 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
 
 (test the-keyboard-follows-the-primary-seat-when-it-changes
   (check-keyboard-rows *keyboard-seat-rows*))
+
+(test the-keyboard-is-settled-when-the-sequence-only-stops
+  ;; the keyboard a non-exclusive surface takes back is settled by a stop too
+  (with-saved-wm (wm a b calls)
+    (let ((id (context-id (current-context wm))))
+      (focus-under-surface wm a :non-exclusive)
+      (setf (wm-stopping wm) :leaving)
+      (is (equal '(:stop) (kinds (manage-recorded wm)))
+          "the sequence that leaves did not send only stop")
+      (layer-events wm :none)
+      (setf (wm-stopping wm) :stopped)
+      (is (null (manage-recorded wm)) "the sequence after the stop sent a request")
+      (is (equal (keyboard-literal :window nil :context id)
+                 (published-keyboard calls))
+          "the keyboard is ~S" (published-keyboard calls)))))
+
+(test a-focus-that-fails-for-one-seat-settles-both
+  ;; the second seat's focus request fails after the first seat's A was sent
+  (with-saved-wm (wm a b calls :seats (two-seats))
+    (let* ((first (first (wm-seats wm)))
+           (second (second (wm-seats wm)))
+           (cell (presented-cell wm))
+           (id (context-id (current-context wm))))
+      (setf (seat-focus first cell) a
+            (seat-focus second cell) a)
+      (let ((sent (manage-recorded wm :signals '((:focus 2)))))
+        (is (equal '(:first :second)
+                   (mapcar #'second (calls-named :focus sent)))
+            "the focus requests were ~S" (calls-named :focus sent))
+        (is (= 1 (length (calls-named :error sent)))
+            "the second seat's focus request did not fail: ~S" sent)
+        (is (equal (keyboard-literal :window a :context id)
+                   (published-keyboard calls))
+            "the keyboard is ~S" (published-keyboard calls)))))
+  ;; a surface takes the second seat's keyboard back while the first fails
+  (with-saved-wm (wm a b calls :seats (two-seats))
+    (let* ((first (first (wm-seats wm)))
+           (second (second (wm-seats wm)))
+           (cell (presented-cell wm))
+           (layer (fresh-layer-seat)))
+      (setf (seat-layer-seat second) layer)
+      (send-river-event wm
+                        #'layer-shell:river-layer-shell-seat-v1-focus-non-exclusive
+                        layer)
+      (setf (seat-focus second cell) a)
+      (let ((sent (manage-recorded wm)))
+        (is (equal '(:first :second)
+                   (mapcar #'second (calls-named :focus sent)))
+            "the second seat was not sent its focus: ~S" sent))
+      (setf (seat-focus first cell) a
+            (seat-focus second cell) b)
+      (let ((sent (manage-recorded wm :signals '(:focus))))
+        (is (equal '(:first)
+                   (mapcar #'second (calls-named :focus sent)))
+            "the first seat's failing request did not stop the second: ~S" sent)
+        (is (= 1 (length (calls-named :error sent)))
+            "the first seat's focus request did not fail: ~S" sent))
+      (mark-seat-removed first)
+      (send-river-event wm #'layer-shell:river-layer-shell-seat-v1-focus-none layer)
+      (let ((sent (manage-recorded wm :around (failing-step))))
+        (is (null (focus-requests-in sent))
+            "the early sequence sent a focus request: ~S" (kinds sent)))
+      (is (null (getf (published-keyboard calls) :window))
+          "the keyboard is ~S" (published-keyboard calls)))))
 
 (test a-focus-request-that-fails-is-not-published
   (check-keyboard-row (first *keyboard-context-rows*) (list :signals '(:focus))))
@@ -995,6 +1125,7 @@ fact the row names. Then a complete sequence leaves the :COMPLETE fact."
            (id (context-id (current-context wm))))
       (setf (seat-focus (wm-seat wm) cell) a)
       (focus-sent wm)
+      (orrery.wm::settle-keyboards wm)
       (setf (orrery.wm::cell-%tree cell) (deeply-nested-tree 100000 a))
       (let ((snapshot nil))
         (let ((fault (escaped (lambda () (setf snapshot (state-snapshot wm))))))

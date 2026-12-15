@@ -262,9 +262,8 @@ has a target there; a proxy no seat holds posts nothing."
   "Record KIND, :EXCLUSIVE, :NON-EXCLUSIVE or NIL, as the layer focus of the seat
 whose layer-shell seat is PROXY; change nothing when no seat holds PROXY. A
 surface that takes the keyboard leaves no window with it. With NIL forget the
-seat's sent focus and leave its KEYBOARD-WINDOW: a window sent since the surface
-took the keyboard has it now, and if none was, the surface closed and nothing
-has it."
+seat's sent focus and leave its KEYBOARD-WINDOW: SETTLE-KEYBOARDS has accounted for
+a window sent since the surface took the keyboard."
   (let ((seat (layer-seat-of proxy)))
     (when seat
       (setf (seat-layer-focus seat) kind)

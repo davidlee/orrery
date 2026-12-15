@@ -362,7 +362,7 @@ and app id, a window still marked new being saved only when a cell holds it."
   "Who has the keyboard of WM's primary seat, as KEYBOARD-FACT gives it for
 WINDOWS, the snapshot's: from the seat's KEYBOARD-WINDOW and layer focus, the
 lock, and the context of the cell KEYBOARD-FOCUS answers. Without a seat there is
-no window or context. The window is not the one orrery wants when the sequence
+no window or context. The window may not be the one orrery wants when the sequence
 ended before SEND-FOCUS, or when orrery wants none and SEND-FOCUS sent no
 clear_focus (ISS-041). The context is then the first that holds the window, the
 current one if it does, or NIL."

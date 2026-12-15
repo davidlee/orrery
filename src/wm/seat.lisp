@@ -25,6 +25,8 @@
   (layer-focus nil)                           ; :exclusive, :non-exclusive, or NIL
   (sent-focus nil)                            ; the window last sent focus_window, NIL,
                                               ; or :RESTORED after a restore (sends at once)
+  (requested-focus :none)                     ; the focus sent river and not yet settled: a
+                                              ; window, NIL for clear_focus, or :none
   (keyboard-window nil)                       ; the window river last gave its keyboard,
                                               ; as far as orrery knows, or NIL
   (sent-cursor-theme nil)                     ; the theme last sent set_xcursor_theme, or NIL
@@ -398,18 +400,20 @@ reconciled (DEC-007). No cancel is sent: the eat flag goes with river's seat."
             (t (push seat live))))
     (setf (wm-seats wm) (nreverse live))))
 
-(defun keyboard-window-after (window sent-p focus layer-focus locked-p)
-  "The window that has a seat's keyboard once river has finished a sequence, or
-NIL, when WINDOW had it before: what river's manageFinish (Seat.zig) does. SENT-P
-is whether the sequence sent the seat's FOCUS, a window or NIL; LAYER-FOCUS is
-what river last said of its layer surfaces. An exclusive surface keeps the
-keyboard, and river drops a focus sent meanwhile. A non-exclusive one gives it to
-a focus, and takes it back, with no event, in a sequence that sends none. Under
-a lock nothing is taken back: river holds the focus it was sent for the unlock."
-  (cond ((eq layer-focus :exclusive) nil)
-        (sent-p focus)
-        ((and layer-focus (not locked-p)) nil)
-        (t window)))
+(defun keyboard-window-after (window requested layer-focus locked-p)
+  "As two values, the window that has a seat's keyboard once river has finished
+a sequence, or NIL, and the request still held: what river's manageFinish
+\(Seat.zig) does. WINDOW had the keyboard before; REQUESTED is the focus sent
+and not yet settled, a window, NIL for clear_focus or :NONE; LAYER-FOCUS is
+what river last said of its layer surfaces. Under a lock nothing is taken back:
+the request is held for the unlock. An exclusive surface keeps the keyboard and
+drops a request. A non-exclusive one gives it to a request, and takes it back,
+with no event, in a sequence that sends none."
+  (cond (locked-p (values window requested))
+        ((eq layer-focus :exclusive) (values nil :none))
+        ((not (eq requested :none)) (values requested :none))
+        (layer-focus (values nil :none))
+        (t (values window :none))))
 
 (defun send-focus (wm)
   "Tell river the focus (KEYBOARD-FOCUS) of each seat whose window differs from
@@ -421,8 +425,8 @@ Unchanged focus is not sent again: in the manage sequence that gives a layer
 surface non-exclusive focus, a focus_window would take the keyboard back from
 it. A seat that has never had a focus has NIL in both and sends nothing.
 SENT-FOCUS is written after the request succeeds: focus_window is idempotent, so
-a failed send is tried again. KEYBOARD-WINDOW is settled then too, sent or not
-\(KEYBOARD-WINDOW-AFTER)."
+a failed send is tried again. REQUESTED-FOCUS is written then too, for
+SETTLE-KEYBOARDS."
   (dolist (seat (wm-seats wm))
     (let* ((focus (keyboard-focus seat wm))
            (send-p (not (eq focus (seat-sent-focus seat)))))
@@ -431,10 +435,22 @@ a failed send is tried again. KEYBOARD-WINDOW is settled then too, sent or not
             (river-seat-v1-focus-window (seat-proxy seat)
                                         (window-proxy focus))
             (river-seat-v1-clear-focus (seat-proxy seat)))
-        (setf (seat-sent-focus seat) focus))
-      (setf (seat-keyboard-window seat)
-            (keyboard-window-after (seat-keyboard-window seat) send-p focus
-                                   (seat-layer-focus seat) (wm-locked-p wm))))))
+        (setf (seat-sent-focus seat) focus
+              (seat-requested-focus seat) focus)))))
+
+(defun settle-keyboards (wm)
+  "Do to what orrery knows of each seat's keyboard what river is about to do to
+the keyboard, by KEYBOARD-WINDOW-AFTER. MANAGE runs this once however the sequence
+ends, as river's manageFinish runs on every manage_finish. In a cleanup: it must not
+signal, wait or recurse."
+  (dolist (seat (wm-seats wm))
+    (multiple-value-bind (window requested)
+        (keyboard-window-after (seat-keyboard-window seat)
+                               (seat-requested-focus seat)
+                               (seat-layer-focus seat)
+                               (wm-locked-p wm))
+      (setf (seat-keyboard-window seat) window
+            (seat-requested-focus seat) requested))))
 
 (defun forget-sent-focus (seat)
   "Make the next SEND-FOCUS send SEAT's focus, whatever was last sent: river

@@ -79,21 +79,35 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
                  "~A: the new focus was not sent" description))))
 
 (test the-window-with-the-keyboard-after-a-sequence-is-rivers
-  ;; W had the keyboard and the focus is F; river's manageFinish, case by case
-  (loop for (layer-focus locked-p sent unsent) in
-        '((nil            nil :f  :w)
-          (nil            t   :f  :w)
-          (:non-exclusive nil :f  nil)
-          (:non-exclusive t   :f  :w)
-          (:exclusive     nil nil nil)
-          (:exclusive     t   nil nil))
-        do (loop for (sent-p focus expected) in
-                 `((t :f ,sent) (t nil nil) (nil :f ,unsent) (nil nil ,unsent))
-                 for window = (orrery.wm::keyboard-window-after
-                               :w sent-p focus layer-focus locked-p)
-                 do (is (eq expected window)
-                        "layer ~S, locked ~S, sent ~S, focus ~S: ~S, not ~S"
-                        layer-focus locked-p sent-p focus window expected))))
+  ;; W had the keyboard and the request was REQUESTED; river's manageFinish,
+  ;; case by case
+  (loop for (layer-focus locked-p requested expected-window expected-held) in
+        '((nil            nil :f    :f   :none)
+          (nil            nil nil   nil  :none)
+          (nil            nil :none :w   :none)
+          (nil            t   :f    :w   :f)
+          (nil            t   nil   :w   nil)
+          (nil            t   :none :w   :none)
+          (:non-exclusive nil :f    :f   :none)
+          (:non-exclusive nil nil   nil  :none)
+          (:non-exclusive nil :none nil  :none)
+          (:non-exclusive t   :f    :w   :f)
+          (:non-exclusive t   nil   :w   nil)
+          (:non-exclusive t   :none :w   :none)
+          (:exclusive     nil :f    nil  :none)
+          (:exclusive     nil nil   nil  :none)
+          (:exclusive     nil :none nil  :none)
+          (:exclusive     t   :f    :w   :f)
+          (:exclusive     t   nil   :w   nil)
+          (:exclusive     t   :none :w   :none))
+        do (multiple-value-bind (keyboard held)
+               (orrery.wm::keyboard-window-after :w requested layer-focus locked-p)
+             (is (eq expected-window keyboard)
+                 "layer ~S, locked ~S, requested ~S: window ~S, not ~S"
+                 layer-focus locked-p requested keyboard expected-window)
+             (is (eq expected-held held)
+                 "layer ~S, locked ~S, requested ~S: held ~S, not ~S"
+                 layer-focus locked-p requested held expected-held))))
 
 (test layer-focus-is-kept-until-focus-none
   (with-layer-seat (seat layer wm)
