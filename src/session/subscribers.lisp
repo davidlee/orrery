@@ -61,7 +61,24 @@ more. A queue closed as finishing has the stopping event written last."
         (write-event subscriber '(:stopping) (clock-instant)))
       (when reason (return)))))
 
+;;; What the WM thread does for a subscriber
+
+(defun state-queueing-subscriber (wm queue)
+  "A state subscriber of WM that puts each change into QUEUE, as WRITE-CHANGE reads
+it, and removes itself from WM when the put finds QUEUE closed, or closes it. On
+the WM thread: no I/O, no wait but for QUEUE's lock, and no nonlocal exit."
+  (let ((subscriber nil))
+    (setf subscriber
+          (lambda (old new)
+            (unless (change-queue-put queue (list (clock-instant) old new))
+              (remove-state-subscriber wm subscriber))))))
+
 ;;; The thread
+
+(defun listed-subscribers (server)
+  "The subscribers on SERVER's list now."
+  (sb-thread:with-mutex ((control-server-lock server))
+    (control-server-subscribers server)))
 
 (defun remove-subscriber (subscriber)
   "Take SUBSCRIBER off its server's list, under the server's lock."
@@ -105,3 +122,36 @@ only the thread closes the stream and the socket. It reports to the stream that 
            :name "orrery subscriber"))
     (push subscriber (control-server-subscribers (subscriber-server subscriber))))
   subscriber)
+
+;;; The stop
+
+(defun join-subscribers (subscribers timeout)
+  "Wait until the threads of SUBSCRIBERS have ended, TIMEOUT seconds at most for
+all of them together."
+  (loop with deadline = (deadline-after timeout)
+        for subscriber in subscribers
+        for left = (seconds-until deadline)
+        while (plusp left)
+        do (sb-thread:join-thread (subscriber-thread subscriber)
+                                  :timeout left :default nil)))
+
+(defun shut-down-listed-subscribers (server)
+  "Shut down the connections of the subscribers SERVER still lists; true when there
+were any. Under the lock, and not closed, for SHUT-DOWN-SERVED-CONNECTION's
+reasons: a subscriber leaves the list before its thread closes the descriptor."
+  (sb-thread:with-mutex ((control-server-lock server))
+    (dolist (subscriber (control-server-subscribers server)
+                        (control-server-subscribers server))
+      (ignore-errors
+       (sb-bsd-sockets:socket-shutdown (subscriber-socket subscriber) :direction :io)))))
+
+(defun finish-subscribers (server)
+  "End SERVER's subscribers, once no more can be added: each writes what its queue
+holds, then stopping. They have the join floor for it. True when all have left the
+list by then; NIL when the connections of the rest had to be shut down. The lock is not held while waiting:
+a subscriber's thread takes it to leave the list."
+  (let ((subscribers (listed-subscribers server)))
+    (dolist (subscriber subscribers)
+      (change-queue-close (subscriber-queue subscriber) :finishing))
+    (join-subscribers subscribers (control-server-join-floor server))
+    (not (shut-down-listed-subscribers server))))

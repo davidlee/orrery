@@ -221,11 +221,8 @@ return without waiting: the thread ends once those sequences are over."
 (defun await (semaphore gate timeout)
   "Wait up to TIMEOUT seconds for SEMAPHORE while GATE is open. Return true
 if SEMAPHORE was signalled."
-  (loop with deadline = (+ (get-internal-real-time)
-                           (* timeout internal-time-units-per-second))
-        for left = (/ (- deadline (get-internal-real-time))
-                      internal-time-units-per-second)
-        ;; SBCL refuses a timeout of zero.
+  (loop with deadline = (deadline-after timeout)
+        for left = (seconds-until deadline)
         while (plusp left)
         thereis (sb-thread:wait-on-semaphore semaphore :timeout (min 0.1 left))
         while (gate-open-p gate)))

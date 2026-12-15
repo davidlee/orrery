@@ -6,6 +6,15 @@
 
 (in-package #:orrery.model)
 
+(defun deadline-after (seconds)
+  "The internal real time SECONDS from now."
+  (+ (get-internal-real-time) (* seconds internal-time-units-per-second)))
+
+(defun seconds-until (deadline)
+  "Seconds until the internal real time DEADLINE: not positive once it has passed.
+SBCL refuses a timeout of zero, so a caller checks before it waits."
+  (/ (- deadline (get-internal-real-time)) internal-time-units-per-second))
+
 (defstruct (waitable (:constructor nil))
   "What a thread waits on: LOCK guards the slots a waiting condition reads,
 WAKEUP holds the threads waiting for them to change."
@@ -28,17 +37,13 @@ woken between calls, and return that answer; NIL when TIMEOUT seconds pass first
 returns without the lock, so the lock is taken again for one last look, and
 released only when held."
   (let ((lock (waitable-lock waitable))
-        (deadline (and timeout
-                       (+ (get-internal-real-time)
-                          (* timeout internal-time-units-per-second)))))
+        (deadline (and timeout (deadline-after timeout))))
     (sb-thread:grab-mutex lock)
     (unwind-protect
          (loop
            (let ((answered (funcall answer waitable)))
              (when answered (return answered)))
-           (let ((remaining (and deadline
-                                 (/ (- deadline (get-internal-real-time))
-                                    internal-time-units-per-second))))
+           (let ((remaining (and deadline (seconds-until deadline))))
              (when (and remaining (<= remaining 0)) (return nil))
              (unless (sb-thread:condition-wait (waitable-wakeup waitable) lock
                                                :timeout remaining)

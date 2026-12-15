@@ -48,11 +48,10 @@ ready to fill before start; end a thread left alive."
         ,@body))
     ,@options))
 
-(defun await-readable-byte (fixture &key (timeout 2))
-  "True when the client end of FIXTURE has a byte to read within TIMEOUT."
-  (sb-sys:wait-until-fd-usable (sb-bsd-sockets:socket-file-descriptor
-                                (subscriber-fixture-client-socket fixture))
-                               :input timeout))
+(defun await-readable-byte (stream &key (timeout 2))
+  "True when the connection of STREAM, a client's, has a byte to read within
+TIMEOUT. What STREAM has buffered does not count."
+  (sb-sys:wait-until-fd-usable (sb-sys:fd-stream-fd stream) :input timeout))
 
 (defun read-lines-to-end (stream &key (timeout 2))
   "The complete lines STREAM yields up to the end of input within TIMEOUT."
@@ -65,6 +64,14 @@ ready to fill before start; end a thread left alive."
       (stream-error () nil)
       (sb-sys:deadline-timeout () (error "Nothing to read within ~A seconds." timeout)))
     (nreverse lines)))
+
+(defun read-events-to-end (stream &key (timeout 2))
+  "The event lines STREAM sends up to the end of input, parsed."
+  (mapcar #'decoded-line (read-lines-to-end stream :timeout timeout)))
+
+(defun event-name (event)
+  "The event name of EVENT, a decoded line, or NIL."
+  (and (hash-table-p event) (gethash "event" event)))
 
 (defun line-event-and-ts (line)
   "The event name and ts of LINE, parsed."
@@ -104,7 +111,7 @@ gives it, (name ts) by default, and what was reported, as two values."
    (lambda ()
      (funcall start (subscriber-fixture-subscriber fixture))
      (when while-blocked
-       (is-true (await-readable-byte fixture) "the subscriber wrote nothing")
+       (is-true (await-readable-byte (subscriber-fixture-client-stream fixture)) "the subscriber wrote nothing")
        (funcall while-blocked))
      (let ((lines (read-lines-to-end (subscriber-fixture-client-stream fixture))))
        (check-left-behind fixture)
@@ -141,15 +148,54 @@ gives it, (name ts) by default, and what was reported, as two values."
       (setf (gethash "events" request) (coerce events 'vector)))
     (com.inuoe.jzon:stringify request)))
 
+(defun ask-for-events (stream events)
+  "Send the request for EVENTS, as SUBSCRIBE-LINE has it, on STREAM."
+  (write-line (subscribe-line events) stream)
+  (finish-output stream))
+
+(defun call-with-event-stream (server events function)
+  "Call FUNCTION with the stream of a client of SERVER that has asked for EVENTS,
+event names; for every event when NIL."
+  (with-socket-client (stream (control-server-path server))
+    (ask-for-events stream events)
+    (funcall function stream)))
+
 (defmacro with-event-stream ((stream server &rest events) &body body)
-  "Run BODY with STREAM a client of SERVER that has asked for EVENTS, event names;
-for every event when none is given."
-  `(with-socket-client (,stream (control-server-path ,server))
-     (write-line (subscribe-line (list ,@events)) ,stream)
-     (finish-output ,stream)
-     ,@body))
+  "Run BODY with STREAM as CALL-WITH-EVENT-STREAM gives it for EVENTS."
+  `(call-with-event-stream ,server (list ,@events) (lambda (,stream) ,@body)))
+
+(defun call-with-event-streams (count server function)
+  "Call FUNCTION with a list of the streams of COUNT clients of SERVER, each of
+which has asked for every event."
+  (if (zerop count)
+      (funcall function '())
+      (with-event-stream (stream server)
+        (call-with-event-streams (1- count) server
+                                 (lambda (streams) (funcall function (cons stream streams)))))))
 
 (defun next-event (stream &key (timeout 5))
   "The next event line STREAM sends, decoded, or NIL at the end of input."
   (let ((line (read-reply-line stream :timeout timeout)))
     (and line (decoded-line line))))
+
+(defun await-subscribers (server count)
+  "Wait until SERVER lists COUNT subscribers, and answer them; NIL when that does
+not happen in time."
+  (wait-for (lambda ()
+              (let ((subscribers (listed-subscribers server)))
+                (and (= count (length subscribers)) subscribers)))))
+
+(defun queued-changes (queue)
+  "What QUEUE holds, oldest first, left in place."
+  (reverse (orrery.model::change-queue-changes queue)))
+
+(defun change-title (window title)
+  "Give WINDOW of the running WM the title TITLE, and return once every state
+subscriber has been given the change: the second call runs in a later sequence, and
+the first one's ends with the publish."
+  (call-in-wm (lambda () (setf (window-title window) title)))
+  (call-in-wm (constantly nil)))
+
+(defun wm-state-subscriber-count (wm)
+  "How many state subscribers WM has now, read through CALL-IN-WM."
+  (call-in-wm (lambda () (length (wm-state-subscribers wm)))))

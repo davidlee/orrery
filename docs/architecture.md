@@ -148,8 +148,8 @@ new tree.
 | `session/skipping.lisp` | the debugger hook that keeps the WM thread out of the debugger |
 | `session/keymaps.lisp` | `bind`, `unbind`, `defkeymap` |
 | `session/command-table.lisp` | `defcommand`, `defquery`, `define-parameter-type` |
-| `session/control.lisp` | the control socket server |
-| `session/subscribers.lisp` | the thread that writes the event stream to one subscriber |
+| `session/control.lisp` | the control socket server: requests, replies and subscribing |
+| `session/subscribers.lisp` | the event stream's subscribers: the thread that writes to one, what feeds its queue, and their end at a stop |
 | `session/runtime-files.lisp` | names of the files kept in `XDG_RUNTIME_DIR` |
 | `session/restart-state.lisp` | the state file: its path, reading it, writing it |
 | `session/saver.lisp` | the thread that writes the state file |

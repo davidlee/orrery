@@ -158,6 +158,7 @@ caller-owned memory, shared memory, and statx."))
    ;; mailbox
    #:make-mailbox #:post #:take-all #:drain #:run-contained
    ;; the handoff, between the WM thread and the saver, and the change queue
+   #:deadline-after #:seconds-until
    #:make-handoff #:handoff-put #:handoff-take #:handoff-wait
    #:handoff-wait-closed #:handoff-close
    #:make-change-queue #:change-queue-put #:change-queue-take
@@ -443,16 +444,19 @@ mailbox and gate locks."))
    #:answer #:current-command-table
    ;; the control socket
    #:*read-deadline* #:*write-deadline* #:*line-limit* #:*call-timeout* #:*join-floor*
+   #:*subscriber-limit* #:*queue-limit*
    #:*start-step-hook*
    #:default-socket-path #:socket-path-problem #:directory-problem
    #:start-control-socket #:stop-control-socket
    #:control-server #:make-control-server #:control-server-path
-   #:control-server-device #:control-server-inode #:control-server-thread
-   #:control-server-lock #:control-server-subscribers #:connection-stream
+   #:control-server-device #:control-server-inode #:control-server-listener
+   #:control-server-thread #:control-server-lock #:control-server-subscribers
+   #:connection-stream
    ;; the subscriber thread
    #:make-subscriber #:subscriber-server #:subscriber-socket
    #:subscriber-stream #:subscriber-queue #:subscriber-thread
    #:local-offset #:start-subscriber #:remove-subscriber
+   #:state-queueing-subscriber #:listed-subscribers
    ;; the session's files in the runtime directory, its identity, and the store
    #:runtime-file-path #:default-state-path #:restart-store #:read-restart-state
    #:session-identity

@@ -1,4 +1,4 @@
-;;;; Control: one request in, one reply line out. ANSWER is the one place a
+;;;; Control: one request in, one reply line out. REPLY-FROM-WM is the one place a
 ;;;; condition from the WM thread becomes an error name, and *command-table*'s
 ;;;; provider is how a server reads the table now published. See SL-011 design
 ;;;; § The socket server → Serving.
@@ -23,21 +23,42 @@
 the request is answered no-answer and the call never runs.")
 
 (defvar *join-floor* 2
-  "Seconds stop waits for a server's thread at least (JOIN-BOUND).")
+  "Seconds stop waits for a server's thread at least (JOIN-BOUND), and then for
+the threads of all its subscribers together.")
+
+(defvar *subscriber-limit* 16
+  "Subscribers to the event stream a server has at once, at most.")
+
+(defvar *queue-limit* 1024
+  "Changes waiting for one subscriber that make a server drop it.")
 
 (defun current-command-table ()
   "The command table now published: *command-table*, read when called."
   *command-table*)
+
+(defun reply-from-wm (function timeout reply)
+  "Call FUNCTION on the WM thread, which has TIMEOUT seconds to start it, and
+answer what REPLY, called here, makes of its value. When the call does not return
+one, answer an error reply: not-running, no-answer, or failed for a call that
+signalled an error or left without returning."
+  (handler-case (call-in-wm function :timeout timeout)
+    ;; Outside the handlers: a fault in REPLY is not the call's, so it is not
+    ;; failed (the serving loop's internal).
+    (:no-error (value) (funcall reply value))
+    (not-running (condition)
+      (error-reply "not-running" (princ-to-string condition)))
+    (no-answer (condition)
+      (error-reply "no-answer" (princ-to-string condition)))
+    ((or call-unwound error) (condition)
+      (error-reply "failed" (princ-to-string condition)))))
 
 (defun answer (request provider &key (call-timeout *call-timeout*))
   "The reply line to REQUEST, what PARSE-REQUEST answers for a request line other
 than a subscription's, against the table PROVIDER returns. Provider is called
 once, and that table serves lookup, validation and the call.
 A request that is malformed, names no command or has bad arguments is answered
-here, posting nothing to the WM thread; the rest is called on the WM thread.
-Conditions from that call each become one error name: not-running and
-no-answer, or failed for a call that signalled an error or left without
-returning. The WM thread has CALL-TIMEOUT seconds to start the call."
+here, posting nothing to the WM thread; the rest is called on the WM thread,
+which has CALL-TIMEOUT seconds to start it (REPLY-FROM-WM)."
   (let* ((table (funcall provider))
          (call (if (request-error-p request)
                    request
@@ -45,17 +66,9 @@ returning. The WM thread has CALL-TIMEOUT seconds to start the call."
     (encode-reply
      (if (request-error-p call)
          (request-error-reply call)
-         (handler-case
-             (call-in-wm (lambda () (perform-call call table)) :timeout call-timeout)
-           ;; Outside the handlers: a fault building the reply is not the
-           ;; command's, so it is not failed (the serving loop's internal).
-           (:no-error (outcome) (outcome-reply call outcome))
-           (not-running (condition)
-             (error-reply "not-running" (princ-to-string condition)))
-           (no-answer (condition)
-             (error-reply "no-answer" (princ-to-string condition)))
-           ((or call-unwound error) (condition)
-             (error-reply "failed" (princ-to-string condition))))))))
+         (reply-from-wm (lambda () (perform-call call table))
+                        call-timeout
+                        (lambda (outcome) (outcome-reply call outcome)))))))
 
 (defvar *start-step-hook* nil
   "A test seam: NIL, or a function of one keyword (:bound, :listening or
@@ -64,7 +77,7 @@ A condition it signals is a start failure.")
 
 ;;; The socket server: one thread accepts one connection at a time and answers
 ;;; one request line on it, so a client of the same user gets what a key could
-;;; have. main starts it after the WM and stops it after the WM thread ends;
+;;; have. A subscription's connection goes to a thread of its own (subscribers.lisp). main starts it after the WM and stops it after the WM thread ends;
 ;;; tests start their own on a path of their own. See SL-011 design § The
 ;;; socket server.
 
@@ -144,8 +157,8 @@ when it is missing, else DIRECTORY-PROBLEM's text."
 (defstruct control-server
   "A control socket server, and what its thread shares with its starter: the
 path it bound and that file's identity (NIL once stop has recorded it gone), the
-listener and the accepting thread, the bounds it reads once, and the one
-connection it serves."
+listener and the accepting thread, the bounds it reads once, the one connection it
+serves, and its subscribers. LOCK guards STOPPING, CONNECTION and SUBSCRIBERS."
   (path nil)
   (device nil)
   (inode nil)
@@ -155,6 +168,8 @@ connection it serves."
   (line-limit 65536)
   (call-timeout 5)
   (join-floor 2)
+  (subscriber-limit 16)
+  (queue-limit 1024)
   (listener nil)
   (thread nil)
   (lock (sb-thread:make-mutex :name "orrery control"))
@@ -180,9 +195,15 @@ cancelled."
     (control-server-connection server)))
 
 (defun (setf served-connection) (connection server)
-  "Record CONNECTION as the one SERVER is serving; NIL when it is done with it."
+  "Record CONNECTION as the one SERVER is serving."
   (sb-thread:with-mutex ((control-server-lock server))
     (setf (control-server-connection server) connection)))
+
+(defun finish-serving (server)
+  "Record that SERVER serves no connection. True when it still served one; NIL
+when HAND-OVER has given it to a subscriber's thread, which then owns it."
+  (sb-thread:with-mutex ((control-server-lock server))
+    (shiftf (control-server-connection server) nil)))
 
 ;;; Serving
 
@@ -254,17 +275,77 @@ instead."
                                                    (princ-to-string condition))))
     (serious-condition () nil)))
 
-(defun serve-request (server stream)
-  "Serve one request on STREAM: read a line, answer it against the table the
-server's provider returns, and write the reply. A client that gives no line in
-time is closed on; a line over the limit is answered too-long, and one whose
-octets are not UTF-8 malformed."
+;;; Subscribing. Until HAND-OVER answers true the accepting thread owns the
+;;; connection; from then on the subscriber's thread does. Only the accepting
+;;; thread adds a subscriber, so a place free at the check is free at the
+;;; hand-over. See SL-033 design § Subscribing.
+
+(defun subscription-refusal (server names)
+  "The error reply to a subscription to NAMES that SERVER refuses at once, or NIL:
+a name that is no event's, or no place for one subscriber more."
+  (let ((unknown (unknown-event names))
+        (limit (control-server-subscriber-limit server)))
+    (cond (unknown
+           (error-reply "unknown-event" (format nil "no such event: ~A" unknown)))
+          ((<= limit (length (listed-subscribers server)))
+           (error-reply "too-many-subscribers"
+                        (format nil "there are ~D subscribers already" limit))))))
+
+(defun hand-over (server subscriber)
+  "Give the connection SERVER is serving to SUBSCRIBER's thread, started here, in
+one hold of the lock. True when done; NIL, with nothing done, when SERVER is
+stopping. A thread that cannot be started signals, with nothing done."
+  (sb-thread:with-mutex ((control-server-lock server))
+    (unless (control-server-stopping server)
+      (start-subscriber subscriber)
+      (setf (control-server-connection server) nil)
+      t)))
+
+(defun subscribe (server socket stream names)
+  "Subscribe the client on SOCKET and STREAM to the events NAMES, wire names, or to
+all when NIL. Answer NIL once its thread has the connection, else an error reply.
+Closing the queue is all there is to undo: the next change published then removes
+the state subscriber."
+  (or (subscription-refusal server names)
+      (let ((queue (make-change-queue (control-server-queue-limit server)))
+            (handed-over nil))
+        (unwind-protect
+             (reply-from-wm
+              (lambda ()
+                (add-state-subscriber *wm* (state-queueing-subscriber *wm* queue)))
+              (control-server-call-timeout server)
+              (lambda (added)
+                (declare (ignore added))
+                (setf handed-over
+                      (hand-over server (make-subscriber :server server
+                                                         :socket socket :stream stream
+                                                         :queue queue :events names)))
+                (unless handed-over
+                  (error-reply "not-running" "the control socket is stopping"))))
+          (unless handed-over
+            (change-queue-close queue :ended))))))
+
+(defun reply-line (server socket stream line)
+  "The reply line to the request LINE, read from STREAM over SOCKET; NIL for a
+subscription that is accepted, whose first line is its snapshot."
+  (let ((request (parse-request line)))
+    (if (subscription-p request)
+        (let ((refusal (subscribe server socket stream (subscription-events request))))
+          (and refusal (encode-reply refusal)))
+        (answer request (control-server-table server)
+                :call-timeout (control-server-call-timeout server)))))
+
+(defun serve-request (server socket stream)
+  "Serve one request on STREAM, over SOCKET: read a line and write the reply to it,
+if it has one (REPLY-LINE). A client that gives no line in time is closed on; a
+line over the limit is answered too-long, and one whose octets are not UTF-8
+malformed."
   (multiple-value-bind (line problem) (read-request-line server stream)
     (cond ((eq problem :closed))
           ((null problem)
-           (write-reply-line server stream
-                             (answer (parse-request line) (control-server-table server)
-                                     :call-timeout (control-server-call-timeout server))))
+           (let ((reply (reply-line server socket stream line)))
+             (when reply
+               (write-reply-line server stream reply))))
           (t (write-reply-line
               server stream
               (encode-reply
@@ -280,14 +361,15 @@ octets are not UTF-8 malformed."
   "Serve one connection on SOCKET until it is answered or given up: read a line,
 answer it, write the reply, and close. A fault here is the server's, not a
 command's: it is answered internal where the connection still takes a reply,
-and the connection is closed either way."
+and the connection is closed either way. One that a subscriber's thread has been
+given is left alone."
   (let ((stream nil))
     (setf (served-connection server) socket)
     (unwind-protect
          (handler-case
              (progn (setf (sb-bsd-sockets:non-blocking-mode socket) t
                           stream (connection-stream socket))
-                    (serve-request server stream))
+                    (serve-request server socket stream))
            ;; The write deadline passed: the client is not reading, so it
            ;; gets nothing more and costs the others no second deadline.
            (sb-sys:deadline-timeout () nil)
@@ -296,13 +378,13 @@ and the connection is closed either way."
                (write-internal-reply server stream condition))))
       ;; Cleared before either descriptor is closed: while the lock is held
       ;; with a slot that is not NIL, stop may shut down what it names.
-      (setf (served-connection server) nil)
-      (when stream
-        ;; Aborted: a flush here would wait on a client that is not reading.
-        (ignore-errors (close stream :abort t)))
-      ;; A failed close must not leave the loop, which would lose the server:
-      ;; the stream is closed already and the descriptor is the OS's.
-      (ignore-errors (sb-bsd-sockets:socket-close socket)))))
+      (when (finish-serving server)
+        (when stream
+          ;; Aborted: a flush here would wait on a client that is not reading.
+          (ignore-errors (close stream :abort t)))
+        ;; A failed close must not leave the loop, which would lose the server:
+        ;; the stream is closed already and the descriptor is the OS's.
+        (ignore-errors (sb-bsd-sockets:socket-close socket))))))
 
 (defun serve-loop (server)
   "The accepting thread: serve one connection at a time, until SERVER is marked
@@ -387,11 +469,12 @@ let it be reused under that thread."
 
 (defun stop-control-socket (server)
   "Stop SERVER in the design's order: end admission, remove its socket file when
-that file is still the one it bound, wake the accepting thread, and wait for it
-for JOIN-BOUND seconds. A request still in flight gets its connection shut down. True
-when the server settled, and true for a second stop of a stopped server, which
-touches nothing; NIL after a report, saying a request was still in flight and
-may still run."
+that file is still the one it bound, wake the accepting thread and wait for it
+for JOIN-BOUND seconds, shutting down the connection of a request still in flight;
+then end the subscribers (FINISH-SUBSCRIBERS), and close the listener. True when
+the server settled, and true for a second stop of a stopped server, which
+touches nothing; NIL after a report, saying that a request was still in flight and
+may still run, or that a subscriber was still being written to."
   ;; No recorded file marks a stopped server: a second stop stops here, and
   ;; touches nothing, its listener being closed.
   (unless (control-server-device server)
@@ -401,15 +484,19 @@ may still run."
   (setf (control-server-device server) nil
         (control-server-inode server) nil)
   (wake-accepting-thread server)
-  (let ((settled (join-accepting-thread server)))
-    (unless settled
+  (let ((answered (join-accepting-thread server)))
+    (unless answered
       (shut-down-served-connection server))
-    (close-listener server)
-    (cond (settled t)
-          (t (report-control-socket
-              "~A: a request was still in flight and may still run"
-              (control-server-path server))
-             nil))))
+    ;; Only now: no subscriber is added once admission has ended.
+    (let ((finished (finish-subscribers server)))
+      (close-listener server)
+      (unless answered
+        (report-control-socket "~A: a request was still in flight and may still run"
+                               (control-server-path server)))
+      (unless finished
+        (report-control-socket "~A: a subscriber was still being written to, and was cut off"
+                               (control-server-path server)))
+      (and answered finished))))
 
 (defun start-control-socket
     (&key (path (default-socket-path (uiop:getenv "ORRERY_SOCKET")
@@ -424,8 +511,8 @@ on *ERROR-OUTPUT*: the session then runs without a socket.
 An existing file at PATH is never touched, whatever it is: bind fails, so it is
 also the exclusive claim on a path. A failure after the bind removes the file
 again, then closes the listener, so a second start in the same process can
-succeed. *READ-DEADLINE*, *WRITE-DEADLINE* and *LINE-LIMIT* are read now, in
-the caller's dynamic environment, and the server keeps them."
+succeed. The server's bounds (*READ-DEADLINE* and those after it) are read now,
+in the caller's dynamic environment, and the server keeps them."
   (block start
     (flet ((fail (control &rest arguments)
              (apply #'report-control-socket control arguments)
@@ -448,7 +535,9 @@ the caller's dynamic environment, and the server keeps them."
                                            :write-deadline *write-deadline*
                                            :line-limit *line-limit*
                                            :call-timeout *call-timeout*
-                                           :join-floor *join-floor*))
+                                           :join-floor *join-floor*
+                                           :subscriber-limit *subscriber-limit*
+                                           :queue-limit *queue-limit*))
               (releases '()))
           (flet ((register (release) (push release releases))
                  (rollback ()

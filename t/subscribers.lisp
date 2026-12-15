@@ -293,3 +293,288 @@
                  (mapcar (lambda (line) (and line (line-event-and-ts line)))
                          (reverse lines)))
           "~D lines arrived" (count-if #'identity lines)))))
+
+;;; A control socket's subscribers
+
+(test a-title-change-reaches-a-subscriber
+  "A subscriber gets a snapshot first, then a window_title for a title change."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :table (fine-table))
+        (with-event-stream (stream server)
+          (let ((first (next-event stream)))
+            (is (equal "snapshot" (event-name first)) "first line ~S" first)
+            (is (null (err-of first)) "a reply came before the snapshot: ~S" first))
+          (change-title a "a new title")
+          (let* ((line (next-event stream))
+                 (window (and (hash-table-p line) (gethash "window" line))))
+            (is (equal "window_title" (event-name line)) "next line ~S" line)
+            (is (equal "a new title"
+                       (and (hash-table-p window) (gethash "title" window)))
+                "window ~S" window)))))))
+
+(test subscribers-and-requests-are-served-at-once
+  "Requests are answered while subscribers stay open, and each gets only its events."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :table (fine-table))
+        (with-event-stream (all-one server)
+          (with-event-stream (all-two server)
+            (with-event-stream (focus server "focus")
+              (dolist (stream (list all-one all-two focus))
+                (is (equal "snapshot" (event-name (next-event stream)))))
+              (let ((clients (loop repeat 4 collect (client-thread server (request-line "fine")))))
+                (dolist (client clients)
+                  (let ((reply (sb-thread:join-thread client :timeout 10 :default :hung)))
+                    (is-true (succeeded-p reply) "reply ~S" reply))))
+              (change-title a "a new title")
+              (dolist (stream (list all-one all-two))
+                (is (equal "window_title" (event-name (next-event stream)))))
+              (is-true (stop-control-socket server))
+              (let ((events (read-events-to-end focus)))
+                (is (equal '("stopping") (mapcar #'event-name events))
+                    "the focus subscriber got ~S" events)))))))))
+
+(test a-subscriber-from-before-the-first-publish
+  "A held WM gives a subscriber the snapshot of the first publish, at its time."
+  (with-clock (clock 1796629000000)
+    (with-saved-wm (wm a b calls :held-p t)
+      (with-running-wm (wm)
+        (with-control-socket (server :table (fine-table))
+          (with-event-stream (stream server)
+            (is-true (await-subscribers server 1) "the subscriber was not listed")
+            (setf clock 1796629100000)
+            (release-restore-hold wm)
+            (let ((snapshot (next-event stream)))
+              (is (equal "snapshot" (event-name snapshot)) "line ~S" snapshot)
+              (is (equal (local-time-text 1796629100000)
+                         (and (hash-table-p snapshot) (gethash "ts" snapshot)))
+                  "snapshot ~S" snapshot))))))))
+
+(test a-later-subscriber-has-a-later-ts
+  "A later subscriber's snapshot has its own later time, with no change between."
+  (with-clock (clock 1796629000000)
+    (with-saved-wm (wm a b calls)
+      (with-running-wm (wm)
+        (with-control-socket (server :table (fine-table))
+          (with-event-stream (early server)
+            (let ((first (next-event early)))
+              (is (equal "snapshot" (event-name first)) "line ~S" first)
+              (setf clock 1796629100000)
+              (with-event-stream (late server)
+                (let ((second (next-event late)))
+                  (is (equal "snapshot" (event-name second)) "line ~S" second)
+                  (is (equal (local-time-text 1796629000000)
+                             (and (hash-table-p first) (gethash "ts" first)))
+                      "first snapshot ~S" first)
+                  (is (equal (local-time-text 1796629100000)
+                             (and (hash-table-p second) (gethash "ts" second)))
+                      "second snapshot ~S" second))))))))))
+
+(test one-subscriber-too-many
+  "A subscriber past the limit is refused and the next change still reaches the rest."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :table (fine-table) :subscriber-limit 2)
+        (with-event-stream (first server)
+          (with-event-stream (second server)
+            (is-true (await-subscribers server 2) "two subscribers were not listed")
+            (dolist (stream (list first second))
+              (is (equal "snapshot" (event-name (next-event stream)))))
+            (let ((before (wm-state-subscriber-count wm)))
+              (with-event-stream (third server)
+                (let* ((lines (read-lines-to-end third))
+                       (reply (and lines (decoded-line (first lines)))))
+                  (is (= 1 (length lines)) "the third subscriber got ~S" lines)
+                  (is (equal "too-many-subscribers" (err-of reply))
+                      "reply ~S" reply)))
+              (is (= before (wm-state-subscriber-count wm))
+                  "the refused subscriber was added to the WM")
+              (change-title a "a new title")
+              (dolist (stream (list first second))
+                (is (equal "window_title" (event-name (next-event stream)))
+                    "a subscriber missed the next change")))))))))
+
+(test an-unknown-event-is-named
+  "An unknown event is refused with its name, and adds nothing to the WM."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :table (fine-table))
+        (let ((before (wm-state-subscriber-count wm)))
+          (with-event-stream (stream server "focus" "no-such")
+            (let* ((events (read-events-to-end stream))
+                   (reply (first events)))
+              (is (= 1 (length events)) "lines ~S" events)
+              (is (equal "unknown-event" (err-of reply)) "reply ~S" reply)
+              (is-true (search "no-such"
+                               (or (and (hash-table-p reply) (gethash "message" reply))
+                                   ""))
+                       "message ~S" reply)))
+          (is (= before (wm-state-subscriber-count wm))
+              "the refused subscriber was added to the WM"))))))
+
+(test a-malformed-subscribe-is-answered
+  "A malformed subscription is answered malformed, and the next request is served."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :table (fine-table))
+        (dolist (line '("{\"cmd\":\"subscribe\",\"events\":[]}"
+                        "{\"cmd\":\"subscribe\",\"lines\":true}"))
+          (is (equal "malformed" (err-of (exchange server line))) "line ~A" line))
+        (is-true (succeeded-p (exchange server (request-line "fine"))))))))
+
+(test a-state-subscriber-queues-each-change
+  "It queues (nil, the state) at once, or at the first publish, then (old, new),
+each with the time of the put."
+  (with-clock (clock 1)
+    (with-saved-wm (wm a b calls)
+      (let ((early (make-change-queue 10))
+            (late (make-change-queue 10)))
+        (add-state-subscriber wm (state-queueing-subscriber wm early))
+        (is (null (queued-changes early)) "queued before the first publish")
+        (setf clock 2)
+        (manage-recorded wm)
+        (setf clock 3)
+        (add-state-subscriber wm (state-queueing-subscriber wm late))
+        (setf clock 4
+              (window-title a) "a new title")
+        (manage-recorded wm)
+        ;; EQUAL compares snapshots as EQ: these are the ones published.
+        (destructuring-bind ((none first) (old second)) (funcall calls)
+          (declare (ignore none old))
+          (is (equal (list (list 2 nil first) (list 4 first second))
+                     (queued-changes early)))
+          (is (equal (list (list 3 nil first) (list 4 first second))
+                     (queued-changes late))))))))
+
+(test a-closed-queue-removes-its-state-subscriber
+  "A state subscriber whose put finds the queue closed, or closes it, leaves the WM;
+those after it still get the change."
+  (with-saved-wm (wm a b calls)
+    (flet ((subscribe (queue)
+             (add-state-subscriber wm (state-queueing-subscriber wm queue))))
+      (let* ((closed (make-change-queue 10))
+             (overflowing (make-change-queue 1))
+             (open (make-change-queue 10)))
+        (subscribe closed)
+        (subscribe overflowing)
+        (let ((staying (subscribe open)))
+          (change-queue-close closed :ended)
+          (manage-recorded wm)
+          (is (= 1 (length (queued-changes open))) "the last subscriber missed the change")
+          (is (equal (list staying) (rest (wm-state-subscribers wm)))
+              "the state subscribers after the recorder are ~S"
+              (rest (wm-state-subscribers wm))))))))
+
+(test a-server-keeps-its-queue-limit
+  "A queue limit of one overflows on the first put, ending the connection with no line."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :table (fine-table) :queue-limit 1)
+        (with-event-stream (stream server)
+          (is (null (read-lines-to-end stream))
+              "the client got a line"))))))
+
+(defun lines-of-a-stop (server stream)
+  "Stop SERVER, whose one subscriber reads STREAM, and check that it settles, says
+nothing and leaves no subscriber, and that a second stop touches nothing. Answer
+the names of the events STREAM then gives."
+  (let ((subscribers (await-subscribers server 1)))
+    (is-true subscribers "the subscriber was not listed")
+    (is (equal '(t "") (multiple-value-list
+                        (call-capturing-report (lambda () (stop-control-socket server))))))
+    (is (null (listed-subscribers server)) "the server still lists a subscriber")
+    (is (not (sb-bsd-sockets:socket-open-p (control-server-listener server)))
+        "the listener is still open")
+    (is (notany #'sb-thread:thread-alive-p (mapcar #'subscriber-thread subscribers))
+        "the subscriber's thread has not ended"))
+  (let* ((path (control-server-path server))
+         (replacement (make-bound-socket path :listen t)))
+    (unwind-protect
+         (progn (is-true (stop-control-socket server) "the second stop did not settle")
+                (is-true (connectable-p path) "the second stop touched the replacement"))
+      (sb-bsd-sockets:socket-close replacement)))
+  (mapcar #'event-name (read-events-to-end stream)))
+
+(test stopping-is-the-last-line
+  "A stop gives what is queued, then stopping: under a WM that runs, and after one
+has ended. Before a first publish stopping is the only line."
+  (let ((all '("snapshot" "window_title" "stopping")))
+    (with-saved-wm (wm a b calls)
+      (with-running-wm (wm)
+        (with-control-socket (server)
+          (with-event-stream (stream server)
+            (is-true (await-subscribers server 1))
+            (change-title a "a new title")
+            (is (equal all (lines-of-a-stop server stream)))))))
+    (with-saved-wm (wm a b calls)
+      (with-control-socket (server)
+        (with-socket-client (stream (control-server-path server))
+          (with-running-wm (wm)
+            (ask-for-events stream '())
+            (is-true (await-subscribers server 1))
+            (change-title a "a new title"))
+          (is (equal all (lines-of-a-stop server stream))))))
+    (with-saved-wm (wm a b calls :held-p t)
+      (with-running-wm (wm)
+        (with-control-socket (server)
+          (with-event-stream (stream server)
+            (is (equal '("stopping") (lines-of-a-stop server stream)))))))))
+
+(test subscribers-past-the-bound-are-shut-down
+  "A stop waits one bound for all subscribers, then shuts down the connections of
+those still writing, reports it and answers NIL."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :write-deadline 20 :join-floor 0.25)
+        (call-with-event-streams
+         8 server
+         (lambda (streams)
+           (dolist (stream streams)
+             (is (equal "snapshot" (event-name (next-event stream)))))
+           (change-title a (make-string (* 2 (socket-buffer-capacity)) :initial-element #\x))
+           (dolist (stream streams)
+             (is-true (await-readable-byte stream) "a subscriber did not begin its long line"))
+           (let ((subscribers (listed-subscribers server)))
+             (is (= 8 (length subscribers)))
+             (multiple-value-bind (outcome seconds)
+                 (call-timed (lambda ()
+                               (multiple-value-list
+                                (call-capturing-report
+                                 (lambda () (stop-control-socket server))))))
+               (destructuring-bind (settled report) outcome
+                 (is (null settled) "the stop settled")
+                 (is (= 1 (length (report-lines report))) "the report was ~S" report)
+                 (is (search "subscriber" report) "the report was ~S" report))
+               ;; a bound each would take 8 times as long at least
+               (is (< seconds 2) "the stop took ~A s" seconds))
+             (dolist (stream streams)
+               (is (null (read-lines-to-end stream)) "a whole line arrived"))
+             (is (every #'thread-ended-p (mapcar #'subscriber-thread subscribers))
+                 "a subscriber's thread did not end")
+             (is (null (listed-subscribers server)) "the server lists a subscriber"))))))))
+
+(test a-thread-that-cannot-start-leaves-nothing-behind
+  "A subscriber whose thread cannot start is answered internal, and leaves no listed
+subscriber, no state subscriber and a server that serves the next request."
+  (with-saved-wm (wm a b calls)
+    (with-running-wm (wm)
+      (with-control-socket (server :table (fine-table))
+        (let ((real #'sb-thread:make-thread)
+              (refused 0))
+          (sb-ext:without-package-locks
+            (call-with-definitions
+             (list (cons 'sb-thread:make-thread
+                         (lambda (function &rest options)
+                           (when (equal "orrery subscriber" (getf options :name))
+                             (incf refused)
+                             (error "no more threads"))
+                           (apply real function options))))
+             (lambda ()
+               (with-event-stream (stream server)
+                 (is (equal '("internal") (mapcar #'err-of (read-events-to-end stream))))))))
+          (is (= 1 refused) "the subscriber's thread was never asked for"))
+        (is (null (listed-subscribers server)) "the server lists a subscriber")
+        (is-true (succeeded-p (exchange server (request-line "fine"))))
+        (change-title a "a new title")
+        (is (= 1 (wm-state-subscriber-count wm)) "a state subscriber is left")))))

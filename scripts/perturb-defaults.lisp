@@ -79,6 +79,8 @@ file's defkeymaps, whose root keymap variable lives in src/wm/seat.lisp.")
     ("line-limit" "orrery.session:*line-limit*" "1000")
     ("call-timeout" "orrery.session:*call-timeout*" "3")
     ("join-floor" "orrery.session:*join-floor*" "3")
+    ("subscriber-limit" "orrery.session:*subscriber-limit*" "7")
+    ("queue-limit" "orrery.session:*queue-limit*" "300")
     ,@(loop for (name variable) in *keymaps*
             collect (list (format nil "keymap-~A" name) variable *emptied-keymap-form*)))
   "(NAME VARIABLE FORM): the child sets VARIABLE, a package-qualified name, to
