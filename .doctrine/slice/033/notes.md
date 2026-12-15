@@ -498,6 +498,8 @@ Tests only: no defect was found in the source, and no file of `src/` changed.
 
 ## For the user: VH-1, the live check
 
+**Pending panopticon's integration** (user, 2026-12-16). Not done, and not waived.
+
 After your own promotion and a restart of orrery. In a terminal in the live session, one command (tried on a headless river). It keeps the whole lines in
 `/tmp/orrery-stream.jsonl` and prints time, event, context, window, and `layer` or `locked`:
 
@@ -555,7 +557,7 @@ For ISS-039, please say: whether the keys arrived after the unlock without a cli
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · audit (RV-199) · b8293233
+fresh-as-of: 2026-12-16 · reconcile (REV-038) · b8293233
 
 ### Produced
 
@@ -564,7 +566,8 @@ fresh-as-of: 2026-12-16 · audit (RV-199) · b8293233
 - RV-178, RV-179 — plan reviews
 - RV-180, RV-181, RV-182, RV-184, RV-185, RV-192, RV-193, RV-196, RV-197 — PHASE-01 to PHASE-09 code reviews
 - RV-186, RV-195 — checkpoint reviews 1 and 2
-- RV-199 — audit; its Reconciliation Brief is what /reconcile works from
+- RV-199 — audit; its Reconciliation Outcome says what reconcile wrote
+- REV-038 — the governance changes
 
 ### Learned
 
@@ -573,7 +576,7 @@ fresh-as-of: 2026-12-16 · audit (RV-199) · b8293233
 
 ### Open
 
-- PHASE-09 VH-1 — the user's live check (RV-199 F-7)
+- PHASE-09 VH-1 — the user's live check (RV-199 F-7), pending panopticon's integration; REQ-026's status waits for it
 - ISS-039 — focus is not sent again after an unlock; the check by hand covers it
 - ISS-040 — lint misses a warning that a cold build prints; older than the slice
 - ISS-041 — no `clear_focus` when the sent focus was forgotten and the focus is then empty

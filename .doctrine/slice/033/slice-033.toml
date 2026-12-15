@@ -90,6 +90,18 @@ intent = "design-target"
 selector = "docs/control-socket.md"
 intent = "design-target"
 
+[[selector]]
+selector = "src/model/tree.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "src/session/session.lisp"
+intent = "design-target"
+
+[[selector]]
+selector = "docs/architecture.md"
+intent = "design-target"
+
 [[relation]]
 label = "governed_by"
 target = "ADR-002"

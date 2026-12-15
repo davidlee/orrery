@@ -188,10 +188,11 @@ in the first is a warning and does not hold up the stop.
 
 The seat struct holds everything orrery knows about one river seat: its
 proxies, bindings, mode, gesture, modifier state, pointer position, drag,
-focus history, selection, and the focus river was last sent. Only the WM
-thread changes it. River's handlers post their changes to the mailbox, with
-two exceptions that write at once: `removed` marks the seat removed, and
-`focus_none` clears `sent-focus`.
+focus history, selection, the focus river was last sent, and who river has
+given its keyboard. Only the WM thread changes it. River's handlers post their
+changes to the mailbox, with two exceptions that write at once: `removed`
+marks the seat removed, and the three layer-focus events write the slots named
+in § Which window has the keyboard. `focus_none` also clears `sent-focus`.
 
 When river removes a seat, `mark-seat-removed` clears its keymap, gesture
 and drag. The next sequence destroys its bindings, then its per-seat
@@ -264,6 +265,30 @@ follow from this:
 tried again. `focus_window` can safely be sent twice. A restore sets the slot
 to `:restored`, which matches neither a window nor none, so the next `send-focus` states every
 seat's focus, even none (SPEC-004).
+
+### Which window has the keyboard
+
+`keyboard-focus` is what orrery wants. The event stream's `focus` reports what
+river did with it (DEC-300, DEC-305), from three more slots. They decide
+nothing about what `send-focus` sends.
+
+| Slot | Holds | Written by |
+|---|---|---|
+| `layer-focus` | what river last said of its layer surfaces: `:exclusive`, `:non-exclusive` or NIL | river's `focus_exclusive`, `focus_non_exclusive` and `focus_none`, and nothing else |
+| `requested-focus` | the focus sent and not yet settled: a window, NIL for `clear_focus`, or `:none` | `send-focus`, after the request; `settle-keyboards` |
+| `keyboard-window` | the window river last gave the keyboard, or NIL | `settle-keyboards`; the first two layer events, which set NIL |
+
+`settle-keyboards` runs at the end of every manage sequence, however it ends
+(SPEC-001 § Manage sequence). Its rule, `keyboard-window-after`, is pure and
+does what river's `manageFinish` does (`Seat.zig`). The first that holds:
+
+1. The session is locked: nothing changes, and the request is held.
+2. An exclusive surface has the keyboard: no window; the request is dropped.
+3. There is a request: what it named.
+4. A non-exclusive surface has the keyboard: no window.
+5. Otherwise nothing changes.
+
+The rule copies a river function, and no test fails if river changes it.
 
 ## The window switcher
 
@@ -421,7 +446,8 @@ SPEC-002.
   before the watch starts, the mode stays up until it is pressed and
   released again, or cancelled.
 - **Bindings under a lock (RSK-007).** The WM records the lock, but only
-  drags read it. Nothing on the press path checks it.
+  drags and the event stream's `focus` read it. Nothing on the press path
+  checks it.
 - **A grab that does not end (RSK-012, ISS-012).** A click released before
   river starts the operation may bring no `op_release`, which leaves the
   drag running. A grab that is active at a lock keeps the lock screen from

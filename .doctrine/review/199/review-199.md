@@ -159,3 +159,38 @@ All from F-6.
 ### No write needed
 
 - F-7: the user's check; instructions in notes.md § For the user. F-8: ISS-040.
+
+## Reconciliation Outcome
+
+2026-12-16. Every item of the brief is written. The user agreed to F-1 and F-2 before the pass,
+and to the rest in it ("yes, agree"), shown REV-038, the three decision notes and F-3 to F-5.
+
+### Direct edits applied
+
+- **F-1**, `design.md` § New facts, § The keyboard, § The lines, § Code: as the brief says. Also
+  § Refinements of the decisions, where DEC-300's line still spoke of the focused window.
+- **F-2**, `design.md` § Stopping: `stopping` can be missing (ISS-043).
+- **F-3**, `design.md` § The keyboard and § Changes that send no event: the three limits.
+- **F-4**: three selectors added, and mirrored in § Code with `docs/control-socket.md`. Conformance
+  now names only the other session's three paths.
+- **F-5**, `commitment-ledger.toml`: 12 variances and 12 new rows, C-215 to C-226; fingerprints
+  re-stamped. Where an edit changed quoted text, the row is retired for a successor, as the ledger's
+  reference requires. So C-193 is an `intent` variance, not the `realisation` the brief named.
+  C-070, C-099 and C-205 are rows the brief did not name.
+
+### REVs completed
+
+- REV-038 (`reconcile-sl-033`): done. SPEC-001, SPEC-004, SPEC-006, ADR-002, REQ-027 and PRD-001
+  (F-6). It holds each passage before and after. Beyond the brief: SPEC-006 § Concerns said that only
+  drags read the lock.
+
+### Decisions noted
+
+- DEC-121 and DEC-109 (F-6). Beyond the brief: DEC-297, whose choice takes the window from
+  `keyboard-focus` (F-1).
+
+### Still open
+
+- **F-7**: the user's live check is pending panopticon's integration (user, 2026-12-16). It is neither
+  done nor waived. REQ-026 stays `pending`, and ISS-039 has no live result.
+- **F-8**: ISS-040, outside the slice.

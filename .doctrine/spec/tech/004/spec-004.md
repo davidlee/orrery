@@ -61,7 +61,10 @@ so the file does not grow with the session's age.
 
 Two values carry this state. `snapshot` holds live objects: the contexts,
 each with its tree and floating list by reference, window facts keyed by
-window, and focus by window. `saved-state` is what a file decodes to:
+window, and focus by window. It also holds what only the event stream reads
+and no file has: each window's title and app id, who has the keyboard, and
+when orrery started, loaded its init file and whether it restored
+(DEC-297). `saved-state` is what a file decodes to:
 windows named by identifier. The current pad has the same form in both as in
 the file. Both are immutable.
 
@@ -270,11 +273,13 @@ except a still-new window no cell holds, so the saver reads no window slot.
 The primary seat's history is mapped from cells to context ids, and an
 entry whose cell belongs to no context is dropped. Whether the keyboard is in
 the pad is read from the seat's pointer (`seat-stored-cell`), because after a
-close the newest history entry can be in another cell. `snapshot-equal`
-compares trees, floating lists and windows by `eq`, context and window
-facts by value, the focus list entry by entry (context id by value, window by
-`eq`), and the pad by value. A publish with nothing changed hands
-nothing on (DEC-196). Nothing is published while the restore is unsettled
+close the newest history entry can be in another cell. Two comparisons exist.
+`same-saved-state-p` compares what a file holds: trees, floating lists and
+windows by `eq`, context and window facts by value, the focus list entry by
+entry (context id by value, window by `eq`), and the pad by value.
+`snapshot-equal` is that and the facts only the stream reads. It decides
+whether to publish: a publish with nothing changed hands nothing on (DEC-196).
+Nothing is published while the restore is unsettled
 (DEC-202).
 
 **The handoff** (`src/model/handoff.lisp`) is one slot under one mutex and
@@ -284,7 +289,9 @@ put after the close. No encoding or I/O happens under its lock.
 
 **The saver** is a thread (`orrery saver`) that `main` starts before the
 WM and stops after the WM thread ends (DEC-197, DEC-203). Its subscriber
-puts each new snapshot in the handoff. The saver waits for a value, waits
+puts a new snapshot in the handoff when it is the first, or when
+`same-saved-state-p` says it differs from the last one published. So a title
+change is published and not written. The saver waits for a value, waits
 `delay` (1 s, a keyword argument) or until closed, takes the newest value,
 encodes and writes it. A snapshot is kept until it or a newer one is
 written, so a failed write is retried after the next delay. A failure is
@@ -312,8 +319,8 @@ The anchors cross three layers (ADR-003), split by what each layer may do:
 
 | Layer | File | Holds |
 |---|---|---|
-| L1 | `src/model/restart-state.lisp` | the two values, the codec, validation, `partitioned-contexts`, `restored-pad`, `restored-minter`, tree and floating rebuild, `snapshot-equal` |
-| L1 | `src/model/handoff.lisp` | the one-slot handoff |
+| L1 | `src/model/restart-state.lisp` | the two values, the codec, validation, `partitioned-contexts`, `restored-pad`, `restored-minter`, tree and floating rebuild, `same-saved-state-p`, `snapshot-equal` |
+| L1 | `src/model/handoff.lisp` | the one-slot handoff, and the change queue of the event stream (SPEC-001) |
 | L2 | `src/wm/restore.lisp` | build, install, settle and release; `state-snapshot`; `publish-state` and the subscriber functions (their contract is SPEC-001's) |
 | L4 | `src/session/restart-state.lisp` | the store, session identity, reading, reporting, writing, setting aside |
 | L4 | `src/session/saver.lisp` | the saver thread |
@@ -383,8 +390,6 @@ tests use a private runtime directory (ISS-022).
 - **Several outputs (IMP-004).** The file holds one cell per context.
   ADR-005's cell per context and output will change the shape.
 - **Second seats (IMP-075).** Only the primary seat's history is saved.
-- **A second subscriber (IMP-008).** The state feed may subscribe to the
-  same snapshots. The subscriber contract is SPEC-001's.
 - **River refusing a quick restart (RSK-013).** An orrery started right
   after a killed one can be refused by river and exit.
 - **Known limits.** A zoom request made between announcement and restore

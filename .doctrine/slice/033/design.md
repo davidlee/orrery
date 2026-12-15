@@ -147,6 +147,14 @@ window only on a request from orrery. An unlock alone makes orrery send none (IS
 So unless one was sent under the lock, `focus` names orrery's focused window, which does
 not have the keyboard, until orrery next sends a focus.
 
+At a lock `focus` is late. River takes the keyboard at once, and sends `session_locked` only
+when every output shows the lock screen or a blank (`LockManager.zig`; RV-186 F-2). Until then
+`focus` can name a window, with `locked` false.
+
+When a second non-exclusive surface opens and closes between two sequences while a first has
+the keyboard, river sends `focus_none`. `focus` then names no window, with `layer` false, though
+the first surface still has the keyboard. River does not name the surface, so orrery cannot know.
+
 ### The run
 
 - `started`: set when the WM is made.
@@ -222,7 +230,11 @@ Two more changes are told only in part. A container that leaves a tree is not na
 one it left is listed, because its children changed. The new positions of other contexts
 after one opens or closes are not sent, so a client that shows positions counts again.
 
-README's account of the stream has the list and these two.
+A container that becomes a context's root without changing itself sends no `layout_changed`
+(IMP-165). No shipped command does this; a function that a user's config gives to `edit-tree`
+can.
+
+`docs/control-socket.md`, the stream's account, has the list and the first two of these three.
 
 ### Order
 
@@ -321,7 +333,7 @@ init file has loaded completely.
 
 The vocabulary is provisional until panopticon has used it for a while (DEC-304).
 Events and fields may be added at any time, and a client ignores what it does not
-know. README documents the stream and says so.
+know. `docs/control-socket.md` documents the stream and says so.
 
 <!-- doctrine:section sec-5 -->
 ## Delivery
@@ -491,6 +503,7 @@ Like the others they are read once, at the start of the server.
 |---|---|
 | `src/model/events.lisp` (new) | the event table, `change-events`, the changed containers, an event as a line, the time format |
 | `src/model/restart-state.lisp` | `live-window-facts`; snapshot slots `keyboard` and `run`; `keyboard-fact`; `same-saved-state-p` |
+| `src/model/tree.lisp` | `tree-windows` no longer recurses, as the publish point reaches it; `tree-containers` |
 | `src/model/handoff.lisp` | `waitable`, out of `handoff`; `change-queue`, with its own put, take and close |
 | `src/model/control.lisp` | the `subscription` request, the reserved name, nested field types |
 | `src/wm/restore.lisp` | `state-snapshot` gathers the new facts; a restore marks the run as restored |
@@ -499,10 +512,13 @@ Like the others they are read once, at the start of the server.
 | `src/river/river.lisp` | methods for `focus_exclusive` and `focus_non_exclusive`; all three set `layer-focus` |
 | `src/session/subscribers.lisp` (new) | the subscriber thread: queue to lines |
 | `src/session/control.lisp` | `serve-request` parses the line, and `answer` takes the parsed request; the steps of subscribing; `serve-connection`'s cleanup leaves a handed-over socket alone; the list of subscribers; the stop |
+| `src/session/session.lisp` | `post-to-manage`, out of `release-restore-hold`; `await` takes `deadline-after` and `seconds-until` from `handoff.lisp` |
 | `src/session/saver.lisp` | skip a change to nothing saved |
 | `src/session/main.lisp` | record a complete init-file load |
 | `t/fixtures/restart-state.lisp` | the helpers carry the new facts |
 | `t/control-headless.lisp` | its tests call `answer` with a line, and will pass a parsed request |
+| `docs/control-socket.md` | the stream's documentation |
+| `docs/architecture.md` | the file table |
 | `src/packages.lisp`, `orrery.asd`, `scripts/perturb-defaults.lisp`, `README.md` | exports, files, settings, documentation |
 
 ### Binding rules

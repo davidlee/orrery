@@ -248,7 +248,8 @@ waited for.
   window appears exactly once in each arrangement it belongs to.
 - **State-change feed by integration test.** A test subscriber records the
   feed while scripted commands run, and the recorded events match the
-  commands (REQ-026).
+  commands (REQ-026): `t/events-headless.lisp`. `t/subscribers.lisp` shows
+  that a stalled subscriber delays nobody.
 - **Error containment by fault injection.** Commands and event handlers that signal
   errors are run with no debugger attached; the WM must keep managing
   windows (REQ-021).
@@ -292,6 +293,10 @@ waited for.
 - **OQ-8: State-change feed vocabulary.** Which events, with which fields,
   and in what form (lines, JSON, s-expressions)? The author's umbriel
   metrics scripts are the reference consumer. Shares its form with QUE-002.
+  **Resolved 2026-12-15 (user, DEC-304; delivered by SL-033), REV-038:** one
+  JSON object a line on the control socket, after a `subscribe` request.
+  `docs/control-socket.md` lists the events and their fields. They are
+  provisional until panopticon has used them for a while.
 - **OQ-9: Are tabbed containers needed before daily use?** The author uses
   tabbed containers in umbriel today. If they are part of the daily
   workflow gate (§5), they and the WM-drawn title bars they need move from

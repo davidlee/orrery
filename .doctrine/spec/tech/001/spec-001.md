@@ -86,11 +86,13 @@ stop path.
    allowing a layer surface to keep the keyboard while orrery's focus is
    unchanged (IMP-039).
 
-Every sequence, however it ends and in every stop phase, calls
-`publish-state` in the cleanup of an `unwind-protect` around the whole
-sequence. It builds an immutable snapshot and, when it differs from the last
+Every sequence, however it ends and in every stop phase, runs two steps in
+the cleanup of an `unwind-protect` around the whole sequence. First
+`settle-keyboards` works out which window river gives each seat's keyboard
+when the sequence finishes (SPEC-006 § Which window has the keyboard). Then
+`publish-state` builds an immutable snapshot and, when it differs from the last
 one published, hands each state subscriber `(old new)`. Nothing is published
-while a restore is unsettled. `publish-state` signals nothing. It and the
+while a restore is unsettled. Neither step signals. `publish-state` and the
 subscriber functions are defined in `src/wm/restore.lisp`; SPEC-004 states
 what the snapshot holds and when two are equal.
 
@@ -264,7 +266,9 @@ cleans up chrome, releases the globals and disconnects. The gate prevents
 other threads from sending while the WM thread releases the connection.
 
 When `main` unwinds, it stops the saver, which writes the newest snapshot
-it holds; a publish after that is lost (DEC-203, SPEC-004 § Saving).
+it holds; a publish after that is lost (DEC-203, SPEC-004 § Saving). It
+stops the control socket last, which ends each event stream (§ Control
+interface). A second SIGTERM during this cleanup can cut it short (ISS-043).
 
 When called from another thread, `stop` also waits for the WM thread, up
 to a separate join timeout. A stop called on the WM thread returns without
@@ -274,8 +278,8 @@ thread is still active (RSK-009).
 ## Control interface
 
 External programs reach the WM through a Unix socket (QUE-002, DEC-109,
-DEC-119, DEC-121). It serves only the command table: no eval, and no text
-run as code or passed to a shell.
+DEC-119, DEC-121, DEC-303). It serves the command table and a stream of
+events: no eval, and no text run as code or passed to a shell.
 
 - **Command table.** `defcommand` and `defquery` define a function and
   register it, with its typed parameters and its docstring. The table value
@@ -320,15 +324,31 @@ run as code or passed to a shell.
   merge that would exceed the record's bound answers `refused` on the WM
   thread and changes nothing. An id naming no window is `refused`. No command
   clears a whole record.
+- **Event stream.** `subscribe` is a reserved wire name: no command or query
+  may take it. Its request may name the `events` it wants. An accepted one has
+  no `ok` reply: the first line is a `snapshot`, then comes a line for each
+  event, and `stopping` is last when the server stops and the client keeps up.
+  It adds two error names, `unknown-event` and `too-many-subscribers`. The
+  events, their fields and types are one table, `*event-table*`
+  (`src/model/events.lisp`), and `change-events` works them out from an old and
+  a new snapshot. `docs/control-socket.md` documents them. The vocabulary is
+  provisional: events and fields may be added at any time (DEC-304).
+- **Subscribers.** Each has a thread and a bounded change queue (1024 changes),
+  and there are at most 16. The WM thread only adds `(instant old new)` to each
+  queue. A client that takes over 1 s to accept a line, or whose queue fills, is
+  dropped, and it reconnects to get a new snapshot (DEC-303).
 - **Server.** `main` starts it after `start` and stops it after the WM thread
   ends; a start that fails is reported and the session runs without a
   socket. Path `$ORRERY_SOCKET`, else
   `$XDG_RUNTIME_DIR/orrery-$WAYLAND_DISPLAY.sock`; parent owned by the user,
   mode 0700; socket mode 0600. orrery never removes a file it finds at the
-  path. One thread serves one connection at a time: read (1 s deadline),
-  parse and validate, `call-in-wm`, write (1 s deadline), close. Stop ends
+  path. One thread serves one request at a time: read (1 s deadline),
+  parse and validate, `call-in-wm`, write (1 s deadline), close. It hands an
+  accepted subscription to a thread of its own and goes on. Stop ends
   admission, unlinks the path if it is still the file this server bound, and
-  joins the thread for the larger of 2 s and the two deadlines together.
+  joins the thread for the larger of 2 s and the two deadlines together. Then
+  each subscriber writes what its queue holds and `stopping`. They share one
+  `join-floor` (2 s), after which stop shuts down the connections still open.
 - **Client.** `bin/orrery`, a generic shell client over `jq` and `socat`
   (DEC-119): exit 0 ok, 1 err, 2 no socket or no reply.
 
@@ -341,6 +361,9 @@ run as code or passed to a shell.
 | Call abandonment, calls pending at shutdown, `refresh` racing `stop`, and a call that leaves without returning (`call-unwound`) | `t/shutdown.lisp` |
 | Command table, request parsing, outcomes and replies | `t/control.lisp` |
 | Socket lifecycle, deadlines, existing paths, the client | `t/control-headless.lisp` |
+| Events from two snapshots, their order and their lines | `t/events.lisp` |
+| Subscribing, each way a stream ends, limits, a stalled client, the stop | `t/subscribers.lisp` |
+| The stream against scripted commands on a real headless river | `t/events-headless.lisp` |
 | Size proposals at clients and recovery when the harness chooses `skip-event` | `t/arrangement.lisp` |
 | Stop from an eating mode, including injected failures in cancellation and reconciliation | `t/modes-headless.lisp` |
 | Chrome request order, cleanup and faults against a real headless river | `t/chrome-headless.lisp` |
@@ -365,7 +388,9 @@ change the order if it preserves the requirements.
 
 - **Thread ownership (REQ-027).** The shared objects are named: the mailbox,
   the gate, reply coordination, the restart-state handoff (immutable values
-  only) and the saver's set-aside mark (REV-023). Startup and shutdown
+  only), the saver's set-aside mark (REV-023), each subscriber's change queue
+  (immutable values only) and the control server's list of subscribers
+  (REV-038). Startup and shutdown
   lifecycle state is still outside that list. ADR-004 also
   allows off-thread reads of immutable tree and plan values, while REQ-027
   reserves all WM state reads to the WM thread. The distinction is between

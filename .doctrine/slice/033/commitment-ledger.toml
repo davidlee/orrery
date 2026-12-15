@@ -9,19 +9,19 @@ fingerprint = "8e72eefcfc7b"
 
 [[extracted]]
 section = "sec-2"
-fingerprint = "1056b80d7ff1"
+fingerprint = "c052b26fc251"
 
 [[extracted]]
 section = "sec-3"
-fingerprint = "6821182c17d0"
+fingerprint = "84c18e62cd25"
 
 [[extracted]]
 section = "sec-4"
-fingerprint = "5da34ec75a24"
+fingerprint = "f0a9b70d4492"
 
 [[extracted]]
 section = "sec-5"
-fingerprint = "0937ee99486a"
+fingerprint = "9119188e1100"
 
 [[extracted]]
 section = "sec-6"
@@ -29,7 +29,7 @@ fingerprint = "9f924a6c6765"
 
 [[extracted]]
 section = "sec-7"
-fingerprint = "7720a809642e"
+fingerprint = "2cf5a18caf91"
 
 [[commitment]]
 id = "C-001"
@@ -2596,6 +2596,173 @@ how = "reconcile stage updates SPEC-006"
 verdict = "deferred"
 note = "done by /reconcile; no plan criterion"
 
+[[commitment]]
+id = "C-215"
+kind = "explicit"
+source = { section = "sec-2", heading = "New facts" }
+quote = '''
+| the keyboard: window, context id, `layer` and `locked` flags | snapshot slot `keyboard` | the primary seat's `keyboard-window`, the context of its `keyboard-focus`, the seat's layer state, and `wm-locked-p` |'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "state-keyboard reads the seat's keyboard-window"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-216"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+The fact says who has the primary seat's keyboard (DEC-300, DEC-305). A pure function,
+`keyboard-fact`, takes the first case that holds. `state-snapshot` calls it with the
+windows it has gathered. The window is the one river last gave the seat's keyboard, as far
+as orrery knows, which is not always the one orrery wants (below). The context is the one
+whose cell `keyboard-focus` answers, by its id, or NIL when there is no seat. When the fact
+names a window that is not the one `keyboard-focus` answers, the context is instead the first
+that holds that window, the current one if it does, or NIL when none does.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "state-keyboard: the window river last gave the keyboard, and its context"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-217"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+| the window river last gave the keyboard is among the snapshot's windows | that window | false | false |'''
+satisfied_by = ["PHASE-02/EX-1"]
+how = "keyboard-fact's third case"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-218"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+The last case covers an empty focus, once river has been sent `clear_focus` (ISS-041 is the
+exception: orrery sends none, and the window keeps the keyboard), and a window the snapshot
+leaves out: one river has closed and orrery has not yet dropped, as in the sequence that only
+stops, or one without an identifier (river's window management before version 4).'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "closed-not-dropped and unidentified windows tested"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-219"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+**Who river gave it to.** Orrery's wish is not enough: a sequence can end before `send-focus`,
+and river can hold or drop a request (RV-186 F-1, F-7, F-8, F-9). A seat also gains two slots.
+`requested-focus` is the focus sent and not yet settled: a window, NIL for `clear_focus`, or
+`:none`. `keyboard-window` is the window river last gave the keyboard, or NIL. `send-focus`
+writes the first. `manage`'s cleanup calls `settle-keyboards` just before `publish-state`, so
+it runs however the sequence ends, as river's `manageFinish` does (`Seat.zig`). For each seat a
+pure function, `keyboard-window-after`, takes the first case that holds:
+
+1. The session is locked: nothing changes, and the request is held for the unlock.
+2. An exclusive surface has the keyboard: no window, and the request is dropped.
+3. There is a request: the window it named, or none.
+4. A non-exclusive surface has the keyboard: no window.
+5. Otherwise nothing changes.
+
+"Locked" here is `river-locked-p`, a WM slot that the lock events write as they arrive.
+`wm-locked-p` comes through the mailbox and can be a sequence late. A surface that takes the
+keyboard also sets `keyboard-window` to NIL at once. The rule copies a river function, and no
+test fails if river changes it.'''
+satisfied_by = ["PHASE-02/EX-3"]
+how = "t/layer-shell.lisp: the-window-with-the-keyboard-after-a-sequence-is-rivers; t/restore.lisp: the-keyboard-follows-layer-surfaces-and-the-lock"
+verdict = "proportionate"
+note = "added after the plan, at checkpoint 1 (RV-186); the criterion covers the snapshot, not the rule by name"
+
+[[commitment]]
+id = "C-220"
+kind = "explicit"
+source = { section = "sec-7", heading = "Code" }
+quote = '''
+| `src/wm/seat.lisp` | the `layer-focus`, `requested-focus` and `keyboard-window` slots; `keyboard-window-after`, `settle-keyboards` |'''
+satisfied_by = ["PHASE-02/EX-2"]
+how = "three seat slots and the settling rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-221"
+kind = "explicit"
+source = { section = "sec-7", heading = "Refinements of the decisions" }
+quote = '''
+- DEC-300's `focus` also names no window when the snapshot leaves out the one that has
+  the keyboard.'''
+satisfied_by = ["PHASE-02/EX-1", "PHASE-02/EX-3"]
+how = "no window when the snapshot leaves out the one that has the keyboard"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-222"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+At a lock `focus` is late. River takes the keyboard at once, and sends `session_locked` only
+when every output shows the lock screen or a blank (`LockManager.zig`; RV-186 F-2). Until then
+`focus` can name a window, with `locked` false.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "docs/control-socket.md, Known limits"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-223"
+kind = "explicit"
+source = { section = "sec-2", heading = "The keyboard" }
+quote = '''
+When a second non-exclusive surface opens and closes between two sequences while a first has
+the keyboard, river sends `focus_none`. `focus` then names no window, with `layer` false, though
+the first surface still has the keyboard. River does not name the surface, so orrery cannot know.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "docs/control-socket.md, Known limits"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-224"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changes that send no event" }
+quote = '''
+A container that becomes a context's root without changing itself sends no `layout_changed`
+(IMP-165). No shipped command does this; a function that a user's config gives to `edit-tree`
+can.'''
+satisfied_by = ["PHASE-04/EX-5"]
+how = "changed-containers lists only new or changed containers"
+verdict = "proportionate"
+note = "a limit, owned by IMP-165; no test"
+
+[[commitment]]
+id = "C-225"
+kind = "explicit"
+source = { section = "sec-3", heading = "Changes that send no event" }
+quote = '''
+`docs/control-socket.md`, the stream's account, has the list and the first two of these three.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "docs/control-socket.md, What isn't reported"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-226"
+kind = "explicit"
+source = { section = "sec-4", heading = "Stability" }
+quote = '''
+The vocabulary is provisional until panopticon has used it for a while (DEC-304).
+Events and fields may be added at any time, and a client ignores what it does not
+know. `docs/control-socket.md` documents the stream and says so.'''
+satisfied_by = ["PHASE-09/EX-2"]
+how = "docs/control-socket.md says the vocabulary is provisional"
+verdict = "proportionate"
+note = ""
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-1", "PHASE-01/EX-2", "PHASE-01/EX-3"]
@@ -2794,3 +2961,111 @@ basis = "plan.md Notes: the protocol had already moved out of README"
 phase = "plan"
 retires = false
 successor = ""
+
+[[variance]]
+commitment = "C-013"
+class = "intent"
+change = "the window's source is the seat's keyboard-window, not keyboard-focus"
+basis = "RV-199 F-1; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-215"
+
+[[variance]]
+commitment = "C-022"
+class = "intent"
+change = "the fact names the window river last gave the keyboard; its context can be another that holds it, or NIL"
+basis = "RV-199 F-1; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-216"
+
+[[variance]]
+commitment = "C-025"
+class = "intent"
+change = "the case is about the window river last gave the keyboard, not orrery's focused window"
+basis = "RV-199 F-1; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-217"
+
+[[variance]]
+commitment = "C-026"
+class = "intent"
+change = "the case is reached when the window with the keyboard, not the focused window, is none or not in the snapshot"
+basis = "RV-199 F-1; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-027"
+class = "intent"
+change = "an empty focus names no window only once river has been sent clear_focus (ISS-041)"
+basis = "RV-199 F-1; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-218"
+
+[[variance]]
+commitment = "C-193"
+class = "intent"
+change = "three seat slots and the rule that settles them, not one slot"
+basis = "RV-199 F-1; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-220"
+
+[[variance]]
+commitment = "C-205"
+class = "intent"
+change = "about the window that has the keyboard, not the focused one"
+basis = "RV-199 F-1; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-221"
+
+[[variance]]
+commitment = "C-143"
+class = "intent"
+change = "stopping can be missing: a second SIGTERM during main's cleanup cuts the stop short (ISS-043)"
+basis = "RV-199 F-2; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-033"
+class = "realisation"
+change = "the known limits also name a late focus at a lock and a second layer surface"
+basis = "RV-199 F-3; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-034"
+class = "realisation"
+change = "the known limits also name a late focus at a lock and a second layer surface"
+basis = "RV-199 F-3; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = false
+successor = ""
+
+[[variance]]
+commitment = "C-070"
+class = "intent"
+change = "the account is docs/control-socket.md, not README"
+basis = "RV-199 F-4; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-225"
+
+[[variance]]
+commitment = "C-099"
+class = "intent"
+change = "the account is docs/control-socket.md, not README"
+basis = "RV-199 F-4; the user's assent, 2026-12-16; design.md edited at reconcile"
+phase = "reconcile"
+retires = true
+successor = "C-226"
