@@ -45,6 +45,8 @@ A to H as there; Codex `gpt-6.2-sol` checkpoints after D and F. Halt before `/au
   each other** (missing `core.fasl`, false style warnings): pi sends tool calls in
   parallel, so every brief says to chain `just test` and `just lint` in one bash
   call. Never run a host gate while a pi run is compiling or editing.
+- **Reviews** (user ruling, 2026-12-16): after the Codex verification of RV-186 in
+  progress on that date, pi `judgement` (DeepSeek) does every review Codex was planned for.
 - **No form gaps.** No `nix`, no `XDG_RUNTIME_DIR`, no time zone data in pi.
 - **Environment**: auto permission mode; background tasks enabled (a spawn wakes its
   parent when it ends); spawn depth unset.
