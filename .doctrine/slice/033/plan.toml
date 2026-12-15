@@ -139,8 +139,8 @@ exit_criteria = [
   { id = "EX-6", text = "`just gate` is green with zero warnings." },
 ]
 verification = [
-  { id = "VT-1", expects = "lines for every event in the table; null, false and empty array; the field names against the windows query, the position against the contexts query, focus from the keyboard slot; the time at three offsets", test_file = "t/events.lisp", keywords = ["event-line", "the-window-fields-are-the-windows-querys", "a-position-is-the-contexts-querys", "focus-is-the-keyboard-not-the-history", "+05:30", "-03:00"], waived = false },
-  { id = "VT-2", expects = "the subscription, each malformed shape, the unknown name and the reserved name", test_file = "t/control.lisp", keywords = ["subscription", "events-on-another-command-is-malformed", "subscribe-is-a-reserved-name"], waived = false },
+  { id = "VT-1", expects = "lines for every event in the table; null, false and empty array; the field names against the windows query, the position against the contexts query, focus from the keyboard slot; the time at three offsets; the first unknown event name", test_file = "t/events.lisp", keywords = ["event-line", "the-first-unknown-event-name", "the-window-fields-are-the-windows-querys", "a-position-is-the-contexts-querys", "focus-is-the-keyboard-not-the-history", "+05:30", "-03:00"], waived = false },
+  { id = "VT-2", expects = "the subscription, each malformed shape and the reserved name", test_file = "t/control.lisp", keywords = ["subscription", "events-on-another-command-is-malformed", "subscribe-is-a-reserved-name"], waived = false },
   { id = "VA-1", expects = "`events.lisp` builds no JSON of its own: it calls `control.lisp`'s encoder. The existing encoding tests in `t/control.lisp` pass unedited." },
   { id = "VA-2", expects = "`just gate` is green with zero warnings." },
 ]

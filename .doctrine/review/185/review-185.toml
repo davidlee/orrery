@@ -1,0 +1,254 @@
+id    = 185
+slug  = "sl-033-phase-05-the-wire-times-and-the-subscribe-request"
+title = "SL-033 PHASE-05: the wire, times and the subscribe request"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The PHASE-05 diff against design sec-4: correctness over what jzon can give, 24 candidate mutations, duplication, docstrings; and one oracle over every EX, VT and VA-1, re-run on what it had failed."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+phase = "PHASE-05"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "No test has milliseconds of 500 or more"
+detail = "ROUND in place of FLOOR in time-text passes every test: the instants end in .312, .007 and .000. TRUNCATE passes too, since no local time is before 1970."
+disposition = "fix-now"
+response = "Two rows added: .999, and 1969-12-31T21:00:00.001-03:00. ROUND and TRUNCATE each fail the test (run on the host)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Two rows added: .999, and 1969-12-31T21:00:00.001-03:00. ROUND and TRUNCATE each fail the test (run on the host)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "major"
+title = "A subscription to one event, and a false inside events, are not tested"
+detail = 'A parser that refuses {"events":["focus"]}, or accepts ["focus",false] (false is NIL in jzon), passes every test. So do a case-insensitive match of the command, of a key, and a refusal of the empty string.'
+disposition = "fix-now"
+response = "Cases added for each. The one-name, false and case mutations each fail a test (run on the host)."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Cases added for each. The one-name, false and case mutations each fail a test (run on the host)."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "No test nests a time in an item"
+detail = "Dropping TIME-TEXT from the nested encode-item passes every test, since no row of the table nests a time."
+disposition = "fix-now"
+response = "encode-item-encodes-items-within-items, in t/control.lisp, tests the nested types without the event table. The mutation fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "encode-item-encodes-items-within-items, in t/control.lisp, tests the nested types without the event table. The mutation fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "parse-request's docstring leaves out the subscription"
+detail = "It says a request or a :MALFORMED error."
+disposition = "fix-now"
+response = "Corrected."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Corrected."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "minor"
+title = "The window-fields test says the same thing three times"
+detail = "A set-difference, computed in the assertion and in its message, repeats what the equality of the two field lists less focused already shows."
+disposition = "fix-now"
+response = "Removed."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Removed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "VT-2 names the unknown event name in t/control.lisp"
+detail = "The check reads the event table, which control.lisp cannot, so unknown-event and its test are in events.lisp and t/events.lisp. Raised by the oracle."
+disposition = "fix-now"
+response = "plan.toml: the clause and its keyword moved from VT-2 to VT-1. Logged as an envelope decision."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "plan.toml: the clause and its keyword moved from VT-2 to VT-1. Logged as an envelope decision."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = ":objects and (:items . FIELDS) overlap"
+detail = ":objects encodes plists whose fields nobody declares; its one use in src is the commands query, which could declare them. Two pinned encoding tests use it."
+disposition = "follow-up"
+response = "Kept in this slice: VA-1 says the existing encoding tests pass unedited, and they use :objects. Backlog item filed to retire it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "follow-up"
+response = "Kept in this slice: VA-1 says the existing encoding tests pass unedited, and they use :objects. Backlog item filed to retire it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "A repeated key in a request: the last one wins"
+detail = "jzon keeps the last of two equal keys, so two events keys are not malformed."
+disposition = "tolerated"
+response = "So for every request since SL-011. The design names no rule for it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "So for every request since SL-011. The design names no rule for it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "event-line says nothing of an event the table lacks"
+detail = "It would give a line with only event and ts."
+disposition = "tolerated"
+response = "Its docstring says that it takes what change-events gives, and tests hold every such event to the table. A check would guard a case that cannot arise."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Its docstring says that it takes what change-events gives, and tests hold every such event to the table. A check would guard a case that cannot arise."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "nit"
+title = "Message texts and the padding of years below 1000 are not asserted"
+detail = "Mutations there survive."
+disposition = "tolerated"
+response = "The message is for people and is no contract; the clock gives no such year."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "The message is for people and is no contract; the clock gives no such year."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.

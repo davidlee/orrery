@@ -224,6 +224,10 @@ exceed one run's ceiling.
 - The time function takes the offset as an argument. Test +05:30 and -03:00; sign
   errors hide at whole positive hours.
 
+`subscription-events` is NIL for every event, and `(unknown-event names)` answers the first unknown name: PHASE-06 filters by it, PHASE-07
+answers `unknown-event` with it. `snapshot-line` and the JSON text helpers are in `t/events.lisp`; a second file that uses one moves it
+to `t/fixtures/` (STD-003).
+
 **Checkpoint 1 after this charter.**
 
 ### E · PHASE-06: the subscriber thread
@@ -236,6 +240,8 @@ exceed one run's ceiling.
 | a FiveAM `is` inside another thread is lost | collect results, assert on the test's thread |
 | cleanup order | EX-5: leave the list, then close the stream with `:abort`, then the socket. A test makes each step but the last fail |
 | a lock held across a write | VA-1, read by hand |
+| one offset for a whole line | `(event-line event instant offset-at)` takes a function from an instant to its offset, whole minutes east of UTC. PHASE-06 writes that function |
+| a newline forgotten or doubled | `event-line` answers text with none, as `encode-reply` does; the writer adds it |
 | a test acts before the subscriber's thread waits | `waiting-thread` and `call-with-waits-on` in `t/handoff.lisp` show the wait with no sleep. The first use in another test file moves them, and `result-of`, to `t/fixtures/` (STD-003) |
 
 50 runs in a row (VA-2): loop the suite in one image and compare the thread count
@@ -350,3 +356,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   review RV-182: 6 findings, 4 fixed, 2 tolerated; 8 pi runs, about $0.17; no Claude spawn.
 - PHASE-04 (`4a7482ff`): gate 16462/16462, lint 0; integration not run (nothing calls it); oracle: 2 gaps, both fixed and
   judged again; review RV-184: 8 findings, 6 fixed, 2 tolerated; 8 pi runs, about $0.67; no Claude spawn.
+- PHASE-05 (`17b1e1d1`, `b7ee1562`): gate 16669/16669, lint 0; integration 1162/1162, 90.4 s; oracle: 1 gap, in the plan, fixed and
+  judged again; review RV-185: 10 findings, 6 fixed, 3 tolerated, 1 to IMP-164; 5 pi runs, about $0.47; no Claude spawn.

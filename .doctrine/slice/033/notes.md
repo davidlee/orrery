@@ -86,6 +86,13 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
   does not recurse, though it could: `change-events` runs on a subscriber's thread, never in `manage`'s cleanup. (decided)
 - PHASE-04: a window detached because its context closed sends `window_detached` with the context as the old snapshot
   had it, then `context_closed`. The design's conditions give this; it names no exception. (decided)
+- PHASE-05: an offset is whole minutes east of UTC. `event-line` takes a function from an instant to its offset, not one offset: `started`
+  and `ts` can lie on two sides of a clock change, and PHASE-06/EX-2 asks for each instant's own. (decided)
+- PHASE-05: the encoder knows nothing of offsets: `encode-item` takes a function from an instant to its text. (decided)
+- PHASE-05: `subscription-events` is NIL for every event. An empty string in `events` parses, and is then an unknown name. (decided)
+- PHASE-05: `:objects` stays beside `(:items . fields)`: VA-1 pins tests that use it. IMP-164 retires it. (deferred)
+- PHASE-05: the unknown name moved from VT-2 to VT-1 in `plan.toml`: the check reads the event table, so it is in `events.lisp`. (decided)
+- PHASE-05: one line for `model/events.lisp` in `docs/architecture.md`, which PHASE-04 left out. (decided)
 
 ### PHASE-01
 
@@ -154,16 +161,31 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - **pi**: 8 runs, about $0.67. One wrong expectation in the first red run, found by the green run, which stopped and said so.
   No Claude spawn.
 
+### PHASE-05
+
+- **Commits**: `17b1e1d1` (the query fixtures move to `t/fixtures/queries.lisp`; no behaviour change), `b7ee1562` (the wire). Gate
+  16669/16669, lint 0, unit suite 6.2 s. Integration on the final source 1162/1162, 90.4 s.
+- **Controls** (host, each restored byte-identical by `cmp`): `focus` read from the saved history, 6 failures in three tests. Also: the
+  offset's hours and minutes by a signed FLOOR, 1 (-03:30); a null item encoded as an object, 4; the milliseconds by ROUND, 1, or
+  TRUNCATE, 1; a subscription to one name refused, 1; a false inside `events` accepted, 1; `Subscribe` taken for `subscribe`, 1; the
+  time function not passed to nested items, 1.
+- **Existing tests rewritten**: none. `t/control.lisp` lost only the helpers that moved; `b7ee1562` removes no line from it.
+- **On a live socket**, until PHASE-07: `subscribe` makes `answer` signal a type error, outside its handlers, so the serving loop answers
+  `internal`. Seen by calling `answer`; no test pins it. Only the message of a `malformed` with both no `cmd` and a wrong key changed.
+- **Review**: RV-185, 10 findings: 6 fixed, 3 tolerated, 1 to IMP-164. No defect in the code. The oracle's only gap, VT-2's unknown
+  name, was the plan's; judged again after the repairs, no gap.
+- **pi**: 5 runs, about $0.47. The first draft of the tests repeated long literals and guards: sent back once. No Claude spawn.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · PHASE-04 completed · 4a7482ff
+fresh-as-of: 2026-12-15 · PHASE-05 completed · b7ee1562
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
-- RV-180, RV-181, RV-182, RV-184 — PHASE-01 to PHASE-04 code reviews
+- RV-180, RV-181, RV-182, RV-184, RV-185 — PHASE-01 to PHASE-05 code reviews
 
 ### Learned
 
@@ -173,4 +195,4 @@ fresh-as-of: 2026-12-15 · PHASE-04 completed · 4a7482ff
 ### Open
 
 - ISS-039 — focus is not sent again after an unlock; the check by hand covers it
-- IMP-156, IMP-159 — follow-ups outside the slice
+- IMP-156, IMP-159, IMP-164 — follow-ups outside the slice
