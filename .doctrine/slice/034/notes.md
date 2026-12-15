@@ -343,6 +343,39 @@ For the phases that follow:
   passes over a strip. `src/packages.lisp` about line 626 still says "equal-width columns".
 - **VH-1:** things to try: grow-right past the screen, grow-left against a narrow column, a run of columns at both edges, a corner drag in a split column.
 
+### PHASE-05 (charter E, 2026-12-16)
+
+Commit `abddcd44`. Gate 18236, lint 0; integration 1203; `just perturb column-width-presets` passes. RV-204: ten findings, seven fixed, three tolerated (one of them
+refuted); in `src/` a docstring and a reused predicate. No existing expectation is edited. `strip-pair` and `circular-list-of` moved to `t/fixtures/plans.lisp`.
+
+| pass | who | cost | outcome |
+|---|---|---|---|
+| stubs, exports, special, perturbation row; green | sub-orchestrator, by hand | | about 40 lines |
+| red | pi `implement` | $0.10 | right numbers in 293 lines; rewritten in 150. Its strip-wide helper became `strip-pair` with params |
+| oracle per clause | pi `judgement` | $0.05 | all met. Said that dropping the cap fails the row "stored at 3"; true only since a control had made that row bite |
+| review of the diff | pi `judgement` | $0.08 | found that nothing saw a refusal on a step of effect, and the missing share-h row |
+
+Controls, each restored, compared with `cmp` and touched. Those of `orchestration.md` row 05 are in bold:
+
+| broken | caught by |
+|---|---|
+| **the width looked up with EQ** | `a-preset-matches-by-value`, alone |
+| **validation after the edit** | `a-malformed-list-of-presets-changes-nothing`, `cycle-column-width-refuses-a-malformed-list-once` |
+| a nil `:widths` taken as absent; no guard for nil | `a-strips-own-presets-win-over-the-fallback`, `cycle-column-width-is-silent-where-it-does-not-apply` |
+| the stored width, not the one shown | nothing at first: 3 is not listed and 2 was the last preset, so both gave the first. Now `a-column-steps-through-the-presets-in-order` |
+| no cap in the check; zero; floats; repeats allowed | the two malformed-list tests |
+| any root stepped; validity before applicability | `a-step-outside-a-strip-changes-nothing`, `cycle-column-width-is-silent-...` |
+| a root's own presets checked under any rule | `a-step-outside-a-strip-changes-nothing` |
+| only a bare column stepped | `cycle-column-width-steps-the-column-of-the-focus` |
+| refused twice; never refused | `cycle-column-width-refuses-a-malformed-list-once` |
+| refused on a step of effect | nothing at first (RV-204 F-1); now `cycle-column-width-steps-the-column-of-the-focus` |
+| the shipped list written into the command | the three tests of the command |
+
+**Trap:** "the first when not listed" hides a wrong lookup whenever the right answer is also the first. Put the preset under test in the middle of the list.
+
+For landing: in `src/commands/commands.lisp` this phase inserts lines 21-26 (the special) and 716-731 (the command, after `shrink`). Neither touches a hunk of the user's
+uncommitted edits, whose nearest are at 564 and 726 of their copy.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
@@ -381,3 +414,8 @@ One line per decision: phase, what, why, tier (decided / deferred / escalated).
 - PHASE-04: one docstring line in `src/commands/commands.lisp` (`*resize-step*`), though that file was to stay small for landing. Decided.
 - PHASE-04: a drag climbs through a strip that is not the root (RV-203 F-6). No command makes such a tree (DEC-222). Decided.
 - PHASE-04: RV-203 is this phase's ledger. Decided.
+- PHASE-05: the presets check and the edit are in `builtin-rules.lisp`, as the design's table says, beside the widths they read. Decided.
+- PHASE-05: a root that is not `run-h` is `:unchanged` even when the list is malformed: the design calls inapplicable targets silent. Decided.
+- PHASE-05: the refusal names `:widths` and `*column-width-presets*` and does not print the list, which may be circular. Decided.
+- PHASE-05: `positive-rational-p` moved from `restart-state.lisp` to `tree.lisp`. Decided.
+- PHASE-05: RV-204 is this phase's ledger. Decided.

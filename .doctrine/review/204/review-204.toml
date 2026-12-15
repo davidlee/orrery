@@ -1,0 +1,254 @@
+id    = 204
+slug  = "sl-034-phase-05-a-command-steps-a-column-through-preset-widths"
+title = "SL-034 PHASE-05: a command steps a column through preset widths"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The diff of abddcd44 by two pi judgement runs (clauses; diff), each finding settled by hand, 17 controls run by the sub-orchestrator"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-034"
+phase = "PHASE-05"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "major"
+title = "No test sees a refusal on a step that changes the column"
+detail = "cycle-column-width could refuse on :changed as well as on :invalid-presets: the step's tests read the tree alone, and the silence tests only cases of :unchanged."
+disposition = "fix-now"
+response = "cycle-column-width-steps-the-column-of-the-focus now checks that a step of effect signals nothing. A control that refuses on :changed fails it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "cycle-column-width-steps-the-column-of-the-focus now checks that a step of effect signals nothing. A control that refuses on :changed fails it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "A root that is not a strip, with malformed presets of its own, is not tested"
+detail = "Every row outside a strip put the malformed list in the fallback, so checking the root's :widths before its rule would pass."
+disposition = "fix-now"
+response = "A row in a-step-outside-a-strip-changes-nothing, with a control."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A row in a-step-outside-a-strip-changes-nothing, with a control."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "The presets check repeats positive-rational-p"
+detail = "restart-state.lisp has the predicate, in the same package."
+disposition = "fix-now"
+response = "The predicate moved to tree.lisp, beside the child whose weight and width it describes, and the check uses it."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The predicate moved to tree.lisp, beside the child whose weight and width it describes, and the check uses it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "preset-strip duplicates strip-pair"
+detail = "Both write a strip of a and b of given widths and a third column; two files would each hold one (STD-003)."
+disposition = "fix-now"
+response = "strip-pair moved to t/fixtures/plans.lisp and takes the root's params; preset-strip is gone. Its three users in t/rules.lisp are unchanged."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "strip-pair moved to t/fixtures/plans.lisp and takes the root's params; preset-strip is gone. Its three users in t/rules.lisp are unchanged."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "circular-presets duplicates circular-list-of"
+detail = "t/plan.lisp already builds a circular list."
+disposition = "fix-now"
+response = "circular-list-of moved to t/fixtures/plans.lisp and serves both files."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "circular-list-of moved to t/fixtures/plans.lisp and serves both files."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "minor"
+title = "The malformed lists have no vector, string, self-containing list or circular car"
+detail = "The code rejects each; a mutation of the list check is not pinned by them."
+disposition = "fix-now"
+response = "A vector is added. The others reach the same two checks as a symbol and a nil element do."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "A vector is added. The others reach the same two checks as a symbol and a nil element do."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "The test of a match by value depends on two equal ratios not being EQ"
+detail = "The compiler could share them."
+disposition = "tolerated"
+response = "That is why the fixture asserts it first: if they were ever shared the test would fail, not pass for nothing. The control that looks the width up with EQ fails this test and no other."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "That is why the fixture asserts it first: if they were ever shared the test would fail, not pass for nothing. The control that looks the width up with EQ fails this test and no other."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "The pin's check may be vacuous if a cell is replaced"
+detail = "The reviewer did not trace whether the WM's cells are mutated."
+disposition = "tolerated"
+response = "Refuted: edit-tree sets the tree slot of the same cell, and the trees were read before the command."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "Refuted: edit-tree sets the tree slot of the same cell, and the trees were read before the command."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "minor"
+title = "The exported docstring names an internal predicate and gives its values in shorthand"
+detail = "A reader at the REPL cannot look up column-width-presets-p."
+disposition = "fix-now"
+response = "The docstring of tree-cycle-column-width states the rule for a valid list and both values."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The docstring of tree-cycle-column-width states the rule for a valid list and both values."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+
+[[finding]]
+id = "F-10"
+status = "verified"
+severity = "minor"
+title = "A restart file can hold malformed presets"
+detail = "Params are checked as plain data only, so (:widths (1/4 0)) is saved and restored."
+disposition = "tolerated"
+response = "As designed: params belong to their rule, and restart does not know their meaning. The command refuses such a list when it is used, as it does one set in the same session."
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "tolerated"
+response = "As designed: params belong to their rule, and restart does not know their meaning. The command refuses such a list when it is used, as it does one set in the same session."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
