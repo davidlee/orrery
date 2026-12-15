@@ -298,9 +298,9 @@ autonomy log; VH-1's instructions; the tip for the user to land.
 ## Rulings
 
 - Plan accepted by the user, 2026-12-15.
-- Carried over from SL-030 and **not yet confirmed for this slice**: main copy, no
-  workspace; two Codex Sol checkpoints; on an escalation, notify, park the phase,
-  continue what is independent; halt before audit.
+- Sketch accepted by the user, 2026-12-15, with: main copy, no workspace; two Codex
+  `gpt-6.2-sol` checkpoints, after charters D and F; on an escalation, notify, park the
+  phase, continue only what is independent. Halt before audit.
 
 ## Run log
 
