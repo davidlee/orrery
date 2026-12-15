@@ -42,4 +42,4 @@ defects (wrong/imprecise code claims); all verified on the code and fixed.
 Drift found, not fixed: DEC-289 says the four pad commands take a typed
 NAME; `hide-pad` takes none (`src/commands/pads.lisp:193`).
 
-Open: user review of SPEC-003; then resolve this item.
+User accepted SPEC-003 (2026-12-15). Resolved.
