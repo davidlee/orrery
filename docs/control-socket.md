@@ -196,7 +196,7 @@ slightly different times for the same change.
 | `window_changed` | a window's app id or attributes change | `window` |
 | `window_attached` | a window that was already open enters a context | `window`, `context` |
 | `window_detached` | a window that stays open leaves a context | `window`, `context` |
-| `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children or the children's weights | `context`, `containers`: the new and changed ones |
+| `layout_changed` | containers of a context are new, or changed in their rule, its parameters, their children, or the children's weights or column widths | `context`, `containers`: the new and changed ones |
 | `context_switched` | another context becomes current | `context` |
 | `focus` | the keyboard goes to another window, or any of these fields changes | `window`, `context`, `layer`, `locked` |
 | `stopping` | orrery, or its control socket, stops | none |

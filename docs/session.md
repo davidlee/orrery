@@ -69,6 +69,12 @@ If the state file can't be read, or the restore fails, orrery starts fresh and
 moves the file aside to `.bad` at its next save. If a restore succeeds but
 leaves things in a mess, delete the state file and restart.
 
+The state file has a format number, and orrery reads only its own. A file of
+another format is reported and refused, and orrery starts fresh: your windows are
+there, but not their arrangement. Its next save writes the file in its own format.
+Format 5, which added the widths of columns, refuses a file of format 4, so the
+first start after that update is a fresh one.
+
 A bare `(orrery:start)` from a REPL, as in a nested development session,
 neither restores nor saves.
 

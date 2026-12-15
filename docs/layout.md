@@ -15,7 +15,7 @@ accordion, and so on.
 | `overlay` | all at full size, with only the active one shown: monocle |
 | `tabbed` | as `overlay`, under a tab bar |
 | `accordion` | one child open, the others folded to strips |
-| `run-h` | in a strip of fixed-width columns that scrolls to follow the focus. Root only, and very alpha |
+| `run-h` | in a strip of columns, each with a width of its own, that [scrolls](#scrolling-strips) to follow the focus. Root only, and very alpha |
 
 Super+w cycles the selection's container through `orrery:*rules*`, and
 Super+Shift+w does the same for the root. `*rules*` is an ordinary list:
@@ -37,6 +37,83 @@ A tabbed container's bar is `:bar-height` pixels high. That's the container's
 own `:bar-height` param if it has one, and the [style](configuration.md)'s
 otherwise. A tab shows the window's title, or its app id if it has no title.
 Every child gets the same size, so switching tabs never resizes anything.
+
+### Scrolling strips
+
+Under `run-h` each child of the root is a column, whether it holds one window
+or a whole container. Columns are as high as the screen area and stand side by
+side, as far past its right edge as they need to. The strip scrolls to keep the
+focused window in view.
+
+A column can have a width of its own, a fraction of the screen area's width. A
+column without one follows the root's `:width` param (1/2 when unset). So
+changing `:width` changes only the columns you haven't sized. This gives every
+such column a third of the screen:
+
+```lisp
+(orrery:call-in-wm
+ (lambda ()
+   (orrery:set-rule 'orrery:run-h :root)
+   (orrery:edit-tree (orrery:presented-cell)
+                     (lambda (tree)
+                       (orrery:tree-set-param tree :root :width 1/3)))))
+```
+
+No column is shown wider than twice the screen area. Widths are separate from the
+weights the share rules use: switch the root to another rule and back, and the
+columns have their widths again. They also survive a
+[restart](session.md#what-survives-a-restart). No command gives a sized column
+back to `:width`. Floating its only window and tiling it again does, as a window
+that enters the strip has no width.
+
+**Resizing.** The grow and shrink commands (Super+r, then an arrow) move an edge
+of the selected column by `orrery:*resize-step*` of the screen area's width, not
+of the strip's length. A press never makes a column narrower than 1/20 of the
+screen area, or wider than twice it:
+
+- the right edge changes this column alone, and the columns after it move along;
+- the left edge trades width with the column before it, so the two together stay
+  as wide as they were. The first column's left edge doesn't move;
+- the top and bottom edges don't move. Inside a column, the edges between its
+  windows move as they do anywhere else.
+
+With a run of columns selected, the right edge is the last column's and the left
+edge is the first column's. Dragging with the mouse never changes a column's
+width: the drag moves only edges inside a column, and on a column with nothing to
+move it does nothing.
+
+**Presets.** `cycle-column-width` steps the focused window's column to the next
+width in a list, and from the last back to the first. A column whose width isn't
+in the list goes to the first. It has no key by default:
+
+```lisp
+(orrery:bind "Super+Shift+w" 'orrery:cycle-column-width) ; instead of cycle-root-rule
+```
+
+The list is `orrery:*column-width-presets*`, `(1/5 1/4 1/3 1/2 2/3)` unless you
+set another in your init file:
+
+```lisp
+(setf orrery:*column-width-presets* '(1/3 1/2 2/3))
+```
+
+To give one context's strip a list of its own, set the root's `:widths` param
+while the root's rule is `run-h`:
+
+```lisp
+(orrery:call-in-wm
+ (lambda ()
+   (orrery:edit-tree (orrery:presented-cell)
+                     (lambda (tree)
+                       (orrery:tree-set-param tree :root :widths '(1/4 1/2))))))
+```
+
+Set either to `nil` to turn presets off: `*column-width-presets*` for every strip
+without `:widths`, or `:widths` for that strip alone.
+
+The numbers in a list must all differ. Each is a fraction or an integer, above 0
+and at most 2: write `1/2`, not `0.5`. If a list breaks these rules, the command
+refuses, says so, and changes nothing.
 
 ## Where new windows go
 

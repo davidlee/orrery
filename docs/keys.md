@@ -132,7 +132,8 @@ Starts a run from the selected item; grow it, then group it or act on it.
 | Shift+arrow | `shrink-left` … | shrinks it |
 
 Space leaves. Each step is `orrery:*resize-step*` (default 1/20) of the
-container whose edge moves. Super+arrow and Super+Shift+arrow still focus and
+container whose edge moves, or of the screen area for a column of a
+[scrolling strip](layout.md#scrolling-strips). Super+arrow and Super+Shift+arrow still focus and
 move, so you can resize several things in one visit.
 
 ### shape-mode
@@ -165,6 +166,9 @@ function or the name of one, and you can give several keys at once.
 (orrery:bind '("Super+q" "Super+Shift+q") 'orrery:close-window)
 (orrery:unbind '("Super+Home" "Super+End"))
 ```
+
+Some commands have no key by default. One is `cycle-column-width`, which steps a
+column of a [scrolling strip](layout.md#scrolling-strips) through preset widths.
 
 To bind inside a mode, pass `:keymap` with the mode's name (`split-mode`,
 `group-mode`, `resize-mode`, `shape-mode` or `selection-mode`). You'll often

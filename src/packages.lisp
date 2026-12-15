@@ -625,15 +625,24 @@ the protocol would regenerate bindings the running WM holds proxies for.
 Reloading orrery resets the root keymap to its defaults and drops any
 bindings made from the REPL.
 
-A run of equal-width columns: (set-rule 'run-h :root) makes the cell's root a
-strip, each column :width of the viewport wide and the full height, laid left
-to right from the root's left edge and running on past it. :width (1/2 when
-unset) and :margin (32 when unset, the pixels the camera keeps inside the
-viewport's edge) are params of the root:
+A scrolling strip: (set-rule 'run-h :root) makes each child of the cell's root a
+column of the full height, laid left to right from the root's left edge and
+running on past it. A column is as wide as the width set on it, a fraction of the
+viewport, or else the root's :width, and is shown at most 2 viewports wide. :width
+\(1/2 when unset) and :margin (32 when unset, the pixels the camera keeps inside
+the viewport's edge) are params of the root:
 
   (set-rule 'run-h :root)
   (edit-tree (presented-cell)
              (lambda (tree) (tree-set-param tree :root :width 1/3)))
+
+The resize commands, such as grow-right, change a column's width.
+cycle-column-width steps the focused column through *column-width-presets*, or
+through the root's :widths when it has them. A :widths of nil turns the command
+off for that strip:
+
+  (edit-tree (presented-cell)
+             (lambda (tree) (tree-set-param tree :root :widths '(1/4 1/2))))
 
 With the context's new-window policy :last, a new window joins the strip's
 end. run-h is allowed only at a cell's root: set-rule and group refuse it,
@@ -672,4 +681,7 @@ running image's trees do not match and it cannot be reloaded across it.
 
 Start a fresh Lisp image once more after SL-029 lands: it adds a slot to the
 struct context and to the class wm, so a running image cannot be reloaded across
-it."))
+it.
+
+Start a fresh Lisp image once more after SL-034 lands: it adds a slot to the
+struct child, so a running image cannot be reloaded across it."))
