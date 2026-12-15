@@ -168,7 +168,7 @@ OVERRIDES: only the window checks can fail it."
     (with-input-from-string (stream text)
       (is (equal '(1) (nth-value 1 (read-restart-header stream))))
       (let ((saved (decode-restart-state stream)))
-        (is (equal '((1 () "a")) (fifth (saved-tree-of saved))))))))
+        (is (equal '((1 () nil "a")) (fifth (saved-tree-of saved))))))))
 
 (test a-header-of-another-format-is-still-read
   ;; the session discards it, not the header reader
@@ -184,6 +184,7 @@ OVERRIDES: only the window checks can fail it."
   (let ((body '(:contexts "not contexts" :windows 7)))
     (is-problem "the body after the header" body)
     (dolist (header (list (header-for :format 1)
+                          (header-for :format 4)
                           (header-for :session '(1 2 3 4))))
       (with-input-from-string (stream (restart-file-text body header))
         (multiple-value-bind (format session problem) (read-restart-header stream)
@@ -243,20 +244,20 @@ OVERRIDES: only the window checks can fail it."
                    :id "ctxa" :ordinal 1 :name "mail" :policy :last
                    :tree '(:container "222" ("ORRERY.MODEL" "MASTER-STACK")
                            (:master-stack (:ratio 3/5 :scale 0.25d0))
-                           ((2/3 () "a")
-                            (3 () (:container "223" ("ORRERY.MODEL" "SHARE-V") ()
-                                   ((1 () "b") (1/2 () "c"))))
-                            (1 () "d")))
+                           ((2/3 () nil "a")
+                            (3 () nil (:container "223" ("ORRERY.MODEL" "SHARE-V") ()
+                                   ((1 () nil "b") (1/2 () nil "c"))))
+                            (1 () nil "d")))
                    :floating '((1 (:fullscreen :off) "f")))
                   (context-literal
                    :id "ctxb" :ordinal 2 :visited nil
                    :tree '(:container "224" ("ORRERY.MODEL" "OVERLAY")
                            (:overlay (:flag t :none nil))
-                           ((1 (:maximized :on) "a") (2 () "e"))))
+                           ((1 (:maximized :on) nil "a") (2 () nil "e"))))
                   (context-literal
                    :id "ctxc" :ordinal 3 :policy :after-focused
                    :tree '(:container "225" ("ORRERY.MODEL" "TABBED") ()
-                           ((1 () "a")))))
+                           ((1 () nil "a")))))
             :windows (mapcar (lambda (symbol)
                                (apply #'window-literal
                                       :identifier (string-downcase symbol)
@@ -266,6 +267,58 @@ OVERRIDES: only the window checks can fail it."
                              '(a b c d e f))
             :focus '(("ctxa" . "d") ("ctxa" . "f") ("ctxc" . "a")))
            (saved-state-form saved))))))
+
+(test a-child-width-round-trips
+  ;; explicit and implicit widths on window and container children, at the root
+  ;; and nested, one width above 2 and weights other than 1 beside some; a
+  ;; floating window keeps three parts and restores with no width
+  (let ((*rules* '(master-stack share-h share-v overlay tabbed run-h))
+        (snapshot
+          (snapshot-of
+           :contexts '((:tree (run-h (:width 1/3)
+                               (a 2 1/3)
+                               (b 3)
+                               ((share-h (:ratio 3/5)
+                                 (c 3/2 1/2)
+                                 (d 2)
+                                 ((share-v () (e 1/2 5/2)) 1/2 5/2))
+                                2)
+                               ((share-v () (f 1 5/2) ((share-h () g) 1/3))
+                                1 5/2))
+                          :floating ((z 3/2 (:fullscreen :off)))))
+           :windows '((z :box (1/4 1/4 1/2 1/2))))))
+    (multiple-value-bind (saved notes) (round-trip snapshot)
+      (is (null notes) "notes: ~S" notes)
+      (is (equal
+           '((2 () 1/3 "a")
+             (3 () nil "b")
+             (2 () nil (:container "223" ("ORRERY.MODEL" "SHARE-H")
+                          (:share-h (:ratio 3/5))
+                          ((3/2 () 1/2 "c")
+                           (2 () nil "d")
+                           (1/2 () 5/2
+                            (:container "224" ("ORRERY.MODEL" "SHARE-V") ()
+                             ((1/2 () 5/2 "e")))))))
+             (1 () 5/2 (:container "225" ("ORRERY.MODEL" "SHARE-V") ()
+                          ((1 () 5/2 "f")
+                           (1/3 () nil
+                            (:container "226" ("ORRERY.MODEL" "SHARE-H") ()
+                             ((1 () nil "g"))))))))
+           (fifth (saved-tree-of saved))))
+      (multiple-value-bind (tree floating changed-p rebuild-notes)
+          (rebuild-context (first (saved-state-contexts saved))
+                           (snapshot-window-alist snapshot))
+        (is (equal (detailed-tree-form
+                    (live-context-tree (first (snapshot-contexts snapshot))))
+                   (detailed-tree-form tree))
+            "the rebuilt tree differs from the original")
+        (is-false changed-p "the rebuild reports a change")
+        (is (null rebuild-notes) "rebuild notes: ~S" rebuild-notes)
+        (is (equal '((3/2 (:fullscreen :off) "z"))
+                   (saved-context-floating
+                    (first (saved-state-contexts saved)))))
+        (is (null (child-width (first floating)))
+            "the rebuilt floating child has a non-nil width")))))
 
 (test the-first-in-focused-policy-survives-a-restart
   (let ((snapshot (snapshot-of
@@ -320,7 +373,7 @@ OVERRIDES: only the window checks can fail it."
           (list (context-literal
                  :id "ctxa"
                  :tree '(:container "222" ("ORRERY.MODEL" "SHARE-H") ()
-                         ((1 () "a") (1 () :gone)))
+                         ((1 () nil "a") (1 () nil :gone)))
                  :floating '((1 () "f"))))
           :windows (list (window-literal :identifier "a" :id "wa")
                          (window-literal :identifier "f" :id "wf"
@@ -347,13 +400,13 @@ OVERRIDES: only the window checks can fail it."
                  :id "ctxa"
                  :tree '(:container "222" ("ORRERY.MODEL" "MASTER-STACK")
                          (:master-stack (:ratio 3/5))
-                         ((1 () "a")
-                          (1 () (:container "223" ("ORRERY.MODEL" "SHARE-V") ()
-                                 ((1 () "b") (1 () :gone)))))))
+                         ((1 () nil "a")
+                          (1 () nil (:container "223" ("ORRERY.MODEL" "SHARE-V") ()
+                                 ((1 () nil "b") (1 () nil :gone)))))))
                 (context-literal
                  :id "ctxb" :ordinal 2
                  :tree '(:container "224" ("ORRERY.MODEL" "OVERLAY") ()
-                         ((1 () :gone)))))
+                         ((1 () nil :gone)))))
           :windows (list (window-literal :identifier "a" :id "wa")
                          (window-literal :identifier "b" :id "wb"))
           :focus '(("ctxa" . "b")))
@@ -386,7 +439,7 @@ and reads them back."
     (is (note-mentions-p "hook" notes) "notes: ~S" notes)))
 
 (test a-file-of-the-previous-format-is-not-the-current-one
-  (with-input-from-string (stream (restart-file-text (body-literal) (header-for :format 1)))
+  (with-input-from-string (stream (restart-file-text (body-literal) (header-for :format 4)))
     (is (not (eql +restart-state-format+ (read-restart-header stream))))))
 
 (defun params-after-round-trip (params)
@@ -431,6 +484,21 @@ decode fails the calling test."
     (multiple-value-bind (kept notes) (params-after-round-trip params)
       (is (equal (list :share-h params) kept))
       (is (null notes)))))
+
+(test a-widths-entry-round-trips
+  ;; run-h's preset list survives as data, and an explicit nil is not absent
+  (let ((params '(:run-h (:width 1/3 :widths (1/4 1/2 2/3)))))
+    (multiple-value-bind (saved notes)
+        (saved-params-of (container 'run-h :params params
+                                            :children (list (child 'a)
+                                                            (child 'b))))
+      (is (equal params saved))
+      (is (null notes))))
+  (multiple-value-bind (saved notes)
+      (saved-params-of (container 'run-h :params '(:run-h (:widths nil))
+                                          :children (list (child 'a) (child 'b))))
+    (is (equal '(:run-h (:widths nil)) saved))
+    (is (null notes))))
 
 (test a-rule-with-no-package-is-written-as-nil-and-noted
   (with-rules ((private))
@@ -580,9 +648,11 @@ decode fails the calling test."
     ("a child that is not a list" (in-context :tree (saved-tree-literal :children '(5))))
     ("a child of two parts"
      (in-context :tree (saved-tree-literal :children '((1 "a1b2c3d4e5f6")))))
-    ("a child of four parts"
+    ("a child of three parts, as format 4 wrote it"
+     (in-context :tree (saved-tree-literal :children '((1 () "a1b2c3d4e5f6")))))
+    ("a child of five parts"
      (in-context :tree (saved-tree-literal
-                        :children '((1 () "a1b2c3d4e5f6" :extra)))))
+                        :children '((1 () nil "a1b2c3d4e5f6" :extra)))))
     ("an item that is a number"
      (in-context :tree (saved-tree-literal
                         :children (list (saved-child-literal 5)))))
@@ -631,6 +701,24 @@ decode fails the calling test."
                                          "a1b2c3d4e5f6"
                                          :marks '(:maximized))))))))
 
+(test a-malformed-child-width-is-a-problem
+  (flet ((body (width &optional (item "a1b2c3d4e5f6"))
+           (in-context :tree (saved-tree-literal
+                              :children (list (saved-child-literal item :width width))))))
+    (dolist (width '(0 -1/2 0.5d0 "1/3" :half t (1/3)))
+      (is-problem (format nil "a window's width of ~S" width) (body width)))
+    (is-problem "a container's width of 0" (body 0 (empty-tree-literal "h5t2v6c")))
+    (is-problem "a nested window's width of 0"
+                (body nil (saved-tree-literal
+                           :id "h5t2v6c"
+                           :children (list (saved-child-literal "a1b2c3d4e5f6" :width 0)))))
+    ;; the positive twin, the container's included: no upper bound
+    (dolist (good (list (body nil) (body 1/3) (body 2) (body 5/2) (body 1000)
+                        (body 1/3 (empty-tree-literal "h5t2v6c"))))
+      (let ((saved (decode-body good)))
+        (is (and saved (equal good (saved-state-form saved)))
+            "~S did not come back as written" good)))))
+
 (test a-tree-at-the-depth-bound-decodes-and-one-level-deeper-is-a-problem
   ;; rejects: no bound (the 65-deep tree decodes), a bound one off either way
   (let ((at-bound (body-literal :contexts (list (context-literal
@@ -648,6 +736,11 @@ decode fails the calling test."
      (in-context :tree (saved-tree-literal
                         :children (list (saved-child-literal "a1b2c3d4e5f6")
                                         (saved-child-literal "a1b2c3d4e5f6")))))
+    ("an identifier at the root and in a nested container"
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal "a1b2c3d4e5f6")
+                                        (saved-child-literal
+                                         (saved-tree-literal :id "h5t2v6c"))))))
     ("an identifier in the tree and in the floating list"
      (body-literal
       :contexts (list (context-literal
@@ -661,6 +754,13 @@ decode fails the calling test."
       :contexts (list (context-literal
                        :floating '((1 () "deadbeef0001") (2 () "deadbeef0001"))))
       :windows (list (window-literal) (floating-window-literal))))
+    ("a nested tree identifier with no facts"
+     (in-context :tree (saved-tree-literal
+                        :children (list (saved-child-literal
+                                         (saved-tree-literal
+                                          :id "h5t2v6c"
+                                          :children (list (saved-child-literal
+                                                           "ffffffffffff"))))))))
     ("a tree identifier with no facts"
      (in-context :tree (saved-tree-literal
                         :children (list (saved-child-literal "ffffffffffff")))))
@@ -674,6 +774,10 @@ decode fails the calling test."
      (in-context :floating '((1 () :gone))))
     ("a floating entry that is not three parts"
      (in-context :floating '((1 "a1b2c3d4e5f6"))))
+    ("a floating entry of four parts, as a tree child has"
+     (body-literal
+      :contexts (list (context-literal :floating '((1 () 1/3 "deadbeef0001"))))
+      :windows (list (window-literal) (floating-window-literal))))
     ("a floating weight that is zero"
      (body-literal
       :contexts (list (context-literal :floating '((0 () "deadbeef0001"))))
@@ -900,7 +1004,7 @@ text names ran, even with *READ-EVAL* true outside the codec."
                      "context ~A: the trees differ in value" (live-context-id live))
                  (is (equal (detailed-tree-form (live-context-tree live))
                             (detailed-tree-form tree))
-                     "context ~A: ids, rules, params, weights or marks differ"
+                     "context ~A: ids, rules, params, weights, marks or widths differ"
                      (live-context-id live))
                  (is (equal (mapcar #'detailed-child-form
                                     (live-context-floating live))
@@ -1053,7 +1157,7 @@ the snapshot's tree."
   (let ((*rules* '(master-stack share-h)))
     (multiple-value-bind (original rebuilt changed-p saved-tree)
         (closed-leaf-rebuild '(share-h (:ratio 3/5) a g))
-      (is (equal '((1 () "a") (1 () :gone)) (fifth saved-tree))
+      (is (equal '((1 () nil "a") (1 () nil :gone)) (fifth saved-tree))
           "the container was not written whole: ~S" (fifth saved-tree))
       (is-true changed-p)
       (let ((expected (tree-remove-windows original (list 'g)))
@@ -1488,10 +1592,10 @@ back as data, as the codec reads it, not scanned for its print."
                  (is (null pad) "~A came back as the current pad" description)
                  (is (and note (search id note)) "~A: the note is ~S" description note))))))
 
-(test the-restart-state-format-is-four
-  ;; a format 3 file is reported and discarded, so the first start after the
+(test the-restart-state-format-is-five
+  ;; a format 4 file is reported and discarded, so the first start after the
   ;; change begins fresh: no migration code reads it
-  (is (= 4 +restart-state-format+))
+  (is (= 5 +restart-state-format+))
   (with-input-from-string (stream (encode-snapshot (snapshot-of)))
-    (is (= 4 (nth-value 0 (read-restart-header stream)))
-        "the header the encoder writes is not format 4")))
+    (is (= 5 (nth-value 0 (read-restart-header stream)))
+        "the header the encoder writes is not format 5")))

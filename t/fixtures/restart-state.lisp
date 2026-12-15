@@ -21,10 +21,10 @@ An override of a key DEFAULTS lacks is an error: a typo must not pass silently."
   (loop for (key value) on defaults by #'cddr
         append (list key (getf overrides key value))))
 
-(defun saved-child-literal (item &key (weight 1) marks)
+(defun saved-child-literal (item &key (weight 1) marks width)
   "The saved form of a tree child holding ITEM, an identifier, :GONE or a saved
-container: by default at weight 1 without marks."
-  (list weight marks item))
+container: by default at weight 1 without marks or width."
+  (list weight marks width item))
 
 (defun context-literal (&rest overrides)
   "A valid context of the file's body: one master-stack container holding one
@@ -331,9 +331,9 @@ whose width is NIL."
         (detailed-tree-form (child-item child))))
 
 (defun detailed-tree-form (item)
-  "ITEM as data that keeps everything TREE-EQUAL-P ignores: a container is
-\(id rule params child-forms), a window is itself, and a child form is what
-DETAILED-CHILD-FORM gives."
+  "ITEM as data that keeps the ids and marks TREE-EQUAL-P ignores beside what it
+compares: a container is (id rule params child-forms), a window is itself, and a
+child form is what DETAILED-CHILD-FORM gives."
   (if (container-p item)
       (list (container-id item) (container-rule item) (container-params item)
             (mapcar #'detailed-child-form (container-children item)))
@@ -353,14 +353,15 @@ share, as a list."
 
 (defun varied-snapshot ()
   "A snapshot with every shape the codec keeps: all five built-in rules,
-nesting, ratio and float params, ratio weights, marks on tiles and on a float,
-a named context and two unnamed, a policy and visited-p both ways, window facts
-of each kind, and focus in more than one context."
+nesting, ratio and float params, ratio weights, explicit widths on a window
+child and on a container child, marks on tiles and on a float, a named context
+and two unnamed, a policy and visited-p both ways, window facts of each kind,
+and focus in more than one context."
   (snapshot-of
    :contexts
    (list (list :name "mail" :policy :last
                :tree '(master-stack (:ratio 3/5 :scale 0.25d0)
-                       (a 2/3) ((share-v () b (c 1/2)) 3) d)
+                       (a 2/3 1/4) ((share-v () b (c 1/2)) 3 1/3) d)
                :floating '((f 3/2 (:fullscreen :off))))
          (list :visited-p nil
                :tree (container 'overlay :params '(:overlay (:flag t :none nil))

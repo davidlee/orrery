@@ -2222,6 +2222,57 @@ function that returns the count: (values AROUND COUNT)."
       (is (equal without-a (first (first (cell-forms wm (list b)))))
           "the tree is not what removing the window would leave"))))
 
+(test a-restore-keeps-nested-widths
+  (let* ((share-v '("ORRERY.MODEL" "SHARE-V"))
+         (inner (container-literal "kc2" '(("c" :width 3/4) "d")))
+         (column (container-literal "kb2" `(("b" :width 1/4) (,inner :width 1/5))
+                                    :rule share-v))
+         (saved (saved-state-named
+                 (list (context-literal
+                        :id "cxa" :ordinal 1
+                        :tree (container-literal
+                               "ka2" `(("a" :width 1/3) (,column :width 5/2) "e")
+                               :rule '("ORRERY.MODEL" "RUN-H")
+                               :params '(:run-h (:widths (1/4 1/2))))))
+                 '("a" "b" "c" "d" "e"))))
+    (is (subsetp '("ka2" "kb2" "kc2") (saved-state-ids saved) :test #'equal)
+        "the minter is not seeded with every container's id")
+    (with-restore (wm (a b c d e) calls) saved
+      (settled wm)
+      (is (equal '((("ka2" run-h (:run-h (:widths (1/4 1/2)))
+                     ((1 () 1/3 "river-a")
+                      (1 () 5/2 ("kb2" share-v ()
+                                 ((1 () 1/4 "river-b")
+                                  (1 () 1/5 ("kc2" share-h ()
+                                             ((1 () 3/4 "river-c")
+                                              (1 () nil "river-d")))))))
+                      (1 () nil "river-e")))
+                    ()))
+                 (cell-forms wm (list a b c d e)))))))
+
+(test a-window-that-closed-in-the-gap-leaves-the-column-its-width
+  ;; each group is left with one window, which takes the group's width: the
+  ;; second group has none, so its window's own is not kept
+  (flet ((group (id &rest items)
+           (container-literal id items :rule '("ORRERY.MODEL" "SHARE-V"))))
+    (let ((saved (saved-state-named
+                  (list (context-literal
+                         :id "cxa" :ordinal 1
+                         :tree (container-literal
+                                "ka2" `("a"
+                                        (,(group "kb2" '("b" :width 1/4) "c") :width 2/3)
+                                        ,(group "kc2" '("d" :width 1/5) "e"))
+                                :rule '("ORRERY.MODEL" "RUN-H"))))
+                  '("a" "b" "c" "d" "e"))))
+      (with-restore (wm (a b d) calls) saved
+        (settled wm)
+        (is (equal '((("ka2" run-h ()
+                       ((1 () nil "river-a")
+                        (1 () 2/3 "river-b")
+                        (1 () nil "river-d")))
+                      ()))
+                   (cell-forms wm (list a b d))))))))
+
 (test a-close-in-the-leaving-sequence-restores-as-reaping-would
   (with-manage-config
     (multiple-value-bind (recorder live-calls) (publish-recorder)

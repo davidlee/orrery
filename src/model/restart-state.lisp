@@ -8,9 +8,9 @@
 
 ;;; Bounds and the format number
 
-(defconstant +restart-state-format+ 4
-  "The format number a restart-state header carries: 4 since the body carries the
-current pad. Every change to the saved shapes bumps it.")
+(defconstant +restart-state-format+ 5
+  "The format number a restart-state header carries: 5 since every tree child
+carries its width. Every change to the saved shapes bumps it.")
 
 (defconstant +restart-state-max-bytes+ (* 16 1024 1024)
   "The most bytes of text a restart-state file may hold: 16 MiB.")
@@ -262,23 +262,42 @@ saved container at DEPTH; nil when it is. Container ids go into IDS."
          (saved-tree-problem item ids depth))
         (t "a tree item is neither a window, :gone nor a container")))
 
-(defun weight-and-marks-problem (form what)
-  "A problem string when FORM is not a proper three-part list whose first part
-is a positive rational weight and whose second is marks; nil when it is. WHAT
-names FORM in the problem."
+(defun saved-child (weight marks width item)
+  "The saved form of a tree child: (weight marks width item), WIDTH nil when the
+child has none of its own."
+  (list weight marks width item))
+
+(defun saved-child-fields (child)
+  "The fields of CHILD, a well-formed saved tree child: (values weight marks width
+item)."
+  (values-list child))
+
+(defun parts-problem (form count what)
+  "A problem string when FORM is not a proper list of COUNT parts; nil when it
+is. WHAT names FORM in the problem."
   (cond ((not (alexandria:proper-list-p form))
          (format nil "a ~A is not a list" what))
-        ((/= 3 (length form))
-         (format nil "a ~A is not three parts" what))
-        ((not (positive-rational-p (first form)))
+        ((/= count (length form))
+         (format nil "a ~A is not ~R parts" what count))))
+
+(defun weight-and-marks-problem (weight marks what)
+  "A problem string when WEIGHT is not a positive rational or MARKS is not
+marks; nil when it is. WHAT names the shape in the problem."
+  (cond ((not (positive-rational-p weight))
          (format nil "a ~A has no positive rational weight" what))
-        ((not (marks-p (second form)))
+        ((not (marks-p marks))
          (format nil "a ~A has bad marks" what))))
 
 (defun child-problem (child ids depth)
-  "A problem string when CHILD is not (weight marks item); nil when it is."
-  (or (weight-and-marks-problem child "child")
-      (item-problem (third child) ids depth)))
+  "A problem string when CHILD is not (weight marks width item); nil when it
+is."
+  (or (parts-problem child 4 "child")
+      (multiple-value-bind (weight marks width item)
+          (saved-child-fields child)
+        (or (weight-and-marks-problem weight marks "child")
+            (unless (or (null width) (positive-rational-p width))
+              "a child's width is neither nil nor a positive rational")
+            (item-problem item ids depth)))))
 
 (defun children-problem (children ids depth)
   "A problem string when CHILDREN is not a list of well-formed children whose
@@ -305,7 +324,8 @@ as one, with every id registered in IDS; nil when it is."
 (defun floating-entry-problem (entry)
   "A problem string when ENTRY is not (weight marks identifier); nil when it
 is."
-  (or (weight-and-marks-problem entry "floating entry")
+  (or (parts-problem entry 3 "floating entry")
+      (weight-and-marks-problem (first entry) (second entry) "floating entry")
       (unless (stringp (third entry))
         "a floating entry names no identifier")))
 
@@ -321,7 +341,7 @@ nil when it is."
 (defun tree-identifiers (tree)
   "The identifier strings a saved TREE holds, in depth-first order."
   (loop for child in (fifth tree)
-        for item = (third child)
+        for item = (nth-value 3 (saved-child-fields child))
         append (cond ((stringp item) (list item))
                      ((eq item :gone) '())
                      (t (tree-identifiers item)))))
@@ -660,7 +680,7 @@ nothing is repaired."
   "The ids of a saved TREE's containers, depth first."
   (cons (second tree)
         (loop for child in (fifth tree)
-              for item = (third child)
+              for item = (nth-value 3 (saved-child-fields child))
               when (and (consp item) (eq (first item) :container))
                 append (saved-tree-ids item))))
 
@@ -780,15 +800,16 @@ the rest of the entry is kept."
     (values kept (nreverse notes))))
 
 (defun encode-tree-item (child facts)
-  "CHILD, a tree child, as the saved (weight marks item): (values form notes).
-An item without facts is written as :gone."
+  "CHILD, a tree child, as the saved (weight marks width item): (values form
+notes). An item without facts is written as :gone."
   (let ((item (child-item child)))
-    (if (container-p item)
-        (multiple-value-bind (form notes) (encode-tree item facts)
-          (values (list (child-weight child) (child-marks child) form) notes))
-        (values (list (child-weight child) (child-marks child)
-                      (or (window-identifier item facts) :gone))
-                nil))))
+    (multiple-value-bind (form notes)
+        (if (container-p item)
+            (encode-tree item facts)
+            (values (or (window-identifier item facts) :gone) nil))
+      (values (saved-child (child-weight child) (child-marks child)
+                           (child-width child) form)
+              notes))))
 
 (defun encode-tree-children (children facts)
   "CHILDREN, a container's children, as saved forms: (values forms notes)."
@@ -915,28 +936,29 @@ default rule ~A"
                   t)))))
 
 (defun child-from-saved (saved-child resolve-rule resolve-window)
-  "The child SAVED-CHILD, (weight marks item), describes:
+  "The child SAVED-CHILD, (weight marks width item), describes:
 \(values child notes changed-p). CHILD is nil when the item is a window that
 resolves to nothing, or :gone: a closed window is dropped, and dropping it
 reports a change but is not noted."
-  (destructuring-bind (weight marks item) saved-child
+  (multiple-value-bind (weight marks width item)
+      (saved-child-fields saved-child)
     (cond ((eq item :gone)
            (values nil nil t))
           ((stringp item)
            (let ((window (funcall resolve-window item)))
              (if window
-                 (values (child window weight marks) nil nil)
+                 (values (child window weight marks width) nil nil)
                  (values nil nil t))))
           (t (multiple-value-bind (container notes changed-p)
                  (tree-from-saved item resolve-rule resolve-window)
-               (values (child container weight marks) notes changed-p))))))
+               (values (child container weight marks width) notes changed-p))))))
 
 (defun tree-from-saved (saved-tree resolve-rule resolve-window)
   "SAVED-TREE, a saved container form, rebuilt: (values container notes
 changed-p). RESOLVE-RULE is a function of (package-name symbol-name) answering
 a rule, and of (nil nil) the default; RESOLVE-WINDOW a function of an
 identifier answering a window or nil. Containers keep their saved ids, params
-and child weights, marks and order; leaves that resolve to no window and
+and child weights, marks, widths and order; leaves that resolve to no window and
 :gone leaves are dropped, and a container whose rule does not resolve takes the
 default rule. Each drop and fallback sets CHANGED-P, and every fallback adds a
 note. It never normalises and reads no rule trait: the caller normalises, once,

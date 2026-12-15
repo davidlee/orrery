@@ -23,11 +23,15 @@ applied."
                           overrides))
 
 (defun children-named (&rest items)
-  "Saved tree children, one per item at weight 1 without marks: an item is a
-window's name or a saved container."
-  (mapcar (lambda (item)
-            (saved-child-literal (if (stringp item) (identifier-named item) item)))
-          items))
+  "Saved tree children, one per item: a window's name or a saved container, or
+either in a list with SAVED-CHILD-LITERAL's options, (ITEM :WIDTH 1/3)."
+  (flet ((bare-p (item)
+           (or (stringp item) (eq (first item) :container))))
+    (loop for item in items
+          for (held . options) = (if (bare-p item) (list item) item)
+          collect (apply #'saved-child-literal
+                         (if (stringp held) (identifier-named held) held)
+                         options))))
 
 (defun entries-named (&rest names)
   "Saved floating entries, one per window name at weight 1 without marks."

@@ -777,6 +777,12 @@ not marked, and is replaced by the first save with no .bad."
   (check-foreign-file-is-replaced (header-for :format 2)
                                   "2" (princ-to-string +restart-state-format+)))
 
+(test a-format-4-file-is-reported-and-starts-fresh
+  ;; the header is checked first, so the reported line names both numbers; the
+  ;; malformed body the helper writes is never decoded (DEC-262)
+  (check-foreign-file-is-replaced (header-for :format 4)
+                                  "4" (princ-to-string +restart-state-format+)))
+
 (test an-unreadable-file-is-set-aside-at-the-first-save
   (with-state-path (path)
     (put-text path (format nil "~A~%(:contexts (" (printed (header-for))))
