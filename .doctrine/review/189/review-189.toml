@@ -22,113 +22,243 @@ ref   = "SL-034"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-03/EX-3 abbreviates run-extent's contract"
 detail = "Design sec-3: run-extent takes the root children and the same params and padded rectangle; its width is the viewport width times the sum of the resolved fractions; show-camera uses it for clamping. EX-3 names only the children and the sum of widths."
+disposition = "fix-now"
+response = "PHASE-03/EX-3 now states the contract: the root's children with the same params and padded rect, a width of the viewport's width times the sum of effective widths, and show-camera clamping with it."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-3 now states the contract: the root's children with the same params and padded rect, a width of the viewport's width times the sum of effective widths, and show-camera clamping with it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "major"
 title = "A :widths entry surviving a restart is unclaimed"
 detail = "Design sec-6: tree params already encode the rule's preset list. No criterion tests it. Proposed for PHASE-02/EX-4: a :widths rule-param entry round-trips in format 5."
+disposition = "fix-now"
+response = "PHASE-02/EX-4 now has a :widths entry in a run-h root's params round-trip, with a VT-1 keyword for the test. The commitment has a row, C-158."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-4 now has a :widths entry in a run-h root's params round-trip, with a VT-1 keyword for the test. The commitment has a row, C-158."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-01/EX-7 does not say the group's weight is unchanged"
 detail = "Design sec-2: weight from the sum of the siblings as before. EX-7 states the width only."
+disposition = "fix-now"
+response = "PHASE-01/EX-7 now says the group's weight is the sum of the siblings' weights, as before."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-7 now says the group's weight is the sum of the siblings' weights, as before."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-03/EX-5 omits the sendability check's order and bounds"
 detail = "Design sec-3: rounded placements go through the existing check before camera translation, with the signed 32-bit bounds on size, position and far edges."
+disposition = "fix-now"
+response = "PHASE-03/EX-5 now says the rounded placements go through the existing sendability check before the camera moves them, with size, position and far edges in the signed 32-bit range."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-5 now says the rounded placements go through the existing sendability check before the camera moves them, with size, position and far edges in the signed 32-bit range."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Independence of the domain check is unclaimed"
 detail = "Design sec-3: the check on a preset or saved width is independent of the viewport and the other columns. PHASE-02/EX-3 and PHASE-05/EX-2 do not say so."
+disposition = "fix-now"
+response = "PHASE-02/EX-3 and PHASE-05/EX-2 now say each width is checked alone, without the viewport or the other columns."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-3 and PHASE-05/EX-2 now say each width is checked alone, without the viewport or the other columns."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-01/EX-4 omits rebuild"
 detail = "Design sec-2's first table row begins with Rebuild."
+disposition = "fix-now"
+response = "PHASE-01/EX-4 now begins with a rebuild."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-01/EX-4 now begins with a rebuild."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/EX-7 omits two places and the case without a weight mark"
 detail = "Design sec-2 says the two-place decimal form; sec-7 asks for a width with and without a weight mark."
+disposition = "fix-now"
+response = "Now PHASE-07/EX-2: it says two-place decimal form and gives the mark with a weight and at weight 1. VT-2 has a keyword for each."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Now PHASE-07/EX-2: it says two-place decimal form and gives the mark with a weight and at weight 1. VT-2 has a keyword for each."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-06/VT-2 passes on the export, not the docstring"
 detail = "src/packages.lisp will hold cycle-column-width from PHASE-05's export. Use a keyword unique to the revised docstring, and have VA-1 check that the equal-width sentence is gone."
+disposition = "fix-now"
+response = "PHASE-06/VT-2's keyword is now '(tree-set-param tree :root :widths', which only the revised docstring would hold, and VA-1 checks that 'A run of equal-width columns' is gone."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-06/VT-2's keyword is now '(tree-set-param tree :root :widths', which only the revised docstring would hold, and VA-1 checks that 'A run of equal-width columns' is gone."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-9"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-03/EX-1 does not name run-width's default of 1/2"
 detail = "Design sec-3 keeps it."
+disposition = "fix-now"
+response = "PHASE-03/EX-1 now gives run-width's default, 1/2."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-1 now gives run-width's default, 1/2."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-04/EX-4 does not say which side receives for which sign"
 detail = "Design sec-4: a positive delta gives the target width, a negative one the previous sibling."
+disposition = "fix-now"
+response = "PHASE-04/EX-4 now says a positive delta gives width to the target and a negative one to the previous sibling."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/EX-4 now says a positive delta gives width to the target and a negative one to the previous sibling."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

@@ -6,27 +6,30 @@ disposable phase sheet (`.doctrine/state/.../phase-NN.md`) that must survive
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · plan (drafted, reviews not yet answered) · c2fd893c
+fresh-as-of: 2026-12-16 · plan (revised, reviews done; ready for PHASE-01) · 578d8ba0
 
 ### Produced
-- SL-034 — design relocked in `257b5eac`; plan and commitment ledger in `c2fd893c`.
+- SL-034 — design relocked at revision 70 in `578d8ba0`; plan and commitment
+  ledger in `c2fd893c`, revised after the plan reviews.
 - DEC-313 — a group takes the width of the column it replaces (refines DEC-307).
-- RV-183, RV-187 — design reviews, done. RV-189, RV-190 — plan reviews,
-  concluded, every finding still open.
+- DEC-314 — `config/` is outside the slice (refines DEC-310).
+- RV-183, RV-187 — design reviews, done. RV-191 — the pass for DEC-314's
+  amendment, waived with the user's permission; it stays empty.
+- RV-189, RV-190 — plan reviews; all 16 findings fixed and verified.
+- ISS-042 — the `tree` query misprints weights ending in zero.
 
 ### Learned
 - DEC-306–313 — width ownership, edit routing, config and overflow policy.
 - `config/` is a gitignored symlink to `~/.config/orrery` (RV-190 F-2).
 
 ### Open
-- RV-190 F-2 — where the prototype is retired. Needs the user's ruling, then a
-  design amendment.
-- RV-189 F-1 to F-10, and the rest of RV-190 — to answer in the plan.
+- ISS-042 — PHASE-07 reuses the faulty formatter; fix it there or before.
 - RSK-014 — verify aggregate overflow containment during implementation.
 
 ## Plan review, first reading of the findings (2026-12-16)
 
-Opinions of the session that wrote the plan; nothing is disposed yet.
+Opinions of the session that wrote the plan, kept as history. All findings have
+since been answered on the ledgers as suggested here.
 
 - **RV-189:** all ten look right, and each is a wording change to one criterion.
   F-1, F-3 and F-4 are abbreviations rather than errors, so nearer minor.

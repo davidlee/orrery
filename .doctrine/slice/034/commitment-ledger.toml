@@ -1,11 +1,11 @@
 schema = "commitment-ledger/1"
 
-# Extracted from the locked design (design run, SL-034, revision 61), 2026-12-16; satisfaction sites not yet filled.
+# Extracted from the locked design (design run, SL-034, revision 61), 2026-12-16; refreshed at revision 70 (sections 1, 5 and 7).
 # Quotes are verbatim; change is recorded as a variance, never as an edit.
 
 [[extracted]]
 section = "sec-1"
-fingerprint = "f4151eb3145b"
+fingerprint = "3a0d2264242b"
 
 [[extracted]]
 section = "sec-2"
@@ -21,7 +21,7 @@ fingerprint = "73d43e0a1aef"
 
 [[extracted]]
 section = "sec-5"
-fingerprint = "926906a868a5"
+fingerprint = "4dd80a10962c"
 
 [[extracted]]
 section = "sec-6"
@@ -29,7 +29,7 @@ fingerprint = "e39814e5a1a6"
 
 [[extracted]]
 section = "sec-7"
-fingerprint = "12eaf70f62ff"
+fingerprint = "8156fbf1bb87"
 
 [[commitment]]
 id = "C-001"
@@ -114,7 +114,8 @@ kind = "explicit"
 source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
 quote = '''
 A width edit is a layout change to a subscriber of the event stream, as a weight edit is, and the `tree` query prints explicit widths.'''
-satisfied_by = ["PHASE-02/EX-6", "PHASE-02/EX-7"]
+satisfied_by = ["PHASE-07/EX-1", "PHASE-07/EX-2"]
+gated_by = ["PHASE-04/EN-1", "PHASE-05/EN-1"]
 how = "width-only edit sends one layout_changed; tree query prints widths"
 verdict = "proportionate"
 note = ""
@@ -510,10 +511,10 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Child width and tree edits" }
 quote = '''
 `container-changed-p`, which decides the containers a `layout_changed` event lists, compares child widths by value beside weights.'''
-satisfied_by = ["PHASE-02/EX-6"]
+satisfied_by = ["PHASE-07/EX-1"]
 how = "container-changed-p compares child widths by value"
 needs = ["C-019"]
-gated_by = ["PHASE-02/EN-1"]
+gated_by = ["PHASE-07/EN-1"]
 verdict = "proportionate"
 note = ""
 
@@ -523,7 +524,7 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Child width and tree edits" }
 quote = '''
 The `tree` query marks an item whose width is explicit.'''
-satisfied_by = ["PHASE-02/EX-7"]
+satisfied_by = ["PHASE-07/EX-2"]
 how = "query prints width for an explicit-width item"
 verdict = "proportionate"
 note = ""
@@ -534,7 +535,7 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Child width and tree edits" }
 quote = '''
 The mark follows the weight mark: two spaces, the word `width`, a space, and the stored fraction in the two-place decimal form a weight has, as in `  ×2  width 0.33`.'''
-satisfied_by = ["PHASE-02/EX-7"]
+satisfied_by = ["PHASE-07/EX-2"]
 how = "exact mark text: two spaces, width, space, weight-style decimal"
 verdict = "proportionate"
 note = ""
@@ -545,7 +546,7 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Child width and tree edits" }
 quote = '''
 A nil width prints nothing, and the root, which is no child, has none.'''
-satisfied_by = ["PHASE-02/EX-7"]
+satisfied_by = ["PHASE-07/EX-2"]
 how = "implicit width prints nothing; the root has none"
 verdict = "proportionate"
 note = ""
@@ -556,7 +557,7 @@ kind = "explicit"
 source = { section = "sec-2", heading = "Child width and tree edits" }
 quote = '''
 Like a weight, the width is shown whatever the parent's rule, so a latent one can be read.'''
-satisfied_by = ["PHASE-02/EX-7"]
+satisfied_by = ["PHASE-07/EX-2"]
 how = "printed whatever the parent's rule"
 verdict = "proportionate"
 note = ""
@@ -1317,7 +1318,7 @@ kind = "explicit"
 source = { section = "sec-7", heading = "Code impact and verification" }
 quote = '''
 | `src/model/events.lisp` | Compare child widths in `container-changed-p`. |'''
-satisfied_by = ["PHASE-02/EX-6"]
+satisfied_by = ["PHASE-07/EX-1"]
 how = "container-changed-p compares widths"
 verdict = "proportionate"
 note = ""
@@ -1328,7 +1329,7 @@ kind = "explicit"
 source = { section = "sec-7", heading = "Code impact and verification" }
 quote = '''
 | `src/commands/queries.lisp` | Show explicit widths in the `tree` query. |'''
-satisfied_by = ["PHASE-02/EX-7"]
+satisfied_by = ["PHASE-07/EX-2"]
 how = "tree query prints explicit widths"
 verdict = "proportionate"
 note = ""
@@ -1383,7 +1384,7 @@ kind = "explicit"
 source = { section = "sec-7", heading = "Code impact and verification" }
 quote = '''
 | `t/events.lisp`, `t/fixtures/events.lisp` | A width change sends one `layout_changed`. The helper that copies a tree child by child keeps widths. |'''
-satisfied_by = ["PHASE-02/EX-6"]
+satisfied_by = ["PHASE-07/EX-1"]
 how = "width-only edit sends one layout_changed; deep-copied-tree keeps widths"
 verdict = "proportionate"
 note = ""
@@ -1647,7 +1648,7 @@ kind = "explicit"
 source = { section = "sec-7", heading = "Code impact and verification" }
 quote = '''
 For events, a width-only edit sends one `layout_changed` that lists the edited container alone, and a tree copied with equal widths sends none. First make the fixture's tree copy keep widths, since a copy that drops them would hide the comparison.'''
-satisfied_by = ["PHASE-02/EX-6"]
+satisfied_by = ["PHASE-07/EX-1"]
 how = "one layout_changed listing the edited container alone; equal copy sends none; fixture first"
 verdict = "proportionate"
 note = ""
@@ -1658,7 +1659,7 @@ kind = "explicit"
 source = { section = "sec-7", heading = "Code impact and verification" }
 quote = '''
 For the `tree` query, check an explicit width with and without a weight mark, and that an implicit one prints nothing. Those tests are in `t/commands.lisp`.'''
-satisfied_by = ["PHASE-02/EX-7"]
+satisfied_by = ["PHASE-07/EX-2"]
 how = "explicit width with and without a weight mark; implicit prints nothing"
 verdict = "proportionate"
 note = ""
@@ -1680,7 +1681,7 @@ kind = "explicit"
 source = { section = "sec-7", heading = "Code impact and verification" }
 quote = '''
 Supply explicit settings in tests under STD-001, use existing fixtures under STD-003, and run the POL-001 and POL-002 gates.'''
-satisfied_by = ["PHASE-01/EX-10", "PHASE-02/EX-8", "PHASE-03/EX-7", "PHASE-04/EX-7", "PHASE-05/EX-7", "PHASE-06/EX-3", "PHASE-03/EX-6", "PHASE-05/EX-5"]
+satisfied_by = ["PHASE-01/EX-10", "PHASE-02/EX-8", "PHASE-07/EX-3", "PHASE-03/EX-7", "PHASE-04/EX-7", "PHASE-05/EX-7", "PHASE-06/EX-3", "PHASE-03/EX-6", "PHASE-05/EX-5"]
 how = "every phase gate is green with zero warnings (POL-001); final run recorded (POL-002); explicit test default; perturb row"
 verdict = "proportionate"
 note = ""
@@ -1718,6 +1719,72 @@ how = ""
 verdict = "deferred"
 note = "Audit step: record REQ-013 criterion-3 evidence and carry RSK-014 (PHASE-03/EX-5 only names the risk)"
 
+[[commitment]]
+id = "C-153"
+kind = "explicit"
+source = { section = "sec-1", heading = "What changes, and where the boundary sits" }
+quote = '''
+The command has no default binding (DEC-314).'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "no default binding"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-154"
+kind = "explicit"
+source = { section = "sec-5", heading = "Presets and config" }
+quote = '''
+The slice changes no config and no binding (DEC-314).'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "nothing in config/ is edited; the built-in keymap is unchanged"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-155"
+kind = "implicit"
+source = { section = "sec-5", heading = "Presets and config" }
+quote = '''
+The built-in keymap still uses `Super+Shift+w` for `cycle-root-rule`.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "the chord is still cycle-root-rule"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-156"
+kind = "implicit"
+source = { section = "sec-5", heading = "Presets and config" }
+quote = '''
+The prototype in the user's config, `strip-width-cycle`, sets the root's `:width`, which remains the default for implicit column widths, so it keeps working beside the new command.'''
+satisfied_by = ["PHASE-03/EX-1"]
+how = "an implicit width resolves through run-width, the reader of the root's :width"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-157"
+kind = "explicit"
+source = { section = "sec-5", heading = "Presets and config" }
+quote = '''
+Replacing it is a change to the user's config, made only with their agreement, and no criterion of the slice depends on it.'''
+satisfied_by = ["PHASE-05/EX-6"]
+how = "config/ is not edited; PHASE-06/VH-1 offers the replacement"
+verdict = "proportionate"
+note = ""
+
+[[commitment]]
+id = "C-158"
+kind = "implicit"
+source = { section = "sec-6", heading = "Restart state" }
+quote = '''
+Tree params already encode the rule's preset list through the plain-data validator.'''
+satisfied_by = ["PHASE-02/EX-4"]
+how = "a :widths entry round-trips in format 5"
+verdict = "proportionate"
+note = "Unclaimed until RV-189 F-2."
+
 [[proof]]
 criterion = "PHASE-01/VT-1"
 proves = ["PHASE-01/EX-2", "PHASE-01/EX-3", "PHASE-01/EX-4", "PHASE-01/EX-5", "PHASE-01/EX-6", "PHASE-01/EX-7", "PHASE-01/EX-8", "PHASE-01/EX-9"]
@@ -1751,12 +1818,12 @@ criterion = "PHASE-02/VT-3"
 proves = ["PHASE-02/EX-4"]
 
 [[proof]]
-criterion = "PHASE-02/VT-4"
-proves = ["PHASE-02/EX-6"]
+criterion = "PHASE-07/VT-1"
+proves = ["PHASE-07/EX-1"]
 
 [[proof]]
-criterion = "PHASE-02/VT-5"
-proves = ["PHASE-02/EX-7"]
+criterion = "PHASE-07/VT-2"
+proves = ["PHASE-07/EX-2"]
 
 [[proof]]
 criterion = "PHASE-02/VA-1"
@@ -1819,10 +1886,6 @@ criterion = "PHASE-05/VT-3"
 proves = ["PHASE-05/EX-5"]
 
 [[proof]]
-criterion = "PHASE-05/VT-4"
-proves = ["PHASE-05/EX-6"]
-
-[[proof]]
 criterion = "PHASE-05/VA-1"
 proves = ["PHASE-05/EX-7", "PHASE-05/EX-5", "PHASE-05/EX-6"]
 
@@ -1852,4 +1915,62 @@ proves = ["PHASE-02/EX-5"]
 
 [[proof]]
 criterion = "PHASE-02/VA-2"
-proves = ["PHASE-02/EX-1", "PHASE-02/EX-2", "PHASE-02/EX-7"]
+proves = ["PHASE-02/EX-1", "PHASE-02/EX-2"]
+
+[[proof]]
+criterion = "PHASE-07/VA-1"
+proves = ["PHASE-07/EX-2", "PHASE-07/EX-3"]
+
+[[variance]]
+commitment = "C-014"
+class = "intent"
+change = "no default binding; there is no shipped example"
+basis = "DEC-314"
+phase = "plan"
+retires = true
+successor = "C-153"
+
+[[variance]]
+commitment = "C-095"
+class = "intent"
+change = "no binding is changed"
+basis = "DEC-314"
+phase = "plan"
+retires = true
+successor = "C-154"
+
+[[variance]]
+commitment = "C-096"
+class = "intent"
+change = "the prototype is in the user's config, outside the slice"
+basis = "DEC-314"
+phase = "plan"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-097"
+class = "intent"
+change = "`strip` is in the user's config, outside the slice"
+basis = "DEC-314"
+phase = "plan"
+retires = true
+successor = ""
+
+[[variance]]
+commitment = "C-098"
+class = "intent"
+change = "restated with the chord named"
+basis = "DEC-314"
+phase = "plan"
+retires = true
+successor = "C-155"
+
+[[variance]]
+commitment = "C-119"
+class = "intent"
+change = "config/ is outside the slice"
+basis = "DEC-314"
+phase = "plan"
+retires = true
+successor = ""

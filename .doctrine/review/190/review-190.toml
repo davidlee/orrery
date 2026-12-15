@@ -22,69 +22,147 @@ ref   = "SL-034"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "PHASE-03/EX-6: the camera property's strip end ignores the cap and the fallback"
 detail = "It says the strip end sums the generated literal's widths. The generator emits nil widths and some above 2, so the sum must take the root's :width for nil and cap at 2, computed from the literal and not through effective-run-width. Oracle at t/properties.lisp:3562."
+disposition = "fix-now"
+response = "PHASE-03/EX-6 now says the strip end sums, over the literal's columns, the explicit width, or the root's :width where there is none, each capped at 2. It is still computed from the literal, never through effective-run-width."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-03/EX-6 now says the strip end sums, over the literal's columns, the explicit width, or the root's :width where there is none, each capped at 2. It is still computed from the literal, never through effective-run-width."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "blocker"
 title = "config/ is the user's live config, not a shipped example"
 detail = "/config is gitignored and a symlink to ~/.config/orrery (confirmed with readlink and jj file list). The design's sec-5 and sec-7, the scope's item 5, PHASE-05/EX-6, VT-4 and VA-1 plan edits to config/commands.lisp and config/init.lisp as a shipped example, and also say the user's config is not touched. Both cannot hold, and conformance cannot see a file outside the repository. Needs the user's ruling and a design amendment."
+disposition = "fix-now"
+response = "The user ruled that config/ is outside the slice (DEC-314, refining DEC-310). Design sections 1, 5 and 7 are amended and relocked at revision 70; the scope's item 5, affected surface and follow-up, and the two selectors, match. PHASE-05/EX-6 now says no default binding and nothing edited in config/. VT-4 is gone. PHASE-06/VH-1 offers the user the replacement in their own config; no criterion depends on it."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "The user ruled that config/ is outside the slice (DEC-314, refining DEC-310). Design sections 1, 5 and 7 are amended and relocked at revision 70; the scope's item 5, affected surface and follow-up, and the two selectors, match. PHASE-05/EX-6 now says no default binding and nothing edited in config/. VT-4 is gone. PHASE-06/VH-1 offers the user the replacement in their own config; no criterion depends on it."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "major"
 title = "The entry criteria name only part of SL-033's shared files"
 detail = "PHASE-02/EN-2 names t/restore.lisp and src/wm/restore.lisp; PHASE-05/EN-3 names commands.lisp and packages.lisp. SL-033's design also lists src/model/restart-state.lisp, its tests and fixtures, and scripts/perturb-defaults.lisp."
+disposition = "fix-now"
+response = "Every phase now has an entry criterion that no file it edits has another session's uncommitted changes, or that it runs in its own jj workspace. It names no files, so it holds whatever SL-033 changes next."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Every phase now has an entry criterion that no file it edits has another session's uncommitted changes, or that it runs in its own jj workspace. It names no files, so it holds whatever SL-033 changes next."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-04 does not name the tests its handler change replaces"
 detail = "growing-or-shrinking-a-column-of-a-run-h-changes-nothing (t/rules.lisp:1528) is named only in plan.md. The trait test at t/rules.lisp:491 and the export at src/packages.lisp:68 name run-move-edge, and break if the handler is renamed."
+disposition = "fix-now"
+response = "PHASE-04/VA-1 says the handler keeps the name run-move-edge, so the export and the traits test stand, and names growing-or-shrinking-a-column-of-a-run-h-changes-nothing as the one existing test removed, replaced by VT-1's tests."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-04/VA-1 says the handler keeps the name run-move-edge, so the export and the traits test stand, and names growing-or-shrinking-a-column-of-a-run-h-changes-nothing as the one existing test removed, replaced by VT-1's tests."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-02/EX-5 understates the fixture change"
 detail = "detailed-child-form feeds detailed-tree-form and cell-forms, so a fourth element rewrites the inline expectations in t/restore.lisp, such as line 1542."
+disposition = "fix-now"
+response = "PHASE-02/EX-5 now says detailed-tree-form and cell-forms are built on detailed-child-form, so the expectations written out in t/restore.lisp gain the new element and none loses a check."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "PHASE-02/EX-5 now says detailed-tree-form and cell-forms are built on detailed-child-form, so the expectations written out in t/restore.lisp gain the new element and none loses a check."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "PHASE-02 is large: split the codec from the events and the tree query"
 detail = "Both halves need only PHASE-01 and share no files."
+disposition = "fix-now"
+response = "Split. PHASE-02 keeps the codec. PHASE-07, placed third in plan.toml, takes the events and the tree query (PHASE-02's former EX-6 and EX-7, VT-4 and VT-5). PHASE-04/EN-1, PHASE-05/EN-1 and PHASE-06/EN-1 name PHASE-07; the commitment ledger is re-pointed."
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "fix-now"
+response = "Split. PHASE-02 keeps the codec. PHASE-07, placed third in plan.toml, takes the events and the tree query (PHASE-02's former EX-6 and EX-7, VT-4 and VT-5). PHASE-04/EN-1, PHASE-05/EN-1 and PHASE-06/EN-1 name PHASE-07; the commitment ledger is re-pointed."
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked against plan.toml, design.md and the source by a fresh pi judgement run (session 378c3c71); no defect found."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.
