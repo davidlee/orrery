@@ -749,6 +749,66 @@ a drag of KIND, :resize or :swap, by START-DRAG itself."
       (is (equal '(350 200 500 300) (placement-form (float-placement wm 'f)))
           "the float did not follow the pointer by (100 50)"))))
 
+;;; A press on a float's title moves the float (IMP-158). River names the bar's
+;;; surface and the seat's pointer says where the press was. *MIDDLE-FLOAT*'s
+;;; title, 20 high, is (250 130 500 20).
+
+(defparameter *on-the-floats-title* '(400 . 140)
+  "A point in the title of *MIDDLE-FLOAT* in GRAB-READY-WM.")
+
+(defmacro with-titled-drag-session (&body body)
+  "WITH-DRAG-SESSION, every window titled."
+  `(with-drag-session
+     (let ((*style* (test-style :title-bars t :bar-height 20)))
+       ,@body)))
+
+(defun title-press-sent (wm name point)
+  "The requests one MANAGE of WM sends when river reports its first seat's press,
+the pointer at POINT, on the title of the window NAME."
+  (let ((seat (first (wm-seats wm)))
+        (window (window-in wm name)))
+    (a-live-surface wm (list :bar :child window) :title-role
+                    (a-strip-item window window (presented-cell wm)))
+    (setf (seat-pointer-position seat) point)
+    (manage-after-posting
+     wm (lambda () (setf (seat-shell-interaction seat) :title-role)))))
+
+(test a-press-on-a-floats-title-focuses-the-float-and-moves-it
+  (with-titled-drag-session
+    (let* ((wm (grab-ready-wm :floating *middle-float*))
+           (seat (first (wm-seats wm)))
+           (sent (title-press-sent wm 'f *on-the-floats-title*)))
+      (is (equal '((:op-start-pointer :seat)) (calls-named :op-start-pointer sent)))
+      (is (eq (window-in wm 'f) (let ((*wm* wm)) (primary-focus wm))))
+      (is (drag-p (seat-drag seat)))
+      (when (drag-p (seat-drag seat))
+        (moved-sent wm seat '(500 . 190))
+        (is (equal '(350 200 500 300) (placement-form (float-placement wm 'f)))
+            "the float did not follow the pointer by (100 50)")))))
+
+(test a-title-press-that-can-start-no-move-only-focuses
+  (loop for (case name point floating)
+          in '(("a tile's title" b (700 . 10) ((f (1/4 1/4 1/2 1/2))))
+               ("a touch, the mouse over another window" f (100 . 300)
+                ((f (1/4 1/4 1/2 1/2))))
+               ("a maximised float" f (400 . 10)
+                ((f (1/4 1/4 1/2 1/2) (:maximized :on)))))
+        do (with-titled-drag-session
+             (let* ((wm (grab-ready-wm :floating floating))
+                    (sent (title-press-sent wm name point)))
+               (is (null (calls-named :op-start-pointer sent)) "~A started a drag" case)
+               (is (null (seat-drag (first (wm-seats wm)))) "~A holds a drag" case)
+               (is (eq (window-in wm name) (let ((*wm* wm)) (primary-focus wm)))
+                   "~A did not take the focus" case)))))
+
+(test a-move-by-nothing-leaves-the-box-as-it-was-stored
+  ;; a click on a title is a move of no distance; the box is neither rounded to
+  ;; pixels nor clamped by it
+  (let ((style (test-style))
+        (area (rect 0 0 1000 600)))
+    (dolist (box (list (rect 1/3 1/3 1/7 1/7) (rect 2 1/4 1/2 1/2)))
+      (is (equalp box (moved-box box area style 0 0))))))
+
 (test a-move-drag-stays-live-through-its-own-steps-and-ends-on-release
   ;; The step rewrites the box, so the drag must not mistake its own write for
   ;; a foreign change to the plan.

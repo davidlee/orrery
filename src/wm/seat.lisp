@@ -257,14 +257,18 @@ cell leaves the region stale."
         (and (inside-p window subject)
              (inside-p subject (cell-tree cell))))))
 
+;; A press on a float's title moves the float; the drag session is in drag.lisp.
+(declaim (ftype (function (t t &optional t) t) grab-site))
+
 (defun press-chrome (wm seat role)
-  "Act on a press river reported on ROLE for SEAT: focus, by CLICK-FOCUS, the
-window STRIP-FOCUS-WINDOW answers for the window and subject of the region
-pressed (PRESSED-REGION) among its cell's windows (OWNED-WINDOWS), so a bar
-over windows a higher tier covers opens the cell on the first of them not
-covered, and keeps its own window when every one is. A press in no region, one
-whose cell is not one of SHOWN-CELLS and one that no longer holds its window
-give no focus action."
+  "Act on a press river reported on ROLE for SEAT. On a float's title it takes hold
+of the float, to move it (GRAB-SITE). Where that starts no drag, and on any other
+chrome, it focuses, by CLICK-FOCUS, the window STRIP-FOCUS-WINDOW answers for the
+window and subject of the region pressed (PRESSED-REGION) among its cell's windows
+(OWNED-WINDOWS), so a bar over windows a higher tier covers opens the cell on the
+first of them not covered, and keeps its own window when every one is. A press in
+no region, one whose cell is not one of SHOWN-CELLS and one that no longer holds
+its window do nothing."
   (let* ((chrome-surface (named-chrome-surface wm role))
          (region (and chrome-surface
                       (pressed-region (chrome-surface-item chrome-surface)
@@ -272,11 +276,15 @@ give no focus action."
     (when (and region
                (member (press-region-cell region) (shown-cells wm) :test #'eq)
                (press-region-holds-p region))
-      (click-focus seat
-                   (strip-focus-window (press-region-window region)
-                                       (press-region-subject region)
-                                       (owned-windows wm (press-region-cell region)))
-                   wm))))
+      (let ((window (press-region-window region))
+            (subject (press-region-subject region))
+            (cell (press-region-cell region)))
+        (or (and (floating-entry (cell-floating cell) subject)
+                 (grab-site seat :swap subject))
+            (click-focus seat
+                         (strip-focus-window window subject
+                                             (owned-windows wm cell))
+                         wm))))))
 
 (defun act-on-presses (wm)
   "Act on the shell surface interactions river reported since the last manage

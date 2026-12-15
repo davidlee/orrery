@@ -282,3 +282,47 @@ opposite stays where the grab found it, and the tiles around it keep their rects
               (dolist (entry tile-rects)
                 (is (equalp (cdr entry) (current-tile-rect (car entry)))
                     "the tile beside the float moved")))))))))
+
+(test a-floats-title-moves-it-with-an-unbound-button
+  "On a real connection: an unbound left press on a float's title focuses the float
+and drags it, and the release ends the drag; a click with no motion leaves it where
+it is and no drag behind (IMP-158)."
+  (with-spawn-rules
+    (with-session (display (style-with (chrome-test-style) :title-bars t))
+      (with-observer
+        (spawn-windows 2)
+        (await-plan-sizes)
+        (let* ((leaves (named-windows '(a f)))
+               (a (leaf 'a leaves))
+               (f (leaf 'f leaves)))
+          (in-wm-settled (install-tree '(share-h () a f) leaves)
+                         (setf (floating-box (presented-cell) f) (rect 1/4 1/4 1/4 1/4))
+                         (float-window (presented-cell) f)
+                         (setf (seat-focus (current-seat) (presented-cell)) a))
+          (flet ((place () (in-wm (rect-form (placement-rect
+                                              (plan-placement (current-plan) f)))))
+                 (title-centre ()
+                   (destructuring-bind (x y width height)
+                       (placed-bar-box (settled-bar-of f))
+                     (cons (+ x (floor width 2)) (+ y (floor height 2))))))
+            (with-held-modifiers (display)
+              (with-virtual-pointer (display)
+                (let* ((before (place))
+                       (start (title-centre))
+                       (end (cons (+ (car start) 60) (+ (cdr start) 40))))
+                  ;; the waypoint keeps the start's y: the virtual pointer sends
+                  ;; fractions of the output, and not every pixel survives them
+                  (drag-gesture "MouseLeft" start
+                                (cons (+ (car start) 30) (cdr start)) end)
+                  (is-eventually (equal (list* (+ 60 (first before)) (+ 40 (second before))
+                                               (cddr before))
+                                        (place))
+                                 "from ~S the float went to ~S" before (place))
+                  (is-eventually (null (drag-slot)) "the release left ~S" (drag-slot))
+                  (is-eventually (eq f (primary-seat-focus)) "the drag did not focus it")
+                  (let ((moved (place)))
+                    (click-at (car end) (cdr end))
+                    (is-eventually (release-run 2) "the click's op_release never came")
+                    (is-eventually (null (drag-slot)) "the click left ~S" (drag-slot))
+                    (is (equal moved (place)) "the click moved the float")))))))
+        (is-true (wm-alive-p) "river ended the session")))))

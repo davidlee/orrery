@@ -923,10 +923,13 @@ every edit of a float's box returns, a move and a resize alike."
   "The box a float lands in when the pointer moved its tile from BOX's by DX and
 DY: the tile, moved and clamped as AREA and STYLE display it, read back as
 fractions of the padded area. Its size is unchanged, and a move the clamp held
-back leaves the box where the float was shown."
-  (box-of-tile (clamped-tile (rect-moved (floating-tile box area style) dx dy)
-                             area style)
-               area style))
+back leaves the box where the float was shown. A motion of nothing answers BOX
+itself, neither rounded nor clamped."
+  (if (and (zerop dx) (zerop dy))
+      box
+      (box-of-tile (clamped-tile (rect-moved (floating-tile box area style) dx dy)
+                                 area style)
+                   area style)))
 
 (defparameter +no-least+ (rect 0 0 0 0)
   "The least extent of a client that has hinted none: what every function that

@@ -108,39 +108,44 @@ alone for a swap."
 
 (defun start-drag (seat request)
   "Start a drag of REQUEST, :resize or :swap, for SEAT from the button press that
-runs (*PRESS*): set the seat's slot to the fresh drag, then send river
-op_start_pointer for it, as SEND-FOCUS writes state before its request. Every
-guard must hold, else NIL and nothing sent: the press is a button, the WM is
-unlocked, SEAT's slot is NIL and no seat of the WM holds a running drag, and
-SEAT's pointer is over a window a tier of the display draws, as
-DRAG-START-SITE finds it. What the site
-gives the gesture is SITE-DRAG's. The press is a press on that window, so it
-takes the focus, as a click does, whether or not a drag follows it: a float
-comes to the front, since floats stack by focus recency, and a press the gesture
-has nothing for is not a dead one. A call no button press began, from a key or
-the control socket, can never start one: it is refused."
+runs (*PRESS*), by GRAB-SITE. A call no button press began, from a key or the
+control socket, can never start one: it is refused."
+  (if (button-p *press*)
+      (grab-site seat request)
+      (refuse "orrery: a ~(~A~) drag starts only from a button binding." request)))
+
+(defun grab-site (seat request &optional pressed)
+  "Start the drag REQUEST, :resize or :swap, makes under SEAT's pointer, a button
+being down: set the seat's slot to the fresh drag, then send river
+op_start_pointer for it, as SEND-FOCUS writes state before its request. Return the
+drag. Every guard must hold, else NIL and nothing sent: the WM is unlocked,
+SEAT's slot is NIL and no seat of the WM holds a running drag, and SEAT's pointer
+is over a window a tier of the display draws, as DRAG-START-SITE finds it: over
+PRESSED, when river has said which window the press was for. What the site gives
+the gesture is SITE-DRAG's. The press is a press on that window, so it takes the
+focus, as a click does, whether or not a drag follows it: a float comes to the
+front, since floats stack by focus recency, and a press the gesture has nothing
+for is not a dead one."
   (let ((wm *wm*))
-    (when (and (or (button-p *press*)
-                   (refuse "orrery: a ~(~A~) drag starts only from a button binding."
-                           request))
-               (not (wm-locked-p wm))
+    (when (and (not (wm-locked-p wm))
                (null (seat-drag seat))
                (notany #'drag-running-p (wm-seats wm)))
       (multiple-value-bind (window cell plan position) (drag-start-site wm seat)
-        (multiple-value-bind (kind edges)
-            (site-drag plan window position request)
-          (click-focus seat window wm)
-          (when kind
-            (setf (seat-drag seat)
-                  (make-drag :kind kind :cell cell :window window :start position
-                             ;; The press took the focus, so the rendered
-                             ;; plan is stale in the way this grab made it: the
-                             ;; drag holds a fresh plan of the state it leaves,
-                             ;; which ARRANGE stores later in this sequence.
-                             :plan (fresh-plan wm cell)
-                             :edges edges))
-            (river-seat-v1-op-start-pointer (seat-proxy seat))
-            (seat-drag seat)))))))
+        (when (or (null pressed) (eq pressed window))
+          (multiple-value-bind (kind edges)
+              (site-drag plan window position request)
+            (click-focus seat window wm)
+            (when kind
+              (setf (seat-drag seat)
+                    (make-drag :kind kind :cell cell :window window :start position
+                               ;; The press took the focus, so the rendered
+                               ;; plan is stale in the way this grab made it: the
+                               ;; drag holds a fresh plan of the state it leaves,
+                               ;; which ARRANGE stores later in this sequence.
+                               :plan (fresh-plan wm cell)
+                               :edges edges))
+              (river-seat-v1-op-start-pointer (seat-proxy seat))
+              (seat-drag seat))))))))
 
 ;;; Each step
 
