@@ -1,0 +1,15 @@
+[[edge]]
+target = "SPEC-002"
+type = "uses"
+notes = "Drags read plans and apply tree edits; a seat stores the engine's selection."
+
+[[edge]]
+target = "SPEC-003"
+type = "uses"
+notes = "Focus and drags read the shown cells, window ownership and keyboard focus."
+# Interactions — outbound spec -> spec edges (tech specs only).
+# Seeded empty; authored via `doctrine spec interactions add`:
+#   [[edge]]
+#   target = "SPEC-002"       # canonical FK into .doctrine/spec/tech/NNN
+#   type = "uses"             # free-text edge kind (calls / extends / uses / …)
+#   notes = "…"               # optional

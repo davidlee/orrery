@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 63
+slug = "designators-parse-in-the-caller"
+title = "A key, button or keymap option that does not parse is an error in the caller and changes nothing"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "bind, unbind and defkeymap parse every key and mode option in the thread that calls them, before they change a keymap. A designator that names no key or button signals invalid-key with its text, token and reason, and an exit rule that names none signals invalid-exit-rule. Either leaves the keymap as it was, and nothing invalid reaches the WM thread (DEC-012, DEC-013)."
+tags = []
+acceptance_criteria = [
+  "Binding a list of keys that holds one invalid key signals invalid-key and binds none of them.",
+  "Re-evaluating a defkeymap with an invalid key or exit rule leaves the existing keymap unchanged.",
+  "invalid-key names the whole text, the offending token and one of :unknown-keysym, :unknown-modifier, :empty-token and :not-a-designator.",
+  "key-string of a parsed key or named button parses back to an equal designator.",
+]

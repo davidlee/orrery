@@ -39,6 +39,12 @@ governs. It is not `doctrine coverage` (evidence that a requirement holds).
    child of 1. Write it at SL-006's reconcile, not before, because SL-006
    is changing this area now. Draft from DEC-003..013 and the SL-002 and
    SL-006 designs.
+   **Drafted 2026-12-15: SPEC-006** (component, `parent = SPEC-001`,
+   `descends_from = PRD-001`, uses SPEC-002 and SPEC-003). Requirements
+   REQ-063 to REQ-068, pending. Pointer drags are in its scope, and
+   `src/model/selection.lisp` is anchored in SPEC-002 (user, 2026-12-15).
+   Drafting digests: `.doctrine/state/imp034-input/`. Awaiting the user's
+   acceptance.
 4. **Protocol layer**: no spec for now. At most, add an anchor section in 1
    for `vendor/` and `scripts/`.
 5. **Anchors.** Each new spec gets `[[source]]` anchors to the code it

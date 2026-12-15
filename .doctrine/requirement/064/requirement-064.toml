@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 64
+slug = "bindings-follow-the-active-keymap"
+title = "After every ordinary manage sequence, river holds exactly the bindings each seat's active keymap asks for"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "In every manage sequence that runs its ordinary steps, each seat's live river binding objects are brought to exactly the keys and buttons of its active keymap: those missing are created and enabled, and those no longer bound are destroyed. The active keymap is the root keymap at root, the mode's keymap with its cancel keys in a mode, and empty once the seat is removed. The target is read from the keymap at the press, never stored with the binding (DEC-003, DEC-006, DEC-007, DEC-052, DEC-114)."
+tags = []
+acceptance_criteria = [
+  "Binding, unbinding or redefining a keymap while orrery runs takes effect in the next ordinary manage sequence, without a restart.",
+  "A designator bound both before and after a mode change keeps its binding object.",
+  "Rebinding a live designator to a new target sends river nothing, and the next press runs the new target.",
+  "A removed seat's bindings are destroyed before its seat proxy.",
+]

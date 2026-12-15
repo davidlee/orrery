@@ -1,0 +1,434 @@
+# SPEC-006: Input: seats, focus and key bindings
+
+<!-- Reference forms: `lib:reference/glossary.md` § reference forms. -->
+
+A **seat** is one user's keyboard and pointer, as river reports it. This
+spec states how orrery turns a seat's input into work: how keys and buttons
+are named and bound, how a seat enters and leaves a mode, how it remembers
+and sends its focus, how the window switcher previews a choice, and how a
+pointer drag runs.
+
+It is a component of the WM process (SPEC-001), which owns the manage
+sequence and the mailbox. Contexts and the display (SPEC-003) decide which
+cell has a seat's keyboard and which windows a cell owns. The arrangement
+engine (SPEC-002) supplies the plans a pointer is tested against, the tree
+edits a drag applies, and the selection. The extension API (SPEC-005)
+covers `bind`, `unbind` and `defkeymap` as config surface. PRD-001 gives the
+product intent in REQ-004 (key bindings). PRD-002 defines the terms.
+
+```
+REPL / config ── bind, unbind, defkeymap ──▶ keymap variables
+                                                  │ seat-active-keymap
+river ◀── create / destroy / watch / eat ── reconcile, every manage
+  │
+  ├─ pressed ────────▶ run-target ──▶ enter a mode, or run a command
+  ├─ ate_unbound_key ▶ unbound-key ───────┐
+  ├─ modifiers_update ▶ modifiers-changed ┴▶ leave-mode ──▶ root
+  ├─ window_interaction ▶ click-focus ──▶ focus history
+  └─ op_delta, op_release ▶ drag-step, drag-finish
+                                                  │
+river ◀── focus_window / clear_focus ── send-focus, after every focus write
+```
+
+## Keys and buttons
+
+A **designator** is a key or a button. A `key` is a keysym and modifier
+bits. A `button` is a Linux pointer button code and modifier bits. They are
+separate types, so a key never equals a button (DEC-113). Designators
+compare with `equalp`: two strings that resolve to the same keysym and bits
+are the same key (DEC-003).
+
+`parse-key` reads a string such as `"Super+Shift+q"` or `"Super+MouseLeft"`,
+and passes a designator through (DEC-012):
+
+- Modifier and button names match in any case. Keysym names are
+  case-sensitive.
+- The last token is tried as a button name first, then as a keysym.
+- With Shift, a letter's keysym becomes lower case and the Shift bit stays,
+  because river matches the base-level keysym first. Orrery does not know
+  the layout, so it cannot do this for a shifted symbol. `Super+exclam` and
+  `Super+Shift+1` both name that key.
+
+Anything else signals `invalid-key` with the text, the token and a reason
+(REQ-063). `key-string` prints a designator in a fixed modifier order that
+`parse-key` reads back, unless a button code or modifier bit has no name.
+
+libxkbcommon translates keysym names and numbers, and nothing more
+(`src/foreign/xkb.lisp`). River owns the keyboard's layout and state.
+
+## Keymaps
+
+A **keymap** is an immutable value: designators and their targets in
+insertion order, and four options that apply when it serves as a mode.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `exit` | `:one-shot` | The exit rule (§ Modes) |
+| `held` | 0 | The modifier bits whose release ends a `:release` mode |
+| `cancel-p` | true | Cancel keys are added |
+| `eats-p` | true | Unbound keys are eaten |
+
+A target is a non-nil symbol or a function. A symbol whose value is a keymap is a
+**keymap target**, and pressing its key enters that keymap. Any other
+target is a command, called with no arguments. A symbol is resolved at each
+press, so redefining a command needs no rebinding (DEC-004).
+
+A keymap is named by a special variable. `update-keymap` is the one function
+that changes such a variable after it is defined. `bind`, `unbind` and
+`defkeymap` all go through it. It runs on the WM thread while orrery runs,
+and directly otherwise. Because a keymap is a value, its readers need no
+lock. Three rules hold for every writer (DEC-006, DEC-013; REQ-063):
+
+- Keys and options are parsed first, in the caller's thread. An invalid one
+  leaves an existing keymap unchanged. A new `defkeymap` that fails leaves
+  its variable holding an empty keymap.
+- A list of keys lands in one update.
+- A symbol target that names nothing yet warns, and is bound all the same.
+  A config may bind a command that it defines later.
+
+`defkeymap` sets a keymap to exactly the bindings it lists. Evaluating it
+again drops any key bound since.
+
+## Bindings
+
+River reports only the keys and buttons that orrery has bound. Each seat
+holds a table from designator to river binding object. `reconcile-bindings`
+runs in every ordinary manage sequence and brings that table to the keys of
+the seat's **active keymap** (REQ-064):
+
+- at root, `*root-keymap*`;
+- in a mode, the mode's keymap with its cancel keys;
+- once the seat is removed, an empty keymap.
+
+`binding-operations` is the pure decision: destroy what is no longer bound,
+then create what is missing. A mode change, a `bind` and a seat's removal
+therefore all take the same path. Keys and buttons share the table. Only
+creating and destroying an object depends on the designator's type
+(DEC-114).
+
+**A press.** The handler finds the seat and designator of the pressed
+object, reads the target from the seat's active keymap, and posts the work
+to the mailbox. `run-target` then does this:
+
+1. It does nothing if the seat has been removed.
+2. It leaves a one-shot mode, so the command may enter another mode.
+3. It enters a keymap target, or calls a command with `*seat*` bound to the
+   seat and `*press*` to the designator.
+
+An `error` from the target becomes a warning that names the key and the
+target. It does not reach the mailbox. Orrery ignores a binding's release,
+and it does not repeat keys (DEC-010).
+
+`current-seat` answers `*seat*` during a press. Outside one, as for a
+command from the control socket, it answers the **primary seat**: the first
+seat river has not removed. It signals an error when called off the WM
+thread outside a press.
+
+**The bindings-seat.** Each live seat also has one
+`river_xkb_bindings_seat_v1` object, which `reconcile-xkb-seats` creates and
+keeps in step. It does two jobs:
+
+- **Eating.** While a mode eats unbound keys, river is asked in every
+  sequence to eat the next key, since river disarms after each one. When the
+  mode no longer eats, one cancel is sent (DEC-056). A removed seat gets
+  none, because the eat request goes with river's seat.
+- **Watching modifiers.** River reports a modifier's release only while
+  orrery watches it. The watch mask holds the modifiers of the current
+  on-release mode, and of every on-release keymap one press away. A command
+  that enters such a keymap declares it with the `entered-keymap` trait
+  (DEC-061). The watch then starts before the mode does, so a fast tap is
+  seen. `seat-known` records which bits river has reported on. An unknown
+  modifier counts as neither up nor down (DEC-055).
+
+The slots for both are written before their requests, so a failed watch or
+cancel is not repeated. The request to eat is sent every sequence in any
+case.
+
+## Modes
+
+A seat is at root or in one **mode**. The mode is the keymap symbol in the
+seat's `keymap` slot. There is no stack: entering a mode leaves the one
+that was up (DEC-053). Keys are looked up in the mode's keymap alone, and
+never fall through to the root keymap.
+
+The exit rule says what ends a mode (DEC-054):
+
+| Exit rule | A command runs | An unbound key is eaten | A held modifier is released |
+|---|---|---|---|
+| `:one-shot` | leaves first | leaves | stays |
+| `:sticky` | stays | stays | stays |
+| `(:release NAME...)` | stays | stays | leaves and commits |
+
+`*cancel-keys*` (Escape and Ctrl+g by default) are bound to `leave-keymap`
+in every mode that does not opt out. A mode's own binding for the same key
+wins. An on-release mode's held modifiers are added to its cancel keys,
+because river matches modifiers exactly.
+
+A mode may serve a **gesture**, kept in the seat's `gesture` slot: a pending
+window switch, or `:selecting` while a run of siblings is selected. Two
+functions end things, and they differ:
+
+- `leave-mode` is the way out of every mode. It returns the seat to root and
+  clears the gesture. With `commit`, it stores the pending switch first
+  (§ The window switcher). Only a modifier release commits.
+- `end-gesture` is for a user action that replaces the gesture, such as a
+  click. It leaves the mode only when the mode serves a gesture, without
+  committing. A mode with no gesture stays up. This extends DEC-132, which
+  speaks of a pending switch only.
+
+`enter-mode` signals an error, and changes nothing, when its argument names
+no keymap, and does nothing for a removed seat. When the new mode exits on a modifier known to be up already, it
+leaves at once and commits. That is how a quick `Super+Tab` switches windows.
+
+**Stopping.** River's eat request outlives orrery's objects, so a stop must
+cancel it. The first stop sequence returns every seat to root and cancels
+eating. The next one sends `stop` (DEC-062; SPEC-001 § Startup and shutdown). A failure
+in the first is a warning and does not hold up the stop.
+
+## The seat and its focus
+
+The seat struct holds everything orrery knows about one river seat: its
+proxies, bindings, mode, gesture, modifier state, pointer position, drag,
+focus history, selection, and the focus river was last sent. Only the WM
+thread changes it. River's handlers post their changes to the mailbox, with
+two exceptions that write at once: `removed` marks the seat removed, and
+`focus_none` clears `sent-focus`.
+
+When river removes a seat, `mark-seat-removed` clears its keymap, gesture
+and drag. The next sequence destroys its bindings, then its per-seat
+objects, then its proxy, and drops the record (DEC-007).
+
+### The focus history
+
+Each seat has one focus history, most recent first. Its entries are
+**occurrences**: pairs of a cell and a window (DEC-095). The same window in
+two cells has two entries. Every narrower history is a filter over this one
+list. The operations in `src/model/focus-history.lisp` are pure and compare
+occurrences with `equal` (DEC-106).
+
+| Reader | Answers |
+|---|---|
+| `seat-stored-history` | The stored list. Used for identity checks and for saving (SPEC-004). |
+| `seat-history` | The stored list with a pending switch's candidate raised |
+| `seat-focus-history` | The windows of one cell from that list, less those the cell does not own |
+| `seat-focus` | The first of `seat-focus-history` |
+
+Readers see the preview, and writers change the stored list. SPEC-003
+§ Focus across tiers states the ownership filter, the active cell and
+`keyboard-focus`. Those readers are in `src/wm/seat.lisp`, but their rules
+are SPEC-003's.
+
+The writers are few:
+
+- `(setf seat-focus)` raises an occurrence and records its cell as the
+  active one.
+- `remember-window` adds an occurrence at the back and leaves the focus
+  alone.
+- `forget-occurrences` drops occurrences from every seat, and from pending
+  switches. The seat then falls back to what it remembers next.
+- `commit-switch` stores a switch. `replace-stored-history` installs a
+  restored history.
+
+The seat's selection is an opaque slot here. A selection applies only while
+its window, its tree and the stored history are the same objects it was made
+with, so any write that replaces the history voids it. Its rules are in
+`src/model/selection.lisp` (SPEC-002).
+
+### Asking for focus and sending it
+
+`take-focus` focuses a window because the user asked: it finds the cell that
+shows the window, raises it there, and forgets what river was last sent.
+`user-focus` ends the gesture first. `click-focus` is `user-focus` for a
+click on a window, a press that starts a drag, or a press on a folded strip.
+A window that no shown cell holds changes nothing. Strip presses are read
+for the primary seat only.
+
+`send-focus` runs after every other focus write in a manage sequence. For
+each seat, it compares `keyboard-focus` with `sent-focus`, and sends
+`focus_window` or `clear_focus` only when they differ (REQ-066). Two cases
+follow from this:
+
+- A passive change, such as the fallback after a close, sends a request only
+  if the focus is now another window or none.
+- A layer surface, such as a launcher, can hold the keyboard while orrery's
+  focus stays the same, and orrery does not take it back. It sends its focus
+  again when the user asks for a window, or when river reports that no layer
+  surface has the keyboard.
+
+`send-focus` writes `sent-focus` after the request, so a failed send is
+tried again. `focus_window` can safely be sent twice. A restore sets the slot
+to `:restored`, which matches neither a window nor none, so the next `send-focus` states every
+seat's focus, even none (SPEC-004).
+
+## The window switcher
+
+`switch-window` starts a **pending switch**: a snapshot of candidate
+occurrences and a position in it (DEC-058). The candidates are
+`switch-occurrences`: the windows the seat remembers, each in the cell that
+shows it, with the present focus first (DEC-264). A remembered window that
+no cell holds any more also stays, until its occurrence is dropped. Choosing
+one changes nothing. The position starts at 1,
+the previous window. With fewer than two candidates, nothing happens. The
+command then enters `*switcher-keymap*`, which exits on the release of
+Super.
+
+- **Preview.** The candidate's window is resolved to the cell that shows it
+  at every read, and raised over the live stored history. Focus, the layout
+  and the focus ring all follow it, and nothing is written. The snapshot
+  fixes only the order of candidates.
+- **Step.** `switch-next` moves to an older window and `switch-previous` to
+  a newer one, wrapping.
+- **Commit.** Releasing Super stores the history with the candidate raised,
+  and makes the cell that shows it the seat's active cell. The focus is then
+  sent even if unchanged.
+- **Discard.** Every other way out of the mode drops the switch without
+  storing it (REQ-067). A click or a context switch that ends the mode then
+  writes its own focus.
+- **A window that goes.** An occurrence dropped from the history leaves the
+  snapshot too, unless a shown cell still shows its window. The position
+  follows the candidate. When none is left, the switch ends and the mode
+  stays up until Super is released.
+
+SPEC-003 § Focus across tiers states when a pad operation discards a switch.
+
+## Pointer drags
+
+A **drag** is one pointer operation on one window. The seat's `drag` slot
+holds a `drag` value, `:ending`, or `nil`. The value keeps the state at the
+grab: the kind, cell, window, start point, plan and edges. A step replaces
+the value.
+
+| Request | On a tile | On a float |
+|---|---|---|
+| `:swap` | `:swap`: exchange two tiles on release | `:move`: move the float's box |
+| `:resize` | `:resize`: move container edges | `:grow`: move the sides of the float's box |
+
+The grab point picks the edges from a three by three grid over the window: a
+corner picks two, a side one, and the centre the nearest (DEC-123). On a
+tile, an edge that no container can move falls back to the opposite edge,
+and is dropped when that one cannot move either.
+
+**Starting.** `start-drag` needs all of these (REQ-068):
+
+- The running binding is a button (`*press*`). River sends `op_release` only
+  for a button, so a key or a control call is refused (DEC-126).
+- The session is unlocked, the seat's slot is empty, and no seat has a drag
+  running.
+- The pointer is over a window. `drag-start-site` looks through the tiers
+  from the top down. It finds nothing when the display is not as the last
+  render drew it, when a plan it looks through is stale, when a shown cell
+  has a fullscreen window, or when the cell it hits is zoomed. A drag acts
+  only on what the user can see (DEC-128, DEC-133).
+
+A press that finds a window focuses it as a click does, even when there is
+nothing to drag. The drag then takes a fresh plan, since that focus may have
+changed the old one, and `op_start_pointer` is sent.
+
+**Stepping.** River's `op_delta` gives the total motion since the grab. Each
+step starts from the tree or box at the grab and applies that total, so
+rounding does not build up. A resize writes the tree, a move or a grow
+writes the float's box, and a swap writes nothing (DEC-120, DEC-122). A move
+or a grow reads the area and style as they are now.
+
+**Liveness.** A drag may act only while its premise holds. Every kind needs
+its cell shown, its window open and the session unlocked. Beyond that:
+
+- A move or a grow needs its window to be still a float of the cell.
+- A resize or a swap needs the tree the drag last wrote, and the floats,
+  area, focus history, style and camera its plan was made with.
+- A swap also needs the cell's stored plan to show the same tiles.
+
+**Ending.** `op_release` ends a drag. A swap first exchanges the two windows,
+if it is still live, the display is as last drawn, and the release is over
+another open tile that no higher tier covers. `settle-drags` runs right
+after `arrange` and ends any drag whose premise broke in that sequence.
+Either way, `op_end` is sent and the slot is `:ending` until the next
+sequence begins, so a new drag cannot replace an `op_end` that river has
+yet to apply. A removed seat's drag is dropped with no `op_end`, as there
+is no seat left to send it on.
+
+The cursor does not change during a drag. `*cursor-theme*` sets the theme
+for every seat, and is sent once per value.
+
+## Source boundaries and verification
+
+The decisions are pure functions in `src/model/` (L1): `keys`, `keymap`,
+`mode`, `reconcile`, `focus-history`, `switch` and `drag`. They know no seat
+and no river object. The appliers are in `src/wm/` (L2): `seat`, `bindings`,
+`mode` and `drag`. Only `src/wm/bindings.lisp` creates or destroys river
+binding objects. Only `src/wm/mode.lisp` puts a seat into a mode or takes it
+back to root. `src/session/keymaps.lisp` (L4) holds the keymap writers.
+
+This spec cites other files without governing them. `src/river/river.lisp`
+(SPEC-001) holds the event handlers. `src/wm/wm.lisp` (SPEC-001) sets the
+order of the manage steps. `src/commands/commands.lisp` holds the focus,
+mode, switcher and drag commands and the shipped keymaps. The shipped
+bindings are defaults, not part of this contract.
+
+| What to check | Evidence |
+|---|---|
+| Parsing, printing and errors | `t/keys.lisp` |
+| Keymap values, options and targets | `t/keymap.lisp` |
+| Exit, watch and eat decisions | `t/mode.lisp`; `t/modes-headless.lisp` against river |
+| Binding reconciliation and presses | `t/reconcile.lisp`; `t/bindings.lisp` against river |
+| Focus history, focus requests and seat removal | `t/focus-history.lisp`, `t/seat.lisp`, `t/layer-shell.lisp`; `t/pointer-headless.lisp` for clicks against river |
+| The switcher | `t/switch.lisp`, `t/seat.lisp` |
+| Drags | `t/drag.lisp`, `t/drag-session.lisp`; `t/drag-headless.lisp` against river |
+
+The requirements are pending. No evidence has been checked against their
+criteria yet (IMP-034). Tests must supply every shipped default they read
+(STD-001).
+
+## Decisions
+
+The decisions this spec draws on. Where a decision and its later note
+differ, this spec follows the note and the code.
+
+- Keys and keymaps: DEC-003, DEC-004, DEC-006, DEC-012, DEC-013, DEC-113.
+- Bindings: DEC-007, DEC-009, DEC-010, DEC-052, DEC-114.
+- Modes: DEC-053 to DEC-057, DEC-061, DEC-062.
+- Focus: DEC-008, DEC-095, DEC-104, DEC-106, DEC-115, DEC-129, DEC-132.
+- The switcher: DEC-058, DEC-155, DEC-264.
+- Drags: DEC-120, DEC-122 to DEC-124, DEC-126 to DEC-128, DEC-130, DEC-131,
+  DEC-133, DEC-134.
+
+Scope decisions by the user, 2026-12-15: SPEC-003 owns the focus rules that
+depend on the display. Pointer drags belong here. The selection belongs to
+SPEC-002.
+
+## Concerns
+
+- **A mode that cannot be left (RSK-005).** While a mode eats keys, the
+  keyboard reaches no window. Cancel keys, the early modifier watch and the
+  two-phase stop are the controls. Nothing refuses a sticky
+  keymap that eats keys, opts out of cancel keys and binds no exit. With no
+  gesture to end, such a mode lasts until a call from the REPL or the control
+  socket, a stop, or the seat's removal.
+- **An undeclared on-release keymap.** A command that enters one without the
+  `entered-keymap` trait gets no early watch. If the modifier is released
+  before the watch starts, the mode stays up until it is pressed and
+  released again, or cancelled.
+- **Bindings under a lock (RSK-007).** The WM records the lock, but only
+  drags read it. Nothing on the press path checks it.
+- **A grab that does not end (RSK-012, ISS-012).** A click released before
+  river starts the operation may bring no `op_release`, which leaves the
+  drag running. A grab that is active at a lock keeps the lock screen from
+  the pointer until unlock, because river defers `op_end` (DEC-134).
+- **The primary seat (IMP-144, IMP-075).** Focus is kept per seat, but plans
+  follow the primary seat, and a new window joins its history only. A second
+  seat can have its keyboard on a window the layout hides.
+- **Several keyboards on one seat.** River's last modifier update is taken
+  as the seat's state. Releasing a modifier on one keyboard ends an
+  on-release mode that another keyboard still holds.
+
+## Open questions
+
+- **Focus commands during a switch (IMP-090).** A click,
+  `focus-window` and the sibling focus commands discard a pending switch. The
+  directional, next, previous, last and other-layer commands, when called
+  through the control socket, do so only when they cross cells.
+- **Keys that pass through a mode (IMP-044).** Modes repeat the root keys
+  they want to keep.
+- **Targets with arguments (IMP-019).** Such a target is a lambda today,
+  which has no name to print or list.
+- **Key repeat (IMP-072).** Opting in would amend DEC-010.

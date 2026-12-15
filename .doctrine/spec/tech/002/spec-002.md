@@ -375,11 +375,13 @@ values in `style.lisp`. The directional query `plan-neighbour` lives in
 plan through one entry point, `desired-chrome`. It also owns the chrome
 key: `ring-key` and `bar-key` build one, and `chrome-key-kind` and
 `chrome-key-window` read one (DEC-042, DEC-088). `ids.lisp` holds `nanoid`
-and the minter.
+and the minter. `selection.lisp` holds the seat selection: what it stands
+for, when it still applies, and the edits made through it. The seat that
+stores it is SPEC-006's.
 
 SPEC-001 owns the cell and protocol application.
 `src/commands/commands.lisp` calls into the engine
-and also implements input commands (IMP-034).
+and also implements input commands (SPEC-006).
 
 | What to check | Evidence |
 |---|---|

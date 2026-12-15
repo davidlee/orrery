@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 68
+slug = "one-drag-ended-by-a-broken-premise"
+title = "At most one pointer drag runs, and it ends in the sequence that breaks its premise"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A pointer drag starts only from a button binding, on a WM that is unlocked and runs no other drag, over a window of a display that is as the last render drew it. It ends on river's op_release, or in the manage sequence that breaks its premise. Each running drag that ends sends op_end, unless its seat was removed. Until the next sequence begins, its seat's slot admits no new drag (DEC-120, DEC-126, DEC-127, DEC-130)."
+tags = []
+acceptance_criteria = [
+  "A drag command run from a key or the control socket is refused and sends nothing.",
+  "A lock, the close of the grabbed window, or hiding the drag's cell ends the drag in the same sequence, for every kind of drag.",
+  "A change from elsewhere to the tree, floats, area, focus history, style or camera ends a resize or a swap.",
+  "Each step of a resize, move or grow starts from the tree or box at the grab and applies river's total motion, not the previous step's result.",
+  "A swap changes nothing until the release, and drops only on an open tile the user can see.",
+]

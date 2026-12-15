@@ -74,3 +74,8 @@ module = "orrery.model"
 language = "lisp"
 identifier = "src/model/lists.lisp"
 module = "orrery.model"
+
+[[source]]
+language = "lisp"
+identifier = "src/model/selection.lisp"
+module = "orrery.model"

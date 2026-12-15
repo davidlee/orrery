@@ -23,8 +23,8 @@ responsibilities = [
 
 # Code this spec governs. SPEC-001 owns the cell, the manage sequence and
 # adoption (src/wm/cell.lisp, src/wm/wm.lisp); this spec cites them. The
-# seat and its occurrence history (src/wm/seat.lisp) belong to the planned
-# input spec (IMP-034 item 3); this spec states the cross-tier focus rules
+# seat and its occurrence history (src/wm/seat.lisp) belong to the input
+# spec (SPEC-006); this spec states the cross-tier focus rules
 # and cites seat.lisp (user, 2026-12-15). src/commands/commands.lisp is cited,
 # not anchored; a command file that belongs to one component is anchored by
 # that component's spec, hence src/commands/pads.lisp (user, 2026-12-15).

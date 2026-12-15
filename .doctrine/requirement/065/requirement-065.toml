@@ -1,0 +1,22 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 65
+slug = "every-mode-exit-returns-to-root"
+title = "Every way out of a mode returns the seat to root and ends its gesture"
+status = "pending"
+kind = "functional"
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+description = "A seat is in at most one mode, and a mode is never stacked on another. A command or an eaten unbound key in a one-shot mode, a cancel key, the release of an on-release mode's held modifier, entering another keymap, and the first stop sequence each return the seat to root and end the gesture the mode serves. Removing the seat clears both. Only a release commits (DEC-053, DEC-054, DEC-056, DEC-058, DEC-062)."
+tags = []
+acceptance_criteria = [
+  "A one-shot mode ends before its command runs, so the command may enter another mode.",
+  "A sticky mode outlasts its commands and eaten unbound keys, and ends on a cancel key.",
+  "Cancel keys work in every mode whose keymap does not opt out, with the held modifiers of an on-release mode added.",
+  "Entering an on-release mode whose held modifier is known to be up leaves it at once and commits.",
+  "Entering something that is no keymap signals an error and leaves the seat's mode unchanged.",
+]

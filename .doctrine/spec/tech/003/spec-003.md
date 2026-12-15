@@ -14,7 +14,7 @@ display draws.
 It is a component of the WM process (SPEC-001), which owns the cell, the
 manage sequence and adoption. The arrangement engine (SPEC-002) turns a
 cell's tree into a plan. The seat and its focus history belong to the
-planned input spec (IMP-034 item 3). This spec states only the focus rules
+input spec (SPEC-006). This spec states only the focus rules
 that depend on the display, and cites `src/wm/seat.lisp`. PRD-001 gives the
 product intent: REQ-006 (named contexts), REQ-007 (a window in several
 contexts), REQ-017 (scratchpads) and the reachability invariant. PRD-002
@@ -267,7 +267,7 @@ chrome spec (CHR-039).
 ## Focus across tiers
 
 Each seat keeps one most-recently-used history of occurrences, `(cell .
-window)` (DEC-095). The history and the switcher are the input spec's
+window)` (DEC-095). The history and the switcher are SPEC-006's
 subject. This section states the rules that depend on the display.
 
 - **Covered windows.** `seat-focus-history` for a cell leaves out the
@@ -451,7 +451,7 @@ and commands are in `src/commands/pads.lisp` (L5).
 
 This spec cites other files without governing them. `src/wm/cell.lisp`,
 the WM struct and `adopt-new-windows` in `src/wm/wm.lisp` are SPEC-001's.
-`src/wm/seat.lisp` is the input spec's (IMP-034 item 3). In
+`src/wm/seat.lisp` is SPEC-006's. In
 `src/commands/commands.lisp`, `with-overlay-focus` and
 `keyboard-on-overlay-p` keep the keyboard on an overlay across attach,
 detach and move. The dim's item is in `src/model/chrome.lisp` and

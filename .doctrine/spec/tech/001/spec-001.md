@@ -15,8 +15,8 @@ This spec covers the process and those protocol boundaries. SPEC-002 describes
 how the arrangement engine derives a plan from a layout tree. SPEC-003 describes
 contexts, the display stack and the focus rules that depend on it.
 SPEC-004 describes the restart state: what is saved, the file, the restore
-and the saver. Seats
-and key bindings are the subject of a planned input spec (IMP-034). The product goals
+and the saver. SPEC-006
+describes input: seats, focus and key bindings. The product goals
 are in PRD-001, and PRD-002 defines the project terms.
 
 ## The WM thread and the mailbox
@@ -351,8 +351,8 @@ still need evidence.
 ## Decisions
 
 SPEC-001 is the container-level spec. It descends directly from PRD-001 by
-the user's decision on 2026-12-04. SPEC-002 is its child, and the planned
-input spec belongs at the same level as SPEC-002 (IMP-034).
+the user's decision on 2026-12-04. SPEC-002 is its child, and the input
+spec, SPEC-006, is at the same level.
 
 The WM process owns cell storage and the lifetime of the plan's window
 proxies. The arrangement engine owns the plan value and its computation.
