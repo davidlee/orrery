@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a27938-9c64-7032-a3d0-fe93fcb3d76e"
+recorded_at = "2026-12-15T10:21:22.916039308Z"
+kind = "friction"
+summary = "A pi writer reached the 280k context ceiling by reading large test files whole"
+detail = "SL-033 PHASE-02: the run stopped with half the tests written; continuing its session failed at once, since the ceiling applies to the whole session. A fresh run given line ranges finished in 60 requests."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"
