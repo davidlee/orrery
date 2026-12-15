@@ -61,3 +61,12 @@ sequence to finish *after* river has handled the release (a stall: GC, a busy
 mailbox), and a human hand cannot time that. The risk stands, unrefuted and
 unreproduced by anyone; what would settle it is a way to delay `manage_finish`
 on demand.
+
+## Source reading (2026-12-15, river dba7e0e)
+
+The window described above looks unreachable for a mouse. `PointerBinding.pressed`
+calls `dirtyWindowing`, and `Seat.processEvents` handles no queued event while
+`scheduled.dirty` is set or the WM is not idle. `Seat.manageFinish` starts the op
+before the WM is idle again, so the release is handled in `.op` mode however slow
+orrery is. This agrees with the measurement. It is a reading, not a test with a
+delayed `manage_finish`.
