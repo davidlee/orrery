@@ -156,7 +156,7 @@ when it is missing, else DIRECTORY-PROBLEM's text."
 
 (defstruct control-server
   "A control socket server, and what its thread shares with its starter: the
-path it bound and that file's identity (NIL once a stop is done), the
+path it bound and that file's identity (NIL once a stop has ended its waits), the
 listener and the accepting thread, the bounds it reads once, the one connection it
 serves, and its subscribers. LOCK guards STOPPING, CONNECTION and SUBSCRIBERS."
   (path nil)
@@ -476,9 +476,9 @@ the server settled, and true for a second stop of a stopped server, which
 touches nothing; NIL after a report, saying that a request was still in flight and
 may still run, or that a subscriber was still being written to."
   ;; No recorded file marks a stopped server: a second stop stops here, and
-  ;; touches nothing, its listener being closed. A stop that unwinds half way
-  ;; leaves the server marked as not stopped, and the next stop does it all
-  ;; again; every step allows that.
+  ;; touches nothing, its listener being closed. A stop that unwinds while it
+  ;; waits leaves the server marked as not stopped, and the next stop does it
+  ;; all again; every step allows that.
   (unless (control-server-device server)
     (return-from stop-control-socket t))
   (stop-admission server)
@@ -489,9 +489,10 @@ may still run, or that a subscriber was still being written to."
       (shut-down-served-connection server))
     ;; Only now: no subscriber is added once admission has ended.
     (let ((finished (finish-subscribers server)))
-      (close-listener server)
+      ;; Forgotten while the listener is still open, for UNLINK-IF-OURS's reason.
       (setf (control-server-device server) nil
             (control-server-inode server) nil)
+      (close-listener server)
       (unless answered
         (report-control-socket "~A: a request was still in flight and may still run"
                                (control-server-path server)))
