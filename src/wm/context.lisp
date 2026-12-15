@@ -288,8 +288,8 @@ context's cell, then PAD's cell when PAD is given."
 ;;; Pads: a named context outside the sequence, one of which the display may
 ;;; show in its pad position. The two fields the display reads are
 ;;; WM-CURRENT-PAD and WM-PAD-SHOWN-P, and what follows is their only writer
-;;; but one: INSTALL-RESTORE clears them, as no pad is shown after a restart
-;;; (design § Pads and the shown pad, § Install keeps every pad).
+;;; but one: INSTALL-RESTORE writes the saved ones (DEC-295; design § Pads and
+;;; the shown pad).
 
 (defun check-pad-name (wm name)
   "True when NAME may name a pad of WM: a non-empty string no context of WM

@@ -1986,7 +1986,8 @@ SAVED-STATE-NAMED."
 
 (test install-restore-keeps-every-named-pad-with-its-pin-and-windows
   ;; design § Install keeps every pad: the pin first, then the pads in file
-  ;; order, each with its name, id and window, and no pad shown after a restart
+  ;; order, each with its name, id and window; the file has no current pad, so
+  ;; none is shown
   (multiple-value-bind (wm windows)
       (restored-wm
        (saved-state-named
@@ -2114,6 +2115,107 @@ SAVED-STATE-NAMED."
           "install-restore kept the pad summoner from the hold")
       (is (null (orrery.wm::wm-window-claims wm))
           "install-restore kept a window claim made during the hold"))))
+
+;;; The current pad, restored (SL-032)
+
+(defun pad-state (&key (pad (pad-literal :id "cxt")) (base '("a")) (floats '("p" "q"))
+                    tiles (focus '(("cxt" . "p") ("cxa" . "a") ("cxt" . "q"))))
+  "A saved state of the workspace cxa, tiling BASE, the pin cxp and the pad
+\"term\", cxt, floating FLOATS and treeing TILES, all lists of window names; the
+current pad is PAD."
+  (saved-state-named
+   (list (context-literal :id "cxa" :ordinal 1 :tree (container-literal "ka2" base))
+         (context-literal :id "cxp" :role :pinned :ordinal 0
+                          :tree (container-literal "kp2" '()))
+         (context-literal :id "cxt" :role :pad :name "term" :ordinal 0
+                          :tree (container-literal "kt2" tiles)
+                          :floating (apply #'entries-named floats)))
+   (remove-duplicates
+    (append base tiles
+            (mapcar (lambda (name) (list name :box '(1/4 1/4 1/2 1/2))) floats))
+    :key (lambda (entry) (first (alexandria:ensure-list entry))) :test #'equal)
+   :focus focus :pad pad))
+
+(defun restarted (wm)
+  "A WM restored from the file WM's snapshot makes, with the windows that
+snapshot holds."
+  (let ((saved (round-trip (state-snapshot wm)))
+        (prefix (length (identifier-named ""))))
+    (values (restored-wm saved
+                         (mapcar (lambda (facts)
+                                   (subseq (window-facts-identifier facts) prefix))
+                                 (saved-state-windows saved))))))
+
+(test a-restore-brings-back-the-current-pad-shown-or-hidden
+  (loop for (description shown) in '(("shown" t) ("hidden" nil))
+        do (let* ((wm (restored-wm (pad-state :pad (pad-literal :id "cxt" :shown shown
+                                                                :keyboard nil))
+                                   '("a" "p" "q")))
+                  (pad (find-context wm "term")))
+             (is (eq pad (orrery.wm::wm-current-pad wm)) "~A: not current" description)
+             (is (eq shown (orrery.wm::wm-pad-shown-p wm)) "~A" description)
+             (is (eq (and shown pad) (shown-pad wm)) "~A" description)
+             (is (null (orrery.wm::wm-pad-summoner wm)) "~A: a summoner" description))))
+
+(test a-saved-pad-that-is-not-restored-comes-back-as-none-with-a-note
+  (loop for id in '("zzzzzzz" "cxa" "cxp")
+        do (multiple-value-bind (wm windows report)
+               (restored-wm (pad-state :pad (pad-literal :id id)) '("a" "p" "q"))
+             (declare (ignore windows))
+             (is (null (orrery.wm::wm-current-pad wm)) "~A is the current pad" id)
+             (is (null (orrery.wm::wm-pad-shown-p wm)) "~A: a pad is shown" id)
+             (is (equal '("river-a" "cxa") (keyboard-place (wm-seat wm) wm)) "~A" id)
+             (let ((lines (restart-lines report)))
+               (is (= 1 (length lines)) "~A: the report is ~S" id report)
+               (is (search id (first lines)) "the note does not name ~A: ~S" id report)))))
+
+(test a-restore-puts-the-keyboard-back-where-it-was
+  ;; design § The keyboard, its table
+  (loop for (description expected names . arguments)
+          in `(("in the shown pad" ("river-p" "cxt") ("a" "p" "q"))
+               ("in the pad, on the window that came back" ("river-q" "cxt") ("a" "q"))
+               ("none of the pad's windows came back" ("river-a" "cxa") ("a"))
+               ("only a tile came back, which a pad does not draw"
+                ("river-a" "cxa") ("a" "t")
+                :tiles ("t") :focus (("cxt" . "t") ("cxt" . "p") ("cxa" . "a")))
+               ("the pad shown, the keyboard on the workspace"
+                ("river-a" "cxa") ("a" "p" "q")
+                :pad ,(pad-literal :id "cxt" :keyboard nil))
+               ("the pad hidden" ("river-a" "cxa") ("a" "p" "q")
+                :pad ,(pad-literal :id "cxt" :shown nil :keyboard nil))
+               ("the pad hidden, its keyboard flag set" ("river-a" "cxa") ("a" "p" "q")
+                :pad ,(pad-literal :id "cxt" :shown nil))
+               ("on the workspace, which skips a window the shown pad holds"
+                ("river-a" "cxa") ("a" "w")
+                :pad ,(pad-literal :id "cxt" :keyboard nil)
+                :base ("a" "w") :floats ("w") :focus (("cxa" . "w") ("cxa" . "a"))))
+        do (let ((wm (restored-wm (apply #'pad-state arguments) names)))
+             (is (equal expected (keyboard-place (wm-seat wm) wm)) "~A" description))))
+
+(test a-restore-without-a-seat-shows-the-pad-and-restores-no-focus
+  (with-restore (wm (a p q) calls :seats '()) (pad-state)
+    (settled wm)
+    (is (eq (find-context wm "term") (shown-pad wm)))
+    (is (null (keyboard-focus (primary-seat wm) wm)))))
+
+(test a-restart-keeps-the-keyboard-and-the-focus-order-apart
+  ;; after a close the newest focus and the keyboard are in different cells:
+  ;; each comes back as it was (DEC-296, REQ-054)
+  (loop for (closed-in window) in '((:base "river-a") (:pad "river-p"))
+        do (let* ((before (closed-window-wm closed-in))
+                  (after (restarted before))
+                  (place (keyboard-place (wm-seat before) before)))
+             (is (equal window (first place)) "fixture: ~A: ~S" closed-in place)
+             (is (equal place (keyboard-place (wm-seat after) after)) "~A" closed-in)
+             (is (equal (focus-pairs before) (focus-pairs after))
+                 "~A: the focus order changed" closed-in))))
+
+(test hiding-a-restored-pad-returns-the-keyboard-to-the-workspace
+  (let ((wm (restored-wm (pad-state) '("a" "p" "q"))))
+    (is (equal "cxt" (second (keyboard-place (wm-seat wm) wm)))
+        "fixture: the keyboard is not in the pad")
+    (setf (pad-shown-p wm) nil)
+    (is (equal '("river-a" "cxa") (keyboard-place (wm-seat wm) wm)))))
 
 (test summon-pad-after-restore-focuses-the-pads-most-recent-saved-window
   ;; DEC-283: the primary seat's history in a pad survives the restore, so the

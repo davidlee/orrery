@@ -300,6 +300,12 @@ through, since the history of the process a restore follows is not this one's.
 Returns OCCURRENCES."
   (setf (seat-%focus-history seat) occurrences))
 
+(defun (setf seat-stored-cell) (cell seat)
+  "Make CELL the cell SEAT last took the focus in, leaving its history as it is;
+return CELL. The writer a restore gives the keyboard back through: (SETF
+SEAT-FOCUS) would also raise a window in the restored history (DEC-296)."
+  (setf (seat-%active-cell seat) cell))
+
 (defun forget-active-cell (seat test)
   "Clear SEAT's stored pointer, SEAT-%ACTIVE-CELL, when TEST holds of the cell
 it names, and answer true when it did. A cleared pointer reads as the presented

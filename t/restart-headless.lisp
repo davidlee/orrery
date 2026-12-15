@@ -122,12 +122,11 @@ runs the sequence that drains it."
 
 (defun recorded-arrangement (wm)
   "What a restart must preserve, read from WM: its state as a saved state (a
-snapshot passed through the codec), its context names in order, and the
-identifier of the focused window."
+snapshot passed through the codec), its context names in order, and its
+KEYBOARD-PLACE."
   (in-wm (list (snapshot-state-form (state-snapshot wm))
                (context-names wm)
-               (let ((window (seat-focus (current-seat) (presented-cell))))
-                 (and window (window-identifier window))))))
+               (keyboard-place (current-seat) wm))))
 
 (defun arrange-windows ()
   "Make an arrangement every part of the restart state shows: three windows in
@@ -150,37 +149,66 @@ Leaves \"mail\" current."
       (toggle-floating)
       (focus-window (first windows)))))
 
+(defun put-octets (path octets)
+  "Make PATH hold OCTETS."
+  (with-open-file (stream path :direction :output :if-exists :supersede
+                               :element-type '(unsigned-byte 8))
+    (write-sequence octets stream)))
+
 (test the-arrangement-survives-a-restart
+  ;; the arrangement has a shown pad with the keyboard. river keeps its keyboard
+  ;; focus while no orrery runs, so a workspace window takes the keyboard before
+  ;; the stop, and the file saved before that is put back: the pad's window gets
+  ;; the last key only if the restored orrery asked river for it.
   (with-saved-values (*rules* *new-window-policy*)
     (setf *rules* '(master-stack share-h share-v overlay tabbed)
           *new-window-policy* :after-focused)
-    (with-headless-river (display)
-      (with-state-path (path)
-        (with-observer
-          (let ((recorded
-                  (with-restored-orrery ((wm saver) display path)
-                    (release-restore-hold wm)
-                    (is-eventually (not (wm-held-p wm)) "the hold was never released")
-                    (arrange-windows)
+    (with-session-directory
+      (with-headless-river (display)
+        (with-state-path (path)
+          (with-observer
+            (let (recorded saved-octets pad-file)
+              (with-restored-orrery ((wm saver) display path)
+                (release-restore-hold wm)
+                (is-eventually (not (wm-held-p wm)) "the hold was never released")
+                (arrange-windows)
+                (multiple-value-bind (base-file base-window) (spawn-recording-window)
+                  (multiple-value-bind (file pad-window) (spawn-recording-window)
+                    (setf pad-file file)
+                    (in-wm (focus-window pad-window)
+                           (send-to-pad "term")
+                           (show-pad "term"))
                     (is-true (await-manage-quiet 0) "the WM never went quiet")
-                    (let ((recorded (recorded-arrangement wm)))
-                      (is-true (third recorded) "no window had the focus")
-                      (is-true (wait-for (lambda ()
-                                           (equal (first recorded) (file-state-form path))))
-                               "the file never came to hold the arrangement")
-                      (is (equal (first recorded) (file-state-form path)))
-                      recorded))))
-            (with-restored-orrery ((wm saver) display path)
-              (release-restore-hold wm)
-              (wait-for (lambda ()
-                          (and (not (wm-held-p wm))
-                               (equal recorded (recorded-arrangement wm)))))
-              (is-true (in-wm (every #'window-identifier (wm-windows *wm*)))
-                       "river did not announce identifiers before the first manage sequence")
-              (let ((restored (recorded-arrangement wm)))
-                (is (equal recorded restored)
-                    "the restored arrangement differs.~%before: ~S~%after: ~S"
-                    recorded restored)))))))))
+                    (setf recorded (recorded-arrangement wm))
+                    (is (equal (in-wm (list (window-identifier pad-window)
+                                            (context-id (find-context *wm* "term"))))
+                               (third recorded))
+                        "the pad's window does not have the keyboard: ~S"
+                        (third recorded)))
+                  (is-true (wait-for (lambda ()
+                                       (equal (first recorded) (file-state-form path))))
+                           "the file never came to hold the arrangement")
+                  (setf saved-octets (file-octets path))
+                  (in-wm (focus-window base-window))
+                  (is-eventually (equal (window-identifier base-window)
+                                        (first (in-wm (keyboard-place (current-seat) *wm*))))
+                                 "the workspace window never took the keyboard")
+                  (type-line display "a")
+                  (await-text base-file "a")))
+              (put-octets path saved-octets)
+              (with-restored-orrery ((wm saver) display path)
+                (release-restore-hold wm)
+                (wait-for (lambda ()
+                            (and (not (wm-held-p wm))
+                                 (equal recorded (recorded-arrangement wm)))))
+                (is-true (in-wm (every #'window-identifier (wm-windows *wm*)))
+                         "river did not announce identifiers before the first manage sequence")
+                (let ((restored (recorded-arrangement wm)))
+                  (is (equal recorded restored)
+                      "the restored arrangement differs.~%before: ~S~%after: ~S"
+                      recorded restored))
+                (type-line display "b")
+                (await-text pad-file "b")))))))))
 
 (defun river-session (runtime display)
   "The session identity restart-store reads from the river on DISPLAY, a socket
@@ -229,12 +257,6 @@ in the directory RUNTIME."
                 (is-false (member "from-river-a" (in-wm (context-names wm))
                                   :test #'equal)
                           "the second river's WM restored the first one's context")))))))))
-
-(defun put-octets (path octets)
-  "Make PATH hold OCTETS."
-  (with-open-file (stream path :direction :output :if-exists :supersede
-                               :element-type '(unsigned-byte 8))
-    (write-sequence octets stream)))
 
 (test a-restart-into-an-empty-context-takes-the-keyboard-from-the-hidden-window
   (with-saved-values (*rules* *new-window-policy*)
