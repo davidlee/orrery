@@ -121,6 +121,13 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - Checkpoint 1 (F-2): a limit the design does not list: `focus` is late at a lock. PHASE-09/EX-5 added, to document it. **For audit.** (decided)
 - Checkpoint 1 (F-6): a container promoted to root sends no `layout_changed`. No shipped edit does it; telling it would change the event's
   condition. IMP-165. **For audit.** (deferred)
+- PHASE-06: a change in the queue is the list `(instant old new)`. The design names its parts, not its form. PHASE-07 queues the same. (decided)
+- PHASE-06: `wanted-event-p`, which says whether a subscription is sent an event, is in `events.lisp`, beside `unknown-event`: it decides from
+  data alone (ADR-003). The design's code table gives that file the vocabulary. (decided)
+- PHASE-06: a fault is reported by `call-guarded`, as the other guarded steps are: it names the condition's type, not its text. A fault in
+  a cleanup step is reported too, which the design leaves open. (decided)
+- PHASE-06: after 2038 an offset near a clock change can be wrong (SBCL's limit, RV-192 F-1). Tolerated, not documented. (decided)
+- PHASE-06: the integration suite was run though no VA asks for it, as a fixture it uses changed. (decided)
 
 ### PHASE-01
 
@@ -327,16 +334,40 @@ mailbox, for the drag session and the fact's `locked` flag. In every case but th
   `a-lock-behind-an-unwound-item-is-in-the-next-snapshot` pins it, so it is not F-9's defect. The sub-orchestrator verified both on that reading.
 - **pi**: 4 runs, $0.32: `implement` $0.11, `judgement` review $0.11 (no defect; it missed the stranded unlock), verifier $0.09 and $0.02. No Claude spawn.
 
+### PHASE-06
+
+- **Commits**: `cd14b714` (`waiting-thread`, `call-with-waits-on` and `result-of` move to `t/fixtures/waiting.lisp`; a connected pair of sockets), `34f3a36b` (the
+  thread). Gate 17198/17198, lint 0, unit suite 7.3 s (6.2 s before). Integration 1162/1162, 90.9 s.
+- **Who owns what.** `start-subscriber` is called with the server's lock held. Until it returns, the caller owns the stream and the socket; a thread that
+  cannot start leaves the list as it was, so the caller still owns them. After it, only the thread closes them. It leaves the list first, under the lock.
+- **VA-2**: the suite 50 times in one image on the final source: no failure, 56.1 s, 1.1 s a run. Earlier, 50 more with two
+  busy loops for each core: no failure, slowest 1.37 s. Threads and open descriptors the same before and after, each time.
+- **VA-1**: the grep finds nothing in `subscribers.lisp`; in `events.lisp` only snapshot facts and names that are no accessor. Read by hand: the one lock
+  taken is in `remove-subscriber`, around the list. `write-event`, `write-change` and `write-changes` take none.
+- **Controls** (host, each restored byte-identical by `cmp`). Leaving the list last, 5 failures; the offset without daylight saving, 2. Also: the offset's sign, 2; one
+  offset for a line, 2; no `:abort`, 7; going on after a missed deadline, 1; a deadline reported, 1; a broken pipe reported, 1; `stopping` on any close, 2; the reason acted
+  on before the batch, 13; the reason read again, 2; `stopping` after a fault, 2; one deadline for a batch, 2; the clock read for each line, 8; `stopping`'s time read at the
+  start, 1; unwanted events sent, 1; the queue left open, 5; closed for another reason, 5; the whole list emptied, 1; the newest taken off, 1; the list changed without the
+  lock, 1; the server's lock held for a batch, 1; the socket's step unguarded, which ends the suite in the debugger.
+- **How a test knows the thread is inside a write**: the accepted end has a send buffer of 4096 octets and the line has 40 000, so once the client has one octet to
+  read, the thread stays in the write until the client reads.
+- **Existing tests rewritten**: none. `t/handoff.lisp` and `t/events.lisp` lost only the helpers that moved.
+- **Review**: RV-192, 7 findings, none in what the code does today: 4 fixed, 3 tolerated. The oracle found no criterion unmet and four clauses that no test held; asked
+  again after the repairs, all four are held.
+- **pi**: 6 runs, about $0.62. The first run reached the context ceiling with a draft twice as long as needed, three of whose checks showed less than they said (sent back
+  once). The code's writer found that the fixture's default title was the base snapshot's own, so a "change" sent no event. The sub-orchestrator simplified the
+  code and the repaired tests by hand. No Claude spawn.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · checkpoint 1 repairs, third pass · 7122833b
+fresh-as-of: 2026-12-16 · PHASE-06 · 34f3a36b
 
 ### Produced
 
 - RV-177 — second design review pass
 - DEC-305 — focus while the session is locked
 - RV-178, RV-179 — plan reviews
-- RV-180, RV-181, RV-182, RV-184, RV-185 — PHASE-01 to PHASE-05 code reviews
+- RV-180, RV-181, RV-182, RV-184, RV-185, RV-192 — PHASE-01 to PHASE-06 code reviews
 
 ### Learned
 

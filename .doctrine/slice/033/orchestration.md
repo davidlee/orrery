@@ -79,7 +79,8 @@ The seat re-probes at preflight. "Confirmed" means run on 2026-12-15.
 - **pi sandbox has no time zone data** (confirmed): `date` and SBCL both answer
   UTC for every named zone. See PHASE-06.
 - **pi limits**: 60 requests and 900 s a run. Split a change from its test
-  fallout. A run stopped at the ceiling has usually landed its work: check the
+  fallout. A red run that writes fixtures and 14 tests at once reached
+  the context ceiling (PHASE-06): split it. A run stopped at the ceiling has usually landed its work: check the
   tree, then continue the session. Read profiles cannot write files; take the
   answer from the reply.
 - **pi's context ceiling is 280k**, and a session that reached it cannot be continued: start a fresh run.
@@ -248,6 +249,12 @@ From checkpoint 1 (RV-186), for this charter and the next:
 
 - **Reuse**: `change-queue-take`, `change-events`, `event-line`, `write-reply-line` (`src/session/control.lisp`: text, a newline,
   the write deadline), `parse-request`, `unknown-event`, `add-state-subscriber` and `remove-state-subscriber`.
+- **From PHASE-06**: `(make-subscriber :server :socket :stream :queue :events)`, then `(start-subscriber subscriber)` inside the hand-over's one hold of the
+  server's lock: it starts the thread and adds to the list. Clear the served-connection slot after it, in the same hold. If it signals, the list and the slot are as they were and
+  the accepting thread still owns the socket. The state subscriber queues `(list (clock-instant) old new)`. `control.lisp` is compiled first: it calls
+  functions of `subscribers.lisp`, and no accessor. The stop must not hold the lock while it joins a subscriber: `remove-subscriber` takes it.
+- **Fixtures from PHASE-06** (`t/fixtures/subscribers.lisp`, `waiting.lisp`, `control-socket.lisp`): `with-subscriber-fixture`, `run-to-end`, `check-left-behind`, `title-change`,
+  `blocking-change`, `call-with-connected-pair`, `waiting-thread`.
 - **The first close stands.** The thread's cleanup closes its queue as `:ended`. That must not replace an earlier `:finishing` or
   `:overflowed`: always go through `change-queue-close`, never set the slot. Act on the reason the take answered; do not read it
   again after the cleanup.
@@ -373,6 +380,8 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   judged again; review RV-184: 8 findings, 6 fixed, 2 tolerated; 8 pi runs, about $0.67; no Claude spawn.
 - PHASE-05 (`17b1e1d1`, `b7ee1562`): gate 16669/16669, lint 0; integration 1162/1162, 90.4 s; oracle: 1 gap, in the plan, fixed and
   judged again; review RV-185: 10 findings, 6 fixed, 3 tolerated, 1 to IMP-164; 5 pi runs, about $0.47; no Claude spawn.
+- PHASE-06 (`cd14b714`, `34f3a36b`): gate 17198/17198, lint 0; integration 1162/1162, 90.9 s; oracle: nothing unmet, four clauses without a test, all now held; review RV-192:
+  7 findings, 4 fixed, 3 tolerated; 50 runs clean, and 50 under load; 6 pi runs, about $0.62; no Claude spawn.
 - Checkpoint 1 repairs (`c7eadbb1`, `a064f346`): RV-186, 6 findings: 2 fixed, 1 a documented limit (PHASE-09/EX-5), 3 tolerated (one
   with IMP-165); gate 16696/16696, lint 0; integration 1162/1162, 90.5 s; 2 pi runs, $0.12; no Claude spawn.
 - Checkpoint 1 repairs, second pass (`3944a471`): RV-186 F-1, F-7, F-8 fixed by one rule; gate 16922/16922, lint 0; integration 1162/1162, 90.6 s;
