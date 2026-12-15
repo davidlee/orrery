@@ -46,3 +46,16 @@ the feed is a public, lossy view; the persisted form is private and lossless.
 ## Reconciled 2026-12-08 (SL-017, REV-023)
 
 The publish point exists: `add-state-subscriber` / `remove-state-subscriber` in `src/wm/restore.lisp`, or `start :subscribers`. The feed subscribes to `publish-state` and builds no seam of its own. Subscriber contract: SPEC-001 § Manage sequence, including no nonlocal exit (QUE-010).
+
+## Scoped as SL-033 (2026-12-15, user: "yep sounds good")
+
+- **Events, not repeated query results.** The stream opens with a snapshot,
+  then sends one event per change, worked out from the publish point's old and
+  new state. This departs from the umbriel form in QUE-002 § Settling.
+- **Added by the user:** context reordering, and WM lifecycle (start, reload).
+- **The client is split out** to IMP-156, which supersedes "Known client work"
+  above: whether to replace the shell client is reviewed there, not assumed.
+- **Correction to "Reconciled 2026-12-08":** subscribing to `publish-state` as
+  it stands is not enough. It compares restart state, which omits title and app
+  id, so a title change is not published. SL-033's OQ-2 settles this.
+- Panopticon gets an orrery adapter in its own repository.
