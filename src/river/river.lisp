@@ -260,12 +260,17 @@ has a target there; a proxy no seat holds posts nothing."
 
 (defun record-layer-focus (proxy kind)
   "Record KIND, :EXCLUSIVE, :NON-EXCLUSIVE or NIL, as the layer focus of the seat
-whose layer-shell seat is PROXY, and with NIL forget its sent focus; change
-nothing when no seat holds PROXY."
+whose layer-shell seat is PROXY; change nothing when no seat holds PROXY. A
+surface that takes the keyboard leaves no window with it. With NIL forget the
+seat's sent focus and leave its KEYBOARD-WINDOW: a window sent since the surface
+took the keyboard has it now, and if none was, the surface closed and nothing
+has it."
   (let ((seat (layer-seat-of proxy)))
     (when seat
       (setf (seat-layer-focus seat) kind)
-      (unless kind (forget-sent-focus seat)))))
+      (if kind
+          (setf (seat-keyboard-window seat) nil)
+          (forget-sent-focus seat)))))
 
 (defmethod river-layer-shell-seat-v1-focus-exclusive ((proxy river-layer-shell-seat-v1))
   (record-layer-focus proxy :exclusive))

@@ -599,6 +599,255 @@ bound as on the WM thread."
                  (unless stops-p
                    (is-sent-and-published "after" t 3 a)))))))
 
+;;; The keyboard fact over the state table (SL-033 notes, "Checkpoint 1 repairs,
+;;; second pass"). A row: what happens (:WHAT), the scene before its first
+;;; sequence (:SETUP), what happens after B was sent and published (:PRELUDE), the
+;;; items the last sequence runs (:ITEMS), and the fact that sequence leaves, as
+;;; (WINDOW CONTEXT), when it completes (:COMPLETE) and when it ends early
+;;; (:EARLY). WINDOW is :A, :B or NIL; CONTEXT is :1 (the first context), :2 (the
+;;; one named "other"), :CURRENT or NIL. :B-IN names the contexts that hold B then.
+
+(defmacro in-scene (&body body)
+  "A function of the scene WM, A, B and OTHER (the context named \"other\"), as a
+row's :SETUP, :PRELUDE and :ITEMS take."
+  `(lambda (wm a b other)
+     (declare (ignorable wm a b other))
+     ,@body))
+
+(defun one-seat ()
+  "A fresh single seat, as SAVED-WM gives."
+  (list (make-seat :seat)))
+
+(defun two-seats ()
+  "Two fresh seats, the first the primary."
+  (list (make-seat :first) (make-seat :second)))
+
+(defun other-holds (wm windows &optional focus)
+  "Put WINDOWS in the context named \"other\", focused on FOCUS there, while the
+seat's keyboard stays in the first context."
+  (let* ((seat (wm-seat wm))
+         (cell (presented-cell wm))
+         (kept (seat-focus seat cell))
+         (other (find-context wm "other")))
+    (place-in-context wm seat windows other :focus nil)
+    (when focus
+      (setf (seat-focus seat (context-cell other)) focus))
+    (setf (seat-focus seat cell) kept)))
+
+(defun layer-events (wm &rest kinds)
+  "Deliver river's layer-shell events of KINDS (:EXCLUSIVE, :NON-EXCLUSIVE, :NONE)
+to WM's seat, in order. The seat gets a layer-shell seat when it has none."
+  (unless (seat-layer-seat (wm-seat wm))
+    (attach-layer-seat wm))
+  (dolist (kind kinds)
+    (seat-layer-event wm (ecase kind
+                           (:exclusive #'layer-shell:river-layer-shell-seat-v1-focus-exclusive)
+                           (:non-exclusive
+                            #'layer-shell:river-layer-shell-seat-v1-focus-non-exclusive)
+                           (:none #'layer-shell:river-layer-shell-seat-v1-focus-none)))))
+
+(defun keyboard-brief (keyboard)
+  "KEYBOARD, a keyboard fact, as one line of text, its window by river identifier."
+  (let ((window (getf keyboard :window))
+        (*print-pretty* nil))
+    (format nil "~S" (list* :window (and window (window-identifier window))
+                            (loop for (key value) on keyboard by #'cddr
+                                  unless (eq key :window) append (list key value))))))
+
+(defun focus-requests-in (sent)
+  "The focus requests among the requests SENT."
+  (intersection '(:focus :clear-focus) (kinds sent)))
+
+(defun forgetting-item (wm)
+  "A mailbox item that forgets what was sent to WM's seat."
+  (lambda () (forget-sent-focus (wm-seat wm))))
+
+(defun switching-item (wm context)
+  "A mailbox item that switches WM to CONTEXT."
+  (lambda () (switch-to-context wm context)))
+
+(defun closing-item (&rest windows)
+  "A mailbox item that has river close WINDOWS."
+  (lambda ()
+    (dolist (window windows)
+      (setf (orrery.wm::window-closed-p window) t))))
+
+(defparameter *keyboard-context-rows*
+  (list
+   (list :what "focus moves to A, same context"
+         :items (in-scene (list (focusing-item wm a)))
+         :complete '(:a :1) :early '(:b :1))
+   (list :what "take-focus B again"
+         :items (in-scene (list (focusing-item wm b)))
+         :complete '(:b :1) :early '(:b :1))
+   (list :what "switch to 2, which holds B too and focuses it"
+         :setup (in-scene (other-holds wm (list a b) b))
+         :items (in-scene (list (switching-item wm other)))
+         :b-in '(:1 :2) :complete '(:b :2) :early '(:b :2))
+   (list :what "switch to 2, which holds B too but focuses A"
+         :setup (in-scene (other-holds wm (list a b) a))
+         :items (in-scene (list (switching-item wm other)))
+         :b-in '(:1 :2) :complete '(:a :2) :early '(:b :2))
+   (list :what "switch to 2, which holds only A (F-1)"
+         :setup (in-scene (other-holds wm (list a) a))
+         :items (in-scene (list (switching-item wm other)))
+         :b-in '(:1) :complete '(:a :2) :early '(:b :1))
+   (list :what "switch to empty 2"
+         :items (in-scene (list (switching-item wm other)))
+         :complete '(nil :2) :early '(:b :1))
+   (list :what "sent focus forgotten, then switch to empty 2 (F-1, second trace)"
+         :items (in-scene (list (forgetting-item wm) (switching-item wm other)))
+         :sends-nothing t :complete '(:b :1) :early '(:b :1))
+   (list :what "sent focus forgotten, B's only context closed, then switch to empty 2"
+         :items (in-scene (list (forgetting-item wm)
+                                (lambda () (remove-context wm (current-context wm)))
+                                (switching-item wm other)))
+         :b-in '() :sends-nothing t :complete '(:b nil) :early '(:b nil))
+   (list :what "B moves to 2, focus falls to A"
+         :items (in-scene
+                  (list (lambda ()
+                          (move-to-context wm (wm-seat wm) b other (current-context wm)))))
+         :b-in '(:2) :complete '(:a :1) :early '(:b :2))
+   (list :what "context 1 closes, 2 holds B too and focuses A"
+         :setup (in-scene (other-holds wm (list a b) a))
+         :items (in-scene (list (lambda () (remove-context wm (current-context wm)))))
+         :b-in '(:2) :complete '(:a :2) :early '(:b :2))
+   (list :what "B closes, focus falls to A"
+         :items (in-scene (list (closing-item b)))
+         :complete '(:a :1) :early '(nil :1))
+   (list :what "take-focus B, B closes, nothing left"
+         :items (in-scene (list (focusing-item wm b) (closing-item a b)))
+         :complete '(nil :current) :early '(nil :current)))
+  "The state table's rows about focus and contexts.")
+
+(defun focus-under-surface (wm window kind)
+  "A layer surface of KIND takes the keyboard of WM's seat, and a complete sequence
+then sends the focus WINDOW."
+  (layer-events wm kind)
+  (post-all wm (focusing-item wm window))
+  (is (equal '(:focus) (focus-requests-in (manage-recorded wm)))
+      "~S: the focus was not sent" kind))
+
+(defun manage-without-focus (wm)
+  "A complete sequence of WM that sends no focus."
+  (let ((sent (manage-recorded wm)))
+    (is (null (focus-requests-in sent)) "the sequence in between sent ~S" (kinds sent))))
+
+(defparameter *keyboard-layer-rows*
+  (list
+   (list :what "non-exclusive surface up, then focus_none: it closed"
+         :prelude (in-scene (layer-events wm :non-exclusive :none))
+         :complete '(:b :1) :early '(nil :1))
+   (list :what "exclusive surface up, then focus_none: it closed"
+         :prelude (in-scene (layer-events wm :exclusive :none))
+         :complete '(:b :1) :early '(nil :1))
+   (list :what "non-exclusive surface up, A sent, then focus_none (F-7)"
+         :prelude (in-scene (focus-under-surface wm a :non-exclusive)
+                            (layer-events wm :none))
+         :complete '(:a :1) :early '(:a :1))
+   (list :what "as above, a complete sequence that sends nothing came between"
+         :prelude (in-scene (focus-under-surface wm a :non-exclusive)
+                            (manage-without-focus wm)
+                            (layer-events wm :none))
+         :complete '(:a :1) :early '(nil :1))
+   (list :what "as above, under a lock that then ends"
+         :prelude (in-scene (send-session-lock wm t)
+                            (focus-under-surface wm a :non-exclusive)
+                            (manage-without-focus wm)
+                            (send-session-lock wm nil)
+                            (layer-events wm :none))
+         :complete '(:a :1) :early '(:a :1))
+   (list :what "exclusive surface up, A sent, then focus_none"
+         :prelude (in-scene (focus-under-surface wm a :exclusive)
+                            (layer-events wm :none))
+         :complete '(:a :1) :early '(nil :1))
+   ;; the design's known limit: river cleared the keyboard at the unlock (ISS-039)
+   (list :what "a lock and an unlock, no focus sent"
+         :prelude (in-scene (send-session-lock wm t)
+                            (manage-without-focus wm)
+                            (send-session-lock wm nil))
+         :sends-nothing t :complete '(:b :1) :early '(:b :1)))
+  "The state table's rows about layer surfaces and the lock.")
+
+(defparameter *keyboard-seat-rows*
+  (list
+   (list :what "primary seat removed, the next was sent A (F-8)"
+         :seats #'two-seats
+         :setup (in-scene (setf (seat-focus (second (wm-seats wm)) (presented-cell wm)) a))
+         :prelude (in-scene (mark-seat-removed (first (wm-seats wm))))
+         :items (in-scene (list (lambda () (take-focus (second (wm-seats wm)) a wm))))
+         :complete '(:a :1) :early '(:a :1))
+   (list :what "primary seat removed, the next was sent nothing"
+         :seats #'two-seats
+         :prelude (in-scene (mark-seat-removed (first (wm-seats wm))))
+         :items (in-scene (list (lambda () (take-focus (second (wm-seats wm)) a wm))))
+         :complete '(:a :1) :early '(nil :1)))
+  "The state table's rows about seats.")
+
+(defun check-keyboard-row (row end)
+  "Run ROW from a fresh WM: B is sent and published in the first context, then the
+prelude, then a sequence over the row's items, which completes when END is NIL
+and else is MANAGE-RECORDED with the keywords END (an early end). It leaves the
+fact the row names. Then a complete sequence leaves the :COMPLETE fact."
+  (destructuring-bind (&key what (seats #'one-seat) setup prelude items (b-in :skip)
+                         sends-nothing complete early)
+      row
+    (with-saved-wm (wm a b calls :seats (funcall seats))
+      (let ((first-context (current-context wm))
+            (other (find-context wm "other")))
+        (labels ((in-scene-of (function)
+                   (and function (funcall function wm a b other)))
+                 (context-named (key)
+                   (ecase key
+                     (:1 first-context) (:2 other) (:current (current-context wm)) ((nil) nil)))
+                 (check (when expected)
+                   (destructuring-bind (window context) expected
+                     (let ((literal (keyboard-literal
+                                     :window (ecase window (:a a) (:b b) ((nil) nil))
+                                     :context (and context
+                                                   (context-id (context-named context))))))
+                       (is (equal literal (published-keyboard calls))
+                           "~A, ~A: the keyboard is ~A, not ~A"
+                           what when (keyboard-brief (published-keyboard calls))
+                           (keyboard-brief literal)))))
+                 (check-sent (when sent)
+                   (when (and sends-nothing (focus-requests-in sent))
+                     (fail "~A, ~A: sent ~S" what when (kinds sent)))))
+          (in-scene-of setup)
+          (let ((sent (manage-recorded wm)))
+            (is (member :focus (kinds sent)) "~A: the first sequence sent ~S" what (kinds sent))
+            (check "before" '(:b :1)))
+          (in-scene-of prelude)
+          (apply #'post-all wm (in-scene-of items))
+          (let ((sent (apply #'manage-recorded wm end)))
+            (check-sent "the last sequence" sent)
+            (check (if end "the early end" "the complete sequence") (if end early complete)))
+          (unless (eq b-in :skip)
+            (is (equal (sort (mapcar #'context-id (mapcar #'context-named b-in)) #'string<)
+                       (sort (mapcar #'context-id (window-contexts wm b)) #'string<))
+                "~A: B is held by ~S" what (mapcar #'context-id (window-contexts wm b))))
+          (let ((sent (manage-recorded wm)))
+            (check-sent "after" sent)
+            (check "after" complete)))))))
+
+(defun check-keyboard-rows (rows)
+  "CHECK-KEYBOARD-ROW for each of ROWS, complete and then with a failing step."
+  (dolist (row rows)
+    (check-keyboard-row row nil)
+    (check-keyboard-row row (list :around (failing-step)))))
+
+(test the-keyboard-follows-focus-and-contexts
+  (check-keyboard-rows *keyboard-context-rows*))
+
+(test the-keyboard-follows-layer-surfaces-and-the-lock
+  (check-keyboard-rows *keyboard-layer-rows*))
+
+(test the-keyboard-follows-the-primary-seat-when-it-changes
+  (check-keyboard-rows *keyboard-seat-rows*))
+
+(test a-focus-request-that-fails-is-not-published
+  (check-keyboard-row (first *keyboard-context-rows*) (list :signals '(:focus))))
+
 (test an-unwind-before-the-same-focus-is-sent-again-keeps-the-keyboard
   ;; rejects: the sent focus alone, which taking the focus again forgets
   (with-saved-wm (wm a b calls)
@@ -625,13 +874,12 @@ bound as on the WM thread."
 (test a-closed-focused-window-leaves-the-keyboard-without-a-window
   (with-saved-wm (wm a b calls)
     (let ((id (context-id (current-context wm))))
-      (manage-recorded wm)              ; sends and publishes the focus on B
       (setf (orrery.wm::window-closed-p b) t
             (wm-stopping wm) :leaving)
       (let ((sent (manage-recorded wm)))
         (is (equal '(:stop) (kinds sent))
             "the leaving sequence sent ~S" (kinds sent)))
-      (is (= 2 (call-count calls))
+      (is (= 1 (call-count calls))
           "the leaving sequence published ~D times" (call-count calls))
       (is (equal (keyboard-literal :window nil :context id)
                  (published-keyboard calls))
@@ -665,7 +913,7 @@ bound as on the WM thread."
     (with-saved-wm (wm a b calls :seats (list first-seat second-seat))
       (let ((id (context-id (current-context wm))))
         (setf (seat-focus second-seat (presented-cell wm)) a
-              (seat-layer-focus second-seat) :exclusive)
+              (seat-layer-focus second-seat) :non-exclusive)
         (manage-recorded wm)
         (is (equal (keyboard-literal :window b :context id) (published-keyboard calls))
             "with both seats the keyboard is ~S" (published-keyboard calls))
@@ -745,8 +993,8 @@ bound as on the WM thread."
   (with-saved-wm (wm a b calls)
     (let* ((cell (presented-cell wm))
            (id (context-id (current-context wm))))
-      (setf (seat-focus (wm-seat wm) cell) a
-            (orrery.wm::seat-sent-focus (wm-seat wm)) a)
+      (setf (seat-focus (wm-seat wm) cell) a)
+      (focus-sent wm)
       (setf (orrery.wm::cell-%tree cell) (deeply-nested-tree 100000 a))
       (let ((snapshot nil))
         (let ((fault (escaped (lambda () (setf snapshot (state-snapshot wm))))))

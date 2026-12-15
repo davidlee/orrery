@@ -360,24 +360,24 @@ and app id, a window still marked new being saved only when a cell holds it."
 
 (defun state-keyboard (wm windows)
   "Who has the keyboard of WM's primary seat, as KEYBOARD-FACT gives it for
-WINDOWS, the snapshot's: from the window and the cell KEYBOARD-FOCUS answers, the
-seat's layer focus and the lock. Without a seat there is no window or context.
-A window that differs from the sent focus has not been sent: the sequence unwound
-or only stopped before SEND-FOCUS. River's keyboard has then not moved, so the
-window is the last published one, or NIL before the first publish; the context
-is still KEYBOARD-FOCUS's. The sent focus itself cannot stand in for it:
-FORGET-SENT-FOCUS clears it while the keyboard stays."
-  (let* ((seat (primary-seat wm))
-         (published (wm-published-state wm)))
-    (multiple-value-bind (window cell) (keyboard-focus seat wm)
-      (keyboard-fact (if (eq window (and seat (seat-sent-focus seat)))
-                         window
-                         (and published (getf (snapshot-keyboard published)
-                                              :window)))
-                     (and cell (context-id (cell-context wm cell)))
-                     windows
-                     :locked-p (wm-locked-p wm)
-                     :layer-focus (and seat (seat-layer-focus seat))))))
+WINDOWS, the snapshot's: from the seat's KEYBOARD-WINDOW and layer focus, the
+lock, and the context of the cell KEYBOARD-FOCUS answers. Without a seat there is
+no window or context. The window is not the one orrery wants when the sequence
+ended before SEND-FOCUS, or when orrery wants none and SEND-FOCUS sent no
+clear_focus (ISS-041). The context is then the first that holds the window, the
+current one if it does, or NIL."
+  (let ((seat (primary-seat wm)))
+    (multiple-value-bind (focus cell) (keyboard-focus seat wm)
+      (let* ((fact (keyboard-fact (and seat (seat-keyboard-window seat))
+                                  (and cell (context-id (cell-context wm cell)))
+                                  windows
+                                  :locked-p (wm-locked-p wm)
+                                  :layer-focus (and seat (seat-layer-focus seat))))
+             (window (getf fact :window)))
+        (when (and window (not (eq window focus)))
+          (let ((holding (first (window-contexts wm window))))
+            (setf (getf fact :context) (and holding (context-id holding)))))
+        fact))))
 
 (defun state-run (wm)
   "The run fact of WM: (:started INSTANT :restored BOOLEAN :config-loaded

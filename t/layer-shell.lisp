@@ -65,6 +65,36 @@ layer-shell seat, in WM, a WM of that seat alone whose focus is already sent."
     (is (equal '((:focus :seat :w1)) (focus-sent wm))
         "the focus whose send failed was not sent again")))
 
+(test a-seat-without-focus-sends-nothing-after-its-sent-focus-was-forgotten
+  ;; as it is today, not as it should be (ISS-041)
+  (loop for (description event) in
+        (list (list "forget-sent-focus" nil)
+              (list "focus_none" #'layer-shell:river-layer-shell-seat-v1-focus-none))
+        do (with-layer-seat (seat layer wm)
+             (if event (send-river-event wm event layer) (forget-sent-focus seat))
+             (forget-occurrences wm (constantly t))
+             (is (null (focus-sent wm)) "~A: a seat without focus sent a request" description)
+             (setf (seat-focus seat (presented-cell wm)) (make-window :w2 :n2))
+             (is (equal '((:focus :seat :w2)) (focus-sent wm))
+                 "~A: the new focus was not sent" description))))
+
+(test the-window-with-the-keyboard-after-a-sequence-is-rivers
+  ;; W had the keyboard and the focus is F; river's manageFinish, case by case
+  (loop for (layer-focus locked-p sent unsent) in
+        '((nil            nil :f  :w)
+          (nil            t   :f  :w)
+          (:non-exclusive nil :f  nil)
+          (:non-exclusive t   :f  :w)
+          (:exclusive     nil nil nil)
+          (:exclusive     t   nil nil))
+        do (loop for (sent-p focus expected) in
+                 `((t :f ,sent) (t nil nil) (nil :f ,unsent) (nil nil ,unsent))
+                 for window = (orrery.wm::keyboard-window-after
+                               :w sent-p focus layer-focus locked-p)
+                 do (is (eq expected window)
+                        "layer ~S, locked ~S, sent ~S, focus ~S: ~S, not ~S"
+                        layer-focus locked-p sent-p focus window expected))))
+
 (test layer-focus-is-kept-until-focus-none
   (with-layer-seat (seat layer wm)
     (let ((*wm* wm))

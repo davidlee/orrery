@@ -390,7 +390,8 @@ mailbox and gate locks."))
    #:seat-shell-interaction #:seat-eating-p #:seat-xkb-seat #:reconcile-xkb-seats
    #:reconcile-cursor-themes
    #:reap-removed-seats
-   #:seat-layer-seat #:seat-layer-focus #:reconcile-layer-seats #:send-focus
+   #:seat-layer-seat #:seat-layer-focus #:seat-keyboard-window
+   #:reconcile-layer-seats #:send-focus
    #:reconcile-layer-outputs #:reconcile-workspaces #:activation-work
    #:wm-stopping #:leave-for-stop #:cancel-eating #:wm-exit-requested
    #:wm-chrome #:wm-unmapped #:prepare-buffer #:emit-buffer #:record-chrome
