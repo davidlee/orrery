@@ -103,6 +103,20 @@ is listening, whether or not anything accepts."
                   t)
     (error () nil)))
 
+(defun call-with-connected-pair (function)
+  "Call FUNCTION with the accepted and client ends of a connected local stream
+socket pair; close both afterwards."
+  (with-socket-path (path)
+    (let ((listener (make-bound-socket path :listen t)))
+      (unwind-protect
+           (let ((client (connect-socket path)))
+             (unwind-protect
+                  (let ((accepted (sb-bsd-sockets:socket-accept listener)))
+                    (unwind-protect (funcall function accepted client)
+                      (ignore-errors (sb-bsd-sockets:socket-close accepted))))
+               (ignore-errors (sb-bsd-sockets:socket-close client))))
+        (sb-bsd-sockets:socket-close listener)))))
+
 ;;; A client
 
 (defun call-with-socket-client (path function)
@@ -172,16 +186,10 @@ open while the reply is read, for a request whose bytes are not text."
   "Bytes a local stream connection takes before a writer blocks, at most: the
 writer's send buffer and the reader's receive buffer, measured on a connected
 pair made here."
-  (with-socket-path (path)
-    (let ((listener (make-bound-socket path :listen t)))
-      (unwind-protect
-           (let ((client (connect-socket path))
-                 (accepted (sb-bsd-sockets:socket-accept listener)))
-             (unwind-protect (+ (sb-bsd-sockets:sockopt-send-buffer accepted)
-                                (sb-bsd-sockets:sockopt-receive-buffer client))
-               (sb-bsd-sockets:socket-close accepted)
-               (sb-bsd-sockets:socket-close client)))
-        (sb-bsd-sockets:socket-close listener)))))
+  (call-with-connected-pair
+   (lambda (accepted client)
+     (+ (sb-bsd-sockets:sockopt-send-buffer accepted)
+        (sb-bsd-sockets:sockopt-receive-buffer client)))))
 
 (defun request-line (name &rest arguments)
   "The request line for command NAME with ARGUMENTS (strings or integers)."

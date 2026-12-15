@@ -11,44 +11,6 @@
   "A thread that sleeps SECONDS, then calls FUNCTION."
   (sb-thread:make-thread (lambda () (sleep seconds) (funcall function))))
 
-(defun result-of (thread)
-  "THREAD's value, or :hung when it has not ended within the deadline; it is
-then told to end, so that a failed test leaves no waiter behind."
-  (prog1 (sb-thread:join-thread thread :timeout 5 :default :hung)
-    (when (sb-thread:thread-alive-p thread)
-      (sb-thread:terminate-thread thread))))
-
-(defun call-with-waits-on (waitable wrapper thunk)
-  "Call THUNK while each wait on WAITABLE goes through WRAPPER, a function of the
-real AWAIT-WAITABLE and the wait's arguments."
-  (let ((real #'await-waitable))
-    (call-with-definitions
-     (list (cons 'await-waitable
-                 (lambda (awaited &rest rest)
-                   (if (eq awaited waitable)
-                       (apply wrapper real awaited rest)
-                       (apply real awaited rest)))))
-     thunk)))
-
-(defun waiting-thread (waitable function)
-  "A thread that calls FUNCTION, answered once it is about to wait on WAITABLE and
-holds its lock. The wait gives the lock up as it starts, so whoever takes the
-lock next finds the thread waiting. No other thread may wait on WAITABLE."
-  (let ((looked (sb-thread:make-semaphore :name "test waiter looked")))
-    (call-with-waits-on
-     waitable
-     (lambda (real waitable answer timeout)
-       (funcall real waitable
-                (lambda (waitable)
-                  (or (funcall answer waitable)
-                      (progn (sb-thread:signal-semaphore looked) nil)))
-                timeout))
-     (lambda ()
-       (let ((thread (sb-thread:make-thread function)))
-         (unless (sb-thread:wait-on-semaphore looked :timeout 5)
-           (error "The thread never waited; it answered ~S." (result-of thread)))
-         thread)))))
-
 (defun taken (queue)
   "Take from QUEUE on another thread: (list changes reason), or :hung when it
 has not ended in time."
