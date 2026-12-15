@@ -158,6 +158,14 @@ For the phases that follow:
 - `child-width` is exported from `orrery.model` only. The config-facing package exports
   `child-weight` for writers of rules; whether `child-width` joins it is PHASE-03's or PHASE-05's question.
 
+### Rebase 1 (seat, after charter A, 2026-12-16)
+
+Onto `e9d11fa3`: SL-033 complete but for the user's live check. No conflicts; SL-033 did not
+change `container-changed-p` or `deep-copied-tree`. New baseline: gate 17619, lint 0;
+integration 1199. Commit ids quoted above for PHASE-01 are from before the rebase;
+they are now `54429c88` and `a35ee8ed`, and its delta is recorded again.
+SL-033's event stream is now documented, which PHASE-06/EX-2 depends on.
+
 ## Autonomy log
 
 One line per decision: phase, what, why, tier (decided / deferred / escalated).
