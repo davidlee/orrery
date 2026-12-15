@@ -1,0 +1,16 @@
+id    = 195
+slug  = "sl-033-checkpoint-2-phase-06-phase-07-deepseek-three-threads"
+title = "SL-033 checkpoint 2 (PHASE-06, PHASE-07) — DeepSeek, three threads"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "code-review"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "deepseek"
+responder = "responder"
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
