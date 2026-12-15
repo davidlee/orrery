@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 303
+slug = "one-queue-and-thread-per-subscriber"
+title = "Each subscriber has its own bounded queue and thread; the WM thread only enqueues the old and new snapshot"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "publish-state calls subscribers on the WM thread, in manage's cleanup; one must return at once and do no I/O (DEC-196, QUE-010). The control server serves one connection at a time on one thread, and DEC-121 says long-lived subscribers will revisit that. A subscriber that stops reading is dropped, never waited for (REQ-026, QUE-002). The saver's one-slot handoff keeps only the newest value, which would lose events from a history."
+choice = "The accepting thread reads the subscribe request, registers a state subscriber on the WM thread, hands the connection to a new thread and goes back to serving. The WM thread adds one entry (old, new, ts) to each subscriber's queue. The subscriber's thread takes an entry, works out the events, keeps those asked for, encodes and writes them. The call add-state-subscriber makes at once with the current state becomes the snapshot line. A write blocked for 1 s, or a queue that reaches 1024 entries, drops the subscriber: its connection closes, and reconnecting gives a new snapshot. At most 16 subscribers; the next is refused with an error. On stop the server ends admission, then tells every subscriber to finish: each writes what is queued, then stopping, then closes. They share one limit of about 2 s, after which any still open are shut down."
+alternatives = ["One feed thread for all subscribers: the comparison is done once, but a blocked write holds up the others unless the thread polls every connection", "Work out events on the WM thread: more work in manage's cleanup, which can run after stack exhaustion"]
+rationale = "The WM thread does a constant amount of work for each subscriber. Nothing a client does reaches the WM thread, request-reply or another subscriber."
+consequences = ["DEC-121's one connection at a time holds for request-reply only; SPEC-001 and REQ-027 are revised at reconcile (the queue is a new shared object)", "Two subscribers compute the same events twice", "The numbers are judgement, not measurement; they are server settings like the existing ones"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-033"
