@@ -1,0 +1,44 @@
+schema = "doctrine.backlog"
+version = 1
+
+id = 160
+slug = "run-h-column-widths-per-column-width-width-presets-and-resize-on-the-run-axis"
+title = "run-h column widths: per-column width, width presets, and resize on the run axis"
+kind = "improvement"
+status = "open"
+resolution = ""                 # seeded empty so `backlog edit` sets it in place
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = ["area:plan", "area:rules", "scope:v1"]
+
+# outbound-only. Cross-kind structural edges (e.g. references with a role
+# — `originates_from` for backlog→slice provenance — governed_by, related, drift) are
+# uniform `[[relation]]` rows — author them with
+# `doctrine link ITEM-NNN <label> <target>`; `doctrine inspect ITEM-NNN` renders
+# them. The dep/seq axes below stay typed (they carry per-edge payloads).
+[relationships]
+needs    = []                   # item→item hard prerequisite
+after    = []                   # item→item soft sequence: { to, rank? }
+triggers = []                   # watched source globs: { globs, note? }
+
+[[relation]]
+label = "references"
+role = "concerns"
+descriptor = "scrolling layout width criterion"
+target = "REQ-013"
+
+[[relation]]
+label = "related"
+target = "RFC-006"
+
+[[relation]]
+label = "related"
+target = "IMP-051"
+
+[[relation]]
+label = "related"
+target = "IMP-018"
+
+[[relation]]
+label = "related"
+target = "IMP-101"

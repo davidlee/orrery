@@ -1,0 +1,84 @@
+schema = "doctrine.rfc"
+version = 1
+
+id = 6
+slug = "scrolling-programme"
+title = "Scrolling layout: programme of work for a decent scrolling layout"
+status = "open"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[relationships]
+# RFCs participate in the tier-1 `related` relation (AnyNumbered — links to any entity).
+# Author with `doctrine link RFC-NNN related <target>`. `doctrine inspect RFC-NNN` renders them.
+superseded_by = []   # reverse link is derived (REV→RFC originates_from)
+
+[[relation]]
+label = "related"
+target = "IMP-160"
+
+[[relation]]
+label = "related"
+target = "REQ-013"
+
+[[relation]]
+label = "related"
+target = "IMP-101"
+
+[[relation]]
+label = "related"
+target = "DEC-217"
+
+[[relation]]
+label = "related"
+target = "DEC-218"
+
+[[relation]]
+label = "related"
+target = "DEC-221"
+
+[[relation]]
+label = "related"
+target = "IMP-051"
+
+[[relation]]
+label = "related"
+target = "IMP-052"
+
+[[relation]]
+label = "related"
+target = "IMP-102"
+
+[[relation]]
+label = "related"
+target = "IMP-103"
+
+[[relation]]
+label = "related"
+target = "IMP-018"
+
+[[relation]]
+label = "related"
+target = "IMP-064"
+
+[[relation]]
+label = "related"
+target = "IDE-033"
+
+[[relation]]
+label = "related"
+target = "IMP-161"
+
+[[relation]]
+label = "related"
+target = "IMP-162"
+
+[[relation]]
+label = "related"
+target = "IMP-163"
+
+[[relation]]
+label = "related"
+target = "IDE-035"
+
