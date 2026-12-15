@@ -7,7 +7,7 @@ updated = "2026-12-14"
 tags = []
 
 [relationships]
-needs = ["SL-030"]                      # slice→work hard prerequisite
+needs = ["SL-030", "CHR-038"]                      # slice→work hard prerequisite
 after = []                      # slice→work soft sequence: { to, rank }
 
 [[relation]]
