@@ -173,8 +173,7 @@ functions end things, and they differ:
   (§ The window switcher). Only a modifier release commits.
 - `end-gesture` is for a user action that replaces the gesture, such as a
   click. It leaves the mode only when the mode serves a gesture, without
-  committing. A mode with no gesture stays up. This extends DEC-132, which
-  speaks of a pending switch only.
+  committing. A mode with no gesture stays up (DEC-132 and its note).
 
 `enter-mode` signals an error, and changes nothing, when its argument names
 no keymap, and does nothing for a removed seat. When the new mode exits on a modifier known to be up already, it

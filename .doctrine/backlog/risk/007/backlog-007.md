@@ -14,6 +14,15 @@ the WM, read by binding dispatch; SL-006's modes may offer the seam (a
 
 Verify first: lock a nested river (e.g. swaylock) and press a binding.
 
+## Note, 2026-12-15: the lock state exists, the key path does not read it
+
+Since SL-012 (DEC-130), orrery handles `session_locked` and
+`session_unlocked`, and records the lock on the WM (`wm-locked-p`). Only
+pointer drags read it. `press-binding` and `run-target`
+(`src/wm/bindings.lisp`) do not, so the risk stands. What is left of the
+mitigation is the check on the press path and the allow-list. The
+verification under a nested river is still to do.
+
 ## Second channel: the control socket (SL-011 design, 2026-12-06)
 
 SL-011's control socket also stays live under a lock: a request that arrives

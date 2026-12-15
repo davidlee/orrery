@@ -6,3 +6,7 @@ Decided in SL-002 design (inq-dispatch, option A, mailbox; user assent 2026-12-0
 - manage runs mailbox work contained: each item is wrapped so an error is reported and skipped and the remaining items still run. This replaces the bare mapc, which lost later closures and dropped into the debugger (QUE-001) on any error.
 
 Rejected: run in the handler (B) - commands sending manage-only requests would end the connection, and the rule cannot be enforced; deferred command API (C) - a second mailbox in disguise.
+
+Note 2026-12-15 (SPEC-006): the keymap-target bullet no longer holds. DEC-053
+(SL-006) delivered modes: a press on a keymap target enters that keymap as the
+seat's mode. The rest of this decision stands.
