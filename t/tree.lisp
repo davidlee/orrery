@@ -2362,6 +2362,12 @@ weight equals a width.")
      ,(lambda (tree)
         (tree-set-marks tree 'd (lambda (marks) (with-mark marks :fullscreen :on))))
      ,*widths-form*)
+    ("marks: with-occurrence-marks of a tiled window, as a zoom does"
+     ,*widths-form*
+     ,(lambda (tree)
+        (with-occurrence-marks tree '() 'd
+          (lambda (marks) (with-mark marks :fullscreen :on))))
+     ,*widths-form*)
     ("weight: tree-set-weight"
      ,*widths-form*
      ,(lambda (tree) (tree-set-weight tree 'c 7))
@@ -2445,6 +2451,10 @@ weight equals a width.")
      ,(lambda (tree) (tree-move tree 'b :top))
      (share-v () b (share-h () (a 2 1/5) ((share-v () (c 5 1/4) (d 1 1/2)) 4 2/3)
                     (e 1 1/6))))
+    ("wrap: a row of two, whose old root collapses to the window that stays"
+     (run-h () (a 1 1/3) (b 1 2/3))
+     ,(lambda (tree) (tree-move (tree-set-rule tree :root 'share-h) 'a :top))
+     (share-v () a b))
     ("exchange: two windows across containers"
      ,*widths-form*
      ,(lambda (tree) (tree-swap-items tree 'a 'c))
