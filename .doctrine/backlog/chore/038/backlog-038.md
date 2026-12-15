@@ -56,3 +56,5 @@ says no production handler chooses `skip-event`, but `main` sets
 `*skip-wm-errors*` (`src/session/skipping.lisp`).
 
 Awaiting the user's review of SPEC-004.
+
+User accepted SPEC-004 (2026-12-15). Resolved.
