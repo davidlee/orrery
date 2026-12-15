@@ -26,17 +26,27 @@ now save whether the pad had the keyboard, and the headless test types a key.
 Codex then raised F-5 to F-8 on revision 39. F-5, F-6 and F-8 are repaired.
 F-7 is answered as no defect: the decoder already refuses a float with no box.
 
-**Further pass:** no new sweep. The raiser should verify F-5 to F-8 against the
-revised text, above all that restore writes the pointer alone and that the
-headless sequence fails when the startup focus request is missing. Whether river
-delivers the key is settled by running the test.
+Codex verified F-5 to F-7 and contested F-8 once: the REQ-054 entry lacked the
+workspace fallback. That is repaired and answered, not re-verified; the user
+locked the design on that basis (run revision 45).
+
+**Further pass:** none before planning. Whether river delivers the key to the
+restored pad, and whether the headless comparison stays exact, is settled by
+running the test.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: <yyyy-mm-dd> · <PHASE-NN | stage> · <head-commit>
+fresh-as-of: 2026-12-15 · plan (design locked, plan scaffolded empty) · 8b7b2e0a
 
 ### Produced
 
+DEC-290, DEC-291, DEC-295, DEC-296; RV-173; CHR-041 (filed at inq-1)
+
 ### Learned
 
+DEC-296 (the history head is not where the keyboard is); RV-173 F-6 (river keeps
+its focus while no orrery runs)
+
 ### Open
+
+RV-173 F-8 (answered, awaiting the raiser); CHR-041 (before the user reloads)
