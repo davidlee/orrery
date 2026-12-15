@@ -1013,15 +1013,14 @@ followed by \" +N\" when it holds N other windows, or \"\" when it has none."
 
 (defun bar-press-spans (bar width)
   "What of BAR, WIDTH wide, takes a press: (item start . end) per item, the
-columns it holds. A folded strip is its subject's whole, a shared tab bar is each
-child's tab, and a title takes none."
+columns it holds. A title or folded strip is its subject's whole, and a shared
+tab bar is each child's tab."
   (let ((subject (bar-subject bar)))
     (ecase (bar-kind bar)
-      (:strip (list (list* subject 0 width)))
+      ((:title :strip) (list (list* subject 0 width)))
       (:tab (let ((children (container-children subject)))
               (mapcar (lambda (child span) (cons (child-item child) span))
-                      children (tab-spans width (length children)))))
-      (:title '()))))
+                      children (tab-spans width (length children))))))))
 
 (defun bar-press-regions (placed plan cell)
   "The press regions of PLACED, a bar of PLAN drawn from CELL: one for each of its
@@ -1054,8 +1053,8 @@ its shadow strips, its bars, then the selection outline of OUTLINED, items of
 PLAN's tree, then the swap outlines of DRAG, a running swap drag or nil, read
 with ABOVE, the tiers over the drag's tiles tier. SIZE-OF maps a window to the
 (values width height) its client reports, LABEL-OF to its label; FOCUSED is the
-focused window or nil. CELL, the cell PLAN is of, opaque here, lets a folded
-strip or a tab take a press; without it no bar does."
+focused window or nil. CELL, the cell PLAN is of, opaque here, lets its
+bars take a press; without it none does."
   (let ((bars (placed-bars plan)))
     (append (container-borders plan focused)
             (container-frames plan focused bars)

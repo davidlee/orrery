@@ -1609,7 +1609,7 @@ a mode with a pending switch over that history: it previews b, and that is sent.
     (is (null (pressed-chrome wm :another-role)))))
 
 (test a-press-on-a-surface-that-takes-none-focuses-nothing
-  ;; a title: it has no press region
+  ;; an item with no press region
   (let* ((wm (click-wm))
          (role :bar-role))
     (a-live-surface wm (list :bar 0) role

@@ -1050,8 +1050,8 @@ CONTAINERS."
 ;;; Where chrome takes a press (SL-024, CHR-036). River hit tests the frame on
 ;;; screen, so an item that takes a press carries its regions: where each lies,
 ;;; the window it focuses, the subject the WM checks still holds that window, and
-;;; the cell it was drawn from. A folded strip takes one over its whole box and a
-;;; shared tab bar one per tab; everything else orrery draws is passive.
+;;; the cell it was drawn from. A title or folded strip takes one over its whole
+;;; box and a shared tab bar one per tab; everything else orrery draws is passive.
 
 (defun folded-strip-regions (tree &key history (cell :cell))
   "The press regions of the folded strip of TREE's item, drawn from CELL."
@@ -1107,13 +1107,23 @@ CONTAINERS."
                           (chrome-item-press-regions
                            (tab-bar-item '(tabbed () a (share-v ()))))))))
 
-(test a-title-and-a-shadow-take-no-press
-  (let ((title (first (bars-of (request-plan (lambda (rule) (list rule nil 'a))
-                                             (lambda () (title-request 10)))
-                               :cell :cell))))
-    (is (null (chrome-item-press-regions title)))
-    (is (null (chrome-item-press-regions
-               (first (shadow-strips-of (shadowed-plan '(3 6)))))))))
+(test a-title-takes-a-press-on-the-window-it-captions
+  ;; a window's title, then a container's, over its whole box
+  (loop for (tree window) in '((a a) ((share-v () b c) c))
+        for item = (first (bars-of (request-plan
+                                    (lambda (rule) (list rule nil tree))
+                                    (lambda () (title-request 10))
+                                    :containers t :history '(c))
+                                   :cell :cell))
+        for regions = (chrome-item-press-regions item)
+        do (is (equal (list window) (mapcar #'press-region-window regions)))
+           (is (equal (list (list 0 0 (chrome-item-width item)
+                                  (chrome-item-height item)))
+                      (mapcar #'press-region-box regions)))))
+
+(test a-shadow-takes-no-press
+  (is (null (chrome-item-press-regions
+             (first (shadow-strips-of (shadowed-plan '(3 6))))))))
 
 (defun item-with-regions (&rest boxes)
   "An item at (100 50) with a press region over each of BOXES, its window the
