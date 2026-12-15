@@ -1,0 +1,61 @@
+# Implementation plan for SL-032 — the authored, durable phase plan.
+#
+# This is the single source of each phase's objective, criteria, verification,
+# and links. Runtime status lives separately under .doctrine/state/ (phase
+# tracking) — never record progress here. Hand-edit freely: the tool reads this
+# file but does not rewrite it.
+schema  = "doctrine.plan.overview"
+version = 1
+slice   = "SL-032"
+
+# Canonical spec/requirement links — cite ids, never restate what they say. The
+# plan reader does not model these yet, so nothing downstream consumes them.
+[specs]
+primary       = []
+collaborators = []
+
+[requirements]
+targets      = []
+dependencies = []
+
+# One [[phase]] per ordered phase, in execution order — the authored array order
+# IS the order; never sort by id. Ids are PHASE-NN (zero-padded), immutable and
+# never reused once authored — edits append, they never renumber, so the id
+# sequence goes non-monotonic after a split and that is expected. Criterion ids
+# are local to their phase, bare, and equally immutable
+# (`lib:reference/glossary.md` § reference forms). The prefix is
+# the only mode marker; there is no mode field. Reference a criterion from
+# another phase phase-qualified (PHASE-03/EX-8) — bare EX-8 is ambiguous.
+[[phase]]
+id        = "PHASE-01"
+name      = "The shown pad survives a restart"
+objective = "Save which pad is current, whether it is shown and whether the primary seat's keyboard was in it, as the required body key `:pad` of format 4, and restore all three (DEC-290, DEC-291, DEC-295, DEC-296). Built in the design's data-flow order: the pure codec and repair, the snapshot, the install, then the real restart."
+entrance_criteria = [
+  { id = "EN-1", text = "`just gate` and `just integration` are green in a fresh `nix develop` before the first edit, with any failure traced to its owner: `src/commands/commands.lisp` carries another session's uncommitted change, which is not this slice's to fix, revert or commit." },
+]
+exit_criteria = [
+  { id = "EX-1", text = "Codec (design § The saved pad): `+restart-state-format+` is 4; `snapshot` and `saved-state` each have a `pad` slot holding the file's own value; a shown pad, a hidden current pad and no pad each survive encoding and decoding. A body without `:pad`, and each malformed value the design lists, refuses the file, each through its own check. An id equal to a context's is not a repeated id. No migration code." },
+  { id = "EX-2", text = "Repair: `restored-pad` is pure, in `src/model/restart-state.lisp`, and answers the saved value for a restored pad; for an unknown id, a workspace, the pin and a nameless pad it answers no pad and a note naming the id. Restoring a dangling id gives no current pad, not shown, and one report line naming it." },
+  { id = "EX-3", text = "Snapshot: `state-snapshot` takes `:keyboard` from `seat-stored-cell`, not from the history head or `active-cell`. Tests show it true when the pad has the keyboard, and false both after B closes in the design's closed-window sequence and while a switch only previews a pad window." },
+  { id = "EX-4", text = "Publishing: `snapshot-equal` tells apart snapshots that differ only in the current pad or in one flag, and hiding a pad with no other change publishes a new snapshot." },
+  { id = "EX-5", text = "Install: a saved shown pad comes back current and shown, a hidden one current and hidden, neither with a summoner. `install-restore` writes the fields directly, not through `summon-pad` or `(setf pad-shown-p)`. `make-built-restore` takes keywords. A pad summoned during the startup hold is still replaced, by `nil` included." },
+  { id = "EX-6", text = "Keyboard: one test per row of the table in design § The keyboard. The closed-window sequence, saved and restored, puts the keyboard on A; its mirror keeps it in the pad; both assert that the restored history has the saved order (RV-173 F-5). The workspace skips a window the shown pad also holds. Hiding the pad after the restore returns the keyboard to the workspace." },
+  { id = "EX-7", text = "`resume-pad-focus` writes the pointer alone, through `(setf seat-stored-cell)`, whose one caller it is; `(setf seat-focus)` is not called in `src/wm/restore.lisp`." },
+  { id = "EX-8", text = "Real restart: `the-arrangement-survives-a-restart` follows the sequence in design § Real restart. It copies the state file while the pad has the keyboard, then gives a workspace window the keyboard and shows that it receives a key, and only then stops orrery and puts the copy back (RV-173 F-6). After the restart the recorded arrangement is equal and a typed key reaches the pad's window. No second headless run is added." },
+  { id = "EX-9", text = "Fixtures (design § Fixtures): the literals carry `:pad`, defaulting to `nil`; `snapshot-with` keeps the pad of the snapshot it copies; `each-context-check-is-made` and `each-window-check-is-made` give their hand-written bodies `:pad nil`, so each still fails for the check it names." },
+  { id = "EX-10", text = "No comment, docstring, test name or test message still says that the format is 3 or that a restore always leaves no pad current or shown: `src/wm/context.lisp`, `install-restore`, `build-restore`, `state-snapshot`, `snapshot-equal`, `built-restore` and `t/fixtures/restore.lisp` at least." },
+  { id = "EX-11", text = "The unit and integration suites pass, lint has zero warnings (POL-001) and `just perturb` ends green (POL-002)." },
+  { id = "EX-12", text = "The hand-back tells the user that CHR-041 (rewriting the live session's file to format 4) comes before they reload onto this build." },
+]
+verification = [
+  { id = "VT-1", expects = "EX-1, EX-2 and the pure half of EX-4: round trips, each refusal, the repair, inequality on the pad alone, format 4", test_file = "t/restart-state.lisp", keywords = ["the-restart-state-format-is-four", "(restored-pad", ":keyboard", ":shown"], waived = false },
+  { id = "VT-2", expects = "EX-2 to EX-6: the snapshot's keyboard flag, the published hide, the installed pad, every keyboard row and the saved history order", test_file = "t/restore.lisp", keywords = [":keyboard t", ":shown t", "state-snapshot", "seat-stored-history"], waived = false },
+  { id = "VT-3", expects = "EX-8: the real restart, with keys typed before the stop and after the start", test_file = "t/restart-headless.lisp", keywords = ["send-to-pad", "show-pad", "keyboard-focus"], waived = false },
+  { id = "VT-4", expects = "EX-9: the fixtures carry the pad and the copier keeps it", test_file = "t/fixtures/restart-state.lisp", keywords = [":pad", "snapshot-pad"], waived = false },
+  { id = "VT-5", expects = "EX-5 and EX-7: the install resumes the pad's focus through the pointer's writer", test_file = "src/wm/restore.lisp", keywords = ["(defun resume-pad-focus", "(setf (seat-stored-cell", "built-restore-pad-keyboard-p"], waived = false },
+  { id = "VA-1", expects = "Negative controls, each a scratch edit, reverted, with the failing test recorded in the notes: (a) without the `resume-pad-focus` call, the headless test fails on the key typed after the restart, with the arrangement comparison disabled for this control so that it cannot be what fails; (b) with `(setf seat-focus)` in place of the pointer write, a history-order assertion fails; (c) without the pad comparison in `snapshot-equal`, the published-hide test fails." },
+  { id = "VA-2", expects = "A read of the diff confirms EX-7 and EX-10, and that only files in design § Code impact changed." },
+  { id = "VA-3", expects = "`just gate`, `just integration` and `just perturb` run in a fresh `nix develop` and end green (EX-11)." },
+]
+specs        = []
+requirements = []
