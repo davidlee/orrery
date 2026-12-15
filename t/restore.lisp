@@ -2024,12 +2024,12 @@ SAVED-STATE-NAMED."
         (is (member term (orrery.wm::wm-overlays wm) :test #'eq))
         (is (member notes (orrery.wm::wm-overlays wm) :test #'eq))
         (is (null (orrery.wm::wm-current-pad wm))
-            "a pad is current after a restore")
+            "a pad is current, though the file has none")
         (is (null (orrery.wm::wm-pad-shown-p wm))
-            "a pad is shown after a restore")
+            "a pad is shown, though the file has none")
         (is (null (orrery.wm::wm-pad-summoner wm))
             "a pad summoner survived the restore")
-        (is (null (shown-pad wm)) "shown-pad answered a pad after a restore")))))
+        (is (null (shown-pad wm)) "shown-pad answered a pad, though the file has none")))))
 
 (test a-file-listing-a-pad-before-the-pin-restores-the-pin-by-id
   (multiple-value-bind (wm windows)
