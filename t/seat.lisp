@@ -1599,6 +1599,19 @@ a mode with a pending switch over that history: it previews b, and that is sent.
     (is (null (seat-shell-interaction seat)) "the press stayed recorded")
     (is (null (focus-sent wm)) "the press was acted on twice")))
 
+(test a-press-on-a-floats-title-focuses-the-float-while-the-cell-holds-it
+  (let* ((windows (windows-by-name 'a 'f))
+         (wm (make-test-wm :tree (sublis windows '(share-h () a))
+                           :floating (floats-in-box (cdr (assoc 'f windows)))
+                           :focus (sublis windows '(f a))))
+         (cell (presented-cell wm))
+         (f (window-in wm 'f)))
+    (a-live-surface wm (list :bar :child f) :title-role (a-strip-item f f cell))
+    (is (equal '((:focus :seat f)) (pressed-chrome wm :title-role)))
+    (focus-in-order (first (wm-seats wm)) cell (list (window-in wm 'a)))
+    (edit-floating cell (constantly '()))
+    (is (null (pressed-chrome wm :title-role)) "a float gone from the cell")))
+
 (test a-press-on-a-surface-no-longer-live-focuses-nothing
   ;; the surface was destroyed after the plan was drawn, so the name river
   ;; reports resolves to nothing

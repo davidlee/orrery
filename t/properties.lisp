@@ -948,7 +948,8 @@ each (A B DISTANCE AXIS)."
                        when (has-area-p (placement-rect placed))
                          collect (list window
                                        (placement-rect (plan-placement reference window))
-                                       (border-box placed style))))
+                                       (border-box (orrery.model::client-box placed style)
+                                                   style))))
           (pairs 0)
           (defects '()))
       (loop for (a a-tile a-box) in boxed

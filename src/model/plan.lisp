@@ -419,11 +419,11 @@ inner border and the container borders' lines."
                      (if style (inner-border-width style) 0))
          (mapcar #'- (placement-lines placed))))
 
-(defun border-box (placed style)
-  "The CLIENT-BOX of PLACED, a placement, grown by STYLE's reserved width on
-every side. A window without area has no border box; callers decide what that
+(defun border-box (box style)
+  "BOX, an item's, grown by STYLE's reserved width on every side: the box and the
+rings drawn around it. An item without area has none; callers decide what that
 means."
-  (grown-rect (client-box placed style) (reserved-width style)))
+  (grown-rect box (reserved-width style)))
 
 ;;; Evaluation
 
@@ -551,11 +551,12 @@ bars."
 
 (defun ordinary-title-request (item placement visible-p titled-p style)
   "The bar PLACEMENT of ITEM asks for when STYLE's :title-bars gives every
-visible tiled window an ordinary title: a title of the style's bar height. NIL
-for a container, whose own leaves are titled at their own level; when the
-placement asks for a bar itself, which wins; when it is not shown (VISIBLE-P);
+visible window, tiled or floating, an ordinary title: a title of the style's bar
+height. NIL when that height is nothing; for a container, whose own leaves are
+titled at their own level; when the placement asks for a bar itself, which wins; when it is not shown (VISIBLE-P);
 or when TITLED-P says a shared tab row already supplies the title."
   (when (and (style-title-bars style)
+             (plusp (style-bar-height style))
              (not (container-p item))
              visible-p
              (not titled-p)
@@ -595,9 +596,10 @@ NESTED-STYLE when the container around it is nested."
   "Whether RECT starts on RESERVE's lower edge."
   (= (rect-y rect) (+ (rect-y reserve) (rect-height reserve))))
 
-(defun item-entries (item rect visible-p history style)
+(defun item-entries (item rect visible-p history style &optional request)
   "The plan entries ITEM contributes when laid out in RECT. Answers (values
-WINDOW-ENTRIES CONTAINER-ENTRIES BARS). A window gives one entry, (item .
+WINDOW-ENTRIES CONTAINER-ENTRIES BARS). REQUEST is the bar ITEM itself asks
+for, if any; its bar comes first. A window gives one entry, (item .
 PLACEMENT), RECT through the leaf step; an empty container gives none; a
 container with children gives its own entry then its children's, in tree
 pre-order and tree order, exactly as EVALUATE's visit does. VISIBLE-P is
@@ -758,8 +760,10 @@ a rule's or a reserve's result cannot be used."
                                (nreverse child-bars)
                                (loop for bars in (nreverse inside-bars)
                                      append bars)))))))))))
-      (let ((bars (nth-value 1 (visit item rect style visible-p nil nil nil nil))))
-        (values (nreverse windows) (nreverse containers) bars)))))
+      (multiple-value-bind (own inside)
+          (visit item rect style visible-p nil request nil nil)
+        (values (nreverse windows) (nreverse containers)
+                (if own (cons own inside) inside))))))
 
 (defun evaluate (tree area history style)
   "The plan of TREE in AREA, a rect, evaluated with STYLE: the root is laid out
@@ -1051,25 +1055,44 @@ order; the sort stable. A new list; FLOATING is unchanged."
                                (gethash (child-item (car entry)) positions))
                           most-positive-fixnum))))
 
+(defun tile-under-title (tile title style)
+  "TILE, a float's, grown upwards to hold TITLE, a title request or nil, as well:
+the title carved from it leaves the client where TILE alone places it under
+STYLE, and takes the place of the top inner border."
+  (if title
+      (inset-rect tile (- (inner-border-width style) (bar-request-height title))
+                  0 0 0)
+      tile))
+
 (defun show-floating (plan floating)
   "PLAN with one window entry per floating entry of FLOATING, ((child . box)
 ...) appended after the tiles, bottom to top in FLOATING-ORDER, and FLOATING
 recorded. Each float is placed by FLOATING-TILE in PLAN's area with PLAN's
-style, always visible. Signals unsendable-float when a float's tile cannot be
-sent. An empty FLOATING changes no entry."
-  (let* ((ordered (floating-order floating
-                                  (history-positions (plan-history plan))))
-         (entries (loop for (child . box) in ordered
-                        for tile = (floating-tile box (plan-area plan)
-                                                  (plan-style plan))
-                        do (unless (sendable-rect-p tile)
-                             (error 'unsendable-float
-                                    :window (child-item child)))
-                        append (item-entries (child-item child) tile t
-                                             (plan-history plan)
-                                             (plan-style plan)))))
-    (plan-with plan :windows (append (plan-windows plan) entries)
-               :floating floating)))
+style, always visible. Under the style's :title-bars each wears a title above
+that tile's box, published after PLAN's bars: the title moves no float, so it can
+lie off the screen. Signals unsendable-float when a float's tile, title included,
+cannot be sent. An empty FLOATING changes no entry."
+  (let ((style (plan-style plan))
+        (history (plan-history plan))
+        (windows '())
+        (bars '()))
+    (loop for (child . box) in (floating-order floating (history-positions history))
+          for window = (child-item child)
+          for bare = (floating-tile box (plan-area plan) style)
+          for title = (ordinary-title-request window (placement bare) t nil style)
+          for tile = (tile-under-title bare title style)
+          do (unless (sendable-rect-p tile)
+               (error 'unsendable-float :window window))
+             (multiple-value-bind (entries containers titles)
+                 (item-entries window tile t history style title)
+               (declare (ignore containers))
+               (push entries windows)
+               (push titles bars)))
+    (flet ((after (entries added)
+             (append entries (apply #'append (reverse added)))))
+      (plan-with plan :windows (after (plan-windows plan) windows)
+                 :bars (after (plan-bars plan) bars)
+                 :floating floating))))
 
 (defun plan-placement (plan window)
   "The placement of WINDOW in PLAN, or nil."
@@ -1077,7 +1100,8 @@ sent. An empty FLOATING changes no entry."
 
 (defun plan-layer (plan window)
   "WINDOW's layer in PLAN: :floating when the children of PLAN's floating input
-hold it, and :tiled otherwise."
+hold it, and :tiled otherwise, as for a container: the layer of a bar is its
+subject's."
   (window-layer (mapcar #'car (plan-floating plan)) window))
 
 (defun plan-box (plan window)
@@ -1245,7 +1269,7 @@ the bar, flush with it and inset on its other sides."
   "True for every entry of LAYER under a :fullscreen ZOOM, and for LAYER EQUAL
 to SUBJECT-LAYER, the layer of the zoom's own window, under a :maximized one.
 The zoom's subject is placed by the caller before this is asked. Container
-entries and bars are of the :tiled layer."
+entries are of the :tiled layer, and a bar is of its subject's."
   (or (eq zoom :fullscreen) (eq layer subject-layer)))
 
 (defun subject-tile (plan)
@@ -1261,23 +1285,22 @@ subject."
 
 (defun show-subject-zoom (plan window zoom output-rect)
   "PLAN with WINDOW's ZOOM applied: WINDOW placed by it, every entry ZOOM hides
-hidden, a tile's maximised title bar published, and (WINDOW . ZOOM) recorded in
+hidden, a maximised WINDOW's title bar published, and (WINDOW . ZOOM) recorded in
 PLAN-ZOOMS after the zooms already there. OUTPUT-RECT is the whole output.
 
 A zoom hides by layer. A maximised tile hides the other tiles, every container
-entry, and every bar but the one title carved from the padded maximised tile,
-for the window; every float keeps the placement the rule plan gave
-it. A maximised float hides the other floats and keeps every tile entry,
-container entry and bar, publishing none of its own: a float draws no bar. A
-fullscreen window, of either layer, hides every other entry, every container
-entry and every bar."
+entry and the tiles' bars; every float keeps its title and the placement the rule
+plan gave it. A maximised float hides the other floats and their titles, and
+keeps every tile entry, container entry and bar of the tiles. Either shows one
+title for the window, carved from the padded maximised tile, when a title
+represented it before (MAXIMISED-TITLE). A fullscreen window, of either layer,
+hides every other entry, every container entry and every bar."
   (let* ((style (plan-style plan))
          (layer (plan-layer plan window))
-         (tiled (eq layer :tiled))
          (maximised (eq zoom :maximized))
          (tiles-hidden (zoom-hides-p zoom layer :tiled))
          (padded (and maximised (padded-area (plan-area plan) style)))
-         (title (and maximised tiled (maximised-title plan window)))
+         (title (and maximised (maximised-title plan window)))
          (bar (and title (maximised-title-bar window title padded style))))
     (plan-with plan
                :windows (loop for (entry-window . placed)
@@ -1295,9 +1318,12 @@ entry and every bar."
                :containers (if tiles-hidden
                                (mapcar #'hidden-entry (plan-containers plan))
                                (plan-containers plan))
-               :bars (if tiles-hidden
-                         (and bar (list bar))
-                         (plan-bars plan))
+               :bars (append (and bar (list bar))
+                             (remove-if (lambda (bar)
+                                          (zoom-hides-p
+                                           zoom layer
+                                           (plan-layer plan (bar-subject bar))))
+                                        (plan-bars plan)))
                :zooms (append (plan-zooms plan) (list (cons window zoom))))))
 
 (defun zoom-subjects (plan requested-p)

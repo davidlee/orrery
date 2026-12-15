@@ -61,21 +61,19 @@ removed: no window entry and no bar."
 
 (defun layer-plan (plan layer)
   "PLAN restricted to LAYER: :TILED keeps the tiled entries, every container and
-every bar; :FLOATING keeps the floating entries and no container or bar. Each
-keeps only the zooms whose window is of LAYER, so a tier shows a zoom only when
-it holds the zoom's subject. Every other slot is kept."
-  (let ((tiled-p (ecase layer (:tiled t) (:floating nil))))
-    (flet ((of-layer-p (window)
-             (eq tiled-p (eq :tiled (plan-layer plan window)))))
-      (plan-with plan
-                 :windows (remove-if-not (lambda (entry)
-                                           (of-layer-p (car entry)))
-                                         (plan-windows plan))
-                 :containers (if tiled-p (plan-containers plan) '())
-                 :bars (if tiled-p (plan-bars plan) '())
-                 :zooms (remove-if-not (lambda (zoom)
-                                         (of-layer-p (car zoom)))
-                                       (plan-zooms plan))))))
+the bars of both; :FLOATING keeps the floating entries, their titles and no
+container. Each keeps only the zooms whose window is of LAYER, so a tier shows a
+zoom only when it holds the zoom's subject. Every other slot is kept."
+  (check-type layer (member :tiled :floating))
+  (flet ((of-layer (entries subject)
+           (remove-if-not (lambda (entry)
+                            (eq layer (plan-layer plan (funcall subject entry))))
+                          entries)))
+    (plan-with plan
+               :windows (of-layer (plan-windows plan) #'car)
+               :containers (when (eq :tiled layer) (plan-containers plan))
+               :bars (of-layer (plan-bars plan) #'bar-subject)
+               :zooms (of-layer (plan-zooms plan) #'car))))
 
 (defun covering-windows (tiers)
   "For each of TIERS, bottom to top, the windows the tiers above it hold: one

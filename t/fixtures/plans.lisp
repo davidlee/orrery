@@ -102,7 +102,8 @@ float uses FLOAT-STYLE, STYLE by default."
 
 (defun border-box-form (plan window style)
   "The border box of WINDOW in PLAN under STYLE as (x y width height)."
-  (rect-form (border-box (plan-placement plan window) style)))
+  (rect-form (border-box (orrery.model::client-box (plan-placement plan window) style)
+                         style)))
 
 (defun window-item-form (plan window)
   "The item of WINDOW in PLAN as (x y width height): the rect the style's rings
@@ -260,8 +261,9 @@ and holding WINDOWS, the windows PLAN places by default."
   "PLAN as the display of one cell and ITEMS, that cell's desired chrome, as two
 values: the tiers bottom to top, the tiles then the floats, each of the plan its
 layer draws (LAYER-PLAN) and the windows it holds; and the chrome parallel to
-them, each strip in the tier of the window it names and every other item — a
-bar, a container's line, an outline — in the tiles tier, whose plan draws it.
+them, each strip and title in the tier of the window it names and every other item
+— a tab bar, a container's line, an outline — in the tiles tier, whose plan draws
+it.
 The tier's cell is PLAN itself: opaque here, compared with EQ only."
   (let ((tiers (loop for layer in '(:tiled :floating)
                      collect (make-tier
@@ -278,7 +280,7 @@ The tier's cell is PLAN itself: opaque here, compared with EQ only."
                            (lambda (item)
                              (let* ((key (chrome-item-key item))
                                     (floating-p (and (member (chrome-key-kind key)
-                                                             '(:ring :shadow))
+                                                             '(:ring :shadow :bar))
                                                      (eq :floating (plan-layer
                                                                     plan
                                                                     (chrome-key-window key))))))

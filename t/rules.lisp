@@ -171,12 +171,11 @@
     (is (equal 1 (length (title-forms plan)))
         "a's tile has no area, so nothing is published for it")))
 
-(test a-float-gets-no-ordinary-title
+(test a-float-gets-an-ordinary-title-after-the-tiles
   (let ((plan (evaluated-plan '(share-h () a) :area (rect 0 0 200 200)
                               :style (barred-style :title-bars t)
                               :floating '((f (0 0 1/2 1/2) ())))))
-    (is (equal '((8 8 184 20)) (title-forms plan))
-        "the tiled window's title only, never the float's")))
+    (is (equal '(a f) (mapcar #'second (bar-forms plan))))))
 
 (test an-accordions-own-request-leaves-the-ordinary-title-nothing-to-do
   ;; every child's placement asks for a bar of its own: a strip for the folded,

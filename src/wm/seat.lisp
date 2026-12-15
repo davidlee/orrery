@@ -245,13 +245,17 @@ unmapped takes no press by name."
           return chrome-surface))
 
 (defun press-region-holds-p (region)
-  "Whether REGION still holds in its cell: the window it names is its subject or
-inside it, and that subject is still in the cell's tree. A window gone, moved out
-of its subject or moved out of the cell leaves the region stale."
+  "Whether REGION still holds in its cell: the window it names is its subject and
+the cell holds it, tiled or floating, or is inside its subject, a container still
+in the cell's tree. A window gone, moved out of its subject or moved out of the
+cell leaves the region stale."
   (let ((window (press-region-window region))
-        (subject (press-region-subject region)))
-    (and (or (eq subject window) (inside-p window subject))
-         (inside-p subject (cell-tree (press-region-cell region))))))
+        (subject (press-region-subject region))
+        (cell (press-region-cell region)))
+    (if (eq subject window)
+        (cell-holds-window-p cell window)
+        (and (inside-p window subject)
+             (inside-p subject (cell-tree cell))))))
 
 (defun press-chrome (wm seat role)
   "Act on a press river reported on ROLE for SEAT: focus, by CLICK-FOCUS, the

@@ -258,7 +258,7 @@ bar frames it, else its placement."
 
 (defun frame-border-box-form (plan window style)
   "The border box around WINDOW's frame in PLAN under STYLE, as data."
-  (rect-form (border-box (placement (apply #'rect (frame-rect-form plan window))) style)))
+  (rect-form (border-box (apply #'rect (frame-rect-form plan window)) style)))
 
 (defun window-tile-form (plan window)
   "The tile WINDOW's placement in PLAN was made from, as data."
@@ -307,8 +307,7 @@ bar frames it, else its placement."
           "the titled and tabbed clients are flush below their bars")
       (let* ((boxes (mapcar (lambda (form)
                               (rect-form
-                               (orrery.model::border-box
-                                (placement (apply #'rect form)) style)))
+                               (border-box (apply #'rect form) style)))
                             (list plain titled tabbed)))
              (x (mapcar #'first boxes))
              (y (mapcar #'second boxes))
@@ -409,18 +408,18 @@ bar frames it, else its placement."
 
 (test border-box-grows-the-window-rect-by-the-reserved-ring-width
   (is (equal '(5 5 490 590)
-             (rect-form (border-box (placement (rect 8 8 484 584)) (ringed-style)))))
+             (rect-form (border-box (rect 8 8 484 584) (ringed-style)))))
   ;; an unreserved ring adds nothing
   (is (equal '(9 19 32 42)
-             (rect-form (border-box (placement (rect 10 20 30 40))
+             (rect-form (border-box (rect 10 20 30 40)
                                     (test-style
                                      :rings '((1 0 0) (4 0 0 nil)))))))
   (is (equal '(10 20 30 40)
-             (rect-form (border-box (placement (rect 10 20 30 40))
+             (rect-form (border-box (rect 10 20 30 40)
                                     (test-style :rings '((4 0 0 nil)))))))
   ;; the gap and the padding add nothing either
   (is (equal '(10 20 30 40)
-             (rect-form (border-box (placement (rect 10 20 30 40))
+             (rect-form (border-box (rect 10 20 30 40)
                                     (test-style :inner-gap 7
                                                 :padding '(1 2 3 4)))))))
 
@@ -2475,7 +2474,7 @@ maximised."
 ;;; container and bar, and a fullscreen window, of either layer, hides all.
 
 (test show-zoom-of-a-maximised-tile-leaves-every-float-as-the-rule-plan-had-it
-  ;; The titled style makes the maximised tile publish one bar, its own title,
+  ;; The titled style makes the maximised tile publish its own title,
   ;; which a leaf gets and a tabbed child does not: hence the leaf b.
   (multiple-value-bind (plan shown)
       (rule-and-shown-plans :form '(share-h () c (tabbed () a) b)
@@ -2492,9 +2491,8 @@ maximised."
     (loop for entry in (plan-containers plan)
           for shown-entry in (plan-containers shown)
           do (is (null (differing-slots (hidden-entry entry) shown-entry))))
-    (is (= 1 (length (bar-forms shown))) "one bar: the maximised title")
-    (is (eq 'b (second (first (bar-forms shown)))))
-    (is (eq :title (first (first (bar-forms shown)))))))
+    (is (= 3 (length (bar-forms shown))) "the maximised title, and the floats' own")
+    (is (equal '(:title b) (subseq (first (bar-forms shown)) 0 2)))))
 
 (test show-zoom-a-maximised-float-keeps-every-tile-container-and-bar
   (multiple-value-bind (plan shown)
@@ -2514,6 +2512,33 @@ maximised."
     (is (null (differing-slots (hidden-placement (plan-placement plan 'g))
                                (plan-placement shown 'g)))
         "the other float is hidden")))
+
+(test a-zoom-hides-the-titles-of-its-own-layer-only
+  ;; the maximised window's own title is carved from the maximised tile, a
+  ;; float's as a tile's is; a fullscreen window leaves none
+  (flet ((titled (history marks floats)
+           (sort (mapcar #'second
+                         (bar-forms (nth-value 1 (rule-and-shown-plans
+                                                  :form '(share-h () a b) :marks marks
+                                                  :history history
+                                                  :style (barred-style :title-bars t)
+                                                  :floating (apply #'floats-in-box
+                                                                   floats)))))
+                 #'string<)))
+    (is (equal '(a f g) (titled '(a) '((a :maximized :on)) '(f g))))
+    (is (equal '(a b f) (titled '(f) '() '((f :maximized :on) g))))
+    (is (null (titled '(f) '() '((f :fullscreen :on) g))))))
+
+(test a-maximised-float-is-placed-and-titled-as-a-maximised-tile-is
+  (flet ((maximised (window &rest options)
+           (let ((plan (nth-value 1 (apply #'rule-and-shown-plans
+                                           :form '(share-h () a) :history (list window)
+                                           :style (barred-style :title-bars t)
+                                           options))))
+             (list (window-form plan window)
+                   (cddr (find window (bar-forms plan) :key #'second))))))
+    (is (equal (maximised 'a :marks '((a :maximized :on)))
+               (maximised 'f :marks '() :floating (floats-in-box '(f :maximized :on)))))))
 
 (test show-zoom-of-a-fullscreen-tile-still-hides-the-floats
   ;; DEC-182: fullscreen hides the whole plan, whatever its layer.
@@ -2721,13 +2746,13 @@ active window, showing ZOOM."
       (is (eq 'c (hit-tile plan (first (inside-corners zoom-rect)))))
       (dolist (point (outside-edges zoom-rect))
         (is (eq 'b (hit-tile shown point)) "~a, in the border" point))
-      (dolist (point (outside-edges (border-box (placement zoom-rect) (padded-style))))
+      (dolist (point (outside-edges (border-box zoom-rect (padded-style))))
         (is (null (hit-tile shown point)) "~a" point))))
   (multiple-value-bind (plan shown) (zoom-plans :fullscreen)
     (let ((corner (cons (rect-x *output-rect*) (rect-y *output-rect*))))
       (is (null (hit-tile plan corner)) "fixture: outside the rule plan")
       (is (eq 'b (hit-tile shown corner)))
-      (dolist (point (outside-edges (border-box (placement *output-rect*) (padded-style))))
+      (dolist (point (outside-edges (border-box *output-rect* (padded-style))))
         (is (null (hit-tile shown point)) "~a" point)))))
 
 (test a-shown-plan-is-current-for-the-inputs-its-rule-plan-was-evaluated-from
@@ -2929,6 +2954,40 @@ zoom the plan shows it in, and the operations for A in order.")
                                              :floating (floats-in-box 'f)
                                              :area *worked-area* :style style)
                              'f)))))
+
+;;; A float's title (IMP-158): added above the box the float has without one, so
+;;; switching titles on or off moves and resizes no client.
+
+(test a-floats-title-sits-above-the-client-it-has-without-one
+  ;; the worked placement is (489 301 942 508): the bar is the 20 rows above it,
+  ;; as wide as its box. An inner border of 3 moves the client in by 3 on every
+  ;; side, and the bar takes the place of the top one: 304 - 20 = 284.
+  (loop for (border reserve bounds)
+          in '((nil (489 281 942 20) (489 281 942 528))
+               ((:width 3) (489 284 942 20) (489 284 942 525)))
+        for (titled untitled)
+          = (loop for title-bars in '(t nil)
+                  collect (evaluated-plan '(share-h ()) :floating (floats-in-box 'f)
+                                          :area *worked-area*
+                                          :style (worked-float-style
+                                                  :bar-height 20 :inner-border border
+                                                  :title-bars title-bars)))
+        do (is (equal (list (list :title 'f bounds reserve nil)) (bar-forms titled)))
+           (is (null (bar-forms untitled)))
+           (is (equal (window-form untitled 'f) (window-form titled 'f))
+               "the title moved or resized the client")))
+
+(test a-float-above-the-top-edge-keeps-its-place-when-titled
+  ;; a bar may go off screen: the float is still there to be dragged (user,
+  ;; 2026-12-15)
+  (flet ((placed (title-bars)
+           (window-form (evaluated-plan '(share-h ()) :floating '((f (1/4 -1/2 1/2 1/2) ()))
+                                        :area *worked-area*
+                                        :style (worked-float-style
+                                                :bar-height 20 :title-bars title-bars))
+                        'f)))
+    (is (equal '(489 -445 942 507) (placed t)))
+    (is (equal (placed nil) (placed t)))))
 
 (test a-full-box-gives-the-placement-a-maximised-window-gets
   (dolist (padding '((4 4 4 4) (3 5 7 9)))

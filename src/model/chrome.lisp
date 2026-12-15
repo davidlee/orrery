@@ -119,8 +119,11 @@ at INDEX of those it outlines, EDGE one of :top :bottom :left :right."
   (first key))
 
 (defun chrome-key-window (key)
-  "The window of the ring or shadow key KEY."
-  (second key))
+  "The window of the ring or shadow key KEY, or of the CHILD-BAR-KEY of one; for a
+container's child bar its id, and nil for a shared tab bar's BAR-KEY."
+  (if (eq :bar (chrome-key-kind key))
+      (third key)
+      (second key)))
 
 (defun pad-dim-item (rect colour)
   "The chrome item of the pad dim over RECT in COLOUR: one fill covering RECT,
@@ -297,9 +300,8 @@ shows, so a child bar hangs on the entry that holds it."
             (setf deepest entry))))))
 
 (defun maximised-title-p (plan bar)
-  "Whether BAR is the maximised title a tile's zoom has PLAN draw: a :title bar
-whose subject the plan shows :maximized. The maximised title is the tile's
-alone, since a float draws no bar."
+  "Whether BAR is the maximised title a zoom has PLAN draw: a :title bar whose
+subject, a tile or a float, the plan shows :maximized."
   (and (eq :title (bar-kind bar))
        (eq :maximized (plan-zoom-of plan (bar-subject bar)))))
 
@@ -549,8 +551,7 @@ bar lies over a tile's inner border."
          (items (and style (plan-item-frames plan bars)))
          (focus-rect (second (assoc focused items :test #'eq)))
          (focus-box (and focus-rect
-                         (rect-box (grown-rect focus-rect
-                                               (reserved-width style)))))
+                         (rect-box (border-box focus-rect style))))
          (bar-boxes (mapcar #'placed-bar-box bars))
          (covers (and style (seam-covers plan items bars))))
     (flet ((tiled-p (window) (eq :tiled (plan-layer plan window))))
@@ -630,19 +631,17 @@ or an error."
                            (list :bottom (+ bx ox) (+ by bh)
                                  (max 0 (- bw ox)) (+ oy d)))))))
 
-(defun window-shadow-strips (window placed style size-of &key bounds cuts)
-  "The shadow strips of WINDOW with the placement PLACED under STYLE, as chrome items: per
-layer of the style's float shadow, in order, its right then its bottom strip.
-The shadow goes round the placement render clips the window to, and the
-origins follow the size the client reports through SIZE-OF. BOUNDS, a box,
-keeps only the part of each strip inside it; CUTS, boxes, take their parts out
-of what is left. Each item keeps its strip's rect and its picture holds the
+(defun window-shadow-strips (window placed box style size-of &key bounds cuts)
+  "The shadow strips BOX casts for WINDOW with the placement PLACED under STYLE, as
+chrome items: per layer of the style's float shadow, in order, its right then its
+bottom strip. BOX is the BORDER-BOX of the window's item. The origins follow the
+size the client reports through SIZE-OF. BOUNDS, a box, keeps only the part of
+each strip inside it; CUTS, boxes, take their parts out of what is left. Each item keeps its strip's rect and its picture holds the
 fills of the shadow's colour that remain."
   (destructuring-bind (offsets colour) (style-float-shadow style)
     (multiple-value-bind (ax ay)
         (client-origin window (placement-rect placed) size-of)
-      (loop with box = (border-box placed style)
-            for d in offsets
+      (loop for d in offsets
             for layer from 0
             append (loop for (edge x y width height)
                            in (shadow-strip-rects box d)
@@ -667,9 +666,9 @@ fills of the shadow's colour that remain."
 
 (defun shadow-strips (plan size-of &optional (bars (placed-bars plan)))
   "The shadow strips of PLAN's floats and visible tiles, in plan order, as chrome
-items: per window, per layer, the strips of its border box. A tile's strips are
-cut to its own tile, the room its gap share gives, and by the tab bars BARS, so
-that no shadow reaches a neighbour or paints over a bar; a float's are whole.
+items: per window, per layer, the strips of its border box, its title or folded
+strip included. A tile's strips are cut to its own tile, the room its gap share
+gives, and by the tab bars BARS, so that no shadow reaches a neighbour or paints over a bar; a float's are whole.
 SIZE-OF maps a window to the (values width height) its client reports. None
 when PLAN has no style, its style has no float shadow, or PLAN shows any zoom:
 a tier's plan carries its own layer's zoom alone, so the floats above a
@@ -683,7 +682,10 @@ theirs."
               for floating-p = (eq :floating (plan-layer plan window))
               when (and (placement-visible-p placed) (has-area-p rect))
                 append (window-shadow-strips
-                        window placed style size-of
+                        window placed
+                        (border-box (window-item-rect window placed bars style)
+                                    style)
+                        style size-of
                         :bounds (unless floating-p
                                   (rect-box (window-tile-rect plan window placed bars)))
                         :cuts (unless floating-p bar-boxes)))))))
@@ -1041,11 +1043,15 @@ names (ITEM-ACTIVE-WINDOW). None without a CELL."
 BARS, those whose reserve has area. LABEL-OF maps a window to its label; FOCUSED
 is the focused window or nil. The style is the plan's, and CELL is the cell the
 plan is of, which a press region carries."
-  (loop for placed in bars
-        collect (bar-item placed plan label-of focused
-                          (bar-press-regions placed plan cell)
-                          :follow-bottom-p (following-bar-p placed bars :below)
-                          :follow-right-p (following-bar-p placed bars :right))))
+  (flet ((followed-p (placed edge)
+           ;; floats share no seam, however they happen to line up
+           (and (eq :tiled (plan-layer plan (bar-subject (placed-bar-bar placed))))
+                (following-bar-p placed bars edge))))
+    (loop for placed in bars
+          collect (bar-item placed plan label-of focused
+                            (bar-press-regions placed plan cell)
+                            :follow-bottom-p (followed-p placed :below)
+                            :follow-right-p (followed-p placed :right)))))
 
 (defun desired-chrome (plan size-of label-of focused outlined &key drag cell above)
   "The chrome PLAN asks for: its container borders and frames, its ring strips,
@@ -1066,23 +1072,25 @@ bars take a press; without it none does."
 
 ;;; The stack
 
-(defun floating-ring-p (plan key)
-  "Whether KEY is the key of a ring strip of one of PLAN's floating windows."
-  (and (eq :ring (chrome-key-kind key))
+(defun floating-chrome-p (plan key)
+  "Whether KEY is the key of a ring strip or the title of one of PLAN's floating
+windows."
+  (and (member (chrome-key-kind key) '(:ring :bar))
        (eq :floating (plan-layer plan (chrome-key-window key)))))
 
 (defun floating-raise-operations (plan desired)
-  "Raise each visible float in plan order, with its ring strips just below it."
+  "Raise each visible float in plan order, with its ring strips and title just
+below it."
   (when (plan-floating plan)
-    (let ((rings (make-hash-table :test #'eq)))
+    (let ((chrome (make-hash-table :test #'eq)))
       (dolist (item desired)
         (let ((key (chrome-item-key item)))
-          (when (floating-ring-p plan key)
-            (push (list :raise-chrome key) (gethash (chrome-key-window key) rings)))))
+          (when (floating-chrome-p plan key)
+            (push (list :raise-chrome key) (gethash (chrome-key-window key) chrome)))))
       (loop for (window . placement) in (plan-windows plan)
             when (and (placement-visible-p placement)
                       (eq :floating (plan-layer plan window)))
-              nconc (nreconc (gethash window rings) (list (list :top window)))))))
+              nconc (nreconc (gethash window chrome) (list (list :top window)))))))
 
 (defun raises-of-kinds (desired kinds &optional (keep #'identity))
   "The raise of each item of DESIRED whose key is of KINDS and that KEEP
@@ -1096,10 +1104,10 @@ accepts, in desired order."
   "Raise one tier's windows and chrome, by layer, bottom to top: first the dim,
 when the tier asks for one, then FOCUSED's tile when PLAN places it visible and
 tiled, then the frames, the unfocused tiled rings, the container borders, the
-bars and the focused tiled ring, then each visible float of PLAN bottom to top,
-its own ring strips in desired order and then the float itself, so a rear
-float's ring stays below a front float's client. DESIRED is the tier's own
-chrome, whose strips are raised by key. This lets the bars own their seams
+tiles' bars and the focused tiled ring, then each visible float of PLAN bottom to
+top, its own ring strips and title in desired order and then the float itself, so
+a rear float's ring and title stay below a front float's client. DESIRED is the
+tier's own chrome, whose strips are raised by key. This lets the bars own their seams
 under unfocused rings while the focus ring can overlay neighbouring bars."
   (let ((placed (and focused (plan-placement plan focused))))
     (append (raises-of-kinds desired '(:pad-dim))
@@ -1111,13 +1119,14 @@ under unfocused rings while the focus ring can overlay neighbouring bars."
             (raises-of-kinds desired '(:ring)
                              (lambda (key)
                                (and (not (eq focused (chrome-key-window key)))
-                                    (not (floating-ring-p plan key)))))
+                                    (not (floating-chrome-p plan key)))))
             (raises-of-kinds desired '(:container))
-            (raises-of-kinds desired '(:bar))
+            (raises-of-kinds desired '(:bar)
+                             (lambda (key) (not (floating-chrome-p plan key))))
             (raises-of-kinds desired '(:ring)
                              (lambda (key)
                                (and (eq focused (chrome-key-window key))
-                                    (not (floating-ring-p plan key)))))
+                                    (not (floating-chrome-p plan key)))))
             (floating-raise-operations plan desired))))
 
 (defun outline-operations (desired)

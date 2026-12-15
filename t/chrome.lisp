@@ -1129,6 +1129,16 @@ OPTIONS, BARRED-PLAN's, and drawn from :CELL."
                                   (chrome-item-height item)))
                       (mapcar #'press-region-box regions)))))
 
+(test a-floats-title-captions-it-and-takes-a-press-for-it
+  (let* ((plan (evaluated-plan '(share-h () a) :area *wide-area*
+                               :floating (floats-in-box 'f)
+                               :style (flat-barred-style :title-bars t)))
+         (item (bar-item-of plan 'f :cell :cell)))
+    (is (equal "title of f" (second (find :text (chrome-item-picture item)
+                                          :key #'first))))
+    (is (equal '(f) (mapcar #'press-region-window
+                            (chrome-item-press-regions item))))))
+
 (test a-shadow-takes-no-press
   (is (null (chrome-item-press-regions
              (first (shadow-strips-of (shadowed-plan '(3 6))))))))
@@ -1848,6 +1858,23 @@ INNER-GAP and a reserved ring of 2 whose shadow has OFFSETS."
   (let ((orrery.model::*shadow-offset* '(2 4)))
     (is (equal '((112 22 4 54) (10 72 102 4))
                (strips-of-window (gapped-shadow-plan '(6)) 'a)))))
+
+(test a-titled-windows-shadow-is-thrown-by-its-bar-and-client-together
+  ;; the shadow starts 2 below the top of the bar, not of the client, for a tile
+  ;; and for a float (IMP-158)
+  (let* ((plan (evaluated-plan '(share-h () a) :area *wide-area*
+                               :floating (floats-in-box 'f)
+                               :style (test-style :title-bars t :bar-height 20
+                                                  :inner-gap 20
+                                                  :float-shadow
+                                                  (list '(4) *shadow-colour*))))
+         (orrery.model::*shadow-offset* '(2 2)))
+    (dolist (window '(a f))
+      (destructuring-bind (x y width height)
+          (third (find window (bar-forms plan) :key #'second))
+        (is (equal (list (+ x width) (+ y 2) 6 (+ height 4))
+                   (first (strips-of-window plan window)))
+            "~S" window)))))
 
 (test a-tiles-shadow-never-paints-over-a-tab-bar
   ;; Two columns, each under a sliver (a's tile takes no area): b's border
@@ -2587,6 +2614,17 @@ selection outline, the swap outlines.")
              (raised (floats-over-tiles :tiles '((c 2 2 5 5 :hidden) (d 4 4 5 5)))
                      '((:ring c :top) (:ring d :top)) 'd))
       "a hidden float cannot contribute a ring raise"))
+
+(test each-float-raises-its-own-title-with-its-rings
+  ;; IMP-158: the front float covers the rear one's title, and no title is
+  ;; raised with the tiles' bars
+  (is (equal '((:top a) (:raise-chrome (:bar :child a)) (:raise-chrome (:ring a :top))
+               (:raise-chrome (:ring c :top)) (:raise-chrome (:bar :child c)) (:top c)
+               (:raise-chrome (:bar :child d)) (:top d))
+             (raised (floats-over-tiles)
+                     '((:ring a :top) (:ring c :top)
+                       (:bar :child a) (:bar :child d) (:bar :child c))
+                     'a))))
 
 (test shadow-strips-are-never-raised
   (let ((keys '((:shadow c 0 :right) (:shadow c 0 :bottom) (:shadow d 1 :right))))
