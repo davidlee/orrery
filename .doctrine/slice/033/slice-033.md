@@ -41,7 +41,7 @@ Agreed with the user, 2026-12-15:
    | `context_opened`, `context_closed`, `context_renamed` | a context's facts |
    | `contexts_reordered` | the new sequence |
    | `layout_changed` | which context's tree changed |
-   | WM lifecycle | start, stop, and the like: OQ-1 |
+   | `config_loaded`, `stopping` | WM lifecycle; a start is read from `snapshot` (OQ-1) |
 
    Each event carries the facts of what it names, so a consumer need not keep
    state to read it.
@@ -74,12 +74,15 @@ Agreed with the user, 2026-12-15:
 
 ## Risks, assumptions, open questions
 
-- **OQ-1: WM lifecycle events.** The user wants start and reload logged. A
-  subscriber cannot be connected when orrery starts, so a start has to be read
-  from the snapshot (for example a start time, and whether state was restored).
-  A stop can be an event, sent before the connection closes. "Reload" needs a
-  definition: a process restart under the same river session, the init file
-  loaded again from the REPL, or both.
+- **OQ-1: WM lifecycle events. Resolved 2026-12-15 (user): cover both senses of
+  reload.**
+  - *orrery restarts under the same river session.* No subscriber is connected
+    when orrery starts, so the `snapshot` line carries the start time and
+    whether state was restored. A planned stop is an event, sent before the
+    connection closes; after a crash the client sees only the disconnect.
+  - *The init file is loaded again from the REPL.* An event, `config_loaded`,
+    sent when the file is loaded through `load-init-file`. Evaluating single
+    forms is not reported.
 - **OQ-2: title and app id without rewriting the state file.** Adding them to
   the restart snapshot would make every title change rewrite the file. The
   alternatives amend DEC-196, so they need the user's agreement.
