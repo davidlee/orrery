@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 300
+slug = "focus-names-the-keyboard-holder"
+title = "focus reports where the keyboard is: no window while a layer surface has it, with a layer flag"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "River's layer-shell seat tells the window manager when a layer surface takes the keyboard (focus_exclusive, focus_non_exclusive) and when none holds it (focus_none). orrery handles only focus_none, so a launcher leaves its last window looking focused. Panopticon records the same over-count under umbriel (its docs/schema.md)."
+choice = "focus carries window, context and layer. While a layer surface has the keyboard, window is null and layer is true; when nothing is focused, window is null and layer is false. orrery records the layer state per seat from river's three events, and the primary seat's is a snapshot fact beside the real focus of DEC-297."
+alternatives = ["Keep the window and add layer: true: a client that ignores the flag over-counts without knowing it", "Ignore layer surfaces, as now: the error stays, and has no limit when a shell panel keeps the keyboard"]
+rationale = "The event says what is true. Panopticon's deriver already ends a segment when there is no window, so the over-count goes without new logic there."
+consequences = ["A use of a launcher splits a focus segment; a consumer may join them", "The event cannot say which surface: river does not tell", "send-focus and focused-window keep their behaviour: this is a fact for the stream only"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-033"
