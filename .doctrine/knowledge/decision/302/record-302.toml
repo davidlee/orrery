@@ -1,0 +1,33 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 302
+slug = "stream-lines-carry-ts"
+title = "orrery stamps every stream line with the time its change settled: one ts per publish, local time with offset"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context = "REQ-026 asks for a timestamped history. The snapshot holds no clock. Panopticon stamps events on receipt today, as local time with offset to the millisecond under the key ts, and works out day boundaries from that offset."
+choice = "Every line carries ts, taken once per publish, so all events from one manage sequence share it. The format is ISO 8601 local time with offset, to the millisecond. ts is not part of the state compared."
+alternatives = ["The consumer stamps on receipt: late when the client is slow, and every client has to do it", "A monotonic clock field as well: not justified for usage metrics"]
+rationale = "The time is when the change happened, not when it was read; a shared ts also shows which events belong together."
+consequences = ["Wall-clock time: a clock adjustment can make ts jump", "orrery needs one small formatting function; none exists"]
+decided_by = "user"
+decided_on = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SL-033"
