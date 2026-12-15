@@ -118,7 +118,7 @@ Done when:
 - A lock and an unlock each send a `focus` event, and while the session is locked
   `focus` names no window.
 - A subscribe that fails, and a stop at any point, leave no subscriber behind once its
-  thread has ended and the WM has run its next manage sequence.
+  thread has ended and the WM has published its next change.
 - The gate is green, and so is the default-perturbation run (POL-001, POL-002).
 
 ## Follow-Ups

@@ -1,0 +1,332 @@
+id    = 177
+slug  = "design-review-of-sl-033"
+title = "design review of SL-033"
+# no status — a review's status is DERIVED from its findings, so
+# it is never stored (the storage rule forbids derived data in authored files).
+
+[review]
+facet     = "design"     # scope|design|plan|phase-plan|implementation|code-review|reconciliation
+raiser    = "raiser"
+responder = "responder"
+rounds_base = 0
+contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "The whole design after RV-176's repairs: subscribing, the queue, the thread's exit and stopping, against orrery's code; river's lock and layer focus, against river's source; simpler mechanisms; a cold read before and after the repairs; SBCL's deadline and abort behaviour by experiment. The last text was read by an independent reviewer, who found nothing. Thread timing and the keyboard after an unlock in a live session were not tested."
+
+[target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
+ref   = "SL-033"
+
+[[finding]]
+id = "F-1"
+status = "verified"
+severity = "minor"
+title = "Removing a state subscriber is three mailbox posts with conditions; the subscriber can remove itself"
+detail = """
+Design, Delivery: three places take a state subscriber off the WM by posting to its mailbox (a subscribe that fails at step 2 or 3, the thread's exit, a stop under a live WM), each with conditions of its own: "a call that timed out never runs, so there is nothing to remove, and without a WM nothing is posted". The struct keeps the WM only for this. The text does not say what happens when the call ran and then signalled, or when *WM* is still set and its gate is closed.
+
+A simpler mechanism removes these paths. The state subscriber runs on the WM thread, and after a close its put does nothing. Let that put answer that the queue is closed, and let the state subscriber then call remove-state-subscriber on itself. Every path then has one thing to undo: close the queue.
+
+Checked in restore.lisp: publish-state walks the list with dolist and remove-state-subscriber uses REMOVE, which changes no cons, so a removal during the walk is safe. add-state-subscriber appends before it calls, so a removal during the first call holds too.
+
+Cost: the dead entry stays until the next published change, not the next manage sequence. It holds an empty queue. From the simplicity reviewer, who proposed pruning at the start of publish-state; the form here leaves publish-state alone.
+"""
+disposition = "design-wrong"
+response = """
+Integrated in Delivery. The state subscriber removes itself from the WM when it finds its queue closed, so closing the queue is all there is to undo on every way out. The three posts, their conditions and the struct's WM slot are gone. The dead entry goes at the next published change; the tests and the slice's done-when line now say so.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in Delivery. The state subscriber removes itself from the WM when it finds its queue closed, so closing the queue is all there is to undo on every way out. The three posts, their conditions and the struct's WM slot are gone. The dead entry goes at the next published change; the tests and the slice's done-when line now say so.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the final text by a reviewer who neither raised nor repaired it, then checked by the raiser."
+
+[[finding]]
+id = "F-2"
+status = "verified"
+severity = "minor"
+title = "Clearing the layer slot when orrery sends a focus can leave it wrong until the surface closes; the slot should be river's last word"
+detail = """
+Design, The snapshot > The keyboard: "send-focus clears a :non-exclusive slot when it sends a request". River sends a layer-focus event only when the kind differs from the one last sent (LayerShellSeat.zig, manageStart).
+
+Sequence: a non-exclusive surface has the keyboard. Orrery sends a focus, and clears the slot. River's manageFinish gives the window the keyboard and schedules none (Seat.zig). Before the next manage sequence starts, a second on-demand surface maps, or one is clicked (LayerSurface.zig handleMap; Seat.zig interact): the scheduled kind is non_exclusive again, equal to the kind last sent, so river sends nothing and then gives that surface the keyboard. Orrery's slot stays NIL and focus names a window until the surface closes. The gap is one render, so this is rare, but it lasts as long as the surface. The delivery reviewer judged the kind-only rule harmless; that holds only for a slot that orrery does not clear.
+
+The clearing also needs two paragraphs about the lock. One says "the window has the keyboard from that sequence on", which is false when an exclusive surface is open: manageFinish then focuses the surface and drops the request. The other says a surface is reported as having the keyboard "still under the lock", which contradicts the table, where locked comes first.
+
+Simpler: let the slot hold what river last said, and leave send-focus alone. The fact is then late by exactly one sequence when orrery takes the keyboard from a non-exclusive surface, and river asks for that sequence itself (manageFinish calls dirtyWindowing). It is also what DEC-300 says: "orrery records the layer state per seat from river's three events".
+
+Cost: when orrery takes the keyboard from such a surface, or a surface opens in the sequence in which orrery sends a focus, the stream has layer true for that one sequence.
+"""
+disposition = "design-wrong"
+response = """
+Integrated in The snapshot > The keyboard. The slot holds what river last said, and send-focus is unchanged. The two paragraphs about clearing it, with the false and the contradictory sentence, are gone. The text states the cost (late by one sequence when orrery takes the keyboard from a non-exclusive surface) and why the slot must not be cleared. Tests and code impact match.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in The snapshot > The keyboard. The slot holds what river last said, and send-focus is unchanged. The two paragraphs about clearing it, with the false and the contradictory sentence, are gone. The text states the cost (late by one sequence when orrery takes the keyboard from a non-exclusive surface) and why the slot must not be cleared. Tests and code impact match.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the final text by a reviewer who neither raised nor repaired it, then checked by the raiser."
+
+[[finding]]
+id = "F-3"
+status = "verified"
+severity = "minor"
+title = "change-queue includes handoff, but handoff's operations are wrong for it, and which slots it uses is not said"
+detail = """
+Design, Delivery > The queue: change-queue "includes handoff", yet putting, taking and closing "are its own". So handoff-put, handoff-take, handoff-wait and handoff-close accept a change queue and are wrong for it. "Its value is a list" suggests the inherited VALUE slot; the reason for the close is "a slot", and the inherited CLOSED-P goes unmentioned. An implementer has to guess which slots are used.
+
+What the two share is a lock, a waitqueue and await-handoff's loop. Nothing outside handoff.lisp uses await-handoff (grep over src and t). A small struct with those two slots and that loop, included by both, says this exactly.
+
+Also, "At 1024 changes it closes the queue" does not say whether the 1024th change is delivered. DEC-303 says "a queue that reaches 1024 entries".
+"""
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > The queue. A small struct, waitable, takes over handoff's lock, waitqueue and waiting loop, and both types include it. The queue's own two slots are named. The put that brings the queue to 1024 changes closes it and discards all of them, which is DEC-303's "reaches".
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > The queue. A small struct, waitable, takes over handoff's lock, waitqueue and waiting loop, and both types include it. The queue's own two slots are named. The put that brings the queue to 1024 changes closes it and discards all of them, which is DEC-303's "reaches".
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the final text by a reviewer who neither raised nor repaired it, then checked by the raiser."
+
+[[finding]]
+id = "F-4"
+status = "verified"
+severity = "minor"
+title = "The server tests would pass a per-batch deadline and a wrong snapshot time"
+detail = """
+Design, Verification, server row. Two promises in Delivery can be broken by a plausible implementation that passes every listed test.
+
+1. "Each line has the server's write deadline (1 s) to itself." A deadline over the whole batch passes, because the stalled client misses both. A client that reads slowly but steadily tells them apart. The same client at a stop is the only one that reaches step 4 of Stopping: a stalled one is ended by its own line deadline inside the 2 s.
+2. "A new subscriber's snapshot has the time it subscribed, not the time of the last change." Nothing tests it, nor that the events of one change share a ts.
+"""
+disposition = "design-wrong"
+response = """
+Integrated in Verification, server row: a client that reads slowly but steadily gets whole a batch that takes longer than the deadline, and a stop shuts its connection down; the events of one change share a ts, and a later subscriber's snapshot has a later one.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in Verification, server row: a client that reads slowly but steadily gets whole a batch that takes longer than the deadline, and a stop shuts its connection down; the events of one change share a ts, and a later subscriber's snapshot has a later one.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the final text by a reviewer who neither raised nor repaired it, then checked by the raiser."
+
+[[finding]]
+id = "F-5"
+status = "verified"
+severity = "nit"
+title = "Seven statements are wrong or incomplete"
+detail = """
+Statements that are wrong or cannot be acted on, each checked against the code:
+
+- "The context is the one keyboard-focus answers": it answers a window and a cell (seat.lisp, keyboard-focus). The fact needs the id of that cell's context.
+- started and config_loaded are times on the wire, and no format is given for them, nor what config_loaded is when the file never loaded completely.
+- "A new subscriber's snapshot has the time it subscribed": not for one that subscribes before the first publish. add-state-subscriber calls it at once only when a state has been published.
+- A window river has not identified "is left out of a context's facts": CONTEXT (id, name, position, role) lists no windows.
+- contexts_reordered does not say whether its list holds a context opened in the same change.
+- Code impact, river.lisp: lists methods for focus_exclusive and focus_non_exclusive only. The existing focus_none method must empty the slot too, or layer stays true for good.
+- "reports it" in step 4 of Stopping does not say what the stop answers. Today it answers NIL after a report.
+"""
+disposition = "design-wrong"
+response = """
+All seven corrected where they stand: the context by the cell that keyboard-focus answers; the form of started and config_loaded, and null; the ts of a subscriber that came before the first publish; the clause about a context's facts removed; what contexts_reordered lists; all three river methods in code impact; what the stop answers after a report.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+All seven corrected where they stand: the context by the cell that keyboard-focus answers; the form of started and config_loaded, and null; the ts of a subscriber that came before the first publish; the clause about a context's facts removed; what contexts_reordered lists; all three river methods in code impact; what the stop answers after a report.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the final text by a reviewer who neither raised nor repaired it, then checked by the raiser."
+
+[[finding]]
+id = "F-6"
+status = "verified"
+severity = "nit"
+title = "Exit steps after a fault, and a WM replaced under a running server, are not covered"
+detail = """
+Two lifecycle cases the text leaves open. Neither is reachable in a normal session.
+
+- The thread's exit is four steps in a row, and the design does not say that a fault in one must not skip the rest. serve-connection says so for itself (unwind-protect, ignore-errors).
+- A subscriber follows the WM it was added to. If that WM is stopped and another is started while the server runs, the subscriber keeps its place and hears nothing until the server stops. main ends the process with its WM, so only the REPL or a test does this.
+"""
+disposition = "design-wrong"
+response = """
+Both stated in Delivery: a fault in one exit step does not skip the next; and a subscriber does not move to a new WM started from the REPL under the same server.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Both stated in Delivery: a fault in one exit step does not skip the next; and a subscriber does not move to a new WM started from the REPL under the same server.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the final text by a reviewer who neither raised nor repaired it, then checked by the raiser."
+
+[[finding]]
+id = "F-7"
+status = "verified"
+severity = "minor"
+title = "An exclusive surface open when orrery starts is never announced, and the known limits omit it"
+detail = """
+The snapshot > The keyboard gives one case in which the fact is late and one known limit, the unlock. There is another. When a window manager goes, river keeps the layer focus it last sent (WindowManager.zig handleDestroy; Seat.zig handleDestroy resets wm_requested, not layer_shell.sent). The next one makes its layer-shell seat during its first manage sequence, after river's LayerShellSeat.manageStart has run for it, and later sequences send an event only on a change of kind. So a surface that has the keyboard when orrery starts is never announced.
+
+For a non-exclusive surface this rights itself: the first focus that orrery sends takes the keyboard. An exclusive surface keeps it, and focus names orrery's window, with layer false, until that surface closes. Reached by restarting orrery with an exclusive launcher or prompt open. Orrery cannot detect it, so this is a limit to state, not a mechanism to add.
+
+From the reviewer of the repaired text, narrowed to the exclusive case by the raiser.
+"""
+disposition = "design-wrong"
+response = """
+Integrated in The snapshot > The keyboard, as the first of two known limits, for the exclusive case. The text also says why the non-exclusive case rights itself.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in The snapshot > The keyboard, as the first of two known limits, for the exclusive case. The text also says why the non-exclusive case rights itself.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the final text by a fifth reviewer, who found nothing further, then checked by the raiser."
+
+[[finding]]
+id = "F-8"
+status = "verified"
+severity = "minor"
+title = "A context's position is not said to be its place in sequence order, and the snapshot holds only an ordinal"
+detail = """
+The wire: position is "1-based; null for an overlay". The snapshot holds an ordinal, and an ordinal is not a position. add-context gives the highest ordinal plus one, and remove-context does not renumber (context.lisp), so after a middle context closes the ordinals are 1 and 3. The contexts query counts places in sequence order (queries.lisp, the contexts query) and answers 1 and 2. An encoder that writes the ordinal disagrees with the query from the first context closed. Say that position is the place in sequence order, as in the query, and test it against ordinals with a gap.
+"""
+disposition = "design-wrong"
+response = """
+Integrated in The wire > The lines: position is the place in sequence order, as in the contexts query, and not the ordinal. The encoding tests cover ordinals with a gap.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in The wire > The lines: position is the place in sequence order, as in the contexts query, and not the ordinal. The encoding tests cover ordinals with a gap.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the final text by a fifth reviewer, who found nothing further, then checked by the raiser."
+
+[[finding]]
+id = "F-9"
+status = "verified"
+severity = "nit"
+title = "Three inexact statements: when the thread starts, a focus under the lock, the snapshot-of fixture"
+detail = """
+- "The thread starts last": in step 3 it starts before the subscriber is listed and the slot is cleared, and the rest of the paragraph depends on that. What is meant is that it starts after the state subscriber is added.
+- "A focus sent under the lock takes effect at the unlock": not when an exclusive surface is open, where river drops it (Seat.zig, manageFinish).
+- The fixture list names snapshot-with, but not snapshot-of, which makes a snapshot from literals with four named slots and needs the two new ones.
+"""
+disposition = "design-wrong"
+response = """
+All three corrected where they stand.
+"""
+
+[[finding.turn]]
+act = "raise"
+role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+All three corrected where they stand.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Read in the final text by a fifth reviewer, who found nothing further, then checked by the raiser."
+
+# Findings are append-only `[[finding]]` tables, added by `review raise`.
+# Empty here at creation — a fresh review is Active, awaiting the raiser.
