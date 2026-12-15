@@ -361,10 +361,19 @@ and app id, a window still marked new being saved only when a cell holds it."
 (defun state-keyboard (wm windows)
   "Who has the keyboard of WM's primary seat, as KEYBOARD-FACT gives it for
 WINDOWS, the snapshot's: from the window and the cell KEYBOARD-FOCUS answers, the
-seat's layer focus and the lock. Without a seat there is no window or context."
-  (let ((seat (primary-seat wm)))
+seat's layer focus and the lock. Without a seat there is no window or context.
+A window that differs from the sent focus has not been sent: the sequence unwound
+or only stopped before SEND-FOCUS. River's keyboard has then not moved, so the
+window is the last published one, or NIL before the first publish; the context
+is still KEYBOARD-FOCUS's. The sent focus itself cannot stand in for it:
+FORGET-SENT-FOCUS clears it while the keyboard stays."
+  (let* ((seat (primary-seat wm))
+         (published (wm-published-state wm)))
     (multiple-value-bind (window cell) (keyboard-focus seat wm)
-      (keyboard-fact window
+      (keyboard-fact (if (eq window (and seat (seat-sent-focus seat)))
+                         window
+                         (and published (getf (snapshot-keyboard published)
+                                              :window)))
                      (and cell (context-id (cell-context wm cell)))
                      windows
                      :locked-p (wm-locked-p wm)

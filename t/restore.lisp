@@ -552,7 +552,7 @@ bound as on the WM thread."
             "the unwound sequence sent ~S" (kinds sent))
         (is (= 1 (call-count calls))
             "the unwound sequence published ~D times" (call-count calls))
-        (is (equal (keyboard-literal :window b :context id)
+        (is (equal (keyboard-literal :window nil :context id)
                    (published-keyboard calls))
             "the unwound sequence published ~S" (published-keyboard calls)))
       (manage-recorded wm)
@@ -562,15 +562,76 @@ bound as on the WM thread."
                  (published-keyboard calls))
           "the next sequence published ~S" (published-keyboard calls)))))
 
+(defun focusing-item (wm window)
+  "A mailbox item that focuses WINDOW for WM's seat as the user asked."
+  (lambda () (take-focus (wm-seat wm) window wm)))
+
+(test a-focus-not-yet-sent-is-not-published
+  ;; each way a sequence ends before SEND-FOCUS, after an item moved the focus to
+  ;; A. The failing step's item leaves the sent focus naming B; the others'
+  ;; forget it.
+  (loop for (description move around unwinds-p stops-p) in
+        (list (list "an item that unwinds" #'focusing-item #'funcall t nil)
+              (list "a step that fails"
+                    (lambda (wm window)
+                      (lambda ()
+                        (setf (seat-focus (wm-seat wm) (presented-cell wm)) window)))
+                    (failing-step) nil nil)
+              (list "the sequence that only stops" #'focusing-item #'funcall nil t))
+        do (with-saved-wm (wm a b calls)
+             (let ((id (context-id (current-context wm))))
+               (flet ((is-sent-and-published (when sent-p count window
+                                              &optional (around #'funcall))
+                        (let ((sent (manage-recorded wm :around around)))
+                          (is (eq sent-p (and (member :focus (kinds sent)) t))
+                              "~A, ~A: sent ~S" description when (kinds sent)))
+                        (is (= count (call-count calls))
+                            "~A, ~A: ~D publishes" description when (call-count calls))
+                        (is (equal (keyboard-literal :window window :context id)
+                                   (published-keyboard calls))
+                            "~A, ~A: the keyboard is ~S"
+                            description when (published-keyboard calls))))
+                 (is-sent-and-published "before" t 1 b)
+                 (post-all wm (funcall move wm a))
+                 (when unwinds-p (post-all wm (lambda () (recurse-forever 0))))
+                 (when stops-p (setf (wm-stopping wm) :leaving))
+                 (is-sent-and-published "the early end" nil 2 b around)
+                 (unless stops-p
+                   (is-sent-and-published "after" t 3 a)))))))
+
+(test an-unwind-before-the-same-focus-is-sent-again-keeps-the-keyboard
+  ;; rejects: the sent focus alone, which taking the focus again forgets
+  (with-saved-wm (wm a b calls)
+    (manage-recorded wm)
+    (post-all wm (focusing-item wm b) (renaming-item wm "work")
+              (lambda () (recurse-forever 0)))
+    (manage-recorded wm)
+    (is (= 2 (call-count calls)) "the unwound sequence did not publish once")
+    (is (equal (keyboard-literal :window b :context (context-id (current-context wm)))
+               (published-keyboard calls))
+        "the keyboard is ~S" (published-keyboard calls))))
+
+(test a-lock-in-a-sequence-that-unwinds-leaves-no-window
+  (with-saved-wm (wm a b calls)
+    (manage-recorded wm)
+    (send-session-lock wm t)
+    (post-all wm (focusing-item wm a) (lambda () (recurse-forever 0)))
+    (manage-recorded wm)
+    (is (equal (keyboard-literal :window nil :locked t
+                                 :context (context-id (current-context wm)))
+               (published-keyboard calls))
+        "the keyboard is ~S" (published-keyboard calls))))
+
 (test a-closed-focused-window-leaves-the-keyboard-without-a-window
   (with-saved-wm (wm a b calls)
     (let ((id (context-id (current-context wm))))
+      (manage-recorded wm)              ; sends and publishes the focus on B
       (setf (orrery.wm::window-closed-p b) t
             (wm-stopping wm) :leaving)
       (let ((sent (manage-recorded wm)))
         (is (equal '(:stop) (kinds sent))
             "the leaving sequence sent ~S" (kinds sent)))
-      (is (= 1 (call-count calls))
+      (is (= 2 (call-count calls))
           "the leaving sequence published ~D times" (call-count calls))
       (is (equal (keyboard-literal :window nil :context id)
                  (published-keyboard calls))
@@ -684,7 +745,8 @@ bound as on the WM thread."
   (with-saved-wm (wm a b calls)
     (let* ((cell (presented-cell wm))
            (id (context-id (current-context wm))))
-      (setf (seat-focus (wm-seat wm) cell) a)
+      (setf (seat-focus (wm-seat wm) cell) a
+            (orrery.wm::seat-sent-focus (wm-seat wm)) a)
       (setf (orrery.wm::cell-%tree cell) (deeply-nested-tree 100000 a))
       (let ((snapshot nil))
         (let ((fault (escaped (lambda () (setf snapshot (state-snapshot wm))))))
