@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 60
+slug = "config-needs-only-the-facade"
+title = "Config needs only the orrery facade"
+status = "pending"
+kind = "functional"
+
+description = "Config, in its own package, reaches every extension point and default through names the orrery facade exports; layer packages are not public (DEC-292, DEC-293, PRD-003 OQ-3)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = []
+acceptance_criteria = [
+  "The facade exports default-move-edge, default-step, default-beside, default-entry and every rule-traits reader (DEC-292).",
+  "For every keyword set-style accepts, the facade exports the reader of that slot; it also exports style-with (DEC-293).",
+  "The facade's exports are exactly the curated list and the commands layer's exports; a test fails on a name missing from either side.",
+]

@@ -1,0 +1,250 @@
+# SPEC-005: Extension API
+
+<!-- Reference forms: `lib:reference/glossary.md` § reference forms. -->
+
+## Overview
+
+The **extension API** is what orrery offers to config and to the REPL: the
+`orrery` package (the **facade**) and the **extension kinds** reached through
+it. PRD-003 gives the product intent: orrery is part product, part SDK, and
+config defines layouts, policies and context setups and overrides every
+default without editing orrery's source. DEC-223 gives the model: an extension
+point is a named kind, and every kind has one shape.
+
+It is a component of the WM process (SPEC-001), beside the arrangement engine
+(SPEC-002) and contexts and the display (SPEC-003). SPEC-001 owns the source
+layers and the facade's place above them (ADR-003). Each kind's mechanism
+belongs to the spec that owns it: rules to SPEC-002, commands and the command
+table to SPEC-001 § Control interface, pads to SPEC-003. This spec owns what is
+common: the facade's contract, the shape every kind must have, and each
+kind's registration surface.
+
+**Posture.** Most of the kind shape is not built. Each section says what holds
+today and what is intended, and names the backlog item that builds it. A
+slice that builds a kind amends this spec when it lands; until then the
+intended parts are not verified.
+
+```
+ config package / REPL                       control socket
+        │  exported names only                     │  command table
+        ▼                                          ▼
+ ┌──────────────────────── orrery (facade) ───────────────────────┐
+ │ curated names from L0–L4  ∪  every orrery.commands export      │
+ └────────────────────────────────────────────────────────────────┘
+        │ a kind = defining form + registry + contract + mark + listing
+        ▼
+  rules · policies · commands · keymaps · context setups · style
+  (SPEC-002) (IMP-107) (SPEC-001)  (L4)      (SPEC-003 pads)  (*style*)
+```
+
+## The facade
+
+The facade is the `orrery` package (`src/packages.lisp`). It uses the six
+layer packages and exports two sets:
+
+- a curated list of names from the layers below the commands, and
+- every name `orrery.commands` exports, computed at read time, so a command
+  defined and exported in its layer is in the facade without a second edit.
+
+`t/layers.lisp` pins the result in both directions: `*facade-exports*` is
+the curated list, and `facade-exports-public-api` asserts that the facade
+exports exactly that list and the commands layer's exports.
+`every-command-is-in-the-facade` asserts that every command the commands
+layer owns is exported.
+
+**The facade is the whole public API.** Config, in its own package (PRD-003
+OQ-3, CHR-030), needs only names the facade exports. The layer packages are
+not public. A reach past the facade, `orrery::name` or `orrery.model:name`,
+works and stays visible in config; each one marks a gap, either a missing
+extension point or a promotion candidate (DEC-223, PRD-003 § 6).
+
+Two rules follow, and close IMP-035 and IMP-097:
+
+- **Rule authors use the facade** (DEC-292). It exports the rule constructor
+  and trait readers, `rule-axis`, `axis-step`, `entry-predecessor`, the plan
+  readers, and the four default direction handlers `default-move-edge`,
+  `default-step`, `default-beside` and `default-entry`, so a custom handler can
+  fall back to a default. Every `rule-traits` reader is exported, including
+  `rule-traits-root-only-p` and `rule-traits-child-insets`.
+- **Every settable style slot has a public reader** (DEC-293). For each
+  keyword `set-style` accepts, the facade exports the `style-` reader of that
+  slot. It also exports `style-with`, which builds a style without installing
+  it. The other style helpers (`colour`, `gap-shares`, `reserved-width`,
+  `rings-width`) stay in `orrery.model`.
+
+**Stability marks** (REQ-046). Every exported name will carry a mark, stable
+or provisional. Provisional is the default while orrery is personal (PRD-003
+OQ-5). An unmarked name is a defect, not a stable one. Today no name is
+marked. IMP-104 builds the marks, their REPL display and the check that every
+export carries one. How a mark is stored is its design.
+
+## Extension kinds
+
+DEC-223 names six kinds and gives each one shape. A seventh kind needs a new
+decision. Built-ins are entries of their kind like any other: a built-in that
+needs something config cannot reach shows a missing point.
+
+| Element | What it means |
+|---|---|
+| Entry | a named thing of the kind, with documentation |
+| Defining form | how config, the REPL or orrery itself registers an entry |
+| Registry | where the kind's entries are held, each with where it came from (built-in or config) |
+| Contract | what an entry must satisfy, stated by the spec that owns the kind |
+| Stability mark | stable or provisional, on the entry and on its exported name |
+| Listing | at the REPL, the kind's entries, their origin, documentation and mark (REQ-044) |
+
+DEC-223 keeps DEC-019's limits: no hook machinery (an observer is added only
+for a real consumer, as a kind of its own), and no in-process bar, launcher or
+notifications (external programs use the control socket and the state feed).
+Internal infrastructure (restart state, the river protocol, chrome painting)
+is not a kind.
+
+What each kind has today:
+
+| Kind | Defining form | Registry | Listing | Owner of the contract | Builds the rest |
+|---|---|---|---|---|---|
+| Rules | none: `defun` and `(setf (rule-traits …))` | none; traits on the symbol; `*rules*` is a cycle | none | SPEC-002 (REQ-034, REQ-035) | IMP-105, IMP-106 |
+| Placement policies | none | none; closed keyword sets | none | this spec, when built | IMP-107 |
+| Commands | `defcommand`, `defquery`, `define-parameter-type` | `*command-table*` | `commands` query, socket only | SPEC-001 § Control interface | IMP-104 (listing, marks) |
+| Keymaps | `defkeymap`, `bind`, `unbind` | none; one variable per keymap | none | this spec | IMP-104 |
+| Context setups | none (pads: `define-pad`, `*pads*`) | none (pads: `*pads*`) | `contexts` query, socket only | SPEC-003 | IMP-108 |
+| Style | `set-style`, `make-style` | `*style*`, one value | none | chrome (CHR-039) | IMP-104 |
+
+### Rules
+
+A rule is a pure function named by a symbol, with traits that answer the
+direction questions (SPEC-002). DEC-294 separates two things that `*rules*`
+does today:
+
+- **The registry** holds every defined rule, with its documentation, origin
+  and stability mark. A rule can be defined without being cycled; `run-h` is
+  one today.
+- **A cycle** is an ordered list of registered rule names. `*rules*` is the
+  default cycle: `cycle-rule` steps through it, and its first entry is a new
+  root's rule. A command may cycle through another cycle where it makes sense.
+  Every entry of a cycle names a registered rule.
+
+Registering a rule appends it to the default cycle unless its defining form
+opts out. Removing a rule from a cycle stops that cycle offering it; it stays
+defined, and containers using it keep it (REQ-040). A saved tree that names a
+rule config no longer defines restores under a built-in and reports it
+(IMP-106).
+
+Today `*rules*` is both registry and cycle, and the user's config prototypes a
+second cycle by binding `*rules*` around `cycle-rule`. IMP-105 designs the
+defining form, the opt-out, and how a command names its cycle.
+
+### Placement policies
+
+Today a policy is a keyword. The new-window policy is one of `:first`,
+`:last`, `:after-focused` and `:first-in-focused` (the `new-window-policy`
+type), global in `*new-window-policy*` and per context in
+`context-new-window-policy`. The entry policy is `:after-recent` or `:last`, in
+`*entry-policy*`. A one-shot insertion hint from `split` wins over the
+new-window policy while its target is focused. Intended (REQ-041, IMP-107): a policy is a function under a
+stated contract, the built-in keywords become entries, and a policy that
+signals places the window by the built-in default and reports the error.
+
+### Commands
+
+`defcommand` and `defquery` register into the command table, which the REPL,
+key bindings and the control socket share (SPEC-001 § Control interface).
+Redefining a command republishes it. Intended (IMP-104): a REPL listing of
+the table with origin and mark, beside the socket's `commands` query.
+
+### Keymaps
+
+`defkeymap` defines a keymap variable with its mode options (exit rule,
+cancel, eat); `bind` and `unbind` edit a keymap. The shipped keymaps are
+`*root-keymap*`, `*switcher-keymap*`, `*passthrough-keymap*` and the modes
+defined in the commands layer. There is no registry of keymaps, so none can
+be listed. Intended: keymaps are registered by `defkeymap`, and listed with
+their bindings (IMP-104).
+
+### Context setups
+
+A context carries its own tree and root rule, a name, a role and a
+new-window policy. Pads are contexts with a definition (`define-pad`,
+SPEC-003 § Pads). Intended (REQ-043, IMP-108): a context, by name or as a
+template for new contexts, carries a default rule and its own bindings, which
+apply while it is current and fall through to the global keymap.
+
+### Style
+
+The style is one immutable value in `*style*`, replaced by `set-style` or by
+setting `*style*`; `*cursor-theme*` sits beside it. Its readers are public
+(DEC-293). Whether style has entries beyond the one value (named styles,
+per-context style) is open.
+
+## Defaults
+
+REQ-042 asks that every default be replaceable from config. Every shipped
+default is an exported special variable or a registry entry:
+
+| Default | Where | Replaced by |
+|---|---|---|
+| Key bindings and modes | `*root-keymap*`, `*switcher-keymap*`, `*passthrough-keymap*`, the mode keymaps, `*cancel-keys*` | `bind`, `unbind`, `defkeymap`, `setf` |
+| Style | `*style*`, `*cursor-theme*` | `set-style`, `setf` |
+| Rule cycle | `*rules*` | `setf` |
+| Policies | `*new-window-policy*`, `*entry-policy*` | `setf`; per context, `context-new-window-policy` |
+| Commands | the command table | `defcommand` with the same name |
+| Pads | `*pads*`, `*default-pad-box*` | `define-pad`, `setf` |
+| Tunables | `*resize-step*`, `*minimum-share*`, `*client-maximize*` | `setf` |
+
+A test that reads one of these supplies it (STD-001).
+
+## Source boundaries and verification
+
+| File | Holds |
+|---|---|
+| `src/packages.lisp` | the `orrery` package: the curated exports and the commands layer's |
+
+The file is shared with SPEC-001, which owns the layer packages in it. Each
+kind's defining forms are anchored by their owning specs: `src/model/rule.lisp`
+and `src/model/builtin-rules.lisp` (SPEC-002), `src/session/command-table.lisp`
+(SPEC-001), `src/commands/pads.lisp` (SPEC-003). Cited, not governed:
+`src/session/keymaps.lisp`, `src/model/style.lisp`, `src/wm/cell.lisp`
+(`*rules*`, `*style*`, `*new-window-policy*`).
+
+| What to check | Evidence |
+|---|---|
+| The facade's export set, both directions; every command exported | `t/layers.lisp` |
+| Every `set-style` keyword has a facade reader (DEC-293) | `t/layers.lisp`, when DEC-293 lands |
+| Each kind's shape | the tests of IMP-104 to IMP-108, as they land |
+
+User documentation: `docs/session.md` (the init file), `docs/layout.md`
+(rules, `*rules*`, policies), `docs/keys.md` (bindings, modes),
+`docs/configuration.md` (style), `docs/contexts.md`, `docs/control-socket.md`
+(`defcommand`, `defquery`).
+
+## Decisions
+
+- The model: DEC-223 (supersedes DEC-019).
+- The facade: DEC-292 (rule-author API), DEC-293 (style readers).
+- Rules: DEC-294 (registry and cycles).
+- Policies today: DEC-065, DEC-097.
+
+## Concerns
+
+- **Test seams in the facade.** `*definition-stage-hook*` and
+  `*start-step-hook*` are test seams, exported from the facade. They are not
+  extension points and must not read as hooks (DEC-223). IMP-104 should mark
+  them internal or move them out of the facade. Several session internals are
+  exported too, such as `*call-timeout*`, `*read-deadline*`,
+  `*write-deadline*`, `*line-limit*` and `*join-floor*`; each needs a mark or
+  a move.
+- **No REPL listing of commands.** The command table is listed only through
+  the socket's `commands` query. A user at the REPL has to call the socket's
+  handler or read the table.
+- **The facade is wide.** About 265 names, half of them commands. Every one
+  needs a mark (REQ-046), so the default of provisional matters.
+
+## Open questions
+
+- **OQ-1:** How a stability mark is stored and shown (IMP-104).
+- **OQ-2:** How a command names a cycle other than `*rules*`, and how a rule
+  opts out of the default cycle (IMP-105).
+- **OQ-3:** Whether style is a kind with entries (named or per-context
+  styles) or one value with public readers.
+- **OQ-4:** Whether keymaps get a registry of their own or are listed from
+  the variables `defkeymap` defines.

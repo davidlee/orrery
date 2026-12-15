@@ -1,0 +1,37 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 293
+slug = "facade-exports-every-style-slot-reader"
+title = "The facade exports a reader for every style slot set-style can set, and style-with"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = "IMP-097: a style has 24 slots, each settable by a set-style keyword. The facade exports readers for 16; style-pad-dim, style-float-offset, style-float-margin, style-float-shadow, style-inner-border, style-outer-border, style-container-border and style-nested-gap are exported from orrery.model only, though docs/configuration.md documents several as settable. The model also exports helpers: style-with, colour, gap-shares, reserved-width, rings-width."
+choice       = "The facade exports a reader for every slot set-style can set, and style-with. The other helpers (colour, gap-shares, reserved-width, rings-width) stay in orrery.model."
+alternatives = ["readers only, style-with internal", "only the three float readers IMP-097 named"]
+rationale    = "A rule (every settable slot has a public reader) is checkable by a test and keeps future slots from repeating IMP-097. style-with builds a style at the REPL without installing it (user, 2026-12-15)."
+consequences = ["SPEC-005 states the rule; a test checks each set-style keyword against the facade", "*facade-exports* gains the eight readers and style-with", "IMP-097 resolves with the export change"]
+decided_by   = "user (CHR-029 authoring, 2026-12-15)"
+decided_on   = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SPEC-005"
+
+[[relation]]
+label = "shapes"
+target = "IMP-097"

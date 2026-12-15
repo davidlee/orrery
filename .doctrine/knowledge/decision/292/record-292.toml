@@ -1,0 +1,37 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 292
+slug = "facade-is-the-rule-author-api"
+title = "The orrery facade is the one rule-author API: it exports the four default direction handlers and every rule-traits reader"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = "IMP-035 (RV-021 F-9): orrery.model exports the rule-author helpers default-move-edge, default-step, default-beside and default-entry; the orrery facade does not, so a custom direction handler that falls back to a default must write orrery.model: names. The facade already carries make-rule-traits and most trait readers, rule-axis, axis-step, entry-predecessor and the plan readers, but not rule-traits-root-only-p or rule-traits-child-insets. PRD-003 OQ-3 puts config in its own package using exported orrery names; CHR-030 moves the init file there."
+choice       = "The orrery facade is the one API for rule authors. It re-exports default-move-edge, default-step, default-beside, default-entry, rule-traits-root-only-p and rule-traits-child-insets. orrery.model stays a layer package, not a public one."
+alternatives = ["orrery.model as a second public package for rule authors"]
+rationale    = "One public package keeps one stability surface (REQ-046) and one pinned export list (t/layers.lisp); config in its own package (CHR-030) then never needs a layer package."
+consequences = ["SPEC-005 states the facade as the only package config needs", "*facade-exports* in t/layers.lisp gains the six names", "IMP-035 resolves with the export change; its master-and-stack point is moot (the name no longer exists)"]
+decided_by   = "user (CHR-029 authoring, 2026-12-15)"
+decided_on   = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SPEC-005"
+
+[[relation]]
+label = "shapes"
+target = "IMP-035"

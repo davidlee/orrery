@@ -169,7 +169,7 @@ package and may depend on its own layer and lower layers (REQ-033).
 | L3 | `orrery.river` | Methods that handle generated Wayland events and call L2 |
 | L4 | `orrery.session` | Connection, session lifecycle, the mailbox API and the REPL keymap API |
 | L5 | `orrery.commands` | Commands and the default keymaps |
-| Facade | `orrery` | The public REPL names exported from the layers |
+| Facade | `orrery` | The public REPL names exported from the layers; its contract is SPEC-005 |
 
 An L1 decision can return operations describing what to send. L2 gathers
 the inputs and applies those operations to live protocol objects. For

@@ -1,0 +1,37 @@
+schema = "doctrine.knowledge"
+version = 1
+
+id = 294
+slug = "rule-registry-and-cycles-are-separate"
+title = "The rule registry and rule cycles are separate: a cycle is an ordered list of registered rules, *rules* is the default cycle, and a command may cycle through another"
+record_kind = "decision"
+status = "accepted"
+created = "2026-12-15"
+updated = "2026-12-15"
+tags = []
+
+[facet]                         # every field typed; seeded empty (captured later)
+context      = "DEC-223 left open whether *rules* becomes the rule kind's registry or is derived from it. Today *rules* is a list of six symbols: the order cycle-rule steps through, and its first entry is a new cell root's rule. Traits live on each rule's symbol; run-h is built in but not in *rules*. REQ-040 wants a registered rule offered by the cycle, removal from the cycle to stop offering it, and containers using it to keep it. The user's config binds Super+t to a command that rebinds *rules* to (share-h share-v) around cycle-rule: a prototype of a second cycle."
+choice       = "The rule kind's registry holds every defined rule with its documentation and stability mark. A cycle is an ordered list of registered rule names. *rules* is the default cycle: cycle-rule's default and the source of a new root's rule. A command may cycle through another cycle where it makes sense (the user's share-h/share-v toggle). Registering a rule appends it to the default cycle unless the defining form opts out. Removing a rule from a cycle does not undefine it. Each cycle entry must name a registered rule. The defining form, the opt-out and how a command names its cycle are IMP-105's design."
+alternatives = ["one registry with the cycle derived from per-entry flags and order"]
+rationale    = "Reordering a cycle stays one setf; (setf *rules* ...) and dynamic rebinding in configs and tests keep working; a rule can be defined without being cycled (run-h); several cycles over one registry need no copy of the rules."
+consequences = ["SPEC-005 § Rules states the registry/cycle split", "IMP-105 designs the defining form, the opt-out and the cycle argument", "the user's (let ((*rules* ...)) (cycle-rule)) toggle is a prototype of a cycle argument (PRD-003 prototype path)"]
+decided_by   = "user (CHR-029 authoring, 2026-12-15)"
+decided_on   = "2026-12-15"
+
+[evidence]                      # free-text citations (supports / contradicts / notes)
+supports    = []
+contradicts = []
+notes       = []
+
+[relationships]                 # verb-written edges (set by doctrine supersede)
+supersedes    = []   # record ids this one replaces (set by doctrine supersede)
+superseded_by = []   # set on superseded predecessor (verb-written)
+
+[[relation]]
+label = "shapes"
+target = "SPEC-005"
+
+[[relation]]
+label = "shapes"
+target = "IMP-105"

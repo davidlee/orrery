@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 61
+slug = "every-kind-has-one-shape"
+title = "Every extension kind has one shape: defining form, registry with origin, documentation, stability mark, listing"
+status = "pending"
+kind = "functional"
+
+description = "Each of DEC-223's kinds (rules, placement policies, commands, keymaps, context setups, style) registers its entries through a defining form into a registry that records each entry's documentation, origin (built-in or config) and stability mark, and the REPL lists them. Built-ins register through the same form as config."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = []
+acceptance_criteria = [
+  "Each kind has a defining form usable from config and the REPL; the built-in entries of the kind are registered by it.",
+  "Each registered entry carries documentation, its origin and a stability mark; an entry without a mark is refused or reported, never treated as stable.",
+  "The REPL lists each kind's entries with origin, documentation and mark (REQ-044).",
+]

@@ -1,0 +1,21 @@
+schema = "doctrine.requirement"
+version = 1
+
+id = 62
+slug = "rules-registered-once-cycles-are-lists"
+title = "A rule is registered once; cycles are ordered lists of registered rules, *rules* the default"
+status = "pending"
+kind = "functional"
+
+description = "The rule registry holds every defined rule. A cycle is an ordered list of registered rule names; *rules* is the default cycle, read by cycle-rule and for a new root's rule, and a command may cycle through another cycle (DEC-294)."
+
+# description — the requirement statement (structured, queryable; `show` renders
+# it as the statement line — the storage rule forbids deriving it from prose).
+# Rationale and extended discussion stay in the sister `.md`. Add as:
+#   description = "…"
+tags = []
+acceptance_criteria = [
+  "Registering a rule appends it to the default cycle unless its defining form opts out; a rule can be registered without being in any cycle.",
+  "Removing a rule from a cycle stops that cycle offering it; the rule stays registered and containers using it keep it.",
+  "A command can cycle a container through a cycle other than *rules*; each entry of a cycle names a registered rule.",
+]

@@ -1,0 +1,41 @@
+schema = "doctrine.spec.tech"
+version = 1
+
+id = 5
+slug = "extension-api"
+title = "Extension API"
+status = "draft"
+kind = "tech"
+category = "extension"
+c4_level = "component"
+parent = "SPEC-001"
+descends_from = "PRD-003"
+tags = ["extension", "facade", "config", "sdk"]
+responsibilities = [
+  "Define the orrery facade's contract: what it exports, how the export set is composed and pinned, and that config needs no other package.",
+  "State the shape every extension kind has (DEC-223): defining form, registry with origin, documentation, contract, stability mark, REPL listing.",
+  "Hold each kind's registration surface and its state today against that shape, naming the owning spec of each kind's contract.",
+  "Separate the rule registry from rule cycles (DEC-294).",
+  "Inventory the shipped defaults and how config replaces each (REQ-042).",
+]
+
+[[source]]
+language = "lisp"
+identifier = "src/packages.lisp"
+module = "orrery"
+
+# category — OPEN domain vocabulary (a taxonomy that drifts by design). Add as:
+#   category = "cli"
+# c4_level — closed C4 set: context | container | component | code. Add as:
+#   c4_level = "container"
+# descends_from — the product capability (PRD-NNN) this spec realises; tech-only,
+#   single-valued, validated against the product specs. Add as:
+#   descends_from = "PRD-001"
+# parent — single decomposition parent (SPEC-NNN, tech→tech); single-valued, the
+#   tree must stay acyclic. Add as:
+#   parent = "SPEC-002"
+# [[source]] — code anchors this spec governs (tech-only, repeatable). Add as:
+#   [[source]]
+#   language = "rust"
+#   identifier = "doctrine/cli"
+#   module = "doctrine::cli"   # optional
