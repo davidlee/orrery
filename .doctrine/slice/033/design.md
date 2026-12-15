@@ -51,7 +51,7 @@ gains what the stream needs (DEC-297).
 | fact | where it is held | source |
 |---|---|---|
 | a window's title and app id | `live-window-facts`, which includes `window-facts` | the window's slots |
-| the keyboard: window, context id, `layer` and `locked` flags | snapshot slot `keyboard` | `keyboard-focus` of the primary seat, the seat's layer state, and `wm-locked-p` |
+| the keyboard: window, context id, `layer` and `locked` flags | snapshot slot `keyboard` | the primary seat's `keyboard-window`, the context of its `keyboard-focus`, the seat's layer state, and `wm-locked-p` |
 | start time, restored or not, config load time | snapshot slot `run` | new WM slots |
 
 `live-window-facts` follows the precedent of `live-context`, which includes
@@ -78,19 +78,42 @@ over data.
 
 The fact says who has the primary seat's keyboard (DEC-300, DEC-305). A pure function,
 `keyboard-fact`, takes the first case that holds. `state-snapshot` calls it with the
-windows it has gathered. In every case the context is the one whose cell `keyboard-focus`
-answers, by its id, or NIL when there is no seat.
+windows it has gathered. The window is the one river last gave the seat's keyboard, as far
+as orrery knows, which is not always the one orrery wants (below). The context is the one
+whose cell `keyboard-focus` answers, by its id, or NIL when there is no seat. When the fact
+names a window that is not the one `keyboard-focus` answers, the context is instead the first
+that holds that window, the current one if it does, or NIL when none does.
 
 | case | window | `layer` | `locked` |
 |---|---|---|---|
 | the session is locked | none | false | true |
 | a layer surface has the keyboard | none | true | false |
-| the focused window is among the snapshot's windows | that window | false | false |
+| the window river last gave the keyboard is among the snapshot's windows | that window | false | false |
 | otherwise | none | false | false |
 
-The last case covers an empty focus and a focused window the snapshot leaves out: one
-river has closed and orrery has not yet dropped, as in the sequence that only stops,
-or one without an identifier (river's window management before version 4).
+The last case covers an empty focus, once river has been sent `clear_focus` (ISS-041 is the
+exception: orrery sends none, and the window keeps the keyboard), and a window the snapshot
+leaves out: one river has closed and orrery has not yet dropped, as in the sequence that only
+stops, or one without an identifier (river's window management before version 4).
+
+**Who river gave it to.** Orrery's wish is not enough: a sequence can end before `send-focus`,
+and river can hold or drop a request (RV-186 F-1, F-7, F-8, F-9). A seat also gains two slots.
+`requested-focus` is the focus sent and not yet settled: a window, NIL for `clear_focus`, or
+`:none`. `keyboard-window` is the window river last gave the keyboard, or NIL. `send-focus`
+writes the first. `manage`'s cleanup calls `settle-keyboards` just before `publish-state`, so
+it runs however the sequence ends, as river's `manageFinish` does (`Seat.zig`). For each seat a
+pure function, `keyboard-window-after`, takes the first case that holds:
+
+1. The session is locked: nothing changes, and the request is held for the unlock.
+2. An exclusive surface has the keyboard: no window, and the request is dropped.
+3. There is a request: the window it named, or none.
+4. A non-exclusive surface has the keyboard: no window.
+5. Otherwise nothing changes.
+
+"Locked" here is `river-locked-p`, a WM slot that the lock events write as they arrive.
+`wm-locked-p` comes through the mailbox and can be a sequence late. A surface that takes the
+keyboard also sets `keyboard-window` to NIL at once. The rule copies a river function, and no
+test fails if river changes it.
 
 **The lock.** River sends `session_locked` or `session_unlocked` before the
 `manage_start` of a sequence. Each posts an item that sets `wm-locked-p`, and the
@@ -269,7 +292,8 @@ snake case and ids are bare strings, as in the queries (DEC-117).
 ```
 
 - `focus` is the snapshot's `keyboard` slot, not its `focus` slot, which is the saved
-  history. Its `context` is null when there is no seat.
+  history. Its `context` is null when there is no seat. It is also null when no context holds
+  the window.
 - CONTEXT: `id`, `name` (null when it has none), `position` (its place in sequence
   order, from 1, as in the `contexts` query, and not its ordinal; null for an overlay),
   `role` (`sequence`, `pinned` or `pad`).
@@ -418,7 +442,10 @@ that closes only its sending side, as `socat` does when its input ends.
 On a planned stop `main` does this after the WM thread has ended, so every publish is
 already queued. When `main` unwinds (a SIGTERM, say), or the stop comes from the REPL
 or a test, the WM can still be running. A change published after step 2 is then not
-sent, and `stopping` is still the last line.
+sent, and `stopping` is still the last line. One case is an exception: a second SIGTERM during
+`main`'s cleanup can cut the stop short, as when river itself ends (ISS-043; that river's
+end is this case is inferred). The client then sees only the connection close, which it treats
+as any ended stream.
 
 A subscriber does not move to a new WM. If one is started from the REPL under the same
 server, the old subscriber gets nothing more until the server stops.
@@ -467,8 +494,8 @@ Like the others they are read once, at the start of the server.
 | `src/model/handoff.lisp` | `waitable`, out of `handoff`; `change-queue`, with its own put, take and close |
 | `src/model/control.lisp` | the `subscription` request, the reserved name, nested field types |
 | `src/wm/restore.lisp` | `state-snapshot` gathers the new facts; a restore marks the run as restored |
-| `src/wm/wm.lisp` | the WM's run slots |
-| `src/wm/seat.lisp` | the `layer-focus` slot |
+| `src/wm/wm.lisp` | the WM's run slots; `river-locked-p`; `manage`'s cleanup settles the keyboards |
+| `src/wm/seat.lisp` | the `layer-focus`, `requested-focus` and `keyboard-window` slots; `keyboard-window-after`, `settle-keyboards` |
 | `src/river/river.lisp` | methods for `focus_exclusive` and `focus_non_exclusive`; all three set `layer-focus` |
 | `src/session/subscribers.lisp` (new) | the subscriber thread: queue to lines |
 | `src/session/control.lisp` | `serve-request` parses the line, and `answer` takes the parsed request; the steps of subscribing; `serve-connection`'s cleanup leaves a handed-over socket alone; the list of subscribers; the stop |
@@ -492,7 +519,8 @@ Like the others they are read once, at the start of the server.
 - DEC-302 says `ts` is taken once per publish. It is taken once per subscriber per
   publish, so that a new subscriber's snapshot has the time it subscribed.
 - DEC-298's `config_loaded` is sent only for a load that completes.
-- DEC-300's `focus` also names no window when the snapshot leaves the focused one out.
+- DEC-300's `focus` also names no window when the snapshot leaves out the one that has
+  the keyboard.
 - DEC-305's `locked` comes before `layer`: while the session is locked `layer` is false,
   whatever layer surfaces are open.
 - DEC-301 gives `layout_changed` the context's id and name. It carries the whole CONTEXT
