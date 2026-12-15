@@ -126,25 +126,27 @@ have one width and no edge of theirs moves (DEC-028)."
 
 ;;; The edit
 
-(defun climb-move-edge (lineage edge delta)
+(defun climb-move-edge (lineage edge delta eligible-p)
   "The root of LINEAGE, (X G . above), with EDGE of X moved by DELTA in the
-nearest container that has it: G's handler answers nil to pass the edge up, a
-container to settle it, the container itself (eq) meaning it cannot move.
+nearest container satisfying ELIGIBLE-P that has it: G's handler answers nil to
+pass the edge up, a container to settle it, the container itself (eq) meaning it
+cannot move.
 Nil when no container has the edge, or the one that has it cannot move it."
-  (multiple-value-bind (answer tail) (climb-answer lineage :move-edge edge delta)
+  (multiple-value-bind (answer tail)
+      (climb-answer-if eligible-p lineage :move-edge edge delta)
     (and answer
          (not (eq answer (second tail)))
          (normalise (replant (rest tail) answer)))))
 
-(defun tree-move-edge (tree item edge delta)
+(defun tree-move-edge (tree item edge delta &key (eligible-p (constantly t)))
   "TREE with EDGE (:left, :right, :top or :bottom) of ITEM's tile moved by
 DELTA, a fraction of the container's extent: positive grows the item. The
 nearest ancestor whose rule has that edge moves it, by its edge-move handler;
-the child that grows is the subtree holding ITEM. Unchanged when ITEM is
-absent, no ancestor has the edge, or the move does nothing; a type error when
-ITEM is nil or :root."
+the child that grows is the subtree holding ITEM. An ancestor that fails
+ELIGIBLE-P is passed over. Unchanged when ITEM is absent, no ancestor has the
+edge, or the move does nothing; a type error when ITEM is nil or :root."
   (check-type item tree-window)
-  (or (climb-move-edge (lineage tree item) edge (rational delta))
+  (or (climb-move-edge (lineage tree item) edge (rational delta) eligible-p)
       tree))
 
 (defun run-edge-item (tree run edge)

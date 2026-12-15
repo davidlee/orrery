@@ -128,9 +128,16 @@ one, or the centre's nearest edge."
         (remove nil (list (case column (0 :left) (2 :right))
                           (case row (0 :top) (2 :bottom)))))))
 
+(defun pointer-resizable-p (container)
+  "True when a pointer drag may move an edge CONTAINER owns: not a strip, whose
+columns only a command resizes (DEC-311)."
+  (not (eq 'run-h (container-rule container))))
+
 (defun edge-owner (lineage edge)
-  "The container that owns EDGE on LINEAGE at zero delta, or NIL."
-  (second (nth-value 1 (climb-answer lineage :move-edge edge 0))))
+  "The container that owns EDGE on LINEAGE at zero delta, of those a pointer may
+resize, or NIL."
+  (second (nth-value 1 (climb-answer-if #'pointer-resizable-p lineage
+                                        :move-edge edge 0))))
 
 (defun owned-edge (lineage edge opposite)
   "The edge among EDGE and its OPPOSITE that a container owns on LINEAGE, and
@@ -183,9 +190,11 @@ DY; positive grows the window."
      (drag-edge-extent drag-edge)))
 
 (defun resize-tree (drag dx dy)
-  "DRAG-PLAN's tree with each of DRAG's edges moved by the total delta DX DY."
+  "DRAG-PLAN's tree with each of DRAG's edges moved by the total delta DX DY, by
+the containers a pointer may resize."
   (reduce (lambda (tree edge)
             (tree-move-edge tree (drag-window drag) (drag-edge-edge edge)
-                            (edge-fraction edge dx dy)))
+                            (edge-fraction edge dx dy)
+                            :eligible-p #'pointer-resizable-p))
           (drag-edges drag)
           :initial-value (plan-tree (drag-plan drag))))

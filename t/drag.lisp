@@ -233,6 +233,85 @@ grabbed at POINT, by the total delta DX DY."
     (is (equal (id-form start)
                (id-form (drag-last-tree (drag-through drag '((900 0) (0 0)))))))))
 
+;;; A pointer drag never resizes a column of a strip
+
+(defparameter *strip-form*
+  '(run-h (:width 1/3) (a 1 1/4) b (c 1 1/5))
+  "Three bare columns: a and c have their own width, b the root's.")
+
+(defparameter *split-strip-form*
+  '(run-h (:width 1/3) (a 1 1/4) ((share-v () b (c 9)) 1 1/2) (d 2 1/5))
+  "A strip whose middle column is a split, with b at the test's minimum share.")
+
+(defparameter *split-strip-resized*
+  '(run-h (:width 1/3) (a 1 1/4) ((share-v () (b 2) (c 8)) 1 1/2) (d 2 1/5))
+  "*SPLIT-STRIP-FORM* after b's bottom edge moves down by 1/10 of the split.")
+
+(defun grid-point (plan window column row)
+  "The middle of cell COLUMN, ROW, each 0, 1 or 2, of the 3x3 grid over WINDOW's
+tile in PLAN."
+  (destructuring-bind (x y width height) (tile-form plan window)
+    (cons (+ x (* width (+ column 1/2) 1/3))
+          (+ y (* height (+ row 1/2) 1/3)))))
+
+(defun grid-edge-forms (plan window column row)
+  "The edge specs of a resize of WINDOW grabbed at its GRID-POINT in PLAN."
+  (drag-edge-forms (resize-edges plan window (grid-point plan window column row))))
+
+(test a-strip-tile-has-no-pointer-edge
+  (loop for (form . windows) in `((,*strip-form* a b c) ((run-h (:width 1/3) a) a))
+        for plan = (evaluated-plan form :area *wide-area*)
+        do (dolist (window windows)
+             (dotimes (column 3)
+               (dotimes (row 3)
+                 (is (null (grid-edge-forms plan window column row))
+                     "~A has an edge in cell ~D ~D" window column row))))))
+
+(test a-nested-corner-in-a-strip-moves-the-split-alone
+  (let* ((start (stamped *split-strip-form*))
+         (plan (evaluated-plan start :area *wide-area*)))
+    (loop for (window edge) in '((b :bottom) (c :top))
+          do (dolist (column '(0 2))
+               (dolist (row '(0 2))
+                 (is (equal `((,edge 600)) (grid-edge-forms plan window column row))
+                     "~A, corner ~D ~D" window column row))))
+    (with-minimum-share
+      (let* ((drag (grabbed-drag :resize start 'b (grid-point plan 'b 2 2)))
+             (moved (resize-tree drag 60 60)))
+        (is-tree *split-strip-resized* moved)
+        (is (eql (container-id start) (container-id moved)))
+        (dolist (window '(a d))
+          (is (eq (tree-child start window) (tree-child moved window))
+              "the column of ~A was rebuilt" window))
+        (is (eq start (resize-tree drag 60 0)) "dx moved something")
+        (is (eq start (resize-tree drag 0 -60)) "b shrank below the floor")))))
+
+(test a-row-in-a-column-of-a-strip-keeps-its-own-pointer-edges
+  ;; the outer edges of the row are the column's, so a grab there falls back to
+  ;; the divider inside; the row is 500 wide, the viewport 1000
+  (let ((plan (evaluated-plan '(run-h (:width 1/3) (a 1 1/3) ((share-h () b c) 1 1/2))
+                              :area *wide-area*)))
+    (is (equal '((:right 500)) (grid-edge-forms plan 'b 0 1)))
+    (is (equal '((:left 500)) (grid-edge-forms plan 'c 2 1)))))
+
+(test a-replayed-edge-never-moves-a-column
+  ;; RESIZE-EDGES hands out no edge of a column, so the edges are given here, and
+  ;; the strip's handler is one that moves every edge
+  (with-rule-functions
+      (('run-move-edge (lambda (container child edge delta)
+                         (declare (ignore child edge delta))
+                         (orrery.model::replace-children
+                          container (reverse (container-children container))))))
+    (with-minimum-share
+      (flet ((replayed (tree &rest edges)
+               (resize-tree (grabbed-drag :resize tree 'b '(500 . 300) :edges edges)
+                            60 60)))
+        (let ((start (stamped *strip-form*)))
+          (is (eq start (replayed start '(:right 1000))))
+          (is (eq start (replayed start '(:left 1000)))))
+        (is-tree *split-strip-resized*
+                 (replayed (stamped *split-strip-form*) '(:right 1000) '(:bottom 600)))))))
+
 ;;; A corner under a reserve that couples its edges
 
 (test a-corner-drag-under-a-coupling-reserve-is-a-function-of-the-total-delta

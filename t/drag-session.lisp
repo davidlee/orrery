@@ -466,6 +466,14 @@ FORM, steps to POINT and is released; and, second, the tree before."
       (is (null (calls-named :op-start-pointer (grab-sent wm seat))) "a resize started")
       (is (eq :swap (drag-kind (grabbed wm seat #'drag-under-pointer)))))))
 
+(test a-resize-drag-does-not-start-on-a-column-of-a-strip
+  (with-drag-session
+    (let* ((wm (grab-ready-wm
+                :form '(run-h (:width 1/4) (a 1 1/2) (b 1 1/4) (c 1 1/4))))
+           (seat (first (wm-seats wm))))
+      (is (null (calls-named :op-start-pointer (grab-sent wm seat))) "a resize started")
+      (is (null (seat-drag seat)) "a drag started"))))
+
 (test a-drop-on-another-window-swaps-places-and-keeps-each-places-weight
   (is (equal '(share-h () (b 3) a) (dropped-form *over-b* :form '(share-h () (a 3) b)))))
 
