@@ -34,6 +34,8 @@ Agreed with the user, 2026-12-15:
    load, and stopping. Each event carries the facts of what it names, so a
    consumer need not keep state to read it, and each line carries a time
    (DEC-302). A subscriber may name the events it wants (DEC-299).
+   `focus` says who has the keyboard: a window, a layer surface or the lock screen
+   (DEC-300, DEC-305).
 3. Events are a pure function of the old and the new state, except `stopping`,
    which the socket server writes (DEC-298). They describe
    settled state: a change undone within one manage sequence is not reported.
@@ -60,8 +62,10 @@ Agreed with the user, 2026-12-15:
 - `src/model/`: the pure state-to-events function; the encoding beside
   `control.lisp`.
 - `src/wm/restore.lisp`, `src/wm/wm.lisp`: the publish point.
-- `src/session/control.lisp`, `src/session/main.lisp`: subscriber connections,
-  and their start and stop.
+- `src/wm/seat.lisp`, `src/river/river.lisp`: whether a layer surface has the keyboard.
+- `src/session/control.lisp`, `src/session/subscribers.lisp` (new),
+  `src/session/main.lisp`: subscriber connections, and their start and stop.
+- `src/session/saver.lisp`: skipping a change to nothing saved.
 - `src/packages.lisp`, `orrery.asd` and tests under `t/`.
 
 ## Risks, assumptions, open questions
@@ -84,6 +88,14 @@ Agreed with the user, 2026-12-15:
   own event; a subscriber may leave it out.
 - **OQ-4: focus on a layer surface. Resolved (DEC-300):** no window, with a flag
   that says a layer surface has the keyboard.
+- **OQ-5: focus while the session is locked. Resolved 2026-12-15 (user, DEC-305):**
+  no window, with a flag of its own, so that locked time does not count as use of the
+  last window.
+- **Risk: after an unlock the stream can name a window that lacks the keyboard**
+  (ISS-039). River clears the keyboard focus at an unlock, and orrery sends no focus
+  because of one. Unless one was sent under the lock, `focus` names orrery's focused
+  window until orrery next sends a focus. What orrery sends to river is outside this
+  slice.
 - **Risk: the publish point runs in manage's cleanup,** possibly after stack
   exhaustion. A subscriber there returns at once, does no I/O and does not exit
   nonlocally (QUE-010). Working out events must respect that, or run on another
@@ -101,7 +113,12 @@ Done when:
   (PRD-001's verification basis).
 - A stalled subscriber is dropped while window management and request-reply go
   on undisturbed.
-- Each event in the settled vocabulary has a test of the pure function.
+- Each event in the settled vocabulary has a test of the pure function, except
+  `stopping`, which a test of the server covers.
+- A lock and an unlock each send a `focus` event, and while the session is locked
+  `focus` names no window.
+- A subscribe that fails, and a stop at any point, leave no subscriber behind once its
+  thread has ended and the WM has run its next manage sequence.
 - The gate is green, and so is the default-perturbation run (POL-001, POL-002).
 
 ## Follow-Ups

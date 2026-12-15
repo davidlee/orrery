@@ -10,13 +10,19 @@ raiser    = "raiser"
 responder = "responder"
 rounds_base = 0
 contests_base = 0
+concluded = true
+
+[[review.turn]]
+act = "conclude"
+role = "raiser"
+note = "Two pi judgement threads over the draft (threads and lifecycle; pure model, wire and fit with the code), with the raiser's own reading of the code. The same two threads re-read the revised design: no blocker or major left. Their remaining wording points were repaired and checked by the raiser, not by pi."
 
 [target]                   # the outbound `reviews` edge: RV-NNN ──reviews──▶ <ref>
 ref   = "SL-033"
 
 [[finding]]
 id = "F-1"
-status = "open"
+status = "verified"
 severity = "major"
 title = "Subscribing has no defined failure path: who writes the error, who closes the socket, what is undone"
 detail = """
@@ -29,14 +35,33 @@ Case 2: stop begins while the accepting thread is in call-in-wm. join-bound is m
 The design also leaves out that serve-connection closes the socket in its cleanup and records it as served-connection, which stop may shut down (control.lisp, serve-connection, shut-down-served-connection). Both must let go at the hand-over. And `answer` always returns one reply line, so the branch belongs before it.
 
 Needed: the order of the three acquisitions (place in the list, registration with the WM, thread), what undoes each, and the owner of the socket at each step. Starting the thread last looks simplest: the queue holds changes until then, and the accepting thread owns the socket on every failure."""
+disposition = "design-wrong"
+route = "review"
+response = """
+Integrated in Delivery > Subscribing, with the sequence diagram redrawn. The thread now starts last. The order is: check, add the state subscriber, then hand over in one hold of the server's lock (refuse if stopping, start the thread, add to the list, clear the served-connection slot). The accepting thread therefore owns the socket on every failure, writes the error itself, closes the queue and posts the removal of the state subscriber. No place in the list is reserved, because only the accepting thread adds to it. A hand-over refused by a stop answers not-running; if the stop has already given up waiting and shut the connection down, the client sees it close without a line. The wire's error table and the server tests cover each case.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Integrated in Delivery > Subscribing, with the sequence diagram redrawn. The thread now starts last. The order is: check, add the state subscriber, then hand over in one hold of the server's lock (refuse if stopping, start the thread, add to the list, clear the served-connection slot). The accepting thread therefore owns the socket on every failure, writes the error itself, closes the queue and posts the removal of the state subscriber. No place in the list is reserved, because only the accepting thread adds to it. A hand-over refused by a stop answers not-running; if the stop has already given up waiting and shut the connection down, the client sees it close without a line. The wire's error table and the server tests cover each case.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser."
+
 [[finding]]
 id = "F-2"
-status = "open"
+status = "verified"
 severity = "major"
 title = "focus names a window while the session is locked"
 detail = """
@@ -45,14 +70,35 @@ DEC-300's rule is that focus "reports where the keyboard is". River sends sessio
 The layer rule is wrong under the lock too. Seat.zig manageFinish returns at once unless unlocked, so a focus orrery sends then neither takes the keyboard nor schedules focus_none; the design's send-focus would still clear a :non-exclusive slot.
 
 Needs a user decision: what focus says while locked (no window, with a flag of its own or the layer flag), or an explicit exclusion with a backlog item."""
+disposition = "design-wrong"
+route = "review"
+response = """
+Integrated as the user decided in DEC-305. The Keyboard section has one table of cases: while the session is locked, focus has no window, locked is true and layer is false. The flag is carried through the comparison table, both wire examples, the tests, the slice scope and the refinements. wm-locked-p is current at the snapshot, because river sends the lock event before manage_start and the mailbox runs first in that sequence.
+On the layer rule the observation holds but its conclusion does not: river does nothing with a focus request while locked, but it keeps the latest one and acts on it in the sequence that reports the unlock (manageFinish returns before it clears wm_requested.focus). Clearing the non-exclusive slot is therefore right under the lock too. The design says so, and names the one case that is wrong for one sequence. It also states a limit found on the way: river clears focus at an unlock and orrery sends none because of it, so focus can name the window before river has given it the keyboard again.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Integrated as the user decided in DEC-305. The Keyboard section has one table of cases: while the session is locked, focus has no window, locked is true and layer is false. The flag is carried through the comparison table, both wire examples, the tests, the slice scope and the refinements. wm-locked-p is current at the snapshot, because river sends the lock event before manage_start and the mailbox runs first in that sequence.
+On the layer rule the observation holds but its conclusion does not: river does nothing with a focus request while locked, but it keeps the latest one and acts on it in the sequence that reports the unlock (manageFinish returns before it clears wm_requested.focus). Clearing the non-exclusive slot is therefore right under the lock too. The design says so, and names the one case that is wrong for one sequence. It also states a limit found on the way: river clears focus at an unlock and orrery sends none because of it, so focus can name the window before river has given it the keyboard again.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser."
+
 [[finding]]
 id = "F-3"
-status = "open"
+status = "verified"
 severity = "major"
 title = "The keyboard's window can be missing from the snapshot, and the stream then drops the subscriber"
 detail = """
@@ -63,118 +109,299 @@ Sequence: a stop is requested, and the :requested sequence moves to :leaving. Ri
 Result: focus after window_closed for the same window, with no facts to encode. By the delivery table, a fault in working out events drops the subscriber without `stopping`, during a planned stop.
 
 Needed: the keyboard fact names a window only when the snapshot's windows hold it; else no window. Best decided where the snapshot is gathered."""
+disposition = "design-wrong"
+route = "review"
+response = """
+Integrated in The snapshot > The keyboard. The fact names a window only when the snapshot's own windows hold it, and otherwise names none. A pure function, keyboard-fact, decides this when state-snapshot calls it with the windows it has gathered. That covers a closed window not yet dropped, as in the sequence that only stops, and a window without an identifier. The statement that whatever focus names has been described is now true as written. Tests cover both cases, and the rule is listed as a refinement of DEC-300.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+route = "review"
+response = """
+Integrated in The snapshot > The keyboard. The fact names a window only when the snapshot's own windows hold it, and otherwise names none. A pure function, keyboard-fact, decides this when state-snapshot calls it with the windows it has gathered. That covers a closed window not yet dropped, as in the sequence that only stops, and a window without an identifier. The statement that whatever focus names has been described is now true as written. Tests cover both cases, and the rule is listed as a refinement of DEC-300.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser."
+
 [[finding]]
 id = "F-4"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The queue's two kinds of close, and what happens to the rest after an overflow, are not specified"
 detail = """
 The queue closes "as overflowed" or "as finishing", and the thread acts differently on each, but change-queue "reuses handoff's close", which is one boolean (handoff.lisp, closed-p). handoff-wait answers :closed before :full, so the thread learns neither which close it was nor that a batch is waiting. The design does not say whether the 1024 changes left after an overflow are written or discarded. The queue test ("taking after a close gives what was left") suggests written; the table's "last line: none" does not settle it.
 
 handoff-put also stores after a close and replaces what is there, so the queue needs its own put. What is really reused is the lock and await-handoff. Say so, hold the reason for the close, and discard on overflow. Raised independently by both reviewers."""
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > The queue. change-queue reuses handoff's lock and await-handoff, and has its own put, take and close. It holds the reason it closed (overflowed, finishing or ended), and the first close stands. An overflow discards what the queue holds; a finishing close leaves it to be written. Take answers the changes and the reason together. The queue tests and the code impact table match.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > The queue. change-queue reuses handoff's lock and await-handoff, and has its own put, take and close. It holds the reason it closed (overflowed, finishing or ended), and the first close stands. An overflow discards what the queue holds; a finishing close leaves it to be written. Take answers the changes and the reason together. The queue tests and the code impact table match.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser."
+
 [[finding]]
 id = "F-5"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The write deadline's unit is not stated, and `stopping` is promised more firmly than the stop can keep"
 detail = """
 Delivery says the thread writes "under the server's write deadline", without saying whether that covers a line, one change or a batch. write-reply-line applies it per line. A client that reads slowly but steadily never misses it. At a stop its queue can hold far more than the shared 2 s allows, and step 4 then shuts the connection down with no `stopping`. The table says the last line at a stop is `stopping`, with no exception.
 
 State the unit, and that a client too slow to finish within the bound ends without `stopping`. The consequence for a client is the same as a drop."""
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > The subscriber thread. The deadline covers one line, as it does for a reply. The table now promises stopping only to a client that takes all that is queued within the stop's bound. The text says that a slow but steady client misses no deadline and ends by overflow, or at a stop without stopping.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > The subscriber thread. The deadline covers one line, as it does for a reply. The table now promises stopping only to a client that takes all that is queued within the stop's bound. The text says that a slow but steady client misses no deadline and ends by overflow, or at a stop without stopping.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser."
 
 [[finding]]
 id = "F-6"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The thread closes its socket before it leaves the server's list, against the server's own rule"
 detail = """Delivery: "it closes the queue, closes the socket, leaves the server's list". Stop's step 4 shuts down the connection of every subscriber still listed. serve-connection clears its slot first for exactly this reason: "Cleared before either descriptor is closed: while the lock is held with a slot that is not NIL, stop may shut down what it names". SBCL's socket-close sets the descriptor to -1 only after close(2) returns, so a shutdown in between can reach a number already reused. Leave the list first, under the lock, then close."""
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > The subscriber thread. The thread closes the queue, leaves the server's list under the lock, and only then closes the stream and the socket. The reason is given, and stop's shutdown of a listed connection is stated to happen under the same lock.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > The subscriber thread. The thread closes the queue, leaves the server's list under the lock, and only then closes the stream and the socket. The reason is given, and stop's shutdown of a listed connection is stated to happen under the same lock.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser."
 
 [[finding]]
 id = "F-7"
-status = "open"
+status = "verified"
 severity = "minor"
 title = '"main stops the server after the WM thread has ended" does not hold on SIGTERM or for a stop from the REPL'
 detail = """Delivery > Stopping concludes "so every publish is already queued". main's docstring says the socket also stops "as MAIN unwinds (a SIGTERM, say)" (main.lisp): the unwind leaves join-thread while the WM thread still runs. A REPL or test stop has a live WM too. Publishes can then arrive during and after the close. They are ignored, so `stopping` is still last, but changes after it are lost and the stated reason is false. The removal posted to a live WM's mailbox then matters. State both cases. Add a test that stops the server under a live WM and checks that no state subscriber is left."""
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > Stopping. The design now states both cases: a planned stop, after the WM thread has ended, and a stop under a live WM (main unwinding, the REPL, a test). In the second, a change published after the queues close is not sent, stopping is still the last line, and the state subscribers go when the WM next runs its mailbox. A test stops the server under a live WM and checks that no state subscriber is left.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in Delivery > Stopping. The design now states both cases: a planned stop, after the WM thread has ended, and a stop under a live WM (main unwinding, the REPL, a test). In the second, a change published after the queues close is not sent, stopping is still the last line, and the state subscribers go when the WM next runs its mailbox. A test stops the server under a live WM and checks that no state subscriber is left.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser. The design now says each state subscriber goes in the first manage sequence after its thread has ended; that wording supersedes the response's."
 
 [[finding]]
 id = "F-8"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "layout_changed does not accompany window_opened when the context is also new"
 detail = """From two snapshots to events: layout_changed needs "a context in both", yet "layout_changed accompanies window_opened". A context opened in the same change as its first window has no layout_changed, so its container ids and rules never reach the client (the CONTEXT object does not carry them). The opening snapshot line does not carry them either. Correct the sentence and say that a new context's layout is available from the tree query, or list a new context's containers."""
+disposition = "design-wrong"
+response = """
+Corrected in From two snapshots to events > Changed containers; no event behaviour was added. layout_changed accompanies window_opened only for a window that opens in the tree of a context in both snapshots. A new context sends none, and its containers, like those of the contexts in the snapshot line, are available from the tree query. A pure test covers both.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Corrected in From two snapshots to events > Changed containers; no event behaviour was added. layout_changed accompanies window_opened only for a window that opens in the tree of a context in both snapshots. A new context sends none, and its containers, like those of the contexts in the snapshot line, are available from the tree query. A pure test covers both.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser."
 
 [[finding]]
 id = "F-9"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "The published changes that send no event are not listed"
 detail = """The design names marks and IMP-159's states. It does not say that these also publish and send nothing: a context's new-window policy; floating windows moved or resized (DEC-304 says so, the design does not); other contexts' positions after one closes, which the order rule deliberately does not call a reorder, so a bar showing positions goes stale unless it recounts; a container that leaves the tree, seen only as its parent being listed. A client author cannot tell an intended silence from a defect, and the "no event" tests have no list to work from. Add one short list, and put it in README's account of the stream."""
+disposition = "design-wrong"
+response = """
+Integrated as a short list, Changes that send no event, in From two snapshots to events. It holds marks and the states of IMP-159, the new-window policy, that a context has been visited, a floating window moved, resized or restacked, and the remembered order of focus and of contexts. Two of the cases raised here do accompany an event, so they follow the list in a paragraph of their own: a container that leaves a tree is not named, but the one it left is listed in layout_changed; and the new positions of other contexts are not sent when one opens or closes. README's account of the stream carries both parts, and the pure tests take their no-event cases from the list.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated as a short list, Changes that send no event, in From two snapshots to events. It holds the cases named here and three more that snapshot-equal compares: that a context has been visited, a floating window restacked, and the remembered order of focus and of contexts. README's account of the stream carries the list, and the pure tests take their no-event cases from it.
+"""
+
+[[finding.turn]]
+act = "amend"
+role = "responder"
+note = "Two of the listed changes do accompany an event, so they moved out of the no-event list into a paragraph after it."
+disposition = "design-wrong"
+response = """
+Integrated as a short list, Changes that send no event, in From two snapshots to events. It holds marks and the states of IMP-159, the new-window policy, that a context has been visited, a floating window moved, resized or restacked, and the remembered order of focus and of contexts. Two of the cases raised here do accompany an event, so they follow the list in a paragraph of their own: a container that leaves a tree is not named, but the one it left is listed in layout_changed; and the new positions of other contexts are not sent when one opens or closes. README's account of the stream carries both parts, and the pure tests take their no-event cases from the list.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Partly repaired at first: the removed container did not belong in the list of silent changes. Corrected, and checked by the raiser."
 
 [[finding]]
 id = "F-10"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "A subscriber can get no snapshot: nothing, or `stopping` as its first line"
 detail = "The wire section says the first line is the snapshot, and that during startup it waits. Two cases break that. A stop before the first publish gives `stopping` as the first line. An interrupted restore leaves the slot :applying for the rest of the process (restore.lisp, settle-restore, restore-unsettled-p), so nothing is ever published and the client waits in silence for good. State both. The second could instead be refused."
+disposition = "design-wrong"
+response = """
+Integrated in The wire > The request, which now states both cases with no snapshot line. A stop before the first publish sends stopping as the only line. After an interrupted restore the client gets no line until stopping. The second is stated and not refused: the process also saves nothing in that state, and a refusal would need an error of its own for a fault that only a restart ends.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
 
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in The wire > The request, which now states both cases with no snapshot line. A stop before the first publish sends stopping as the only line. After an interrupted restore the client gets no line until stopping. The second is stated and not refused: the process also saves nothing in that state, and a refusal would need an error of its own for a fault that only a restart ends.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser. The design now names a third case, an overflow before the thread's first take; the response names two."
+
 [[finding]]
 id = "F-11"
-status = "open"
+status = "verified"
 severity = "minor"
 title = "Verification gaps, and fixtures that would drop the new facts"
 detail = """
 No planned test covers: `started` and `restored` in the snapshot line (scope OQ-1); `snapshot` and `stopping` being sent whatever `events` says; a failed or timed-out subscribe leaving no thread, socket or state subscriber; a stop with a subscribe in flight.
 
 The shared helpers rebuild values slot by slot: snapshot-with forwards four slots, and facts-with and window-facts-of make plain window-facts (t/fixtures/restart-state.lisp:172, 370, 387). Left alone, every snapshot made through them silently loses `keyboard`, `run`, title and app id, so a test could pass without its fact. The design says the new fixture is "built on snapshot-with" but does not list the change."""
+disposition = "design-wrong"
+response = """
+Integrated in Verification. Tests were added for started and restored, for snapshot and stopping whatever events names, for each failed subscribe leaving nothing behind, and for a stop with a subscribe in flight, within the stop's bound and past it. The fixture change is listed there and in the code impact table: snapshot-with forwards keyboard and run, and window-facts-of and facts-with make live-window-facts. A test changes each new fact through the helpers and expects unequal snapshots, so a dropped fact fails.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in Verification. Tests were added for started and restored, for snapshot and stopping whatever events names, for each failed subscribe leaving nothing behind, and for a stop with a subscribe in flight, within the stop's bound and past it. The fixture change is listed there and in the code impact table: snapshot-with forwards keyboard and run, and window-facts-of and facts-with make live-window-facts. A test changes each new fact through the helpers and expects unequal snapshots, so a dropped fact fails.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser."
 
 [[finding]]
 id = "F-12"
-status = "open"
+status = "verified"
 severity = "nit"
 title = "layout_changed carries more than DEC-301 says, and the refinements list omits it"
 detail = """DEC-301: layout_changed carries "the context (id, name)". The wire section sends CONTEXT: id, name, position, role. DEC-304's general rule may justify that, but the list "Refinements of the decisions" exists to record it."""
+disposition = "design-wrong"
+response = """
+Integrated in Code impact and governance > Refinements of the decisions. The list now says that layout_changed carries the whole CONTEXT (id, name, position, role), as every event that names a context does under DEC-304, where DEC-301 gives id and name.
+"""
 
 [[finding.turn]]
 act = "raise"
 role = "raiser"
+
+[[finding.turn]]
+act = "dispose"
+role = "responder"
+disposition = "design-wrong"
+response = """
+Integrated in Code impact and governance > Refinements of the decisions. The list now says that layout_changed carries the whole CONTEXT (id, name, position, role), as every event that names a context does under DEC-304, where DEC-301 gives id and name.
+"""
+
+[[finding.turn]]
+act = "verify"
+role = "raiser"
+note = "Repair checked in the revised design against the code by pi, then by the raiser."
 
 # Findings are append-only `[[finding]]` tables, added by `review raise`.
 # Empty here at creation — a fresh review is Active, awaiting the raiser.

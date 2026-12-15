@@ -51,7 +51,7 @@ gains what the stream needs (DEC-297).
 | fact | where it is held | source |
 |---|---|---|
 | a window's title and app id | `live-window-facts`, which includes `window-facts` | the window's slots |
-| the keyboard: window, context id, layer flag | snapshot slot `keyboard` | `keyboard-focus` of the primary seat, and the seat's layer state |
+| the keyboard: window, context id, `layer` and `locked` flags | snapshot slot `keyboard` | `keyboard-focus` of the primary seat, the seat's layer state, and `wm-locked-p` |
 | start time, restored or not, config load time | snapshot slot `run` | new WM slots |
 
 `live-window-facts` follows the precedent of `live-context`, which includes
@@ -76,16 +76,51 @@ over data.
 
 ### The keyboard
 
-A seat gains a `layer-focus` slot: NIL, `:exclusive` or `:non-exclusive`, set by
-river's `focus_exclusive`, `focus_non_exclusive` and `focus_none`. While it is not
-NIL the snapshot's keyboard has no window and its layer flag is true (DEC-300).
+The fact says who has the primary seat's keyboard (DEC-300, DEC-305). A pure function,
+`keyboard-fact`, takes the first case that holds. `state-snapshot` calls it with the
+windows it has gathered. The context is the one `keyboard-focus` answers, in every case.
+
+| case | window | `layer` | `locked` |
+|---|---|---|---|
+| the session is locked | none | false | true |
+| a layer surface has the keyboard | none | true | false |
+| the focused window is among the snapshot's windows | that window | false | false |
+| otherwise | none | false | false |
+
+The last case covers an empty focus and a focused window the snapshot leaves out: one
+river has closed and orrery has not yet dropped, as in the sequence that only stops,
+or one without an identifier (river's window management before version 4).
+
+**The lock.** River sends `session_locked` or `session_unlocked` before the
+`manage_start` of a sequence. Each posts an item that sets `wm-locked-p`, and the
+sequence runs its mailbox first, so the flag is current when the snapshot is gathered
+at the end. If an earlier item unwinds the mailbox, the flag is set in the next
+sequence, which orrery then asks for.
+
+**The layer surface.** A seat gains a `layer-focus` slot: NIL, `:exclusive` or
+`:non-exclusive`, set by river's `focus_exclusive`, `focus_non_exclusive` and
+`focus_none`. While the session is unlocked, a surface has the keyboard when the
+slot is not NIL.
 
 River gives a non-exclusive surface the keyboard only if orrery sends no focus
 in that sequence. When orrery does send one, river sends `focus_none` in the next
 sequence (`Seat.zig`, `manageFinish`). So `send-focus` clears a `:non-exclusive`
 slot when it sends a request. Otherwise one change would report a launcher that
-never had the keyboard. Nothing else about focus changes: `send-focus` sends what
-it sends today, and `focused-window` answers what it answers today.
+never had the keyboard.
+
+The same rule is right while the session is locked. River then keeps the latest
+request and acts on it in the sequence that reports the unlock, so the window has the
+keyboard from that sequence on. One case is wrong for one sequence: a non-exclusive
+surface that asks for the keyboard after that request, still under the lock, is
+reported as having it until river's `focus_none`.
+
+Nothing else about focus changes: `send-focus` sends what it sends today, and
+`focused-window` answers what it answers today.
+
+**Known limit.** At an unlock river clears the keyboard focus (`LockManager.zig`), and
+gives it to a window only on a request from orrery. An unlock alone makes orrery send
+none (ISS-039). So unless one was sent under the lock, `focus` names orrery's focused
+window, which does not have the keyboard, until orrery next sends a focus.
 
 ### The run
 
@@ -121,7 +156,7 @@ event. An event is its name and a plist of facts.
 | `window_attached`, `window_detached` | a window in both gained or lost a context |
 | `layout_changed` | a context in both has changed containers (below) |
 | `context_switched` | the current context differs |
-| `focus` | the keyboard's window, context or layer flag differs |
+| `focus` | the keyboard's window, context, `layer` flag or `locked` flag differs |
 
 - **Sequence order** is the `:sequence` contexts sorted by ordinal. Opening or
   closing a context moves others' positions, and that is not a reorder.
@@ -141,8 +176,27 @@ not listed because something deeper changed (DEC-301). Marks are not compared:
 what they say belongs to IMP-159.
 
 A tree that changed only in its marks has an empty list, and then there is no
-event. Opening a window changes the container it lands in, so `layout_changed`
-accompanies `window_opened`.
+event. A window that opens in the tree of a context in both snapshots changes the
+container it lands in, so `layout_changed` accompanies its `window_opened`. A context
+that is itself new sends no `layout_changed`. Its containers, like those of the
+contexts in the opening `snapshot` line, are available from the `tree` query.
+
+### Changes that send no event
+
+These are published, and a subscriber is told nothing:
+
+- marks, a window's fullscreen and maximise requests, and the current pad or its being
+  shown (IMP-159);
+- a context's new-window policy, and that it has been visited;
+- a floating window moved, resized or restacked (DEC-304);
+- the remembered order of focus and of contexts, when neither the keyboard nor the
+  current context moves.
+
+Two more changes are told only in part. A container that leaves a tree is not named: the
+one it left is listed, because its children changed. The new positions of other contexts
+after one opens or closes are not sent, so a client that shows positions counts again.
+
+README's account of the stream has the list and these two.
 
 ### Order
 
@@ -176,11 +230,18 @@ name is `subscribe` to the table is an error. `parse-request` answers a
 | `events` on any other command | `malformed` |
 | a name that is no event | `unknown-event`, naming it |
 | 16 subscribers already | `too-many-subscribers` |
-| no WM running, or no answer from it | `not-running`, `no-answer`, as today |
+| no WM running, or the server is stopping | `not-running` |
+| no answer from the WM, or a fault | `no-answer`, `failed` or `internal`, as today |
 
 A subscription that is accepted has no reply of its own: the first line is the
 snapshot. During startup nothing is published until the restore has settled, so
-the first line waits for that.
+the first line waits for that. Three cases have no snapshot:
+
+- orrery stops before the first publish: `stopping` is the first and only line;
+- the restore was interrupted: orrery then publishes nothing for the rest of the
+  process, and saves nothing either, so the client gets no line until `stopping`;
+- the queue overflows before the subscriber's thread first takes from it: the
+  connection closes without a line.
 
 `snapshot` and `stopping` are always sent, whatever `events` says. They may be
 named in it, which changes nothing.
@@ -194,14 +255,18 @@ snake case and ids are bare strings, as in the queries (DEC-117).
 {"event":"snapshot","ts":"2026-12-15T16:41:07.312+11:00",
  "started":"…","restored":true,"config_loaded":"…",
  "contexts":[CONTEXT…],"windows":[WINDOW…],
- "current":CONTEXT,"focus":{"window":WINDOW,"context":CONTEXT,"layer":false}}
-{"event":"focus","ts":"…","window":WINDOW,"context":CONTEXT,"layer":false}
+ "current":CONTEXT,
+ "focus":{"window":WINDOW,"context":CONTEXT,"layer":false,"locked":false}}
+{"event":"focus","ts":"…","window":WINDOW,"context":CONTEXT,"layer":false,"locked":false}
+{"event":"focus","ts":"…","window":null,"context":CONTEXT,"layer":false,"locked":true}
 {"event":"window_attached","ts":"…","window":WINDOW,"context":CONTEXT}
 {"event":"layout_changed","ts":"…","context":CONTEXT,
  "containers":[{"id":"p9Lm4z","rule":"tabbed"}]}
 {"event":"contexts_reordered","ts":"…","contexts":["c7Kq2x","c1Bn8r"]}
 ```
 
+- `focus` is the snapshot's `keyboard` slot, not its `focus` slot, which is the saved
+  history. Its `context` is null when there is no seat.
 - CONTEXT: `id`, `name` (null when it has none), `position` (1-based; null for an
   overlay), `role` (`sequence`, `pinned` or `pad`).
 - WINDOW: `id`, `app_id`, `title`, `contexts` (ids, in the `windows` query's
@@ -237,51 +302,93 @@ sequenceDiagram
   participant C as client
   participant A as accepting thread
   participant W as WM thread
+  participant Q as change queue
   participant S as subscriber thread
   C->>A: {"cmd":"subscribe"}
   A->>A: check the request and the limit
-  A->>S: start, with the socket and an empty queue
   A->>W: call-in-wm: add-state-subscriber
-  W->>S: queue (nil, current state)
+  W->>Q: put (nil, current state)
+  W-->>A: added
+  A->>S: hand-over: start, with the socket and the queue
   A->>A: accept the next connection
+  S->>Q: take
   S->>C: snapshot
-  W->>S: queue (old, new)
+  W->>Q: put (old, new)
+  S->>Q: take
   S->>C: events
 ```
 
-A `subscriber` struct holds the socket, its stream, the queue, the wanted events
-and the thread. The control server holds the list of them, under its existing
-lock, which also refuses an addition once the server is stopping. From the hand-over
-the subscriber's thread owns the socket and is the only one to close it. If adding
-the state subscriber fails, the error reply is written and the subscriber is
-discarded.
+A `subscriber` struct holds the socket, its stream, the queue, the wanted events, the
+thread, the WM it was added to, and its server, whose list it leaves at the end. The
+control server holds that list under its existing lock. Only the accepting thread adds
+to it, so a place found free at the check is still free at the hand-over.
+
+`serve-request` parses the line. A subscription takes the steps below, and any other
+request goes to `answer`, which still makes exactly one reply line.
+
+1. **Check** the event names and the limit.
+2. **Add the state subscriber** through `call-in-wm`, with the server's call timeout.
+   From here the queue holds every change.
+3. **Hand over**, in one hold of the server's lock: refuse if the server is stopping;
+   start the subscriber's thread; add the subscriber to the list; clear the server's
+   served-connection slot.
+
+The thread starts last, so the accepting thread owns the socket on every failure. It
+writes the error and closes, as for any request. If step 2 or 3 fails it also closes
+the queue and posts the removal of the state subscriber to the WM's mailbox, which runs
+it in the next manage sequence. A call that timed out never runs, so there is nothing to
+remove, and without a WM nothing is posted. A thread that cannot be started leaves the
+list and the slot as they were.
+
+After the hand-over only the subscriber's thread closes the stream and the socket.
+The cleared slot is what tells `serve-connection`'s cleanup to leave both alone.
+
+A stop waits about 2 s for the accepting thread, and a `call-in-wm` may take 5 s. Stop
+then shuts the connection down and goes on, as it does for any request in flight. When
+the call returns, the hand-over is refused and undone as above. The client sees the
+connection close without a line, or `not-running` when the stop was still waiting.
 
 ### The queue
 
 `change-queue` includes `handoff`, the one-slot box between the WM thread and the
-saver, and reuses its lock, its waiting and its close. Its value is a list of
-changes instead of one value. `change-queue-put` adds a change, or closes the queue
-as overflowed when it already holds 1024. It never waits beyond the lock, which is
-only ever held to read or write the slots. Taking empties the queue in one step, so
-the reader works through a batch without holding the lock.
+saver, and reuses its lock and its waiting (`await-handoff`). Putting, taking and
+closing are its own, because `handoff` replaces an unread value and does not say why
+it closed. Its value is a list of changes, oldest first, and a slot holds the reason
+it closed: `:overflowed`, `:finishing` or `:ended`. The first close stands.
+
+- **Put** adds a change. At 1024 changes it closes the queue as `:overflowed` and
+  discards what the queue holds. After a close it does nothing. It never waits beyond
+  the lock, which is only ever held to read or write the slots.
+- **Take** waits for a change or a close, empties the queue in one step, and answers
+  the changes and the reason, NIL while the queue is open. The reader works through a
+  batch without holding the lock.
 
 ### The subscriber thread
 
-It waits for the queue, takes the batch, and for each change works out the events,
-keeps the wanted ones, and writes them under the server's write deadline. It ends
+It takes a batch, and for each change works out the events, keeps the wanted ones, and
+writes them. Each line has the server's write deadline (1 s) to itself, as a reply
+does. A client therefore misses nothing between the lines it has read. The thread ends
 when:
 
 | cause | last line | what the client does |
 |---|---|---|
-| the server stops | `stopping` | reconnects when orrery is back |
-| a write passes its 1 s deadline | none | reconnects, gets a new snapshot |
+| the server stops | `stopping`, if the client takes all that is queued within the stop's bound; else none | reconnects when orrery is back |
+| a line passes its 1 s deadline | none | reconnects, gets a new snapshot |
 | the queue overflowed | none | the same |
 | the client has gone (broken pipe) | none | |
 | a fault in working out or encoding events | none; reported on standard error | the same as a drop |
 
-On every way out it closes the queue, closes the socket, leaves the server's list,
-and posts the removal of its state subscriber to the mailbox without asking for a
-manage sequence. Until that runs, a put to the closed queue does nothing.
+"None" means that the stream ends after some event, perhaps in the middle of its line.
+A client that reads slowly but steadily misses no deadline: its queue overflows, or a
+stop ends it without `stopping`.
+
+On every way out the thread closes the queue as `:ended`, leaves the server's list,
+closes the stream and the socket, and posts the removal of its state subscriber to the
+mailbox without asking for a manage sequence. It leaves the list first, under the
+lock: stop may shut down the socket of any subscriber still listed, and a closed
+descriptor's number can already belong to something else. It closes the stream with
+`:abort`, so as not to wait on a client that is not reading. Until the removal runs, a
+put to the closed queue does nothing.
 
 **Known limit.** A client that left is noticed at the next write. One that asked
 only for rare events can keep its place among the 16 until one of those happens.
@@ -290,15 +397,22 @@ that closes only its sending side, as `socat` does when its input ends.
 
 ### Stopping
 
-`main` stops the server after the WM thread has ended, so every publish is already
-queued. `stop-control-socket` then:
+`stop-control-socket`:
 
-1. ends admission, removes the socket file and joins the accepting thread, as today;
-2. closes every subscriber's queue as finishing: each thread writes what is left,
-   then `stopping`, then closes;
-3. joins them all within one shared `join-floor` (2 s);
-4. shuts down the connection of any still running, and reports it;
+1. ends admission, removes the socket file and joins the accepting thread, as today,
+   shutting down the connection it still serves if the join runs out of time; no
+   subscriber is added after admission ends;
+2. closes the queue of every subscriber listed, as `:finishing`: each thread writes
+   what is left, then `stopping`, then closes;
+3. joins their threads within one shared `join-floor` (2 s);
+4. under the lock, shuts down the connection of any still listed, and reports it;
 5. closes the listener.
+
+On a planned stop `main` does this after the WM thread has ended, so every publish is
+already queued. When `main` unwinds (a SIGTERM, say), or the stop comes from the REPL
+or a test, the WM can still be running. A change published after step 2 is then not
+sent, and `stopping` is still the last line. Each state subscriber goes in the first
+manage sequence after its thread has ended, which can be later than the stop's bound.
 
 Two server settings are new: `*subscriber-limit*` (16) and `*queue-limit*` (1024).
 Like the others they are read once, at the start of the server.
@@ -308,10 +422,10 @@ Like the others they are read once, at the start of the server.
 
 | level | what it shows |
 |---|---|
-| pure, L1 | Each event in the table, from a pair of snapshots that differ in that one fact. No event when nothing it reports changed. The order within one change. An opened or closed window sends no attach or detach. A window moved between contexts. A change deep in a tree lists one container. Encoding: null, false and empty list; the window field names against the `windows` query's. Parsing: each refusal. The time format at positive, negative and half-hour offsets. |
-| queue, L1 | Order kept; overflow closes; a put after close does nothing; taking after a close gives what was left. |
-| WM, no river | A title change publishes once. The saver writes nothing for it, and still writes for each saved fact. The keyboard fact across layer states, including a focus sent while a surface is `:non-exclusive`. An init-file load sets its time, and a failing one does not. |
-| server, no river | A subscriber and request-reply clients at once. Each way out in the delivery table. The 17th subscriber. `stopping` is the last line. A stalled subscriber delays neither the WM thread, another subscriber, nor a stop beyond its bound. |
+| pure, L1 | Each event in the table, from a pair of snapshots that differ in that one fact. The `snapshot` event's facts, `started` and `restored` included. No event for each of the changes listed as sending none. `layout_changed` for a window opened in a known context, and not in a new one. The keyboard fact in each of its cases. The order within one change. An opened or closed window sends no attach or detach. A window moved between contexts. A change deep in a tree lists one container. Encoding: null, false and empty list; the window field names against the `windows` query's. Parsing: each refusal. The time format at positive, negative and half-hour offsets. |
+| queue, L1 | Order kept. Overflow closes and discards. Taking after a `:finishing` close gives what was left, and the reason. A put after a close does nothing, and a second close keeps the first reason. |
+| WM, no river | A title change publishes once. The saver writes nothing for it, and still writes for each saved fact. The keyboard fact across layer states, including a focus sent while a surface is `:non-exclusive`, unlocked and locked; a lock and an unlock, each with and without a layer surface; a focused window that is closed but not yet dropped, in the sequence that stops; one without an identifier. An init-file load sets its time, and a failing one does not. |
+| server, no river | A subscriber and request-reply clients at once. Each way out in the delivery table. The 17th subscriber. `snapshot` and `stopping` arrive whatever `events` names. `stopping` is the last line, and the only one before a first publish. A subscribe that fails (no WM, no answer in time, a thread that cannot start) gets its error, and leaves no thread, open socket or listed subscriber, nor, after the WM's next manage sequence, a state subscriber. The same, once the call has returned, after a stop with a subscribe in flight, within the stop's bound and past it. A stop under a live WM: after the first manage sequence once the subscriber's thread has ended, no state subscriber is left. A stalled subscriber delays neither the WM thread, another subscriber, nor a stop beyond its bound. |
 | headless river | One test: a subscriber records the stream while a script of commands runs, and the events match the commands (PRD-001's verification basis for REQ-026). |
 
 - **The test that would fail today:** set a window's title, run a manage sequence,
@@ -322,10 +436,14 @@ Like the others they are read once, at the start of the server.
 - Shared support goes in `t/fixtures/`: a snapshot pair differing in one fact,
   built on `snapshot-with`, and a line-reading subscriber client beside
   `with-socket-client` (STD-003).
+- The helpers in `t/fixtures/restart-state.lisp` rebuild values slot by slot, and would
+  drop the new facts without a failure. `snapshot-with` gains `keyboard` and `run`;
+  `window-facts-of` and `facts-with` make `live-window-facts`, with title and app id.
+  A test changes each new fact through them and expects unequal snapshots.
 - The two new settings each add a row to `scripts/perturb-defaults.lisp` (STD-001).
 - Done when the gate and the default-perturbation run are green (POL-001, POL-002).
 - **By hand:** connect with `socat` in the live session, and watch a context switch,
-  a launcher, a spinner and an orrery restart.
+  a launcher, a spinner, a lock and unlock, and an orrery restart.
 
 <!-- doctrine:section sec-7 -->
 ## Code impact and governance
@@ -335,17 +453,19 @@ Like the others they are read once, at the start of the server.
 | file | change |
 |---|---|
 | `src/model/events.lisp` (new) | the event table, `change-events`, the changed containers, an event as a line, the time format |
-| `src/model/restart-state.lisp` | `live-window-facts`; snapshot slots `keyboard` and `run`; `same-saved-state-p` |
-| `src/model/handoff.lisp` | `change-queue` |
+| `src/model/restart-state.lisp` | `live-window-facts`; snapshot slots `keyboard` and `run`; `keyboard-fact`; `same-saved-state-p` |
+| `src/model/handoff.lisp` | `change-queue`, with its own put, take and close |
 | `src/model/control.lisp` | the `subscription` request, the reserved name, nested field types |
 | `src/wm/restore.lisp` | `state-snapshot` gathers the new facts; a restore marks the run as restored |
 | `src/wm/wm.lisp` | the WM's run slots |
 | `src/wm/seat.lisp` | `layer-focus`; `send-focus` clears a non-exclusive one |
 | `src/river/river.lisp` | methods for `focus_exclusive` and `focus_non_exclusive` |
 | `src/session/subscribers.lisp` (new) | the subscriber thread: queue to lines |
-| `src/session/control.lisp` | hand-over, the list of subscribers, the stop |
+| `src/session/control.lisp` | `serve-request` parses the line, and `answer` takes the parsed request; the steps of subscribing; `serve-connection`'s cleanup leaves a handed-over socket alone; the list of subscribers; the stop |
 | `src/session/saver.lisp` | skip a change to nothing saved |
 | `src/session/main.lisp` | record a complete init-file load |
+| `t/fixtures/restart-state.lisp` | the helpers carry the new facts |
+| `t/control-headless.lisp` | its tests call `answer` with a line, and will pass a parsed request |
 | `src/packages.lisp`, `orrery.asd`, `scripts/perturb-defaults.lisp`, `README.md` | exports, files, settings, documentation |
 
 ### Binding rules
@@ -362,6 +482,11 @@ Like the others they are read once, at the start of the server.
 - DEC-302 says `ts` is taken once per publish. It is taken once per subscriber per
   publish, so that a new subscriber's snapshot has the time it subscribed.
 - DEC-298's `config_loaded` is sent only for a load that completes.
+- DEC-300's `focus` also names no window when the snapshot leaves the focused one out.
+- DEC-305's `locked` comes before `layer`: while the session is locked `layer` is false,
+  whatever layer surfaces are open.
+- DEC-301 gives `layout_changed` the context's id and name. It carries the whole CONTEXT
+  (id, name, position, role), as every event that names a context does (DEC-304).
 
 ### For reconcile
 
