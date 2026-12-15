@@ -369,3 +369,5 @@ One line per phase: commit, gate, oracle, review, repairs, pi cost.
   judged again; review RV-185: 10 findings, 6 fixed, 3 tolerated, 1 to IMP-164; 5 pi runs, about $0.47; no Claude spawn.
 - Checkpoint 1 repairs (`c7eadbb1`, `a064f346`): RV-186, 6 findings: 2 fixed, 1 a documented limit (PHASE-09/EX-5), 3 tolerated (one
   with IMP-165); gate 16696/16696, lint 0; integration 1162/1162, 90.5 s; 2 pi runs, $0.12; no Claude spawn.
+- Checkpoint 1 repairs, second pass (`3944a471`): RV-186 F-1, F-7, F-8 fixed by one rule; gate 16922/16922, lint 0; integration 1162/1162, 90.6 s;
+  3 pi runs, $0.16, two lost to an empty DeepSeek balance; one Opus (attack on the state table), one Sonnet (tests).

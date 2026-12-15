@@ -1,0 +1,18 @@
+schema = "doctrine.observation"
+schema_version = 1
+uid = "01a27a13-7f23-7121-90df-8e5f9c651bcd"
+recorded_at = "2026-12-15T14:20:27.811510448Z"
+kind = "friction"
+summary = "pi unavailable: DeepSeek answers 402 Insufficient Balance"
+detail = "SL-033 repair of RV-186 F-1/F-7/F-8, 2026-12-15 14:20 UTC. Run run-20261215T141652762Z-436-22296faabb67 died mid-task, its continuation at once. Every quotient profile uses llm-gateway/deepseek-flash, no fallback. pi reports only state=failed; the cause is in events.jsonl."
+
+[facets.execution]
+schema_version = 1
+interface = "cli"
+interface_origin = "automatic"
+product_surface = "doctrine"
+product_surface_origin = "automatic"
+command = "observation record"
+command_origin = "automatic"
+repository_context = "primary"
+repository_context_origin = "automatic"

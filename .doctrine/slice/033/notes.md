@@ -98,6 +98,18 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
   complete sequence. What river is sent is unchanged. **For audit.** (decided)
 - Checkpoint 1 (F-1): the context stays the one whose cell `keyboard-focus` answers, as the design says. So after such a sequence `focus`
   can pair a window with a context that does not hold it, until the next complete one. **For audit.** (decided)
+- Checkpoint 1, second pass (F-1, F-7, F-8): the two F-1 lines above no longer hold. The window is the one river last gave the primary seat's
+  keyboard, a seat slot that mirrors river's `manageFinish`. It is orrery's focused window after every complete sequence but the next line's.
+  Precision on design "The keyboard", which takes the window from `keyboard-focus`. **For audit.** (decided)
+- Checkpoint 1, second pass: when the sent focus was forgotten and the focus is then empty, orrery sends nothing (ISS-041) and river, by its source, keeps
+  the old window. The fact says that window, not "none" as the design's table has it for an empty focus, until a focus is sent: DEC-300 asks who
+  has the keyboard. **For audit.** (decided)
+- Checkpoint 1, second pass: the context is `keyboard-focus`'s, as designed, unless the fact's window is not the one orrery wants. Then it is the first
+  context that holds the window, or NIL if none does. So `context` can be null beside a window, where the design has null only without a
+  seat. **For audit**, and for PHASE-09's text. (decided)
+- Checkpoint 1, second pass: ISS-041, the missing `clear_focus`, is filed, not fixed: it would change what river is sent. (deferred)
+- Checkpoint 1, second pass: DeepSeek refused pi for lack of balance for part of the run, so a Sonnet worker wrote the tests and the sub-orchestrator the
+  code. (decided)
 - Checkpoint 1 (F-2): a limit the design does not list: `focus` is late at a lock. PHASE-09/EX-5 added, to document it. **For audit.** (decided)
 - Checkpoint 1 (F-6): a container promoted to root sends no `layout_changed`. No shipped edit does it; telling it would change the event's
   condition. IMP-165. **For audit.** (deferred)
@@ -202,9 +214,71 @@ One line per envelope decision: phase, what, why, tier (decided / deferred / esc
 - **pi**: 2 runs, $0.12. The reviewer's "high" finding, that no window after `focus_none` is false, does not hold: river clears the keyboard when the surface
   unmaps (`LayerSurface.zig:130`). Its two surviving mutations were right, and are now caught. No Claude spawn.
 
+### Checkpoint 1 repairs, second pass (F-1, F-7, F-8)
+
+**The rule.** `sent-focus` did two jobs. It keeps one: what `send-focus` compares with, which alone decides what river is sent. A new
+seat slot, `keyboard-window`, is the window river last gave that seat's keyboard, as far as orrery knows, or NIL. The fact reads the primary seat's.
+
+- `send-focus` settles the slot for each seat as river's `manageFinish` does (`Seat.zig:1116-1152`). An exclusive surface has the keyboard:
+  NIL, as river drops a request. Else a request was sent: what it named. Else a non-exclusive surface has it and the session is not locked: NIL. Else
+  unchanged.
+- `focus_exclusive` and `focus_non_exclusive` set it to NIL at once, for a sequence that ends early. `focus_none` leaves it: a window that was sent
+  while the surface was up has the keyboard (F-7); if none was, the surface closed and nothing has it.
+- `forget-sent-focus`, a lock and an unlock do not touch it (DEC-305 and the design's known limits stand).
+- Context: `keyboard-focus`'s, as the design says, except when the fact's window is not the one orrery wants. Then it is the first
+  context that holds the window, which is the current one if it does, else NIL.
+
+**The state table.** Start: B has the keyboard and is published, in context 1. "Early end": an item unwinds, a step fails before `send-focus`, the
+request itself fails, or the sequence only stops. To the fact they are the same: the slot did not change.
+
+| what happens | complete | early end |
+|---|---|---|
+| focus moves to A, same context | A, 1 | B, 1: river was not asked |
+| `take-focus` B again | B, 1 (sent again) | B, 1 |
+| switch to 2, which holds B too and focuses it | B, 2 (nothing sent) | B, 2: the design's context, and true |
+| switch to 2, which holds B too but focuses A | A, 2 | B, 2 |
+| switch to 2, which holds only A (F-1) | A, 2 | B, 1: 2 does not hold B |
+| switch to empty 2 | none, 2 (`clear_focus`) | B, 1 |
+| sent focus forgotten, then switch to empty 2 (F-1, second trace) | B, 1, until a focus is sent: river keeps B (ISS-041) | B, 1 |
+| as above, but B's only context closed | B, no context | B, no context |
+| B moves to 2, focus falls to A | A, 1 | B, 2 |
+| context 1 closes, 2 holds B too and focuses A | A, 2 | B, 2 |
+| B closes, focus falls to A | A, 1 | none, 1: B is not in the snapshot |
+| `take-focus` B, B closes, nothing left | none, the current one | none, the current one |
+| non-exclusive surface up, then `focus_none`: it closed | B, 1 (sent again) | none, 1: river cleared the keyboard |
+| non-exclusive surface up, A sent, then `focus_none` (F-7) | A, 1 (sent again) | A, 1: river gave it to A |
+| as above, but a complete sequence that sends nothing came between, with the surface still up | A, 1 (sent again) | none, 1: river gave the keyboard back to a surface |
+| exclusive surface up, A sent, then `focus_none` | A, 1 (sent again) | none, 1: river dropped the request |
+| as the F-7 row, under a lock that then ends, with or without such a sequence between | A, 1 (sent again) | A, 1: river held the request for the unlock |
+| a lock and an unlock, no focus sent | B, 1: the design's known limit (ISS-039) | B, 1 |
+| a layer surface has the keyboard | none, `layer` | none, `layer` |
+| locked | none, `locked` | none, `locked`, once the lock item has run |
+| primary seat removed, the next was sent A (F-8) | A, 1 | A, 1 |
+| primary seat removed, the next was sent nothing | its focus, 1 (sent) | none, 1 |
+| first sequence of all | B, 1 (sent) | none, 1 |
+
+- **Commit**: `3944a471`. Gate 16922/16922, lint 0, unit suite 6.2 s. Integration on the final source 1162/1162, 90.6 s.
+- **What river is sent** did not change: the compare, the two requests and the write of `sent-focus` are as before, and every existing send test passes
+  unedited. New, green before the change too: `a-seat-without-focus-sends-nothing-after-its-sent-focus-was-forgotten`.
+- **Controls** (host, each restored byte-identical by `cmp`). PHASE-02's: layer before locked, 5 failures; `send-focus` clearing the slot, 8. The
+  rule: the fact reads orrery's wish, 26; `focus_none` empties the window, 1; a surface that takes the keyboard leaves it, 1 (for the exclusive kind only,
+  1); a request counts under an exclusive surface, 3; nothing taken back silently, 3; the lock ignored, 2 (by `send-focus` only, 1); forgetting empties it,
+  16; set before the request, 1; an unlock empties it, 6; the first seat even if removed, 3; context always `keyboard-focus`'s, 11; the last context that
+  holds it, 1. Sending `clear_focus` after a forget, 12.
+- **The three tests `a064f346` edited**: `a-closed-focused-window-…` is as it was before. `a-deep-tree-…` expects what it did, but must now send the focus first,
+  as it calls `state-snapshot` with no sequence. `a-lock-behind-an-unwound-item-…` still expects no window: its first sequence unwinds before any
+  focus is sent, so river gave nobody the keyboard. Also edited: in `the-keyboard-is-the-primary-seats` the second seat's surface is non-exclusive, since river
+  drops a focus sent under an exclusive one; its expectations are unchanged.
+- **Limits left**: a surface that takes the keyboard back with no event in a sequence that also ends early; a window river took the keyboard from at a
+  lock (ISS-039), now also while the focus is empty after ISS-041's trace.
+- **Opus** attacked the table before any code: it found the silent take-back and a closed context's cell that still holds its windows, and offered the
+  window-only slot, which was taken. **Sonnet** wrote the tests, as pi was down.
+- **pi**: 3 runs, $0.16. Two died on DeepSeek's empty balance (HTTP 402), before any edit. The third, `judgement`, reviewed the diff: no defect, and
+  three untested mutations, now caught.
+
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-16 · checkpoint 1 repairs · a064f346
+fresh-as-of: 2026-12-16 · checkpoint 1 repairs, second pass · 3944a471
 
 ### Produced
 
@@ -221,4 +295,5 @@ fresh-as-of: 2026-12-16 · checkpoint 1 repairs · a064f346
 ### Open
 
 - ISS-039 — focus is not sent again after an unlock; the check by hand covers it
+- ISS-041 — no `clear_focus` when the sent focus was forgotten and the focus is then empty
 - IMP-156, IMP-159, IMP-164, IMP-165 — follow-ups outside the slice
