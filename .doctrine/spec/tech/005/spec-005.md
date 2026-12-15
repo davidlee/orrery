@@ -62,7 +62,7 @@ promotion candidate (DEC-223, PRD-003 § 6). Promotion pushes down what the
 prototype proved it needs, as an export or an extension point, until the
 config needs none of its reaches.
 
-Two rules follow, and close IMP-035 and IMP-097:
+Two rules follow; they closed IMP-035 and IMP-097:
 
 - **Rule authors use the facade** (DEC-292). It exports the rule constructor
   and trait readers, `rule-axis`, `axis-step`, `entry-predecessor`, the plan
@@ -78,16 +78,15 @@ Two rules follow, and close IMP-035 and IMP-097:
 
 ### The exports
 
-The curated list, by group, as `src/packages.lisp` has it. Names marked †
-are owed by DEC-292 or DEC-293 and not yet exported.
+The curated list, by group, as `src/packages.lisp` has it.
 
 | Group | Names |
 |---|---|
 | Session | `start` `stop` `refresh` `call-in-wm` `spawn` `*wm*` `main` `not-running` `no-answer` `start-control-socket` `stop-control-socket` `recent-errors` `skipped-error-condition` `skipped-error-backtrace` `skipped-error-time` |
 | Command authoring | `defcommand` `defquery` `refuse` |
 | Keymaps and modes | `bind` `unbind` `defkeymap` `*root-keymap*` `parse-key` `invalid-key` `enter-keymap` `leave-keymap` `*cancel-keys*` `entered-keymap` |
-| Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p`† `rule-traits-child-insets`† `rule-axis` `axis-step` `entry-predecessor` `default-move-edge`† `default-step`† `default-beside`† `default-entry`† |
-| Style | `*style*` `*cursor-theme*` `make-style` `style-with`† `make-ring` `ring-width` `ring-focused` `ring-unfocused` `ring-reserved-p`, and a `style-` reader per slot: `inner-gap` `padding` `rings` `bar-height` `title-bars` `tab-focused` `tab-active` `tab-inactive` `bar-focused` `bar-active` `bar-inactive` `bar-border` `font-family` `font-size` `selection-width` `selection-colour`, and† `pad-dim` `float-offset` `float-margin` `float-shadow` `inner-border` `outer-border` `container-border` `nested-gap` |
+| Rules | `share-h` `run-h` `share-v` `master-stack` `overlay` `tabbed` `accordion` `placement` `rule-params` `rule-params-key` `container-with-rule-params` `rect` `rect-x` `rect-y` `rect-width` `rect-height` `split-weighted` `rule-traits` `make-rule-traits` `rule-traits-axis` `rule-traits-transparent-p` `rule-traits-move-edge` `rule-traits-step` `rule-traits-beside` `rule-traits-entry` `rule-traits-mirror` `rule-traits-reserve` `rule-traits-style-params` `rule-traits-root-only-p` `rule-traits-child-insets` `rule-axis` `axis-step` `entry-predecessor` `default-move-edge` `default-step` `default-beside` `default-entry` |
+| Style | `*style*` `*cursor-theme*` `make-style` `style-with` `make-ring` `ring-width` `ring-focused` `ring-unfocused` `ring-reserved-p`, and a `style-` reader per slot: `inner-gap` `padding` `rings` `bar-height` `title-bars` `tab-focused` `tab-active` `tab-inactive` `bar-focused` `bar-active` `bar-inactive` `bar-border` `font-family` `font-size` `selection-width` `selection-colour` `pad-dim` `float-offset` `float-margin` `float-shadow` `inner-border` `outer-border` `container-border` `nested-gap` |
 | Reading a rule's children and a plan | `child-item` `child-weight` `container-rule` `container-children` `container-params` `placement-rect` `placement-visible-p` `plan-placement` `clamp-transfer` `trade-weight` |
 | The cell | `presented-cell` `showing-cell` `cell-tree` `cell-plan` `edit-tree` `*rules*` `*new-window-policy*` |
 | Tree edits | `container` `child` `tree-windows` `tree-set-rule` `tree-set-param` |
@@ -271,7 +270,7 @@ and `src/model/builtin-rules.lisp` (SPEC-002), `src/session/command-table.lisp`
 | What to check | Evidence |
 |---|---|
 | The facade's export set, both directions; every command exported | `t/layers.lisp` |
-| Every `set-style` keyword has a facade reader (DEC-293) | `t/layers.lisp`, when DEC-293 lands |
+| Every `set-style` keyword has a facade reader (DEC-293) | `t/layers.lisp` (`every-settable-style-slot-has-a-facade-reader`) |
 | Each kind's shape | the tests of IMP-104 to IMP-108, as they land |
 
 User documentation: `docs/session.md` (the init file), `docs/layout.md`

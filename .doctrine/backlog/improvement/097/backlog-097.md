@@ -14,3 +14,12 @@ readers are in neither, so the REPL cannot read the new slots by their public
 names. `set-style` with the new keywords works already. Decide whether the
 facade should carry them (likely yes, for symmetry) and add them with the
 facade test.
+
+## Resolved, 2026-12-15 (CHR-029, DEC-293)
+
+Widened to a rule: the facade exports a reader for every slot `set-style`
+can set, and `style-with`. Eight readers added (pad-dim, the three float
+values, inner/outer/container border, nested gap), commit 2f30f8b6. The test
+`every-settable-style-slot-has-a-facade-reader` (`t/layers.lisp`) checks
+each style slot is settable by its keyword and has a facade reader, so a new
+slot cannot repeat this item.

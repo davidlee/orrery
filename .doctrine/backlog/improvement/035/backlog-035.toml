@@ -5,10 +5,10 @@ id = 35
 slug = "rule-author-api-decide-whether-handler-defaults-and-master-and-stack-belong-in-the-orrery-facade"
 title = "Rule-author API: decide whether handler defaults and master-and-stack belong in the orrery facade"
 kind = "improvement"
-status = "open"
-resolution = ""                 # seeded empty so `backlog edit` sets it in place
+status = "resolved"
+resolution = "done"
 created = "2026-12-04"
-updated = "2026-12-06"
+updated = "2026-12-15"
 tags = ["area:rules", "scope:v1"]
 
 # outbound-only. Cross-kind structural edges (e.g. references with a role
