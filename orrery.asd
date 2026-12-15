@@ -124,6 +124,7 @@
                              (:file "rules")
                              (:file "answers")
                              (:file "command-table")
+                             (:file "queries")
                              (:file "attributes")
                              (:file "restart-state")
                              (:file "events")
