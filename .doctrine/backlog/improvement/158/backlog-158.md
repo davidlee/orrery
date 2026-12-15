@@ -107,3 +107,26 @@ surface, and the last button's release schedules `op_release`
 (`Cursor.processButton`, `opStartPointer`). Read, not run. `drag-start-site` finds
 the float by its frame, bar included, so a touch on the bar with the mouse elsewhere
 can be refused by requiring that the site's window is the pressed region's.
+
+## Rulings (user, 2026-12-15)
+
+- **Off screen:** floats can go off screen, title included; Super+drag reaches
+  them. So the sketch's clamp is dropped, and neither the position clamp nor a
+  top-edge resize makes room for the bar. A title moves no float.
+- **Maximised:** a maximised float's title is carved from the maximised area, as a
+  tile's is.
+- **Screen edges:** commands that will move a float to the top edge inset it by the
+  bar's height. They do not exist yet: IMP-152.
+
+A window's shadow is now thrown by its bar and client together, for titled tiles as
+well as floats.
+
+## Built (2026-12-15)
+
+Two commits: the bar, then the drag. A press on a float's title focuses it and
+starts the `:move` drag; a click without motion changes nothing. A maximised
+float's title only focuses, since no drag starts under a zoom.
+
+Known limits: any unbound button drags. A touch on the bar while the mouse happens
+to rest on that same float starts a grab with no button held, which lasts until the
+next mouse click. Not tried in the user's live session.

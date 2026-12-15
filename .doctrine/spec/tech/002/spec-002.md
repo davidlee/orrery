@@ -249,7 +249,9 @@ A tile's inset box is the rounded tile less its share of the inner gap and
 its reserved bands. "Boxes, borders and gaps" below says how items share and
 divide their boxes.
 
-The effective style offers `:title-bars`, off by default.
+The effective style offers `:title-bars`, off by default, for tiles and floats.
+A tile's title is cut from its tile. A float's is added above its box, so it moves
+and resizes no float, and it can lie off the screen.
 An explicit rule request takes precedence. The shared tab bar supplies the
 immediate active pane title. Bar height, border and focused, active and
 inactive title and strip colours come from the style. A window rect with no area is hidden. Hidden windows

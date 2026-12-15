@@ -145,8 +145,8 @@ Next it destroys chrome surfaces unmapped in the preceding render,
 reconciles live chrome with the plan and applies the stacking order. An
 unfocused tiled ring sits below the container borders, which sit below the
 bars. The focused tiled ring sits above
-bars and can cover the neighbouring bar. A visible float's ring is immediately
-below its own client in the bottom-to-top float order. Each tier's stack is
+bars and can cover the neighbouring bar. A visible float's ring and title are
+immediately below its own client in the bottom-to-top float order. Each tier's stack is
 raised in turn, bottom to top; only the tier that holds the primary seat's
 focused window raises it as focused. Interaction outlines are raised once,
 above every tier; the selection outline is drawn only by the tiles tier of the

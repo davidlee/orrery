@@ -315,8 +315,9 @@ and is dropped when that one cannot move either.
 
 **Starting.** `start-drag` needs all of these (REQ-068):
 
-- The running binding is a button (`*press*`). River sends `op_release` only
-  for a button, so a key or a control call is refused (DEC-126).
+- The running binding is a button (`*press*`), or the press was on a float's
+  title, which needs no binding. River sends `op_release` only for a button, so a
+  key or a control call is refused (DEC-126).
 - The session is unlocked, the seat's slot is empty, and no seat has a drag
   running.
 - The pointer is over a window. `drag-start-site` looks through the tiers
@@ -328,6 +329,12 @@ and is dropped when that one cannot move either.
 A press that finds a window focuses it as a click does, even when there is
 nothing to drag. The drag then takes a fresh plan, since that focus may have
 changed the old one, and `op_start_pointer` is sent.
+
+A press on a float's title makes the `:swap` request, so it moves the float
+(`press-chrome`, `grab-site`). The window under the pointer must be the one whose
+title river named: a touch leaves the pointer elsewhere, and then only focuses, as
+does a press that meets any other unmet condition. A press released without motion
+leaves the float's stored box as it was.
 
 **Stepping.** River's `op_delta` gives the total motion since the grab. Each
 step starts from the tree or box at the grab and applies that total, so

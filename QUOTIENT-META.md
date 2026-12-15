@@ -147,3 +147,8 @@ Kept per `quotient help leash`. Tune later briefs from these.
   in one run. Sense calls near a boundary were wrong: it filed the placement
   docstrings in `tree.lisp:455-469` under the group sense. Spot-check every
   classification that the decision depends on.
+- 2026-12-15, two-commit review via two `judgement` lenses, behaviour and
+  design/tests (22 and 16 requests, $0.14 in all): numbered probes and "name the
+  mutation the suite would miss" gave two surviving mutants, both confirmed by
+  running them. Its one behaviour defect was unreachable, which only river's source
+  showed: pi cannot see sibling repos, so check such a claim yourself.

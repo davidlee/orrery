@@ -68,3 +68,12 @@ the side that would overflow, and the opposite side stays put.
 
 No slice. One pure function, one parameterised command, default keys. Small
 enough that a slice is likely unnecessary unless OQ-1 grows a grammar.
+
+## Note, 2026-12-15: room for a float's title
+
+The user: a command that moves a float to the top edge should inset it by the bar's
+height. Floats have titles since IMP-158, drawn above the float's box, and nothing
+else keeps one on screen: a float may sit anywhere, its title off screen. So an
+extent whose box touches the top (`:full`, `:top-half`, the thirds, a top edge)
+starts one bar height lower when `:title-bars` is on (`tile-under-title`,
+`src/model/plan.lisp`, is the same sum the other way).

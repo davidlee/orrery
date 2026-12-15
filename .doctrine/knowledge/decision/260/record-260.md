@@ -7,3 +7,10 @@ Because the overlay tier's plan is built by that same evaluation, from the overl
 The user would prefer a text identifier (`[pin]`) eventually and accepts none for now. That is QUE-016's chrome half: a bar for a group of floats needs a subject convention, since a bar's subject is a container or a window, and its own reconcile key. The slice records the shape to reach for when that decision is made, rather than inventing it here.
 
 Stacking follows from the same choice. Each tier's chrome comes from the plan that drew it, so pairing cannot come apart, and the interaction outlines keep one owner that still outranks every tier.
+
+## Note, 2026-12-15 (IMP-158)
+
+Floats gained a title bar, and the pin gained one with them, as foreseen above:
+"its ring and its shadow, no bar" now reads "its title, ring and shadow" when
+`:title-bars` is on. The title belongs to its float's tier and is raised with that
+float's rings. A bar for a *group* of floats and a `[pin]` label are still open.
