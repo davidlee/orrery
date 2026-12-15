@@ -70,16 +70,16 @@ slice (CHR-028, already open). No code review of the phase was run.
 
 RV-174: no defect in behaviour. Promoted to `main` and `stable` at `8dabf908` before the
 audit; the user restarted onto it with a converted file and all 21 contexts came back
-(CHR-041). One test-message fix followed, `ef02efa4`. What reconcile owes is
-in RV-174 § Reconciliation Brief.
+(CHR-041). One test-message fix followed, `ef02efa4`. REV-037 landed the
+spec and requirement changes; RV-174 § Reconciliation Outcome lists every edit.
 
 ## Harvest
 <!-- single-copy: updated in place each harvest; ids only, never restated content -->
-fresh-as-of: 2026-12-15 · audit concluded, before reconcile · ef02efa4
+fresh-as-of: 2026-12-15 · reconciled, at close · ef02efa4
 
 ### Produced
 
-DEC-290, DEC-291, DEC-295, DEC-296; RV-173, RV-174; CHR-041 (resolved); code `b4da4229`,
+DEC-290, DEC-291, DEC-295, DEC-296; RV-173, RV-174; REV-037; CHR-041 (resolved); code `b4da4229`,
 `e3ec812a`, `38b74ddb`, `ef02efa4`
 
 ### Learned
@@ -89,4 +89,4 @@ its focus while no orrery runs)
 
 ### Open
 
-RV-174 § Reconciliation Brief (for `/reconcile`)
+None.
